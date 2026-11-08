@@ -6,7 +6,6 @@ import (
 	"iter"
 	"math"
 	"slices"
-	"strings"
 
 	"log"
 
@@ -25,8 +24,8 @@ type VanillaSiteswap struct {
 
 // Dump is the siteswap and everything known about it, as Siteswap.
 func (s *VanillaSiteswap) Dump() *Siteswap {
-	entry := prelude.JoinStringer(s.Entry(), "")
-	exit := prelude.JoinStringer(s.Exit(), "")
+	entry := joinHeights(s.Entry())
+	exit := joinHeights(s.Exit())
 	var composition []string
 	for _, c := range s.Composition() {
 		composition = append(composition, c.String())
@@ -93,12 +92,14 @@ func (s *VanillaSiteswap) IsSingleOrbit() bool {
 }
 
 // String returns a string representation of the siteswap.
+// A single throw too high for one character ends in a comma, 25, to
+// read back as one throw rather than two.
 func (s *VanillaSiteswap) String() string {
-	sb := &strings.Builder{}
-	for _, h := range s.heights {
-		sb.WriteString(h.String())
+	out := joinHeights(s.heights)
+	if len(s.heights) == 1 && s.heights[0].long() {
+		out += ","
 	}
-	return sb.String()
+	return out
 }
 
 // Height returns the maximum height of the siteswap.

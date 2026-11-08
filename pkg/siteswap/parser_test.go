@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestParseThrow(t *testing.T) {
@@ -68,7 +70,7 @@ func TestParseSimple(t *testing.T) {
 		{"*", true},
 		{",", true},
 		{"(4,2x", true},
-		{"4,2x", true},
+		{"4,2x", false}, // an async list (ADR 0007), x ignored as in 42x
 		{"4,2x)", true},
 		{"()", true},
 		{"(4,4)(4x,4x)", false},
@@ -88,7 +90,7 @@ func TestParseSimple(t *testing.T) {
 		{"[3", true},
 		{"3]", true},
 		{"[]", true},
-		{"[3,3,3]", true},
+		{"[3,3,3]", false}, // a multiplex with commas (ADR 0007)
 		{"[3,[3],3]", true},
 		{"<", true},
 		{">", true},
@@ -122,5 +124,37 @@ func TestParseSimple(t *testing.T) {
 			ok := err == nil
 			assert.NotEqual(t, tc.parserErr, ok, "%v expects error %v, got err %v", result, tc.parserErr, err)
 		})
+	}
+}
+
+// Heights above the letters (ADR 0007): several digits where the notation
+// separates the throws, written back with letters while they suffice.
+func TestLongHeights(t *testing.T) {
+	for _, tt := range []struct {
+		notation   string
+		props      int
+		normalized string
+	}{
+		{"11,2,2", 5, "b22"},
+		{"b,2,2", 5, "b22"},
+		{"5,1", 3, "51"},
+		{"(10x,2x)", 6, "(ax,2x)"},
+		{"25,", 25, "25,"},
+		{"70,1,1", 24, "70,1,1"},
+		{"[26,2]", 28, "[26,2]"},
+		{"(26x,0)(0,26x)(2x,0)*", 9, "(26x,0)(0,2x)(26x,0)*"},
+		{"<26,2,2|2,2,26>", 20, "<26,2,2|2,2,26>"},
+	} {
+		t.Run(tt.notation, func(t *testing.T) {
+			ss := must.OK(New(tt.notation))(t)
+			assert.Equal(t, tt.props, ss.Props)
+			assert.Equal(t, tt.normalized, ss.Normalized)
+			back := must.OK(New(ss.Normalized))(t)
+			assert.Equal(t, tt.normalized, back.Normalized, "reads its own canonical form back")
+		})
+	}
+	for _, notation := range []string{"1000,", "05,1", "11,,1", "[11 3]"} {
+		_, err := New(notation)
+		assert.Error(t, err, notation)
 	}
 }
