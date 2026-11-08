@@ -45,6 +45,9 @@ func TestSiteswapValidation(t *testing.T) {
 		{"[33]3", false},                // multiplex
 		{"(4p,4)", false},               // pass in non-passing
 		{"(4,4p)", false},               // pass in non-passing
+		{"42x", false},                  // x on an async throw
+		{"<3x|3>", false},               // likewise when passing
+		{"<(4x,4x)|(4x,4x)>", true},     // sync passing crosses
 		{"<3|3>", true},                 // passing pattern
 		{"<3|3|3>", true},               // passing with 3 jugglers
 		{"<3|3|3|3>", true},             // passing with 4 jugglers
