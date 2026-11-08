@@ -75,7 +75,7 @@ func TestGraphTransition(t *testing.T) {
 	links := fullGraphLinks(t, "3", "5", "1")
 
 	t.Run("states", func(t *testing.T) {
-		walk := must.OK(svc.GraphTransition(links, []string{"111", "10101"}, nil))(t)
+		walk := must.OK(svc.GraphTransition(links, []string{"111", "10101"}, nil, false))(t)
 		assert.True(t, walk.Closed)
 		assert.Equal(t, "111", walk.Walk[0])
 		assert.Contains(t, walk.Walk, "10101")
@@ -83,8 +83,16 @@ func TestGraphTransition(t *testing.T) {
 		assert.Empty(t, walk.Parts)
 	})
 
+	t.Run("states one way", func(t *testing.T) {
+		walk := must.OK(svc.GraphTransition(links, []string{"111", "10101"}, nil, true))(t)
+		assert.False(t, walk.Closed)
+		assert.Empty(t, walk.Pattern)
+		assert.Equal(t, "111", walk.Walk[0])
+		assert.Equal(t, "10101", walk.Walk[len(walk.Walk)-1])
+	})
+
 	t.Run("patterns", func(t *testing.T) {
-		walk := must.OK(svc.GraphTransition(links, nil, []string{"3", "51"}))(t)
+		walk := must.OK(svc.GraphTransition(links, nil, []string{"3", "51"}, false))(t)
 		must.OK(siteswap.NewVanilla(walk.Pattern))(t)
 		kinds := map[string]int{}
 		for _, p := range walk.Parts {
@@ -95,18 +103,18 @@ func TestGraphTransition(t *testing.T) {
 	})
 
 	t.Run("patterns in a multiplex graph", func(t *testing.T) {
-		walk := must.OK(svc.GraphTransition(fullGraphLinks(t, "3", "5", "2"), nil, []string{"3", "441"}))(t)
+		walk := must.OK(svc.GraphTransition(fullGraphLinks(t, "3", "5", "2"), nil, []string{"3", "441"}, false))(t)
 		assert.NotEmpty(t, walk.Pattern)
 	})
 
 	t.Run("refusals", func(t *testing.T) {
-		_, err := svc.GraphTransition(links, nil, nil)
+		_, err := svc.GraphTransition(links, nil, nil, false)
 		require.Error(t, err)
-		_, err = svc.GraphTransition(links, nil, []string{"54"})
+		_, err = svc.GraphTransition(links, nil, []string{"54"}, false)
 		require.Error(t, err)
-		_, err = svc.GraphTransition(links, nil, []string{"4"})
+		_, err = svc.GraphTransition(links, nil, []string{"4"}, false)
 		require.Error(t, err)
-		_, err = svc.GraphTransition(links, []string{"nope"}, nil)
+		_, err = svc.GraphTransition(links, []string{"nope"}, nil, false)
 		require.Error(t, err)
 	})
 }

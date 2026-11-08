@@ -67,11 +67,12 @@ export interface GoSiteswapApi {
   fillPatternGraph(root: string, presentJson: string): RawResult | Promise<RawResult>
   /** A shortest walk through every edge of a graph; edgesJson is its {source, target} edges. */
   graphEdgeCover(edgesJson: string, open: boolean, start: string): RawResult | Promise<RawResult>
-  /** A shortest closed walk through some states, or juggling some patterns; both are JSON arrays. */
+  /** A shortest walk through some states, or juggling some patterns (JSON arrays): closed, or one way. */
   graphTransition(
     edgesJson: string,
     statesJson: string,
     patternsJson: string,
+    oneWay: boolean,
   ): RawResult | Promise<RawResult>
 }
 

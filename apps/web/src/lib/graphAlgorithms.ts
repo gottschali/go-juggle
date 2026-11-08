@@ -27,7 +27,10 @@ export function isGraphAlgorithmId(value: string | null): value is GraphAlgorith
 
 export interface GraphAlgorithmOptions {
   algorithm: GraphAlgorithmId | null
-  /** Edge cover: start and end anywhere, rather than a closed walk. */
+  /**
+   * Rather than a closed walk: an edge cover starts and ends anywhere, a
+   * transition goes one way, from the first state or pattern to the last.
+   */
   open: boolean
   /** Edge cover: where a closed walk starts; empty for the ground state. */
   start: string
@@ -68,8 +71,8 @@ export function runGraphAlgorithm(
       return fetchGraphEdgeCover(graph, options.open, options.open ? '' : options.start)
     case 'transition':
       return options.source === 'states'
-        ? fetchGraphTransition(graph, options.states, [])
-        : fetchGraphTransition(graph, [], options.patterns)
+        ? fetchGraphTransition(graph, options.states, [], options.open)
+        : fetchGraphTransition(graph, [], options.patterns, options.open)
     default:
       return Promise.reject(new Error('No algorithm chosen'))
   }

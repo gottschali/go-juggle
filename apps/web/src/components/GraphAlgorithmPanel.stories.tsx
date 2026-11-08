@@ -88,6 +88,30 @@ export const TransitionBetweenPatterns: Story = {
   },
 }
 
+/** One way: from the first pattern to the last, with no way back, so no siteswap to link to. */
+export const OneWayBetweenPatterns: Story = {
+  args: {
+    options: {
+      ...defaults,
+      algorithm: 'transition',
+      source: 'patterns',
+      open: true,
+      patterns: ['3', '51'],
+    },
+    walk: {
+      walk: ['111', '111', '1101', '10101', '1101'],
+      throws: ['3', '4', '5', '1'],
+      closed: false,
+      repeated: 0,
+      parts: [
+        { kind: 'pattern', notation: '3', start: 0, end: 1 },
+        { kind: 'transition', notation: '4', start: 1, end: 2 },
+        { kind: 'pattern', notation: '51', start: 2, end: 4 },
+      ],
+    },
+  },
+}
+
 /** With nothing to join yet, Run stays off. */
 export const NothingToRun: Story = {
   args: { options: { ...defaults, algorithm: 'transition' } },

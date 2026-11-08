@@ -135,14 +135,23 @@ export const fetchGraphEdgeCover = async (
   start: string,
 ): Promise<GraphWalk> => callGo((api) => api.graphEdgeCover(graphEdgesJson(graph), open, start))
 
-/** A shortest closed walk through the graph, through the states or juggling the patterns. */
+/**
+ * A shortest walk through the graph, through the states or juggling the patterns:
+ * closed, or one way from the first to the last.
+ */
 export const fetchGraphTransition = async (
   graph: StateGraphData,
   states: string[],
   patterns: string[],
+  oneWay: boolean,
 ): Promise<GraphWalk> =>
   callGo((api) =>
-    api.graphTransition(graphEdgesJson(graph), JSON.stringify(states), JSON.stringify(patterns)),
+    api.graphTransition(
+      graphEdgesJson(graph),
+      JSON.stringify(states),
+      JSON.stringify(patterns),
+      oneWay,
+    ),
   )
 
 export interface GenerateParams {

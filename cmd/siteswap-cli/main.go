@@ -517,7 +517,7 @@ func runTransition(_ *cobra.Command, args []string) {
 	g := siteswap.NewFullGraph(patterns[0].Props(), maxHeight, 1)
 	fmt.Println("Generated graph with", len(g.Nodes()), "nodes")
 
-	t, err := g.ShortestPatternTransition(patterns)
+	t, err := g.ShortestPatternTransition(patterns, false)
 	if err != nil {
 		fmt.Printf("Error finding path: %v\n", err)
 		return
