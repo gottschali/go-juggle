@@ -30,6 +30,12 @@ type pattern struct {
 	// throws[beat][hand] are the props thrown there: several for a
 	// multiplex, none for an empty hand.
 	throws [][][]patternThrow
+	// sites[t][hand] says whether hand throws on beat t, for a polyrhythm,
+	// whose hands throw at rates of their own (polyrhythm.go); nil for
+	// every other pattern, whose hands throw every step beats. unit is how
+	// many beats a polyrhythm's written beat takes.
+	sites [][]bool
+	unit  int
 	// notation is how the pattern was written, when it was read from
 	// notation: (4,2x)(2x,4) stays so, where String would write (4,2x)*.
 	// A pattern made otherwise, or derived from one, has none.
@@ -86,7 +92,9 @@ func (p *pattern) validate() error {
 		for hand, throws := range beat {
 			if n := caught[t][hand]; n != len(throws) {
 				where := fmt.Sprintf("on beat %d", t+1)
-				if p.hands > 1 {
+				if p.poly() {
+					where = "at " + p.describeSite(t, hand)
+				} else if p.hands > 1 {
 					where += fmt.Sprintf(" in hand %d", hand+1)
 				}
 				return fmt.Errorf("%s: %d caught, %d thrown", where, n, len(throws))
@@ -179,14 +187,17 @@ func (p *pattern) multiplex() int {
 // an earlier catch is left free. With one hand and no multiplex that is
 // the vanilla ground state, 111. For multiplex the notion is loose: 22 is
 // the ground state of four props in a duplex pattern, 211 is not.
-func (p *pattern) ground(st patternState) bool {
+func (p *pattern) ground(st patternState, t int) bool {
 	free := false // an earlier catch was left free
 	for i := range st[0] {
-		total := 0
-		for _, counts := range st {
+		total, hands := 0, 0
+		for hand, counts := range st {
 			total += counts[i]
+			if p.site((t+i)%p.period, hand) {
+				hands++
+			}
 		}
-		if i%p.step != 0 {
+		if hands == 0 {
 			if total > 0 {
 				return false
 			}
@@ -195,7 +206,7 @@ func (p *pattern) ground(st patternState) bool {
 		if total > 0 && free {
 			return false
 		}
-		if total < p.hands*p.multiplex() {
+		if total < hands*p.multiplex() {
 			free = true
 		}
 	}
@@ -206,7 +217,7 @@ func (p *pattern) ground(st patternState) bool {
 // on a beat its hands throw on.
 func (p *pattern) excited() bool {
 	for t, st := range p.states() {
-		if t%p.step == 0 && p.ground(st) {
+		if t%p.step == 0 && p.ground(st, t) {
 			return false
 		}
 	}
@@ -243,6 +254,10 @@ func (p *pattern) writeOut() string {
 		for i, t := range beats {
 			if sep && i > 0 {
 				sb.WriteString(",")
+			}
+			if p.poly() {
+				p.writePolyCycle(&sb, t)
+				continue
 			}
 			p.writeBeat(&sb, t, j)
 		}
@@ -331,11 +346,17 @@ func (p *pattern) composition() []*pattern {
 // with the beats after it up to the next throwing one.
 func (p *pattern) part(beats []int) *pattern {
 	q := newPattern(len(beats)*p.step, p.hands)
-	q.step, q.handsPer = p.step, p.handsPer
+	q.step, q.handsPer, q.unit = p.step, p.handsPer, p.unit
+	if p.poly() {
+		q.sites = make([][]bool, q.period)
+	}
 	for i, t := range beats {
 		for k := range p.step {
 			for hand, throws := range p.throws[t+k] {
 				q.throws[i*p.step+k][hand] = slices.Clone(throws)
+			}
+			if p.poly() {
+				q.sites[i*p.step+k] = slices.Clone(p.sites[t+k])
 			}
 		}
 	}
@@ -357,6 +378,9 @@ func (p *pattern) beatKeys() []string {
 	keys := make([]string, len(beats))
 	for i, t := range beats {
 		keys[i] = fmt.Sprint(p.throws[t : t+p.step])
+		if p.poly() {
+			keys[i] += fmt.Sprint(p.sites[t : t+p.step])
+		}
 	}
 	return keys
 }
@@ -395,6 +419,9 @@ func (p *pattern) mirror() *pattern {
 			mirrored[hand^1] = throws
 		}
 		q.throws[t] = mirrored
+		if q.poly() {
+			q.sites[t][0], q.sites[t][1] = q.sites[t][1], q.sites[t][0]
+		}
 	}
 	return q
 }
@@ -408,8 +435,9 @@ func (p *pattern) starredHalf() (*pattern, bool) {
 		return nil, false
 	}
 	first, second := p.part(beats[:len(beats)/2]), p.part(beats[len(beats)/2:])
-	mirrored := fmt.Sprint(first.mirror().throws)
-	if mirrored != fmt.Sprint(second.throws) || mirrored == fmt.Sprint(first.throws) {
+	key := func(q *pattern) string { return fmt.Sprint(q.throws, q.sites) }
+	mirrored := key(first.mirror())
+	if mirrored != key(second) || mirrored == key(first) {
 		return nil, false
 	}
 	return first, true
@@ -455,6 +483,11 @@ func (p *pattern) canonicalRotation() *pattern {
 	for _, v := range variants {
 		keys := v.rotationKeys()
 		k := leastRotationIndex(keys, compare)
+		if p.poly() {
+			if k = v.leastFastFirstRotation(keys, compare); k < 0 {
+				continue
+			}
+		}
 		keys = rotated(keys, k)
 		if best == nil || slices.CompareFunc(keys, bestKeys, compare) < 0 {
 			best, bestKeys = v.part(rotated(v.throwingBeats(), k)), keys
@@ -578,7 +611,7 @@ func (p *pattern) dump() *Siteswap {
 			composition = append(composition, part.String())
 		}
 	}
-	return &Siteswap{
+	s := &Siteswap{
 		Flags:         p.flags(),
 		Notation:      notation,
 		Name:          p.name(),
@@ -605,14 +638,19 @@ func (p *pattern) dump() *Siteswap {
 		CatchesPerPeriod: p.catchesPerPeriod(),
 		CatchesPerMinute: p.catchesPerMinute(),
 	}
+	if p.poly() {
+		p.translatePoly(s)
+	}
+	return s
 }
 
 // flags are the kind of notation the pattern is written in (String).
 func (p *pattern) flags() Flags {
 	return Flags{
-		Multiplex: p.multiplex() > 1,
-		Sync:      p.handsPer == 2,
-		Passing:   p.jugglers() > 1,
+		Multiplex:  p.multiplex() > 1,
+		Sync:       p.handsPer == 2 && !p.poly(),
+		Polyrhythm: p.poly(),
+		Passing:    p.jugglers() > 1,
 	}
 }
 
@@ -647,9 +685,9 @@ func (p *pattern) props() int {
 // a hand the notation leaves empty is a 0.
 func (p *pattern) heights() []Height {
 	var hs []Height
-	for _, t := range p.throwingBeats() {
-		for _, throws := range p.throws[t] {
-			if len(throws) == 0 {
+	for t, beat := range p.throws {
+		for hand, throws := range beat {
+			if len(throws) == 0 && p.site(t, hand) {
 				hs = append(hs, 0)
 			}
 			for _, th := range throws {

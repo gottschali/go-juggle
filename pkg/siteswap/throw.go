@@ -101,8 +101,10 @@ type generalThrow struct {
 	beat    int
 	crossed bool
 	passed  bool
-	// prop is the index of the prop
-	// TODO prop    int
+	// a polyrhythm's throw is its place in its hand's list (index), and
+	// its value as written, which compiling to the pattern reads
+	index   int
+	written string
 }
 
 func (t generalThrow) Height() Height {

@@ -10,32 +10,33 @@ import (
 // Siteswap is the general siteswap representation.
 // It should be suitable for all kind of siteswaps (simple, async, multiplex, multi-handed, passing).
 type Siteswap struct {
-	Flags         Flags    `json:"flags" doc:"Flags indicating the type of siteswap (multiplex, sync, passing, etc.)"`
-	Notation      string   `json:"notation" example:"3" doc:"Siteswap notation"`
-	Name          string   `json:"name" example:"5 ball half shower" doc:"Name of the siteswap pattern"`
-	Valid         bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
-	Error         string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
-	Props         int      `json:"props,omitempty" example:"3" doc:"Number of props"`
-	Jugglers      int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
-	Period        int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
-	MaxHeight     Height   `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
-	Heights       []Height `json:"heights,omitempty" example:"[1,4]" doc:"The distinct throw heights the pattern uses, ascending"`
-	IsPrime       bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
-	IsRepeated    bool     `json:"is_repeated,omitempty" example:"false" doc:"Is the pattern a shorter one repeated, e.g., 531531"`
-	IsExcited     bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
-	IsSingleOrbit bool     `json:"is_single_orbit,omitempty" example:"true" doc:"Is the pattern a single orbit (monorb)"`
-	IsScramblable bool     `json:"is_scramble,omitempty" example:"false" doc:"Is each permutation of the pattern a valid siteswap"`
-	States        []State  `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern, one per beat. A solo sync pattern has one per pair of throws, with a row per hand, left|right, counting the props landing on each coming pair (11|10); a passing pattern has none"`
-	Normalized    string   `json:"normalized,omitempty" example:"441" doc:"Canonical form of the pattern: its shortest repeating block in canonical rotation, e.g., 441 for 144 and 531 for 531531"`
-	Entry         string   `json:"entry,omitempty" example:"5" doc:"Entry sequence for an excited siteswap, e.g., 5 for 561"`
-	Exit          string   `json:"exit,omitempty" example:"3" doc:"Exit sequence for an excited siteswap, e.g., 3 for 561"`
-	Composition   []string `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
-	SiteOrbits    []string `json:"site_orbits,omitempty" example:"[\"51\",\"3\"]" doc:"The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands"`
-	Span          int      `json:"span,omitempty" example:"6" doc:"Beats until the pattern and the hands doing it are back where they started: the period in beats, doubled when an async pattern of odd period swaps its hands every time round"`
-	FullPeriod    int      `json:"full_period,omitempty" example:"18" doc:"Beats until every prop is back in the slot it started in, hand included, so the pattern repeats physically. A multiple of the span. For a multiplex it depends on the order the props are matched to throws (see props.go)"`
-	Difficulty    float64  `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
-	Multiplex     int      `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
-	Inverse       string   `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
+	Flags         Flags       `json:"flags" doc:"Flags indicating the type of siteswap (multiplex, sync, passing, etc.)"`
+	Notation      string      `json:"notation" example:"3" doc:"Siteswap notation"`
+	Name          string      `json:"name" example:"5 ball half shower" doc:"Name of the siteswap pattern"`
+	Valid         bool        `json:"valid" example:"true" doc:"Is the pattern valid"`
+	Error         string      `json:"error,omitempty" example:"" doc:"Error message if invalid"`
+	Props         int         `json:"props,omitempty" example:"3" doc:"Number of props"`
+	Jugglers      int         `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
+	Period        int         `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
+	MaxHeight     Height      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws (for a polyrhythm, its highest value rounded up)"`
+	Polyrhythm    *Polyrhythm `json:"polyrhythm,omitempty" doc:"The rhythm of a polyrhythmic pattern, ({4,4,4},{6,6}): reduced, faster hand first"`
+	Heights       []Height    `json:"heights,omitempty" example:"[1,4]" doc:"The distinct throw heights the pattern uses, ascending"`
+	IsPrime       bool        `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
+	IsRepeated    bool        `json:"is_repeated,omitempty" example:"false" doc:"Is the pattern a shorter one repeated, e.g., 531531"`
+	IsExcited     bool        `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
+	IsSingleOrbit bool        `json:"is_single_orbit,omitempty" example:"true" doc:"Is the pattern a single orbit (monorb)"`
+	IsScramblable bool        `json:"is_scramble,omitempty" example:"false" doc:"Is each permutation of the pattern a valid siteswap"`
+	States        []State     `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern, one per beat. A solo sync pattern has one per pair of throws, with a row per hand, left|right, counting the props landing on each coming pair (11|10); a passing pattern has none"`
+	Normalized    string      `json:"normalized,omitempty" example:"441" doc:"Canonical form of the pattern: its shortest repeating block in canonical rotation, e.g., 441 for 144 and 531 for 531531"`
+	Entry         string      `json:"entry,omitempty" example:"5" doc:"Entry sequence for an excited siteswap, e.g., 5 for 561"`
+	Exit          string      `json:"exit,omitempty" example:"3" doc:"Exit sequence for an excited siteswap, e.g., 3 for 561"`
+	Composition   []string    `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
+	SiteOrbits    []string    `json:"site_orbits,omitempty" example:"[\"51\",\"3\"]" doc:"The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands"`
+	Span          int         `json:"span,omitempty" example:"6" doc:"Beats until the pattern and the hands doing it are back where they started: the period in beats, doubled when an async pattern of odd period swaps its hands every time round"`
+	FullPeriod    int         `json:"full_period,omitempty" example:"18" doc:"Beats until every prop is back in the slot it started in, hand included, so the pattern repeats physically. A multiple of the span. For a multiplex it depends on the order the props are matched to throws (see props.go)"`
+	Difficulty    float64     `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
+	Multiplex     int         `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
+	Inverse       string      `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
 	// Beats is the pattern beat by beat, for a metronome or an animation to
 	// step through: the beats juggled, so a sync pair is followed by a rest
 	// and an asterisk is spelled out.

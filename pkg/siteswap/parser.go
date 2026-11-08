@@ -72,6 +72,21 @@ func (p *parser) addHeight(text string) {
 // states are a bit per beat ahead in a uint64.
 const maxVanillaHeight = 63
 
+// addPolyValue records a polyrhythm's throw as written, on the current
+// cycle and hand (see pattern.go's polyPattern).
+func (p *parser) addPolyValue(text string) {
+	p.throws = append(p.throws, generalThrow{
+		source: manipulator{
+			juggler: p.juggler,
+			hand:    p.currentHand,
+		},
+		beat:    p.beat,
+		index:   p.index,
+		written: text,
+	})
+	p.index++
+}
+
 var vanillaFlags = Flags{}
 
 // NewVanilla parses vanilla siteswap notation
@@ -110,7 +125,7 @@ func parse(notation string) (*parser, error) {
 	}
 	// x marks a sync throw that crosses; an async throw crosses or not by
 	// its height, so an x there is a mistake rather than something to ignore.
-	if !p.flags.Sync {
+	if !p.flags.Sync && !p.flags.Polyrhythm {
 		for _, t := range p.throws {
 			if t.crossed {
 				return nil, fmt.Errorf("%sx: x is for sync throws only; an async throw crosses when its height is odd", t.height)
@@ -148,6 +163,9 @@ func (p *parser) pattern() (*pattern, error) {
 	jugglers := p.juggler
 	if p.numBeats == 0 {
 		return nil, fmt.Errorf("siteswap cannot be empty")
+	}
+	if p.flags.Polyrhythm {
+		return p.polyPattern()
 	}
 	if p.flags.Passing && jugglers < 2 {
 		return nil, fmt.Errorf("passing siteswap requires at least 2 jugglers, got %d", jugglers)
@@ -211,8 +229,9 @@ func prefixSum(xs []int) (ps []int) {
 
 // Flags determine the flavour of the siteswap.
 type Flags struct {
-	Multiplex bool
-	Sync      bool
-	Passing   bool
-	asterisk  bool
+	Multiplex  bool
+	Sync       bool
+	Passing    bool
+	Polyrhythm bool
+	asterisk   bool
 }
