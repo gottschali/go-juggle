@@ -2,7 +2,6 @@ package siteswap
 
 import (
 	"cmp"
-	"math/big"
 	"slices"
 	"strings"
 )
@@ -168,7 +167,7 @@ func (p *pattern) orbitNotations() []string {
 		for i, cycle := range cycles {
 			values := make([]string, len(cycle))
 			for j, s := range cycle {
-				values[j] = p.formatValue(big.NewRat(int64(p.throwAt(s).height), int64(p.unit)))
+				values[j] = formatValue(p.valueOf(p.throwAt(s).height))
 			}
 			out[i] = strings.Join(values, ",")
 		}

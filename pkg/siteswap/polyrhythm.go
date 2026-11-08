@@ -2,7 +2,6 @@ package siteswap
 
 import (
 	"fmt"
-	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -115,6 +114,19 @@ func (p *parser) polyPattern() (*pattern, error) {
 	return pat, nil
 }
 
+// value is a polyrhythm's value, num/den in written beats, in lowest terms.
+type value struct{ num, den int }
+
+func newValue(num, den int) value {
+	g := gcd(num, den)
+	return value{num / g, den / g}
+}
+
+// valueOf is the value of a grid height.
+func (p *pattern) valueOf(h Height) value {
+	return newValue(int(h), p.unit)
+}
+
 // polyHeight reads a written value as the grid height of a throw made on
 // grid beat at that lands in hand to. It must land where that hand throws;
 // a decimal is the one such value it is the rounding of.
@@ -126,15 +138,14 @@ func (p *pattern) polyHeight(written string, at, to int) (Height, error) {
 	if err != nil {
 		return 0, err
 	}
-	if v.Sign() == 0 {
+	if v.num == 0 {
 		return 0, nil
 	}
-	grid := new(big.Rat).Mul(v, big.NewRat(int64(p.unit), 1))
-	if !grid.IsInt() || !p.sites[(at+int(grid.Num().Int64()))%p.period][to] {
+	if h := v.num * p.unit / v.den; v.num*p.unit%v.den != 0 || !p.sites[(at+h)%p.period][to] {
 		return 0, fmt.Errorf("%s does not land on a beat of the %s hand; the nearest that do are %s",
-			p.formatValue(v), polyHandName(to), p.nearestLandings(v, at, to))
+			formatValue(v), polyHandName(to), p.nearestLandings(v, at, to))
 	}
-	return Height(grid.Num().Int64()), nil
+	return Height(v.num * p.unit / v.den), nil
 }
 
 // polyDecimal resolves a decimal, 5.3, to the value landing in hand to
@@ -144,37 +155,33 @@ func (p *pattern) polyHeight(written string, at, to int) (Height, error) {
 func (p *pattern) polyDecimal(written, whole, frac string, at, to int) (Height, error) {
 	w, err1 := strconv.Atoi(whole)
 	f, err2 := strconv.Atoi(frac)
-	if err1 != nil || err2 != nil || len(frac) > 6 {
+	if err1 != nil || err2 != nil || len(frac) > 6 || w > MaxNotationHeight {
 		return 0, fmt.Errorf("invalid value: %s", written)
 	}
-	scale := int64(1)
+	scale := 1
 	for range frac {
 		scale *= 10
 	}
-	d := big.NewRat(int64(w)*scale+int64(f), scale)
-	// a value rounds to d when it is at most half a last digit away
-	half := big.NewRat(1, 2*scale)
-	for _, c := range p.landings(at, to, d, big.NewRat(1, 1)) {
-		if diff := new(big.Rat).Sub(c, d); diff.Abs(diff).Cmp(half) <= 0 {
-			return Height(new(big.Rat).Mul(c, big.NewRat(int64(p.unit), 1)).Num().Int64()), nil
+	d := w*scale + f // the decimal is d/scale
+	// grid height h is h/unit written beats, which rounds to d/scale when
+	// it is at most half a last digit away
+	near := d * p.unit / scale
+	for _, h := range p.landings(at, to, near-p.unit, near+p.unit+1) {
+		if 2*abs(h*scale-d*p.unit) <= p.unit {
+			return Height(h), nil
 		}
 	}
 	return 0, fmt.Errorf("%s is no throw to the %s hand in %s, where the nearest are %s",
-		written, polyHandName(to), p.rhythm(), p.nearestLandings(d, at, to))
+		written, polyHandName(to), p.rhythm(), p.nearestLandings(newValue(d, scale), at, to))
 }
 
-// landings are the values, in written beats, of the throws from grid beat
-// at that land where hand to throws, within width of v.
-func (p *pattern) landings(at, to int, v, width *big.Rat) []*big.Rat {
-	unit := big.NewRat(int64(p.unit), 1)
-	lo := new(big.Rat).Mul(new(big.Rat).Sub(v, width), unit)
-	hi := new(big.Rat).Mul(new(big.Rat).Add(v, width), unit)
-	loF, _ := lo.Float64()
-	hiF, _ := hi.Float64()
-	var out []*big.Rat
-	for h := max(1, int(loF)-1); h <= int(hiF)+1; h++ {
+// landings are the grid heights from lo to hi of the throws from grid beat
+// at that land where hand to throws.
+func (p *pattern) landings(at, to, lo, hi int) []int {
+	var out []int
+	for h := max(1, lo); h <= hi; h++ {
 		if p.sites[(at+h)%p.period][to] {
-			out = append(out, big.NewRat(int64(h), int64(p.unit)))
+			out = append(out, h)
 		}
 	}
 	return out
@@ -182,22 +189,20 @@ func (p *pattern) landings(at, to int, v, width *big.Rat) []*big.Rat {
 
 // nearestLandings writes the values just below and above v that land
 // where hand to throws.
-func (p *pattern) nearestLandings(v *big.Rat, at, to int) string {
-	var below, above *big.Rat
-	for _, c := range p.landings(at, to, v, big.NewRat(int64(p.period), int64(p.unit))) {
-		switch c.Cmp(v) {
-		case -1:
-			below = c
-		case 1:
-			if above == nil {
-				above = c
-			}
+func (p *pattern) nearestLandings(v value, at, to int) string {
+	var out []string
+	below, above := -1, -1
+	for _, h := range p.landings(at, to, 1, v.num*p.unit/v.den+p.period+1) {
+		switch {
+		case h*v.den < v.num*p.unit:
+			below = h
+		case h*v.den > v.num*p.unit && above < 0:
+			above = h
 		}
 	}
-	var out []string
-	for _, c := range []*big.Rat{below, above} {
-		if c != nil {
-			out = append(out, p.formatValue(c))
+	for _, h := range []int{below, above} {
+		if h > 0 {
+			out = append(out, formatValue(p.valueOf(Height(h))))
 		}
 	}
 	return strings.Join(out, " and ")
@@ -224,36 +229,38 @@ func (p *pattern) cycleCounts(t int) (n [2]int) {
 
 // parseValue reads an exact value: a whole number or a letter, a fraction
 // 16/3, or the written form 5¹⁄₃.
-func parseValue(s string) (*big.Rat, error) {
-	if num, den, ok := strings.Cut(s, "/"); ok {
-		v, ok := new(big.Rat).SetString(num + "/" + den)
-		if !ok || den == "0" {
-			return nil, fmt.Errorf("invalid value: %s", s)
+func parseValue(s string) (value, error) {
+	invalid := fmt.Errorf("invalid value: %s", s)
+	if n, d, ok := strings.Cut(s, "/"); ok {
+		num, err1 := strconv.Atoi(n)
+		den, err2 := strconv.Atoi(d)
+		if err1 != nil || err2 != nil || den == 0 || num > MaxNotationHeight*den {
+			return value{}, invalid
 		}
-		return v, nil
+		return newValue(num, den), nil
 	}
 	if strings.ContainsRune(s, '⁄') {
 		whole, frac, _ := strings.Cut(s, "⁄")
 		i := strings.IndexFunc(whole, func(r rune) bool { return digitOf(r, superscripts) >= 0 })
 		num, den := scriptDigits(whole[i:], superscripts), scriptDigits(frac, subscripts)
-		if den == 0 {
-			return nil, fmt.Errorf("invalid value: %s", s)
+		if den == 0 || den > 1000 || num > 1000 {
+			return value{}, invalid
 		}
-		v := big.NewRat(int64(num), int64(den))
+		w := 0
 		if i > 0 {
-			w, err := parseLongHeight(whole[:i])
+			h, err := parseLongHeight(whole[:i])
 			if err != nil {
-				return nil, err
+				return value{}, err
 			}
-			v.Add(v, big.NewRat(int64(w), 1))
+			w = int(h)
 		}
-		return v, nil
+		return newValue(w*den+num, den), nil
 	}
 	h, err := parseLongHeight(s)
 	if err != nil {
-		return nil, err
+		return value{}, err
 	}
-	return big.NewRat(int64(h), 1), nil
+	return value{int(h), 1}, nil
 }
 
 const (
@@ -276,10 +283,10 @@ func scriptDigits(s, script string) int {
 }
 
 // writeScript writes n in superscript or subscript digits.
-func writeScript(n int64, script string) string {
+func writeScript(n int, script string) string {
 	digits := []rune(script)
 	var sb strings.Builder
-	for _, c := range strconv.FormatInt(n, 10) {
+	for _, c := range strconv.Itoa(n) {
 		sb.WriteRune(digits[c-'0'])
 	}
 	return sb.String()
@@ -288,15 +295,14 @@ func writeScript(n int64, script string) string {
 // formatValue writes a value as its whole part in digits and what is left
 // as a fraction in superscript and subscript digits around the fraction
 // slash: 4, 10, 5¹⁄₃, ²⁄₃ (ADR 0006).
-func (p *pattern) formatValue(v *big.Rat) string {
-	num, den := v.Num().Int64(), v.Denom().Int64()
-	whole, rest := num/den, num%den
+func formatValue(v value) string {
+	whole, rest := v.num/v.den, v.num%v.den
 	out := ""
 	if whole > 0 || rest == 0 {
-		out = strconv.FormatInt(whole, 10)
+		out = strconv.Itoa(whole)
 	}
 	if rest > 0 {
-		out += writeScript(rest, superscripts) + "⁄" + writeScript(den, subscripts)
+		out += writeScript(rest, superscripts) + "⁄" + writeScript(v.den, subscripts)
 	}
 	return out
 }
@@ -339,12 +345,12 @@ func (p *pattern) writePolyCycle(sb *strings.Builder, t int) {
 				continue
 			}
 			th := throws[0]
-			value := p.formatValue(big.NewRat(int64(th.height), int64(p.unit)))
-			sb.WriteString(value)
+			written := formatValue(p.valueOf(th.height))
+			sb.WriteString(written)
 			if th.to != hand {
 				sb.WriteString("x")
 			}
-			lone = value
+			lone = written
 		}
 		// a lone throw would read back as several: {12} is 1 and 2, {12,} one
 		if n := p.cycleCounts(t)[hand]; n == 1 && len([]rune(lone)) > 1 {
@@ -379,6 +385,7 @@ func (p *pattern) leastFastFirstRotation(keys []rotationKey, compare func(a, b r
 func (p *pattern) translatePoly(s *Siteswap) {
 	r := p.rhythm()
 	s.Polyrhythm = &r
+	s.SyncNotation = p.syncNotation()
 	s.MaxHeight = Height((p.maxHeight() + p.unit - 1) / p.unit)
 	s.Heights = nil
 	s.Span /= p.unit
@@ -396,4 +403,26 @@ func (p *pattern) describeSite(t, hand int) string {
 		}
 	}
 	return fmt.Sprintf("cycle %d, the %s hand's throw %d", start/p.step+1, polyHandName(hand), index+1)
+}
+
+// syncNotation writes the polyrhythm in sync notation: the same pattern on
+// a grid of pairs, every throw scaled so that both hands throw on whole
+// pairs, (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) for ({4,4,4},{6,6}).
+func (p *pattern) syncNotation() string {
+	scale := 1
+	for t, hands := range p.sites {
+		if t%2 == 1 && (hands[0] || hands[1]) {
+			scale = 2
+		}
+	}
+	q := newPattern(p.period*scale, 2)
+	q.step, q.handsPer = 2, 2
+	for t, beat := range p.throws {
+		for hand, throws := range beat {
+			for _, th := range throws {
+				q.add(t*scale, hand, patternThrow{height: th.height * Height(scale), to: th.to})
+			}
+		}
+	}
+	return q.writeOut()
 }

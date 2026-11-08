@@ -1,4 +1,4 @@
-import { Group, SimpleGrid, Text } from '@mantine/core'
+import { Group, SimpleGrid, Text, Tooltip } from '@mantine/core'
 import type { SiteswapInfo } from '../api/types'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
@@ -9,18 +9,44 @@ const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 const na_ize = (value?: string | number | boolean) =>
   value === undefined ? 'n/a' : value.toString()
 
+interface InfoItem {
+  label: string
+  term?: string
+  value: string
+  /** More about the value, shown on hover. */
+  hint?: string
+}
+
 // In grid order: Period and its full period come out next to each other in
-// the one, two and three column layouts alike.
-const getInfoItems = (info: SiteswapInfo) => [
+// the one, two and three column layouts alike. A polyrhythm's period counts
+// cycles of its rhythm, which it shows with the same pattern in sync
+// notation on hover.
+const getInfoItems = (info: SiteswapInfo): InfoItem[] => [
   { label: 'Valid', term: 'valid', value: formatBoolean(info.valid) },
   { label: 'Props', value: na_ize(info.props) },
   { label: 'Jugglers', value: na_ize(info.jugglers) },
   { label: 'Max height', value: na_ize(info.max_height) },
-  { label: 'Period', term: 'period', value: na_ize(info.period) },
+  {
+    label: 'Period',
+    term: 'period',
+    value: info.polyrhythm
+      ? `${info.period} ${info.period === 1 ? 'cycle' : 'cycles'}`
+      : na_ize(info.period),
+  },
   { label: 'Full period', term: 'full-period', value: na_ize(info.full_period) },
   { label: 'Prime', term: 'prime', value: formatBoolean(info.is_prime) },
   { label: 'Excited', term: 'excited', value: formatBoolean(info.is_excited) },
   { label: 'Multiplex', term: 'multiplex', value: na_ize(info.multiplex) },
+  ...(info.polyrhythm
+    ? [
+        {
+          label: 'Polyrhythm',
+          term: 'polyrhythm',
+          value: `${info.polyrhythm.fast}:${info.polyrhythm.slow}`,
+          hint: info.sync_notation ? `In sync notation: ${info.sync_notation}` : undefined,
+        },
+      ]
+    : []),
 ]
 
 /** A label, as the glossary term when it is one. */
@@ -72,9 +98,17 @@ export function SiteswapInfoTable({
         {getInfoItems(info).map((item) => (
           <Group key={item.label} justify="space-between">
             <Label label={item.label} term={item.term} />
-            <Text size="sm" fw={500}>
-              {item.value}
-            </Text>
+            {item.hint ? (
+              <Tooltip label={item.hint}>
+                <Text size="sm" fw={500}>
+                  {item.value}
+                </Text>
+              </Tooltip>
+            ) : (
+              <Text size="sm" fw={500}>
+                {item.value}
+              </Text>
+            )}
           </Group>
         ))}
       </SimpleGrid>

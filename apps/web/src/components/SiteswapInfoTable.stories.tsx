@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { exampleInfo } from '../lib/landingExamples'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 
@@ -37,6 +37,42 @@ export const NotNormalized: Story = {
     await expect(row.getByRole('link', { name: '531' })).toHaveAttribute(
       'href',
       '/apps/info?pattern=531',
+    )
+  },
+}
+
+/**
+ * A polyrhythm, the 4 ball 3:2 fountain: its rhythm, its period in cycles,
+ * and on hover the same pattern in sync notation.
+ */
+export const Polyrhythm: Story = {
+  args: {
+    info: {
+      ...exampleInfo,
+      notation: '({4,4,4},{6,6})',
+      normalized: '({4,4,4},{6,6})',
+      flags: { Multiplex: false, Sync: false, Passing: false, Polyrhythm: true },
+      props: 4,
+      period: 1,
+      max_height: 6,
+      states: [],
+      composition: ['({4,4,4},{6,6})'],
+      site_orbits: ['4,4,4', '6', '6'],
+      span: 6,
+      full_period: 12,
+      inverse: undefined,
+      polyrhythm: { fast: 3, slow: 2 },
+      sync_notation: '(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)',
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText('1 cycle')).toBeInTheDocument()
+    await userEvent.hover(canvas.getByText('3:2'))
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() =>
+      expect(
+        body.getByText('In sync notation: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0)'),
+      ).toBeInTheDocument(),
     )
   },
 }
