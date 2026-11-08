@@ -235,3 +235,9 @@ func (g *StateGraph) Digraph() string {
 func (g *StateGraph) ShortestCycleVisiting(toVisit []string) ([]string, error) {
 	return g.g.ShortestCycleVisiting(toVisit)
 }
+
+// ShortestPathVisiting finds a shortest walk from the first of the given
+// states to the last that visits all the others on the way.
+func (g *StateGraph) ShortestPathVisiting(toVisit []string) ([]string, error) {
+	return g.g.ShortestPathVisiting(toVisit)
+}

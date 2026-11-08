@@ -20,8 +20,12 @@ import (
 // closed walk passes through its fixed group at some node, so it is enough to
 // start from each node of the smallest group. With g groups, k nodes and s
 // nodes in the smallest group that is O(s k² 2^g) time and O(k 2^g) space.
+//
+// An open walk starts in the first group and ends in the last, so its fixed
+// group is the first, and the table's answer is read off the last group's
+// nodes without the way back.
 
-// The limits of ShortestCycleVisitingAny, about 32 MB and a few seconds in the
+// The limits of ShortestCycleVisitingAny and ShortestPathVisitingAny, about 32 MB and a few seconds in the
 // browser's wasm module. They allow 18 single nodes, or a dozen groups of five.
 const (
 	maxVisitCells int64 = 1 << 22
@@ -39,10 +43,10 @@ type VisitStop struct {
 	Index int
 }
 
-// CycleVisit is a closed walk that visits given groups of nodes.
-type CycleVisit[T comparable] struct {
-	// Walk lists the nodes in order, ending where it starts. A walk that
-	// needs no edges has a single node.
+// Visit is a walk that visits given groups of nodes.
+type Visit[T comparable] struct {
+	// Walk lists the nodes in order; a closed walk ends where it starts. A
+	// walk that needs no edges has a single node.
 	Walk []T
 	// Stops is each group's visit in the order of the walk, starting with
 	// group 0 at index 0.
@@ -53,57 +57,87 @@ type CycleVisit[T comparable] struct {
 // nodes at least once. It errors if no such walk exists, for example if a node
 // is not in the graph or the nodes do not reach each other.
 func (g *Graph[T]) ShortestCycleVisiting(toVisit []T) ([]T, error) {
-	groups := make([][]T, len(toVisit))
-	for i, n := range toVisit {
+	visit, err := g.ShortestCycleVisitingAny(singletons(toVisit))
+	return visit.Walk, err
+}
+
+// ShortestPathVisiting finds a shortest walk from the first of the given
+// nodes to the last that visits all the others on the way, in whichever
+// order is shortest. It errors like ShortestCycleVisiting.
+func (g *Graph[T]) ShortestPathVisiting(toVisit []T) ([]T, error) {
+	visit, err := g.ShortestPathVisitingAny(singletons(toVisit))
+	return visit.Walk, err
+}
+
+func singletons[T any](nodes []T) [][]T {
+	groups := make([][]T, len(nodes))
+	for i, n := range nodes {
 		groups[i] = []T{n}
 	}
-	visit, err := g.ShortestCycleVisitingAny(groups)
-	return visit.Walk, err
+	return groups
 }
 
 // ShortestCycleVisitingAny finds a shortest closed walk that visits at least
 // one node of each group. It errors like ShortestCycleVisiting, and with
 // ErrTooManyToVisit when the search would take too long (see the limits above).
-func (g *Graph[T]) ShortestCycleVisitingAny(groups [][]T) (CycleVisit[T], error) {
+func (g *Graph[T]) ShortestCycleVisitingAny(groups [][]T) (Visit[T], error) {
+	return g.shortestVisit(groups, false)
+}
+
+// ShortestPathVisitingAny finds a shortest walk that starts at a node of the
+// first group, visits a node of each of the others and ends at a node of the
+// last. It errors like ShortestCycleVisitingAny.
+func (g *Graph[T]) ShortestPathVisitingAny(groups [][]T) (Visit[T], error) {
+	return g.shortestVisit(groups, true)
+}
+
+func (g *Graph[T]) shortestVisit(groups [][]T, open bool) (Visit[T], error) {
 	if len(groups) == 0 {
-		return CycleVisit[T]{}, errors.New("no nodes to visit")
+		return Visit[T]{}, errors.New("no nodes to visit")
 	}
 	// Each candidate is a node of a group; a node in two groups is two.
 	fixed := 0
 	var nodes, groupOf []int
 	for i, group := range groups {
 		if len(group) == 0 {
-			return CycleVisit[T]{}, fmt.Errorf("group %d has no nodes", i)
+			return Visit[T]{}, fmt.Errorf("group %d has no nodes", i)
 		}
-		if len(group) < len(groups[fixed]) {
+		if !open && len(group) < len(groups[fixed]) {
 			fixed = i
 		}
 		for _, n := range group {
 			label, ok := g.labels[n]
 			if !ok {
-				return CycleVisit[T]{}, fmt.Errorf("node %v not in graph", n)
+				return Visit[T]{}, fmt.Errorf("node %v not in graph", n)
 			}
 			nodes = append(nodes, label)
 			groupOf = append(groupOf, i)
 		}
 	}
 	if err := checkVisitSize(len(groups), len(nodes), len(groups[fixed])); err != nil {
-		return CycleVisit[T]{}, err
+		return Visit[T]{}, err
 	}
 
 	adj := g.labelAdjacency()
 	dist := candidateDistances(adj, nodes)
-	order := shortestVisitOrder(dist, groupOf, len(groups), fixed)
+	end := -1
+	if open {
+		end = len(groups) - 1
+	}
+	order := shortestVisitOrder(dist, groupOf, len(groups), fixed, end)
 	if order == nil {
-		return CycleVisit[T]{}, errors.New("no walk visits all of them")
+		return Visit[T]{}, errors.New("no walk visits all of them")
 	}
 	// Group 0 first, so the walk starts where the caller's list does.
 	first := slices.IndexFunc(order, func(c int) bool { return groupOf[c] == 0 })
 	order = slices.Concat(order[first:], order[:first])
 
-	visit := CycleVisit[T]{Walk: []T{g.inverseLabels[nodes[order[0]]]}}
+	visit := Visit[T]{Walk: []T{g.inverseLabels[nodes[order[0]]]}}
 	for i, c := range order {
 		visit.Stops = append(visit.Stops, VisitStop{Group: groupOf[c], Index: len(visit.Walk) - 1})
+		if open && i == len(order)-1 {
+			break
+		}
 		next := nodes[order[(i+1)%len(order)]]
 		for _, n := range pathBetween(adj, nodes[c], next) {
 			visit.Walk = append(visit.Walk, g.inverseLabels[n])
@@ -193,9 +227,10 @@ func pathBetween(adj [][]int, from, to int) []int {
 }
 
 // shortestVisitOrder returns the candidates to stop at, one per group and
-// starting in the fixed group, for the shortest closed tour; nil if there is
-// none. It is Held-Karp over the groups other than the fixed one.
-func shortestVisitOrder(dist [][]int, groupOf []int, groups, fixed int) []int {
+// starting in the fixed group, for the shortest closed tour, or with end at
+// least 0 for the shortest walk that ends in group end; nil if there is none.
+// It is Held-Karp over the groups other than the fixed one.
+func shortestVisitOrder(dist [][]int, groupOf []int, groups, fixed, end int) []int {
 	// The fixed group's candidates are the starts; the others get a bit each
 	// for their group, and an index into the table.
 	var starts, rest, bits []int
@@ -248,20 +283,25 @@ func shortestVisitOrder(dist [][]int, groupOf []int, groups, fixed int) []int {
 				}
 			}
 		}
-		end := -1
+		last := -1
 		for i, c := range rest {
 			length := table[full*len(rest)+i]
-			back := dist[c][start]
+			back := 0
+			if end < 0 {
+				back = dist[c][start]
+			} else if groupOf[c] != end {
+				continue
+			}
 			if length != unreachable && back >= 0 && int(length)+back < bestLen {
 				bestLen = int(length) + back
-				end = i
+				last = i
 			}
 		}
-		if end < 0 {
+		if last < 0 {
 			continue
 		}
 		best = []int{start}
-		for mask, i := full, end; i >= 0; {
+		for mask, i := full, last; i >= 0; {
 			best = append(best, rest[i])
 			p := int(parent[mask*len(rest)+i])
 			mask &^= bits[i]

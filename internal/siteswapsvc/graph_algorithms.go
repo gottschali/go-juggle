@@ -88,11 +88,18 @@ func (s *SiteswapService) GraphEdgeCover(links []GraphLink, open bool, start str
 
 // GraphTransition finds a shortest closed walk through the graph that visits
 // the given states, or juggles each of the given patterns once. Exactly one of
-// them is given.
-func (s *SiteswapService) GraphTransition(links []GraphLink, states, patterns []string) (*GraphWalk, error) {
+// them is given. One way, the walk goes from the first to the last instead of
+// coming back.
+func (s *SiteswapService) GraphTransition(
+	links []GraphLink, states, patterns []string, oneWay bool,
+) (*GraphWalk, error) {
 	g := stateGraphOfLinks(links)
 	if len(patterns) == 0 {
-		walk, err := g.ShortestCycleVisiting(states)
+		visit := g.ShortestCycleVisiting
+		if oneWay {
+			visit = g.ShortestPathVisiting
+		}
+		walk, err := visit(states)
 		if err != nil {
 			return nil, visitError(err)
 		}
@@ -111,7 +118,7 @@ func (s *SiteswapService) GraphTransition(links []GraphLink, states, patterns []
 		}
 		vanilla[i] = v
 	}
-	t, err := g.ShortestPatternTransition(vanilla)
+	t, err := g.ShortestPatternTransition(vanilla, oneWay)
 	if err != nil {
 		return nil, visitError(err)
 	}

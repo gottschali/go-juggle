@@ -19,9 +19,10 @@ type TransitionPart struct {
 }
 
 // PatternTransition is a siteswap that juggles each of some patterns once and
-// the throws that get from one to the next.
+// the throws that get from one to the next, or for a one-way transition the
+// throws from the first pattern to the last by way of the others.
 type PatternTransition struct {
-	// Walk lists the states in order, ending where it starts.
+	// Walk lists the states in order; a round trip ends where it starts.
 	Walk []string
 	// Throws has one throw for each step of the walk.
 	Throws []string
@@ -44,9 +45,12 @@ func (t *PatternTransition) TransitionThrows() int {
 // juggles each of the patterns once. A pattern can be entered at any of its
 // states and left where it was entered, so this visits one state of each
 // pattern (see graph.ShortestCycleVisitingAny) and has the order of the
-// patterns and their rotations follow from that. It errors if a pattern's
-// states or throws are not in the graph.
-func (g *StateGraph) ShortestPatternTransition(patterns []*VanillaSiteswap) (*PatternTransition, error) {
+// patterns and their rotations follow from that. One way, the walk starts
+// with the first pattern and ends after the last, without coming back. It
+// errors if a pattern's states or throws are not in the graph.
+func (g *StateGraph) ShortestPatternTransition(
+	patterns []*VanillaSiteswap, oneWay bool,
+) (*PatternTransition, error) {
 	// A pattern's state stops where its last prop lands; a graph can pad them
 	// to its height.
 	ids := make(map[string]string)
@@ -70,7 +74,11 @@ func (g *StateGraph) ShortestPatternTransition(patterns []*VanillaSiteswap) (*Pa
 		}
 	}
 
-	visit, err := g.g.ShortestCycleVisitingAny(cycles)
+	search := g.g.ShortestCycleVisitingAny
+	if oneWay {
+		search = g.g.ShortestPathVisitingAny
+	}
+	visit, err := search(cycles)
 	if err != nil {
 		return nil, err
 	}

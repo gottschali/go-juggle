@@ -200,8 +200,9 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
-	// graphTransition(edgesJson, statesJson, patternsJson) is a shortest closed
-	// walk through the given states, juggling the given patterns.
+	// graphTransition(edgesJson, statesJson, patternsJson, oneWay) is a shortest
+	// walk through the given states, or juggling the given patterns: closed, or
+	// one way from the first to the last.
 	"graphTransition": func(args []js.Value) any {
 		var edges []siteswapsvc.GraphLink
 		if err := json.Unmarshal([]byte(args[0].String()), &edges); err != nil {
@@ -214,7 +215,7 @@ var handlers = map[string]func(args []js.Value) any{
 		if err := json.Unmarshal([]byte(args[2].String()), &patterns); err != nil {
 			return result(nil, fmt.Errorf("invalid patterns: %w", err))
 		}
-		res, err := svc.GraphTransition(edges, states, patterns)
+		res, err := svc.GraphTransition(edges, states, patterns, args[3].Bool())
 		return result(res, err)
 	},
 }

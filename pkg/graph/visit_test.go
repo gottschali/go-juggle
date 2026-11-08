@@ -108,6 +108,41 @@ func TestShortestCycleVisitingAny(t *testing.T) {
 	})
 }
 
+func TestShortestPathVisiting(t *testing.T) {
+	t.Run("goes one way, from the first to the last", func(t *testing.T) {
+		assert.Equal(t, []int{3, 4, 0, 1}, must.OK(cycleGraph(5).ShortestPathVisiting([]int{3, 1}))(t))
+	})
+
+	t.Run("visits the others on the way, in the best order", func(t *testing.T) {
+		g := cycleGraph(5)
+		g.AddEdge(0, 3)
+		// From 0 to 1 by way of 3 and 2: round through 3 first.
+		walk := must.OK(g.ShortestPathVisiting([]int{0, 2, 3, 1}))(t)
+		assert.Equal(t, []int{0, 1, 2, 3, 4, 0, 1}, walk)
+		walk = must.OK(g.ShortestPathVisiting([]int{0, 3, 1}))(t)
+		assert.Equal(t, []int{0, 3, 4, 0, 1}, walk)
+	})
+
+	t.Run("one node needs no edges", func(t *testing.T) {
+		assert.Equal(t, []int{2}, must.OK(cycleGraph(5).ShortestPathVisiting([]int{2}))(t))
+	})
+
+	t.Run("ends in the last group, at its nearest node", func(t *testing.T) {
+		visit := must.OK(cycleGraph(6).ShortestPathVisitingAny([][]int{{0}, {4, 2}}))(t)
+		assert.Equal(t, []int{0, 1, 2}, visit.Walk)
+		assert.Equal(t, []VisitStop{{Group: 0, Index: 0}, {Group: 1, Index: 2}}, visit.Stops)
+	})
+
+	t.Run("one way can work where a round trip cannot", func(t *testing.T) {
+		g := NewGraph[string]()
+		g.AddEdge("A", "B")
+		walk := must.OK(g.ShortestPathVisiting([]string{"A", "B"}))(t)
+		assert.Equal(t, []string{"A", "B"}, walk)
+		_, err := g.ShortestPathVisiting([]string{"B", "A"})
+		require.Error(t, err)
+	})
+}
+
 // A big, dense state-graph-like cut: the limits are meant to stay usable.
 func BenchmarkShortestCycleVisiting(b *testing.B) {
 	for _, n := range []int{8, 14, 18} {

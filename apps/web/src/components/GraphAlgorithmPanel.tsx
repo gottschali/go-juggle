@@ -176,6 +176,16 @@ export function GraphAlgorithmPanel({
                 { label: 'Between patterns', value: 'patterns' },
               ]}
             />
+            <SegmentedControl
+              size="xs"
+              aria-label="Round trip or one way"
+              value={options.open ? 'one-way' : 'round'}
+              onChange={(v) => onChange({ ...options, open: v === 'one-way' })}
+              data={[
+                { label: 'Round trip: a siteswap', value: 'round' },
+                { label: 'One way: first to last', value: 'one-way' },
+              ]}
+            />
             {options.source === 'states' ? (
               <MultiSelect
                 label={
@@ -183,7 +193,9 @@ export function GraphAlgorithmPanel({
                     <Term id="state">States</Term> to pass through
                   </>
                 }
-                description={HINT}
+                description={
+                  options.open ? `${HINT} It starts at the first and ends at the last.` : HINT
+                }
                 placeholder={options.states.length > 0 ? undefined : '111'}
                 searchable
                 limit={12}
@@ -194,7 +206,11 @@ export function GraphAlgorithmPanel({
             ) : (
               <TagsInput
                 label="Patterns to juggle"
-                description="Each once, in whichever order and rotation take the fewest throws. Press Enter after each."
+                description={
+                  options.open
+                    ? 'Each once, from the first to the last, in whichever order and rotation take the fewest throws between. Press Enter after each.'
+                    : 'Each once, in whichever order and rotation take the fewest throws. Press Enter after each.'
+                }
                 placeholder={options.patterns.length > 0 ? undefined : '531'}
                 splitChars={[',', ' ']}
                 value={options.patterns}
