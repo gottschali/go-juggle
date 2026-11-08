@@ -236,8 +236,19 @@ func (p *pattern) writeOut() string {
 		if j > 0 {
 			sb.WriteString("|")
 		}
-		for _, t := range p.throwingBeats() {
+		// An async juggler's throws sit side by side, so separate them
+		// when one takes several characters (ADR 0007).
+		sep := p.handsPer == 1 && p.maxHeight() > MaxThrowHeight
+		beats := p.throwingBeats()
+		for i, t := range beats {
+			if sep && i > 0 {
+				sb.WriteString(",")
+			}
 			p.writeBeat(&sb, t, j)
+		}
+		// A lone throw would read back as several: 25 is 2 and 5, 25, one.
+		if sep && len(beats) == 1 && len(p.throws[beats[0]][j]) == 1 {
+			sb.WriteString(",")
 		}
 	}
 	if jugglers > 1 {
@@ -270,7 +281,11 @@ func (p *pattern) writeThrowsAt(sb *strings.Builder, t, hand int) {
 	if len(throws) > 1 {
 		sb.WriteString("[")
 	}
-	for _, th := range throws {
+	long := slices.ContainsFunc(throws, func(th patternThrow) bool { return th.height.long() })
+	for i, th := range throws {
+		if long && i > 0 {
+			sb.WriteString(",")
+		}
 		sb.WriteString(th.height.String())
 		if p.handsPer == 2 && th.to%2 != hand%2 {
 			sb.WriteString("x")

@@ -11,7 +11,7 @@ func TestHeightString(t *testing.T) {
 		assert.Equal(t, want, h.String(), "Height(%d)", h)
 	}
 	assert.Equal(t, "o", Height(MaxThrowHeight).String(), "the highest throw has a digit")
-	assert.Equal(t, "#", Height(MaxThrowHeight+1).String(), "one past it has none")
+	assert.Equal(t, "25", Height(MaxThrowHeight+1).String(), "one past it is written in digits")
 }
 
 func TestHeightsString(t *testing.T) {

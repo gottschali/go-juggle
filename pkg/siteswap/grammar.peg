@@ -52,11 +52,26 @@ Sync <- SyncBeat+ {
     p.hands[p.juggler] = 2
 }
 Throws <- Throw / Multiplex
-SyncThrows <- Throws {
+// A sync slot holds one throw or one multiplex, so its height can take
+// several digits: (10,2x).
+SyncThrows <- (LongThrow / Multiplex) {
     p.currentHand++
 }
 
-Async <- AsyncThrows+
+// Throws side by side are one character each; separated by commas, each
+// takes as many digits as it needs: 11,1,3. A single such throw ends in a
+// comma: 25,
+Async <- AsyncList / AsyncThrows+
+
+AsyncList <- LongAsyncThrows (_ ',' _ LongAsyncThrows)+ (_ ',')?
+           / LongAsyncThrows _ ','
+
+LongAsyncThrows <- (LongThrow / Multiplex) {
+    p.beat+=1
+    if p.beat > p.numBeats {
+        p.numBeats = p.beat
+    }
+}
 
 AsyncThrows <- Throws {
     p.beat+=1
@@ -66,6 +81,8 @@ AsyncThrows <- Throws {
 }
 
 Throw <- Height Modifier?
+
+LongThrow <- LongHeight Modifier?
 
 // I guess rather make it Modifier* and handle them separetely
 
@@ -78,25 +95,19 @@ Modifier <- <('x' / 'p' / 'xp' / 'px' / 'T')> {
     }
 }
 
-Multiplex <- '[' _ Throw Throw+ _ ']' {
+Multiplex <- ('[' _ LongThrow (_ ',' _ LongThrow)+ _ ']' / '[' _ Throw Throw+ _ ']') {
     p.flags.Multiplex = true
 }
 
 Height <- <([0-9] / [a-o])> {
-    t, err := ParseHeight(text)
-    if err == nil {
-        p.throws = append(p.throws, generalThrow{
-            height: t,
-            source: manipulator{
-                juggler: p.juggler, 
-                hand: p.currentHand,
-            },
-            beat: p.beat,
-        })
-    } else {
-        p.errs = append(p.errs, err)
-    }
+    p.addHeight(text)
 }
+
+// A height of several digits, without a leading zero, or a letter.
+LongHeight <- <([1-9][0-9]+ / [0-9] / [a-o])> {
+    p.addHeight(text)
+}
+
 _ <- Whitespace*
 
 Whitespace <- ' ' / '\t' / EOL

@@ -2,6 +2,8 @@ package siteswap
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/gottschali/go-juggle/pkg/prelude"
@@ -30,6 +32,45 @@ func ParseHeight(s string) (Height, error) {
 		return invalidHeight, fmt.Errorf("invalid throw character: %s", s)
 	}
 }
+
+// MaxNotationHeight is the highest throw a notation may ask for: higher
+// than letters reach (ADR 0007), but bounded, as a pattern's states take
+// memory in proportion to its highest throw.
+const MaxNotationHeight = 999
+
+// parseLongHeight parses a height of any number of digits, or a letter.
+func parseLongHeight(s string) (Height, error) {
+	if len(s) == 1 {
+		return ParseHeight(s)
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n > MaxNotationHeight {
+		return invalidHeight, fmt.Errorf("invalid throw height: %s (at most %d)", s, MaxNotationHeight)
+	}
+	return Height(n), nil
+}
+
+// addHeight records a throw of the written height on the current beat and
+// hand.
+func (p *parser) addHeight(text string) {
+	t, err := parseLongHeight(text)
+	if err != nil {
+		p.errs = append(p.errs, err)
+		return
+	}
+	p.throws = append(p.throws, generalThrow{
+		height: t,
+		source: manipulator{
+			juggler: p.juggler,
+			hand:    p.currentHand,
+		},
+		beat: p.beat,
+	})
+}
+
+// maxVanillaHeight is the highest throw VanillaSiteswap handles: its
+// states are a bit per beat ahead in a uint64.
+const maxVanillaHeight = 63
 
 var vanillaFlags = Flags{}
 
@@ -74,8 +115,14 @@ func parse(notation string) (*parser, error) {
 
 // vanilla is the parsed siteswap as a VanillaSiteswap, when the notation is
 // plain vanilla: one juggler, one throw a beat.
+//
+// A throw too high for VanillaState's bits leaves it to pattern, whose
+// states have no such limit.
 func (p *parser) vanilla() (*VanillaSiteswap, bool) {
 	if p.flags != vanillaFlags {
+		return nil, false
+	}
+	if slices.ContainsFunc(p.throws, func(t generalThrow) bool { return t.height > maxVanillaHeight }) {
 		return nil, false
 	}
 	return Vanilla(prelude.Map(p.throws, generalThrow.Height)...), true
@@ -121,9 +168,6 @@ func (p *parser) pattern() (*pattern, error) {
 	pat.step = scale
 	pat.handsPer = scale // checked above: sync jugglers have 2 hands, async 1
 	for _, t := range p.throws {
-		if t.height > MaxThrowHeight {
-			return nil, fmt.Errorf("exceeds maximum throw height: %d", t.height)
-		}
 		if t.passed && !p.flags.Passing {
 			return nil, fmt.Errorf("throw is passed but siteswap is not passing: %s", t)
 		}

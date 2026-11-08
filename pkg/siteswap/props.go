@@ -3,8 +3,6 @@ package siteswap
 import (
 	"cmp"
 	"slices"
-
-	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // This file follows the props of a pattern: which prop is thrown at every
@@ -173,7 +171,7 @@ func (p *pattern) orbitNotations() []string {
 				best = rot
 			}
 		}
-		out[i] = prelude.JoinStringer(best, "")
+		out[i] = joinHeights(best)
 	}
 	return out
 }

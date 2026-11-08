@@ -2,28 +2,50 @@ package siteswap
 
 import (
 	"fmt"
-	"log"
+	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
-// MaxThrowHeight is the maximum height of a throw in a siteswap pattern.
-// Throws can be represented by digits 0-9, lowercase letters a-o (10-24)
+// MaxThrowHeight is the highest throw one character writes: digits 0-9,
+// then lowercase letters a-o (10-24). A higher one is written in digits,
+// with commas where throws would otherwise sit side by side (ADR 0007).
 const MaxThrowHeight = 24
 
 // Height represents a single Height in a siteswap pattern.
-// invariant: 0 <= t <= MaxThrowHeight
 type Height uint
 
 func (t Height) String() string {
 	switch {
 	case t < 10:
 		return fmt.Sprintf("%d", t)
-	case 10 <= t && t <= MaxThrowHeight:
+	case t <= MaxThrowHeight:
 		return fmt.Sprintf("%c", 'a'+(t-10))
 	default:
-		log.Printf("invalid throw: %d", t)
-		return "#"
+		return strconv.Itoa(int(t))
 	}
+}
+
+// long reports whether the height takes several characters to write.
+func (t Height) long() bool {
+	return t > MaxThrowHeight
+}
+
+// anyLong reports whether any of the heights takes several characters.
+func anyLong(hs []Height) bool {
+	return slices.ContainsFunc(hs, Height.long)
+}
+
+// joinHeights writes heights side by side, 531, or separated by commas when
+// one of them takes several characters, 25,1,3.
+func joinHeights(hs []Height) string {
+	sep := ""
+	if anyLong(hs) {
+		sep = ","
+	}
+	return prelude.JoinStringer(hs, sep)
 }
 
 // Heights is a slice of Height, e.g., for multiplex throws.
@@ -38,9 +60,7 @@ func (ts Heights) String() string {
 		return ts[0].String()
 	}
 	sb.WriteString("[")
-	for _, t := range ts {
-		sb.WriteString(t.String())
-	}
+	sb.WriteString(joinHeights(ts))
 	sb.WriteString("]")
 	return sb.String()
 }

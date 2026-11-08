@@ -1,6 +1,6 @@
 # ADR 0007: Throw heights of any size
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-11-08
 - Issues: #144
 
@@ -38,8 +38,13 @@ character.
   `(10,2x)` is unambiguous.
 - **Polyrhythm braces** with commas: `({10,4,4},{...})`.
 - **Vanilla sequences and multiplexes** sit side by side, so commas there
-  are opt-in: `11,1,3` and `[11,3]`. A list with a comma takes a full number
-  from each item; a list without one is single characters, as now.
+  are opt-in: `11,2,2` and `[26,2]`. A list with a comma takes a full number
+  from each item; a list without one is single characters, as now. A
+  single throw ends in a comma, `25,`, or it would read as `2` and `5`.
+
+A number has no leading zero, and goes up to 999 (`MaxNotationHeight`): a
+pattern's states take memory in proportion to its highest throw, and the
+API reads notation from anyone.
 
 Letters keep their meaning everywhere: `(a,2x)` and `(10,2x)` are the same
 pattern.
@@ -55,13 +60,15 @@ commas (or several digits in a sync slot) only when a throw is higher. The
 
 ### Each analysis states its own limit
 
-`MaxThrowHeight` stays the limit of one-character heights and nothing else.
-The parser checks the written heights against what the notation allows, not
-the compiled ones. Validity, the prop count, orbits and the ladder have no
-limit. The analyses that need bounded states (the vanilla state graph, the
-generator, the prime search) keep a limit of their own, below 64, and a
-pattern above it still validates and animates, with the state-based fields
-left out and a note saying why.
+`MaxThrowHeight` stays the limit of one-character heights and nothing else;
+the parser no longer checks compiled throws against it. The general pattern
+model (ADR 0004) has no limit: its states are slices. `VanillaSiteswap`'s
+states are bits of a `uint64`, so a vanilla pattern with a throw above 63 is
+read as a one-handed pattern instead, which validates, counts its props and
+has its states, orbits and canonical form like any other, without the
+analyses only vanilla has (entry and exit, inverse, scramblable). The state
+graph, the generator and the prime search keep their limit of 24, which is
+about how long they take, not what they can represent.
 
 ## Alternatives considered
 
