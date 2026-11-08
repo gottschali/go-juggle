@@ -1,6 +1,8 @@
 package siteswap
 
 import (
+	"encoding/json"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -9,31 +11,6 @@ import (
 
 	"github.com/gottschali/go-juggle/internal/must"
 )
-
-// TestPatternValidateMatchesVanilla checks pattern.validate against the
-// vanilla siteswap's own check on every throw sequence of up to 5 beats
-// with heights 0 to 6, valid and invalid alike.
-func TestPatternValidateMatchesVanilla(t *testing.T) {
-	const maxHeight = 6
-	for n := 1; n <= 5; n++ {
-		heights := make([]Height, n)
-		for {
-			s := Vanilla(heights...)
-			want := s.Validate() == nil
-			got := s.pattern().validate() == nil
-			require.Equal(t, want, got, "%v: pattern says valid %v, vanilla %v", heights, got, want)
-			i := 0
-			for i < n && heights[i] == maxHeight {
-				heights[i] = 0
-				i++
-			}
-			if i == n {
-				break
-			}
-			heights[i]++
-		}
-	}
-}
 
 func TestPatternValidateGeneratedMultiplex(t *testing.T) {
 	for period := uint(1); period <= 4; period++ {
@@ -66,16 +43,14 @@ func mustPattern(t *testing.T, notation string) *pattern {
 	return must.OK(parsed.pattern())(t, "%s", notation)
 }
 
-// eachValidVanilla calls fn with every valid throw sequence of up to 5
-// beats with heights 0 to 6.
-func eachValidVanilla(fn func(*VanillaSiteswap)) {
+// eachVanilla calls fn with every throw sequence of up to 5 beats with
+// heights 0 to 6, valid or not.
+func eachVanilla(fn func(*VanillaSiteswap)) {
 	const maxHeight = 6
 	for n := 1; n <= 5; n++ {
 		heights := make([]Height, n)
 		for {
-			if s := Vanilla(slices.Clone(heights)...); s.Validate() == nil {
-				fn(s)
-			}
+			fn(Vanilla(slices.Clone(heights)...))
 			i := 0
 			for i < n && heights[i] == maxHeight {
 				heights[i] = 0
@@ -89,28 +64,36 @@ func eachValidVanilla(fn func(*VanillaSiteswap)) {
 	}
 }
 
-// trimmed is a one-hand state without the empty beats at its end, as the
-// vanilla and multiplex states write it.
-func trimmed(st patternState) []int {
-	row := st[0]
-	for len(row) > 0 && row[len(row)-1] == 0 {
-		row = row[:len(row)-1]
-	}
-	return row
-}
+// vanillaOnly are the Siteswap fields only VanillaSiteswap fills in.
+var vanillaOnly = []string{"Name", "Difficulty", "Inverse", "Entry", "Exit", "IsScramblable"}
 
-func TestPatternStatesMatchVanilla(t *testing.T) {
-	eachValidVanilla(func(s *VanillaSiteswap) {
+// TestPatternMatchesVanilla is the one check that the general pattern
+// model agrees with VanillaSiteswap's own code, on every throw sequence of
+// up to 5 beats with heights 0 to 6: validity on all of them, and on the
+// valid ones every field both dump, the composition and the canonical
+// rotation (ADR 0004). A new analysis on pattern is checked here by
+// filling its field in dump.
+func TestPatternMatchesVanilla(t *testing.T) {
+	eachVanilla(func(s *VanillaSiteswap) {
 		p := s.pattern()
-		got := p.states()
-		for i, st := range slices.Collect(s.vanillaStates()) {
-			want := make([]int, 0)
-			for b := 0; st>>b > 0; b++ {
-				want = append(want, int(st>>b&1))
-			}
-			require.Equal(t, want, trimmed(got[i]), "%v, beat %d: state %v, vanilla %v", s.heights, i, got[i], st)
+		valid := s.Validate() == nil
+		require.Equal(t, valid, p.validate() == nil, "%v: valid", s.heights)
+		if !valid {
+			return
 		}
-		require.Equal(t, s.Prime(), p.prime(), "%v: prime %v, vanilla %v", s.heights, p.prime(), s.Prime())
+		want, got := reflect.ValueOf(*s.Dump()), reflect.ValueOf(*p.dump())
+		for i := range want.NumField() {
+			name := want.Type().Field(i).Name
+			if slices.Contains(vanillaOnly, name) || name == "States" && s.Props() == 0 {
+				continue
+			}
+			// as the API sends them: a vanilla state and a one-hand
+			// pattern state are different types that write the same
+			require.JSONEq(t, string(must.OK(json.Marshal(want.Field(i).Interface()))(t)),
+				string(must.OK(json.Marshal(got.Field(i).Interface()))(t)), "%v: %s", s.heights, name)
+		}
+		require.Equal(t, s.normalizeRotation().String(), p.canonicalRotation().String(),
+			"%v: canonical rotation", s.heights)
 	})
 }
 
@@ -129,13 +112,6 @@ func TestPatternPrime(t *testing.T) {
 		got := mustPattern(t, notation).prime()
 		assert.Equal(t, want, got, "%s prime = %v, want %v", notation, got, want)
 	}
-}
-
-func TestPatternExcitedMatchesVanilla(t *testing.T) {
-	eachValidVanilla(func(s *VanillaSiteswap) {
-		got, want := s.pattern().excited(), s.Excited()
-		require.Equal(t, want, got, "%v: excited %v, vanilla %v", s.heights, got, want)
-	})
 }
 
 func TestPatternExcited(t *testing.T) {
@@ -175,19 +151,6 @@ func TestPatternString(t *testing.T) {
 	}
 }
 
-func TestPatternCompositionMatchesVanilla(t *testing.T) {
-	eachValidVanilla(func(s *VanillaSiteswap) {
-		var got, want []string
-		for _, part := range s.pattern().composition() {
-			got = append(got, part.String())
-		}
-		for _, part := range s.Composition() {
-			want = append(want, part.String())
-		}
-		require.Equal(t, want, got, "%v: composition %v, vanilla %v", s.heights, got, want)
-	})
-}
-
 func TestPatternComposition(t *testing.T) {
 	for notation, want := range map[string][]string{
 		"(4,4)":             {"(4,4)"},
@@ -207,18 +170,6 @@ func TestPatternComposition(t *testing.T) {
 		}
 		assert.Equal(t, want, got, "%s composition = %v, want %v", notation, got, want)
 	}
-}
-
-func TestPatternCanonicalMatchesVanilla(t *testing.T) {
-	eachValidVanilla(func(s *VanillaSiteswap) {
-		p := s.pattern()
-		got, want := p.canonical().String(), s.Normalize().String()
-		require.Equal(t, want, got, "%v: canonical %s, vanilla %s", s.heights, got, want)
-		got, want = p.canonicalRotation().String(), s.normalizeRotation().String()
-		require.Equal(t, want, got, "%v: canonical rotation %s, vanilla %s", s.heights, got, want)
-		gotR, wantR := p.repeated(), s.Repeated()
-		require.Equal(t, wantR, gotR, "%v: repeated %v, vanilla %v", s.heights, gotR, wantR)
-	})
 }
 
 func TestPatternCanonical(t *testing.T) {

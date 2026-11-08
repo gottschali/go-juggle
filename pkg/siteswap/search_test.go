@@ -85,42 +85,6 @@ func firstDuplicate(sorted []string) string {
 	return ""
 }
 
-func TestPrimeSearchMatchesGenerator(t *testing.T) {
-	for _, tc := range smallGraphs {
-		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			want := bruteForcePrimes(t, tc.props, tc.maxHeight, tc.maxPeriod)
-			got := searchedPrimes(t, NewPrimeSearch(tc.props, tc.maxHeight).
-				WithPeriodRange(1, tc.maxPeriod))
-			assert.Equal(t, want, got)
-		})
-	}
-}
-
-// TestPrimeSearchCountsMatchGenerator checks the per-period counts, which are
-// what the count-only mode reports, against the generator.
-func TestPrimeSearchCountsMatchGenerator(t *testing.T) {
-	for _, tc := range smallGraphs {
-		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			want := make([]uint64, tc.maxPeriod+1)
-			for period := 1; period <= tc.maxPeriod; period++ {
-				all, err := NewGenerator(tc.props, period, tc.maxHeight).Generate()
-				require.NoError(t, err, "Generate")
-				for _, ss := range all {
-					require.NoError(t, ss.Validate(), "generated %s is not a valid siteswap", ss)
-					if ss.Prime() {
-						want[period]++
-					}
-				}
-			}
-
-			res := must.OK(NewPrimeSearch(tc.props, tc.maxHeight).
-				WithPeriodRange(1, tc.maxPeriod).WithCountOnly().Run())(t, "Run()")
-			assert.Empty(t, res.Patterns)
-			assert.Equal(t, want, res.Counts[:tc.maxPeriod+1])
-		})
-	}
-}
-
 // TestPrimeSearchAlgorithmsAgree checks that the marking search, which prunes
 // branches using the minimum period, finds exactly what the plain search finds.
 func TestPrimeSearchAlgorithmsAgree(t *testing.T) {
@@ -140,66 +104,47 @@ func TestPrimeSearchAlgorithmsAgree(t *testing.T) {
 	}
 }
 
-// TestPrimeSearchPatternsArePrime is a self check on the results: every pattern
-// must be valid, prime, within the requested period range, and use only
-// permitted throw heights.
-func TestPrimeSearchPatternsArePrime(t *testing.T) {
+// TestPrimeSearchSmallGraphs checks the prime search on every small graph
+// against the brute force reference, computed once per graph: the patterns,
+// each once, searched on the graph and on its dual, the direct ones rooted
+// at their lowest state; the counts per period; and the ground and excited
+// patterns as the two halves of them all.
+func TestPrimeSearchSmallGraphs(t *testing.T) {
 	for _, tc := range smallGraphs {
 		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			res, err := NewPrimeSearch(tc.props, tc.maxHeight).
-				WithPeriodRange(2, tc.maxPeriod).Run()
-			require.NoError(t, err, "Run()")
-			require.NotEmpty(t, res.Patterns, "no patterns found")
-			for _, ss := range res.Patterns {
-				if err := ss.Validate(); err != nil {
-					t.Errorf("%s is not a valid siteswap: %v", ss, err)
-					continue
-				}
-				assert.True(t, ss.Prime())
-				assert.Equal(t, tc.props, ss.Props())
-				p := ss.Period()
-				assert.GreaterOrEqual(t, p, 2, "%s has period %d, outside [2, %d]", ss, p, tc.maxPeriod)
-				assert.LessOrEqual(t, p, tc.maxPeriod, "%s has period %d, outside [2, %d]", ss, p, tc.maxPeriod)
-				h := ss.Height()
-				assert.LessOrEqual(t, h, tc.maxHeight, "%s has throw %d above max height %d", ss, h, tc.maxHeight)
-			}
-		})
-	}
-}
-
-// TestPrimeSearchCanonicalRotation checks the rotation the search reports: a
-// pattern is rooted at the lowest numbered state of its cycle, which is what
-// makes each cycle turn up exactly once.
-func TestPrimeSearchCanonicalRotation(t *testing.T) {
-	for _, tc := range smallGraphs {
-		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			res := must.OK(NewPrimeSearch(tc.props, tc.maxHeight).
-				WithPeriodRange(1, tc.maxPeriod).WithDualGraph(false).Run())(t, "Run()")
-			for _, ss := range res.Patterns {
-				states := ss.VStates()
-				lowest := slices.Min(states)
-				assert.Equal(t, lowest, states[0], "%s starts at state %s, but %s is lower", ss, states[0], lowest)
-			}
-		})
-	}
-}
-
-func TestPrimeSearchGroundMode(t *testing.T) {
-	for _, tc := range smallGraphs {
-		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
+			want := bruteForcePrimes(t, tc.props, tc.maxHeight, tc.maxPeriod)
 			base := NewPrimeSearch(tc.props, tc.maxHeight).WithPeriodRange(1, tc.maxPeriod)
-			all := searchedPrimes(t, base)
-			ground := searchedPrimes(t, base.WithGroundMode(PrimeGroundOnly))
-			excited := searchedPrimes(t, base.WithGroundMode(PrimeExcitedOnly))
 
-			assert.Equal(t, all, slices.Sorted(slices.Values(append(ground, excited...))))
+			assert.Equal(t, want, searchedPrimes(t, base.WithDualGraph(false)), "direct")
+			if int(tc.maxHeight) != 2*tc.props { // else the graph is its own dual
+				assert.Equal(t, want, searchedPrimes(t, base.WithDualGraph(true)), "dual")
+			}
+			for _, ss := range mustPatterns(t, base.WithDualGraph(false)) {
+				states := ss.VStates()
+				assert.Equal(t, slices.Min(states), states[0], "%s does not start at its lowest state", ss)
+			}
 
-			for _, ss := range mustPatterns(t, base.WithGroundMode(PrimeGroundOnly)) {
-				assert.False(t, ss.Excited())
+			counts := make([]uint64, tc.maxPeriod+1)
+			for _, notation := range want {
+				counts[len(notation)]++ // one character a throw: heights here are below 10
 			}
-			for _, ss := range mustPatterns(t, base.WithGroundMode(PrimeExcitedOnly)) {
-				assert.True(t, ss.Excited())
+			res := must.OK(base.WithCountOnly().Run())(t, "Run()")
+			assert.Empty(t, res.Patterns)
+			assert.Equal(t, counts, res.Counts[:tc.maxPeriod+1])
+
+			ground := mustPatterns(t, base.WithGroundMode(PrimeGroundOnly))
+			excited := mustPatterns(t, base.WithGroundMode(PrimeExcitedOnly))
+			var both []string
+			for _, ss := range ground {
+				assert.False(t, ss.Excited(), "%s", ss)
+				both = append(both, ss.normalizeRotation().String())
 			}
+			for _, ss := range excited {
+				assert.True(t, ss.Excited(), "%s", ss)
+				both = append(both, ss.normalizeRotation().String())
+			}
+			slices.Sort(both)
+			assert.Equal(t, want, both, "ground and excited")
 		})
 	}
 }
@@ -490,23 +435,6 @@ func replayJprimeRuns(t *testing.T, workers int) int {
 		})
 	}
 	return splits
-}
-
-// TestPrimeSearchDualGraphAgrees checks that searching the dual graph, which
-// the search does on its own whenever the maximum throw is more than twice the
-// number of objects, finds exactly the same patterns.
-func TestPrimeSearchDualGraphAgrees(t *testing.T) {
-	for _, tc := range smallGraphs {
-		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			if int(tc.maxHeight) == 2*tc.props {
-				t.Skip("self dual")
-			}
-			base := NewPrimeSearch(tc.props, tc.maxHeight).WithPeriodRange(1, tc.maxPeriod)
-			direct := searchedPrimes(t, base.WithDualGraph(false))
-			viaDual := searchedPrimes(t, base.WithDualGraph(true))
-			assert.Equal(t, direct, viaDual)
-		})
-	}
 }
 
 // notationsOfPatterns renders a pattern list for comparison.

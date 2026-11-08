@@ -118,8 +118,7 @@ func TestValidSiteswaps(t *testing.T) {
 		str         string
 		states      []siteswap.State
 		composition []string
-		// TODO: orbits
-		entry string
+		entry       string
 	}{
 		{
 			input:       "3",
@@ -395,34 +394,17 @@ func TestValidSiteswaps(t *testing.T) {
 			assert.Equal(t, tc.period, s.Period)
 			assert.Equal(t, tc.excited, s.IsExcited)
 			assert.Equal(t, tc.prime, s.IsPrime)
-			entry := s.Entry
-			assert.Equal(t, tc.entry, entry)
-			comp := s.Composition
-			if len(comp) != len(tc.composition) {
-				t.Errorf("Composition length mismatch for %v: expected %d, got %d", s, len(tc.composition), len(comp))
-			} else {
-				for i := range comp {
-					assert.Equal(t, tc.composition[i], comp[i])
-				}
-				if s.IsPrime {
-					assert.Len(t, comp, 1, "Expected single composition for %q, got %d", tc.input, len(comp))
-				}
+			assert.Equal(t, tc.entry, s.Entry)
+			assert.Equal(t, tc.composition, s.Composition)
+			str := tc.str
+			if str == "" {
+				str = tc.input
 			}
-			expectedStr := tc.str
-			if expectedStr == "" {
-				expectedStr = tc.input
+			assert.Equal(t, str, s.String())
+			require.Len(t, s.States, len(tc.states))
+			for i, state := range s.States {
+				assert.True(t, siteswap.StatesEqual(state, tc.states[i]), "state %d: %s, want %s", i, state, tc.states[i])
 			}
-			assert.Equal(t, expectedStr, s.String())
-			idx := 0
-			for _, state := range s.States {
-				if idx >= len(tc.states) {
-					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Period)
-					break
-				}
-				assert.True(t, siteswap.StatesEqual(state, tc.states[idx]), "State %d: expected %q, got %q", idx, tc.states[idx], state.String())
-				idx++
-			}
-			assert.GreaterOrEqual(t, idx, len(tc.states), "Not enough states for %q, expected %d, got %d", tc.input, len(tc.states), idx)
 		})
 	}
 }

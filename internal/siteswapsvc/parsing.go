@@ -3,7 +3,6 @@ package siteswapsvc
 import (
 	"fmt"
 	"math"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -215,25 +214,6 @@ func ParseHeightList(listStr string) ([]siteswap.Height, error) {
 		heights = append(heights, siteswap.Height(height))
 	}
 	return heights, nil
-}
-
-// ParseEntryExit parses a notation with optional entry and exit parts
-// Format: "(entry)siteswap(exit)"
-// This is syntactic only, the siteswap is not validated
-// TODO: should handle optional entry/exit parts more gracefully
-func ParseEntryExit(notation string) (entry, siteswap, exit string, err error) {
-	notation = strings.TrimSpace(notation)
-	matches := regexp.MustCompile(`^\(([^)]+)\)?(.*?)\(([^)]+)\)?$`).FindStringSubmatch(notation)
-	if matches == nil {
-		err = fmt.Errorf("invalid notation format: %s", notation)
-		return
-	}
-	entry = matches[1]
-	siteswap = matches[2]
-	if len(matches) >= 3 {
-		exit = matches[3]
-	}
-	return
 }
 
 func parseNonNegative(s string) (int, error) {
