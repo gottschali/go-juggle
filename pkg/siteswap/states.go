@@ -468,24 +468,33 @@ func (s VanillaState) entry() (res []Height) {
 	return
 }
 
-// use the "zero-filling" strategy to get the shortest exit sequence
-// this leads to small throws
+// exit is the shortest throw sequence from the state to the ground state.
+// With k the fewest throws that can get there (every prop still in the air
+// after k beats lands where ground has one), each prop caught in the first
+// k beats goes to the earliest beat from k on that ground fills and no prop
+// in the air does, and an empty beat throws a 0.
 func (s VanillaState) exit() (res []Height) {
-	l := s.Len()
-	for i := 0; i < l; i++ {
-		if s.isBitSet(i) {
-			for j := i + 1; j < l; j++ {
-				if !s.isBitSet(j) {
-					res = append(res, Height(j-i))
-					i = j
-					break
-				}
-			}
-		} else {
-			res = append(res, Height(0))
+	n := s.Props()
+	ground := groundState(uint(n))
+	k := 0
+	for (s>>k)&^ground != 0 {
+		k++
+	}
+	var holes []int
+	for b := k; b < k+n; b++ {
+		if !s.isBitSet(b) {
+			holes = append(holes, b)
 		}
 	}
-	return
+	for t := range k {
+		if s.isBitSet(t) {
+			res = append(res, Height(holes[0]-t))
+			holes = holes[1:]
+		} else {
+			res = append(res, 0)
+		}
+	}
+	return res
 }
 
 type multiplexState []int

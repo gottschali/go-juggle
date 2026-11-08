@@ -137,38 +137,68 @@ func TestVanillaSiteswapNormalize(t *testing.T) {
 	}
 }
 
+// throwFrom is the state after throwing h from st, and whether the throw
+// can be made: a 0 from an empty beat, anything else from a full one,
+// landing where no other prop does.
+func throwFrom(st VanillaState, h Height) (VanillaState, bool) {
+	if h == 0 {
+		return st >> 1, st&1 == 0
+	}
+	landing := VanillaState(1) << (h - 1)
+	next := st >> 1
+	return next | landing, st&1 == 1 && next&landing == 0
+}
+
+// shortestTransition is the fewest throws from a to b: k throws can do it
+// exactly when every prop of a still in the air after k beats lands where
+// one of b's does.
+func shortestTransition(a, b VanillaState) int {
+	k := 0
+	for (a>>k)&^b != 0 {
+		k++
+	}
+	return k
+}
+
+// TestVanillaProperties checks what holds for every valid pattern, on every
+// one of up to 5 beats with heights 0 to 6.
 func TestVanillaProperties(t *testing.T) {
-	g := NewGenerator(3, 5, 7)
-	gen := must.OK(g.Generate())(t, "Generate() returned error")
-	for _, s := range gen {
-		// period == |states|
-		assert.Equal(t, len(s.states), s.Period())
+	eachVanilla(func(s *VanillaSiteswap) {
+		if s.Validate() != nil {
+			return
+		}
+		assert.Len(t, s.states, s.Period())
 		// prime <=> composition is itself
-		assert.Equal(t, s.Prime(), len(s.Composition()) == 1)
-		assert.NotEmpty(t, s.Composition())
-		// excited <=> entry is not empty <=> exit is not empty
-		assert.NotEqual(t, !s.Excited(), (len(s.Entry()) != 0))
-		entry := s.Entry()
-		exit := s.Exit()
-		assert.NotEqual(t, !s.Excited(), (len(entry) != 0))
-		assert.NotEqual(t, !s.Excited(), (len(exit) != 0))
+		assert.Equal(t, s.Prime(), len(s.Composition()) == 1, "%s", s)
 		// the site orbits are the cycles of the landing permutation, a gap
 		// (0) being a cycle of no throw
 		gaps := len(slices.DeleteFunc(slices.Clone(s.heights), func(h Height) bool { return h != 0 }))
-		assert.Len(t, s.Dump().SiteOrbits, landingCyclesOf(s)-gaps)
+		assert.Len(t, s.Dump().SiteOrbits, landingCyclesOf(s)-gaps, "%s", s)
 
-		ground := groundState(uint(s.props))
-		ts := TransitionBetween(ground, s.states[0])
-		assert.Len(t, ts, len(entry))
-		for i, throw := range ts {
-			assert.Equal(t, entry[i], throw, "expected entry[%d] = %d to match transition[%d] = %d for %s", i, entry[i], i, throw, s)
+		// a ground pattern is started where it passes through the ground
+		// state; an excited one is entered from it and left back to it, each
+		// in as few throws as can
+		if !s.Excited() {
+			assert.Empty(t, s.Entry(), "%s", s)
+			assert.Empty(t, s.Exit(), "%s", s)
+			return
 		}
-		// the general transition algorithm does not necessarily return the same exit as the one in the siteswap
-		// ts = TransitionBetween(s.states[0], ground)
-		// if len(ts) != len(exit) {
-		// 	t.Errorf("expected exit length %d to match transition length %d for %s", len(exit), len(ts), s)
-		// }
-	}
+		ground, start := groundState(uint(s.props)), s.states[0]
+		for _, way := range []struct {
+			name     string
+			throws   []Height
+			from, to VanillaState
+		}{{"entry", s.Entry(), ground, start}, {"exit", s.Exit(), start, ground}} {
+			st, ok := way.from, true
+			for _, h := range way.throws {
+				if st, ok = throwFrom(st, h); !ok {
+					break
+				}
+			}
+			require.True(t, ok && st == way.to, "%s: %s %v does not lead from %v to %v", s, way.name, way.throws, way.from, way.to)
+			assert.Len(t, way.throws, shortestTransition(way.from, way.to), "%s: %s %v is not the shortest", s, way.name, way.throws)
+		}
+	})
 }
 
 func TestSiteOrbits(t *testing.T) {
