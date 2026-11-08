@@ -76,7 +76,7 @@ Examples:
 var generateCmd = &cobra.Command{
 	Use:   "generate",
 	Short: "Generate vanilla or sync siteswap patterns.",
-	Long: `Generate vanilla siteswap patterns, and sync ones with --filter sync=include or sync=only.
+	Long: `Generate vanilla siteswap patterns, and sync ones with --sync (or --filter sync=only/include).
 Filter options:
   --filter format: criteria1=type1,criteria2=type2
   
@@ -132,7 +132,8 @@ Examples:
   generate --filter single_orbit=only    # Only single-orbit (monorb) patterns
   generate --filter repeated=exclude     # Leave out repeats like 531531
   generate --filter prime=only,excited=exclude  # Prime ground patterns
-  generate -n 3 -p 1-2 -H -4 --filter sync=only  # 3 prop sync patterns of up to 2 pairs`,
+  generate -n 3 -p 1-2 -H -4 --sync     # 3 prop sync patterns of up to 2 pairs
+  generate -n 3 -p 1-2 -H -4 --sync=include  # vanilla and sync patterns`,
 	Run: runGenerate,
 }
 
@@ -172,6 +173,7 @@ var (
 	exclude       string
 	limit         int
 	stream        bool
+	syncMode      string
 	ladderHands   int
 	ladderRepeat  string
 	ladderColor   string
@@ -221,6 +223,9 @@ func init() {
 		"Stop after this many siteswaps (0 for no limit)")
 	generateCmd.Flags().BoolVar(&stream, "stream", false,
 		"Print siteswaps as they are found instead of sorted at the end")
+	generateCmd.Flags().StringVar(&syncMode, "sync", "",
+		"Sync patterns: include, exclude or only; --sync alone is only (short for --filter sync=only)")
+	generateCmd.Flags().Lookup("sync").NoOptDefVal = string(siteswapsvc.FilterOnly)
 
 	ladderCmd.Flags().IntVar(&ladderHands, "hands", 2,
 		"Rows per juggler: 1 draws one axis with arcs, 2 a ladder with a row for each hand")
@@ -327,6 +332,14 @@ func colorWanted() bool {
 
 func runGenerate(_ *cobra.Command, _ []string) {
 	siteswapService := siteswapsvc.NewSiteswapService()
+	filters := filter
+	if syncMode != "" {
+		if strings.Contains(filters, "sync=") {
+			fmt.Fprintln(os.Stderr, "Error: give sync either with --sync or in --filter, not both")
+			os.Exit(1)
+		}
+		filters = strings.TrimPrefix(filters+",sync="+syncMode, ",")
+	}
 	params := siteswapsvc.GenerateParams{
 		Props:          props,
 		Period:         period,
@@ -334,7 +347,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 		Multiplex:      multiplex,
 		StartState:     startState,
 		ExcludeHeights: exclude,
-		Filters:        filter,
+		Filters:        filters,
 		Sorters:        sort,
 		DisableEntries: !showEntry,
 		Limit:          limit,
