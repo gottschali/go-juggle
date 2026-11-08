@@ -210,6 +210,14 @@ computed in Go: re-time to a polyrhythm, slide between async and sync, and
 later others (making a vanilla pattern sprung, ...), each specified in its
 own issue.
 
+### The animator needs nothing new
+
+The animator already animates sync patterns from their throws in time, and a
+polyrhythm reaches it as one: a sync pattern on the finer grid, the hands
+throwing every 2B and every 2A beats. It gains a metronome button, off by
+default, that plays the pattern's ticks in time with the animation (below),
+for every pattern, not only polyrhythms.
+
 ### The metronome plays the two rhythms
 
 The polyrhythm metronome is the trainer's and the game's (`lib/beatAudio.ts`,
@@ -232,7 +240,8 @@ learnt from the sound of the catches:
    rules, the translated fields and errors.
 2. Detection of polyrhythms in sync notation, the canonical form, the Info
    display.
-3. The metronome's two voices and time-based `Beats`.
+3. The metronome's two voices and time-based `Beats`, and its button in
+   the animator.
 4. Generation from a rhythm.
 5. The transformations page: slide (and sync generation from it), re-time to
    a polyrhythm.
