@@ -57,7 +57,7 @@ func TestParseSimple(t *testing.T) {
 		{"3abo", false},
 		{"#", true},
 		{" ", true},
-		{"4x", false},
+		{"4x", true}, // x is for sync throws
 		{"(6,4)", false},
 		{"(6,4)5", true},
 		{"5(6,4)", true},
@@ -70,7 +70,7 @@ func TestParseSimple(t *testing.T) {
 		{"*", true},
 		{",", true},
 		{"(4,2x", true},
-		{"4,2x", false}, // an async list (ADR 0007), x ignored as in 42x
+		{"4,2x", true}, // an async list (ADR 0007), but x is for sync throws
 		{"4,2x)", true},
 		{"()", true},
 		{"(4,4)(4x,4x)", false},

@@ -108,6 +108,15 @@ func parse(notation string) (*parser, error) {
 	if len(p.errs) > 0 {
 		return nil, fmt.Errorf("parsing failed with errors %v", p.errs)
 	}
+	// x marks a sync throw that crosses; an async throw crosses or not by
+	// its height, so an x there is a mistake rather than something to ignore.
+	if !p.flags.Sync {
+		for _, t := range p.throws {
+			if t.crossed {
+				return nil, fmt.Errorf("%sx: x is for sync throws only; an async throw crosses when its height is odd", t.height)
+			}
+		}
+	}
 	// ugly hack: remove last hand
 	p.hands = p.hands[:len(p.hands)-1]
 	return p, nil
