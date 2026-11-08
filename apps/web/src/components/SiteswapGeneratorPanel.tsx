@@ -81,6 +81,13 @@ function parseRangeParam(value: string | null, fallback: [number, number]): [num
   return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : fallback
 }
 
+/**
+ * The longest period the browser generates: 11 beats, or 5 when sync
+ * patterns are wanted, whose 5 pairs take vanilla patterns of 10 beats.
+ */
+const MAX_PERIOD = 11
+const MAX_SYNC_PERIOD = 5
+
 export default function SiteswapGeneratorPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -113,7 +120,11 @@ export default function SiteswapGeneratorPanel() {
   // rejects it): derive the effective top instead of storing it, so props
   // changes can't leave heightRange briefly infeasible.
   const heightHigh = Math.max(rawHeightHigh, propsValue)
-  const [periodLow, periodHigh] = periodRange
+  // Asking for sync patterns lowers the longest period, so clamp rather than store.
+  const withSync = filters.sync !== 'exclude'
+  const maxPeriod = withSync ? MAX_SYNC_PERIOD : MAX_PERIOD
+  const periodHigh = Math.min(periodRange[1], maxPeriod)
+  const periodLow = Math.min(periodRange[0], periodHigh)
   const parsedMultiplex = Number(filters.multiplex)
   const { limit } = filters
   const filterCount = generatorFilterCount(filters)
@@ -291,12 +302,16 @@ export default function SiteswapGeneratorPanel() {
           <FilterRange
             label="Period"
             min={1}
-            max={11}
+            max={maxPeriod}
             minRange={1}
-            value={periodRange}
+            value={[periodLow, periodHigh]}
             onChange={setPeriodRange}
             thumbLabels={['Shortest period', 'Longest period']}
-            description="Capped at 11 while generation runs on a single core - raise once it's faster."
+            description={
+              withSync
+                ? 'Sync periods count pairs of throws, each two beats, so capped at 5.'
+                : "Capped at 11 while generation runs on a single core - raise once it's faster."
+            }
           />
         </SimpleGrid>
 

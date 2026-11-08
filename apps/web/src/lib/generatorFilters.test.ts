@@ -14,6 +14,7 @@ describe('generator filters', () => {
     expect(generatorFilterSummary(defaultGeneratorFilters)).toEqual([
       'Prime only',
       'No repeats',
+      'No sync',
       'Without 0, 2',
     ])
   })
@@ -26,7 +27,12 @@ describe('generator filters', () => {
       multiplex: '2',
     }
     expect(generatorFilterCount(changed)).toBe(3)
-    expect(generatorFilterSummary(changed)).toEqual(['No repeats', 'With b', 'Multiplex up to 2'])
+    expect(generatorFilterSummary(changed)).toEqual([
+      'No repeats',
+      'No sync',
+      'With b',
+      'Multiplex up to 2',
+    ])
   })
 
   it('treats chips cycled back to include as unchanged', () => {
@@ -35,7 +41,13 @@ describe('generator filters', () => {
   })
 
   it('reads its own filter spec back, and defaults what a spec leaves out', () => {
-    const modes = { prime: 'exclude', excited: 'only', orbit: 'include', repeated: 'only' } as const
+    const modes = {
+      prime: 'exclude',
+      excited: 'only',
+      orbit: 'include',
+      repeated: 'only',
+      sync: 'include',
+    } as const
     expect(
       parseGeneratorFilterSpec(generatorFilterSpec({ ...defaultGeneratorFilters, ...modes })),
     ).toEqual(modes)

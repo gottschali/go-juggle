@@ -34,9 +34,9 @@ export const Defaults: Story = {
 }
 
 /**
- * After widening the search to composite patterns with repeats, a must-have
- * 7 and multiplex: Reset puts back the defaults rather than clearing every
- * filter.
+ * After widening the search to composite patterns with repeats, sync
+ * patterns, a must-have 7 and multiplex: Reset puts back the defaults
+ * rather than clearing every filter.
  */
 export const Changed: Story = {
   args: {
@@ -44,6 +44,7 @@ export const Changed: Story = {
       ...defaultGeneratorFilters,
       prime: 'include',
       repeated: 'include',
+      sync: 'include',
       heights: { ...defaultGeneratorFilters.heights, 7: HEIGHT_MUST },
       multiplex: 2,
     },

@@ -972,3 +972,80 @@ func TestSiteswapService_allowedHeights(t *testing.T) {
 	assert.Equal(t, []siteswap.Height{0, 1, 2}, s.allowedHeights(0, 2, nil))
 	assert.Empty(t, s.allowedHeights(3, 3, []siteswap.Height{3}), "every height excluded")
 }
+
+func TestGenerateSync(t *testing.T) {
+	s := NewSiteswapService()
+	base := GenerateParams{Props: "3", Period: "1-2", Height: "0-4", Filters: "sync=only"}
+	all := must.OK(s.GeneratePatterns(base))(t)
+	require.NotZero(t, all.Count)
+	for _, ss := range all.Siteswaps {
+		assert.True(t, ss.Flags.Sync, ss.Notation)
+		assert.Equal(t, 3, ss.Props, ss.Notation)
+	}
+	assert.Contains(t, notationsOf(all.Siteswaps), "(4x,2x)")
+
+	p := base
+	p.Filters = "sync=only,prime=only,repeated=exclude,single_orbit=only"
+	p.ExcludeHeights = "0"
+	p.MustHeights = "4"
+	res := must.OK(s.GeneratePatterns(p))(t)
+	require.NotZero(t, res.Count)
+	for _, ss := range res.Siteswaps {
+		assert.True(t, ss.IsPrime && !ss.IsRepeated && ss.IsSingleOrbit, ss.Notation)
+		assert.NotContains(t, ss.Heights, siteswap.Height(0), ss.Notation)
+		assert.Contains(t, ss.Heights, siteswap.Height(4), ss.Notation)
+	}
+}
+
+func TestGenerateSyncRejects(t *testing.T) {
+	s := NewSiteswapService()
+	_, err := s.GeneratePatterns(GenerateParams{Props: "3", Period: "1", Height: "0-4", Filters: "sync=only", StartState: "111"})
+	require.Error(t, err)
+	_, err = s.GeneratePatternsBounded(context.Background(),
+		GenerateParams{Props: "3", Period: "1-11", Height: "0-4", Filters: "sync=include"})
+	require.Error(t, err)
+	// vanilla periods are not capped by the sync limit when sync is excluded
+	_, err = s.GeneratePatternsBounded(context.Background(),
+		GenerateParams{Props: "3", Period: "11", Height: "0-4", Filters: "sync=exclude", Limit: 1})
+	require.NoError(t, err)
+}
+
+// Include mixes both kinds; the height checks of the multiplex and prime
+// search producers must not reject the sync patterns.
+func TestGenerateSyncInclude(t *testing.T) {
+	s := NewSiteswapService()
+	for _, p := range []GenerateParams{
+		{Props: "3", Period: "1-2", Height: "0-4", Filters: "sync=include"},
+		{Props: "3", Period: "1-2", Height: "0-4", Filters: "sync=include", Multiplex: "2", ExcludeHeights: "1"},
+		{Props: "3", Period: "1-2", Height: "0-4", Filters: "sync=include", MustHeights: "4"},
+	} {
+		res := must.OK(s.GeneratePatterns(p))(t)
+		var sync, vanilla int
+		for _, ss := range res.Siteswaps {
+			if ss.Flags.Sync {
+				sync++
+			} else {
+				vanilla++
+			}
+		}
+		assert.NotZero(t, sync, "%+v", p)
+		assert.NotZero(t, vanilla, "%+v", p)
+	}
+	syncOnly := must.OK(s.GeneratePatterns(GenerateParams{Props: "3", Period: "1-2", Height: "0-4", Filters: "sync=only"}))(t)
+	vanilla := must.OK(s.GeneratePatterns(GenerateParams{Props: "3", Period: "1-2", Height: "0-4"}))(t)
+	both := must.OK(s.GeneratePatterns(GenerateParams{Props: "3", Period: "1-2", Height: "0-4", Filters: "sync=include"}))(t)
+	assert.Equal(t, syncOnly.Count+vanilla.Count, both.Count)
+}
+
+func TestGenerateSyncMultiplex(t *testing.T) {
+	res := must.OK(NewSiteswapService().GeneratePatterns(
+		GenerateParams{Props: "3", Period: "1", Height: "0-4", Filters: "sync=only", Multiplex: "2"}))(t)
+	var multiplex int
+	for _, ss := range res.Siteswaps {
+		assert.True(t, ss.Flags.Sync, ss.Notation)
+		if ss.Flags.Multiplex {
+			multiplex++
+		}
+	}
+	assert.NotZero(t, multiplex)
+}

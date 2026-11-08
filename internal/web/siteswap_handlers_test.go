@@ -46,6 +46,8 @@ func TestSiteswapRoutes(t *testing.T) {
 		{name: "a ladder as text in no colour known", path: "/ladder/531/text?color=pink", status: http.StatusUnprocessableEntity, problem: "query.color"},
 		{name: "generating", path: "/generate?props=3&height=5&period=3", status: http.StatusOK},
 		{name: "generating with a limit", path: "/generate?props=3&height=5&period=3&limit=2", status: http.StatusOK},
+		{name: "generating sync patterns", path: "/generate?props=3&height=0-4&period=1-2&filter=sync=only", status: http.StatusOK},
+		{name: "generating sync patterns too long", path: "/generate?props=3&height=0-4&period=1-11&filter=sync=include", status: http.StatusUnprocessableEntity},
 		{name: "generating with a limit of none", path: "/generate?props=3&limit=0", status: http.StatusUnprocessableEntity, problem: "query.limit"},
 		{name: "generating with a filter that is not one", path: "/generate?props=3&height=5&period=3&filter=nonsense", status: http.StatusUnprocessableEntity},
 		{name: "generating without props", path: "/generate", status: http.StatusUnprocessableEntity},
