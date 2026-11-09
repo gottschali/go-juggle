@@ -118,4 +118,20 @@ describe('buildSim for a polyrhythm, on its finer grid', () => {
     const flights = sim.ballSegs[0].filter((s) => s.kind === 'flight' && s.t0 >= sim.loop.start)
     expect(flights[0].t1 - flights[0].t0).toBeCloseTo(12 - 1.3 * 3, 6)
   })
+  it('loops over whole choreography periods, counted in the pattern beats', () => {
+    // a period-18 choreography is 54 grid beats, which the full period of
+    // 48 grid beats does not divide: the loop takes the lcm of the two
+    const longChoreo: ChoreoFn = (hand, beat) => {
+      const ev = cascadeChoreo(hand, beat)
+      return { ...ev, thr: [ev.thr[0] + (beat % 18), 0, 100] }
+    }
+    const { sim: long } = buildSim(FOUNTAIN_4_3, {
+      dwellBeats: 1.3,
+      choreo: longChoreo,
+      choreoPeriod: 18,
+      tempo,
+    })
+    expect(long.loop.len % (18 * 3)).toBe(0)
+    expect(checkSeamlessLoop(long, beatDur)).toEqual([])
+  })
 })

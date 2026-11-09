@@ -354,7 +354,11 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
               points: editorPoints(editDoc),
               // one spatial period of the hand path -- dwell clamps repeat
               // with the pattern, control points with the choreo period
-              windowBeats: lcm(lcm(input.period, 2), editDoc.period),
+              // (in the pattern's beats, unit sim beats each)
+              windowBeats: lcm(
+                lcm(input.period, 2 * (input.unit ?? 1)),
+                editDoc.period * (input.unit ?? 1),
+              ),
               selectedId: editSelected ? pointId(editSelected) : null,
               onMove: (id, pos) => {
                 const changed = parsePointId(id)
