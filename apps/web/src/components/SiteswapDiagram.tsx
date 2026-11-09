@@ -12,6 +12,7 @@ import {
   type DiagramHands,
   type Point,
 } from '../lib/ladderLayout'
+import { formatBeats } from '../lib/polyrhythm'
 import { throwToChar } from '../lib/siteswapNotation'
 import type { ArcProblems } from '../lib/siteswapExplorer'
 
@@ -419,7 +420,7 @@ function LineDiagram({
                 fontSize="9"
                 fill={DIMMED}
               >
-                {firstBeat === undefined ? site : firstBeat + beat}
+                {firstBeat === undefined ? formatBeats(site, model.unit) : firstBeat + beat}
               </text>
               {order !== -1 ? (
                 <text
