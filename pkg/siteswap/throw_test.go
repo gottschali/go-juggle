@@ -57,3 +57,10 @@ func TestGeneralThrow(t *testing.T) {
 	left.X()
 	assert.Equal(t, 0, left.target.hand)
 }
+
+func TestJoinThrows(t *testing.T) {
+	assert.Equal(t, "53", joinThrows([]Throw{Height(5), Height(3)}))
+	assert.Equal(t, "o3", joinThrows([]Throw{Height(24), Height(3)}))
+	// a throw above o takes digits, so the throws need commas between them
+	assert.Equal(t, "25,3", joinThrows([]Throw{Height(25), Height(3)}))
+}

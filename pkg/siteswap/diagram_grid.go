@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // Symbol values for a DiagramCell. They describe the main glyph of a cell in
@@ -266,7 +264,7 @@ func (g *DiagramGrid) PathFor(ss *Siteswap) (*DiagramPath, error) {
 		if !ok {
 			return nil, fmt.Errorf("no transition from %q to %q", u.String(), v.String())
 		}
-		path.Throws = append(path.Throws, prelude.JoinStringer(ts, ""))
+		path.Throws = append(path.Throws, joinThrows(ts))
 
 		// Vertical corridor down/up column colIdx to the throw cell, then the
 		// horizontal corridor along row rowIdx back to the diagonal home of v.

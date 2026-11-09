@@ -48,6 +48,16 @@ func joinHeights(hs []Height) string {
 	return prelude.JoinStringer(hs, sep)
 }
 
+// joinThrows writes throws side by side as joinHeights does, [53], or
+// separated by commas when one of them is higher than a letter, [25,3].
+func joinThrows(ts []Throw) string {
+	sep := ""
+	if slices.ContainsFunc(ts, func(t Throw) bool { return t.Height().long() }) {
+		sep = ","
+	}
+	return prelude.JoinStringer(ts, sep)
+}
+
 // Heights is a slice of Height, e.g., for multiplex throws.
 type Heights []Height
 
