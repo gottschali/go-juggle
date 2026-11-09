@@ -49,6 +49,10 @@ type generateOutput struct {
 	Body siteswapsvc.GenerateResult
 }
 
+type transformOutput struct {
+	Body siteswapsvc.TransformResult
+}
+
 type infoOutput struct {
 	Body siteswap.Siteswap
 }
@@ -165,6 +169,38 @@ func registerSiteswapRoutes(api huma.API) {
 			return nil, graphSizeStatus(err)
 		}
 		return &ladderOutput{Body: *res}, nil
+	})
+
+	// The transformations: a pattern onto the beats of a rhythm, and one hand
+	// moved a beat between async and sync.
+	huma.Register(api, huma.Operation{
+		OperationID: "retime-siteswap",
+		Method:      http.MethodGet,
+		Path:        "/retime/{pattern}",
+		Summary:     "Re-time a pattern onto the beats of a rhythm",
+	}, func(_ context.Context, input *struct {
+		Pattern string `path:"pattern" maxLength:"64" example:"(6x,2x)(4,6x)(4x,0)(6,4)" doc:"The siteswap pattern, one juggler's"`
+		Rhythm  string `query:"rhythm" required:"true" example:"4:3" doc:"The rhythm, faster hand first"`
+	}) (*transformOutput, error) {
+		res, err := sss.Retime(input.Pattern, input.Rhythm)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &transformOutput{Body: *res}, nil
+	})
+	huma.Register(api, huma.Operation{
+		OperationID: "slide-siteswap",
+		Method:      http.MethodGet,
+		Path:        "/slide/{pattern}",
+		Summary:     "Slide a pattern between async and sync",
+	}, func(_ context.Context, input *struct {
+		Pattern string `path:"pattern" maxLength:"256" example:"51" doc:"The siteswap pattern, one juggler's async or sync"`
+	}) (*transformOutput, error) {
+		res, err := sss.Slide(input.Pattern)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &transformOutput{Body: *res}, nil
 	})
 
 	// The same ladder drawn as text, for printing or pasting.
