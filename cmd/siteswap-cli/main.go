@@ -149,7 +149,7 @@ Examples:
   retime "(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)" --rhythm 3:2`,
 	Args: cobra.ExactArgs(1),
 	Run: func(_ *cobra.Command, args []string) {
-		res, err := siteswapsvc.NewSiteswapService().Retime(args[0], rhythm)
+		res, err := siteswapsvc.NewSiteswapService().Retime(args[0], retimeRhythm)
 		printTransformed(res, err)
 	},
 }
@@ -219,6 +219,7 @@ var (
 	stream        bool
 	syncMode      string
 	rhythm        string
+	retimeRhythm  string
 	ladderHands   int
 	ladderRepeat  string
 	ladderColor   string
@@ -281,7 +282,7 @@ func init() {
 	ladderCmd.Flags().StringVar(&ladderColor, "color", "orbit",
 		"What to colour the throws by: orbit, prop, height or none (colours need a terminal, or CLICOLOR_FORCE=1)")
 	statesCmd.AddCommand(graphCmd)
-	retimeCmd.Flags().StringVar(&rhythm, "rhythm", "3:2", "The rhythm, faster hand first")
+	retimeCmd.Flags().StringVar(&retimeRhythm, "rhythm", "3:2", "The rhythm, faster hand first")
 	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd, retimeCmd, slideCmd)
 }
 
