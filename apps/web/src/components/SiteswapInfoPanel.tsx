@@ -108,12 +108,14 @@ export default function SiteswapInfoPanel() {
   // multiplex patterns like [33] (props > height, or multiple props per
   // position). Vanilla patterns always report multiplex === 1. A solo sync
   // pattern has a graph of its own, of states with a row per hand; passing
-  // patterns have no states.
+  // patterns and polyrhythms have none (yet).
   const isMultiplex = (info?.multiplex ?? 1) > 1
+  const isPolyrhythm = Boolean(info?.flags?.Polyrhythm)
   const isSync = Boolean(info?.flags?.Sync)
   const canShowGraph =
     info?.valid &&
     !isMultiplex &&
+    !isPolyrhythm &&
     (info.jugglers ?? 1) === 1 &&
     typeof info.props === 'number' &&
     typeof info.max_height === 'number' &&
@@ -359,14 +361,15 @@ export default function SiteswapInfoPanel() {
             </>
           ) : null}
 
-          {/* State graph is vanilla-only; explain its absence for multiplex */}
-          {info.valid && isMultiplex ? (
+          {/* No state graph for multiplex patterns and polyrhythms: say so */}
+          {info.valid && (isMultiplex || isPolyrhythm) ? (
             <>
               <Divider />
               <Stack gap="xs">
                 <Title order={5}>State graph</Title>
                 <Text size="sm" c="dimmed">
-                  State graph is not available for multiplex patterns.
+                  State graph is not available for{' '}
+                  {isPolyrhythm ? 'polyrhythms' : 'multiplex patterns'}.
                 </Text>
               </Stack>
             </>

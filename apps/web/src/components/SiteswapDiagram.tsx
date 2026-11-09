@@ -313,7 +313,7 @@ function LineDiagram({
                   strokeWidth="3"
                   paintOrder="stroke"
                 >
-                  {throwToChar(Math.round(p.height))}
+                  {p.throw.label ?? throwToChar(Math.round(p.height))}
                 </text>
               </g>
             )
@@ -541,7 +541,7 @@ function CircleDiagram({
                 strokeWidth="3"
                 paintOrder="stroke"
               >
-                {throwToChar(Math.round(p.height))}
+                {p.throw.label ?? throwToChar(Math.round(p.height))}
               </text>
             )}
           </g>

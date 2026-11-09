@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { buildSim } from './sim'
-import { CASCADE_3, ONE, P531 } from './testInputs'
+import { CASCADE_3, FOUNTAIN_4_3, ONE, P531 } from './testInputs'
 import { sampleTrack } from './curve'
 import type { ChoreoEvent, ChoreoFn } from './types'
+import {
+  checkBallisticResidual,
+  checkContinuity,
+  checkHandEqualsProp,
+  checkSeamlessLoop,
+} from './invariants'
 
 // Golden-frame check pinning buildSim + sampleTrack output, so any engine
 // change to this math produces a reviewed diff instead of a silent drift.
@@ -82,5 +88,34 @@ describe('buildSim warnings', () => {
       tempo: 4,
     })
     expect(warnings.some((w) => w.kind === 'collision')).toBe(true)
+  })
+})
+
+describe('buildSim for a polyrhythm, on its finer grid', () => {
+  const tempo = 4
+  const { sim } = buildSim(FOUNTAIN_4_3, {
+    dwellBeats: 1.3,
+    choreo: cascadeChoreo,
+    choreoPeriod: 2,
+    tempo,
+  })
+  // three grid beats to a beat of the pattern
+  const beatDur = 1 / (tempo * 3)
+
+  it('keeps the engine invariants at the grid beat', () => {
+    expect(sim.unit).toBe(3)
+    expect([
+      ...sim.ballSegs.flatMap((segs, i) => checkContinuity(segs, `ball ${i}`)),
+      ...sim.ballSegs.flatMap((segs) => checkBallisticResidual(segs, beatDur)),
+      ...checkHandEqualsProp(sim, beatDur),
+      ...checkSeamlessLoop(sim, beatDur),
+    ]).toEqual([])
+  })
+
+  it('times a throw by its written value, not its grid height', () => {
+    // dwell is in the pattern's beats: 1.3 of them, 3.9 grid beats, so a
+    // 4 (12 on the grid) flies 2.7 beats, 8.1 grid beats
+    const flights = sim.ballSegs[0].filter((s) => s.kind === 'flight' && s.t0 >= sim.loop.start)
+    expect(flights[0].t1 - flights[0].t0).toBeCloseTo(12 - 1.3 * 3, 6)
   })
 })

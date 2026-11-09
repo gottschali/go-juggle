@@ -54,6 +54,9 @@ export function buildSim(
     tempo,
   }: { dwellBeats: number; choreo: ChoreoFn; choreoPeriod: number; tempo: number },
 ): BuildSimResult {
+  // a polyrhythm's beats are a finer grid: the choreography, the dwell and
+  // the tempo are in the pattern's own beats
+  const unit = input.unit ?? 1
   const maxT = Math.max(0, ...input.throws.map((t) => t.height))
   // The loop repeats over the full period (and the choreography's), so the
   // sim must run long enough for the warm-up, a loop and the cut-off.
@@ -89,7 +92,7 @@ export function buildSim(
 
   const events = new Map<string, HandEvent>()
   const eventAt = (hand: number, beat: number) => events.get(`${hand}|${beat}`)!
-  const wantedDwell = Math.min(dwellBeats, DWELL_BEATS.max)
+  const wantedDwell = Math.min(dwellBeats, DWELL_BEATS.max) * unit
   const dwellWarnings: Violation[] = []
   for (const t of throws) {
     const key = `${t.hand}|${t.beat}`
@@ -106,9 +109,9 @@ export function buildSim(
     // throws it on.
     for (const t of e.throws) {
       const inc = incoming.get(t)
-      if (inc !== undefined) d = Math.min(d, inc - 0.25)
+      if (inc !== undefined) d = Math.min(d, inc - 0.25 * unit)
     }
-    e.dwell = Math.max(d, 0.1)
+    e.dwell = Math.max(d, 0.1 * unit)
     // Advisory: flag beats where an incoming throw forced a shorter dwell
     // than requested.
     if (e.dwell < wantedDwell - 1e-9) {
@@ -133,12 +136,12 @@ export function buildSim(
     if (landBeat > horizon || !next) continue
     const off = offsetOf(next)
     const catchBeat = landBeat - eventAt(next.hand, landBeat).dwell
-    const cLand = choreo(t.to, choreoBeat(t.to, landBeat))
+    const cLand = choreo(t.to, choreoBeat(t.to, landBeat / unit))
     ballSegs[t.prop].push({
       t0: t.beat,
       t1: catchBeat,
       kind: 'flight',
-      p0: shift(choreo(t.hand, choreoBeat(t.hand, t.beat)).thr, offsetOf(t)),
+      p0: shift(choreo(t.hand, choreoBeat(t.hand, t.beat / unit)).thr, offsetOf(t)),
       p1: shift(cLand.cat, off),
       spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.height) },
     })
@@ -175,7 +178,7 @@ export function buildSim(
     const es = handEvents[hand].sort((a, b) => a.beat - b.beat)
     for (let i = 0; i < es.length; i++) {
       const e = es[i]
-      const c = choreo(hand, choreoBeat(hand, e.beat))
+      const c = choreo(hand, choreoBeat(hand, e.beat / unit))
       // A hand holds its props together: it follows the first prop it
       // carries (velocity-matched to that prop's flights) and the others
       // ride beside it on the same path. They leave it at their own
@@ -198,7 +201,7 @@ export function buildSim(
       })
       if (i + 1 < es.length) {
         const e2 = es[i + 1]
-        const c2 = choreo(hand, choreoBeat(hand, e2.beat))
+        const c2 = choreo(hand, choreoBeat(hand, e2.beat / unit))
         handSegs[hand].push({
           t0: e.beat,
           t1: e2.beat - e2.dwell,
@@ -212,9 +215,9 @@ export function buildSim(
 
   const rawEnd = simBeats - 3 * maxT - 4
   const loopLen = Math.max(Math.floor((rawEnd - start) / L) * L, L)
-  const sim: Sim = { balls, ballSegs, handSegs, loop: { start, len: loopLen, end: rawEnd } }
+  const sim: Sim = { balls, ballSegs, handSegs, loop: { start, len: loopLen, end: rawEnd }, unit }
 
-  const beatDur = 1 / tempo
+  const beatDur = 1 / (tempo * unit)
   const warnings: Violation[] = [
     ...checkReachBudget(choreo, choreoPeriod),
     ...dwellWarnings,

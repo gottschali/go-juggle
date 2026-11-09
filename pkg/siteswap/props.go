@@ -35,6 +35,7 @@ type Flight struct {
 	To     int    `json:"to" doc:"Hand that catches it"`
 	Prop   int    `json:"prop" doc:"Which prop it is, 0 to props-1, in the order the props are caught from beat 0 on"`
 	Orbit  int    `json:"orbit" doc:"The site orbit of the throw"`
+	Label  string `json:"label,omitempty" doc:"The throw as written, where its height is not: a polyrhythm's value, 5¹⁄₃, its height being on a finer grid"`
 }
 
 // slot is a throw of the pattern in time: the beat, the pattern's hand

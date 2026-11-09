@@ -2930,6 +2930,8 @@ export interface components {
              * @description Which of the hand's throws on that beat, for a multiplex
              */
             index?: number;
+            /** @description The throw as written, where its height is not: a polyrhythm's value, 5¹⁄₃, its height being on a finer grid */
+            label?: string;
             /**
              * Format: int64
              * @description The site orbit of the throw
@@ -3337,6 +3339,12 @@ export interface components {
             step: number;
             /** @description Every throw in those beats, by beat then hand */
             throws: components["schemas"]["Flight"][];
+            /**
+             * Format: int64
+             * @description Beats of the ladder a beat of the pattern takes, for a polyrhythm, whose hands throw on a finer grid: its heights and beats are on that grid. Absent for every other pattern, whose unit is 1
+             * @example 3
+             */
+            unit?: number;
         };
         LinkBody: {
             /**

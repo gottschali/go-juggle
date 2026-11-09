@@ -8,6 +8,8 @@ import type { SimInput, SimThrow } from './types'
 export interface LadderInput {
   period: number
   full_period: number
+  /** Grid beats a written beat takes, for a polyrhythm. */
+  unit?: number
   throws: (Omit<SimThrow, 'index'> & { index?: number })[]
 }
 
@@ -15,6 +17,7 @@ export interface LadderInput {
 export const simInputFromLadder = (ladder: LadderInput): SimInput => ({
   period: ladder.period,
   fullPeriod: ladder.full_period,
+  unit: ladder.unit,
   throws: ladder.throws.map((t) => ({
     beat: t.beat,
     hand: t.hand,
