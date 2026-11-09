@@ -100,6 +100,11 @@ func (s *VanillaSiteswap) CatchesPerMinute() float64 {
 // The pattern counts in the async beats the tempo is measured in, a sync
 // pair taking two. A passing pattern counts every juggler's catches, the
 // way a passing record is claimed.
+//
+// A polyrhythm counts in its written beats, unit grid beats each, its
+// highest value rounded up as dump writes it.
 func (p *pattern) catchesPerMinute() float64 {
-	return catchesPerMinute(p.props(), Height(p.maxHeight()), p.period, p.catchesPerPeriod())
+	unit := max(p.unit, 1)
+	maxHeight := Height((p.maxHeight() + unit - 1) / unit)
+	return catchesPerMinute(p.props(), maxHeight, p.period/unit, p.catchesPerPeriod())
 }

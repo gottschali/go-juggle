@@ -95,3 +95,12 @@ func TestCatchesPerMinuteNoCatches(t *testing.T) {
 		assert.InDelta(t, 0, s.CatchesPerMinute, 1e-9, "CatchesPerMinute(%s) = %v, want 0", notation, s.CatchesPerMinute)
 	}
 }
+
+func TestCatchesPerMinutePolyrhythm(t *testing.T) {
+	// A polyrhythm counts in its written beats, not the finer grid its
+	// hands throw on: 4:3 (a grid of thirds) runs at about the rate of 3:2
+	// (a grid of whole beats), not at a fraction of it.
+	whole := must.OK(New("({4,4,4},{6,6})"))(t)
+	thirds := must.OK(New("({4,4,4,4},{5¹⁄₃,5¹⁄₃,5¹⁄₃})"))(t)
+	assert.InDelta(t, whole.CatchesPerMinute, thirds.CatchesPerMinute, 20)
+}

@@ -27,6 +27,12 @@ func TestCatchesPerPeriod(t *testing.T) {
 		{"(4,2x)(2x,4)", 4},
 		{"(4,2)", 1},
 		{"(6x,4)(4,6x)", 4},
+		// a polyrhythm's hold is the throw to its hand's next site: the
+		// faster hand's 2 and the slower hand's 3 in 3:2
+		{"({4,4,4},{6,6})", 5},
+		{"({4,4,4},{3,3})", 3},
+		{"({2,4,5x},{4x,3})", 3},
+		{"({4,4,4,4},{5¹⁄₃,5¹⁄₃,5¹⁄₃})", 7},
 	}
 	for _, tt := range tests {
 		t.Run(tt.notation, func(t *testing.T) {
