@@ -270,7 +270,9 @@ learnt from the sound of the catches:
    `PolyrhythmNotation`, Info's "As a polyrhythm").
 3. The metronome's two voices and time-based `Beats`, and its button in
    the animator.
-4. Generation from a rhythm.
+4. Generation from a rhythm (done: `PolyGenerator`, the generator's
+   Rhythm, `--rhythm`, the API's `rhythm`). Height filters apply to whole
+   values; a fraction is always allowed.
 5. The transformations page: slide (and sync generation from it), re-time to
    a polyrhythm.
 

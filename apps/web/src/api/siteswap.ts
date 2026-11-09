@@ -65,6 +65,8 @@ export interface GenerateParams {
   filter?: string
   sorters?: string
   multiplex?: number
+  /** A rhythm, 3:2, to generate its polyrhythms; the period then counts cycles. */
+  rhythm?: string
   /** Stop after this many patterns; 0 (or omitted) means no limit. */
   limit?: number
 }
@@ -79,6 +81,7 @@ const generateArgs = (params: GenerateParams) =>
     filters: params.filter ?? '',
     sorters: params.sorters ?? '',
     multiplex: (params.multiplex ?? 1).toString(),
+    rhythm: params.rhythm ?? '',
     limit: params.limit ?? 0,
   })
 
