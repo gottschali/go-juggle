@@ -13,7 +13,9 @@ describe('throwToChar', () => {
     expect(throwToChar(0)).toBe('0')
     expect(throwToChar(9)).toBe('9')
     expect(throwToChar(10)).toBe('a')
-    expect(throwToChar(35)).toBe('z')
+    expect(throwToChar(24)).toBe('o')
+    // p is the pass modifier, so higher throws take digits (ADR 0007)
+    expect(throwToChar(25)).toBe('25')
     expect(throwToChar(-1)).toBe('')
   })
 })
@@ -45,6 +47,7 @@ describe('formatThrows', () => {
   it('round-trips digits and letters', () => {
     expect(formatThrows([5, 3, 1])).toBe('531')
     expect(formatThrows([11, 1])).toBe('b1')
+    expect(formatThrows([25, 1, 3])).toBe('25,1,3')
   })
 
   it('handles API throw values: strings, objects, and empty input', () => {

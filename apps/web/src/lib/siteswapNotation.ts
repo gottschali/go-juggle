@@ -1,10 +1,16 @@
 // Shared vanilla siteswap notation helpers: converting between throw heights
 // and their character representation. No React/DOM dependencies.
 
-/** Render a throw height as a siteswap character (0-9, then a, b, … for ≥10). */
+/** The highest throw written as one character, o; p is the pass modifier (ADR 0007). */
+export const MAX_THROW_CHAR = 24
+
+/**
+ * Render a throw height as siteswap notation: 0-9, then a to o for 10 to 24,
+ * and digits above that (25), which take commas between throws (formatThrows).
+ */
 export function throwToChar(value: number): string {
   if (!Number.isFinite(value) || value < 0) return ''
-  if (value < 10) return String(value)
+  if (value < 10 || value > MAX_THROW_CHAR) return String(value)
   return String.fromCharCode('a'.charCodeAt(0) + value - 10)
 }
 
@@ -57,10 +63,18 @@ export function formatThrowValue(value: ThrowValue): string {
   return ''
 }
 
-/** Concatenate throws into a siteswap string ("531", "97531", "b97531"). */
+/**
+ * Concatenate throws into a siteswap string ("531", "97531", "b97531"), with
+ * commas once a throw is higher than o ("25,1,3").
+ */
 export function formatThrows(throws?: ThrowValue[]): string {
   if (!throws?.length) return ''
-  return throws.map(formatThrowValue).join('')
+  const height = (v: ThrowValue) => (typeof v === 'object' ? v?.height : v)
+  const long = throws.some((v) => {
+    const h = height(v)
+    return typeof h === 'number' && h > MAX_THROW_CHAR
+  })
+  return throws.map(formatThrowValue).join(long ? ',' : '')
 }
 
 /**
