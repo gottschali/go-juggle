@@ -184,6 +184,24 @@ func TestGenerateHonoursCancellation(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+// TestGenerateHonoursCancellationWhileDiscarding is the same for searches
+// that discard everything they find, so never hand the collector a pattern
+// to notice the cancellation at: the polyrhythms and sync patterns that miss
+// a must-include height.
+func TestGenerateHonoursCancellationWhileDiscarding(t *testing.T) {
+	s := NewSiteswapService()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	for _, p := range []GenerateParams{
+		{Props: "8", Height: "0-20", Period: "1", Rhythm: "7:6", MustHeights: "19,19,19"},
+		{Props: "7", Height: "0-16", Period: "1-5", Filters: "sync=only", MustHeights: "15,15,15"},
+	} {
+		_, err := s.GeneratePatternsBounded(ctx, p)
+		require.ErrorIs(t, err, context.Canceled, p)
+	}
+}
+
 // TestGenerateHonoursDeadline is the same for a deadline that expires
 // mid-search, which is what the HTTP handler's timeout produces.
 func TestGenerateHonoursDeadline(t *testing.T) {

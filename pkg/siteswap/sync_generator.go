@@ -32,6 +32,7 @@ type SyncGenerator struct {
 	allowedHeights []Height
 	mustHeights    []Height
 	patternFunc    func(*Siteswap) bool
+	stop           func() bool
 }
 
 // NewSyncGenerator creates a generator for sync siteswaps of the given
@@ -79,6 +80,15 @@ func (sg SyncGenerator) WithPatternFunc(fn func(*Siteswap) bool) SyncGenerator {
 	return sg
 }
 
+// WithStop has the search ask stop at every pattern it considers, kept or
+// not, and end once stop reports true. Without it only a pattern fn
+// declines ends the search, which may never come when every candidate is
+// discarded (heights the slides seldom keep).
+func (sg SyncGenerator) WithStop(stop func() bool) SyncGenerator {
+	sg.stop = stop
+	return sg
+}
+
 // Generate generates the sync patterns, one per canonical form, in
 // ascending order of notation unless they are streamed.
 func (sg SyncGenerator) Generate() (res []*Siteswap, err error) {
@@ -105,6 +115,9 @@ func (sg SyncGenerator) Generate() (res []*Siteswap, err error) {
 		// emit slides src from start and passes the pattern on, the first
 		// time its canonical form comes up; false once generation stops.
 		emit := func(src *pattern, start int) bool {
+			if sg.stop != nil && sg.stop() {
+				return false
+			}
 			p := slide(src, start)
 			if p == nil || !sg.admits(p, allowed) {
 				return true

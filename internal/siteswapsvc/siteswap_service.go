@@ -663,7 +663,8 @@ func (s *SiteswapService) generate(
 			WithCycleRange(minPeriod, maxPeriod).
 			WithHeights(allowed).
 			WithMustHeights(mustHeights).
-			WithPatternFunc(out.add)
+			WithPatternFunc(out.add).
+			WithStop(out.halted)
 		if _, err := g.Generate(); err != nil {
 			return nil, fmt.Errorf("failed to generate polyrhythms: %w", err)
 		}
@@ -680,7 +681,8 @@ func (s *SiteswapService) generate(
 			WithHeights(allowed).
 			WithMustHeights(mustHeights).
 			WithMultiplex(multiplex).
-			WithPatternFunc(out.add)
+			WithPatternFunc(out.add).
+			WithStop(out.halted)
 		if _, err := g.Generate(); err != nil {
 			return nil, fmt.Errorf("failed to generate sync siteswaps: %w", err)
 		}
@@ -829,6 +831,16 @@ func (c *collector) canceledNow() bool {
 	default:
 		return false
 	}
+}
+
+// halted reports whether generation should end now, for a producer to ask
+// between the patterns it discards itself, which never reach add.
+func (c *collector) halted() bool {
+	if !c.stopped && c.canceledNow() {
+		c.canceled = true
+		c.stopped = true
+	}
+	return c.stopped
 }
 
 // also narrows the collector with further per-pattern conditions, for the

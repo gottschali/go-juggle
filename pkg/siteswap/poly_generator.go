@@ -25,6 +25,7 @@ type PolyGenerator struct {
 	allowed     []Height
 	must        []Height
 	patternFunc func(*Siteswap) bool
+	stop        func() bool
 }
 
 // NewPolyGenerator creates a generator for the polyrhythms of the rhythm
@@ -60,6 +61,15 @@ func (pg PolyGenerator) WithMustHeights(heights []Height) PolyGenerator {
 // Returning false from fn stops generation.
 func (pg PolyGenerator) WithPatternFunc(fn func(*Siteswap) bool) PolyGenerator {
 	pg.patternFunc = fn
+	return pg
+}
+
+// WithStop has the search ask stop at every pattern it considers, kept or
+// not, and end once stop reports true. Without it only a pattern fn
+// declines ends the search, which may never come when every candidate is
+// discarded (a must-include value the search seldom meets).
+func (pg PolyGenerator) WithStop(stop func() bool) PolyGenerator {
+	pg.stop = stop
 	return pg
 }
 
@@ -183,6 +193,9 @@ func (pg PolyGenerator) emit(
 	sites []polySite, heights, targets []int, period, cycle, unit int,
 	seen map[string]bool, yield func(*Siteswap) bool,
 ) bool {
+	if pg.stop != nil && pg.stop() {
+		return false
+	}
 	p := newPattern(period, 2)
 	p.step, p.handsPer, p.unit = cycle, 2, unit
 	p.sites = make([][]bool, period)
