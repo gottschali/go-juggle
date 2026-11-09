@@ -123,6 +123,13 @@ export function SiteswapInfoTable({
               <SiteswapLink pattern={info.normalized} />
             </Row>
           ) : null}
+          {/* A sync pattern whose hands throw at two rates, written as the
+              polyrhythm it is: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) as ({4,4,4},{6,6}). */}
+          {info.polyrhythm_notation ? (
+            <Row label="As a polyrhythm" term="polyrhythm">
+              <SiteswapLink pattern={info.polyrhythm_notation} />
+            </Row>
+          ) : null}
           {info.is_excited && info.entry ? (
             <Row label="Entry">
               <Text size="sm">{info.entry}</Text>
@@ -153,12 +160,20 @@ export function SiteswapInfoTable({
               </Group>
             </Row>
           ) : null}
+          {/* An orbit of a vanilla pattern is a pattern of its own, 51 of 531;
+              a polyrhythm's is a list of values, which is not. */}
           {info.site_orbits && info.site_orbits.length > 0 ? (
             <Row label="Orbits" term="orbit">
               <Group gap="xs" wrap="wrap" justify="flex-end">
-                {info.site_orbits.map((p, i) => (
-                  <SiteswapLink key={i} pattern={p} />
-                ))}
+                {info.site_orbits.map((p, i) =>
+                  info.polyrhythm ? (
+                    <Text key={i} size="sm">
+                      {p}
+                    </Text>
+                  ) : (
+                    <SiteswapLink key={i} pattern={p} />
+                  ),
+                )}
               </Group>
             </Row>
           ) : null}

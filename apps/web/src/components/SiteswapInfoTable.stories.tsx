@@ -76,3 +76,33 @@ export const Polyrhythm: Story = {
     )
   },
 }
+
+/**
+ * A sync pattern that is a polyrhythm, the 3:2 fountain on a grid of pairs:
+ * the table links to it written as one.
+ */
+export const SyncPolyrhythm: Story = {
+  args: {
+    info: {
+      ...exampleInfo,
+      notation: '(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)',
+      normalized: '(c,8)(0,0)(0,8)(c,0)(0,8)(0,0)',
+      flags: { Multiplex: false, Sync: true, Passing: false, Polyrhythm: false },
+      props: 4,
+      period: 6,
+      max_height: 12,
+      states: [],
+      composition: ['(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)'],
+      site_orbits: ['888', 'c', 'c'],
+      inverse: undefined,
+      polyrhythm_notation: '({4,4,4},{6,6})',
+    },
+  },
+  play: async ({ canvas }) => {
+    const row = within(canvas.getByText('As a polyrhythm').closest('div')!)
+    await expect(row.getByRole('link', { name: '({4,4,4},{6,6})' })).toHaveAttribute(
+      'href',
+      '/apps/info?pattern=(%7B4%2C4%2C4%7D%2C%7B6%2C6%7D)',
+    )
+  },
+}

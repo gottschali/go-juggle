@@ -640,6 +640,8 @@ func (p *pattern) dump() *Siteswap {
 	}
 	if p.poly() {
 		p.translatePoly(s)
+	} else if poly, ok := p.polyrhythmNotation(); ok {
+		s.PolyrhythmNotation = poly
 	}
 	return s
 }

@@ -103,3 +103,27 @@ func TestPolyrhythmErrors(t *testing.T) {
 		}
 	}
 }
+
+// A sync pattern whose hands throw evenly at different rates is a
+// polyrhythm, and says how it is written as one.
+func TestSyncPatternsThatArePolyrhythms(t *testing.T) {
+	for sync, want := range map[string]string{
+		"(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)":                               "({4,4,4},{6,6})",
+		"(c,8)(0,0)(0,8)(c,0)(0,8)(0,0)":                               "({4,4,4},{6,6})", // the hands the other way round
+		"(0,c)(8,0)(0,0)(8,c)(0,0)(8,0)":                               "({4,4,4},{6,6})", // started elsewhere
+		"(8,4x)(0,0)(8x,0)(0,6x)(ax,0)(0,0)":                           "({4,4x,5x},{2x,3x})",
+		"(c,g)(0,0)(0,0)(c,0)(0,g)(0,0)(c,0)(0,0)(0,g)(c,0)(0,0)(0,0)": "({4,4,4,4},{5¹⁄₃,5¹⁄₃,5¹⁄₃})",
+		"(4,4)(4,0)": "({4,4},{4})", // 2:1
+		// not polyrhythms: the hands at one rate, or one unevenly
+		"(4,4)":                    "",
+		"(6x,4)*":                  "",
+		"(4,4)(4x,0)*":             "",
+		"(6x,2x)(4,6x)(4x,0)(6,4)": "",
+	} {
+		s := must.OK(New(sync))(t)
+		assert.Equal(t, want, s.PolyrhythmNotation, sync)
+		if want != "" {
+			assert.Equal(t, s.Props, must.OK(New(want))(t).Props, sync)
+		}
+	}
+}

@@ -4264,6 +4264,11 @@ export interface components {
             /** @description The rhythm of a polyrhythmic pattern, ({4,4,4},{6,6}): reduced, faster hand first */
             polyrhythm?: components["schemas"]["Polyrhythm"];
             /**
+             * @description A sync pattern that is a polyrhythm, written as one: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) is ({4,4,4},{6,6})
+             * @example ({4,4,4},{6,6})
+             */
+            polyrhythm_notation?: string;
+            /**
              * Format: int64
              * @description Number of props
              * @example 3

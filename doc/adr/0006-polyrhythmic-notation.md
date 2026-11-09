@@ -266,7 +266,8 @@ learnt from the sound of the catches:
 1. The sites on `pattern`, the grammar, exact fractions and the decimal
    rules, the canonical form, the translated fields and errors (done).
 2. The Info display (done: the rhythm, and the sync notation on hover);
-   detection of polyrhythms written in sync notation.
+   detection of polyrhythms written in sync notation (done:
+   `PolyrhythmNotation`, Info's "As a polyrhythm").
 3. The metronome's two voices and time-based `Beats`, and its button in
    the animator.
 4. Generation from a rhythm.
