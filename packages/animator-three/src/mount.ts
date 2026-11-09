@@ -367,6 +367,12 @@ function styledSpin(
  * pattern animator, mounted into `el`. The imperative scene bookkeeping is
  * closured local state owned by this instance, so no React refs are needed.
  */
+/**
+ * The sim's beats per second at the tempo, which is in the pattern's beats:
+ * a polyrhythm's sim runs on a finer grid, unit beats to one.
+ */
+const simTempo = (sim: Sim, tempo: number) => tempo * (sim.unit ?? 1)
+
 export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHandle {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -574,7 +580,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     clearDebugOverlay()
     const s = sim
     if (!s) return
-    const beatDur = 1 / opts.tempo
+    const beatDur = 1 / simTempo(s, opts.tempo)
     const chord: number[] = []
     const handleSeg: number[] = []
     const rawSeg: number[] = []
@@ -656,7 +662,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     clearPaths()
     const s = sim
     if (!editorState || !s) return
-    const beatDur = 1 / opts.tempo
+    const beatDur = 1 / simTempo(s, opts.tempo)
     const windowBeats = Math.min(editorState.windowBeats ?? s.loop.len, s.loop.len)
     for (const hand of [0, 1] as const) {
       for (const seg of s.handSegs[hand]) {
@@ -844,7 +850,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     let panZ = HOME.panZ
     const currentSim = sim
     if (currentSim) {
-      const beatDur = 1 / opts.tempo
+      const beatDur = 1 / simTempo(currentSim, opts.tempo)
       const { start, len } = currentSim.loop
       let minX = Infinity
       let maxX = -Infinity
@@ -910,10 +916,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     }
     if (opts.playing) clock.tSec += dt * opts.speed
 
-    const beatDur = 1 / opts.tempo
-    const loopSec = currentSim.loop.len / opts.tempo
+    const beatDur = 1 / simTempo(currentSim, opts.tempo)
+    const loopSec = currentSim.loop.len * beatDur
     const local = ((clock.tSec % loopSec) + loopSec) % loopSec
-    const tB = currentSim.loop.start + local * opts.tempo
+    const tB = currentSim.loop.start + local / beatDur
     const offY = opts.walk * local
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
     const tracesJustEnabled = opts.layers.traces && !tracesWasOn
@@ -1208,8 +1214,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     stepBeats(dir, tempo) {
       if (!sim) return
-      const beatDur = 1 / tempo
-      const loopSec = sim.loop.len / tempo
+      const beatDur = 1 / simTempo(sim, tempo)
+      const loopSec = sim.loop.len * beatDur
       clock.tSec = (((clock.tSec + dir * beatDur) % loopSec) + loopSec) % loopSec
       // Manual scrub, not real playback -- prevent the next tick's wrap
       // detector (tB < prevTB) from mistaking a backward step for a loop
@@ -1219,7 +1225,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     stepFrame(dir) {
       if (!sim) return
-      const loopSec = sim.loop.len / opts.tempo
+      const loopSec = sim.loop.len / simTempo(sim, opts.tempo)
       clock.tSec = (((clock.tSec + dir * FRAME_STEP_SEC) % loopSec) + loopSec) % loopSec
       clock.prevTB = null
     },

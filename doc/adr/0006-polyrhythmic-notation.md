@@ -228,13 +228,20 @@ computed in Go: re-time to a polyrhythm, slide between async and sync, and
 later others (making a vanilla pattern sprung, ...), each specified in its
 own issue.
 
-### The animator needs nothing new
+### The animator runs on the grid, in the pattern's beats
 
-The animator already animates sync patterns from their throws in time, and a
-polyrhythm reaches it as one: a sync pattern on the finer grid, the hands
-throwing every 2B and every 2A beats. It gains a metronome button, off by
-default, that plays the pattern's ticks in time with the animation (below),
-for every pattern, not only polyrhythms.
+The animator reads a polyrhythm as it reads a sync pattern, from the ladder
+(throws by beat and hand), on the compiled grid. What it needs besides is
+the grid's `unit`, which the ladder gives: the tempo and the dwell are in
+the pattern's beats, so a grid beat lasts 1/unit of one, and the
+choreography is asked about the pattern's beat, beat/unit, so a hand moves
+through its path once a throw rather than once a grid beat. With unit 1, as
+in 3:2, nothing changes. Ladder throws carry their written value (`label`,
+`5¹⁄₃`) for the diagram, whose heights are grid heights.
+
+It gains a metronome button, off by default, that plays the pattern's
+ticks in time with the animation (below), for every pattern, not only
+polyrhythms.
 
 ### The metronome plays the two rhythms
 

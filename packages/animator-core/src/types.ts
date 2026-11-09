@@ -66,6 +66,12 @@ export interface SimInput {
   fullPeriod: number
   /** Every throw of beats 0 to fullPeriod-1; a beat with none is a rest. */
   throws: SimThrow[]
+  /**
+   * How many of these beats a beat of the pattern takes: 1, or more for a
+   * polyrhythm, whose hands throw on a finer grid. Tempo and dwell are in
+   * the pattern's beats.
+   */
+  unit?: number
 }
 
 export interface SimThrow {
@@ -92,6 +98,8 @@ export interface Sim {
   // window is valid -- start + len <= end always, so callers checking looped
   // periodicity across more than one `len` can stay within [start, end].
   loop: { start: number; len: number; end: number }
+  /** The input's unit: sim beats a beat of the pattern takes, 1 if unset. */
+  unit?: number
 }
 
 export interface Preset {

@@ -20,6 +20,7 @@ type Ladder struct {
 	Orbits     int      `json:"orbits" example:"2" doc:"How many site orbits there are, the Orbit of a throw counting from 0"`
 	Period     int      `json:"period" example:"3" doc:"The pattern's period in beats (a sync pair takes two)"`
 	Step       int      `json:"step" example:"1" doc:"Beats between the throws of a hand: 2 for a sync pattern, whose hands throw together on every other beat, else 1, where the two hands of a juggler take turns"`
+	Unit       int      `json:"unit,omitempty" example:"3" doc:"Beats of the ladder a beat of the pattern takes, for a polyrhythm, whose hands throw on a finer grid: its heights and beats are on that grid. Absent for every other pattern, whose unit is 1"`
 	Span       int      `json:"span" example:"6" doc:"Beats until the hands are back where they started"`
 	FullPeriod int      `json:"full_period" example:"18" doc:"Beats until every prop is back in the slot it started in"`
 	Beats      int      `json:"beats" example:"6" doc:"How many beats the throws cover. A throw can land after them"`
@@ -102,6 +103,14 @@ func NewLadder(notation string, length LadderLength) (*Ladder, error) {
 		return nil, fmt.Errorf("a ladder of %d beats is too long, at most %d", beats, MaxLadderBeats)
 	}
 	_, cycles := p.siteOrbits()
+	throws, incoming := p.flights(beats), p.incoming()
+	if p.poly() {
+		for _, fs := range [][]Flight{throws, incoming} {
+			for i := range fs {
+				fs[i].Label = formatValue(p.valueOf(fs[i].Height))
+			}
+		}
+	}
 	return &Ladder{
 		Notation:   p.notationOr(notation),
 		Jugglers:   p.jugglers(),
@@ -109,11 +118,12 @@ func NewLadder(notation string, length LadderLength) (*Ladder, error) {
 		Orbits:     len(cycles),
 		Period:     p.period,
 		Step:       p.step,
+		Unit:       p.unit,
 		Span:       p.span(),
 		FullPeriod: p.fullPeriod(),
 		Beats:      beats,
-		Throws:     p.flights(beats),
-		Incoming:   p.incoming(),
+		Throws:     throws,
+		Incoming:   incoming,
 	}, nil
 }
 
