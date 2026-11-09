@@ -58,9 +58,10 @@ export function buildSim(
   // the tempo are in the pattern's own beats
   const unit = input.unit ?? 1
   const maxT = Math.max(0, ...input.throws.map((t) => t.height))
-  // The loop repeats over the full period (and the choreography's), so the
-  // sim must run long enough for the warm-up, a loop and the cut-off.
-  const L = lcm(input.fullPeriod, choreoPeriod)
+  // The loop repeats over the full period (and the choreography's, which is
+  // in the pattern's beats), so the sim must run long enough for the
+  // warm-up, a loop and the cut-off.
+  const L = lcm(input.fullPeriod, choreoPeriod * unit)
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
   const horizon = simBeats + maxT
