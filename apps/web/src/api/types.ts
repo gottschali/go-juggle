@@ -30,6 +30,8 @@ export interface SiteswapInfo {
   polyrhythm?: Schemas['Polyrhythm']
   /** A polyrhythm in sync notation, on a grid of pairs fine enough for both hands. */
   sync_notation?: string
+  /** A sync pattern that is a polyrhythm, written as one: ({4,4,4},{6,6}). */
+  polyrhythm_notation?: string
   /** Catches in one round of the pattern, holds (2) and gaps (0) left out. */
   catches_per_period?: number
   /** How fast the pattern runs, for converting between a duration and a catch count. */

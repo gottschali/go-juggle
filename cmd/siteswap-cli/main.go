@@ -277,6 +277,12 @@ func runInfo(_ *cobra.Command, args []string) {
 	for i, state := range result.States {
 		fmt.Printf("  %2d: %s\n", i, state)
 	}
+	if result.Polyrhythm != nil {
+		fmt.Printf("%-12s %s, in sync notation %s\n", "Polyrhythm:", result.Polyrhythm, result.SyncNotation)
+	}
+	if result.PolyrhythmNotation != "" {
+		fmt.Printf("%-12s %s\n", "Polyrhythm:", result.PolyrhythmNotation)
+	}
 	if result.Normalized != "" {
 		fmt.Printf("%-12s %s\n", "Normalized:", result.Normalized)
 	}

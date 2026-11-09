@@ -426,3 +426,82 @@ func (p *pattern) syncNotation() string {
 	}
 	return q.writeOut()
 }
+
+// polyrhythmNotation writes a solo sync pattern that is a polyrhythm in
+// brace notation: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) is ({4,4,4},{6,6}). It is
+// one when each hand throws (anything but a 0) every so many pairs, the two
+// hands at different rates, and both on some pair, where the brace form
+// starts. A value is the sync height over the faster hand's pairs between
+// throws, as that hand throws every second beat in braces.
+func (p *pattern) polyrhythmNotation() (string, bool) {
+	if !p.soloSync() || p.multiplex() > 1 {
+		return "", false
+	}
+	pairs := p.period / p.step
+	var every [2]int
+	var first [2]int
+	for hand := range 2 {
+		var at []int
+		for i := range pairs {
+			if len(p.throws[i*p.step][hand]) > 0 {
+				at = append(at, i)
+			}
+		}
+		if len(at) == 0 || pairs%len(at) != 0 {
+			return "", false
+		}
+		every[hand], first[hand] = pairs/len(at), at[0]
+		for k, i := range at {
+			if i != at[0]+k*every[hand] {
+				return "", false
+			}
+		}
+	}
+	if every[0] == every[1] {
+		return "", false
+	}
+	// the first pair both hands throw on
+	start := -1
+	for i := range pairs {
+		if (i-first[0])%every[0] == 0 && (i-first[1])%every[1] == 0 && i >= first[0] && i >= first[1] {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		return "", false
+	}
+	fast := min(every[0], every[1])
+	cycle := every[0] * every[1] / gcd(every[0], every[1]) // pairs
+	var sb strings.Builder
+	for c := range pairs / cycle {
+		sb.WriteString("(")
+		for hand := range 2 {
+			if hand > 0 {
+				sb.WriteString(",")
+			}
+			sb.WriteString("{")
+			var values []string
+			for i := 0; i < cycle; i += every[hand] {
+				th := p.throws[((start+c*cycle+i)%pairs)*p.step][hand][0]
+				v := formatValue(newValue(int(th.height), fast))
+				if th.to != hand {
+					v += "x"
+				}
+				values = append(values, v)
+			}
+			sb.WriteString(strings.Join(values, ","))
+			if len(values) == 1 && len([]rune(values[0])) > 1 {
+				sb.WriteString(",")
+			}
+			sb.WriteString("}")
+		}
+		sb.WriteString(")")
+	}
+	// read back, to be sure it is the same pattern and keep its canonical form
+	s, err := New(sb.String())
+	if err != nil || !s.Flags.Polyrhythm || s.Props != p.props() {
+		return "", false
+	}
+	return s.Normalized, true
+}
