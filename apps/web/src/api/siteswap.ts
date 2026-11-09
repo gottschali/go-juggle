@@ -40,7 +40,6 @@ export type LadderRepeat = number | 'period' | 'span' | 'full' | { beats: number
 const ladderArgs = (repeat: LadderRepeat): [string, string] =>
   typeof repeat === 'object' ? ['period', String(repeat.beats)] : [String(repeat), '0']
 
-/** Every throw of a pattern's props over some beats, for the ladder diagrams. */
 /** The pattern on the beats of a rhythm, 3:2: every way it goes. */
 export const fetchRetime = async (pattern: string, rhythm: string): Promise<TransformResult> =>
   callGo((api) => api.retime(pattern, rhythm))
@@ -49,6 +48,7 @@ export const fetchRetime = async (pattern: string, rhythm: string): Promise<Tran
 export const fetchSlide = async (pattern: string): Promise<TransformResult> =>
   callGo((api) => api.slide(pattern))
 
+/** Every throw of a pattern's props over some beats, for the ladder diagrams. */
 export const fetchLadder = async (pattern: string, repeat: LadderRepeat): Promise<Ladder> =>
   callGo((api) => api.ladder(pattern, ...ladderArgs(repeat)))
 
