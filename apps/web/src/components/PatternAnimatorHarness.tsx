@@ -99,6 +99,8 @@ import {
 } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { readAnimatorSettings, writeAnimatorSettings } from '../lib/animatorSettings'
+import { resumeAudio } from '../lib/beatAudio'
+import { handTick } from '../lib/siteswapGame/metronome'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { animatorPalette, animatorPropColors } from '../colors'
 
@@ -256,6 +258,7 @@ export default function PatternAnimatorHarness() {
   const [tempo, setTempo] = useState(initial.tempo)
   const [speed, setSpeed] = useState(initial.speed)
   const [playing, setPlaying] = useState(true)
+  const [metronome, setMetronome] = useState(false)
   const [layers, setLayers] = useState<Layers>({
     props: true,
     hands: true,
@@ -1077,6 +1080,7 @@ export default function PatternAnimatorHarness() {
           onWarnings={setWarnings}
           onProps={handleProps}
           choreoEdit={choreoEdit}
+          onThrows={metronome ? handTick : undefined}
         />
 
         {editDoc ? (
@@ -1302,6 +1306,20 @@ export default function PatternAnimatorHarness() {
                 onClick={() => animatorRef.current?.stepFrame(1)}
               >
                 <FrameForwardIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label={metronome ? 'Metronome off' : 'Metronome on'}>
+              <ActionIcon
+                size="lg"
+                variant={metronome ? 'filled' : 'subtle'}
+                aria-label="Metronome"
+                aria-pressed={metronome}
+                onClick={() => {
+                  resumeAudio()
+                  setMetronome((m) => !m)
+                }}
+              >
+                <MetronomeIcon size={18} />
               </ActionIcon>
             </Tooltip>
             <Divider orientation="vertical" />

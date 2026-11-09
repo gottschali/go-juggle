@@ -15,11 +15,13 @@ import {
 } from '@mantine/core'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatorIcon, PauseIcon, PlayIcon, SettingsIcon } from '../icons'
+import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, SettingsIcon } from '../icons'
 import { PatternAnimator } from '@gojuggle/animator-react'
 import type { Layers, PropStyle, PropType } from '@gojuggle/animator-three'
 import { animatorPalette, animatorPropColors, neutralColor } from '../colors'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
+import { resumeAudio } from '../lib/beatAudio'
+import { handTick } from '../lib/siteswapGame/metronome'
 import {
   ANIMATOR_DEFAULTS,
   ANIMATOR_RANGES,
@@ -149,6 +151,7 @@ function AnimatorSettingsMenu({
  */
 export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
   const [playing, setPlaying] = useState(true)
+  const [metronome, setMetronome] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [settings, setSettings] = useState<AnimatorSettings>(ANIMATOR_DEFAULTS)
   const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
@@ -196,6 +199,7 @@ export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
             background={bodyColor}
             dark={colorScheme === 'dark'}
             onError={setError}
+            onThrows={metronome ? handTick : undefined}
           />
           {error ? (
             <Text size="sm" c="dimmed" className={classes.message}>
@@ -214,6 +218,21 @@ export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
                   className={classes.open}
                 >
                   <AnimatorIcon size={14} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={metronome ? 'Metronome off' : 'Metronome on'}>
+                <ActionIcon
+                  size="lg"
+                  variant={metronome ? 'filled' : 'default'}
+                  aria-label="Metronome"
+                  aria-pressed={metronome}
+                  className={classes.metronome}
+                  onClick={() => {
+                    resumeAudio()
+                    setMetronome((m) => !m)
+                  }}
+                >
+                  <MetronomeIcon size={18} />
                 </ActionIcon>
               </Tooltip>
               <Tooltip label={playing ? 'Pause' : 'Play'}>

@@ -85,7 +85,7 @@ What the sync grid gets wrong is translated back for a polyrhythm, on the
 | `MaxHeight` | the highest value, rounded up; `Heights` is left out, as values can be fractions |
 | `Normalized`, `Composition`, `SiteOrbits` | in brace notation, values written out |
 | `Error` | names the cycle, hand and throw as written, not a grid beat |
-| `Beats` | a token per grid beat, the written cycle on its first, so the two rhythms are in time (step 3 reworks it for the metronome) |
+| `Beats` | a token per grid beat, the written cycle on its first, so the two rhythms are in time |
 | `States`, `Name`, `Inverse`, `Entry`, `Exit` | left out for now |
 
 Two new fields: `Polyrhythm` says the rhythm (`{Fast: 3, Slow: 2}`), and
@@ -248,9 +248,11 @@ polyrhythms.
 The polyrhythm metronome is the trainer's and the game's (`lib/beatAudio.ts`,
 `lib/siteswapGame/metronome.ts`), extended rather than duplicated. It plays
 each hand in its own voice, a higher tick for the fast hand and a lower one
-for the slow hand, with an accent where they throw together. It then
-schedules by time instead of by beat index, which is why `Beats` carries a
-time for a polyrhythm.
+for the slow hand, with an accent where they throw together (`handTick`).
+It ticks with the animation, from the animator's own clock: animator-three
+calls `onBeat` for each grid beat its clock passes, and `PatternAnimator`
+hands that beat's throws to `onThrows`, so tempo, playback speed and pausing
+need nothing of their own and `Beats` stays as it is.
 
 Two options worth having, since the proposal stresses that the rhythm is
 learnt from the sound of the catches:
@@ -268,8 +270,10 @@ learnt from the sound of the catches:
 2. The Info display (done: the rhythm, and the sync notation on hover);
    detection of polyrhythms written in sync notation (done:
    `PolyrhythmNotation`, Info's "As a polyrhythm").
-3. The metronome's two voices and time-based `Beats`, and its button in
-   the animator.
+3. The metronome's two voices and its button in the animator (done:
+   `handTick`, `onBeat`/`onThrows`, a Metronome button in the info page's
+   animator and in the Pattern Animator). Ticking on catches and equal
+   empty-hand times are left for later.
 4. Generation from a rhythm (done: `PolyGenerator`, the generator's
    Rhythm, `--rhythm`, the API's `rhythm`). Height filters apply to whole
    values; a fraction is always allowed.

@@ -137,6 +137,13 @@ export interface MountOpts {
    * markers) and catch/throw velocity arrows. Off by default.
    */
   debug: boolean
+  /**
+   * Called, while playing, with each whole sim beat the clock passes, the
+   * beats the throws are made on: what a metronome ticks with. A beat is
+   * counted from the sim's start, so beat mod the input's fullPeriod is the
+   * input's beat.
+   */
+  onBeat?: (beat: number) => void
 }
 
 /** Fixed camera viewpoints a host can cycle through. 'front' re-frames to fit the sim. */

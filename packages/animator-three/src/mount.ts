@@ -941,6 +941,18 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     // over: the old `-1` sentinel was numerically "less than" any real tB,
     // so it silently took this branch instead of being excluded).
     const prevBeat = wrapped || clock.prevTB === null ? tB : clock.prevTB
+    if (opts.playing && opts.onBeat && clock.prevTB !== null) {
+      // the beats passed since the last frame, b in (prevTB, tB]: across a
+      // wrap, those up to the loop's end and those from its start
+      const { start, len } = currentSim.loop
+      const from = Math.floor(clock.prevTB) + 1
+      if (wrapped) {
+        for (let b = from; b < start + len; b++) opts.onBeat(b)
+        for (let b = start; b <= tB; b++) opts.onBeat(b)
+      } else {
+        for (let b = from; b <= tB; b++) opts.onBeat(b)
+      }
+    }
     clock.prevTB = tB
 
     currentSim.balls.forEach((_ball, i) => {

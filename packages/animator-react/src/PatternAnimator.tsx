@@ -5,6 +5,7 @@ import {
   dwellPctToBeats,
   lcm,
   type EventChoreo,
+  type SimThrow,
   type Vec3,
   type Violation,
 } from '@gojuggle/animator-core'
@@ -207,6 +208,11 @@ export interface PatternAnimatorProps {
   onProps?: (props: PropInfo[]) => void
   /** Live choreography editing; overrides `preset`'s fn while present. */
   choreoEdit?: ChoreoEditState
+  /**
+   * Called, while playing, as each beat's throws are made, with them (none
+   * on a beat no hand throws on): what a metronome ticks with.
+   */
+  onThrows?: (throws: SimThrow[]) => void
 }
 
 export interface PatternAnimatorRef {
@@ -249,6 +255,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       onWarnings,
       onProps,
       choreoEdit,
+      onThrows,
     },
     ref,
   ) {
@@ -263,6 +270,15 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     const editDoc = choreoEdit?.doc
     const editOnChange = choreoEdit?.onChange
     const editSelected = choreoEdit?.selected ?? null
+    // The current pattern's throws by beat, and the host's callback, read
+    // by the animator's beat callback, which is set once at mount.
+    const throwsRef = useRef<SimThrow[][]>([])
+    const onThrowsRef = useRef(onThrows)
+    onThrowsRef.current = onThrows
+    const onBeatRef = useRef((beat: number) => {
+      const byBeat = throwsRef.current
+      if (byBeat.length > 0) onThrowsRef.current?.(byBeat[beat % byBeat.length])
+    })
 
     useEffect(() => {
       const el = mountRef.current
@@ -280,6 +296,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         background,
         dark,
         debug,
+        onBeat: onBeatRef.current,
       })
       handleRef.current = handle
       return () => {
@@ -303,6 +320,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         background,
         dark,
         debug,
+        onBeat: onBeatRef.current,
       })
     }, [tempo, speed, playing, layers, prop, palette, follow, overlay, background, dark, debug])
 
@@ -311,6 +329,9 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       parsePatternForAnimator(pattern)
         .then((input) => {
           if (cancelled) return
+          throwsRef.current = Array.from({ length: input.fullPeriod }, (_, beat) =>
+            input.throws.filter((t) => t.beat === beat),
+          )
           const p = PRESETS[preset]
           // Reads the live tempo via ref rather than depending on it directly:
           // tempo is meant to be tweaked smoothly during playback (see the
@@ -354,6 +375,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         .catch((err: unknown) => {
           if (cancelled) return
           buildKeyRef.current = null
+          throwsRef.current = []
           handleRef.current?.setSim(null)
           handleRef.current?.setEditor(null)
           onError?.(err instanceof Error ? err.message : String(err))
