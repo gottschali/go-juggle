@@ -79,13 +79,8 @@ func (p *parser) polyPattern() (*pattern, error) {
 	cycle := 2 * a * unit // grid beats of a reduced cycle
 	period := cycles * g * cycle
 
-	pat := newPattern(period, 2)
-	pat.step, pat.handsPer, pat.unit = cycle, 2, unit
+	pat := newPolyPattern(period, cycle, unit)
 	pat.notation = strings.Join(strings.Fields(p.Buffer), "")
-	pat.sites = make([][]bool, period)
-	for t := range pat.sites {
-		pat.sites[t] = make([]bool, 2)
-	}
 	// siteOf is the grid beat a hand's index-th throw of a written cycle is on
 	siteOf := func(c, hand, index int) int {
 		every := g * cycle / counts[c][hand]
@@ -314,6 +309,19 @@ func (p *pattern) site(t, hand int) bool {
 		return t%p.step == 0
 	}
 	return p.sites[t][hand]
+}
+
+// newPolyPattern is an empty polyrhythm of period grid beats, in cycles
+// of cycle grid beats, a written beat taking unit of them: no hand throws
+// anywhere until its sites are set.
+func newPolyPattern(period, cycle, unit int) *pattern {
+	p := newPattern(period, 2)
+	p.step, p.handsPer, p.unit = cycle, 2, unit
+	p.sites = make([][]bool, period)
+	for t := range p.sites {
+		p.sites[t] = make([]bool, 2)
+	}
+	return p
 }
 
 // poly reports whether the pattern is a polyrhythm.

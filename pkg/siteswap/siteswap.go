@@ -5,6 +5,7 @@ package siteswap
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // Siteswap is the general siteswap representation.
@@ -95,4 +96,10 @@ func read(notation string) (*VanillaSiteswap, *pattern, error) {
 		return nil, nil, fmt.Errorf("invalid siteswap: %w", err)
 	}
 	return nil, p, nil
+}
+
+// byNotation orders patterns by their notation, for results that come out
+// of a search or a map in no order of their own.
+func byNotation(a, b *Siteswap) int {
+	return strings.Compare(a.Notation, b.Notation)
 }
