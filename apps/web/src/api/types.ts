@@ -148,6 +148,9 @@ export type Ladder = Omit<Schemas['Ladder'], '$schema'>
 /** One throw of one prop: when, from which hand to which, how high, which prop and orbit. */
 export type LadderThrow = Schemas['Flight']
 
+/** The patterns a transformation (re-time, slide) makes of one. */
+export type TransformResult = Omit<Schemas['TransformResult'], '$schema'>
+
 /** One beat of a pattern, as the reel, the metronome and the card builder read it. */
 export type BeatToken = Schemas['BeatToken']
 export type Trick = Schemas['TrickBody']

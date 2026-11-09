@@ -53,6 +53,7 @@ import { DEFAULT_PAGE_SIZE, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/
 import { DEFAULT_SORTERS, parseSorters, serializeSorters } from '../lib/sortOrder'
 import type { SortCriterion } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
+import { RHYTHMS } from '../lib/polyrhythm'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
@@ -91,8 +92,6 @@ const MAX_SYNC_PERIOD = 5
 /** The most cycles of a polyrhythm the browser generates. */
 const MAX_CYCLES = 3
 
-/** The rhythms the generator offers: the faster hand's throws to the slower's. */
-const RHYTHMS = ['2:1', '3:1', '3:2', '4:1', '4:3', '5:2', '5:3', '5:4']
 const EVEN = 'even'
 
 export default function SiteswapGeneratorPanel() {
