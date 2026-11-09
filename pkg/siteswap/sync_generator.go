@@ -2,8 +2,8 @@ package siteswap
 
 import (
 	"fmt"
+	"maps"
 	"slices"
-	"strings"
 )
 
 // SyncGenerator generates solo sync siteswaps, by sliding vanilla ones.
@@ -157,7 +157,7 @@ func (sg SyncGenerator) Generate() (res []*Siteswap, err error) {
 		}
 	}
 	if sg.patternFunc == nil {
-		slices.SortFunc(res, func(a, b *Siteswap) int { return strings.Compare(a.Notation, b.Notation) })
+		slices.SortFunc(res, byNotation)
 	}
 	return res, nil
 }
@@ -305,11 +305,7 @@ func Slide(notation string) ([]*Siteswap, error) {
 			found[key] = c.dump()
 		}
 	}
-	res := make([]*Siteswap, 0, len(found))
-	for _, s := range found {
-		res = append(res, s)
-	}
-	slices.SortFunc(res, func(a, b *Siteswap) int { return strings.Compare(a.Notation, b.Notation) })
+	res := slices.SortedFunc(maps.Values(found), byNotation)
 	if len(res) == 0 {
 		return nil, fmt.Errorf("%s does not slide: a 1 from the hand that stays would land at once", notation)
 	}

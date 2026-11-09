@@ -3,7 +3,6 @@ package siteswap
 import (
 	"fmt"
 	"slices"
-	"strings"
 )
 
 // PolyGenerator generates the polyrhythms of a rhythm (ADR 0006): every
@@ -109,7 +108,7 @@ func (pg PolyGenerator) Generate() (res []*Siteswap, err error) {
 		}
 	}
 	if pg.patternFunc == nil {
-		slices.SortFunc(res, func(a, b *Siteswap) int { return strings.Compare(a.Notation, b.Notation) })
+		slices.SortFunc(res, byNotation)
 	}
 	return res, nil
 }
@@ -196,12 +195,7 @@ func (pg PolyGenerator) emit(
 	if pg.stop != nil && pg.stop() {
 		return false
 	}
-	p := newPattern(period, 2)
-	p.step, p.handsPer, p.unit = cycle, 2, unit
-	p.sites = make([][]bool, period)
-	for t := range p.sites {
-		p.sites[t] = make([]bool, 2)
-	}
+	p := newPolyPattern(period, cycle, unit)
 	counts := map[Height]int{}
 	for i, s := range sites {
 		p.sites[s.at][s.hand] = true

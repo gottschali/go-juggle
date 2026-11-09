@@ -2,8 +2,8 @@ package siteswap
 
 import (
 	"fmt"
+	"maps"
 	"slices"
-	"strings"
 )
 
 // Retime moves a pattern onto the beats of a rhythm (ADR 0006). Which throw
@@ -90,12 +90,7 @@ func Retime(notation string, rhythm Polyrhythm) ([]*Siteswap, error) {
 	for shift0 := range n[0] {
 		for shift1 := range n[1] {
 			shift := [2]int{shift0, shift1}
-			q := newPattern(period, 2)
-			q.step, q.handsPer, q.unit = cycle, 2, unit
-			q.sites = make([][]bool, period)
-			for t := range q.sites {
-				q.sites[t] = make([]bool, 2)
-			}
+			q := newPolyPattern(period, cycle, unit)
 			ok := true
 			for t, beat := range p.throws {
 				for hand, throws := range beat {
@@ -129,15 +124,7 @@ func Retime(notation string, rhythm Polyrhythm) ([]*Siteswap, error) {
 			}
 		}
 	}
-	res := slices.Collect(func(yield func(*Siteswap) bool) {
-		for _, s := range found {
-			if !yield(s) {
-				return
-			}
-		}
-	})
-	slices.SortFunc(res, func(x, y *Siteswap) int { return strings.Compare(x.Notation, y.Notation) })
-	return res, nil
+	return slices.SortedFunc(maps.Values(found), byNotation), nil
 }
 
 // twoHanded is a one-handed (async) pattern with its two hands apart: the
