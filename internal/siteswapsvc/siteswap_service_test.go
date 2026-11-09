@@ -1049,3 +1049,28 @@ func TestGenerateSyncMultiplex(t *testing.T) {
 	}
 	assert.NotZero(t, multiplex)
 }
+
+func TestGeneratePolyrhythms(t *testing.T) {
+	s := NewSiteswapService()
+	res := must.OK(s.GeneratePatterns(GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:2"}))(t)
+	require.NotZero(t, res.Count)
+	assert.Contains(t, notationsOf(res.Siteswaps), "({4,4,4},{6,6})")
+	for _, ss := range res.Siteswaps {
+		assert.True(t, ss.Flags.Polyrhythm, ss.Notation)
+	}
+
+	// the filters and whole-value heights apply as for any pattern
+	p := GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "2:3", ExcludeHeights: "0,2", Filters: "excited=exclude"}
+	res = must.OK(s.GeneratePatterns(p))(t)
+	require.NotZero(t, res.Count)
+	for _, ss := range res.Siteswaps {
+		assert.False(t, ss.IsExcited, ss.Notation)
+		assert.NotContains(t, ss.Notation, "{0", ss.Notation)
+		assert.NotContains(t, ss.Notation, ",0", ss.Notation)
+	}
+
+	_, err := s.GeneratePatterns(GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:2", Multiplex: "2"})
+	require.Error(t, err)
+	_, err = s.GeneratePatterns(GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:3"})
+	require.Error(t, err)
+}

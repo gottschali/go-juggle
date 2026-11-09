@@ -197,6 +197,7 @@ func registerSiteswapRoutes(api huma.API) {
 		Height         string `query:"height" doc:"Height range"`
 		Period         string `query:"period" doc:"Period range"`
 		Multiplex      string `query:"multiplex" doc:"Multiplex number"`
+		Rhythm         string `query:"rhythm" example:"3:2" doc:"Generate the polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values"`
 		ExcludeHeights string `query:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
 		MustHeights    string `query:"must_heights" example:"5,7" doc:"Comma-separated list of heights that must each appear (repeats mean required counts)"`
 		Filter         string `query:"filter" example:"prime=only,single_orbit=only" doc:"Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns, like (4x,2x), count their period in pairs (up to 10) and are excluded unless the filter names them."`
@@ -212,6 +213,7 @@ func registerSiteswapRoutes(api huma.API) {
 			Height:         input.Height,
 			Period:         input.Period,
 			Multiplex:      input.Multiplex,
+			Rhythm:         input.Rhythm,
 			ExcludeHeights: input.ExcludeHeights,
 			MustHeights:    input.MustHeights,
 			Filters:        input.Filter,
