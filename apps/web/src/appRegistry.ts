@@ -8,6 +8,7 @@ import {
   DiagramIcon,
   ExplorerIcon,
   GeneratorIcon,
+  TransformIcon,
   JugglingCardsIcon,
   LexiconIcon,
   MatrixIcon,
@@ -143,6 +144,17 @@ export const siteswapTools: AppMeta[] = [
     pageDescription:
       'Build new patterns by swapping landing sites, derive any target, and map the pattern graph.',
     load: () => import('./components/SiteswapExplorerPanel'),
+  },
+  {
+    id: 'transform',
+    label: 'Siteswap Transformations',
+    navLabel: 'Transformations',
+    to: '/apps/transform',
+    Icon: TransformIcon,
+    description: 'Turn a pattern into others: onto a polyrhythm, or between async and sync.',
+    pageDescription:
+      "Turn a pattern into others: move its throws onto a polyrhythm's beats, or slide one hand a beat between async and sync.",
+    load: () => import('./components/SiteswapTransformPanel'),
   },
   {
     id: 'cards',

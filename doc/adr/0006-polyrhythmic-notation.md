@@ -274,7 +274,8 @@ learnt from the sound of the catches:
    Rhythm, `--rhythm`, the API's `rhythm`). Height filters apply to whole
    values; a fraction is always allowed.
 5. The transformations page: slide (and sync generation from it), re-time to
-   a polyrhythm.
+   a polyrhythm (done: `Retime`, `Slide`, the API's `/retime` and `/slide`,
+   the CLI's `retime` and `slide`, the Siteswap Transformations page).
 
 ## Alternatives considered
 

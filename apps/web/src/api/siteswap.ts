@@ -8,6 +8,7 @@ import type {
   GenerateSummary,
   Ladder,
   SiteswapInfo,
+  TransformResult,
 } from './types'
 import { makeEdgeId, type StateGraphData } from '../lib/siteswapStateGraph'
 import { throwToChar } from '../lib/siteswapNotation'
@@ -40,6 +41,14 @@ const ladderArgs = (repeat: LadderRepeat): [string, string] =>
   typeof repeat === 'object' ? ['period', String(repeat.beats)] : [String(repeat), '0']
 
 /** Every throw of a pattern's props over some beats, for the ladder diagrams. */
+/** The pattern on the beats of a rhythm, 3:2: every way it goes. */
+export const fetchRetime = async (pattern: string, rhythm: string): Promise<TransformResult> =>
+  callGo((api) => api.retime(pattern, rhythm))
+
+/** The pattern with one hand moved a beat, between async and sync. */
+export const fetchSlide = async (pattern: string): Promise<TransformResult> =>
+  callGo((api) => api.slide(pattern))
+
 export const fetchLadder = async (pattern: string, repeat: LadderRepeat): Promise<Ladder> =>
   callGo((api) => api.ladder(pattern, ...ladderArgs(repeat)))
 
@@ -207,6 +216,18 @@ export const siteswapQueries = {
     queryOptions({
       queryKey: [...key, 'ladder', pattern, repeat],
       queryFn: () => fetchLadder(pattern, repeat),
+    }),
+  /** A pattern re-timed onto a rhythm's beats. */
+  retime: (pattern: string, rhythm: string) =>
+    queryOptions({
+      queryKey: [...key, 'retime', pattern, rhythm],
+      queryFn: () => fetchRetime(pattern, rhythm),
+    }),
+  /** A pattern with one hand moved a beat. */
+  slide: (pattern: string) =>
+    queryOptions({
+      queryKey: [...key, 'slide', pattern],
+      queryFn: () => fetchSlide(pattern),
     }),
   /** The ladder as plain text. */
   ladderText: (pattern: string, repeat: LadderRepeat, options: LadderTextOptions) =>
