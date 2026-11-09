@@ -519,7 +519,7 @@ func (g *StateGraph) JSON() GraphJSON {
 							throws[i] = t.String()
 							heights[i] = int(t.Height())
 						}
-						label = prelude.JoinStringer(ts, "")
+						label = joinThrows(ts)
 						if len(ts) > 1 {
 							label = "[" + label + "]"
 						}
@@ -562,7 +562,7 @@ func (g *StateGraph) Digraph() string {
 			a, _ := NewMultiplexState(from)
 			b, _ := NewMultiplexState(neighbor)
 			ts, _ := Adjacent(a, b)
-			tss := prelude.JoinStringer(ts, "")
+			tss := joinThrows(ts)
 			switch {
 			case len(ts) == 0:
 				// empty head: a "0" beat (nothing thrown)
