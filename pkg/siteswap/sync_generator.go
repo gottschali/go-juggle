@@ -247,3 +247,82 @@ func (sg SyncGenerator) admits(p *pattern, allowed map[Height]bool) bool {
 	}
 	return true
 }
+
+// Slide moves one hand of a pattern a beat (see SyncGenerator): an async
+// pattern becomes sync, from each of its two starts, and a sync pattern
+// async, either hand moved. The distinct valid patterns that come out are returned, in their
+// canonical form, sorted.
+func Slide(notation string) ([]*Siteswap, error) {
+	v, p, err := read(notation)
+	if err != nil {
+		return nil, err
+	}
+	if v != nil {
+		p = v.pattern()
+	}
+	if p.jugglers() != 1 || p.poly() {
+		return nil, fmt.Errorf("only one juggler's async or sync patterns slide")
+	}
+	var slid []*pattern
+	if p.handsPer == 1 {
+		src := p
+		if src.period%2 == 1 {
+			src = src.part(append(src.throwingBeats(), src.throwingBeats()...))
+		}
+		for start := range 2 {
+			if q := slide(src, start); q != nil {
+				slid = append(slid, q)
+			}
+		}
+	} else {
+		// either hand can be the one moved: the mirror moves the first
+		for _, src := range []*pattern{p, p.mirror()} {
+			if q := unslide(src); q != nil {
+				slid = append(slid, q)
+			}
+		}
+	}
+	found := map[string]*Siteswap{}
+	for _, q := range slid {
+		if q.validate() != nil {
+			continue
+		}
+		c := q.sorted().canonical()
+		if key := c.String(); found[key] == nil {
+			found[key] = c.dump()
+		}
+	}
+	res := make([]*Siteswap, 0, len(found))
+	for _, s := range found {
+		res = append(res, s)
+	}
+	slices.SortFunc(res, func(a, b *Siteswap) int { return strings.Compare(a.Notation, b.Notation) })
+	if len(res) == 0 {
+		return nil, fmt.Errorf("%s does not slide: a 1 from the hand that stays would land at once", notation)
+	}
+	return res, nil
+}
+
+// unslide is the async pattern a sync one makes with its second hand's
+// throws a beat later: a throw crossing from the first hand gets a beat
+// longer, one crossing from the second a beat shorter. It is nil where a
+// throw would land at once.
+func unslide(p *pattern) *pattern {
+	n := p.period / p.step
+	q := newPattern(2*n, 1)
+	for i := range n {
+		for hand := range 2 {
+			for _, th := range p.throws[i*p.step][hand] {
+				h := int(th.height)
+				if th.to != hand {
+					h += 1 - 2*hand // +1 from the first hand, -1 from the second
+				}
+				if h <= 0 {
+					return nil
+				}
+				q.add(2*i+hand, 0, patternThrow{height: Height(h)})
+			}
+		}
+	}
+	return q
+}
