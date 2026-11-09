@@ -1054,6 +1054,7 @@ func TestGeneratePolyrhythms(t *testing.T) {
 	s := NewSiteswapService()
 	res := must.OK(s.GeneratePatterns(GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:2"}))(t)
 	require.NotZero(t, res.Count)
+	res0 := res
 	assert.Contains(t, notationsOf(res.Siteswaps), "({4,4,4},{6,6})")
 	for _, ss := range res.Siteswaps {
 		assert.True(t, ss.Flags.Polyrhythm, ss.Notation)
@@ -1067,6 +1068,12 @@ func TestGeneratePolyrhythms(t *testing.T) {
 		assert.False(t, ss.IsExcited, ss.Notation)
 		assert.NotContains(t, ss.Notation, "{0", ss.Notation)
 		assert.NotContains(t, ss.Notation, ",0", ss.Notation)
+	}
+
+	// a polyrhythm is never sync, so the sync criterion does not apply
+	for _, mode := range []string{"only", "include", "exclude"} {
+		p := GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:2", Filters: "sync=" + mode}
+		assert.Equal(t, res0.Count, must.OK(s.GeneratePatterns(p))(t).Count, mode)
 	}
 
 	_, err := s.GeneratePatterns(GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:2", Multiplex: "2"})
