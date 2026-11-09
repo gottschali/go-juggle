@@ -146,6 +146,18 @@ var handlers = map[string]func(args []js.Value) any{
 		res, err := svc.MakeLadderText(args[0].String(), args[1].String(), beats, hands, args[4].String())
 		return result(res, err)
 	},
+
+	// retime(pattern, rhythm) is the pattern on the beats of the rhythm, 3:2.
+	"retime": func(args []js.Value) any {
+		res, err := svc.Retime(args[0].String(), args[1].String())
+		return result(res, err)
+	},
+
+	// slide(pattern) is the pattern with one hand moved a beat.
+	"slide": func(args []js.Value) any {
+		res, err := svc.Slide(args[0].String())
+		return result(res, err)
+	},
 }
 
 func main() {

@@ -138,6 +138,49 @@ Examples:
 	Run: runGenerate,
 }
 
+var retimeCmd = &cobra.Command{
+	Use:   "retime pattern --rhythm 4:3",
+	Short: "Move a pattern onto the beats of a rhythm, as a polyrhythm.",
+	Long: `Move a pattern's throws, each hand's in order and its 0s dropped, onto the
+beats of a rhythm, and print every polyrhythm that makes.
+
+Examples:
+  retime "(6x,2x)(4,6x)(4x,0)(6,4)" --rhythm 4:3
+  retime "(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)" --rhythm 3:2`,
+	Args: cobra.ExactArgs(1),
+	Run: func(_ *cobra.Command, args []string) {
+		res, err := siteswapsvc.NewSiteswapService().Retime(args[0], rhythm)
+		printTransformed(res, err)
+	},
+}
+
+var slideCmd = &cobra.Command{
+	Use:   "slide pattern",
+	Short: "Move one hand of a pattern a beat, between async and sync.",
+	Long: `Move one hand of a pattern a beat: an async pattern becomes sync, from
+either of its starts, and a sync pattern async, either hand moved.
+
+Examples:
+  slide 51        # (4x,2x)
+  slide "(4,2x)*" # 4413`,
+	Args: cobra.ExactArgs(1),
+	Run: func(_ *cobra.Command, args []string) {
+		res, err := siteswapsvc.NewSiteswapService().Slide(args[0])
+		printTransformed(res, err)
+	},
+}
+
+// printTransformed prints the patterns a transformation made, one a line.
+func printTransformed(res *siteswapsvc.TransformResult, err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
+	}
+	for _, s := range res.Siteswaps {
+		fmt.Println(s.Notation)
+	}
+}
+
 var transitionCmd = &cobra.Command{
 	Use:   "transition pattern [...]",
 	Short: "Find the throws needed to transition between patterns.",
@@ -238,7 +281,8 @@ func init() {
 	ladderCmd.Flags().StringVar(&ladderColor, "color", "orbit",
 		"What to colour the throws by: orbit, prop, height or none (colours need a terminal, or CLICOLOR_FORCE=1)")
 	statesCmd.AddCommand(graphCmd)
-	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd)
+	retimeCmd.Flags().StringVar(&rhythm, "rhythm", "3:2", "The rhythm, faster hand first")
+	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd, retimeCmd, slideCmd)
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {

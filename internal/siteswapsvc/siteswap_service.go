@@ -137,6 +137,35 @@ func (s *SiteswapService) MakeLadder(pattern, repeat string, beats int) (*sitesw
 	return l, nil
 }
 
+// TransformResult is the patterns a transformation makes of one, in their
+// canonical form, sorted.
+type TransformResult struct {
+	Siteswaps []*siteswap.Siteswap `json:"siteswaps" nullable:"false" doc:"The patterns it makes, each once"`
+}
+
+// Retime moves a pattern onto the beats of a rhythm, 3:2 (siteswap.Retime).
+func (s *SiteswapService) Retime(pattern, rhythm string) (*TransformResult, error) {
+	r, err := ParseRhythm(rhythm)
+	if err != nil {
+		return nil, err
+	}
+	res, err := siteswap.Retime(pattern, r)
+	if err != nil {
+		return nil, err
+	}
+	return &TransformResult{Siteswaps: res}, nil
+}
+
+// Slide moves one hand of a pattern a beat, between async and sync
+// (siteswap.Slide).
+func (s *SiteswapService) Slide(pattern string) (*TransformResult, error) {
+	res, err := siteswap.Slide(pattern)
+	if err != nil {
+		return nil, err
+	}
+	return &TransformResult{Siteswaps: res}, nil
+}
+
 // MakeLadderText draws a pattern's ladder as text, to print or copy:
 // hands is the rows per juggler (1 or 2, 0 for 2) and color what the throws
 // are coloured by with ANSI escapes (orbit, prop, height; empty for none).
@@ -322,7 +351,8 @@ func (s *SiteswapService) GeneratePatternsBounded(ctx context.Context, params Ge
 			return nil, err
 		}
 		if r.Fast > maxPolyFast || maxPeriod > maxPolyCycles {
-			return nil, fmt.Errorf("polyrhythms are generated up to %d:%d and %d cycles", maxPolyFast, maxPolyFast-1, maxPolyCycles)
+			return nil, fmt.Errorf("polyrhythms are generated up to %d:%d and %d cycles",
+				maxPolyFast, maxPolyFast-1, maxPolyCycles)
 		}
 	}
 	// A sync pattern of n pairs is generated from vanilla ones of 2n beats.

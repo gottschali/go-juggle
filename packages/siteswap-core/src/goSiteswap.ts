@@ -53,6 +53,10 @@ export interface GoSiteswapApi {
     hands: string,
     color: string,
   ): RawResult | Promise<RawResult>
+  /** The pattern on the beats of a rhythm, 3:2: every way it goes. */
+  retime(pattern: string, rhythm: string): RawResult | Promise<RawResult>
+  /** The pattern with one hand moved a beat, between async and sync. */
+  slide(pattern: string): RawResult | Promise<RawResult>
 }
 
 /**
@@ -73,6 +77,8 @@ export const GO_API_FUNCTIONS = Object.keys({
   patternGraph: true,
   ladder: true,
   ladderText: true,
+  retime: true,
+  slide: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
 
 /**

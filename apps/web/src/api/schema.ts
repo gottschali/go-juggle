@@ -1442,6 +1442,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/retime/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Re-time a pattern onto the beats of a rhythm */
+        get: operations["retime-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings": {
         parameters: {
             query?: never;
@@ -1458,6 +1475,23 @@ export interface paths {
         head?: never;
         /** Change the user's settings */
         patch: operations["update-settings"];
+        trace?: never;
+    };
+    "/slide/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Slide a pattern between async and sync */
+        get: operations["slide-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/stats/activity": {
@@ -4462,6 +4496,16 @@ export interface components {
             /** Format: uuid */
             trickId: string | null;
         };
+        TransformResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TransformResult.json
+             */
+            readonly $schema?: string;
+            /** @description The patterns it makes, each once */
+            siteswaps: components["schemas"]["Siteswap"][];
+        };
         TrickAnimation: {
             /**
              * Format: uri
@@ -5788,6 +5832,8 @@ export interface operations {
                 period?: string;
                 /** @description Multiplex number */
                 multiplex?: string;
+                /** @description Generate the polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values */
+                rhythm?: string;
                 /** @description Comma-separated list of heights to exclude */
                 exclude_heights?: string;
                 /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
@@ -8535,6 +8581,41 @@ export interface operations {
             };
         };
     };
+    "retime-siteswap": {
+        parameters: {
+            query: {
+                /** @description The rhythm, faster hand first */
+                rhythm: string;
+            };
+            header?: never;
+            path: {
+                /** @description The siteswap pattern, one juggler's */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-settings": {
         parameters: {
             query?: never;
@@ -8584,6 +8665,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "slide-siteswap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The siteswap pattern, one juggler's async or sync */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResult"];
                 };
             };
             /** @description Error */
