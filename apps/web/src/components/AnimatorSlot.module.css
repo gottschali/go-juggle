@@ -22,6 +22,13 @@
   z-index: 1;
 }
 
+.metronome {
+  position: absolute;
+  bottom: 12px;
+  right: 56px;
+  z-index: 1;
+}
+
 .message {
   position: absolute;
   top: 12px;
