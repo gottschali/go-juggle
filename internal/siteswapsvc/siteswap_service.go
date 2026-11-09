@@ -357,7 +357,7 @@ func (s *SiteswapService) GeneratePatternsBounded(ctx context.Context, params Ge
 	}
 	// A sync pattern of n pairs is generated from vanilla ones of 2n beats.
 	// An unreadable filter is reported by generate.
-	if filters, err := ParseFilter(params.Filters); err == nil &&
+	if filters, err := ParseFilter(params.Filters); err == nil && params.Rhythm == "" &&
 		syncMode(filters) != FilterExclude && maxPeriod > maxSyncPeriod {
 		return nil, fmt.Errorf("invalid period range: sync periods go up to %d pairs", maxSyncPeriod)
 	}
@@ -464,6 +464,14 @@ func vanillaOnly(keep func(*siteswap.Siteswap) bool) func(*siteswap.Siteswap) bo
 	return func(ss *siteswap.Siteswap) bool { return ss.Flags.Sync || keep(ss) }
 }
 
+// withoutSync drops the sync criterion: a polyrhythm is never a sync
+// pattern, so with a rhythm it would only empty the result.
+func withoutSync(specs []FilterSpec) []FilterSpec {
+	return slices.DeleteFunc(slices.Clone(specs), func(spec FilterSpec) bool {
+		return spec.Criteria == criteriaSync
+	})
+}
+
 // syncMode is what the filters ask of sync patterns. Unlike the other
 // criteria, sync patterns come from a search of their own, so one the
 // filters leave out is excluded: generating stays vanilla unless asked.
@@ -552,6 +560,9 @@ func (s *SiteswapService) generate(
 	filters, err := ParseFilter(params.Filters)
 	if err != nil {
 		return nil, fmt.Errorf("invalid filters: %w", err)
+	}
+	if params.Rhythm != "" {
+		filters = withoutSync(filters)
 	}
 	sorters, err := parseSortSpec(params.Sorters)
 	if err != nil {
