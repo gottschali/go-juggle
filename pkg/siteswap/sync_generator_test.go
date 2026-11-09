@@ -170,3 +170,28 @@ func TestPatternSingleOrbit(t *testing.T) {
 		assert.Equal(t, want, must.OK(New(notation))(t).IsSingleOrbit, notation)
 	}
 }
+
+func TestSlide(t *testing.T) {
+	for notation, want := range map[string][]string{
+		"3":       {"(4x,2x)"},
+		"51":      {"(4x,2x)"},
+		"15":      {"(4x,2x)"},
+		"(4x,2x)": {"3", "51"},
+		"(4,2x)*": {"4413"},
+		"(6x,4)*": {"7445"},
+		"(4,4)":   {"4"},
+		"5551":    {"(6x,4x)(2x,4x)"},
+	} {
+		got := must.OK(Slide(notation))(t)
+		assert.Equal(t, want, notations(got), notation)
+		// sliding back gives the pattern again
+		for _, s := range got {
+			back := notations(must.OK(Slide(s.Notation))(t))
+			assert.Contains(t, back, must.OK(New(notation))(t).Normalized, "%s back from %s", notation, s.Notation)
+		}
+	}
+	for _, notation := range []string{"531", "441", "({4,4,4},{6,6})", "<3|3>"} {
+		_, err := Slide(notation)
+		assert.Error(t, err, notation)
+	}
+}
