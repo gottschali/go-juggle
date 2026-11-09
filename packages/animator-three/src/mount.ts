@@ -363,16 +363,16 @@ function styledSpin(
 }
 
 /**
- * Builds the three.js scene, rig, camera controls and render loop for a
- * pattern animator, mounted into `el`. The imperative scene bookkeeping is
- * closured local state owned by this instance, so no React refs are needed.
- */
-/**
  * The sim's beats per second at the tempo, which is in the pattern's beats:
  * a polyrhythm's sim runs on a finer grid, unit beats to one.
  */
 const simTempo = (sim: Sim, tempo: number) => tempo * (sim.unit ?? 1)
 
+/**
+ * Builds the three.js scene, rig, camera controls and render loop for a
+ * pattern animator, mounted into `el`. The imperative scene bookkeeping is
+ * closured local state owned by this instance, so no React refs are needed.
+ */
 export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHandle {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
