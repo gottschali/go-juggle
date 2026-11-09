@@ -316,6 +316,15 @@ func (s *SiteswapService) GeneratePatternsBounded(ctx context.Context, params Ge
 	if err != nil {
 		return nil, fmt.Errorf("invalid period range: %w", err)
 	}
+	if params.Rhythm != "" {
+		r, err := ParseRhythm(params.Rhythm)
+		if err != nil {
+			return nil, err
+		}
+		if r.Fast > maxPolyFast || maxPeriod > maxPolyCycles {
+			return nil, fmt.Errorf("polyrhythms are generated up to %d:%d and %d cycles", maxPolyFast, maxPolyFast-1, maxPolyCycles)
+		}
+	}
 	// A sync pattern of n pairs is generated from vanilla ones of 2n beats.
 	// An unreadable filter is reported by generate.
 	if filters, err := ParseFilter(params.Filters); err == nil &&
@@ -437,6 +446,27 @@ func syncMode(specs []FilterSpec) FilterType {
 	return FilterExclude
 }
 
+// The largest polyrhythms the HTTP API generates: the faster hand's throws
+// a cycle, and the cycles.
+const (
+	maxPolyFast   = 7
+	maxPolyCycles = 3
+)
+
+// ParseRhythm reads a rhythm, 3:2, faster first; the generator reduces it.
+func ParseRhythm(s string) (siteswap.Polyrhythm, error) {
+	a, b, ok := strings.Cut(strings.TrimSpace(s), ":")
+	fast, err1 := strconv.Atoi(strings.TrimSpace(a))
+	slow, err2 := strconv.Atoi(strings.TrimSpace(b))
+	if !ok || err1 != nil || err2 != nil || fast < 1 || slow < 1 || fast == slow {
+		return siteswap.Polyrhythm{}, fmt.Errorf("invalid rhythm: %q (write it as 3:2)", s)
+	}
+	if fast < slow {
+		fast, slow = slow, fast
+	}
+	return siteswap.Polyrhythm{Fast: fast, Slow: slow}, nil
+}
+
 // maxSyncPeriod is the longest sync period, in pairs, the HTTP API
 // generates: each takes vanilla patterns of twice as many beats.
 const maxSyncPeriod = 10
@@ -450,6 +480,10 @@ type GenerateParams struct {
 	StartState     string `json:"start_state"`
 	ExcludeHeights string `json:"exclude_heights"`
 	MustHeights    string `json:"must_heights"`
+	// Rhythm, as 3:2, generates the polyrhythms of that rhythm instead,
+	// with the period counted in cycles of it and the heights its whole
+	// values (ADR 0006).
+	Rhythm         string `json:"rhythm"`
 	Filters        string `json:"filters"`
 	DisableEntries bool   `json:"disable_entries"`
 	Sorters        string `json:"sorters"`
@@ -559,6 +593,10 @@ func (s *SiteswapService) generate(
 	if syncFilter != FilterExclude {
 		beats = 2 * maxPeriod
 	}
+	if r, err := ParseRhythm(params.Rhythm); err == nil {
+		// a cycle is 2·fast beats, which bounds its throws and their sum
+		beats = 2 * r.Fast * maxPeriod
+	}
 
 	// Detect provably-unsatisfiable must combinations early and return an empty
 	// result carrying the reason, instead of searching and finding nothing.
@@ -572,13 +610,30 @@ func (s *SiteswapService) generate(
 	}
 	out := newCollector(ctx, keep, params.Limit, emit)
 
-	if syncFilter != FilterOnly {
+	if params.Rhythm != "" {
+		r, err := ParseRhythm(params.Rhythm)
+		if err != nil {
+			return nil, err
+		}
+		if multiplex > 1 || startState != nil {
+			return nil, fmt.Errorf("polyrhythms are generated without multiplex throws or a start state")
+		}
+		g := siteswap.NewPolyGenerator(r, props, minPeriod, maxHeight).
+			WithCycleRange(minPeriod, maxPeriod).
+			WithHeights(allowed).
+			WithMustHeights(mustHeights).
+			WithPatternFunc(out.add)
+		if _, err := g.Generate(); err != nil {
+			return nil, fmt.Errorf("failed to generate polyrhythms: %w", err)
+		}
+		syncFilter = FilterOnly // and nothing else
+	} else if syncFilter != FilterOnly {
 		if err := generateVanilla(out, props, multiplex, minPeriod, maxPeriod, minHeight, maxHeight,
 			allowed, mustHeights, startState, filters); err != nil {
 			return nil, err
 		}
 	}
-	if syncFilter != FilterExclude && !out.stopped {
+	if syncFilter != FilterExclude && params.Rhythm == "" && !out.stopped {
 		g := siteswap.NewSyncGenerator(props, minPeriod, maxHeight).
 			WithPeriodRange(minPeriod, maxPeriod).
 			WithHeights(allowed).

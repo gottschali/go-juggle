@@ -133,7 +133,8 @@ Examples:
   generate --filter repeated=exclude     # Leave out repeats like 531531
   generate --filter prime=only,excited=exclude  # Prime ground patterns
   generate -n 3 -p 1-2 -H -4 --sync     # 3 prop sync patterns of up to 2 pairs
-  generate -n 3 -p 1-2 -H -4 --sync=include  # vanilla and sync patterns`,
+  generate -n 3 -p 1-2 -H -4 --sync=include  # vanilla and sync patterns
+  generate -n 4 -p 1 -H -6 --rhythm 3:2      # 4 ball 3:2 polyrhythms of one cycle`,
 	Run: runGenerate,
 }
 
@@ -174,6 +175,7 @@ var (
 	limit         int
 	stream        bool
 	syncMode      string
+	rhythm        string
 	ladderHands   int
 	ladderRepeat  string
 	ladderColor   string
@@ -226,6 +228,8 @@ func init() {
 	generateCmd.Flags().StringVar(&syncMode, "sync", "",
 		"Sync patterns: include, exclude or only; --sync alone is only (short for --filter sync=only)")
 	generateCmd.Flags().Lookup("sync").NoOptDefVal = string(siteswapsvc.FilterOnly)
+	generateCmd.Flags().StringVar(&rhythm, "rhythm", "",
+		"Generate the polyrhythms of this rhythm, like 3:2; the period counts cycles")
 
 	ladderCmd.Flags().IntVar(&ladderHands, "hands", 2,
 		"Rows per juggler: 1 draws one axis with arcs, 2 a ladder with a row for each hand")
@@ -355,6 +359,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 		ExcludeHeights: exclude,
 		Filters:        filters,
 		Sorters:        sort,
+		Rhythm:         rhythm,
 		DisableEntries: !showEntry,
 		Limit:          limit,
 	}
