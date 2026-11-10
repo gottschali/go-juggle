@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "@gojuggle/animator-core": "workspace:*",
-    "three": "^0.186.1"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@gojuggle/eslint-config": "workspace:*",
-    "@types/three": "^0.185.1",
+    "@types/three": "^0.187.0",
     "eslint": "^10.13.0",
     "typescript": "~7.0.2"
   }
