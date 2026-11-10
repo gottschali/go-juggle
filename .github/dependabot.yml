@@ -1,21 +1,13 @@
-# Dependabot opens the bump PRs, so a new advisory turns into a reviewable
-# change rather than something a human has to notice. The weekly
-# Security workflow is the backstop for anything it cannot bump.
+# Dependabot opens PRs for security advisories only. Version updates are
+# off: `open-pull-requests-limit: 0` is the documented switch for that, and
+# security update PRs are not affected (they have a separate, fixed limit of
+# 10 open PRs). Security updates must be enabled in Settings -> Code
+# security -> Dependabot security updates; this file only shapes the PRs
+# they open (commit prefix, ignores). The weekly Security workflow is the
+# backstop for anything Dependabot cannot bump.
 #
-# Version updates are majors only: minors and patches are not worth a PR
-# each, and they arrive anyway whenever one fixes an advisory, through
-# Dependabot *security* updates (repository Settings -> Code security).
-# The `allow` rule, `ignore` and `cooldown` below govern version updates;
-# per the options reference, `allow`'s `update-types` does not touch
-# security updates, so nothing vulnerable waits on this file.
-#
-# Note that for a 0.x module (all of golang.org/x) a 0.46 -> 0.47 bump
-# counts as *minor*, so those now come only with an advisory, or when a
-# major bump of something else pulls them along.
-#
-# The minor-and-patch groups that used to live here never took effect: the
-# update jobs received only the plain `dev-tooling` group, never one with
-# `applies-to` or `update-types`, so every routine bump came as its own PR.
+# To take a routine version bump, do it by hand, or raise a limit here for
+# one run and set it back to 0.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -23,33 +15,21 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     commit-message:
       # Matches the repo's Conventional Commits convention (see AGENTS.md).
       prefix: chore
       prefix-development: chore
-    allow:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-    # Let a major settle before it becomes a PR. Security updates ignore
-    # cooldown, so nothing urgent waits.
-    cooldown:
-      semver-major-days: 30
 
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     commit-message:
       prefix: chore
       prefix-development: chore
-    allow:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-    cooldown:
-      semver-major-days: 30
     ignore:
       # node-web-audio-api 2.x decodes MP3 differently (encoder-delay
       # trimming and different sample values; WAV is bit-identical), which
@@ -70,12 +50,6 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    open-pull-requests-limit: 0
     commit-message:
       prefix: ci
-    # Majors (actions/checkout 4 -> 7 and friends) are the ones that change
-    # runner behaviour and need reading; minor and patch pins are noise.
-    allow:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-    cooldown:
-      semver-major-days: 30
