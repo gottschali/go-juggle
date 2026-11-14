@@ -1,0 +1,51 @@
+.stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+}
+
+.video {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  border-radius: var(--mantine-radius-md);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.timeline {
+  overflow-x: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.timeline svg {
+  display: block;
+}
+
+.rowLabel {
+  font-size: 11px;
+  fill: var(--mantine-color-dimmed);
+}
+
+.rowLine {
+  stroke: var(--mantine-color-default-border);
+}
+
+.value {
+  font-size: 11px;
+  fill: var(--mantine-color-text);
+  text-anchor: middle;
+}
+
+.cursor {
+  stroke: var(--mantine-color-text);
+  stroke-width: 1;
+}

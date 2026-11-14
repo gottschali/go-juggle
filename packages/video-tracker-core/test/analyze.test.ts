@@ -42,7 +42,7 @@ function score(options: SynthOptions) {
 describe('analyze', () => {
   it('measures a clean cascade to a fraction of a pixel and of a frame', () => {
     const s = score({ heights: [3] })
-    expect(s.result.tracks).toHaveLength(3)
+    expect(s.result.balls).toBe(3)
     expect(s.found).toBe(1)
     expect(s.valuesRight).toBe(1)
     expect(s.apexErrPx).toBeLessThan(0.5)
@@ -53,7 +53,7 @@ describe('analyze', () => {
 
   it.each([[[3]], [[4]], [[5]]])('follows %j through occlusion and noise', (heights) => {
     const s = score({ heights, ...rough })
-    expect(s.result.tracks).toHaveLength(s.clip.balls)
+    expect(s.result.balls).toBe(s.clip.balls)
     expect(s.found).toBe(1)
     expect(s.valuesRight).toBe(1)
     expect(s.apexErrPx).toBeLessThan(1)
@@ -66,7 +66,7 @@ describe('analyze', () => {
     ['9 balls at 30 fps', { heights: [9], tempo: 7, fps: 30 }],
   ])('finds every throw of %s and nearly every value', (_name, options) => {
     const s = score({ ...options, ...rough })
-    expect(s.result.tracks).toHaveLength(s.clip.balls)
+    expect(s.result.balls).toBe(s.clip.balls)
     expect(s.found).toBe(1)
     expect(s.valuesRight).toBeGreaterThan(0.9)
   })

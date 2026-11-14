@@ -1,4 +1,4 @@
-import { detectionNoise, fitFlights, flightAt } from './flights'
+import { detectionNoise, fitFlights, flightAt, stitchFlights, type RawFlight } from './flights'
 import { BallTracker, G } from './tracker'
 import {
   DEFAULT_CONFIG,
@@ -20,6 +20,8 @@ export interface AnalyzeOptions extends Partial<TrackerConfig> {
   ballDiameterM?: number
   /** Shorter airborne stretches than this are not flights, seconds. */
   minFlightSec?: number
+  /** Nor are ones covering less height than this, metres. */
+  minSpanM?: number
 }
 
 const median = (values: number[]): number => {
@@ -112,23 +114,23 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
   const previous = new Map<number, number>()
   const throws: ThrowEvent[] = order.map((f) => ({
     flight: f,
-    track: flights[f].track,
+    ball: flights[f].ball,
     t: flights[f].tThrow,
     side: side[f],
   }))
   throws.forEach((thr, k) => {
-    const before = previous.get(thr.track)
+    const before = previous.get(thr.ball)
     if (before !== undefined) {
       const earlier = throws[before]
       thr.dwell = thr.t - flights[earlier.flight].tCatch
       if (beatSec) earlier.value = Math.round((thr.t - earlier.t) / beatSec)
     }
-    previous.set(thr.track, k)
+    previous.set(thr.ball, k)
   })
   const catches: CatchEvent[] = flights
     .map((flight, f) => ({
       flight: f,
-      track: flight.track,
+      ball: flight.ball,
       t: flight.tCatch,
       side: side[flights.length + f],
     }))
@@ -147,23 +149,34 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
  * that came out, and when it differs the clip is tracked again with it.
  */
 export function analyze(frames: DetectionFrame[], options: AnalyzeOptions = {}): Analysis {
-  const { ballDiameterM = 0.07, minFlightSec = 0.1, ...overrides } = options
+  const { ballDiameterM = 0.07, minFlightSec = 0.1, minSpanM = 0.06, ...overrides } = options
   const guess = overrides.gravityPx ?? gravityFromRadii(frames, ballDiameterM)
   if (guess === undefined) {
     throw new Error('analyze needs gravityPx, or detections with a radius to guess it from')
   }
   let config: TrackerConfig = { ...DEFAULT_CONFIG, ...overrides, gravityPx: guess }
   let tracks: Track[] = []
-  let flights: Flight[] = []
+  let raw: RawFlight[] = []
+  const radii = frames.flatMap((f) => f.detections.flatMap((d) => (d.r ? [d.r] : [])))
+  const radiusPx = radii.length > 0 ? median(radii) : undefined
   for (let pass = 0; pass < 3; pass++) {
     tracks = track(frames, config)
     const noisePx = detectionNoise(tracks) ?? config.measSigmaPx
-    flights = tracks.flatMap((t) =>
-      fitFlights(t, { gravityPx: config.gravityPx, noisePx, minFlightSec }),
+    const flightOptions = {
+      gravityPx: config.gravityPx,
+      noisePx,
+      minFlightSec,
+      minSpanM,
+      radiusPx,
+    }
+    raw = stitchFlights(
+      tracks.flatMap((t) => fitFlights(t, flightOptions)),
+      tracks,
+      flightOptions,
     )
     // What the clip itself says about gravity and the detector's noise
     // replaces the guesses, and the clip is tracked again if they differ.
-    const measured = flights.filter((f) => f.a !== config.gravityPx).map((f) => f.a)
+    const measured = raw.filter((f) => f.a !== config.gravityPx).map((f) => f.a)
     const gravityPx = measured.length >= 3 ? median(measured) : config.gravityPx
     const settled = Math.abs(gravityPx - config.gravityPx) < 0.03 * config.gravityPx && pass > 0
     if (settled) break
@@ -172,14 +185,49 @@ export function analyze(frames: DetectionFrame[], options: AnalyzeOptions = {}):
       gravityPx,
       gravityPriorFrac: Math.min(config.gravityPriorFrac, 0.1),
       measSigmaM: 0,
-      measSigmaPx: Math.max(noisePx, 0.3),
+      // A blob's centre is never better than a fraction of its size.
+      measSigmaPx: Math.max(noisePx, 0.3 * (radiusPx ?? 0), 0.3),
     }
   }
+  // Flights of one ball follow each other on a track; a stitched flight
+  // hands the ball from the track it was thrown on to the one it lands on.
+  const ballOnTrack = new Map<number, number>()
+  let balls = 0
+  const flights: Flight[] = raw.map((f) => {
+    const ball = ballOnTrack.get(f.trackAtThrow) ?? balls++
+    ballOnTrack.delete(f.trackAtThrow)
+    ballOnTrack.set(f.track, ball)
+    return { ...f, ball }
+  })
+  // A track that never flew was not a ball: a hand, a sleeve, a reflection.
+  const flew = new Set(flights.flatMap((f) => [f.track, f.trackAtThrow]))
+  tracks = tracks.filter((t) => flew.has(t.id))
   return {
+    balls,
     tracks,
     flights,
     ...events(flights),
     gravityPx: config.gravityPx,
     pxPerMetre: config.gravityPx / G,
   }
+}
+
+/**
+ * The colour of the balls, from an analysis of detections found without
+ * knowing it: the median colour along the flights. A flight is a ball
+ * beyond doubt, which no amount of looking at single blobs can say.
+ */
+export function ballColor(analysis: Analysis): [number, number, number] | undefined {
+  const byTrack = new Map(analysis.tracks.map((t) => [t.id, t]))
+  const channels: number[][] = [[], [], []]
+  for (const flight of analysis.flights) {
+    if (flight.heightM < 0.15) continue
+    for (const sample of byTrack.get(flight.track)?.samples ?? []) {
+      const color = sample.detection?.color
+      if (!color || sample.t < flight.tThrow || sample.t > flight.tCatch) continue
+      color.forEach((v, c) => channels[c].push(v))
+    }
+  }
+  if (channels[0].length === 0) return undefined
+  return [median(channels[0]), median(channels[1]), median(channels[2])]
 }

@@ -29,6 +29,8 @@
     "@gojuggle/audio-tracker-react": "workspace:*",
     "@gojuggle/jif-io": "workspace:*",
     "@gojuggle/siteswap-core": "workspace:*",
+    "@gojuggle/video-tracker-core": "workspace:*",
+    "@gojuggle/video-tracker-react": "workspace:*",
     "@mantine/charts": "^9.7.3",
     "@mantine/core": "^9.7.3",
     "@mantine/form": "^9.7.3",

@@ -9,6 +9,13 @@ export interface FlightOptions {
   noisePx: number
   /** Shorter airborne stretches than this are not flights, seconds. */
   minFlightSec: number
+  /**
+   * Nor are ones that cover less height than this, metres: a blob on a
+   * sleeve or a ball resting in a hand drifts, it does not fly.
+   */
+  minSpanM: number
+  /** Radius of the balls in the picture, pixels, when known. */
+  radiusPx?: number
 }
 
 interface Point {
@@ -104,6 +111,18 @@ export function detectionNoise(tracks: Track[]): number | undefined {
 }
 
 /**
+ * How far a detection may sit from a parabola and still be on it. The
+ * detector's jitter sets it, but a blob's centre also shifts by a good part
+ * of its radius when the ball smears, passes another or loses an edge to a
+ * background of its own colour.
+ */
+export const flightTolerance = (options: FlightOptions): number =>
+  Math.max(3.5 * options.noisePx * Math.SQRT2, 0.75 * (options.radiusPx ?? 0), 1)
+
+/** A flight before the balls are told apart. */
+export type RawFlight = Omit<Flight, 'ball'>
+
+/**
  * The flights of one ball, each a parabola through its raw detections. This
  * is the non-causal step that gives the precision: a least squares fit over
  * a whole flight is the best smoother of free fall there is, with sub-pixel
@@ -118,10 +137,10 @@ export function detectionNoise(tracks: Track[]): number | undefined {
  * filter airborne through the hand, while the path still leaves the
  * parabola, so the parabola decides here.
  */
-export function fitFlights(track: Track, options: FlightOptions): Flight[] {
+export function fitFlights(track: Track, options: FlightOptions): RawFlight[] {
   const { samples } = track
-  const { gravityPx, noisePx } = options
-  const tolerance = Math.max(3.5 * noisePx * Math.SQRT2, 1)
+  const { gravityPx } = options
+  const tolerance = flightTolerance(options)
   const point = (i: number): Point | undefined => {
     const d = samples[i]?.detection
     return d ? { i, t: samples[i].t, x: d.x, y: d.y } : undefined
@@ -188,7 +207,7 @@ export function fitFlights(track: Track, options: FlightOptions): Flight[] {
     return { t: inlier.t, inlier, seen: false }
   }
 
-  const flights: Flight[] = []
+  const flights: RawFlight[] = []
   let i = 0
   while (i < samples.length) {
     let points = seedAt(i)
@@ -225,40 +244,138 @@ export function fitFlights(track: Track, options: FlightOptions): Flight[] {
     const tThrow = start.t
     const tCatch = end.t
     if (tCatch - tThrow < options.minFlightSec) continue
+    const ends = [f.y0 + f.vy * (tThrow - t0) + (f.a * (tThrow - t0) ** 2) / 2]
+    ends.push(f.y0 + f.vy * (tCatch - t0) + (f.a * (tCatch - t0) ** 2) / 2)
+    const top = f.y0 - f.vy ** 2 / (2 * f.a)
+    const tTop = t0 - f.vy / f.a
+    const highest = tTop > tThrow && tTop < tCatch ? top : Math.min(...ends)
+    if (Math.max(...ends) - highest < (options.minSpanM * gravityPx) / G) continue
 
     const used: Point[] = []
     for (let k = start.inlier.i; k <= end.inlier.i; k++) {
       const p = point(k)
       if (p && distance(f, t0, p) <= tolerance) used.push(p)
     }
-    const final = fit(used, tThrow, gravityPx)
-    const tauApex = Math.min(Math.max(-final.vy / final.a, 0), tCatch - tThrow)
-    const rise = final.vy < 0 ? final.vy ** 2 / (2 * final.a) : 0
-    const rms = Math.sqrt(
-      used.reduce((sum, p) => sum + distance(final, tThrow, p) ** 2, 0) / used.length,
+    flights.push(
+      describe(track.id, track.id, used, tThrow, tCatch, start.seen, end.seen, gravityPx),
     )
-    flights.push({
-      track: track.id,
-      tThrow,
-      tCatch,
-      throwSeen: start.seen,
-      catchSeen: end.seen,
-      ...final,
-      apex: {
-        t: tThrow + tauApex,
-        x: final.x0 + final.vx * tauApex,
-        y: final.y0 + final.vy * tauApex + (final.a * tauApex ** 2) / 2,
-      },
-      heightM: (rise * G) / final.a,
-      points: used.length,
-      rms,
-    })
   }
   return flights
 }
 
+function describe(
+  trackAtThrow: number,
+  track: number,
+  used: Point[],
+  tThrow: number,
+  tCatch: number,
+  throwSeen: boolean,
+  catchSeen: boolean,
+  gravityPx: number,
+): RawFlight {
+  const final = fit(used, tThrow, gravityPx)
+  const tauApex = Math.min(Math.max(-final.vy / final.a, 0), tCatch - tThrow)
+  const rise = final.vy < 0 ? final.vy ** 2 / (2 * final.a) : 0
+  const rms = Math.sqrt(
+    used.reduce((sum, p) => sum + distance(final, tThrow, p) ** 2, 0) / used.length,
+  )
+  return {
+    track,
+    trackAtThrow,
+    tThrow,
+    tCatch,
+    throwSeen,
+    catchSeen,
+    ...final,
+    apex: {
+      t: tThrow + tauApex,
+      x: final.x0 + final.vx * tauApex,
+      y: final.y0 + final.vy * tauApex + (final.a * tauApex ** 2) / 2,
+    },
+    heightM: (rise * G) / final.a,
+    points: used.length,
+    rms,
+  }
+}
+
+/** The detections of a track that lie on a flight's parabola. */
+function pointsOn(
+  flight: RawFlight,
+  track: Track,
+  from: number,
+  to: number,
+  tolerance: number,
+): Point[] {
+  const points: Point[] = []
+  track.samples.forEach((s, i) => {
+    if (!s.detection || s.t < from || s.t > to) return
+    const at = flightAt(flight, s.t)
+    if (Math.hypot(at.x - s.detection.x, at.y - s.detection.y) > tolerance) return
+    points.push({ i, t: s.t, x: s.detection.x, y: s.detection.y })
+  })
+  return points
+}
+
+/** The longest a ball may go unseen in the air and still be the same flight, seconds. */
+const STITCH_GAP_SEC = 0.6
+
+/**
+ * Joins flights that are pieces of one parabola. A ball vanishes in the air
+ * when it passes a background of its own colour or another ball, and the
+ * tracker may pick it up again as a new track; but nothing else comes down
+ * the very path it went up on, so the parabola says which pieces belong
+ * together. The joined flight keeps the first piece's throw and the last
+ * piece's catch, and carries the ball from one track to the other.
+ */
+export function stitchFlights(
+  flights: RawFlight[],
+  tracks: Track[],
+  options: FlightOptions,
+): RawFlight[] {
+  const tolerance = flightTolerance(options)
+  const byId = new Map(tracks.map((t) => [t.id, t]))
+  const steps = tracks.flatMap((t) => t.samples.slice(1, 50).map((s, k) => s.t - t.samples[k].t))
+  const frame = steps.length > 0 ? median(steps) : 0
+  const out = [...flights].sort((a, b) => a.tThrow - b.tThrow)
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) {
+      const a = out[i]
+      const b = out[j]
+      const gap = b.tThrow - a.tCatch
+      if (gap < -1.5 * frame || gap > STITCH_GAP_SEC) continue
+      // One parabola through both pieces must fit them as well as each
+      // piece's own does. Comparing the two fits instead would not do: half
+      // a flight says too little about gravity to extrapolate the other half.
+      const points = [
+        ...pointsOn(a, byId.get(a.track)!, a.tThrow, a.tCatch, tolerance),
+        ...pointsOn(b, byId.get(b.track)!, b.tThrow, b.tCatch, tolerance),
+      ]
+      if (points.length < 6) continue
+      const joint = fit(points, a.tThrow, options.gravityPx)
+      const on = points.filter((p) => distance(joint, a.tThrow, p) <= 1.5 * tolerance)
+      if (on.length < 0.9 * points.length) continue
+      out[i] = describe(
+        a.trackAtThrow,
+        b.track,
+        on,
+        a.tThrow,
+        b.tCatch,
+        a.throwSeen,
+        b.catchSeen,
+        options.gravityPx,
+      )
+      out.splice(j, 1)
+      j = i
+    }
+  }
+  return out
+}
+
 /** Where a flight's ball is at time t, by its fitted parabola. */
-export function flightAt(flight: Flight, t: number): { x: number; y: number } {
+export function flightAt(
+  flight: Pick<Flight, 'tThrow' | 'x0' | 'y0' | 'vx' | 'vy' | 'a'>,
+  t: number,
+): { x: number; y: number } {
   const tau = t - flight.tThrow
   return {
     x: flight.x0 + flight.vx * tau,

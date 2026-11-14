@@ -30,7 +30,7 @@ interface BallTrack {
   hits: number
   misses: number
   confirmed: boolean
-  lastSeen: { t: number; x: number; y: number }
+  lastSeen: { t: number; x: number; y: number; detection: Detection }
   /** Hidden for a while: held still where it was last seen, until it shows again. */
   parked: boolean
   gravity: GravityObserver
@@ -144,7 +144,7 @@ export class BallTracker {
       track.hits++
       track.misses = 0
       track.parked = false
-      track.lastSeen = { t, x: z.x, y: z.y }
+      track.lastSeen = { t, x: z.x, y: z.y, detection: z }
       if (track.hits >= this.config.confirmHits) track.confirmed = true
       return
     }
@@ -189,7 +189,7 @@ export class BallTracker {
       hits: 1,
       misses: 0,
       confirmed: this.config.confirmHits <= 1,
-      lastSeen: { t, x: z.x, y: z.y },
+      lastSeen: { t, x: z.x, y: z.y, detection: z },
       parked: false,
       gravity,
     }
@@ -207,7 +207,7 @@ export class BallTracker {
       vy: x[VY],
       gravityPx: x[A],
       pHand: track.imm.mu[HAND],
-      detection: track.lastSeen.t === t ? { x: track.lastSeen.x, y: track.lastSeen.y } : undefined,
+      detection: track.lastSeen.t === t ? track.lastSeen.detection : undefined,
     }
   }
 }

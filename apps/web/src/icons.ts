@@ -249,6 +249,7 @@ export { GridNineIcon as MatrixIcon } from '@phosphor-icons/react/dist/icons/Gri
 export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
 export { InfinityIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
+export { VideoCameraIcon as VideoTrackerIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
 export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/icons/CardsThree'
 export { BookBookmarkIcon as LexiconIcon } from '@phosphor-icons/react/dist/icons/BookBookmark'
 export { BookOpenIcon as TrickLibraryIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
