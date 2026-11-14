@@ -14,6 +14,7 @@ sources: there is no build step.
 | `jif-io` | The JIF format (served at `/jif`): its schema, parsing and serialization, and Juggling Lab's `hands=` notation. |
 | `audio-tracker-core` | Counts catches from the microphone. |
 | `audio-tracker-react` | The React binding for the audio tracker. |
+| `video-tracker-core` | Tracks juggling balls through a video's detections (a two-mode IMM Kalman filter per ball, after Cozens and Godsill 2024) and fits their flights: throw and catch times, apex heights, throw values. Pure math; the detector and the video are the host's. Tested against clips synthesised from `animator-core`. |
 | `eslint-config` | The lint setup every package shares. |
 
 ## Boundaries
