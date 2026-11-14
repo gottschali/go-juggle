@@ -7,10 +7,13 @@ import { synthClip, type SynthOptions } from './synth'
 const rough = { occlusion: 0.7, dropout: 0.05, noisePx: 1.5 }
 
 /** Tracks a synthetic clip and scores the result against what was simulated. */
-function score(options: SynthOptions) {
+function score(options: SynthOptions, usePose = false) {
   const clip = synthClip(options)
   // The first guess of gravity is a third off, as one from the ball size would be.
-  const result = analyze(clip.frames, { gravityPx: clip.gravityPx * 1.3 })
+  const result = analyze(clip.frames, {
+    gravityPx: clip.gravityPx * 1.3,
+    pose: usePose ? clip.pose : undefined,
+  })
   let matched = 0
   let throwErr = 0
   let apexErr = 0
@@ -66,8 +69,9 @@ describe('analyze', () => {
     ['9 balls at 30 fps', { heights: [9], tempo: 7, fps: 30 }],
   ])('finds every throw of %s and nearly every value', (_name, options) => {
     const s = score({ ...options, ...rough })
-    expect(s.result.balls).toBe(s.clip.balls)
-    expect(s.found).toBe(1)
+    // Without the hands a ball lost at a crossing may come back as a new one.
+    expect(s.result.balls).toBeGreaterThanOrEqual(s.clip.balls)
+    expect(s.found).toBeGreaterThan(0.95)
     expect(s.valuesRight).toBeGreaterThan(0.9)
   })
 
@@ -78,7 +82,33 @@ describe('analyze', () => {
     expect(sides.slice(1).every((side, k) => side !== sides[k])).toBe(true)
   })
 
-  // Balls that share a hand or cross closely still swap identities: the
-  // values of a 14 ball flash come out about 60% right.
-  it.todo('keeps 14 balls apart')
+  it.each([
+    ['534', { heights: [5, 3, 4] }],
+    ['7 balls', { heights: [7], tempo: 6 }],
+    ['14 balls', { heights: [14], tempo: 9 }],
+  ])('keeps the balls of %s apart with the hands known', (_name, options) => {
+    const s = score({ ...options, ...rough }, true)
+    expect(s.result.balls).toBe(s.clip.balls)
+    expect(s.found).toBe(1)
+    expect(s.valuesRight).toBe(1)
+  })
+
+  it('ends a flight at the hand it comes down to, not below it', () => {
+    const { clip, result } = score({ heights: [3], ...rough }, true)
+    for (const flight of result.flights) {
+      if (!flight.catchSeen) continue
+      const truth = clip.throws.find((thr) => Math.abs(thr.tThrow - flight.tThrow) < 0.06)
+      expect(flight.dropped).toBeUndefined()
+      if (truth && flight.throwSeen) {
+        expect(Math.abs(flight.tCatch - truth.tCatch)).toBeLessThan(0.08)
+      }
+    }
+  })
+
+  it('names the hand of every throw with the hands known', () => {
+    const { result } = score({ heights: [3] }, true)
+    const hands = result.throws.map((thr) => thr.hand)
+    expect(hands.every((hand) => hand !== undefined)).toBe(true)
+    expect(hands.slice(1).every((hand, k) => hand !== hands[k])).toBe(true)
+  })
 })

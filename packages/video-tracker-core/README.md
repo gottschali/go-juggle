@@ -221,11 +221,36 @@ and the Video Tracker page:
    are therefore much less certain than the path in the air. Knowing
    where the hands are, from pose estimation, is the likely remedy.
 
-A check against a known pattern, 70706 with 4 balls, 13.6 s: 50 flights
-of which 12 are still stray pieces, 7 balls counted instead of 4, and the
-throw heights repeat high, high, low as the pattern does. The throw values
-are still wrong: the beat is estimated as if a throw happened on every
-beat, and this pattern has two empty beats in five.
+10. **Pose estimation settles the hands.** With MediaPipe's pose model
+    giving the palms and the face (`hands.ts`; the browser side is in
+    video-tracker-react), each throw and catch goes to the nearer hand,
+    and a hand throws the ball it caught, the one held longest first.
+    On synthetic clips this alone makes 534, 7 balls and a 14 ball flash
+    come out entirely right (ball count and every throw value), where
+    tracks alone got 60% of the 14 ball values. The face is masked out
+    of the candidates.
+11. **A piece that only falls is not a throw.** Nobody throws a ball
+    downwards: such a piece is the end of the flight that stopped just
+    before it, or a ball first seen in mid air.
+12. **Hands close together make catches ambiguous.** In the test clip the
+    palms are 30 cm apart in the picture, and a catch near the middle was
+    given to the wrong hand a few times, which strands the ball there.
+    A hand with nothing to throw now takes back the ball whose catch was
+    the closest call.
+13. **A playing video cannot be read with the pose model in the loop.**
+    One frame in fourteen was caught. Stepping through the clip by
+    seeking gets every frame, at about 130 ms a frame: 60 ms seeking,
+    45 ms reading the pixels and finding what moves, 20 ms for the pose
+    on every other frame, the rest tracking. A 13.6 s clip takes two
+    minutes. Decoding with WebCodecs should remove most of the first two.
+
+A check against a known pattern, 70706 with 4 balls, 13.6 s, with the
+pose: the throws come out as three from the right hand, three from the
+left, over and over, the third of each lower, which is the pattern. The
+four balls follow each other in order through most of the clip, with
+three slips that each start a new ball, so 7 are counted. The throw
+values are still wrong: the beat is estimated as if a throw happened on
+every beat, and this pattern has two empty beats in five.
 
 ## Known gaps
 

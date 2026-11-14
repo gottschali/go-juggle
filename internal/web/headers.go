@@ -13,7 +13,9 @@ import (
 //     React sets style attributes, so inline styles stay allowed.
 //   - img-src: OpenStreetMap tiles under the PLZ and mountain maps; data:
 //     and blob: for generated images and downloads.
-//   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter.
+//   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter, and
+//     storage.googleapis.com, where the video tracker's pose model comes
+//     from (once, then it is cached).
 //   - frame-src: Instagram, for the video on the About page, which loads
 //     only once the visitor asks for it (InstagramEmbed).
 //   - frame-ancestors: no one embeds the app (with X-Frame-Options for
@@ -24,7 +26,7 @@ var contentSecurityPolicy = strings.Join([]string{
 	"style-src 'self' 'unsafe-inline'",
 	"img-src 'self' data: blob: https://*.tile.openstreetmap.org",
 	"font-src 'self' data:",
-	"connect-src 'self' https://api3.geo.admin.ch",
+	"connect-src 'self' https://api3.geo.admin.ch https://storage.googleapis.com",
 	"media-src 'self' blob:",
 	"worker-src 'self'",
 	"frame-src https://www.instagram.com",
