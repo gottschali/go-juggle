@@ -31,6 +31,7 @@
     "@gojuggle/siteswap-core": "workspace:*",
     "@gojuggle/video-tracker-core": "workspace:*",
     "@gojuggle/video-tracker-react": "workspace:*",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@mantine/charts": "^9.7.3",
     "@mantine/core": "^9.7.3",
     "@mantine/form": "^9.7.3",

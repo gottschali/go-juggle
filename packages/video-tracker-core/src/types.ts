@@ -143,6 +143,9 @@ export interface Flight {
   /** Throw and catch times, seconds. Accurate to about half a frame. */
   tThrow: number
   tCatch: number
+  /** The hand it left and the hand it landed in, when the pose is known and it did so near one. */
+  throwHand?: Hand
+  catchHand?: Hand
   /** False when the track begins (or ends) mid flight, so the time is only where it was first (last) seen. */
   throwSeen: boolean
   catchSeen: boolean
@@ -170,7 +173,29 @@ export interface Flight {
   heightM: number
   /** Detections the fit used, and their RMS distance from it, pixels. */
   points: number
+  /** When the ball was last seen on the path, seconds. */
+  tLastSeen: number
+  /**
+   * The ball was seen falling on past the hands: nobody caught it. Only
+   * known with the pose.
+   */
+  dropped?: boolean
   rms: number
+}
+
+/** One of the juggler's own hands (their left is on the right of the picture when they face the camera). */
+export type Hand = 'left' | 'right'
+
+/**
+ * Where the juggler's hands and face are in one frame, pixels, from pose
+ * estimation. Any of them may be missing when the pose model lost it.
+ */
+export interface PoseFrame {
+  t: number
+  left?: { x: number; y: number }
+  right?: { x: number; y: number }
+  /** Centre and radius of the face. */
+  face?: { x: number; y: number; r: number }
 }
 
 /** Which side of the picture a hand is on. A juggler facing the camera has their right hand on the left. */
@@ -181,6 +206,8 @@ export interface ThrowEvent {
   ball: number
   t: number
   side: Side
+  /** The juggler's hand that threw it, when the pose is known. */
+  hand?: Hand
   /** Beats until the same ball is thrown again: the siteswap value. Undefined when it never is. */
   value?: number
   /** Time the ball spent in the hand before this throw, seconds. Undefined for a ball's first throw. */
@@ -192,6 +219,8 @@ export interface CatchEvent {
   ball: number
   t: number
   side: Side
+  /** The juggler's hand that caught it, when the pose is known. */
+  hand?: Hand
 }
 
 export interface Analysis {

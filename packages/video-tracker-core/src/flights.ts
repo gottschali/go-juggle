@@ -363,19 +363,32 @@ export function fitFlights(
         },
         heightM: (rise * G) / gravity,
         points: kept.length,
+        tLastSeen: kept[kept.length - 1].t,
         rms: Math.sqrt(
           kept.reduce((sum, p) => sum + distance(final, tThrow, p) ** 2, 0) / kept.length,
         ),
       })
     }
   }
-  return absorbFragments(flights, Math.max(4 * tolerance, 3 * (options.radiusPx ?? 0)))
+  return absorbFragments(
+    flights,
+    Math.max(4 * tolerance, 3 * (options.radiusPx ?? 0)),
+    (FALL_REACH_M * gravityPx) / G,
+  )
 }
 
 /** A piece shorter than this, seconds, next to a longer flight is that flight's end. */
 const FRAGMENT_SEC = 0.45
 /** How far apart in time the flight and its piece may meet, seconds. */
 const JOIN_SEC = 0.06
+/** A flight that rises less than this, metres, from where it starts only falls. */
+const NO_RISE_M = 0.1
+/**
+ * How far, metres, and how long after the flight before it, seconds, a
+ * piece that only falls may start and still be that flight's end.
+ */
+const FALL_REACH_M = 0.35
+const FALL_SEC = 0.25
 
 /**
  * Gives a flight back the short pieces cut off its ends. In front of the
@@ -386,7 +399,7 @@ const JOIN_SEC = 0.06
  * still in free fall there. The flight takes over the piece's throw or
  * catch; its path stays the one fitted to the clean stretch.
  */
-function absorbFragments(flights: RawFlight[], reach: number): RawFlight[] {
+function absorbFragments(flights: RawFlight[], reach: number, fallReach: number): RawFlight[] {
   const out = [...flights].sort((a, b) => a.tThrow - b.tThrow)
   const length = (f: RawFlight) => f.tCatch - f.tThrow
   const meet = (a: RawFlight, b: RawFlight, t: number) => {
@@ -436,6 +449,35 @@ function absorbFragments(flights: RawFlight[], reach: number): RawFlight[] {
         break
       }
     }
+  }
+  // Nobody throws a ball downwards. A piece that only falls is the end of
+  // the flight that stopped just before and near it, however badly the two
+  // meet; with no such flight it is a ball first seen in mid air, and not a
+  // throw either.
+  for (let i = out.length - 1; i >= 0; i--) {
+    const piece = out[i]
+    if (piece.heightM > NO_RISE_M) continue
+    const start = flightAt(piece, piece.tThrow)
+    let best = -1
+    for (let j = 0; j < out.length; j++) {
+      const whole = out[j]
+      const gap = piece.tThrow - whole.tCatch
+      if (j === i || whole.tThrow >= piece.tThrow || gap < -JOIN_SEC || gap > FALL_SEC) continue
+      const end = flightAt(whole, whole.tCatch)
+      if (Math.hypot(end.x - start.x, end.y - start.y) > fallReach) continue
+      if (best < 0 || Math.abs(gap) < Math.abs(piece.tThrow - out[best].tCatch)) best = j
+    }
+    if (best < 0) {
+      out[i] = { ...piece, throwSeen: false }
+      continue
+    }
+    out[best] = {
+      ...out[best],
+      tCatch: piece.tCatch,
+      catchSeen: piece.catchSeen,
+      track: piece.track,
+    }
+    out.splice(i, 1)
   }
   return out
 }

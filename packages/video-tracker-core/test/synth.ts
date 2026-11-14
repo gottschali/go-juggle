@@ -7,7 +7,7 @@ import {
   type SimInput,
   type SimThrow,
 } from '@gojuggle/animator-core'
-import type { DetectionFrame } from '../src'
+import type { DetectionFrame, PoseFrame } from '../src'
 
 // Synthetic clips with known answers: the animator's simulation of a
 // pattern, seen by a camera straight on and degraded the way a detector
@@ -48,6 +48,8 @@ export interface TruthThrow {
 
 export interface SynthClip {
   frames: DetectionFrame[]
+  /** Where the hands are, as pose estimation would report them. */
+  pose: PoseFrame[]
   balls: number
   gravityPx: number
   throws: TruthThrow[]
@@ -149,6 +151,7 @@ export function synthClip(options: SynthOptions): SynthClip {
   })
 
   const frames: DetectionFrame[] = []
+  const pose: PoseFrame[] = []
   const count = Math.floor(seconds * fps)
   for (let n = 0; n < count; n++) {
     const t = n / fps
@@ -167,6 +170,12 @@ export function synthClip(options: SynthOptions): SynthClip {
     // A detector reports the balls in no particular order.
     detections.sort(() => rand() - 0.5)
     frames.push({ t, detections })
+    // The animator's hand 0 is the right hand, hand 1 the left.
+    const hand = (h: number) => {
+      const p = project(sampleTrack(sim.handSegs[h], tB, beatDur))
+      return { x: p.x + 3 * gauss(), y: p.y + 3 * gauss() }
+    }
+    pose.push({ t, right: hand(0), left: hand(1) })
   }
 
   const end = startBeat + seconds / beatDur
@@ -189,5 +198,5 @@ export function synthClip(options: SynthOptions): SynthClip {
     })
   })
   throws.sort((a, b) => a.tThrow - b.tThrow)
-  return { frames, balls: sim.balls.length, gravityPx: G_CM * pxPerCm, throws }
+  return { frames, pose, balls: sim.balls.length, gravityPx: G_CM * pxPerCm, throws }
 }

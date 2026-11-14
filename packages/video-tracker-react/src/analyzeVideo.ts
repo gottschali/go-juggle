@@ -8,8 +8,10 @@ import {
   type DetectionFrame,
   type Image,
   type Moving,
+  type PoseFrame,
   type Rgb,
 } from '@gojuggle/video-tracker-core'
+import { createPoseEstimator, type PoseAssets } from './pose'
 
 export interface AnalyzeVideoOptions {
   /**
@@ -19,10 +21,11 @@ export interface AnalyzeVideoOptions {
    */
   width?: number
   /**
-   * Playback speed while the frames are read. Below 1 leaves more time per
-   * frame, so fewer are skipped on a slow device.
+   * Where the pose model is. Given, the juggler's hands and face are found
+   * too, which tells the hands apart and keeps the balls apart through
+   * them; the model is downloaded on the first use and cached.
    */
-  playbackRate?: number
+  pose?: PoseAssets
   /** Called with the progress, 0 to 1. */
   onProgress?: (progress: number) => void
   signal?: AbortSignal
@@ -38,7 +41,14 @@ export interface VideoAnalysis {
   duration: number
   /** The colour the balls were found to have, if the clip showed one. */
   color?: Rgb
+  /** Where the hands and face were, when the pose was estimated. */
+  pose?: PoseFrame[]
+  /** Where the time went, milliseconds. */
+  timing: { seek: number; detect: number; pose: number; track: number }
 }
+
+/** The pose is estimated on every so many frames: hands need not be known to the frame. */
+const POSE_EVERY = 2
 
 /** Frames spread over the clip that the background is made from. */
 const BACKGROUND_FRAMES = 15
@@ -64,24 +74,77 @@ async function seek(video: HTMLVideoElement, t: number, signal?: AbortSignal): P
   await seeked
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * The time between two frames of the video, seconds: it plays for a moment
+ * and the times of the frames shown are compared. Nothing else in a video
+ * element says what its frame rate is.
+ */
+async function frameInterval(video: HTMLVideoElement, signal?: AbortSignal): Promise<number> {
+  const times: number[] = []
+  let handle: number
+  const onFrame: VideoFrameRequestCallback = (_now, meta) => {
+    times.push(meta.mediaTime)
+    handle = video.requestVideoFrameCallback(onFrame)
+  }
+  handle = video.requestVideoFrameCallback(onFrame)
+  const wasMuted = video.muted
+  video.muted = true
+  try {
+    await video.play()
+    for (let waited = 0; times.length < 12 && waited < 1500 && !signal?.aborted; waited += 50) {
+      await sleep(50)
+    }
+  } finally {
+    video.pause()
+    video.cancelVideoFrameCallback(handle)
+    video.muted = wasMuted
+  }
+  const gaps = times
+    .slice(1)
+    .map((t, k) => t - times[k])
+    .filter((gap) => gap > 0)
+    .sort((x, y) => x - y)
+  // A frame skipped while playing doubles a gap; the smaller half are single frames.
+  return gaps.length > 0 ? gaps[gaps.length >> 2] : 1 / 30
+}
+
+/** The media time of the frame now showing, if the browser says so soon enough. */
+function shownFrameTime(video: HTMLVideoElement): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const handle = video.requestVideoFrameCallback((_now, meta) => {
+      clearTimeout(timer)
+      resolve(meta.mediaTime)
+    })
+    const timer = setTimeout(() => {
+      video.cancelVideoFrameCallback(handle)
+      resolve(undefined)
+    }, 60)
+  })
+}
+
 /**
  * Tracks the balls in a video that is loaded in a video element, in the
  * browser, without the file leaving the device.
  *
  * It reads the clip twice: a few frames spread across it for the
- * background (the scene without the balls), then every frame in order as
- * the video plays, each drawn to a canvas and searched for ball candidates.
- * The tracker then runs over all of them at once.
+ * background (the scene without the balls), then every frame in order,
+ * each drawn to a canvas and searched for ball candidates, and every other
+ * one for the juggler's hands. The tracker then runs over all of them at
+ * once.
  *
- * Frames come from requestVideoFrameCallback, which reports each one's
- * exact media time; a frame the browser skips is simply missing, which the
- * tracker tolerates. The video is left paused at its start.
+ * The frames are stepped through by seeking, one frame interval at a time,
+ * rather than taken from the video as it plays: a playing video does not
+ * wait, and with the pose model in the loop only one frame in fourteen was
+ * caught. Stepping gets every frame however long each takes. The video is
+ * left paused at its start.
  */
 export async function analyzeVideo(
   video: HTMLVideoElement,
   options: AnalyzeVideoOptions = {},
 ): Promise<VideoAnalysis> {
-  const { playbackRate = 0.5, onProgress, signal } = options
+  const { onProgress, signal } = options
   if (video.readyState < 1) await once(video, 'loadedmetadata', signal)
   const { duration, videoWidth, videoHeight } = video
   const width = Math.min(options.width ?? 540, videoWidth)
@@ -97,6 +160,8 @@ export async function analyzeVideo(
   }
 
   video.pause()
+  await seek(video, 0, signal)
+  const step = await frameInterval(video, signal)
   const samples: Image[] = []
   for (let k = 0; k < BACKGROUND_FRAMES; k++) {
     await seek(video, (duration * (k + 0.5)) / BACKGROUND_FRAMES, signal)
@@ -104,46 +169,38 @@ export async function analyzeVideo(
     onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
   }
   const background = medianBackground(samples)
-
-  await seek(video, 0, signal)
+  const estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
+  const pose: PoseFrame[] = []
   const frames: { t: number; moving: Moving }[] = []
-  const wasMuted = video.muted
-  const wasRate = video.playbackRate
-  video.muted = true
-  video.playbackRate = playbackRate
+  const timing = { seek: 0, detect: 0, pose: 0, track: 0 }
   try {
-    await new Promise<void>((resolve, reject) => {
-      let handle = 0
-      const stop = () => {
-        video.cancelVideoFrameCallback(handle)
-        video.removeEventListener('ended', finish)
-        signal?.removeEventListener('abort', abort)
+    // The middle of each frame's time slot, so that rounding cannot land a
+    // seek on the frame before or after.
+    // Whether the browser reports the time of a frame shown by a seek. One
+    // that does not is not asked again: waiting for it costs more than the
+    // frames do.
+    let reports = 3
+    for (let target = step / 2; target < duration; target += step) {
+      let mark = performance.now()
+      await seek(video, target, signal)
+      const shown = reports > 0 ? await shownFrameTime(video) : undefined
+      if (shown === undefined) reports--
+      const t = shown ?? target - step / 2
+      timing.seek += performance.now() - mark
+      const last = frames[frames.length - 1]
+      if (last && t <= last.t) continue
+      mark = performance.now()
+      frames.push({ t, moving: movingPixels(grab(), background) })
+      timing.detect += performance.now() - mark
+      if (estimator && frames.length % POSE_EVERY === 1) {
+        mark = performance.now()
+        pose.push(estimator.estimate(video, t, width, height))
+        timing.pose += performance.now() - mark
       }
-      const finish = () => {
-        stop()
-        resolve()
-      }
-      const abort = () => {
-        stop()
-        reject(new DOMException('Analysis cancelled', 'AbortError'))
-      }
-      const onFrame: VideoFrameRequestCallback = (_now, meta) => {
-        const last = frames[frames.length - 1]
-        if (!last || meta.mediaTime > last.t) {
-          frames.push({ t: meta.mediaTime, moving: movingPixels(grab(), background) })
-          onProgress?.(0.1 + (0.8 * meta.mediaTime) / duration)
-        }
-        handle = video.requestVideoFrameCallback(onFrame)
-      }
-      handle = video.requestVideoFrameCallback(onFrame)
-      video.addEventListener('ended', finish)
-      signal?.addEventListener('abort', abort)
-      video.play().catch(reject)
-    })
+      onProgress?.(0.1 + (0.8 * target) / duration)
+    }
   } finally {
-    video.pause()
-    video.muted = wasMuted
-    video.playbackRate = wasRate
+    estimator?.close()
   }
   await seek(video, 0)
 
@@ -152,9 +209,21 @@ export async function analyzeVideo(
   // count, which also finds the balls in front of a moving arm.
   const blobs = (color?: Rgb): DetectionFrame[] =>
     frames.map((f) => ({ t: f.t, detections: findBlobs(f.moving, { color }) }))
-  let analysis = analyze(blobs())
+  const hands = estimator ? { pose } : {}
+  const mark = performance.now()
+  let analysis = analyze(blobs(), hands)
   const color = ballColor(analysis)
-  if (color) analysis = analyze(blobs(color))
+  if (color) analysis = analyze(blobs(color), hands)
+  timing.track = performance.now() - mark
   onProgress?.(1)
-  return { analysis, width, height, frames: frames.length, duration, color }
+  return {
+    analysis,
+    width,
+    height,
+    frames: frames.length,
+    duration,
+    color,
+    pose: estimator ? pose : undefined,
+    timing,
+  }
 }

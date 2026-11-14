@@ -445,7 +445,13 @@ export default defineConfig(({ mode }) => {
           // The blog's images are a post's, not the app's: fetched when
           // the post is read (runtimeCaching below).
           // BLOG_PREVIEWS is the server's, not the app's.
-          globIgnores: ['flags/**', 'mockServiceWorker.js', `${BLOG_ASSETS}**`, BLOG_PREVIEWS],
+          globIgnores: [
+            'flags/**',
+            'mockServiceWorker.js',
+            `${BLOG_ASSETS}**`,
+            BLOG_PREVIEWS,
+            '**/vision_wasm_internal*',
+          ],
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick (#224), and the periodic sync that
           // keeps the app icon's badge current (#226).

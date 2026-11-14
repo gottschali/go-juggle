@@ -26,6 +26,8 @@ export {
   type Detection,
   type DetectionFrame,
   type Flight,
+  type Hand,
+  type PoseFrame,
   type Side,
   type ThrowEvent,
   type Track,

@@ -21,6 +21,20 @@ import { UploadIcon, WarningIcon } from '../icons'
 import { dangerColor } from '../colors'
 import { propColor, propColorResolved } from '../lib/orbitColors'
 import classes from './VideoTrackerPanel.module.css'
+import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
+import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
+
+/**
+ * The pose model that finds the juggler's hands. Its runtime is bundled
+ * with the app, as files only this page asks for; the model itself comes
+ * from MediaPipe's own storage on the first analysis and is cached.
+ */
+const POSE = {
+  wasmLoader: poseWasmLoader,
+  wasmBinary: poseWasmBinary,
+  model:
+    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
+}
 
 /** How long a ball's trail is drawn behind it, seconds. */
 const TRAIL_SEC = 0.25
@@ -81,6 +95,19 @@ function TrackOverlay({
         ctx.arc(at.x * scale, at.y * scale, 7 * dpr, 0, 2 * Math.PI)
         ctx.stroke()
       }
+      // The hands as the pose model saw them, nearest in time.
+      const pose = result.pose?.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
+      if (pose && Math.abs(pose.t - t) < 0.1) {
+        ctx.strokeStyle = ctx.fillStyle = getComputedStyle(canvas).color
+        ctx.lineWidth = 2 * dpr
+        ctx.font = `${12 * dpr}px sans-serif`
+        for (const hand of ['left', 'right'] as const) {
+          const at = pose[hand]
+          if (!at) continue
+          ctx.strokeRect(at.x * scale - 6 * dpr, at.y * scale - 6 * dpr, 12 * dpr, 12 * dpr)
+          ctx.fillText(hand === 'left' ? 'L' : 'R', at.x * scale + 9 * dpr, at.y * scale + 4 * dpr)
+        }
+      }
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
@@ -105,7 +132,10 @@ function FlightLadder({
 }) {
   const cursor = useRef<SVGLineElement>(null)
   const { flights, throws, catches } = result.analysis
-  const catchSide = useMemo(() => new Map(catches.map((c) => [c.flight, c.side])), [catches])
+  const catchSide = useMemo(
+    () => new Map(catches.map((c) => [c.flight, c.hand ?? c.side])),
+    [catches],
+  )
   useEffect(() => {
     let frame = 0
     const tick = () => {
@@ -139,10 +169,11 @@ function FlightLadder({
           const flight = flights[thr.flight]
           const x1 = thr.t * PX_PER_SEC
           const x2 = flight.tCatch * PX_PER_SEC
-          const y1 = ROW[thr.side]
-          const y2 = ROW[catchSide.get(thr.flight) ?? thr.side]
+          const from = thr.hand ?? thr.side
+          const y1 = ROW[from]
+          const y2 = ROW[catchSide.get(thr.flight) ?? from]
           // A throw back to the same side bulges away from the other row.
-          const bulge = y1 === y2 ? (thr.side === 'left' ? -22 : 22) : 0
+          const bulge = y1 === y2 ? (from === 'left' ? -22 : 22) : 0
           return (
             <g key={thr.flight}>
               <path
@@ -151,7 +182,7 @@ function FlightLadder({
                 stroke={propColor(flight.ball)}
                 strokeWidth={1.5}
               />
-              <text className={classes.value} x={x1} y={thr.side === 'left' ? 14 : 110}>
+              <text className={classes.value} x={x1} y={from === 'left' ? 14 : 110}>
                 {thr.value ?? ''}
               </text>
             </g>
@@ -197,9 +228,11 @@ function ThrowTable({ result }: { result: VideoAnalysis }) {
             return (
               <Table.Tr key={thr.flight}>
                 <Table.Td>{thr.t.toFixed(2)} s</Table.Td>
-                <Table.Td>{thr.side}</Table.Td>
+                <Table.Td>{thr.hand ?? thr.side}</Table.Td>
                 <Table.Td>{thr.value ?? ''}</Table.Td>
-                <Table.Td>{Math.round(flight.heightM * 100)} cm</Table.Td>
+                <Table.Td>
+                  {Math.round(flight.heightM * 100)} cm{flight.dropped ? ', dropped' : ''}
+                </Table.Td>
                 <Table.Td c={off !== undefined && Math.abs(off) > 0.15 ? dangerColor : undefined}>
                   {off === undefined ? '' : `${off > 0 ? '+' : ''}${Math.round(off * 100)}%`}
                 </Table.Td>
@@ -234,6 +267,11 @@ export default function VideoTrackerPanel() {
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url])
 
   const result = tracker.status === 'done' ? tracker.result : undefined
+  // In development the last result is within reach of the console, to look
+  // into or to save for the offline bench.
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(window, { videoTrackerResult: result })
+  }, [result])
   const analysis = result?.analysis
   return (
     <Stack gap="md">
@@ -263,7 +301,9 @@ export default function VideoTrackerPanel() {
         />
         <Button
           disabled={!url || tracker.status === 'analysing'}
-          onClick={() => video.current && tracker.run(video.current, { width: Number(width) })}
+          onClick={() =>
+            video.current && tracker.run(video.current, { width: Number(width), pose: POSE })
+          }
         >
           Analyse
         </Button>

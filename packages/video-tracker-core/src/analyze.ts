@@ -1,4 +1,5 @@
 import { detectionNoise, fitFlights, flightAt, type RawFlight } from './flights'
+import { ballsByHand, endAtHand, flightHands, maskFace } from './hands'
 import { BallTracker, G } from './tracker'
 import {
   DEFAULT_CONFIG,
@@ -6,6 +7,7 @@ import {
   type CatchEvent,
   type DetectionFrame,
   type Flight,
+  type PoseFrame,
   type Side,
   type ThrowEvent,
   type Track,
@@ -22,6 +24,14 @@ export interface AnalyzeOptions extends Partial<TrackerConfig> {
   minFlightSec?: number
   /** Nor are ones covering less height than this, metres. */
   minSpanM?: number
+  /**
+   * Where the juggler's hands and face are, frame by frame. With it, throws
+   * and catches are given to a hand and a ball keeps its identity through
+   * the hand; without, the tracker's own tracks have to do.
+   */
+  pose?: PoseFrame[]
+  /** How far from a hand a flight may begin or end and still be that hand's, metres. */
+  handReachM?: number
 }
 
 const median = (values: number[]): number => {
@@ -117,6 +127,7 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
     ball: flights[f].ball,
     t: flights[f].tThrow,
     side: side[f],
+    hand: flights[f].throwHand,
   }))
   throws.forEach((thr, k) => {
     const before = previous.get(thr.ball)
@@ -133,6 +144,7 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
       ball: flight.ball,
       t: flight.tCatch,
       side: side[flights.length + f],
+      hand: flight.catchHand,
     }))
     .filter((c) => flights[c.flight].catchSeen)
     .sort((a, b) => a.t - b.t)
@@ -148,8 +160,16 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
  * the balls, or gravityPx if given), gravity is measured from the flights
  * that came out, and when it differs the clip is tracked again with it.
  */
-export function analyze(frames: DetectionFrame[], options: AnalyzeOptions = {}): Analysis {
-  const { ballDiameterM = 0.07, minFlightSec = 0.1, minSpanM = 0.06, ...overrides } = options
+export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): Analysis {
+  const {
+    ballDiameterM = 0.07,
+    minFlightSec = 0.1,
+    minSpanM = 0.06,
+    pose,
+    handReachM = 0.35,
+    ...overrides
+  } = options
+  const frames = pose ? maskFace(all, pose) : all
   const guess = overrides.gravityPx ?? gravityFromRadii(frames, ballDiameterM)
   if (guess === undefined) {
     throw new Error('analyze needs gravityPx, or detections with a radius to guess it from')
@@ -185,16 +205,27 @@ export function analyze(frames: DetectionFrame[], options: AnalyzeOptions = {}):
       measSigmaPx: Math.max(noisePx, 0.3 * (radiusPx ?? 0), 0.3),
     }
   }
-  // Flights of one ball follow each other on a track; a stitched flight
-  // hands the ball from the track it was thrown on to the one it lands on.
-  const ballOnTrack = new Map<number, number>()
+  let flights: Flight[]
   let balls = 0
-  const flights: Flight[] = raw.map((f) => {
-    const ball = ballOnTrack.get(f.trackAtThrow) ?? balls++
-    ballOnTrack.delete(f.trackAtThrow)
-    ballOnTrack.set(f.track, ball)
-    return { ...f, ball }
-  })
+  if (pose) {
+    const reachPx = (handReachM * config.gravityPx) / G
+    const withHands = raw
+      .map((f) => endAtHand(f, pose, 0.35 * reachPx, reachPx))
+      .map((f) => ({ ...f, ...flightHands(f, pose, reachPx) }))
+    const byHand = ballsByHand(withHands, 0.3 * reachPx)
+    flights = withHands.map((f, i) => ({ ...f, ball: byHand.ball[i] }))
+    balls = byHand.balls
+  } else {
+    // Flights of one ball follow each other on a track; a flight that
+    // changed tracks in the air hands the ball from one to the other.
+    const ballOnTrack = new Map<number, number>()
+    flights = raw.map((f) => {
+      const ball = ballOnTrack.get(f.trackAtThrow) ?? balls++
+      ballOnTrack.delete(f.trackAtThrow)
+      ballOnTrack.set(f.track, ball)
+      return { ...f, ball }
+    })
+  }
   // A track that never flew was not a ball: a hand, a sleeve, a reflection.
   const flew = new Set(flights.flatMap((f) => [f.track, f.trackAtThrow]))
   tracks = tracks.filter((t) => flew.has(t.id))
