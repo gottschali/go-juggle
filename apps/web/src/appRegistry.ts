@@ -258,9 +258,9 @@ export const devApps: AppMeta[] = [
     navLabel: 'Audio Counter',
     to: '/apps/audio',
     Icon: AudioCounterIcon,
-    description: 'Count juggling catches in real time from the microphone.',
+    description: 'Time your juggling runs from the microphone.',
     pageDescription:
-      'Counts juggling catches in real time from the microphone. Grant mic access and start juggling; the tracker locks onto the rhythm and keeps counting through quiet catches.',
+      'Times your juggling runs from the microphone. Grant mic access and start juggling: each run is timed from start to stop, with an estimate of its catches.',
     load: () => import('./components/AudioCounterPanel'),
   },
   {

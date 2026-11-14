@@ -8,7 +8,8 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "extract-features": "node scripts/extract-features.ts"
   },
   "devDependencies": {
     "@gojuggle/eslint-config": "workspace:*",

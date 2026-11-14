@@ -61,3 +61,6 @@ tmp/
 references/
 !/.claude/skills/*/references/
 
+
+# Python bytecode (tools/audio-model)
+__pycache__/

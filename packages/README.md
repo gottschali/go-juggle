@@ -12,7 +12,7 @@ sources: there is no build step.
 | `animator-three` | Renders a simulation with three.js: the juggler, props, traces, and the choreography editor's handles. Host apps pass their colors (`PropStyle.colors`, `ScenePalette`). |
 | `animator-react` | `<PatternAnimator>`, the React component that puts the above together for a siteswap. |
 | `jif-io` | The JIF format (served at `/jif`): its schema, parsing and serialization, and Juggling Lab's `hands=` notation. |
-| `audio-tracker-core` | Counts catches from the microphone. |
+| `audio-tracker-core` | Hears juggling in audio: a small on-device model times each run from the microphone or a recording, and the run's tempo estimates its catches. Trained by `tools/audio-model`. |
 | `audio-tracker-react` | The React binding for the audio tracker. |
 | `eslint-config` | The lint setup every package shares. |
 

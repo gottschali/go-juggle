@@ -20,3 +20,8 @@
     animation: none;
   }
 }
+
+/* The run timer: digits of equal width, so it does not jitter as it counts. */
+.clock {
+  font-variant-numeric: tabular-nums;
+}

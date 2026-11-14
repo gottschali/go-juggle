@@ -1,39 +1,55 @@
-// React binding for the juggling audio counter. This is the port of the Svelte
-// glue (Controller + Recorder.svelte): it owns the mic lifecycle, drives the
-// per-frame loop with requestAnimationFrame, and surfaces the tracker's output
-// as React state. All juggling logic lives in @gojuggle/audio-tracker-core;
-// this file only wires it to React and the browser.
+// React binding for the juggling audio counter: owns the microphone's
+// lifecycle and surfaces what the detector hears as React state. All the
+// listening logic lives in @gojuggle/audio-tracker-core; this file only wires
+// it to React and the browser.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AudioPreparer, AudioProcessor, TrackerBridge } from '@gojuggle/audio-tracker-core'
-import type { Sequence, TrackerConfig } from '@gojuggle/audio-tracker-core'
+import { MicrophoneCapture, RunDetector, type DetectedRun } from '@gojuggle/audio-tracker-core'
 import { analyzeAudioFile } from './analyzeFile'
 
+/** One completed run of juggling, as the counter lists it. */
+export interface AudioRun {
+  /** How long the run lasted, seconds. */
+  durationSec: number
+  /**
+   * The run's rhythm, catches per second, heard from the audio; null when no
+   * rhythm stood out. `estimatedCatches` turns it into a count.
+   */
+  catchesPerSecond: number | null
+  /** When the run ended (for an uploaded file, when it was analyzed). */
+  endedAt: Date
+  /** The pattern that was set when the run completed. */
+  pattern: string
+}
+
+/** A run's catch count, estimated from its length and rhythm; null without a rhythm. */
+export const estimatedCatches = (run: {
+  durationSec: number
+  catchesPerSecond: number | null
+}): number | null =>
+  run.catchesPerSecond == null ? null : Math.round(run.durationSec * run.catchesPerSecond)
+
 export interface UseAudioCounterOptions {
-  /** AnalyserNode fftSize / samples per batch. Power of two. Default 512. */
-  batchSize?: number
-  /** Requested AudioContext sample rate, Hz. Default 48000. */
-  sampleRate?: number
-  /** Overrides for the tracker's parameters. */
-  trackerConfig?: Partial<TrackerConfig>
-  /** Called once per completed run (live or from an uploaded file), after
-   *  it is tagged with the current pattern. */
-  onSequence?: (sequence: Sequence) => void
+  /** Called once per completed run (live or from an uploaded file). */
+  onRun?: (run: AudioRun) => void
 }
 
 export interface AudioCounterState {
-  /** Live catch count of the in-progress run (0 when idle). */
-  count: number
   isRecording: boolean
   /** True while an uploaded file is being decoded and analyzed. */
   isAnalyzing: boolean
-  /** True once a raw catch has been heard but periodicity hasn't confirmed a
-   *  run yet: the mic is picking something up, counting just hasn't started. */
-  isDetecting: boolean
+  /** True while a run is in progress. */
+  isJuggling: boolean
+  /** Seconds the run in progress has lasted so far (0 between runs). */
+  elapsedSec: number
+  /** The rhythm of the run in progress, catches per second, once one is heard. */
+  catchesPerSecond: number | null
   /** Completed runs, in order. */
-  sequences: Sequence[]
-  /** Non-null after a failed start (e.g. mic permission denied) or analysis. */
-  error: string | null
+  runs: AudioRun[]
+  /** Non-null after a failed start (e.g. mic permission denied). */
+  micError: string | null
+  /** Non-null after an upload that could not be analyzed. */
+  fileError: string | null
   /** Pattern being practised, tagged onto runs as they complete. */
   pattern: string
   setPattern: (pattern: string) => void
@@ -42,34 +58,31 @@ export interface AudioCounterState {
   toggle: () => void
   /** Decode an uploaded recording and append its runs to the log. */
   analyzeFile: (file: File) => Promise<void>
-  /** Clear the completed-run log and the live count. */
-  reset: () => void
   /** Remove one completed run from the log. */
-  removeSequence: (index: number) => void
+  removeRun: (run: AudioRun) => void
 }
 
 export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounterState {
-  const { batchSize = 512, sampleRate = 48000, trackerConfig, onSequence } = opts
+  const { onRun } = opts
 
-  const [count, setCount] = useState(0)
   const [isRecording, setIsRecording] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-  const [isDetecting, setIsDetecting] = useState(false)
-  const [sequences, setSequences] = useState<Sequence[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [isJuggling, setIsJuggling] = useState(false)
+  const [elapsedSec, setElapsedSec] = useState(0)
+  const [catchesPerSecond, setCatchesPerSecond] = useState<number | null>(null)
+  const [runs, setRuns] = useState<AudioRun[]>([])
+  const [micError, setMicError] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
   const [pattern, setPatternState] = useState('')
 
-  const processorRef = useRef<AudioProcessor | null>(null)
-  const preparerRef = useRef<AudioPreparer | null>(null)
-  const bridgeRef = useRef<TrackerBridge | null>(null)
-  const rafRef = useRef(-1)
-  const recordingRef = useRef(false)
+  const captureRef = useRef<MicrophoneCapture | null>(null)
+  const detectorRef = useRef<RunDetector | null>(null)
   const patternRef = useRef('')
   // The latest callback, so a run completing mid-recording reaches the
   // caller's current state rather than the one from when recording began.
-  const onSequenceRef = useRef(onSequence)
+  const onRunRef = useRef(onRun)
   useEffect(() => {
-    onSequenceRef.current = onSequence
+    onRunRef.current = onRun
   })
 
   const setPattern = useCallback((p: string) => {
@@ -77,105 +90,115 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     setPatternState(p)
   }, [])
 
-  const stop = useCallback(() => {
-    recordingRef.current = false
-    if (rafRef.current !== -1) cancelAnimationFrame(rafRef.current)
-    rafRef.current = -1
-    bridgeRef.current?.stop()
-    processorRef.current?.stopRecording()
-    setIsRecording(false)
-    setIsDetecting(false)
+  const addRuns = useCallback((detected: DetectedRun[]) => {
+    if (detected.length === 0) return
+    const added = detected.map((run): AudioRun => ({
+      durationSec: run.durationSec,
+      catchesPerSecond: run.catchesPerSecond,
+      endedAt: new Date(),
+      pattern: patternRef.current,
+    }))
+    setRuns((prev) => [...prev, ...added])
+    for (const run of added) onRunRef.current?.(run)
   }, [])
 
-  const start = useCallback(async () => {
-    if (recordingRef.current) return
-    setError(null)
-    try {
-      const processor = new AudioProcessor()
-      const source = await processor.startRecording(sampleRate)
-      const preparer = new AudioPreparer(source)
-      const bridge = new TrackerBridge(
-        setCount,
-        (seq) => {
-          seq.pattern = patternRef.current
-          setSequences((prev) => [...prev, seq])
-          onSequenceRef.current?.(seq)
-        },
-        batchSize / sampleRate,
-        trackerConfig ?? {},
-        undefined,
-        setIsDetecting,
-      )
-      processorRef.current = processor
-      preparerRef.current = preparer
-      bridgeRef.current = bridge
-      recordingRef.current = true
-      setIsRecording(true)
-      setCount(0)
-      setIsDetecting(false)
-
-      const loop = () => {
-        if (!recordingRef.current) return
-        bridge.update(preparer.process(batchSize))
-        rafRef.current = requestAnimationFrame(loop)
+  const handle = useCallback(
+    (detector: RunDetector, events: ReturnType<RunDetector['push']>) => {
+      for (const e of events) {
+        if (e.type === 'runEnded') addRuns([e.run])
       }
-      loop()
+      const runStart = detector.runStart
+      setIsJuggling(runStart != null)
+      // Whole seconds are all the display shows, so that is all React hears of.
+      setElapsedSec(runStart == null ? 0 : Math.floor(detector.time - runStart))
+      const rate = detector.catchesPerSecond
+      setCatchesPerSecond(rate == null ? null : Math.round(rate * 10) / 10)
+    },
+    [addRuns],
+  )
+
+  const stop = useCallback(() => {
+    captureRef.current?.stop()
+    captureRef.current = null
+    const detector = detectorRef.current
+    detectorRef.current = null
+    // Stopping mid-run ends the run there.
+    if (detector) handle(detector, detector.flush())
+    setIsRecording(false)
+    setIsJuggling(false)
+    setElapsedSec(0)
+    setCatchesPerSecond(null)
+  }, [handle])
+
+  const start = useCallback(async () => {
+    if (captureRef.current) return
+    setMicError(null)
+    const capture = new MicrophoneCapture()
+    const detector = new RunDetector()
+    captureRef.current = capture
+    detectorRef.current = detector
+    try {
+      await capture.start((pcm) => {
+        if (detectorRef.current === detector) handle(detector, detector.push(pcm))
+      })
+      // stop() may have run while the microphone prompt was open.
+      if (captureRef.current === capture) setIsRecording(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-      stop()
+      setMicError(err instanceof Error ? err.message : String(err))
+      if (captureRef.current === capture) stop()
     }
-  }, [batchSize, sampleRate, trackerConfig, stop])
+  }, [handle, stop])
 
   const toggle = useCallback(() => {
-    if (recordingRef.current) stop()
+    if (captureRef.current) stop()
     else void start()
   }, [start, stop])
 
   const analyzeFile = useCallback(
     async (file: File) => {
-      if (recordingRef.current) stop()
-      setError(null)
+      if (captureRef.current) stop()
+      setFileError(null)
       setIsAnalyzing(true)
       try {
-        const runs = await analyzeAudioFile(file, { batchSize, sampleRate, trackerConfig })
-        for (const run of runs) run.pattern = patternRef.current
-        setSequences((prev) => [...prev, ...runs])
-        for (const run of runs) onSequenceRef.current?.(run)
+        addRuns(await analyzeAudioFile(file))
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err))
+        setFileError(err instanceof Error ? err.message : String(err))
       } finally {
         setIsAnalyzing(false)
       }
     },
-    [batchSize, sampleRate, trackerConfig, stop],
+    [addRuns, stop],
   )
 
-  const reset = useCallback(() => {
-    setSequences([])
-    setCount(0)
+  const removeRun = useCallback((run: AudioRun) => {
+    setRuns((prev) => prev.filter((r) => r !== run))
   }, [])
 
-  const removeSequence = useCallback((index: number) => {
-    setSequences((prev) => prev.filter((_, i) => i !== index))
-  }, [])
-
-  // Stop the mic and the loop when the component unmounts.
-  useEffect(() => () => stop(), [stop])
+  // Release the microphone when the component unmounts.
+  useEffect(
+    () => () => {
+      captureRef.current?.stop()
+      captureRef.current = null
+      detectorRef.current = null
+    },
+    [],
+  )
 
   return {
-    count,
     isRecording,
     isAnalyzing,
-    isDetecting,
-    sequences,
-    error,
+    isJuggling,
+    elapsedSec,
+    catchesPerSecond,
+    runs,
+    micError,
+    fileError,
     pattern,
     setPattern,
     start,
     stop,
     toggle,
     analyzeFile,
-    reset,
-    removeSequence,
+    removeRun,
   }
 }

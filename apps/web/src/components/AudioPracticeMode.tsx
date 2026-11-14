@@ -10,22 +10,23 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { DoneIcon, GoalIcon, PlayIcon, ResetIcon } from '../icons'
-import type { Sequence } from '@gojuggle/audio-tracker-react'
+import type { AudioRun } from '@gojuggle/audio-tracker-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createPracticeSession, practiceQueries } from '../api/practice'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
+import { formatDuration } from '../lib/duration'
 import { uuidv7 } from '../lib/uuid'
 import { TrickPicker } from './TrickPicker'
 import { achievedColor, dangerColor, neutralColor } from '../colors'
 
-type PracticeLog = ReturnType<typeof useAudioPracticeLog>
+export type PracticeLog = ReturnType<typeof useAudioPracticeLog>
 
 /** The run table's practice-log cell for one run. */
-export function RunLogCell({ seq, practice }: { seq: Sequence; practice: PracticeLog }) {
-  const entry = practice.runs.get(seq)
+export function RunLogCell({ run, practice }: { run: AudioRun; practice: PracticeLog }) {
+  const entry = practice.runs.get(run)
   if (!entry) {
     return practice.trick ? (
-      <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(seq)}>
+      <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
         Log
       </Button>
     ) : (
@@ -52,7 +53,7 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
               size="sm"
               color={neutralColor}
               aria-label="Undo log"
-              onClick={() => void practice.unlog(seq)}
+              onClick={() => void practice.unlog(run)}
             >
               <ResetIcon size={14} />
             </ActionIcon>
@@ -65,7 +66,7 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
           <Text size="xs" c="dimmed">
             Too short
           </Text>
-          <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(seq)}>
+          <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
             Log anyway
           </Button>
         </Group>
@@ -78,7 +79,7 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
               Not recorded
             </Badge>
           </Tooltip>
-          <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(seq)}>
+          <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
             Retry
           </Button>
         </Group>
@@ -88,7 +89,7 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
 
 /**
  * Practice mode for the Audio Counter (#118): pick a trick and each
- * completed run is logged as a catches observation, in the open practice
+ * completed run is logged as a duration observation, in the open practice
  * session if there is one. Runs below the noise floor are kept on screen
  * but not logged; every logged run can be undone from the run table.
  */
@@ -136,8 +137,8 @@ export function AudioPracticeMode({
               ) : (
                 <>Logging without a session. </>
               )}
-              {practice.loggedCatches > 0
-                ? `${practice.loggedCatches} catches logged so far.`
+              {practice.loggedSeconds > 0
+                ? `${formatDuration(practice.loggedSeconds)} logged so far.`
                 : 'Each completed run is logged as it finishes.'}
             </Text>
             <Group gap="xs" align="flex-end" wrap="nowrap">
@@ -158,13 +159,13 @@ export function AudioPracticeMode({
                 label="Skip runs under"
                 rightSection={
                   <Text size="xs" c="dimmed" pr={28}>
-                    catches
+                    seconds
                   </Text>
                 }
                 rightSectionWidth={80}
                 min={1}
-                value={practice.minCatches}
-                onChange={(v) => practice.setMinCatches(typeof v === 'number' && v >= 1 ? v : 1)}
+                value={practice.minSeconds}
+                onChange={(v) => practice.setMinSeconds(typeof v === 'number' && v >= 1 ? v : 1)}
               />
             </Group>
           </Group>
