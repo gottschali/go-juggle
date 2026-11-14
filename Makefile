@@ -1,8 +1,9 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e clean run frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
+PORT ?= 8080
 # sqlc and tbls are Go tools, each pinned in its own modfile under tools/
 # rather than in go.mod: their dependency trees (sqlc's SQL parsers, tbls'
 # drivers for every database it supports) are heavy and would drag the
@@ -53,8 +54,20 @@ e2e: wasm db-up
 	cd apps/web && pnpm run test:e2e
 	cd apps/web && DATABASE_URL="$(TEST_DATABASE_URL)" pnpm run test:e2e
 
-run:
-	go run ./cmd/server
+# The server, on the dev database (started and migrated first). It serves the
+# API and whatever frontend build is in static/app; `make serve` builds that
+# first. `make run PORT=8123` picks another port, for a second worktree;
+# `make run DATABASE_URL=` runs without Postgres, serving only the siteswap
+# endpoints. The binary is run directly rather than through `go run`, so
+# Ctrl-C (or killing make) stops the server itself and frees the port.
+run: $(if $(DATABASE_URL),db-up)
+	mkdir -p bin
+	go build -o bin/server ./cmd/server
+	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" exec bin/server
+
+# The app as it is deployed: the frontend built fresh, served by the Go
+# server. For checking a change in the browser without the Vite dev server.
+serve: frontend run
 
 frontend: wasm
 	pnpm install

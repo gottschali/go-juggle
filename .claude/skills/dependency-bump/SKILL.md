@@ -127,7 +127,7 @@ Watch free disk (`df -h /`): an install plus a Playwright download can still
 fill it. `go clean -cache` reclaims a few GB when it does.
 
 Not practical locally: the Docker build. E2E works but is heavy; `make e2e`
-boots both servers itself. `.claude/skills/serve` runs the built app when a
+boots both servers itself. `make serve` runs the built app when a
 bump needs eyeballing in a browser.
 
 ## 6. Fix on the dependabot branch
