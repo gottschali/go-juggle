@@ -12,7 +12,7 @@ import {
   Tooltip,
   VisuallyHidden,
 } from '@mantine/core'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   DeleteIcon,
   MergeIcon,
@@ -28,9 +28,11 @@ import {
   type AudioCounterState,
   type AudioRun,
 } from '@gojuggle/audio-tracker-react'
+import { startGuest } from '../api/auth'
 import { siteswapQueries } from '../api/siteswap'
 import { trickQueries } from '../api/tricks'
 import { formatClock, formatDuration } from '../lib/duration'
+import { invalidateSession } from '../lib/invalidate'
 import { estimatedCatches as catchesAtRate } from '../lib/rate'
 import { AudioPracticeMode, RunLogCell, type PracticeLog } from './AudioPracticeMode'
 import classes from './AudioCounterPanel.module.css'
@@ -81,6 +83,14 @@ export function AudioCounterView({
     const perMinute = patternRates[patterns.indexOf(run.pattern)]?.data?.catches_per_minute
     return perMinute ? Math.round((run.durationSec * perMinute) / 60) : null
   }
+  // Signed out, the runs on screen can still be kept: a guest account starts
+  // without leaving the page, and they are logged from the table after.
+  const queryClient = useQueryClient()
+  const guest = useMutation({
+    mutationFn: startGuest,
+    onSuccess: () => invalidateSession(queryClient),
+    meta: { showsError: true },
+  })
   // A run the detector cut in two at a quiet stretch is put back together,
   // and what was logged of its parts with it.
   const merge = (first: AudioRun, second: AudioRun) => {
@@ -257,6 +267,14 @@ export function AudioCounterView({
                 These runs are gone when you leave this page.
               </Text>
               <LoginButton label="Log in to keep them" />
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={() => guest.mutate()}
+                loading={guest.isPending}
+              >
+                Start without an account
+              </Button>
             </Group>
           )}
         </Stack>
