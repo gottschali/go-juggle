@@ -9,15 +9,16 @@
 export { BallTracker, G } from './tracker'
 export { analyze, ballColor, type AnalyzeOptions } from './analyze'
 export {
-  detectBalls,
-  keepColor,
+  findBlobs,
   medianBackground,
+  movingPixels,
   type Blob,
-  type DetectorOptions,
+  type BlobOptions,
   type Image,
+  type Moving,
   type Rgb,
 } from './detect'
-export { fitFlights, flightAt, type FlightOptions } from './flights'
+export { flightAt } from './flights'
 export {
   DEFAULT_CONFIG,
   type Analysis,

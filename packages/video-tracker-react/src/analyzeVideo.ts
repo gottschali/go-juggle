@@ -1,12 +1,13 @@
 import {
   analyze,
   ballColor,
-  detectBalls,
-  keepColor,
+  findBlobs,
   medianBackground,
+  movingPixels,
   type Analysis,
   type DetectionFrame,
   type Image,
+  type Moving,
   type Rgb,
 } from '@gojuggle/video-tracker-core'
 
@@ -105,7 +106,7 @@ export async function analyzeVideo(
   const background = medianBackground(samples)
 
   await seek(video, 0, signal)
-  const frames: DetectionFrame[] = []
+  const frames: { t: number; moving: Moving }[] = []
   const wasMuted = video.muted
   const wasRate = video.playbackRate
   video.muted = true
@@ -129,7 +130,7 @@ export async function analyzeVideo(
       const onFrame: VideoFrameRequestCallback = (_now, meta) => {
         const last = frames[frames.length - 1]
         if (!last || meta.mediaTime > last.t) {
-          frames.push({ t: meta.mediaTime, detections: detectBalls(grab(), { background }) })
+          frames.push({ t: meta.mediaTime, moving: movingPixels(grab(), background) })
           onProgress?.(0.1 + (0.8 * meta.mediaTime) / duration)
         }
         handle = video.requestVideoFrameCallback(onFrame)
@@ -147,10 +148,13 @@ export async function analyzeVideo(
   await seek(video, 0)
 
   // Everything that moves and has a ball's size first; the flights among
-  // that say what colour the balls are, and the rest is then dropped.
-  let analysis = analyze(frames)
+  // that say what colour the balls are. Then only pixels of that colour
+  // count, which also finds the balls in front of a moving arm.
+  const blobs = (color?: Rgb): DetectionFrame[] =>
+    frames.map((f) => ({ t: f.t, detections: findBlobs(f.moving, { color }) }))
+  let analysis = analyze(blobs())
   const color = ballColor(analysis)
-  if (color) analysis = analyze(keepColor(frames, color))
+  if (color) analysis = analyze(blobs(color))
   onProgress?.(1)
   return { analysis, width, height, frames: frames.length, duration, color }
 }

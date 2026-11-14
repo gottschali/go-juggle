@@ -3,10 +3,10 @@ import { it } from 'vitest'
 import {
   analyze,
   ballColor,
-  detectBalls,
+  findBlobs,
   flightAt,
-  keepColor,
   medianBackground,
+  movingPixels,
   type Image,
   type Rgb,
 } from '../src'
@@ -25,32 +25,49 @@ const start = Number(process.env.START ?? 0)
 const duration = Number(process.env.DUR ?? 6)
 const width = Number(process.env.WIDTH ?? 540)
 
-function probe(path: string): { fps: number; w: number; h: number } {
-  const out = spawnSync('ffprobe', [
-    '-v', 'error', '-select_streams', 'v:0',
-    '-show_entries', 'stream=width,height,avg_frame_rate', '-of', 'csv=p=0', path,
-  ]).stdout.toString().trim().split(',') // prettier-ignore
-  const [num, den] = out[2].split('/').map(Number)
-  return { w: Number(out[0]), h: Number(out[1]), fps: num / den }
+/** The presentation time of every frame of the clip, seconds. */
+function frameTimes(path: string): number[] {
+  return spawnSync(
+    'ffprobe',
+    [
+      '-v', 'error', '-select_streams', 'v:0',
+      '-show_entries', 'frame=best_effort_timestamp_time', '-of', 'csv=p=0', path,
+    ],
+    { maxBuffer: 64 * 1024 ** 2 },
+  ).stdout.toString().trim().split('\n').map(Number) // prettier-ignore
 }
 
-function decode(path: string): { frames: Image[]; fps: number } {
-  const { fps, w, h } = probe(path)
-  const height = 2 * Math.round((h * width) / w / 2)
+/**
+ * The frames of the stretch, each with its real timestamp. Phone clips do
+ * not have evenly spaced frames, and a frame counted as a sixtieth of a
+ * second when it was not shifts every later position along its path.
+ */
+function decode(path: string): { frames: Image[]; times: number[] } {
+  const size = spawnSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path,
+  ]).stdout.toString().trim().split(',').map(Number) // prettier-ignore
+  const height = 2 * Math.round((size[1] * width) / size[0] / 2)
+  const all = frameTimes(path)
+  const first = all.findIndex((t) => t >= start)
+  const count = all.filter((t) => t >= start && t < start + duration).length
+  // Every frame as it is, none dropped or repeated to even out the rate.
   const raw = spawnSync(
     'ffmpeg',
     [
-      '-v', 'error', '-ss', String(start), '-t', String(duration), '-i', path,
-      '-vf', `scale=${width}:${height}`, '-pix_fmt', 'rgba', '-f', 'rawvideo', '-',
+      '-v', 'error', '-i', path, '-fps_mode', 'passthrough',
+      '-vf', `select='between(n\\,${first}\\,${first + count - 1})',scale=${width}:${height}`,
+      '-pix_fmt', 'rgba', '-f', 'rawvideo', '-',
     ],
     { maxBuffer: 4 * 1024 ** 3 },
   ).stdout // prettier-ignore
-  const size = width * height * 4
+  const bytes = width * height * 4
   const frames: Image[] = []
-  for (let o = 0; o + size <= raw.length; o += size) {
-    frames.push({ width, height, data: raw.subarray(o, o + size) })
+  for (let o = 0; o + bytes <= raw.length; o += bytes) {
+    frames.push({ width, height, data: raw.subarray(o, o + bytes) })
   }
-  return { frames, fps }
+  if (frames.length !== count) throw new Error(`decoded ${frames.length} of ${count} frames`)
+  return { frames, times: all.slice(first, first + count).map((t) => t - all[first]) }
 }
 
 function dot(image: Image, x: number, y: number, color: Rgb, radius = 1): void {
@@ -65,23 +82,25 @@ function dot(image: Image, x: number, y: number, color: Rgb, radius = 1): void {
 }
 
 it.skipIf(!clip)('tracks a real clip', { timeout: 600_000 }, () => {
-  const { frames, fps } = decode(clip!)
+  const { frames, times } = decode(clip!)
   const stride = Math.max(1, Math.floor(frames.length / 25))
   const background = medianBackground(frames.filter((_, k) => k % stride === 0))
 
-  const loose = frames.map((frame, k) => ({
-    t: k / fps,
-    detections: detectBalls(frame, { background }),
-  }))
+  const moving = frames.map((frame) => movingPixels(frame, background))
+  const blobs = (color?: Rgb) =>
+    moving.map((m, k) => ({
+      t: times[k],
+      detections: findBlobs(m, { color, chromaTolerance: Number(process.env.CHROMA ?? 0.07) }),
+    }))
   const color =
-    (process.env.COLOR?.split(',').map(Number) as Rgb | undefined) ?? ballColor(analyze(loose))
-  const detections = color ? keepColor(loose, color) : loose
+    (process.env.COLOR?.split(',').map(Number) as Rgb | undefined) ?? ballColor(analyze(blobs()))
+  const detections = blobs(color)
   const counts = new Map<number, number>()
   for (const f of detections)
     counts.set(f.detections.length, (counts.get(f.detections.length) ?? 0) + 1)
   const radii = detections.flatMap((f) => f.detections.map((d) => d.r!)).sort((a, b) => a - b)
   console.log(
-    `${frames.length} frames at ${fps.toFixed(2)} fps, colour ${color?.map(Math.round)}, radius ${radii[radii.length >> 1]?.toFixed(1)} px`,
+    `${frames.length} frames in ${times[times.length - 1].toFixed(2)} s, colour ${color?.map(Math.round)}, radius ${radii[radii.length >> 1]?.toFixed(1)} px`,
   )
   console.log(
     `detections per frame: ${[...counts]
@@ -95,10 +114,34 @@ it.skipIf(!clip)('tracks a real clip', { timeout: 600_000 }, () => {
     `balls ${result.balls}, tracks ${result.tracks.length}, falls only ${result.flights.filter((f) => f.heightM < 0.03).length}, flights ${result.flights.length}, gravity ${result.gravityPx.toFixed(0)} px/s^2 (${result.pxPerMetre.toFixed(0)} px/m), beat ${result.beatSec?.toFixed(3)} s`,
   )
   console.log(`values ${result.throws.map((t) => t.value ?? '?').join('')}`)
+  if (process.env.THROWS) {
+    for (const thr of result.throws) {
+      const f = result.flights[thr.flight]
+      console.log(
+        `thr ${thr.t.toFixed(3)} ${thr.side[0]} x ${f.x0.toFixed(0)} ball ${thr.ball} air ${(f.tCatch - f.tThrow).toFixed(3)} h ${f.heightM.toFixed(2)} v ${thr.value ?? '?'} ${f.throwSeen ? '' : 'T?'}${f.catchSeen ? '' : 'C?'}`,
+      )
+    }
+  }
   console.log(`sides  ${result.throws.map((t) => t.side[0]).join('')}`)
   console.log(`heights (m) ${result.flights.map((f) => f.heightM.toFixed(2)).join(' ')}`)
   console.log(`rms (px) ${result.flights.map((f) => f.rms.toFixed(1)).join(' ')}`)
 
+  if (process.env.DEBUGT) {
+    // How far each frame's nearest detection is from the parabola of the
+    // flight thrown nearest DEBUGT, to see why a flight ends where it does.
+    const at = Number(process.env.DEBUGT)
+    const flight = result.flights.reduce((a, b) =>
+      Math.abs(b.tThrow - at) < Math.abs(a.tThrow - at) ? b : a,
+    )
+    const line = detections
+      .filter((f) => f.t > flight.tThrow - 0.1 && f.t < flight.tThrow + 1.5)
+      .map((f) => {
+        const p = flightAt(flight, f.t)
+        const r = Math.min(...f.detections.map((d) => Math.hypot(d.x - p.x, d.y - p.y)), 99)
+        return `${f.t.toFixed(2)}:${r.toFixed(0)}`
+      })
+    console.log(`dbg ${flight.tThrow.toFixed(3)}-${flight.tCatch.toFixed(3)} ${line.join(' ')}`)
+  }
   if (process.env.OUT) {
     const canvas: Image = { ...background, data: new Uint8ClampedArray(background.data) }
     for (const f of detections) for (const d of f.detections) dot(canvas, d.x, d.y, [255, 255, 0])
