@@ -21,6 +21,8 @@ export interface Detection {
   y: number
   /** Radius in pixels, when the detector measures one. Seeds the scale. */
   r?: number
+  /** Mean colour as [red, green, blue], 0 to 255, when the detector measures one. */
+  color?: [number, number, number]
 }
 
 /** What the detector found in one frame. Frames must arrive in increasing t. */
@@ -130,7 +132,14 @@ export interface Track {
 
 /** One parabola: a ball from leaving a hand to landing in one. */
 export interface Flight {
+  /** Which ball it is: flights of one ball follow each other. */
+  ball: number
+  /**
+   * The track the ball was on when caught, and when thrown. They differ
+   * when the tracker lost the ball mid air and picked it up as a new track.
+   */
   track: number
+  trackAtThrow: number
   /** Throw and catch times, seconds. Accurate to about half a frame. */
   tThrow: number
   tCatch: number
@@ -161,7 +170,7 @@ export type Side = 'left' | 'right'
 
 export interface ThrowEvent {
   flight: number
-  track: number
+  ball: number
   t: number
   side: Side
   /** Beats until the same ball is thrown again: the siteswap value. Undefined when it never is. */
@@ -172,12 +181,14 @@ export interface ThrowEvent {
 
 export interface CatchEvent {
   flight: number
-  track: number
+  ball: number
   t: number
   side: Side
 }
 
 export interface Analysis {
+  /** How many balls the flights account for. */
+  balls: number
   tracks: Track[]
   flights: Flight[]
   throws: ThrowEvent[]

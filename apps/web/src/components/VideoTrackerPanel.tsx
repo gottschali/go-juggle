@@ -1,0 +1,306 @@
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+  Alert,
+  Button,
+  FileButton,
+  Group,
+  Progress,
+  ScrollArea,
+  Select,
+  Stack,
+  Table,
+  Text,
+} from '@mantine/core'
+import {
+  flightAt,
+  useVideoTracker,
+  type Flight,
+  type VideoAnalysis,
+} from '@gojuggle/video-tracker-react'
+import { UploadIcon, WarningIcon } from '../icons'
+import { dangerColor } from '../colors'
+import { propColor, propColorResolved } from '../lib/orbitColors'
+import classes from './VideoTrackerPanel.module.css'
+
+/** How long a ball's trail is drawn behind it, seconds. */
+const TRAIL_SEC = 0.25
+
+/**
+ * Draws what the tracker found over the video as it plays: every ball in
+ * the air with its trail, on the parabola fitted to its whole flight.
+ */
+function TrackOverlay({
+  video,
+  result,
+}: {
+  video: RefObject<HTMLVideoElement | null>
+  result: VideoAnalysis
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let frame = 0
+    const draw = () => {
+      frame = requestAnimationFrame(draw)
+      const canvas = canvasRef.current
+      const el = video.current
+      const ctx = canvas?.getContext('2d')
+      if (!canvas || !el || !ctx) return
+      const dpr = window.devicePixelRatio || 1
+      const w = Math.round(el.clientWidth * dpr)
+      const h = Math.round(el.clientHeight * dpr)
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      const scale = w / result.width
+      const t = el.currentTime
+      ctx.clearRect(0, 0, w, h)
+      ctx.lineCap = 'round'
+      for (const flight of result.analysis.flights) {
+        if (t < flight.tThrow || t > flight.tCatch) continue
+        const color = propColorResolved(flight.ball)
+        const path = (from: number, to: number) => {
+          ctx.beginPath()
+          const steps = 24
+          for (let k = 0; k <= steps; k++) {
+            const p = flightAt(flight, from + ((to - from) * k) / steps)
+            if (k === 0) ctx.moveTo(p.x * scale, p.y * scale)
+            else ctx.lineTo(p.x * scale, p.y * scale)
+          }
+          ctx.stroke()
+        }
+        ctx.strokeStyle = color
+        ctx.globalAlpha = 0.35
+        ctx.lineWidth = 1.5 * dpr
+        path(flight.tThrow, flight.tCatch)
+        ctx.globalAlpha = 1
+        ctx.lineWidth = 3 * dpr
+        path(Math.max(flight.tThrow, t - TRAIL_SEC), t)
+        const at = flightAt(flight, t)
+        ctx.beginPath()
+        ctx.arc(at.x * scale, at.y * scale, 7 * dpr, 0, 2 * Math.PI)
+        ctx.stroke()
+      }
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [video, result])
+  return <canvas ref={canvasRef} className={classes.overlay} aria-hidden />
+}
+
+const PX_PER_SEC = 140
+const ROW = { left: 28, right: 92 }
+
+/**
+ * The throws over time, as a ladder: a row per side of the picture and an
+ * arc for every flight from where it was thrown to where it was caught,
+ * with the throw's value under it.
+ */
+function FlightLadder({
+  video,
+  result,
+}: {
+  video: RefObject<HTMLVideoElement | null>
+  result: VideoAnalysis
+}) {
+  const cursor = useRef<SVGLineElement>(null)
+  const { flights, throws, catches } = result.analysis
+  const catchSide = useMemo(() => new Map(catches.map((c) => [c.flight, c.side])), [catches])
+  useEffect(() => {
+    let frame = 0
+    const tick = () => {
+      frame = requestAnimationFrame(tick)
+      const x = String((video.current?.currentTime ?? 0) * PX_PER_SEC)
+      cursor.current?.setAttribute('x1', x)
+      cursor.current?.setAttribute('x2', x)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [video])
+  return (
+    <div className={classes.timeline}>
+      <svg width={result.duration * PX_PER_SEC + 40} height={120} role="img">
+        <title>Throws over time, by hand</title>
+        {(['left', 'right'] as const).map((side) => (
+          <g key={side}>
+            <line
+              className={classes.rowLine}
+              x1={0}
+              x2={result.duration * PX_PER_SEC + 40}
+              y1={ROW[side]}
+              y2={ROW[side]}
+            />
+            <text className={classes.rowLabel} x={4} y={ROW[side] - 6}>
+              {side}
+            </text>
+          </g>
+        ))}
+        {throws.map((thr) => {
+          const flight = flights[thr.flight]
+          const x1 = thr.t * PX_PER_SEC
+          const x2 = flight.tCatch * PX_PER_SEC
+          const y1 = ROW[thr.side]
+          const y2 = ROW[catchSide.get(thr.flight) ?? thr.side]
+          // A throw back to the same side bulges away from the other row.
+          const bulge = y1 === y2 ? (thr.side === 'left' ? -22 : 22) : 0
+          return (
+            <g key={thr.flight}>
+              <path
+                d={`M ${x1} ${y1} Q ${(x1 + x2) / 2} ${(y1 + y2) / 2 + bulge} ${x2} ${y2}`}
+                fill="none"
+                stroke={propColor(flight.ball)}
+                strokeWidth={1.5}
+              />
+              <text className={classes.value} x={x1} y={thr.side === 'left' ? 14 : 110}>
+                {thr.value ?? ''}
+              </text>
+            </g>
+          )
+        })}
+        <line ref={cursor} className={classes.cursor} y1={0} y2={120} />
+      </svg>
+    </div>
+  )
+}
+
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1]
+
+/** Every throw with its measurements, and how its height compares with the others of its value. */
+function ThrowTable({ result }: { result: VideoAnalysis }) {
+  const { flights, throws } = result.analysis
+  const typical = useMemo(() => {
+    const byValue = new Map<number, number[]>()
+    for (const thr of throws) {
+      if (thr.value === undefined) continue
+      byValue.set(thr.value, [...(byValue.get(thr.value) ?? []), flights[thr.flight].heightM])
+    }
+    return new Map([...byValue].map(([value, heights]) => [value, median(heights)]))
+  }, [flights, throws])
+  return (
+    <ScrollArea h={320}>
+      <Table stickyHeader>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Time</Table.Th>
+            <Table.Th>Hand</Table.Th>
+            <Table.Th>Throw</Table.Th>
+            <Table.Th>Height</Table.Th>
+            <Table.Th>vs typical</Table.Th>
+            <Table.Th>Dwell</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {throws.map((thr) => {
+            const flight: Flight = flights[thr.flight]
+            const usual = thr.value === undefined ? undefined : typical.get(thr.value)
+            const off = usual ? flight.heightM / usual - 1 : undefined
+            return (
+              <Table.Tr key={thr.flight}>
+                <Table.Td>{thr.t.toFixed(2)} s</Table.Td>
+                <Table.Td>{thr.side}</Table.Td>
+                <Table.Td>{thr.value ?? ''}</Table.Td>
+                <Table.Td>{Math.round(flight.heightM * 100)} cm</Table.Td>
+                <Table.Td c={off !== undefined && Math.abs(off) > 0.15 ? dangerColor : undefined}>
+                  {off === undefined ? '' : `${off > 0 ? '+' : ''}${Math.round(off * 100)}%`}
+                </Table.Td>
+                <Table.Td>
+                  {thr.dwell === undefined ? '' : `${Math.round(thr.dwell * 1000)} ms`}
+                </Table.Td>
+              </Table.Tr>
+            )
+          })}
+        </Table.Tbody>
+      </Table>
+    </ScrollArea>
+  )
+}
+
+/**
+ * Tracks the balls in a recorded juggling video, in the browser, and shows
+ * what it measured: the flights drawn over the video, the throws as a
+ * ladder, and each throw's height and timing. A proof of concept under the
+ * Dev group.
+ */
+export default function VideoTrackerPanel() {
+  // ?src= opens a video served by this site straight away, for demos and tests.
+  const [url, setUrl] = useState(
+    () => new URLSearchParams(window.location.search).get('src') ?? undefined,
+  )
+  const [width, setWidth] = useState('540')
+  const video = useRef<HTMLVideoElement>(null)
+  const tracker = useVideoTracker()
+  const { reset } = tracker
+
+  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url])
+
+  const result = tracker.status === 'done' ? tracker.result : undefined
+  const analysis = result?.analysis
+  return (
+    <Stack gap="md">
+      <Group align="end">
+        <FileButton
+          accept="video/*"
+          onChange={(file) => {
+            if (!file) return
+            reset()
+            setUrl(URL.createObjectURL(file))
+          }}
+        >
+          {(props) => (
+            <Button {...props} leftSection={<UploadIcon />} variant="default">
+              Choose a video
+            </Button>
+          )}
+        </FileButton>
+        <Select
+          label="Analysis width"
+          description="Wider is more precise and slower"
+          data={['360', '540', '720', '1080']}
+          value={width}
+          onChange={(value) => value && setWidth(value)}
+          allowDeselect={false}
+          w={220}
+        />
+        <Button
+          disabled={!url || tracker.status === 'analysing'}
+          onClick={() => video.current && tracker.run(video.current, { width: Number(width) })}
+        >
+          Analyse
+        </Button>
+      </Group>
+
+      {tracker.status === 'analysing' && (
+        <Progress value={tracker.progress * 100} aria-label="Analysis progress" />
+      )}
+      {tracker.status === 'error' && (
+        <Alert color={dangerColor} icon={<WarningIcon />} title="The analysis failed">
+          {tracker.error}
+        </Alert>
+      )}
+
+      {url && (
+        <div>
+          <div className={classes.stage}>
+            {}
+            <video ref={video} className={classes.video} src={url} controls playsInline muted />
+            {result && <TrackOverlay video={video} result={result} />}
+          </div>
+        </div>
+      )}
+
+      {result && analysis && (
+        <>
+          <Text>
+            {analysis.balls} balls, {analysis.throws.length} throws
+            {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} throws a second` : ''}.{' '}
+            <Text span c="dimmed">
+              {result.frames} frames read, {Math.round(analysis.pxPerMetre)} pixels to the metre.
+            </Text>
+          </Text>
+          <FlightLadder video={video} result={result} />
+          <ThrowTable result={result} />
+        </>
+      )}
+    </Stack>
+  )
+}

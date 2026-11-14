@@ -1,0 +1,210 @@
+# @gojuggle/video-tracker-core
+
+Tracks juggling balls through a video and reads flights, throws and catches
+off the tracks. This file summarises the paper the tracker follows, what we
+kept, what we changed and why, and what the first experiments showed.
+
+## The paper
+
+J. M. Cozens and S. J. Godsill, "Bimodal Multi-Object Localisation, Siteswap
+Inference, and Analysis for Competitive Juggling", FUSION 2024
+(`references/papers/`). The code was announced but never released.
+
+The idea: a juggled ball has two kinds of motion. In the air it is in free
+fall and highly predictable; in the hand it is pushed around and not
+predictable at all. One filter cannot be tuned for both, so each ball gets
+two, and the tracker keeps a running probability of which one applies.
+
+The pipeline, in the paper's order:
+
+1. **Segmentation.** Colour filtering plus Mixture of Gaussians background
+   subtraction gives ball centres per frame. Assumes a fixed, upright camera,
+   the juggler parallel to the image plane, and balls that contrast with the
+   background.
+2. **State.** Per ball `[x, y, vx, vy, ax, ay, a]` in pixels: position,
+   velocity, acceleration, and `a`, gravity as the camera sees it. Tracking
+   `a` per ball absorbs changes in depth (a ball nearer the camera falls
+   faster in pixels) and later gives the pixel to metre scale.
+3. **Two modes.** Airborne: constant velocity across, gravity `a` down, small
+   white acceleration noise. In hand: constant acceleration with white jerk
+   noise, so anything goes.
+4. **IMM filter.** An Interacting Multiple Model Kalman filter per ball
+   mixes the two modes each frame by a switching matrix
+   (`[[0.98, 0.05], [0.02, 0.95]]`, per frame) and weighs them by how well
+   each predicted the detection.
+5. **Gravity observation.** `a` is observed indirectly: a kernel density
+   estimate over the ball's recent vertical accelerations, times a Gaussian
+   prior, and the peak is fed to the filter as a measurement. It is trusted
+   much more in the airborne mode.
+6. **Initialisation.** The number of balls is the most common number of
+   detections per frame over the clip; all balls start in the first frame.
+7. **Association.** Global nearest neighbour: a likelihood matrix of
+   detections against balls, solved with the Hungarian algorithm.
+8. **Throws.** After the fact: threshold the in-hand probability at 0.8,
+   clean it up morphologically, and take the hand to air transitions. Live:
+   a 7x7 logistic convolution over the state history, trained on hand
+   labelled throws.
+9. **Siteswap.** A ball by beat matrix; a throw's value is the number of
+   beats until the same ball is thrown again. A separate "Metrogram" beat
+   tracker supplies the tempo and fills in throws that were not seen (0, 1
+   and 2).
+10. **Analytics.** Dwell ratio, tempo, depth from `a`, minimum distance
+    between balls.
+
+What the paper leaves out: every noise parameter, the gravity prior, the
+window lengths, the trained weights, any dataset and any accuracy figure
+("for all the presented examples, the correct Siteswaps were inferred").
+Left and right hands are not described. Async siteswaps and balls only. So
+this package is a reimplementation guided by the paper, with its own tuning.
+
+## What this package does
+
+```
+detections per frame ─► BallTracker (causal: IMM per ball + association)
+                              │ tracks
+                              ▼
+                        analyze() (after the fact)
+                              │ measures gravity and noise, tracks again
+                              ▼
+                        fitFlights(): a parabola per flight
+                              │
+                              ▼
+            flights, throws, catches, hands, beat, throw values
+```
+
+- `BallTracker.step(frame)` is causal and frame by frame, so a live feed can
+  use it as it is.
+- `analyze(frames)` is the precise path for a recorded clip. Nothing knows
+  the camera's gravity up front, and every scale in the tracker hangs on it,
+  so the clip is tracked with a guess, gravity and the detector's noise are
+  measured from the flights that came out, and the clip is tracked again.
+- All metric settings (noise in metres, hand reach) are converted to pixels
+  through `gravityPx / 9.81`.
+
+### Kept from the paper
+
+The state vector, both motion models and their noise matrices, the IMM
+mixing and update, the gravity state with its kernel density observation,
+Hungarian association, and the rule for a throw's value.
+
+### Changed, and why
+
+| Paper | Here | Why |
+| --- | --- | --- |
+| Switching matrix per frame | Mean sojourn times in seconds | The same behaviour at 30, 60 or 120 fps and with uneven frame times. |
+| Modes weighed by position and gravity observation | Position only | The gravity observation's noise differs per mode by design, which favours the airborne mode whatever the ball does. |
+| Gravity samples from the filtered height | From a parabola through raw detections | Keeps the filter's own gravity estimate from feeding back into its observation. |
+| Fixed ball count, all present in frame one | Tracks are born from unclaimed detections and confirmed after a few sightings | Clips start mid pattern and balls get dropped. `maxBalls` still caps it. |
+| A hidden ball is extrapolated | After 0.1 s unseen it is parked where it vanished, with the hand's reach as uncertainty | A ball in the hand is hidden most of the time; extrapolating the airborne mode sends it to the floor. |
+| Throws from the in-hand probability | From where the path leaves a fitted parabola | See the first finding below. |
+| Throw value by counting beats in a matrix | By time to the ball's next throw over a fitted beat | A throw that went unseen does not shift every value after it. |
+| Trained 7x7 throw detector for live use | Not built | No labelled data. The synthetic clips could train one later. |
+| Metrogram beat tracking | A least squares beat over the throw times | Enough for steady patterns; tempo changes within a clip are not followed yet. |
+
+### Beyond the paper
+
+- **Flight fitting.** Each flight is a least squares parabola through its
+  raw detections, with the flight's own gravity fitted when it has enough
+  points. This is what gives sub-pixel apex heights, and it is the natural
+  input for comparing a throw against the ideal one.
+- **Sub-frame throw and catch times.** Once a ball leaves its parabola the
+  distance from it grows with the square of time, so two detections off the
+  parabola locate the moment to better than a frame.
+- **Hands.** Throw and catch positions are split into a left and a right
+  group across the picture.
+- **Noise measurement.** The detector's jitter is read from the clip (the
+  misfit of a parabola over every five consecutive detections) rather than
+  configured.
+
+## Findings so far
+
+All from synthetic clips: the animator's simulation of a pattern seen
+straight on at 60 fps, with 1.5 px noise, balls hidden 70% of the time in
+the hand and 5% misses in the air (`test/synth.ts`). The first gravity
+guess is 30% off on purpose.
+
+1. **The in-hand probability is not a reliable throw detector on its own.**
+   On a low, smooth 3 ball cascade the hand moves the ball with
+   accelerations of the order of gravity, and the filter stayed "airborne"
+   through most carries. Flights seeded from it came out three frames too
+   long at each end, and neighbouring flights merged. The path still leaves
+   the parabola clearly, so fitting decides and the IMM is left to do what
+   it is good at: association and following the ball.
+2. **The two pass analysis matters.** With the measurement noise set from
+   the clip the tolerances tighten by a factor of three or more, and gravity
+   converges to within 1% from a 30% wrong start.
+3. **Accuracy**, mean absolute error against the simulation:
+
+   | Case | Throws found | Values right | Apex | Throw time |
+   | --- | --- | --- | --- | --- |
+   | 3 balls, no occlusion | all | all | 0.17 px | 3 ms |
+   | 3, 4, 5 balls | all | all | under 0.5 px | 15 to 25 ms |
+   | 534 | all | 32 of 34 | 3 px | 16 ms |
+   | 7 balls | all | 38 of 40 | 0.9 px | 16 ms |
+   | 9 balls at 30 fps | all | all | 1.1 px | 13 ms |
+   | 14 balls | all | 34 of 56 | 13 px | 11 ms |
+
+   Throw times with occlusion are limited by when the ball is first seen
+   again, not by the fit: without occlusion the error is 3 ms, a fifth of a
+   frame.
+4. **The beat needs care at low frame rates.** At 30 fps throw times are
+   quantised to a third of a 9 ball beat. Estimating the beat from single
+   gaps was 7% off, enough to get every value wrong; gaps over several
+   throws, then a fit that counts beats from throw to throw, fixed it.
+5. **Flights cut off by the clip's ends must be marked** (`throwSeen`,
+   `catchSeen`): seven balls in the air at frame zero otherwise look like
+   seven throws at once.
+
+## Findings on real clips
+
+From the first runs on phone clips (1080x1920 at 60 fps, analysed at 540
+wide, where a ball is 5 to 10 pixels across), through `test/clip.test.ts`
+and the Video Tracker page:
+
+1. **A median background is enough to find the balls.** With a fixed
+   camera, the per pixel median over 15 to 25 frames spread across the clip
+   has no balls in it, and "differs from it, ball sized, roughly round"
+   finds them without knowing their colour. Fitted parabolas sit on the
+   detections to 0.2 to 0.4 px RMS.
+2. **The balls' colour can be read from the flights**, so no tap is needed
+   to calibrate: track everything that moves, take the median colour along
+   the flights (a flight is a ball beyond doubt), then drop the candidates
+   of other colours and track again. Picking the most common blob colour
+   instead was unstable: it chose the juggler's shirt on one stretch of a
+   clip and the balls on another.
+3. **Flights break in the air on real footage.** A white ball passing a
+   skylight, or two balls crossing, hides or distorts the blob for a few
+   frames; the track is lost and a new one starts mid flight. Tolerances
+   therefore scale with the ball's radius, not only the measured jitter,
+   and pieces are stitched back together when one parabola fits both
+   (`stitchFlights`). Comparing the two pieces' own fits does not work:
+   half a flight says too little about gravity to extrapolate the other.
+4. **What moves near the body is the main source of junk**: hands,
+   sleeves, and background of the balls' colour that a moving leg uncovers
+   (red balls in front of a red fence). Tracks that never fly are dropped,
+   and flights must cover some height, but candidates near the hands still
+   cost flights and identities.
+5. **Reading frames from a playing video skips some.** In the browser,
+   `requestVideoFrameCallback` at half speed delivered 234 of 360 frames of
+   a 60 fps clip in a first try. The tracker tolerates the gaps, but found
+   fewer throws than from every frame. Decoding with WebCodecs would give
+   every frame with its timestamp.
+
+On these clips the result is not yet right throughout: some flights stay
+in two pieces, and ball identities are lost at the hands, which shows as
+implausible throw values.
+
+## Known gaps
+
+- **Identity swaps.** Balls that share a hand, or cross closely, can swap
+  tracks. This is the 14 ball result and the stray wrong values in 534 and
+  7 balls. Likely fixes: first in, first out per hand, and checking
+  identities against the inferred siteswap.
+- **Throws of 0, 1 and 2** are not flights and are not detected; they
+  inflate the value of the throw before them.
+- **False detections** make extra tracks (14 tracks for 7 balls at one
+  false detection every other frame).
+- **Speed.** 2 to 8 ms per frame, unoptimised: the gravity density grid and
+  matrix allocations dominate.
+- **Scope.** One juggler, balls, async patterns, a fixed camera.
+- Nothing here has been checked against a real video yet.

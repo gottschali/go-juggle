@@ -21,6 +21,7 @@ import {
   StateGraphIcon,
   TrickLibraryIcon,
   TrickListsIcon,
+  VideoTrackerIcon,
   SiteswapGameIcon,
   type Icon,
 } from './icons'
@@ -249,6 +250,17 @@ export const devApps: AppMeta[] = [
     pageDescription:
       'Counts juggling catches in real time from the microphone. Grant mic access and start juggling; the tracker locks onto the rhythm and keeps counting through quiet catches.',
     load: () => import('./components/AudioCounterPanel'),
+  },
+  {
+    id: 'video',
+    label: 'Video Tracker',
+    navLabel: 'Video Tracker',
+    to: '/apps/video',
+    Icon: VideoTrackerIcon,
+    description: 'Track the balls in a juggling video and measure every throw.',
+    pageDescription:
+      'Tracks the balls in a recorded juggling video and measures every throw: its height, its timing and which hand it came from. The video never leaves your device. Works best with a fixed camera and balls that stand out from the background.',
+    load: () => import('./components/VideoTrackerPanel'),
   },
   {
     id: 'pattern-animator',

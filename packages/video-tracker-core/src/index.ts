@@ -7,7 +7,16 @@
 // feed; analyze() is the after-the-fact pass that fits whole flights.
 
 export { BallTracker, G } from './tracker'
-export { analyze, type AnalyzeOptions } from './analyze'
+export { analyze, ballColor, type AnalyzeOptions } from './analyze'
+export {
+  detectBalls,
+  keepColor,
+  medianBackground,
+  type Blob,
+  type DetectorOptions,
+  type Image,
+  type Rgb,
+} from './detect'
 export { fitFlights, flightAt, type FlightOptions } from './flights'
 export {
   DEFAULT_CONFIG,
