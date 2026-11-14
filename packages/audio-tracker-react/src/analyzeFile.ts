@@ -1,73 +1,47 @@
-// Offline analysis of an uploaded recording, in the browser. Mirrors the core
-// replay harness (energyValues → SignalAdapter → JugglingTracker) but runs on
-// the native OfflineAudioContext instead of the node-only backend, so the same
-// rhythm path that scores the live mic also scores a dropped-in file. Reuses
-// TrackerBridge so the output is the same Sequence[] the live path produces.
+// Offline analysis of an uploaded recording, in the browser: decode it, feed
+// it to the same RunDetector that listens to the live microphone, and return
+// the runs it finds.
 
-import { AudioPreparer, Sequence, TrackerBridge } from '@gojuggle/audio-tracker-core'
-import type { TrackerConfig } from '@gojuggle/audio-tracker-core'
+import { RunDetector, SAMPLE_RATE, type DetectedRun } from '@gojuggle/audio-tracker-core'
 
-export interface AnalyzeFileOptions {
-  /** AnalyserNode fftSize / samples per batch. Power of two. Default 512. */
-  batchSize?: number
-  /** Sample rate used for decoding, Hz. Default 48000. */
-  sampleRate?: number
-  /** Overrides for the tracker's parameters. */
-  trackerConfig?: Partial<TrackerConfig>
-}
+/** Seconds of audio fed to the detector between two yields to the page. */
+const SLICE_SEC = 10
 
-/** Decode an audio File and run the rhythm tracker over it; return the runs. */
-export async function analyzeAudioFile(
-  file: File,
-  opts: AnalyzeFileOptions = {},
-): Promise<Sequence[]> {
-  const batchSize = opts.batchSize ?? 512
-  const sampleRate = opts.sampleRate ?? 48000
+/**
+ * The file is decoded in memory as a whole, so a long video would take the
+ * tab down with it; past this size the caller is told to trim it first.
+ */
+export const MAX_FILE_BYTES = 300 * 1024 * 1024
 
-  const arrayBuffer = await file.arrayBuffer()
-  // Decode with an OfflineAudioContext so no real output device is opened.
-  const decodeCtx = new OfflineAudioContext(1, 1, sampleRate)
-  const audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer)
-  const batchDuration = batchSize / audioBuffer.sampleRate
-
-  const offline = new OfflineAudioContext(
-    audioBuffer.numberOfChannels,
-    audioBuffer.length,
-    audioBuffer.sampleRate,
-  )
-  const source = offline.createBufferSource()
-  source.buffer = audioBuffer
-  const preparer = new AudioPreparer(source)
-
-  // Sample the analyser at each batch boundary by suspending the render, exactly
-  // as the core replay harness does. Swallow late resume() rejections: the final
-  // suspend can fire after rendering has already finished.
-  const totalBatches = Math.ceil(audioBuffer.length / batchSize)
-  const values: number[] = []
-  const pending: Promise<void>[] = []
-  for (let i = 0; i < totalBatches; i++) {
-    pending.push(
-      offline
-        .suspend(i * batchDuration)
-        .then(() => {
-          values.push(preparer.process(batchSize))
-          return offline.resume()
-        })
-        .catch(() => {}),
+/** Decode an audio (or video) file and return the juggling runs in it. */
+export async function analyzeAudioFile(file: File): Promise<DetectedRun[]> {
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(
+      `That file is ${Math.round(file.size / 1024 / 1024)} MB; the most that can be analyzed is ${MAX_FILE_BYTES / 1024 / 1024} MB`,
     )
   }
-  source.start(0)
-  await offline.startRendering()
-  await Promise.allSettled(pending)
+  // An OfflineAudioContext decodes without opening an output device, and
+  // resamples to its own rate: the detector's.
+  const context = new OfflineAudioContext(1, 1, SAMPLE_RATE)
+  const audio = await context.decodeAudioData(await file.arrayBuffer())
 
-  const sequences: Sequence[] = []
-  const bridge = new TrackerBridge(
-    () => {},
-    (seq) => sequences.push(seq),
-    batchDuration,
-    opts.trackerConfig ?? {},
-  )
-  for (const v of values) bridge.update(v)
-  bridge.stop()
-  return sequences
+  const mono = new Float32Array(audio.length)
+  for (let c = 0; c < audio.numberOfChannels; c++) {
+    const channel = audio.getChannelData(c)
+    for (let i = 0; i < mono.length; i++) mono[i] += channel[i] / audio.numberOfChannels
+  }
+
+  const detector = new RunDetector()
+  const runs: DetectedRun[] = []
+  const collect = (events: ReturnType<RunDetector['push']>) => {
+    for (const e of events) if (e.type === 'runEnded') runs.push(e.run)
+  }
+  const slice = SLICE_SEC * SAMPLE_RATE
+  for (let at = 0; at < mono.length; at += slice) {
+    collect(detector.push(mono.subarray(at, at + slice)))
+    // Let the page paint and respond between slices of a long recording.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  collect(detector.flush())
+  return runs
 }

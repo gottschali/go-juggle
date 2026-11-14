@@ -1,4 +1,4 @@
-import type { Sequence } from '@gojuggle/audio-tracker-react'
+import type { AudioRun } from '@gojuggle/audio-tracker-react'
 import { usePracticeSessions } from './usePracticeReads'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
@@ -13,24 +13,27 @@ export type RunLog =
   | { status: 'skipped' }
   | { status: 'failed'; error: string }
 
-/** Default noise floor: a "run" of one or two catches is usually a drop or a door. */
-const DEFAULT_MIN_CATCHES = 3
+/** Default noise floor: a "run" of a second or two is usually a flash, a drop or a door. */
+const DEFAULT_MIN_SECONDS = 3
 
 /**
  * The Audio Counter's practice mode (#118): the picked trick, the noise
  * floor, and what became of each completed run. Feed every run to onRun.
- * Without a session (enabled false) it does nothing.
+ * A run is logged as its duration: the counter times runs reliably and only
+ * estimates their catches, and the trick's rate turns the one into the other
+ * wherever catches are wanted (#203). Without a session (enabled false) it
+ * does nothing.
  */
 export function useAudioPracticeLog(enabled: boolean) {
   const queryClient = useQueryClient()
   const [trick, setTrick] = useState<{ id: string; label: string } | null>(null)
-  const [minCatches, setMinCatches] = useState(DEFAULT_MIN_CATCHES)
-  const [runs, setRuns] = useState<Map<Sequence, RunLog>>(new Map())
+  const [minSeconds, setMinSeconds] = useState(DEFAULT_MIN_SECONDS)
+  const [runs, setRuns] = useState<Map<AudioRun, RunLog>>(new Map())
   const sessionsQuery = usePracticeSessions({ enabled })
   const openSession = sessionsQuery.data?.find((s) => !s.endedAt)
 
   const setRun = useCallback(
-    (seq: Sequence, log: RunLog) => setRuns((prev) => new Map(prev).set(seq, log)),
+    (run: AudioRun, log: RunLog) => setRuns((prev) => new Map(prev).set(run, log)),
     [],
   )
 
@@ -43,29 +46,30 @@ export function useAudioPracticeLog(enabled: boolean) {
     [queryClient],
   )
 
-  /** Logs a run as a catches observation of the picked trick, in the open session if any. */
+  /** Logs a run as a duration observation of the picked trick, in the open session if any. */
   const log = useCallback(
-    async (seq: Sequence) => {
+    async (run: AudioRun) => {
       if (!trick) return
-      setRun(seq, { status: 'logging' })
+      setRun(run, { status: 'logging' })
+      const seconds = Math.max(1, Math.round(run.durationSec))
       try {
         const created = await logPractice({
           id: uuidv7(),
           trickId: trick.id,
           sessionId: openSession?.id,
-          metric: 'catches',
+          metric: 'duration',
           attempts: 1,
-          sumValue: seq.length,
-          maxValue: seq.length,
-          minValue: seq.length,
-          performedAt: seq.endTime.toISOString(),
+          sumValue: seconds,
+          maxValue: seconds,
+          minValue: seconds,
+          performedAt: run.endedAt.toISOString(),
         })
-        setRun(seq, { status: 'logged', logId: created.id, trickLabel: trick.label })
+        setRun(run, { status: 'logged', logId: created.id, trickLabel: trick.label })
         invalidate(trick.id, openSession?.id)
       } catch (err) {
-        // Most likely offline: the count stays on screen, marked as not
+        // Most likely offline: the run stays on screen, marked as not
         // recorded, with a retry.
-        setRun(seq, { status: 'failed', error: err instanceof Error ? err.message : String(err) })
+        setRun(run, { status: 'failed', error: err instanceof Error ? err.message : String(err) })
       }
     },
     [trick, openSession, setRun, invalidate],
@@ -73,23 +77,23 @@ export function useAudioPracticeLog(enabled: boolean) {
 
   /** Called for every completed run: logs it unless it's below the noise floor. */
   const onRun = useCallback(
-    (seq: Sequence) => {
+    (run: AudioRun) => {
       if (!enabled || !trick) return
-      if (seq.length < minCatches) setRun(seq, { status: 'skipped' })
-      else void log(seq)
+      if (run.durationSec < minSeconds) setRun(run, { status: 'skipped' })
+      else void log(run)
     },
-    [enabled, trick, minCatches, log, setRun],
+    [enabled, trick, minSeconds, log, setRun],
   )
 
   /** Deletes a run's practice log, if it has one. */
   const unlog = useCallback(
-    async (seq: Sequence) => {
-      const entry = runs.get(seq)
+    async (run: AudioRun) => {
+      const entry = runs.get(run)
       if (entry?.status !== 'logged') return
       await deletePracticeLog(entry.logId)
       setRuns((prev) => {
         const next = new Map(prev)
-        next.delete(seq)
+        next.delete(run)
         return next
       })
       if (trick) invalidate(trick.id, openSession?.id)
@@ -97,21 +101,21 @@ export function useAudioPracticeLog(enabled: boolean) {
     [runs, trick, openSession, invalidate],
   )
 
-  const loggedCatches = [...runs.entries()].reduce(
-    (sum, [seq, entry]) => (entry.status === 'logged' ? sum + seq.length : sum),
+  const loggedSeconds = [...runs.entries()].reduce(
+    (sum, [run, entry]) => (entry.status === 'logged' ? sum + run.durationSec : sum),
     0,
   )
 
   return {
     trick,
     setTrick,
-    minCatches,
-    setMinCatches,
+    minSeconds,
+    setMinSeconds,
     runs,
     log,
     unlog,
     onRun,
     openSession,
-    loggedCatches,
+    loggedSeconds,
   }
 }

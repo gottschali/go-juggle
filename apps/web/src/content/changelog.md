@@ -27,6 +27,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **Audio Counter**: New model times your runs by detecting the starting and stopping of juggling. A small machine learning model replaces the old naive tracker. Everything runs local on the device. It needs more training data and is still quite inaccurate.
 - **A blog.** Explanations, trivia and news from the making of Go Juggle, at [/blog](/blog). The latest posts show on the home page, signed in or not. Search the posts or pick a tag to narrow them down, and see who wrote each one on their author page. Posts are found by the search (Ctrl+K) too. A new post can announce itself in the notifications for its first two weeks, and ends with links to related pages.
 - **Icons for siteswap's core words.** Prime, excited, ground state, sync, async, multiplex, orbit and others have an icon of their own, shown in their tooltip, on their page and on their card in the Lexicon.
 - **A tidier list page.** The app's name now sits in the top bar ("Go Juggle / Trick Lists", a way back to the overview), so the list's own name comes first. Share is one button for who can see the list and its link, Edit and Remove are in the three-dots menus, a goal asks before it is taken off a list, and "2/3 goals achieved" fits on the progress line.

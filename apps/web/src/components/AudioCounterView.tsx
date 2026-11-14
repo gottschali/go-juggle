@@ -1,0 +1,236 @@
+import {
+  Alert,
+  ActionIcon,
+  Button,
+  FileButton,
+  Group,
+  Loader,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  VisuallyHidden,
+} from '@mantine/core'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import {
+  DeleteIcon,
+  PrivacyIcon,
+  RecordIcon,
+  StopIcon,
+  TableViewIcon,
+  UploadIcon,
+  WarningIcon,
+} from '../icons'
+import {
+  estimatedCatches as heardCatches,
+  type AudioCounterState,
+  type AudioRun,
+} from '@gojuggle/audio-tracker-react'
+import { siteswapQueries } from '../api/siteswap'
+import { trickQueries } from '../api/tricks'
+import { formatClock, formatDuration } from '../lib/duration'
+import { estimatedCatches as catchesAtRate } from '../lib/rate'
+import { AudioPracticeMode, RunLogCell, type PracticeLog } from './AudioPracticeMode'
+import classes from './AudioCounterPanel.module.css'
+import { dangerColor, neutralColor } from '../colors'
+
+/** What the counter is doing right now, in a sentence. */
+function statusText(counter: AudioCounterState): string {
+  if (!counter.isRecording) return 'Start recording, then juggle: each run is timed on its own.'
+  if (!counter.isJuggling) return 'Listening for juggling...'
+  return 'Juggling'
+}
+
+/**
+ * The Audio Counter's screen: the record and upload buttons, the timer of the
+ * run in progress, and the table of completed runs. It only draws the state
+ * it is handed; AudioCounterPanel is what owns the microphone.
+ */
+export function AudioCounterView({
+  counter,
+  loggedIn,
+  practice,
+}: {
+  counter: AudioCounterState
+  /** Signed in, the practice mode replaces the free-text pattern field. */
+  loggedIn: boolean
+  practice: PracticeLog
+}) {
+  const { isRecording, isAnalyzing, isJuggling, elapsedSec, runs } = counter
+  // A run's catches come from its own tempo. When no rhythm could be heard,
+  // the picked trick's rate stands in, and failing that (signed out, or
+  // offline) the rate of the pattern itself when it is a siteswap, which the
+  // local siteswap engine computes without the server.
+  const trickRate = useQuery({
+    ...trickQueries.rate(practice.trick?.id ?? ''),
+    enabled: loggedIn && practice.trick != null,
+  }).data
+  const patterns = [...new Set(runs.map((run) => run.pattern).filter(Boolean))]
+  const patternRates = useQueries({
+    // Most pattern names are not siteswaps: that is an answer, not a failure to retry.
+    queries: patterns.map((pattern) => ({ ...siteswapQueries.info(pattern), retry: false })),
+  })
+  const catches = (run: AudioRun): number | null => {
+    const heard = heardCatches(run)
+    if (heard != null) return heard
+    const atTrickRate = catchesAtRate(run.durationSec, trickRate)
+    if (atTrickRate != null) return atTrickRate
+    const perMinute = patternRates[patterns.indexOf(run.pattern)]?.data?.catches_per_minute
+    return perMinute ? Math.round((run.durationSec * perMinute) / 60) : null
+  }
+  const catchesSoFar =
+    isJuggling && counter.catchesPerSecond != null
+      ? Math.round(elapsedSec * counter.catchesPerSecond)
+      : null
+
+  return (
+    <Stack gap="md">
+      {loggedIn ? (
+        <AudioPracticeMode practice={practice} onTrick={(label) => counter.setPattern(label)} />
+      ) : (
+        <TextInput
+          label="Pattern"
+          placeholder="e.g. 5 ball cascade"
+          value={counter.pattern}
+          onChange={(e) => counter.setPattern(e.currentTarget.value)}
+          maw={320}
+        />
+      )}
+
+      <Group>
+        <Button
+          color={dangerColor}
+          variant={isRecording ? 'filled' : 'light'}
+          className={isRecording ? classes.pulsing : undefined}
+          leftSection={
+            isRecording ? (
+              <StopIcon size={18} weight="fill" />
+            ) : (
+              <RecordIcon size={18} weight="fill" />
+            )
+          }
+          onClick={counter.toggle}
+        >
+          {isRecording ? 'Stop recording' : 'Start recording'}
+        </Button>
+
+        <FileButton onChange={(f) => f && void counter.analyzeFile(f)} accept="audio/*,video/*">
+          {(props) => (
+            <Button
+              {...props}
+              variant="default"
+              disabled={isRecording || isAnalyzing}
+              leftSection={isAnalyzing ? <Loader size={16} /> : <UploadIcon size={18} />}
+            >
+              {isAnalyzing ? 'Analyzing...' : 'Upload a recording'}
+            </Button>
+          )}
+        </FileButton>
+      </Group>
+
+      <Stack gap={4}>
+        <Group align="baseline" gap="xs">
+          <Text
+            fw={700}
+            fz={48}
+            lh={1}
+            c={isJuggling ? undefined : 'dimmed'}
+            className={classes.clock}
+          >
+            {formatClock(elapsedSec)}
+          </Text>
+          {catchesSoFar != null ? <Text c="dimmed">about {catchesSoFar} catches</Text> : null}
+        </Group>
+        <Text size="sm" c="dimmed" role="status">
+          {statusText(counter)}
+        </Text>
+      </Stack>
+
+      {counter.micError ? (
+        <Alert color={dangerColor} icon={<WarningIcon size={18} />} title="Microphone unavailable">
+          {counter.micError}. Check that a microphone is connected and that this site is allowed to
+          use it, then try again.
+        </Alert>
+      ) : null}
+      {counter.fileError ? (
+        <Alert
+          color={dangerColor}
+          icon={<WarningIcon size={18} />}
+          title="That recording could not be analyzed"
+        >
+          {counter.fileError}.
+        </Alert>
+      ) : null}
+
+      {runs.length > 0 ? (
+        <Stack gap={6}>
+          <Group gap="xs">
+            <TableViewIcon size={18} />
+            <Text fw={600} size="sm">
+              Completed runs
+            </Text>
+          </Group>
+          <Table.ScrollContainer minWidth={520}>
+            <Table withTableBorder withColumnBorders striped highlightOnHover>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Run</Table.Th>
+                  <Table.Th>Pattern</Table.Th>
+                  <Table.Th>Time</Table.Th>
+                  <Table.Th>Catches</Table.Th>
+                  <Table.Th>Finished</Table.Th>
+                  {loggedIn ? <Table.Th>Practice log</Table.Th> : null}
+                  <Table.Th>
+                    <VisuallyHidden>Actions</VisuallyHidden>
+                  </Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {runs.map((run, i) => {
+                  const count = catches(run)
+                  return (
+                    <Table.Tr key={i}>
+                      <Table.Td>{i + 1}</Table.Td>
+                      <Table.Td>{run.pattern || '-'}</Table.Td>
+                      <Table.Td>{formatDuration(run.durationSec)}</Table.Td>
+                      <Table.Td>{count == null ? '-' : `about ${count}`}</Table.Td>
+                      <Table.Td>{run.endedAt.toLocaleTimeString()}</Table.Td>
+                      {loggedIn ? (
+                        <Table.Td>
+                          <RunLogCell run={run} practice={practice} />
+                        </Table.Td>
+                      ) : null}
+                      <Table.Td>
+                        <ActionIcon
+                          color={dangerColor}
+                          aria-label="Remove run"
+                          onClick={() => {
+                            // A logged run goes from the practice log too.
+                            void practice.unlog(run)
+                            counter.removeRun(run)
+                          }}
+                        >
+                          <DeleteIcon size={16} />
+                        </ActionIcon>
+                      </Table.Td>
+                    </Table.Tr>
+                  )
+                })}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Stack>
+      ) : null}
+
+      <Alert color={neutralColor} icon={<PrivacyIcon size={18} />}>
+        <Text size="sm">Audio is processed entirely on your device and never leaves it.</Text>
+        <Text size="sm" c="dimmed" mt={4}>
+          The counter listens for the rhythm of catches and times each run from start to stop. The
+          catch count is an estimate from the run's length and tempo, not a tally of every catch. It
+          works best with the device within a few metres; loud music or a second juggler nearby can
+          throw it off.
+        </Text>
+      </Alert>
+    </Stack>
+  )
+}

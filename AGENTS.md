@@ -42,6 +42,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 - `internal/siteswapsvc/`, `internal/service/`, `internal/web/`, `internal/db/`, `internal/builtin/`, `internal/devseed/`, `internal/fracindex/`, `cmd/*`: the backend, described in `doc/agents/backend.md`. `internal/service/` is the service layer between the core library, the database, and the applications.
 - `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`. Mini apps are registered in `src/appRegistry.ts`, which holds a loader per app so each page is its own chunk; `apps/web/scripts/check-bundle-size.mjs` keeps the first load within budget. E2E tests in `apps/web/e2e/` (Playwright).
 - `packages/`: TypeScript libraries the web app builds on (the animator, JIF I/O, the audio tracker, the siteswap WASM loader); `packages/README.md` says what each one is for. Every package extends the root `tsconfig.base.json` and lints with `@gojuggle/eslint-config` (`packages/eslint-config`), adding only its own overrides.
+- `tools/audio-model/`: Python (run with `uv`) that labels recordings and trains and evaluates the Audio Counter's model, written to `packages/audio-tracker-core/src/model.json`. Its README has the workflow. Not part of any build or CI job.
 - `doc/adr/`: architecture decision records.
 
 ## Workflow
