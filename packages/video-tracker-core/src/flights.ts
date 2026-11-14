@@ -462,7 +462,11 @@ function absorbFragments(flights: RawFlight[], reach: number, fallReach: number)
     for (let j = 0; j < out.length; j++) {
       const whole = out[j]
       const gap = piece.tThrow - whole.tCatch
-      if (j === i || whole.tThrow >= piece.tThrow || gap < -JOIN_SEC || gap > FALL_SEC) continue
+      if (j === i || whole.tThrow >= piece.tThrow || gap < -FALL_SEC || gap > FALL_SEC) continue
+      // A piece that begins while the flight is still followed (it is
+      // traced back along its own parabola, which near the top is the
+      // flight's too) is its end only if it begins on the flight's path.
+      if (gap < -JOIN_SEC && !meet(whole, piece, piece.tThrow)) continue
       const end = flightAt(whole, whole.tCatch)
       if (Math.hypot(end.x - start.x, end.y - start.y) > fallReach) continue
       if (best < 0 || Math.abs(gap) < Math.abs(piece.tThrow - out[best].tCatch)) best = j

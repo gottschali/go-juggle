@@ -1,4 +1,5 @@
 import { flightAt, type RawFlight } from './flights'
+import { assign } from './hungarian'
 import type { DetectionFrame, Hand, PoseFrame } from './types'
 
 // What knowing where the juggler's hands and face are adds to the tracking.
@@ -12,6 +13,20 @@ const POSE_REACH_SEC = 0.15
 const HELD_SEC = 2.5
 /** How long after a ball was last seen it may be picked up again as the same ball, seconds. */
 const LOST_SEC = 1.5
+/** How far a piece first seen in mid air may overlap the flight it carries on, seconds. */
+const OVERLAP_SEC = 0.25
+/**
+ * What it costs a throw to take up a catch made by the other hand, one that
+ * could have been either hand's, and one whose hand (or its own) is not
+ * known; and to be a ball not seen before. Against the square of the
+ * seconds the ball was held.
+ */
+const WRONG_HAND = 4
+const CLOSE_CALL = 1
+const NO_HAND = 1.5
+const NEW_BALL = 12
+/** Stands for a link that cannot be. */
+const NEVER = 1e6
 
 /** The pose nearest in time, if one is near enough. */
 export function poseAt(pose: PoseFrame[], t: number): PoseFrame | undefined {
@@ -122,72 +137,60 @@ export function flightHands(
   }
 }
 
+interface Linkable {
+  tThrow: number
+  tCatch: number
+  throwHand?: Hand
+  catchHand?: Hand
+  catchMargin?: number
+}
+
+/** What it costs to say flight b is flight a's ball thrown again; undefined when it cannot be. */
+function linkCost(a: Linkable, b: Linkable, closeCallPx: number): number | undefined {
+  const held = b.tThrow - a.tCatch
+  // Two pieces of one flight that broke in the air may overlap: the second
+  // is followed back along its own parabola to before the first one ends.
+  const midAir = !a.catchHand && !b.throwHand
+  if (b.tThrow <= a.tThrow || held < (midAir ? -OVERLAP_SEC : 0)) return undefined
+  if (held > (a.catchHand ? HELD_SEC : LOST_SEC)) return undefined
+  // Convex in the time held, so of two balls in a hand the one caught first leaves first.
+  const cost = held * held
+  if (!a.catchHand || !b.throwHand) return cost + NO_HAND
+  if (a.catchHand === b.throwHand) return cost
+  return cost + ((a.catchMargin ?? 0) < closeCallPx ? CLOSE_CALL : WRONG_HAND)
+}
+
 /**
  * Which ball each flight is, from the hands: a hand throws the ball it
  * caught, and when it holds several, the one it has held longest. That is
  * how a ball keeps its identity through the hand, where it is hidden and
  * the tracker's own tracks cannot be trusted.
  *
- * A throw from a hand that holds nothing is a ball not seen before, unless
- * one went missing just now (its catch was not seen, or was not at a hand):
- * then it is that ball again. Or unless the other hand holds more than it
- * can have caught: with the hands close together a catch is easily given
- * to the wrong one, and the ball whose catch was the closest call is taken
- * back.
+ * All flights are settled at once: every throw takes up one earlier catch
+ * or is a ball not seen before, whichever is cheapest over the whole clip
+ * (the Hungarian algorithm, as for the detections). Going through the
+ * throws in order and taking what the hand holds at that moment counted a
+ * new ball for every slip: a flight that broke in the air into two pieces
+ * that overlap, a throw first seen too far above the hand to be given to
+ * it, a catch given to the wrong one of two hands close together. Here
+ * such a throw still takes the catch that fits it best, and a new ball is
+ * only what nothing else explains.
  */
 export function ballsByHand(
-  flights: {
-    tThrow: number
-    tCatch: number
-    throwHand?: Hand
-    catchHand?: Hand
-    catchMargin?: number
-  }[],
+  flights: Linkable[],
   /** A catch nearer one hand than the other by less than this, pixels, could have been either's. */
   closeCallPx = 0,
 ): { ball: number[]; balls: number } {
-  const steps = flights
-    .flatMap((f, i) => [
-      { t: f.tThrow, i, thrown: true },
-      { t: f.tCatch, i, thrown: false },
-    ])
-    .sort((a, b) => a.t - b.t || Number(a.thrown) - Number(b.thrown))
-  const held: Record<Hand, { ball: number; t: number; margin: number }[]> = { left: [], right: [] }
-  let lost: { ball: number; t: number }[] = []
-  const ball = new Array<number>(flights.length).fill(-1)
+  const n = flights.length
+  // A row per throw; a column per catch, then one per throw for "a new ball".
+  const cost = flights.map((b, j) => [
+    ...flights.map((a, i) => (i === j ? undefined : linkCost(a, b, closeCallPx)) ?? NEVER),
+    ...flights.map((_, k) => (k === j ? NEW_BALL : NEVER)),
+  ])
+  const before = assign(cost).map((column) => (column < n ? column : -1))
+  const order = flights.map((_, i) => i).sort((a, b) => flights[a].tThrow - flights[b].tThrow)
+  const ball = new Array<number>(n).fill(-1)
   let balls = 0
-  for (const { t, i, thrown } of steps) {
-    const flight = flights[i]
-    if (!thrown) {
-      const entry = { ball: ball[i], t, margin: flight.catchMargin ?? 0 }
-      if (flight.catchHand) held[flight.catchHand].push(entry)
-      else lost.push(entry)
-      continue
-    }
-    let found: number | undefined
-    if (flight.throwHand) {
-      const queue = held[flight.throwHand]
-      // What has sat in the hand for too long was never really there.
-      while (queue.length > 0 && t - queue[0].t > HELD_SEC) queue.shift()
-      found = queue.shift()?.ball
-      if (found === undefined) {
-        const other = held[flight.throwHand === 'left' ? 'right' : 'left']
-        while (other.length > 0 && t - other[0].t > HELD_SEC) other.shift()
-        const doubtful = other.reduce<(typeof other)[number] | undefined>(
-          (a, b) => (!a || b.margin < a.margin ? b : a),
-          undefined,
-        )
-        if (doubtful && (other.length > 1 || doubtful.margin < closeCallPx)) {
-          other.splice(other.indexOf(doubtful), 1)
-          found = doubtful.ball
-        }
-      }
-    }
-    if (found === undefined) {
-      lost = lost.filter((l) => t - l.t <= LOST_SEC)
-      found = lost.pop()?.ball
-    }
-    ball[i] = found ?? balls++
-  }
+  for (const i of order) ball[i] = before[i] >= 0 ? ball[before[i]] : balls++
   return { ball, balls }
 }

@@ -242,15 +242,21 @@ and the Video Tracker page:
     seeking gets every frame, at about 130 ms a frame: 60 ms seeking,
     45 ms reading the pixels and finding what moves, 20 ms for the pose
     on every other frame, the rest tracking. A 13.6 s clip takes two
-    minutes. Decoding with WebCodecs should remove most of the first two.
+    minutes. Where the browser can decode the file with WebCodecs the
+    frames come at about 1.5 ms each instead; what is left is the pose,
+    30 ms on every other frame, and reading the pixels back, 6.5 ms.
 
 A check against a known pattern, 70706 with 4 balls, 13.6 s, with the
 pose: the throws come out as three from the right hand, three from the
 left, over and over, the third of each lower, which is the pattern. The
-four balls follow each other in order through most of the clip, with
-three slips that each start a new ball, so 7 are counted. The throw
-values are still wrong: the beat is estimated as if a throw happened on
-every beat, and this pattern has two empty beats in five.
+four balls follow each other in order through the whole clip: every
+throw is the ball thrown four throws before. That took matching throws
+to catches over the whole clip at once (`ballsByHand`); taking them one
+at a time, each slip started a new ball, and 9 were counted. 5 still
+are: a piece of a fall that no flight took up counts as a ball of its
+own. The throw values are still wrong: the beat is estimated as if a
+throw happened on every beat, and this pattern has two empty beats in
+five.
 
 ## Known gaps
 
@@ -262,7 +268,9 @@ every beat, and this pattern has two empty beats in five.
   inflate the value of the throw before them.
 - **False detections** make extra tracks (14 tracks for 7 balls at one
   false detection every other frame).
-- **Speed.** 2 to 8 ms per frame, unoptimised: the gravity density grid and
-  matrix allocations dominate.
+- **Speed.** About 1 ms per frame for a whole analysis of 7 balls. In
+  the browser the pose model and reading pixels back cost far more.
+- **Without the pose** a track lost in the hand comes back as a new track
+  and so a new ball: 6 are counted on the 70706 clip, and a synthetic
+  cascade is miscounted in two clips out of five.
 - **Scope.** One juggler, balls, async patterns, a fixed camera.
-- Nothing here has been checked against a real video yet.
