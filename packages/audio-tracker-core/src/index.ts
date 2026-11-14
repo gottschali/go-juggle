@@ -25,5 +25,6 @@ export {
   type SegmentEvent,
 } from './segmenter.ts'
 export { TempoEstimator } from './tempo.ts'
+export { NoiseMeter, NOISY_DB } from './noise.ts'
 export { Resampler } from './resample.ts'
 export { FeatureExtractor, SAMPLE_RATE, FRAME_SEC, N_MELS } from './features.ts'

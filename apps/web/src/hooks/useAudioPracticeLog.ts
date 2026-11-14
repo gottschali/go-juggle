@@ -101,6 +101,32 @@ export function useAudioPracticeLog(enabled: boolean) {
     [runs, trick, openSession, invalidate],
   )
 
+  /**
+   * Two runs were merged into one: their logs go, and the merged run is
+   * logged in their place if either of them was (or was held back as too
+   * short, which the whole may no longer be).
+   */
+  const replace = useCallback(
+    async (parts: AudioRun[], merged: AudioRun) => {
+      if (!parts.some((part) => runs.has(part))) return
+      try {
+        // One after the other: each reads the logs the one before left.
+        for (const part of parts) await unlog(part)
+      } catch (err) {
+        // A part's log could not be deleted (offline, most likely). Logging
+        // the whole on top would count that time twice.
+        setRun(merged, {
+          status: 'failed',
+          error: err instanceof Error ? err.message : String(err),
+        })
+        return
+      }
+      if (merged.durationSec < minSeconds) setRun(merged, { status: 'skipped' })
+      else await log(merged)
+    },
+    [runs, unlog, log, minSeconds, setRun],
+  )
+
   const loggedSeconds = [...runs.entries()].reduce(
     (sum, [run, entry]) => (entry.status === 'logged' ? sum + run.durationSec : sum),
     0,
@@ -114,6 +140,7 @@ export function useAudioPracticeLog(enabled: boolean) {
     runs,
     log,
     unlog,
+    replace,
     onRun,
     openSession,
     loggedSeconds,

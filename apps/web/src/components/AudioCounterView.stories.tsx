@@ -9,6 +9,7 @@ const idle: AudioCounterState = {
   isJuggling: false,
   elapsedSec: 0,
   catchesPerSecond: null,
+  isNoisy: false,
   runs: [],
   micError: null,
   fileError: null,
@@ -19,9 +20,19 @@ const idle: AudioCounterState = {
   toggle: fn(),
   analyzeFile: fn(),
   removeRun: fn(),
+  mergeRuns: fn(),
 }
 
-const run = (durationSec: number, catchesPerSecond: number | null, pattern = '531'): AudioRun => ({
+/** A run of one recording, starting `start` seconds into it. */
+const run = (
+  durationSec: number,
+  catchesPerSecond: number | null,
+  pattern = '531',
+  start = 0,
+): AudioRun => ({
+  source: 1,
+  start,
+  end: start + durationSec,
   durationSec,
   catchesPerSecond,
   pattern,
@@ -43,6 +54,7 @@ const meta = {
       runs: new Map(),
       log: fn(),
       unlog: fn(),
+      replace: fn(),
       onRun: fn(),
       openSession: undefined,
       loggedSeconds: 0,
@@ -103,6 +115,28 @@ export const CompletedRuns: Story = {
     await expect(canvas.getByText('about 100')).toBeVisible()
     await expect(await canvas.findByText(/about 2\d\d/)).toBeVisible()
   },
+}
+
+/**
+ * A run the detector cut in two at a quiet stretch: the second row's merge
+ * button makes them one run again, the pause between them included.
+ */
+export const SplitRun: Story = {
+  args: {
+    counter: { ...idle, runs: [run(41, 2.9, '3', 5), run(22, 2.8, '3', 47.5)] },
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Merge with the run above' }))
+    await expect(args.counter.mergeRuns).toHaveBeenCalledWith(
+      args.counter.runs[0],
+      args.counter.runs[1],
+    )
+  },
+}
+
+/** Recording somewhere too loud to hear catches in: the counter says so and points at the stopwatch. */
+export const NoisyRoom: Story = {
+  args: { counter: { ...idle, isRecording: true, isNoisy: true } },
 }
 
 /** The browser refused the microphone, or there is none. */

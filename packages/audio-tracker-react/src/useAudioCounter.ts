@@ -4,11 +4,24 @@
 // it to React and the browser.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MicrophoneCapture, RunDetector, type DetectedRun } from '@gojuggle/audio-tracker-core'
+import {
+  MicrophoneCapture,
+  NOISY_DB,
+  RunDetector,
+  type DetectedRun,
+} from '@gojuggle/audio-tracker-core'
 import { analyzeAudioFile } from './analyzeFile'
 
 /** One completed run of juggling, as the counter lists it. */
 export interface AudioRun {
+  /**
+   * Which recording the run was heard in: one number per microphone session
+   * or uploaded file. `start` and `end` only compare within one.
+   */
+  source: number
+  /** When the run started and ended, seconds into its recording. */
+  start: number
+  end: number
   /** How long the run lasted, seconds. */
   durationSec: number
   /**
@@ -29,6 +42,36 @@ export const estimatedCatches = (run: {
 }): number | null =>
   run.catchesPerSecond == null ? null : Math.round(run.durationSec * run.catchesPerSecond)
 
+/**
+ * Two runs of one recording as the single run they were: from the start of
+ * the earlier to the end of the later, the pause between them included. For
+ * a run the detector cut in two at a quiet stretch. Null for runs of
+ * different recordings, whose times do not compare.
+ */
+export function mergedRun(a: AudioRun, b: AudioRun): AudioRun | null {
+  if (a.source !== b.source) return null
+  const [first, second] = a.start <= b.start ? [a, b] : [b, a]
+  // The rhythm of the whole is that of its parts, each by its length; a part
+  // without one says nothing.
+  const heard = [first, second].filter((run) => run.catchesPerSecond != null)
+  const heardSec = heard.reduce((sum, run) => sum + run.durationSec, 0)
+  return {
+    source: first.source,
+    start: first.start,
+    end: second.end,
+    durationSec: second.end - first.start,
+    catchesPerSecond:
+      heardSec > 0
+        ? heard.reduce((sum, run) => sum + run.durationSec * run.catchesPerSecond!, 0) / heardSec
+        : null,
+    endedAt: second.endedAt,
+    pattern: first.pattern || second.pattern,
+  }
+}
+
+/** The warning goes away this far below NOISY_DB, so it does not flicker at the line. */
+const NOISY_HYSTERESIS_DB = 3
+
 export interface UseAudioCounterOptions {
   /** Called once per completed run (live or from an uploaded file). */
   onRun?: (run: AudioRun) => void
@@ -44,6 +87,11 @@ export interface AudioCounterState {
   elapsedSec: number
   /** The rhythm of the run in progress, catches per second, once one is heard. */
   catchesPerSecond: number | null
+  /**
+   * True while recording somewhere too loud for the detector to be depended
+   * on: steady noise (music, a fan, a crowd) that catches do not stand out of.
+   */
+  isNoisy: boolean
   /** Completed runs, in order. */
   runs: AudioRun[]
   /** Non-null after a failed start (e.g. mic permission denied). */
@@ -60,6 +108,11 @@ export interface AudioCounterState {
   analyzeFile: (file: File) => Promise<void>
   /** Remove one completed run from the log. */
   removeRun: (run: AudioRun) => void
+  /**
+   * Replace two runs of one recording by the one run they were (see
+   * mergedRun) and return it; null when they cannot be merged.
+   */
+  mergeRuns: (a: AudioRun, b: AudioRun) => AudioRun | null
 }
 
 export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounterState {
@@ -70,6 +123,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
   const [isJuggling, setIsJuggling] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
   const [catchesPerSecond, setCatchesPerSecond] = useState<number | null>(null)
+  const [isNoisy, setIsNoisy] = useState(false)
   const [runs, setRuns] = useState<AudioRun[]>([])
   const [micError, setMicError] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -77,6 +131,8 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
 
   const captureRef = useRef<MicrophoneCapture | null>(null)
   const detectorRef = useRef<RunDetector | null>(null)
+  /** The number of the latest recording; see AudioRun.source. */
+  const sourceRef = useRef(0)
   const patternRef = useRef('')
   // The latest callback, so a run completing mid-recording reaches the
   // caller's current state rather than the one from when recording began.
@@ -90,9 +146,12 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     setPatternState(p)
   }, [])
 
-  const addRuns = useCallback((detected: DetectedRun[]) => {
+  const addRuns = useCallback((detected: DetectedRun[], source: number) => {
     if (detected.length === 0) return
     const added = detected.map((run): AudioRun => ({
+      source,
+      start: run.start,
+      end: run.end,
       durationSec: run.durationSec,
       catchesPerSecond: run.catchesPerSecond,
       endedAt: new Date(),
@@ -105,7 +164,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
   const handle = useCallback(
     (detector: RunDetector, events: ReturnType<RunDetector['push']>) => {
       for (const e of events) {
-        if (e.type === 'runEnded') addRuns([e.run])
+        if (e.type === 'runEnded') addRuns([e.run], sourceRef.current)
       }
       const runStart = detector.runStart
       setIsJuggling(runStart != null)
@@ -113,6 +172,8 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
       setElapsedSec(runStart == null ? 0 : Math.floor(detector.time - runStart))
       const rate = detector.catchesPerSecond
       setCatchesPerSecond(rate == null ? null : Math.round(rate * 10) / 10)
+      const noise = detector.noiseDb
+      setIsNoisy((was) => noise != null && noise >= NOISY_DB - (was ? NOISY_HYSTERESIS_DB : 0))
     },
     [addRuns],
   )
@@ -128,6 +189,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     setIsJuggling(false)
     setElapsedSec(0)
     setCatchesPerSecond(null)
+    setIsNoisy(false)
   }, [handle])
 
   const start = useCallback(async () => {
@@ -137,6 +199,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     const detector = new RunDetector()
     captureRef.current = capture
     detectorRef.current = detector
+    sourceRef.current += 1
     try {
       await capture.start((pcm) => {
         if (detectorRef.current === detector) handle(detector, detector.push(pcm))
@@ -160,7 +223,9 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
       setFileError(null)
       setIsAnalyzing(true)
       try {
-        addRuns(await analyzeAudioFile(file))
+        sourceRef.current += 1
+        const source = sourceRef.current
+        addRuns(await analyzeAudioFile(file), source)
       } catch (err) {
         setFileError(err instanceof Error ? err.message : String(err))
       } finally {
@@ -172,6 +237,19 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
 
   const removeRun = useCallback((run: AudioRun) => {
     setRuns((prev) => prev.filter((r) => r !== run))
+  }, [])
+
+  const mergeRuns = useCallback((a: AudioRun, b: AudioRun) => {
+    const merged = mergedRun(a, b)
+    if (!merged) return null
+    // The merged run takes the earlier one's place in the list.
+    setRuns((prev) => {
+      const at = Math.min(prev.indexOf(a), prev.indexOf(b))
+      if (at < 0) return prev
+      const rest = prev.filter((r) => r !== a && r !== b)
+      return [...rest.slice(0, at), merged, ...rest.slice(at)]
+    })
+    return merged
   }, [])
 
   // Release the microphone when the component unmounts.
@@ -190,6 +268,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     isJuggling,
     elapsedSec,
     catchesPerSecond,
+    isNoisy,
     runs,
     micError,
     fileError,
@@ -200,5 +279,6 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     toggle,
     analyzeFile,
     removeRun,
+    mergeRuns,
   }
 }
