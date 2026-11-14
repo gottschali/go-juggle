@@ -1,4 +1,4 @@
-import { detectionNoise, fitFlights, flightAt, stitchFlights, type RawFlight } from './flights'
+import { detectionNoise, fitFlights, flightAt, type RawFlight } from './flights'
 import { BallTracker, G } from './tracker'
 import {
   DEFAULT_CONFIG,
@@ -169,14 +169,10 @@ export function analyze(frames: DetectionFrame[], options: AnalyzeOptions = {}):
       minSpanM,
       radiusPx,
     }
-    raw = stitchFlights(
-      tracks.flatMap((t) => fitFlights(t, flightOptions)),
-      tracks,
-      flightOptions,
-    )
+    raw = fitFlights(tracks, frames, flightOptions)
     // What the clip itself says about gravity and the detector's noise
     // replaces the guesses, and the clip is tracked again if they differ.
-    const measured = raw.filter((f) => f.a !== config.gravityPx).map((f) => f.a)
+    const measured = raw.filter((f) => f.fitted).map((f) => f.a + (f.j * (f.tCatch - f.tThrow)) / 2)
     const gravityPx = measured.length >= 3 ? median(measured) : config.gravityPx
     const settled = Math.abs(gravityPx - config.gravityPx) < 0.03 * config.gravityPx && pass > 0
     if (settled) break

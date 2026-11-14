@@ -148,14 +148,22 @@ export interface Flight {
   catchSeen: boolean
   /**
    * The fitted path, t relative to tThrow:
-   * x = x0 + vx t, y = y0 + vy t + a t^2 / 2 (y down, so vy < 0 going up).
+   * x = x0 + vx t, y = y0 + vy t + a t^2 / 2 + j t^3 / 6
+   * (y down, so vy < 0 going up).
    */
   x0: number
   y0: number
   vx: number
   vy: number
-  /** Gravity fitted to this flight, pixels/s^2. */
+  /** Gravity as the flight shows it at the throw, pixels/s^2. */
   a: number
+  /**
+   * How that gravity changes along the flight, pixels/s^3: perspective
+   * (a camera looking up) and drag. Zero for a flight too short to tell.
+   */
+  j: number
+  /** Whether the flight's own gravity was fitted, rather than the expected one assumed. */
+  fitted: boolean
   /** The top of the arc. */
   apex: { t: number; x: number; y: number }
   /** Rise from the throw point to the apex, metres (scaled by the flight's own gravity). */

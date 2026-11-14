@@ -174,11 +174,13 @@ and the Video Tracker page:
    clip and the balls on another.
 3. **Flights break in the air on real footage.** A white ball passing a
    skylight, or two balls crossing, hides or distorts the blob for a few
-   frames; the track is lost and a new one starts mid flight. Tolerances
-   therefore scale with the ball's radius, not only the measured jitter,
-   and pieces are stitched back together when one parabola fits both
-   (`stitchFlights`). Comparing the two pieces' own fits does not work:
-   half a flight says too little about gravity to extrapolate the other.
+   frames; the track is lost, or swaps to the other ball, and a new one
+   starts mid flight. Tolerances therefore scale with the ball's radius,
+   not only the measured jitter, and a flight is followed through all the
+   detections of each frame rather than through one track: whatever lies
+   on its parabola belongs to it. Extrapolating one piece's fit to find
+   the next does not work without some slack: half a flight says too
+   little about gravity.
 4. **What moves near the body is the main source of junk**: hands,
    sleeves, and background of the balls' colour that a moving leg uncovers
    (red balls in front of a red fence). Tracks that never fly are dropped,
@@ -190,9 +192,40 @@ and the Video Tracker page:
    fewer throws than from every frame. Decoding with WebCodecs would give
    every frame with its timestamp.
 
-On these clips the result is not yet right throughout: some flights stay
-in two pieces, and ball identities are lost at the hands, which shows as
-implausible throw values.
+6. **The colour must be applied per pixel, not per blob.** A ball below
+   shoulder height moves together with the arm behind it, and the two are
+   one moving blob, too large to be a ball. Keeping only pixels of the
+   balls' colour separates them. On the test clip (4 red balls) that took
+   the usual number of candidates per frame from 3 to 4, the right count.
+   So the moving pixels of every frame are kept (`movingPixels`) and
+   grouped a second time once the colour is known (`findBlobs`).
+7. **Colours must be compared by chromaticity.** In plain RGB distance,
+   skin is as near to a red ball as the ball's own shaded side, and hands
+   and face became ball candidates. Comparing each channel's share of the
+   brightness, with brightness itself only loosely bounded, removed them.
+   Tightening the tolerance further only lost real detections.
+8. **Long flights are not parabolas in the picture.** With the phone on
+   the ground looking up, a 1.2 s flight drifted smoothly up to 12 px off
+   its best parabola while every single detection was fine. The top of
+   the arc is further from the camera than the bottom, so gravity seems
+   weaker up there; drag adds a little. The paper assumes a level camera.
+   Flights longer than 0.6 s are now fitted with a cubic term, which
+   follows them to about a pixel. Rectifying the camera's tilt once for
+   the whole clip, from the flights, would be the cleaner fix and would
+   also make heights in metres right.
+9. **In front of the face and hands, the blob's centre is unreliable.**
+   For the last 0.2 s before a catch the ball overlaps skin and sleeve,
+   and its centre was pulled up to 13 px off the path. That stretch came
+   out as a separate short "flight"; such pieces are now given back to
+   the flight they continue (`absorbFragments`). Throw and catch times
+   are therefore much less certain than the path in the air. Knowing
+   where the hands are, from pose estimation, is the likely remedy.
+
+A check against a known pattern, 70706 with 4 balls, 13.6 s: 50 flights
+of which 12 are still stray pieces, 7 balls counted instead of 4, and the
+throw heights repeat high, high, low as the pattern does. The throw values
+are still wrong: the beat is estimated as if a throw happened on every
+beat, and this pattern has two empty beats in five.
 
 ## Known gaps
 

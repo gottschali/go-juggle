@@ -1,13 +1,18 @@
-import type { Detection, DetectionFrame } from './types'
+import type { Detection } from './types'
 
 // Finds ball candidates in one frame. Pure functions over RGBA pixels, so
-// the same code runs in a browser worker on a canvas' ImageData and in a
-// test on frames decoded by ffmpeg.
+// the same code runs in a browser on a canvas' ImageData and in a test on
+// frames decoded by ffmpeg.
 //
 // The paper segments by colour and Mixture of Gaussians background
 // subtraction. With a fixed camera and a recorded clip there is a simpler
 // and steadier background: the per pixel median over frames spread across
 // the clip. Balls never stay anywhere, so the median has none in it.
+//
+// Detection is split in two so that a clip's frames need decoding only
+// once. movingPixels keeps what differs from the background, which is a
+// few percent of a frame; findBlobs groups those into candidates, and can
+// be run again on the same pixels once the balls' colour is known.
 
 /** RGBA pixels, row by row: the layout of a canvas' ImageData. */
 export interface Image {
@@ -19,15 +24,26 @@ export interface Image {
 /** A colour as [red, green, blue], 0 to 255. */
 export type Rgb = [number, number, number]
 
-export interface DetectorOptions {
-  /** The scene without balls (see medianBackground). */
-  background: Image
-  /** How far a pixel must differ from the background to count as moving, 0 to 255. */
-  motionThreshold?: number
+/** The pixels of a frame that differ from the background, and their colours. */
+export interface Moving {
+  width: number
+  height: number
+  /** Positions in the frame, y * width + x, ascending. */
+  index: Uint32Array
+  /** Their colours, three bytes each. */
+  rgb: Uint8Array
+}
+
+export interface BlobOptions {
   /** The balls' colour. Undefined: anything that moves and has a ball's size. */
   color?: Rgb
-  /** How far from that colour a ball's pixels may be (distance in RGB). */
-  colorTolerance?: number
+  /**
+   * How far from that colour a ball's pixels may be, as a distance between
+   * chromaticities (each channel's share of the brightness, 0 to 1).
+   */
+  chromaTolerance?: number
+  /** And how much darker or brighter, as factors of the colour's brightness. */
+  brightnessRange?: [number, number]
   /** Blob radius limits, pixels. */
   minRadius?: number
   maxRadius?: number
@@ -57,36 +73,69 @@ export function medianBackground(frames: Image[]): Image {
   return { width, height, data }
 }
 
+/** The pixels of a frame that differ from the background by more than the threshold, 0 to 255. */
+export function movingPixels(image: Image, background: Image, threshold = 40): Moving {
+  const { width, height, data } = image
+  const bg = background.data
+  const count = width * height
+  const index = new Uint32Array(count)
+  let n = 0
+  for (let p = 0, i = 0; p < count; p++, i += 4) {
+    const moved = Math.max(
+      Math.abs(data[i] - bg[i]),
+      Math.abs(data[i + 1] - bg[i + 1]),
+      Math.abs(data[i + 2] - bg[i + 2]),
+    )
+    if (moved >= threshold) index[n++] = p
+  }
+  const rgb = new Uint8Array(n * 3)
+  for (let k = 0; k < n; k++) {
+    const i = index[k] * 4
+    rgb[k * 3] = data[i]
+    rgb[k * 3 + 1] = data[i + 1]
+    rgb[k * 3 + 2] = data[i + 2]
+  }
+  return { width, height, index: index.slice(0, n), rgb }
+}
+
+// Which moving pixel sits at each position of the frame, plus one; zero
+// where there is none. Kept between calls and wiped after each, since
+// clearing a frame-sized buffer per frame costs more than the search.
+let slots = new Int32Array(0)
+
 /**
- * The ball candidates of one frame: connected groups of pixels that differ
- * from the background (and match the ball colour, when one is given), of a
- * ball's size and roughly round. The centre is the centroid of the group,
- * so it is finer than a pixel.
+ * The ball candidates among a frame's moving pixels: connected groups of a
+ * ball's size, roughly round. With a colour, only pixels of that colour
+ * count, which is what separates a ball from the hand that holds it: both
+ * move, and without the colour they are one blob too large to be a ball.
+ * The centre is the centroid of the group, so it is finer than a pixel.
  */
-export function detectBalls(image: Image, options: DetectorOptions): Blob[] {
+export function findBlobs(moving: Moving, options: BlobOptions = {}): Blob[] {
   const {
-    background,
-    motionThreshold = 40,
     color,
-    colorTolerance = 70,
+    chromaTolerance = 0.07,
+    brightnessRange = [0.45, 2],
     minRadius = 2,
     maxRadius = 40,
   } = options
-  const { width, height, data } = image
-  const bg = background.data
-  const mask = new Uint8Array(width * height)
-  const tol2 = colorTolerance * colorTolerance
-  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
-    const r = data[i]
-    const g = data[i + 1]
-    const b = data[i + 2]
-    const moved = Math.max(Math.abs(r - bg[i]), Math.abs(g - bg[i + 1]), Math.abs(b - bg[i + 2]))
-    if (moved < motionThreshold) continue
+  const { width, height, index, rgb } = moving
+  if (slots.length < width * height) slots = new Int32Array(width * height)
+  // Colours are compared by chromaticity, with brightness only loosely:
+  // a ball is the same hue in sun and shade, while skin, which is as near
+  // to a red ball in plain RGB as the ball's own shaded side, is not.
+  const sum = color ? color[0] + color[1] + color[2] || 1 : 1
+  const cr = color ? color[0] / sum : 0
+  const cg = color ? color[1] / sum : 0
+  const tol2 = chromaTolerance * chromaTolerance
+  for (let k = 0; k < index.length; k++) {
     if (color) {
-      const d2 = (r - color[0]) ** 2 + (g - color[1]) ** 2 + (b - color[2]) ** 2
-      if (d2 > tol2) continue
+      const r = rgb[k * 3]
+      const g = rgb[k * 3 + 1]
+      const total = r + g + rgb[k * 3 + 2] || 1
+      if (total < brightnessRange[0] * sum || total > brightnessRange[1] * sum) continue
+      if ((r / total - cr) ** 2 + (g / total - cg) ** 2 > tol2) continue
     }
-    mask[p] = 1
+    slots[index[k]] = k + 1
   }
 
   const blobs: Blob[] = []
@@ -94,8 +143,12 @@ export function detectBalls(image: Image, options: DetectorOptions): Blob[] {
   const minArea = Math.PI * minRadius * minRadius
   // A fast ball smears along its path, so it may cover more than a disc.
   const maxArea = Math.PI * maxRadius * maxRadius * 2
-  for (let start = 0; start < mask.length; start++) {
-    if (mask[start] !== 1) continue
+  const take = (p: number) => {
+    stack.push(p)
+    slots[p] = -slots[p]
+  }
+  for (let k = 0; k < index.length; k++) {
+    if (slots[index[k]] <= 0) continue
     let area = 0
     let sumX = 0
     let sumY = 0
@@ -106,38 +159,26 @@ export function detectBalls(image: Image, options: DetectorOptions): Blob[] {
     let maxX = 0
     let minY = height
     let maxY = 0
-    stack.push(start)
-    mask[start] = 2
+    take(index[k])
     while (stack.length > 0) {
       const p = stack.pop()!
+      const c = (-slots[p] - 1) * 3
       const x = p % width
       const y = (p - x) / width
       area++
       sumX += x
       sumY += y
-      sumR += data[p * 4]
-      sumG += data[p * 4 + 1]
-      sumB += data[p * 4 + 2]
+      sumR += rgb[c]
+      sumG += rgb[c + 1]
+      sumB += rgb[c + 2]
       if (x < minX) minX = x
       if (x > maxX) maxX = x
       if (y < minY) minY = y
       if (y > maxY) maxY = y
-      if (x > 0 && mask[p - 1] === 1) {
-        mask[p - 1] = 2
-        stack.push(p - 1)
-      }
-      if (x + 1 < width && mask[p + 1] === 1) {
-        mask[p + 1] = 2
-        stack.push(p + 1)
-      }
-      if (y > 0 && mask[p - width] === 1) {
-        mask[p - width] = 2
-        stack.push(p - width)
-      }
-      if (y + 1 < height && mask[p + width] === 1) {
-        mask[p + width] = 2
-        stack.push(p + width)
-      }
+      if (x > 0 && slots[p - 1] > 0) take(p - 1)
+      if (x + 1 < width && slots[p + 1] > 0) take(p + 1)
+      if (y > 0 && slots[p - width] > 0) take(p - width)
+      if (y + 1 < height && slots[p + width] > 0) take(p + width)
     }
     if (area < minArea || area > maxArea) continue
     const w = maxX - minX + 1
@@ -152,16 +193,6 @@ export function detectBalls(image: Image, options: DetectorOptions): Blob[] {
       color: [sumR / area, sumG / area, sumB / area],
     })
   }
+  for (let k = 0; k < index.length; k++) slots[index[k]] = 0
   return blobs
-}
-
-/**
- * Drops the candidates whose colour is not the balls'. Applied once the
- * colour is known (see ballColor), it removes most of what else moves in
- * the picture: hands, sleeves, whatever a moving leg uncovers.
- */
-export function keepColor(frames: DetectionFrame[], color: Rgb, tolerance = 60): DetectionFrame[] {
-  const near = (c: Rgb | undefined) =>
-    !c || Math.hypot(c[0] - color[0], c[1] - color[1], c[2] - color[2]) <= tolerance
-  return frames.map((f) => ({ t: f.t, detections: f.detections.filter((d) => near(d.color)) }))
 }
