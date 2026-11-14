@@ -11,7 +11,8 @@ import {
   type PoseFrame,
   type Rgb,
 } from '@gojuggle/video-tracker-core'
-import { createPoseEstimator, type PoseAssets } from './pose'
+import { openFrameDecoder, type FrameDecoder } from './decode'
+import { createPoseEstimator, type PoseAssets, type PoseEstimator, type PoseSource } from './pose'
 
 export interface AnalyzeVideoOptions {
   /**
@@ -26,6 +27,12 @@ export interface AnalyzeVideoOptions {
    * them; the model is downloaded on the first use and cached.
    */
   pose?: PoseAssets
+  /**
+   * How the frames are read. By default the file is decoded with WebCodecs
+   * where the browser can, which is several times faster, and otherwise the
+   * video element is stepped through; 'seek' always does the latter.
+   */
+  decoder?: 'seek'
   /** Called with the progress, 0 to 1. */
   onProgress?: (progress: number) => void
   signal?: AbortSignal
@@ -43,7 +50,9 @@ export interface VideoAnalysis {
   color?: Rgb
   /** Where the hands and face were, when the pose was estimated. */
   pose?: PoseFrame[]
-  /** Where the time went, milliseconds. */
+  /** How the frames were read: decoded from the file, or by stepping the video element. */
+  decoder: 'webcodecs' | 'seek'
+  /** Where the time went, milliseconds; seek is getting each frame onto the canvas. */
   timing: { seek: number; detect: number; pose: number; track: number }
 }
 
@@ -134,11 +143,12 @@ function shownFrameTime(video: HTMLVideoElement): Promise<number | undefined> {
  * one for the juggler's hands. The tracker then runs over all of them at
  * once.
  *
- * The frames are stepped through by seeking, one frame interval at a time,
- * rather than taken from the video as it plays: a playing video does not
- * wait, and with the pose model in the loop only one frame in fourteen was
- * caught. Stepping gets every frame however long each takes. The video is
- * left paused at its start.
+ * Where the browser can, the frames are decoded from the file itself
+ * (WebCodecs), as fast as they come. Otherwise the video element is stepped
+ * through by seeking, one frame interval at a time, rather than read as it
+ * plays: a playing video does not wait, and with the pose model in the loop
+ * only one frame in fourteen was caught. Either way every frame is had
+ * however long each takes. The video is left paused at its start.
  */
 export async function analyzeVideo(
   video: HTMLVideoElement,
@@ -159,49 +169,125 @@ export async function analyzeVideo(
     return ctx.getImageData(0, 0, width, height)
   }
 
-  video.pause()
-  await seek(video, 0, signal)
-  const step = await frameInterval(video, signal)
-  const samples: Image[] = []
-  for (let k = 0; k < BACKGROUND_FRAMES; k++) {
-    await seek(video, (duration * (k + 0.5)) / BACKGROUND_FRAMES, signal)
-    samples.push(grab())
-    onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
-  }
-  const background = medianBackground(samples)
-  const estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
-  const pose: PoseFrame[] = []
-  const frames: { t: number; moving: Moving }[] = []
+  const aborted = () => new DOMException('Analysis cancelled', 'AbortError')
+  let pose: PoseFrame[] = []
+  let frames: { t: number; moving: Moving }[] = []
+  let background: Image | undefined
   const timing = { seek: 0, detect: 0, pose: 0, track: 0 }
-  try {
-    // The middle of each frame's time slot, so that rounding cannot land a
-    // seek on the frame before or after.
-    // Whether the browser reports the time of a frame shown by a seek. One
-    // that does not is not asked again: waiting for it costs more than the
-    // frames do.
-    let reports = 3
-    for (let target = step / 2; target < duration; target += step) {
-      let mark = performance.now()
-      await seek(video, target, signal)
-      const shown = reports > 0 ? await shownFrameTime(video) : undefined
-      if (shown === undefined) reports--
-      const t = shown ?? target - step / 2
-      timing.seek += performance.now() - mark
-      const last = frames[frames.length - 1]
-      if (last && t <= last.t) continue
+  let estimator: PoseEstimator | undefined
+  /** One frame, already on the canvas: its balls, and on every other one the hands. */
+  const take = (t: number, poseSource: PoseSource, progress: number) => {
+    if (!background) return
+    let mark = performance.now()
+    frames.push({ t, moving: movingPixels(ctx.getImageData(0, 0, width, height), background) })
+    timing.detect += performance.now() - mark
+    if (estimator && frames.length % POSE_EVERY === 1) {
       mark = performance.now()
-      frames.push({ t, moving: movingPixels(grab(), background) })
-      timing.detect += performance.now() - mark
-      if (estimator && frames.length % POSE_EVERY === 1) {
-        mark = performance.now()
-        pose.push(estimator.estimate(video, t, width, height))
-        timing.pose += performance.now() - mark
-      }
-      onProgress?.(0.1 + (0.8 * target) / duration)
+      pose.push(estimator.estimate(poseSource, t, width, height))
+      timing.pose += performance.now() - mark
     }
-  } finally {
-    estimator?.close()
+    onProgress?.(0.1 + 0.8 * Math.min(1, progress))
   }
+
+  /** Reads the clip by decoding the file. False when that did not work out. */
+  const decodeAll = async (decoder: FrameDecoder): Promise<boolean> => {
+    try {
+      const samples: Image[] = []
+      const times = Array.from(
+        { length: BACKGROUND_FRAMES },
+        (_, k) => (duration * (k + 0.5)) / BACKGROUND_FRAMES,
+      )
+      for await (const sample of decoder.at(times)) {
+        if (signal?.aborted) throw aborted()
+        if (!sample) continue
+        sample.draw(ctx, 0, 0, width, height)
+        sample.close()
+        samples.push(ctx.getImageData(0, 0, width, height))
+        onProgress?.((0.1 * samples.length) / BACKGROUND_FRAMES)
+      }
+      if (samples.length === 0) return false
+      background = medianBackground(samples)
+      estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
+      let mark = performance.now()
+      for await (const sample of decoder.all()) {
+        if (signal?.aborted) {
+          sample.close()
+          throw aborted()
+        }
+        const t = sample.timestamp
+        const last = frames[frames.length - 1]
+        // Frames before the clip's start are decoded but never shown.
+        const shown = t >= 0 && (!last || t > last.t)
+        if (shown) sample.draw(ctx, 0, 0, width, height)
+        sample.close()
+        timing.seek += performance.now() - mark
+        if (shown) take(t, canvas, t / duration)
+        // The page gets a turn now and then, to draw the progress.
+        if (frames.length % 30 === 0) await sleep(0)
+        mark = performance.now()
+      }
+      return frames.length > 0
+    } catch (error) {
+      if (signal?.aborted) throw error
+      return false
+    } finally {
+      decoder.close()
+      estimator?.close()
+      estimator = undefined
+    }
+  }
+
+  /** Reads the clip by stepping the video element through it. */
+  const seekAll = async (): Promise<void> => {
+    await seek(video, 0, signal)
+    const step = await frameInterval(video, signal)
+    const samples: Image[] = []
+    for (let k = 0; k < BACKGROUND_FRAMES; k++) {
+      await seek(video, (duration * (k + 0.5)) / BACKGROUND_FRAMES, signal)
+      samples.push(grab())
+      onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
+    }
+    background = medianBackground(samples)
+    estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
+    try {
+      // The middle of each frame's time slot, so that rounding cannot land a
+      // seek on the frame before or after.
+      // Whether the browser reports the time of a frame shown by a seek. One
+      // that does not is not asked again: waiting for it costs more than the
+      // frames do.
+      let reports = 3
+      for (let target = step / 2; target < duration; target += step) {
+        const mark = performance.now()
+        await seek(video, target, signal)
+        const shown = reports > 0 ? await shownFrameTime(video) : undefined
+        if (shown === undefined) reports--
+        const t = shown ?? target - step / 2
+        const last = frames[frames.length - 1]
+        if (last && t <= last.t) {
+          timing.seek += performance.now() - mark
+          continue
+        }
+        ctx.drawImage(video, 0, 0, width, height)
+        timing.seek += performance.now() - mark
+        take(t, video, target / duration)
+      }
+    } finally {
+      estimator?.close()
+      estimator = undefined
+    }
+  }
+
+  video.pause()
+  const decoder = options.decoder === 'seek' ? undefined : await openFrameDecoder(video)
+  const decoded = decoder ? await decodeAll(decoder) : false
+  if (!decoded) {
+    // Whatever the decoder got through before it gave up is read again.
+    pose = []
+    frames = []
+    timing.seek = timing.detect = timing.pose = 0
+    await seekAll()
+  }
+  const hadPose = options.pose !== undefined
   await seek(video, 0)
 
   // Everything that moves and has a ball's size first; the flights among
@@ -209,7 +295,7 @@ export async function analyzeVideo(
   // count, which also finds the balls in front of a moving arm.
   const blobs = (color?: Rgb): DetectionFrame[] =>
     frames.map((f) => ({ t: f.t, detections: findBlobs(f.moving, { color }) }))
-  const hands = estimator ? { pose } : {}
+  const hands = hadPose ? { pose } : {}
   const mark = performance.now()
   // The first look is only for the colour and the scale, so one pass over
   // the clip does; the analysis proper starts from the gravity it measured.
@@ -229,7 +315,8 @@ export async function analyzeVideo(
     frames: frames.length,
     duration,
     color,
-    pose: estimator ? pose : undefined,
+    pose: hadPose ? pose : undefined,
+    decoder: decoded ? 'webcodecs' : 'seek',
     timing,
   }
 }

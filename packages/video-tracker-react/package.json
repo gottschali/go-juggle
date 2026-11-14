@@ -12,6 +12,7 @@
   "dependencies": {
     "@gojuggle/video-tracker-core": "workspace:*",
     "@mediapipe/tasks-vision": "^1.2.3",
+    "mediabunny": "^1.66.0",
     "react": "^19.3.1"
   },
   "devDependencies": {

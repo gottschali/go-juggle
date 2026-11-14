@@ -12,12 +12,15 @@ export interface PoseAssets {
   model: string
 }
 
+/** A frame to find the pose in: the video showing it, or a canvas it was drawn to. */
+export type PoseSource = HTMLVideoElement | HTMLCanvasElement
+
 export interface PoseEstimator {
   /**
    * The hands and face in one frame, in pixels of a picture `width` by
    * `height`. Frames must be given in increasing time.
    */
-  estimate(source: HTMLVideoElement, t: number, width: number, height: number): PoseFrame
+  estimate(source: PoseSource, t: number, width: number, height: number): PoseFrame
   close(): void
 }
 
