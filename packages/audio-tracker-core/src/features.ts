@@ -99,6 +99,7 @@ export class FeatureExtractor {
   private readonly raw = new Float32Array(N_MELS)
   private readonly frame = new Float32Array(N_MELS)
   private frames = 0
+  private power = 0
   private readonly onFrame: (frame: Float32Array, onset: number) => void
 
   constructor(onFrame: (frame: Float32Array, onset: number) => void) {
@@ -108,6 +109,15 @@ export class FeatureExtractor {
   /** Frames emitted so far; frame i ends i * FRAME_SEC + WINDOW_SIZE / SAMPLE_RATE into the audio. */
   get frameCount(): number {
     return this.frames
+  }
+
+  /**
+   * How loud the latest frame was, in dB re full scale, over the mel bands
+   * only: what the model can hear, so a hum below them does not count. Not a
+   * feature; NoiseMeter reads it.
+   */
+  get levelDb(): number {
+    return 10 * Math.log10(this.power + POWER_FLOOR)
   }
 
   push(pcm: Float32Array): void {
@@ -128,8 +138,10 @@ export class FeatureExtractor {
   private emit(): void {
     logMel(this.buffer, this.raw)
     let onset = 0
+    let power = 0
     for (let m = 0; m < N_MELS; m++) {
       const v = this.raw[m]
+      power += Math.exp(v) - POWER_FLOOR
       if (v <= SILENCE) {
         // Digital silence (a file's lead-in, a microphone that has not
         // started yet) says nothing about the room: it is not a level to
@@ -146,6 +158,7 @@ export class FeatureExtractor {
       this.frame[m] = v - this.mean[m]
     }
     this.frames += 1
+    this.power = Math.max(0, power)
     this.onFrame(this.frame, onset)
   }
 }

@@ -15,6 +15,7 @@ import {
   SAMPLE_RATE,
   WINDOW_SIZE,
 } from './features.ts'
+import { NoiseMeter } from './noise.ts'
 import { RunSegmenter, type SegmenterConfig } from './segmenter.ts'
 import { TempoEstimator } from './tempo.ts'
 
@@ -59,6 +60,7 @@ export class RunDetector {
   private frames = 0
   private samples = 0
   private readonly onsetHistory = new Float32Array(Math.ceil(ONSET_HISTORY_SEC / FRAME_SEC))
+  private readonly noise = new NoiseMeter()
   private tempo: TempoEstimator | null = null
   private lastProbability = 0
   private events: RunDetectorEvent[] = []
@@ -83,6 +85,11 @@ export class RunDetector {
   /** The model's latest P(juggling), for a "hearing something" indicator. */
   get probability(): number {
     return this.lastProbability
+  }
+
+  /** The room's noise floor, dB re full scale; null in the first half second. See NOISY_DB. */
+  get noiseDb(): number | null {
+    return this.noise.floorDb
   }
 
   /** The rhythm of the run in progress so far, catches per second. */
@@ -116,6 +123,7 @@ export class RunDetector {
     this.window.set(frame, (receptiveField - 1) * N_MELS)
     this.onsetHistory[this.frames % this.onsetHistory.length] = onset
     this.tempo?.push(onset)
+    this.noise.push(this.extractor.levelDb)
     this.frames += 1
 
     if (this.frames >= receptiveField && (this.frames - receptiveField) % stride === 0) {

@@ -4,6 +4,7 @@
 export {
   useAudioCounter,
   estimatedCatches,
+  mergedRun,
   type AudioRun,
   type UseAudioCounterOptions,
   type AudioCounterState,

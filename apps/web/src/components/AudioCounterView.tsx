@@ -9,11 +9,13 @@ import {
   Table,
   Text,
   TextInput,
+  Tooltip,
   VisuallyHidden,
 } from '@mantine/core'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import {
   DeleteIcon,
+  MergeIcon,
   PrivacyIcon,
   RecordIcon,
   StopIcon,
@@ -32,7 +34,8 @@ import { formatClock, formatDuration } from '../lib/duration'
 import { estimatedCatches as catchesAtRate } from '../lib/rate'
 import { AudioPracticeMode, RunLogCell, type PracticeLog } from './AudioPracticeMode'
 import classes from './AudioCounterPanel.module.css'
-import { dangerColor, neutralColor } from '../colors'
+import { dangerColor, neutralColor, warningColor } from '../colors'
+import { LoginButton } from './LoginButton'
 
 /** What the counter is doing right now, in a sentence. */
 function statusText(counter: AudioCounterState): string {
@@ -77,6 +80,12 @@ export function AudioCounterView({
     if (atTrickRate != null) return atTrickRate
     const perMinute = patternRates[patterns.indexOf(run.pattern)]?.data?.catches_per_minute
     return perMinute ? Math.round((run.durationSec * perMinute) / 60) : null
+  }
+  // A run the detector cut in two at a quiet stretch is put back together,
+  // and what was logged of its parts with it.
+  const merge = (first: AudioRun, second: AudioRun) => {
+    const merged = counter.mergeRuns(first, second)
+    if (merged) void practice.replace([first, second], merged)
   }
   const catchesSoFar =
     isJuggling && counter.catchesPerSecond != null
@@ -146,6 +155,13 @@ export function AudioCounterView({
         </Text>
       </Stack>
 
+      {counter.isNoisy ? (
+        <Alert color={warningColor} icon={<WarningIcon size={18} />} title="It is loud here">
+          Over music, a fan or a crowd the catches do not stand out, so runs can be missed or cut
+          short. Bring the device closer or find a quieter spot. Otherwise time this practice by
+          hand: logging a trick has a stopwatch.
+        </Alert>
+      ) : null}
       {counter.micError ? (
         <Alert color={dangerColor} icon={<WarningIcon size={18} />} title="Microphone unavailable">
           {counter.micError}. Check that a microphone is connected and that this site is allowed to
@@ -201,17 +217,33 @@ export function AudioCounterView({
                         </Table.Td>
                       ) : null}
                       <Table.Td>
-                        <ActionIcon
-                          color={dangerColor}
-                          aria-label="Remove run"
-                          onClick={() => {
-                            // A logged run goes from the practice log too.
-                            void practice.unlog(run)
-                            counter.removeRun(run)
-                          }}
-                        >
-                          <DeleteIcon size={16} />
-                        </ActionIcon>
+                        <Group gap={4} wrap="nowrap" justify="flex-end">
+                          {
+                            // Only runs of one recording: their times compare.
+                            i > 0 && runs[i - 1].source === run.source ? (
+                              <Tooltip label="Merge with the run above: one run, cut in two">
+                                <ActionIcon
+                                  color={neutralColor}
+                                  aria-label="Merge with the run above"
+                                  onClick={() => merge(runs[i - 1], run)}
+                                >
+                                  <MergeIcon size={16} />
+                                </ActionIcon>
+                              </Tooltip>
+                            ) : null
+                          }
+                          <ActionIcon
+                            color={dangerColor}
+                            aria-label="Remove run"
+                            onClick={() => {
+                              // A logged run goes from the practice log too.
+                              void practice.unlog(run)
+                              counter.removeRun(run)
+                            }}
+                          >
+                            <DeleteIcon size={16} />
+                          </ActionIcon>
+                        </Group>
                       </Table.Td>
                     </Table.Tr>
                   )
@@ -219,6 +251,14 @@ export function AudioCounterView({
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
+          {loggedIn ? null : (
+            <Group gap="xs">
+              <Text size="sm" c="dimmed">
+                These runs are gone when you leave this page.
+              </Text>
+              <LoginButton label="Log in to keep them" />
+            </Group>
+          )}
         </Stack>
       ) : null}
 

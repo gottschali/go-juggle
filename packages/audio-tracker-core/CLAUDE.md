@@ -42,6 +42,9 @@ uploaded file ─ decodeAudioData at 16 kHz ────────────
   change both together.
 - **`tempo.ts`**: the run's tempo from the autocorrelation of onset strength,
   with running sums (constant memory for any run length).
+- **`noise.ts`**: the room's noise floor, the quietest frame of the last few
+  seconds. At `NOISY_DB` or above the app warns that runs may be missed; the
+  line was measured by mixing hiss into the recordings in `data/`.
 - **`MicrophoneCapture.ts`** + **`pcm-worklet.js`**: microphone to 16 kHz
   chunks. The worklet is plain JS loaded by URL from the app's own origin (the
   CSP allows no blob scripts). Echo cancellation, noise suppression and
@@ -55,7 +58,8 @@ uploaded file ─ decodeAudioData at 16 kHz ────────────
 ### `@gojuggle/audio-tracker-react/src/`
 
 - **`useAudioCounter.ts`**: owns the microphone's lifecycle, exposes the run
-  in progress and the completed runs as React state.
+  in progress and the completed runs as React state. `mergedRun` joins two
+  runs of one recording that the detector cut apart.
 - **`analyzeFile.ts`**: the same detector over an uploaded audio or video file.
 
 ### In `apps/web`
