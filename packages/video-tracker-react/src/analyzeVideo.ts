@@ -52,12 +52,22 @@ export interface VideoAnalysis {
   pose?: PoseFrame[]
   /** How the frames were read: decoded from the file, or by stepping the video element. */
   decoder: 'webcodecs' | 'seek'
-  /** Where the time went, milliseconds; seek is getting each frame onto the canvas. */
-  timing: { seek: number; detect: number; pose: number; track: number }
+  /**
+   * Where the time went, milliseconds: seek is getting each frame onto the
+   * canvas, look the first tracking pass that finds the balls' colour, and
+   * track the analysis proper.
+   */
+  timing: { seek: number; detect: number; pose: number; look: number; track: number }
 }
 
 /** The pose is estimated on every so many frames: hands need not be known to the frame. */
 const POSE_EVERY = 2
+/**
+ * Nor more often than this, seconds: a little under a thirtieth of a
+ * second. The model takes far longer than anything else done to a frame,
+ * and a slow motion clip has four frames in that time.
+ */
+const POSE_MIN_GAP_SEC = 0.03
 
 /** Frames spread over the clip that the background is made from. */
 const BACKGROUND_FRAMES = 15
@@ -173,7 +183,7 @@ export async function analyzeVideo(
   let pose: PoseFrame[] = []
   let frames: { t: number; moving: Moving }[] = []
   let background: Image | undefined
-  const timing = { seek: 0, detect: 0, pose: 0, track: 0 }
+  const timing = { seek: 0, detect: 0, pose: 0, look: 0, track: 0 }
   let estimator: PoseEstimator | undefined
   /** One frame, already on the canvas: its balls, and on every other one the hands. */
   const take = (t: number, poseSource: PoseSource, progress: number) => {
@@ -181,7 +191,9 @@ export async function analyzeVideo(
     let mark = performance.now()
     frames.push({ t, moving: movingPixels(ctx.getImageData(0, 0, width, height), background) })
     timing.detect += performance.now() - mark
-    if (estimator && frames.length % POSE_EVERY === 1) {
+    const lastPose = pose[pose.length - 1]
+    const due = !lastPose || t - lastPose.t >= POSE_MIN_GAP_SEC
+    if (estimator && frames.length % POSE_EVERY === 1 && due) {
       mark = performance.now()
       pose.push(estimator.estimate(poseSource, t, width, height))
       timing.pose += performance.now() - mark
@@ -296,12 +308,14 @@ export async function analyzeVideo(
   const blobs = (color?: Rgb): DetectionFrame[] =>
     frames.map((f) => ({ t: f.t, detections: findBlobs(f.moving, { color }) }))
   const hands = hadPose ? { pose } : {}
-  const mark = performance.now()
+  let mark = performance.now()
   // The first look is only for the colour and the scale, so one pass over
   // the clip does; the analysis proper starts from the gravity it measured.
   const anyColor = blobs()
   const firstLook = analyze(anyColor, { ...hands, passes: 1 })
   const color = ballColor(firstLook)
+  timing.look = performance.now() - mark
+  mark = performance.now()
   const analysis = analyze(color ? blobs(color) : anyColor, {
     ...hands,
     gravityPx: firstLook.gravityPx,
