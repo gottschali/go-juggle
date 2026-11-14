@@ -211,9 +211,15 @@ export async function analyzeVideo(
     frames.map((f) => ({ t: f.t, detections: findBlobs(f.moving, { color }) }))
   const hands = estimator ? { pose } : {}
   const mark = performance.now()
-  let analysis = analyze(blobs(), hands)
-  const color = ballColor(analysis)
-  if (color) analysis = analyze(blobs(color), hands)
+  // The first look is only for the colour and the scale, so one pass over
+  // the clip does; the analysis proper starts from the gravity it measured.
+  const anyColor = blobs()
+  const firstLook = analyze(anyColor, { ...hands, passes: 1 })
+  const color = ballColor(firstLook)
+  const analysis = analyze(color ? blobs(color) : anyColor, {
+    ...hands,
+    gravityPx: firstLook.gravityPx,
+  })
   timing.track = performance.now() - mark
   onProgress?.(1)
   return {

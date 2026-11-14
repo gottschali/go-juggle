@@ -4,8 +4,17 @@
 export type Mat = number[][]
 export type Vec = number[]
 
-export const zeros = (rows: number, cols: number): Mat =>
-  Array.from({ length: rows }, () => new Array<number>(cols).fill(0))
+export function zeros(rows: number, cols: number): Mat {
+  // Plain loops: this runs several times per ball per frame, and the
+  // callback forms of Array cost more than the arithmetic they wrap.
+  const m = new Array<number[]>(rows)
+  for (let i = 0; i < rows; i++) {
+    const row = new Array<number>(cols)
+    for (let j = 0; j < cols; j++) row[j] = 0
+    m[i] = row
+  }
+  return m
+}
 
 export const identity = (n: number): Mat => {
   const m = zeros(n, n)
@@ -16,12 +25,16 @@ export const identity = (n: number): Mat => {
 export const transpose = (a: Mat): Mat => a[0].map((_, j) => a.map((row) => row[j]))
 
 export function mul(a: Mat, b: Mat): Mat {
-  const out = zeros(a.length, b[0].length)
+  const cols = b[0].length
+  const out = zeros(a.length, cols)
   for (let i = 0; i < a.length; i++) {
+    const ai = a[i]
+    const oi = out[i]
     for (let k = 0; k < b.length; k++) {
-      const aik = a[i][k]
+      const aik = ai[k]
       if (aik === 0) continue
-      for (let j = 0; j < b[0].length; j++) out[i][j] += aik * b[k][j]
+      const bk = b[k]
+      for (let j = 0; j < cols; j++) oi[j] += aik * bk[j]
     }
   }
   return out
@@ -68,7 +81,19 @@ export function invert(a: Mat): { inv: Mat; logDet: number } {
 
 /** Least squares solution of an overdetermined system, through the normal equations. */
 export function leastSquares(rows: Mat, rhs: Vec): Vec {
-  const at = transpose(rows)
-  const { inv } = invert(mul(at, rows))
-  return mulVec(inv, mulVec(at, rhs))
+  // The normal equations summed row by row, without building the transpose.
+  const n = rows[0].length
+  const ata = zeros(n, n)
+  const atb = new Array<number>(n).fill(0)
+  for (let k = 0; k < rows.length; k++) {
+    const row = rows[k]
+    for (let i = 0; i < n; i++) {
+      const v = row[i]
+      if (v === 0) continue
+      atb[i] += v * rhs[k]
+      const out = ata[i]
+      for (let j = 0; j < n; j++) out[j] += v * row[j]
+    }
+  }
+  return mulVec(invert(ata).inv, atb)
 }
