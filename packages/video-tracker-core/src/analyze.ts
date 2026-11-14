@@ -32,6 +32,12 @@ export interface AnalyzeOptions extends Partial<TrackerConfig> {
   pose?: PoseFrame[]
   /** How far from a hand a flight may begin or end and still be that hand's, metres. */
   handReachM?: number
+  /**
+   * How many times at most the clip is tracked while gravity and the noise
+   * settle. One is enough for a first look, or when gravityPx is already
+   * what an earlier analysis of the clip measured.
+   */
+  passes?: number
 }
 
 const median = (values: number[]): number => {
@@ -167,6 +173,7 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
     minSpanM = 0.06,
     pose,
     handReachM = 0.35,
+    passes = 3,
     ...overrides
   } = options
   const frames = pose ? maskFace(all, pose) : all
@@ -179,7 +186,7 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
   let raw: RawFlight[] = []
   const radii = frames.flatMap((f) => f.detections.flatMap((d) => (d.r ? [d.r] : [])))
   const radiusPx = radii.length > 0 ? median(radii) : undefined
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     tracks = track(frames, config)
     const noisePx = detectionNoise(tracks) ?? config.measSigmaPx
     const flightOptions = {
