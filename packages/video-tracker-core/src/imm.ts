@@ -135,29 +135,58 @@ function mix(modes: [Gaussian, Gaussian], w: [number, number]): Gaussian {
  * sojourn times, so that it means the same at any frame rate.
  */
 export function predict(imm: Imm, dt: number, noise: MotionNoise): Predicted {
-  const leaveAir = 1 - Math.exp(-dt / noise.airDwellSec)
-  const leaveHand = 1 - Math.exp(-dt / noise.handDwellSec)
+  const { leaveAir, leaveHand, models } = stepModels(dt, noise)
   // into[i][j]: probability of being in mode i now and having been in j.
   const into = [
     [(1 - leaveAir) * imm.mu[AIR], leaveHand * imm.mu[HAND]],
     [leaveAir * imm.mu[AIR], (1 - leaveHand) * imm.mu[HAND]],
   ]
   const c: [number, number] = [into[AIR][AIR] + into[AIR][HAND], into[HAND][AIR] + into[HAND][HAND]]
-  const models = [
-    airModel(dt, noise.airAccel, noise.gravityWalk),
-    handModel(dt, noise.handJerk, noise.gravityWalk),
-  ]
   const modes = [AIR, HAND].map((i) => {
     const w: [number, number] =
       c[i] > 1e-12 ? [into[i][AIR] / c[i], into[i][HAND] / c[i]] : [imm.mu[AIR], imm.mu[HAND]]
     const mixed = mix(imm.modes, w)
-    const { F, Q } = models[i]
+    const { F, Ft, Q } = models[i]
     return {
       x: mulVec(F, mixed.x),
-      P: add(mul(mul(F, mixed.P), transpose(F)), Q),
+      P: add(mul(mul(F, mixed.P), Ft), Q),
     }
   }) as [Gaussian, Gaussian]
   return { modes, c }
+}
+
+interface StepModels {
+  leaveAir: number
+  leaveHand: number
+  models: { F: Mat; Ft: Mat; Q: Mat }[]
+}
+
+// The models depend only on the time step and the noise settings, and a
+// video has one or two different time steps: they are built once each.
+let cachedFor: MotionNoise | undefined
+let cache = new Map<number, StepModels>()
+
+function stepModels(dt: number, noise: MotionNoise): StepModels {
+  if (cachedFor !== noise) {
+    cachedFor = noise
+    cache = new Map()
+  }
+  const key = Math.round(dt * 1e6)
+  let found = cache.get(key)
+  if (!found) {
+    const models = [
+      airModel(dt, noise.airAccel, noise.gravityWalk),
+      handModel(dt, noise.handJerk, noise.gravityWalk),
+    ].map(({ F, Q }) => ({ F, Ft: transpose(F), Q }))
+    found = {
+      leaveAir: 1 - Math.exp(-dt / noise.airDwellSec),
+      leaveHand: 1 - Math.exp(-dt / noise.handDwellSec),
+      models,
+    }
+    if (cache.size > 64) cache.clear()
+    cache.set(key, found)
+  }
+  return found
 }
 
 /**

@@ -15,6 +15,9 @@ import { leastSquares } from './linalg'
 export class GravityObserver {
   private window: { t: number; y: number }[] = []
   private samples: number[] = []
+  /** The last estimate, and how many samples have come in since it was made. */
+  private last: { prior: number; priorSigma: number; value: number } | undefined
+  private fresh = 0
 
   private readonly windowSec: number
   private readonly maxSamples: number
@@ -42,12 +45,19 @@ export class GravityObserver {
       this.window.map((p) => p.y),
     )
     this.samples.push(2 * coef[2])
+    this.fresh++
     if (this.samples.length > this.maxSamples) this.samples.shift()
   }
 
   /** The most probable gravity given the prior and what the ball has shown so far. */
   estimate(prior: number, priorSigma: number): number {
     if (this.samples.length === 0) return prior
+    // A few new samples among dozens barely move the peak, and finding it
+    // is the costliest thing the tracker does per frame.
+    const { last } = this
+    if (last && last.prior === prior && last.priorSigma === priorSigma && this.fresh < 4) {
+      return last.value
+    }
     const bandwidth = 0.1 * prior
     let best = prior
     let bestScore = -Infinity
@@ -63,6 +73,8 @@ export class GravityObserver {
         best = a
       }
     }
+    this.last = { prior, priorSigma, value: best }
+    this.fresh = 0
     return best
   }
 }
