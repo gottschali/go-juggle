@@ -1,0 +1,20 @@
+{
+  "name": "@gojuggle/video-tracker-core",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@gojuggle/animator-core": "workspace:*",
+    "@gojuggle/eslint-config": "workspace:*",
+    "eslint": "^10.13.0",
+    "typescript": "~7.0.2",
+    "vitest": "^5.0.5"
+  }
+}
