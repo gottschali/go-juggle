@@ -73,6 +73,47 @@ function expected(siteswap: string): { balls: number; throws: number[] } {
   return { balls, throws: settled }
 }
 
+/** How far from a catch marked by hand the tracker's may be and still be it, seconds. */
+const SAME_CATCH_SEC = 0.15
+
+const middle = (values: number[]): number =>
+  [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0
+
+/**
+ * The tracker's catches against the ones somebody marked by hand: how many
+ * of the marked ones it found, how many more it found between the first and
+ * the last of them, and how many outside, where there was no juggling.
+ *
+ * A hand is late on the key by about the same amount every time, so the
+ * marks are first moved by the middle of their distances to the nearest
+ * catch found.
+ */
+function againstLabels(found: number[], marked: number[]) {
+  const nearest = (t: number) => found.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a))
+  const late = found.length > 0 ? middle(marked.map((t) => t - nearest(t))) : 0
+  const shift = Math.abs(late) < 0.3 ? late : 0
+  const taken = new Set<number>()
+  let hit = 0
+  for (const t of marked) {
+    let best = -1
+    found.forEach((f, k) => {
+      if (taken.has(k) || Math.abs(f - (t - shift)) > SAME_CATCH_SEC) return
+      if (best < 0 || Math.abs(f - (t - shift)) < Math.abs(found[best] - (t - shift))) best = k
+    })
+    if (best < 0) continue
+    taken.add(best)
+    hit++
+  }
+  const first = marked[0] - shift - 0.3
+  const last = marked[marked.length - 1] - shift + 0.3
+  const spare = found.filter((_, k) => !taken.has(k))
+  return {
+    hit,
+    extra: spare.filter((t) => t >= first && t <= last).length,
+    outside: spare.filter((t) => t < first || t > last).length,
+  }
+}
+
 /**
  * How much of what was read is the pattern: the share of valued throws that
  * lie in a run of throws, one period long, that is the pattern's throws in
@@ -107,10 +148,22 @@ it.skipIf(!process.env.BENCH)(
         'most read',
         'beats/s',
         'right hand',
+        'catches found',
+        'extra',
+        'outside',
       ],
     ]
     // What to compare two versions of the tracker by.
-    const total = { clips: 0, ballsRight: 0, inPattern: 0, flightsOnly: 0, flightsOnlyClips: 0 }
+    const total = {
+      clips: 0,
+      ballsRight: 0,
+      inPattern: 0,
+      flightsOnly: 0,
+      flightsOnlyClips: 0,
+      marked: 0,
+      hit: 0,
+      spare: 0,
+    }
     for (const clip of clips) {
       // A clip the tracker is not meant to read is listed, not run.
       if ('exclude' in clip) {
@@ -144,6 +197,25 @@ it.skipIf(!process.env.BENCH)(
         total.flightsOnly += share
         total.flightsOnlyClips++
       }
+      // Catches marked by hand, where somebody did: bench/collect.mjs says how.
+      const labelFile = join(dir, `${clip.name}.labels.json`)
+      const marked = existsSync(labelFile)
+        ? (JSON.parse(readFileSync(labelFile, 'utf8')) as { catches: { t: number }[] }).catches
+            .map((label) => label.t)
+            .sort((a, b) => a - b)
+        : []
+      const catches =
+        marked.length > 0
+          ? againstLabels(
+              result.catches.map((c) => c.t),
+              marked,
+            )
+          : undefined
+      if (catches) {
+        total.marked += marked.length
+        total.hit += catches.hit
+        total.spare += catches.extra + catches.outside
+      }
       rows.push([
         clip.name,
         `${clip.siteswap} (${want.throws.join(' ')})`,
@@ -157,9 +229,18 @@ it.skipIf(!process.env.BENCH)(
         most,
         result.beatSec ? (1 / result.beatSec).toFixed(1) : '',
         handed.length ? `${Math.round((100 * right) / handed.length)}%` : '',
+        catches ? `${catches.hit} of ${marked.length}` : '',
+        catches ? String(catches.extra) : '',
+        catches ? String(catches.outside) : '',
       ])
     }
     const percent = (sum: number, n: number) => `${Math.round((100 * sum) / Math.max(1, n))}%`
+    if (total.marked > 0) {
+      console.log(
+        `catches: ${total.hit} of the ${total.marked} marked by hand found ` +
+          `(${percent(total.hit, total.marked)}), ${total.spare} found that were not marked`,
+      )
+    }
     console.log(
       `balls right on ${total.ballsRight} of ${total.clips} clips; in pattern on average ` +
         `${percent(total.inPattern, total.clips)}, ` +

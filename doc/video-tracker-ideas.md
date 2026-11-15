@@ -85,6 +85,15 @@ section. What the tracker cannot do yet for technical reasons is in
       or dropped (the 7 ball YouTube clip went from 54% to 17% in one
       trial): the ball identities hang on little.
 
+- [x] A tool to mark a clip's catches by hand, in the page: a switch
+      under the video, C at each catch or a click on the ball (which
+      keeps where it was), Z to take one back, slow playback. The
+      benchmark scores the tracker's catches against the marks: found,
+      extra between the first and last, and outside them.
+      `http://localhost:8092/__clips` has a link per clip.
+- [ ] Mark the catches of the benchmark's clips (the owner, a few to
+      start with), then judge changes by catches found and false ones.
+
 ## Analysis UI
 
 - [ ] Ladder diagram: reuse the existing Ladder Diagram component for the
