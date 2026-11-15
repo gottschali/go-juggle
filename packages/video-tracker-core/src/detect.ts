@@ -114,6 +114,73 @@ export function movingPixels(image: Image, background: Image, threshold = 40): M
   return { width, height, index, rgb }
 }
 
+/** A rectangle of a frame, pixels. */
+export interface Region {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** The part of a picture inside a region. */
+export function cropImage(image: Image, region: Region): Image {
+  const data = new Uint8ClampedArray(region.width * region.height * 4)
+  for (let row = 0; row < region.height; row++) {
+    const from = ((region.y + row) * image.width + region.x) * 4
+    data.set(image.data.subarray(from, from + region.width * 4), row * region.width * 4)
+  }
+  return { width: region.width, height: region.height, data }
+}
+
+/**
+ * The part of the picture the juggling happens in, from frames spread over
+ * the clip and the background made of them: the rectangle that holds what
+ * moves, with room around it. Only that part needs looking at in every
+ * frame, which is most of what a frame costs.
+ *
+ * A few frames do not show the highest point of the highest throw, nor the
+ * widest catch, so the rectangle is widened by a quarter of its width on
+ * each side and half its height at the top. The odd pixel that flickers far
+ * from the juggler is left out by ignoring a two hundredth of what moves at
+ * each edge. Undefined when nothing moves, or when so much of the picture
+ * does that cropping would gain little.
+ */
+export function movingRegion(samples: Image[], background: Image): Region | undefined {
+  const { width, height } = background
+  const columns = new Uint32Array(width)
+  const rows = new Uint32Array(height)
+  let total = 0
+  for (const sample of samples) {
+    const { index } = movingPixels(sample, background)
+    for (let k = 0; k < index.length; k++) {
+      const x = index[k] % width
+      columns[x]++
+      rows[(index[k] - x) / width]++
+    }
+    total += index.length
+  }
+  if (total === 0) return undefined
+  /** Where all but a two hundredth of the counts at either end lie. */
+  const span = (counts: Uint32Array): [number, number] => {
+    const skip = total / 200
+    let lo = 0
+    for (let sum = counts[0]; sum <= skip; sum += counts[++lo]);
+    let hi = counts.length - 1
+    for (let sum = counts[hi]; sum <= skip; sum += counts[--hi]);
+    return [lo, hi]
+  }
+  const [left, right] = span(columns)
+  const [top, bottom] = span(rows)
+  const w = right - left + 1
+  const h = bottom - top + 1
+  const x0 = Math.max(0, Math.floor(left - 0.25 * w))
+  const x1 = Math.min(width, Math.ceil(right + 1 + 0.25 * w))
+  const y0 = Math.max(0, Math.floor(top - 0.5 * h))
+  const y1 = Math.min(height, Math.ceil(bottom + 1 + 0.15 * h))
+  if ((x1 - x0) * (y1 - y0) > 0.85 * width * height) return undefined
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
+}
+
 // Which moving pixel sits at each position of the frame, plus one; zero
 // where there is none. Kept between calls and wiped after each, since
 // clearing a frame-sized buffer per frame costs more than the search.

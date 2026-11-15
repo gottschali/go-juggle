@@ -9,13 +9,16 @@
 export { BallTracker, G } from './tracker'
 export { analyze, ballColor, type AnalyzeOptions } from './analyze'
 export {
+  cropImage,
   findBlobs,
   medianBackground,
   movingPixels,
+  movingRegion,
   type Blob,
   type BlobOptions,
   type Image,
   type Moving,
+  type Region,
   type Rgb,
 } from './detect'
 export { flightAt } from './flights'
