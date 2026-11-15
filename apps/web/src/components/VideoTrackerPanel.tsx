@@ -23,6 +23,13 @@ import { UploadIcon, WarningIcon } from '../icons'
 import { dangerColor } from '../colors'
 import { propColor, propColorResolved } from '../lib/orbitColors'
 import { useCatchLabels } from '../lib/catchLabels'
+import {
+  AssistControls,
+  AssistLayer,
+  type AssistMode,
+  type PickedColor,
+  type PictureRegion,
+} from './VideoAssist'
 import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
 import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
@@ -290,6 +297,10 @@ export default function VideoTrackerPanel() {
   const [file, setFile] = useState<File>()
   const [width, setWidth] = useState('540')
   const [labelling, setLabelling] = useState(LABEL_AS !== null)
+  // How the user helps the tracker, if they do: the part to look at, the balls' colour.
+  const [assist, setAssist] = useState<AssistMode>()
+  const [region, setRegion] = useState<PictureRegion>()
+  const [ballColor, setBallColor] = useState<PickedColor>()
   // What the clip is called where its catches are kept: as asked, or as its file is.
   const clipName =
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
@@ -361,6 +372,9 @@ export default function VideoTrackerPanel() {
           onChange={(file) => {
             if (!file) return
             reset()
+            // What was marked on the last video says nothing about this one.
+            setRegion(undefined)
+            setBallColor(undefined)
             setFile(file)
             setUrl(URL.createObjectURL(file))
           }}
@@ -390,6 +404,8 @@ export default function VideoTrackerPanel() {
               decoder: DECODER,
               frameStep: FRAME_STEP,
               file,
+              region,
+              ballColor,
             })
           }
         >
@@ -413,7 +429,32 @@ export default function VideoTrackerPanel() {
             <video ref={video} className={classes.video} src={url} controls playsInline muted />
             {result && <TrackOverlay video={video} result={result} />}
             {labelling && <CatchClickLayer video={video} labels={catchLabels} />}
+            {!labelling && (
+              <AssistLayer
+                video={video}
+                mode={assist}
+                region={region}
+                onRegion={(marked) => {
+                  setRegion(marked)
+                  setAssist(undefined)
+                }}
+                onColor={(picked) => {
+                  setBallColor(picked)
+                  setAssist(undefined)
+                }}
+              />
+            )}
           </div>
+          {!labelling && (
+            <AssistControls
+              mode={assist}
+              onMode={setAssist}
+              region={region}
+              onClearRegion={() => setRegion(undefined)}
+              color={ballColor}
+              onClearColor={() => setBallColor(undefined)}
+            />
+          )}
           <Switch
             mt="xs"
             label="Count the catches by hand"

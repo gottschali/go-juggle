@@ -250,6 +250,10 @@ export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
 export { InfinityIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 export { VideoCameraIcon as VideoTrackerIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+/** Marking the part of a picture to keep. */
+export { CropIcon } from '@phosphor-icons/react/dist/icons/Crop'
+/** Taking a colour from a picture by pointing at it. */
+export { EyedropperIcon as PickColorIcon } from '@phosphor-icons/react/dist/icons/Eyedropper'
 export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/icons/CardsThree'
 export { BookBookmarkIcon as LexiconIcon } from '@phosphor-icons/react/dist/icons/BookBookmark'
 export { BookOpenIcon as TrickLibraryIcon } from '@phosphor-icons/react/dist/icons/BookOpen'

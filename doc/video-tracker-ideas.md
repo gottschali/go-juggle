@@ -10,11 +10,12 @@ section. What the tracker cannot do yet for technical reasons is in
 
 - [x] Crop in space automatically: look only at the part of the picture
       where something moves (`movingRegion`).
-- [ ] Crop in space by hand, with the automatic region as the suggestion
-      (asked for again 2026-11-15: let the user help the tracker).
-- [ ] Let the user pick the balls at the start of the clip (optional):
-      their colour and size are then known rather than guessed from the
-      flights.
+- [x] Crop in space by hand: a Crop button under the video, then a drag
+      over the picture. It takes the place of the part found by what
+      moves. Not yet: showing the automatic part as the suggestion.
+- [x] Let the user pick the balls' colour (optional): Pick a ball, then
+      a click on one in the paused video. Their size is still taken from
+      the flights.
 - [ ] Crop in time: cut off what comes before the juggling starts and
       after it ends.
 

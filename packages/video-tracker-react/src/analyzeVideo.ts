@@ -50,6 +50,17 @@ export interface AnalyzeVideoOptions {
    */
   crop?: boolean
   /**
+   * The part of the picture to look at, when the user marked it: fractions
+   * of the picture's width and height, from its top left. It takes the place
+   * of the part found by what moves.
+   */
+  region?: { x: number; y: number; width: number; height: number }
+  /**
+   * The colour of the balls, when the user pointed at one. It is then not
+   * worked out from the flights, and only that colour counts from the start.
+   */
+  ballColor?: Rgb
+  /**
    * The file the video element is playing, when the user chose one: it is
    * decoded from this rather than fetched again from the element's URL.
    */
@@ -312,7 +323,19 @@ export async function analyzeVideo(
   /** Makes the background of frames from across the clip, and finds the part worth looking at. */
   const setBackground = (samples: Image[]) => {
     const whole = medianBackground(samples)
-    region = options.crop === false ? undefined : movingRegion(samples, whole)
+    if (options.region) {
+      // What the user marked, in pixels of the picture as analysed.
+      const x = Math.max(0, Math.floor(options.region.x * width))
+      const y = Math.max(0, Math.floor(options.region.y * height))
+      region = {
+        x,
+        y,
+        width: Math.max(1, Math.min(width - x, Math.ceil(options.region.width * width))),
+        height: Math.max(1, Math.min(height - y, Math.ceil(options.region.height * height))),
+      }
+    } else {
+      region = options.crop === false ? undefined : movingRegion(samples, whole)
+    }
     background = region ? cropImage(whole, region) : whole
   }
   const timing = { seek: 0, draw: 0, read: 0, detect: 0, pose: 0, look: 0, track: 0 }
@@ -522,7 +545,7 @@ export async function analyzeVideo(
   let mark = performance.now()
   // The first look is only for the colour and the scale, so one pass over
   // the clip does; the analysis proper starts from the gravity it measured.
-  const anyColor = blobs()
+  const anyColor = blobs(options.ballColor)
   // A clip too short to have been judged while it was read.
   const typical = middle(anyColor.map((f) => f.detections.length))
   if (typical > MAX_CANDIDATES) throw tooManyCandidates(typical)
@@ -540,10 +563,10 @@ export async function analyzeVideo(
     )
   }
   const firstLook = analyze(anyColor, { ...hands, passes: 1 })
-  const color = ballColor(firstLook)
+  const color = options.ballColor ?? ballColor(firstLook)
   timing.look = performance.now() - mark
   mark = performance.now()
-  const ofColor = color ? blobs(color) : undefined
+  const ofColor = color && !options.ballColor ? blobs(color) : undefined
   const analysis = analyze(ofColor ?? anyColor, {
     ...hands,
     gravityPx: firstLook.gravityPx,
