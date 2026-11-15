@@ -109,6 +109,8 @@ it.skipIf(!process.env.BENCH)(
         'right hand',
       ],
     ]
+    // What to compare two versions of the tracker by.
+    const total = { clips: 0, ballsRight: 0, inPattern: 0, flightsOnly: 0, flightsOnlyClips: 0 }
     for (const clip of clips) {
       // A clip the tracker is not meant to read is listed, not run.
       if ('exclude' in clip) {
@@ -133,18 +135,34 @@ it.skipIf(!process.env.BENCH)(
         .join(' ')
       const handed = result.throws.filter((thr) => thr.hand)
       const right = handed.filter((thr) => thr.hand === 'right').length
+      const share = inPattern(values, want.throws)
+      total.clips++
+      if (result.balls === want.balls) total.ballsRight++
+      total.inPattern += share
+      // A pattern without holds, handoffs or empty beats is read as it is written.
+      if (!/[012]/.test(clip.siteswap)) {
+        total.flightsOnly += share
+        total.flightsOnlyClips++
+      }
       rows.push([
         clip.name,
         `${clip.siteswap} (${want.throws.join(' ')})`,
         `${result.balls} of ${want.balls}`,
         String(result.throws.length),
         String(valued.length),
-        `${Math.round(100 * inPattern(values, want.throws))}%`,
+        `${Math.round(100 * share)}%`,
         most,
         result.beatSec ? (1 / result.beatSec).toFixed(1) : '',
         handed.length ? `${Math.round((100 * right) / handed.length)}%` : '',
       ])
     }
+    const percent = (sum: number, n: number) => `${Math.round((100 * sum) / Math.max(1, n))}%`
+    console.log(
+      `balls right on ${total.ballsRight} of ${total.clips} clips; in pattern on average ` +
+        `${percent(total.inPattern, total.clips)}, ` +
+        `${percent(total.flightsOnly, total.flightsOnlyClips)} over the ` +
+        `${total.flightsOnlyClips} patterns that are all flights`,
+    )
     const widths = rows[0].map((_, c) => Math.max(...rows.map((row) => (row[c] ?? '').length)))
     console.log(
       rows.map((row) => row.map((cell, c) => cell.padEnd(widths[c])).join('  ')).join('\n'),

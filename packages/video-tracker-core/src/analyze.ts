@@ -89,10 +89,18 @@ function nearestCount(x: number, odd?: boolean): number {
  * the beat length taken again from how many beats those few throws span.
  */
 function beats(
-  times: number[],
-  hands: (Hand | undefined)[],
+  all: number[],
+  allHands: (Hand | undefined)[],
 ): { beatSec?: number; index: number[] } {
-  if (times.length < 2) return { index: times.map(() => 0) }
+  if (all.length < 2) return { index: all.map(() => 0) }
+  // With the hands known for most throws, the few that have none are left
+  // out of the fit: they are mostly not throws at all (a ball bobbled, a
+  // piece of a flight), and each would count as a beat of its own.
+  const handed = allHands.filter((hand) => hand).length
+  const solid = all.map((_, k) => handed < 0.6 * all.length || allHands[k] !== undefined)
+  const times = all.filter((_, k) => solid[k])
+  const hands = allHands.filter((_, k) => solid[k])
+  if (times.length < 2) return { index: all.map(() => 0) }
   // Whether throw k is an odd number of beats after the throw before it.
   const odd = times.map((_, k) =>
     k > 0 && hands[k] && hands[k - 1] ? hands[k] !== hands[k - 1] : undefined,
@@ -107,6 +115,18 @@ function beats(
       return (t - times[k]) / count
     }),
   )
+  // A better first guess where there is one: a hand throws every second
+  // beat, or less often when it holds a ball or has none, never more. So
+  // the shorter of the gaps between one hand's throws are two beats.
+  const own: number[] = []
+  for (const hand of ['left', 'right'] as const) {
+    const mine = times.filter((_, k) => hands[k] === hand)
+    mine.slice(1).forEach((t, k) => own.push(t - mine[k]))
+  }
+  if (own.length >= 6) {
+    own.sort((x, y) => x - y)
+    beatSec = own[Math.floor(0.3 * own.length)] / 2
+  }
   let index = [0]
   for (let round = 0; round < 5; round++) {
     // Beats are counted from throw to throw, so a guess slightly off does
@@ -126,7 +146,15 @@ function beats(
     if (Math.abs(fitted - beatSec) < 1e-6) break
     beatSec = fitted
   }
-  return { beatSec, index }
+  // The throws left out sit on the beat nearest to them, after the one before.
+  const whole: number[] = []
+  let k = -1
+  all.forEach((t, n) => {
+    if (solid[n]) whole.push(index[++k])
+    else if (k < 0) whole.push(0)
+    else whole.push(index[k] + Math.round((t - times[k]) / beatSec))
+  })
+  return { beatSec, index: whole }
 }
 
 type Handed = RawFlight & { throwHand?: Hand; catchHand?: Hand }
