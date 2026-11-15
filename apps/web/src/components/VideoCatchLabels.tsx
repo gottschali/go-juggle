@@ -1,7 +1,7 @@
-import { useEffect, useState, type MouseEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { Button, Group, SegmentedControl, Stack, Text } from '@mantine/core'
 import { DeleteIcon, SaveIcon, UndoIcon } from '../icons'
-import type { useCatchLabels } from '../lib/catchLabels'
+import type { CatchLabel, useCatchLabels } from '../lib/catchLabels'
 import classes from './VideoTrackerPanel.module.css'
 
 const SPEEDS = ['0.25', '0.5', '1']
@@ -65,6 +65,130 @@ export function CatchClickLayer({
   )
 }
 
+/** How wide a second of the clip is on the timeline of marks, pixels. */
+const PX_PER_SEC = 60
+/** A mark this much nearer to the one before than is usual is probably one catch marked twice. */
+const TOO_CLOSE = 0.45
+/** And a gap this much longer than is usual probably has a catch missing in it. */
+const TOO_FAR = 1.8
+
+/**
+ * The marked catches laid out along the clip, as a rhythm to look at: two
+ * marks too close together or a gap where one is missing show at a glance,
+ * which a count does not. A mark takes the video to its moment, and can then
+ * be taken out.
+ */
+function CatchTimeline({
+  video,
+  labels,
+  onSeek,
+}: {
+  video: RefObject<HTMLVideoElement | null>
+  labels: Labels
+  onSeek: (t: number) => void
+}) {
+  const strip = useRef<HTMLDivElement>(null)
+  const cursor = useRef<HTMLSpanElement>(null)
+  const [duration, setDuration] = useState(0)
+  const [selected, setSelected] = useState<CatchLabel>()
+  const marks = labels.labels
+
+  useEffect(() => {
+    const element = video.current
+    if (!element) return
+    const measure = () => setDuration(Number.isFinite(element.duration) ? element.duration : 0)
+    measure()
+    element.addEventListener('durationchange', measure)
+    return () => element.removeEventListener('durationchange', measure)
+  }, [video])
+
+  // The line at the moment showing, kept in view as the clip plays.
+  useEffect(() => {
+    let frame = 0
+    const tick = () => {
+      frame = requestAnimationFrame(tick)
+      const x = (video.current?.currentTime ?? 0) * PX_PER_SEC
+      if (cursor.current) cursor.current.style.left = `${x}px`
+      const view = strip.current
+      if (view && (x < view.scrollLeft || x > view.scrollLeft + view.clientWidth - 40)) {
+        view.scrollLeft = Math.max(0, x - 80)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [video])
+
+  const gaps = marks.slice(1).map((label, k) => label.t - marks[k].t)
+  const usual = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] ?? 0
+  const close = gaps.filter((gap) => gap < TOO_CLOSE * usual).length
+  const far = gaps.filter((gap) => gap > TOO_FAR * usual).length
+  const chosen = selected && marks.includes(selected) ? selected : undefined
+
+  return (
+    <Stack gap={4}>
+      <div ref={strip} className={classes.catchTimeline}>
+        <div className={classes.catchStrip} style={{ width: duration * PX_PER_SEC + 40 }}>
+          {Array.from({ length: Math.floor(duration) + 1 }, (_, second) => (
+            <span
+              key={second}
+              className={classes.catchSecond}
+              style={{ left: second * PX_PER_SEC }}
+            >
+              {second}
+            </span>
+          ))}
+          {gaps.map((gap, k) =>
+            gap > TOO_FAR * usual ? (
+              <span
+                key={`gap-${marks[k].t}`}
+                className={classes.catchGap}
+                style={{ left: marks[k].t * PX_PER_SEC, width: gap * PX_PER_SEC }}
+              />
+            ) : null,
+          )}
+          {marks.map((label, k) => (
+            <button
+              key={`${label.t}-${label.x ?? ''}-${k}`}
+              type="button"
+              className={classes.catchTick}
+              data-odd={k > 0 && gaps[k - 1] < TOO_CLOSE * usual ? true : undefined}
+              data-selected={label === chosen || undefined}
+              style={{ left: label.t * PX_PER_SEC }}
+              aria-label={`Catch at ${label.t.toFixed(2)} seconds`}
+              aria-pressed={label === chosen}
+              onClick={() => {
+                setSelected(label)
+                onSeek(label.t)
+              }}
+            />
+          ))}
+          <span ref={cursor} className={classes.catchCursor} />
+        </div>
+      </div>
+      <Group gap="sm">
+        <Text size="sm" c="dimmed">
+          {close === 0 && far === 0
+            ? 'The marks are evenly spaced.'
+            : `${close} very close to the one before, ${far} long ${far === 1 ? 'gap' : 'gaps'}: click a mark to go there.`}
+        </Text>
+        {chosen && (
+          <Button
+            size="compact-sm"
+            variant="default"
+            leftSection={<DeleteIcon />}
+            onClick={() => {
+              labels.remove(chosen)
+              setSelected(undefined)
+            }}
+          >
+            Remove the mark at {chosen.t.toFixed(2)} s
+          </Button>
+        )}
+      </Group>
+    </Stack>
+  )
+}
+
 /**
  * The controls for marking a clip's catches by hand: how fast it plays, how
  * many are marked, taking one back, and saving them. C marks a catch at the
@@ -77,6 +201,7 @@ export function CatchLabelControls({
   labels,
   saveTo,
   onSpeed,
+  onSeek,
 }: {
   video: RefObject<HTMLVideoElement | null>
   /** What the clip is called in the saved file. */
@@ -86,6 +211,8 @@ export function CatchLabelControls({
   saveTo?: string
   /** Sets how fast the video plays, 1 being as recorded. */
   onSpeed: (rate: number) => void
+  /** Takes the video to a moment, seconds, and pauses it there. */
+  onSeek: (t: number) => void
 }) {
   const [speed, setSpeed] = useState('1')
   const [saved, setSaved] = useState<string>()
@@ -141,6 +268,7 @@ export function CatchLabelControls({
           plays and pauses, the arrow keys step a frame.
         </Text>
       </Text>
+      <CatchTimeline video={video} labels={labels} onSeek={onSeek} />
       <Group>
         <SegmentedControl
           aria-label="Playback speed"
