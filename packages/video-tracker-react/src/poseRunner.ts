@@ -78,7 +78,13 @@ function workerRunner(assets: PoseAssets): Promise<PoseRunner> {
         close: () => worker.terminate(),
       })
     })
-    const init: PoseWorkerRequest = { type: 'init', assets }
+    // On the processor unless told otherwise. On the graphics card the model
+    // holds up reading the frames back, which waits for the same chip: a
+    // phone took 21.9 s over a clip that way and 12.0 s this way.
+    const init: PoseWorkerRequest = {
+      type: 'init',
+      assets: { ...assets, delegate: assets.delegate ?? 'CPU' },
+    }
     worker.postMessage(init)
   })
 }

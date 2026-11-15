@@ -25,9 +25,10 @@ import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 
-// ?hands=cpu runs the pose model on the processor, not the graphics card, to try.
+// ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
+const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
 const POSE_DELEGATE =
-  new URLSearchParams(window.location.search).get('hands') === 'cpu' ? ('CPU' as const) : undefined
+  HANDS_ON === 'gpu' ? ('GPU' as const) : HANDS_ON === 'cpu' ? ('CPU' as const) : undefined
 
 /**
  * The pose model that finds the juggler's hands. Its runtime is bundled

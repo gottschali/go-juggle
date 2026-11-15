@@ -11,10 +11,10 @@ export interface PoseAssets {
   wasmBinary: string
   model: string
   /**
-   * What the model computes on. By default the graphics card where it can.
-   * 'CPU' keeps it off the graphics card, which reading the frames back
-   * also waits for: slower for the model alone, and it may still be the
-   * faster whole when the model runs in a worker beside the reading.
+   * What the model computes on. Left out, the processor when it runs in a
+   * worker and the graphics card, where there is one, on the page's own
+   * thread. In a worker the graphics card is the slower whole: reading the
+   * frames back waits for the same chip.
    */
   delegate?: 'GPU' | 'CPU'
 }
