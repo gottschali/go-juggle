@@ -108,6 +108,23 @@ section. What the tracker cannot do yet for technical reasons is in
 - [ ] Mark the catches of the benchmark's clips (the owner, a few to
       start with), then judge changes by catches found and false ones.
 
+- [ ] The owner's focus (2026-11-15): get the base patterns, cascade
+      and fountain, very precise before the harder ones. The benchmark
+      has a line for them (8 clips: four of 6 balls, three of 7, one of
+      9). Their catches are not marked yet; the six clips marked so far
+      are harder patterns. The marks count a handoff (a 1) as a catch,
+      and not a hold (a 2).
+- [ ] The fountain of 2026-10-22 reads 4% in pattern where its sister
+      clips read 63 to 86%. Half its flights are pieces under 0.6 s (69
+      of 136, against 19 of 87 in a good clip): balls lost in mid air,
+      and bounces on the floor. Tried, without gain: giving pieces of
+      one flight more room to agree across a longer gap (some clips up,
+      others down, the 7 ball YouTube clip from 54% to 15%), and taking
+      the beat's first guess from the middle per-hand gap instead of a
+      short one (no change at all: the fit that follows ends in the same
+      place). `test/bench-flights.test.ts` writes out a clip's flights
+      to look at.
+
 ## Analysis UI
 
 - [ ] Ladder diagram: reuse the existing Ladder Diagram component for the
