@@ -7,7 +7,6 @@ import {
   Progress,
   ScrollArea,
   Select,
-  Switch,
   Stack,
   Table,
   Text,
@@ -277,7 +276,6 @@ export default function VideoTrackerPanel() {
   )
   const [file, setFile] = useState<File>()
   const [width, setWidth] = useState('540')
-  const [findHands, setFindHands] = useState(true)
   const video = useRef<HTMLVideoElement>(null)
   const tracker = useVideoTracker()
   const { reset } = tracker
@@ -318,19 +316,13 @@ export default function VideoTrackerPanel() {
           allowDeselect={false}
           w={220}
         />
-        <Switch
-          label="Find the hands"
-          description="Slower. Without them the ball count and throw values are rough"
-          checked={findHands}
-          onChange={(event) => setFindHands(event.currentTarget.checked)}
-        />
         <Button
           disabled={!url || tracker.status === 'analysing'}
           onClick={() =>
             video.current &&
             tracker.run(video.current, {
               width: Number(width),
-              pose: findHands ? POSE : undefined,
+              pose: POSE,
               decoder: DECODER,
               frameStep: FRAME_STEP,
               file,
