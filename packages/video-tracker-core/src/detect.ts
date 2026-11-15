@@ -73,21 +73,37 @@ export function medianBackground(frames: Image[]): Image {
   return { width, height, data }
 }
 
+// Where the moving pixels of the frame being looked at are, before it is
+// known how many there are. Kept between calls: a frame-sized buffer
+// allocated for every frame costs more than the comparison itself.
+let found = new Uint32Array(0)
+
 /** The pixels of a frame that differ from the background by more than the threshold, 0 to 255. */
 export function movingPixels(image: Image, background: Image, threshold = 40): Moving {
   const { width, height, data } = image
   const bg = background.data
   const count = width * height
-  const index = new Uint32Array(count)
+  if (found.length < count) found = new Uint32Array(count)
   let n = 0
   for (let p = 0, i = 0; p < count; p++, i += 4) {
-    const moved = Math.max(
-      Math.abs(data[i] - bg[i]),
-      Math.abs(data[i + 1] - bg[i + 1]),
-      Math.abs(data[i + 2] - bg[i + 2]),
-    )
-    if (moved >= threshold) index[n++] = p
+    // Nearly every pixel is the background's: the three differences are
+    // tested one after the other, and most pixels are done after three
+    // subtractions.
+    const r = data[i] - bg[i]
+    const g = data[i + 1] - bg[i + 1]
+    const b = data[i + 2] - bg[i + 2]
+    if (
+      r >= threshold ||
+      -r >= threshold ||
+      g >= threshold ||
+      -g >= threshold ||
+      b >= threshold ||
+      -b >= threshold
+    ) {
+      found[n++] = p
+    }
   }
+  const index = found.slice(0, n)
   const rgb = new Uint8Array(n * 3)
   for (let k = 0; k < n; k++) {
     const i = index[k] * 4
@@ -95,7 +111,7 @@ export function movingPixels(image: Image, background: Image, threshold = 40): M
     rgb[k * 3 + 1] = data[i + 1]
     rgb[k * 3 + 2] = data[i + 2]
   }
-  return { width, height, index: index.slice(0, n), rgb }
+  return { width, height, index, rgb }
 }
 
 // Which moving pixel sits at each position of the frame, plus one; zero

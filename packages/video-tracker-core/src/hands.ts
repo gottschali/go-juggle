@@ -44,6 +44,42 @@ export function poseAt(pose: PoseFrame[], t: number): PoseFrame | undefined {
   return Math.abs(best.t - t) <= POSE_REACH_SEC ? best : undefined
 }
 
+type Point = { x: number; y: number }
+
+const between = <T extends Point>(a: T | undefined, b: T | undefined, w: number): T | undefined =>
+  a && b ? { ...a, x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w } : undefined
+
+/**
+ * The pose at each of the given times, in increasing order: on a straight
+ * line between the two estimates around it. The pose model is the slowest
+ * thing done to a frame and so is run on a few frames a second only; a hand
+ * moves evenly enough in between for the rest to be filled in, and what
+ * follows then knows the hands to the frame.
+ */
+export function poseAtTimes(pose: PoseFrame[], times: number[]): PoseFrame[] {
+  const out: PoseFrame[] = []
+  let k = 0
+  for (const t of times) {
+    while (k < pose.length && pose[k].t < t) k++
+    const after = pose[k]
+    const before = pose[k - 1]
+    if (before && after && after.t - before.t <= 2 * POSE_REACH_SEC) {
+      const w = (t - before.t) / (after.t - before.t)
+      const face = between(before.face, after.face, w)
+      out.push({
+        t,
+        left: between(before.left, after.left, w),
+        right: between(before.right, after.right, w),
+        face: face && { ...face, r: before.face!.r + (after.face!.r - before.face!.r) * w },
+      })
+      continue
+    }
+    const near = poseAt(pose, t)
+    if (near) out.push({ ...near, t })
+  }
+  return out
+}
+
 /**
  * Drops the ball candidates over the juggler's face. A ball passing the
  * face runs into skin of nearly its own colour and its centre cannot be
