@@ -345,6 +345,9 @@ export default function VideoTrackerPanel() {
             {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} beats a second` : ''}.{' '}
             <Text span c="dimmed">
               {result.frames} frames read, {Math.round(analysis.pxPerMetre)} pixels to the metre.{' '}
+              {result.region
+                ? `Looked at ${Math.round((100 * result.region.width * result.region.height) / (result.width * result.height))}% of the picture. `
+                : ''}
               {result.decoder === 'webcodecs' ? 'Decoded from the file' : 'Stepped through'} in{' '}
               {seconds(result.timing.seek)} s, drawn in {seconds(result.timing.draw)} s, read in{' '}
               {seconds(result.timing.read)} s, compared in {seconds(result.timing.detect)} s, the

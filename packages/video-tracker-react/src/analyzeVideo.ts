@@ -1,14 +1,17 @@
 import {
   analyze,
   ballColor,
+  cropImage,
   findBlobs,
   medianBackground,
   movingPixels,
+  movingRegion,
   type Analysis,
   type DetectionFrame,
   type Image,
   type Moving,
   type PoseFrame,
+  type Region,
   type Rgb,
 } from '@gojuggle/video-tracker-core'
 import { openFrameDecoder, type FrameDecoder } from './decode'
@@ -34,6 +37,11 @@ export interface AnalyzeVideoOptions {
    */
   decoder?: 'seek'
   /**
+   * False looks at the whole picture in every frame. By default only the
+   * part where something moves is, found from a few frames across the clip.
+   */
+  crop?: boolean
+  /**
    * The file the video element is playing, when the user chose one: it is
    * decoded from this rather than fetched again from the element's URL.
    */
@@ -48,6 +56,8 @@ export interface VideoAnalysis {
   /** Size of the frames as analysed: the coordinates of everything in the analysis. */
   width: number
   height: number
+  /** The part of the picture that was searched for balls, when not all of it. */
+  region?: Region
   /** How many frames were read, and the clip's length in seconds. */
   frames: number
   duration: number
@@ -249,6 +259,13 @@ export async function analyzeVideo(
   let pose: PoseFrame[] = []
   let frames: { t: number; moving: Moving }[] = []
   let background: Image | undefined
+  let region: Region | undefined
+  /** Makes the background of frames from across the clip, and finds the part worth looking at. */
+  const setBackground = (samples: Image[]) => {
+    const whole = medianBackground(samples)
+    region = options.crop === false ? undefined : movingRegion(samples, whole)
+    background = region ? cropImage(whole, region) : whole
+  }
   const timing = { seek: 0, draw: 0, read: 0, detect: 0, pose: 0, look: 0, track: 0 }
   let estimator: PoseEstimator | undefined
   let format = 'format unknown'
@@ -270,7 +287,9 @@ export async function analyzeVideo(
   const take = (t: number, poseSource: PoseSource, progress: number) => {
     if (!background) return
     let mark = performance.now()
-    const pixels = ctx.getImageData(0, 0, width, height)
+    const pixels = region
+      ? ctx.getImageData(region.x, region.y, region.width, region.height)
+      : ctx.getImageData(0, 0, width, height)
     timing.read += performance.now() - mark
     mark = performance.now()
     frames.push({ t, moving: movingPixels(pixels, background) })
@@ -309,7 +328,7 @@ export async function analyzeVideo(
         notDecoded = 'the frames decoded from the file all came out the same'
         return false
       }
-      background = medianBackground(samples)
+      setBackground(samples)
       estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
       let mark = performance.now()
       for await (const sample of decoder.all()) {
@@ -362,7 +381,7 @@ export async function analyzeVideo(
         samples[0],
       )
     }
-    background = medianBackground(samples)
+    setBackground(samples)
     estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
     try {
       // The middle of each frame's time slot, so that rounding cannot land a
@@ -411,7 +430,15 @@ export async function analyzeVideo(
   // that say what colour the balls are. Then only pixels of that colour
   // count, which also finds the balls in front of a moving arm.
   const blobs = (color?: Rgb): DetectionFrame[] =>
-    frames.map((f) => ({ t: f.t, detections: findBlobs(f.moving, { color }) }))
+    frames.map((f) => ({
+      t: f.t,
+      // Found within the region, reported in the whole picture.
+      detections: findBlobs(f.moving, { color }).map((d) => ({
+        ...d,
+        x: d.x + (region?.x ?? 0),
+        y: d.y + (region?.y ?? 0),
+      })),
+    }))
   const hands = hadPose ? { pose } : {}
   let mark = performance.now()
   // The first look is only for the colour and the scale, so one pass over
@@ -444,6 +471,7 @@ export async function analyzeVideo(
     analysis,
     width,
     height,
+    region,
     frames: frames.length,
     duration,
     color,
