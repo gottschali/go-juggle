@@ -25,7 +25,14 @@ section. What the tracker cannot do yet for technical reasons is in
       contradiction. Fit the nearest valid pattern and flag what
       contradicts it.
 - [ ] Siteswap input: let the user say what the pattern is, and compare
-      the clip against it.
+      the clip against it. Knowing the pattern also tells the tracker how
+      many balls there are, so the least likely of too many candidates
+      can be discarded rather than counted (owner, 2026-11-15).
+- [ ] When the reading is not clear, show what it most likely is with
+      some measure of confidence, or the other patterns that would fit as
+      well (77722 against an uneven 5 ball cascade).
+- [ ] A 2 by the clock: a ball held has a longer dwell than one thrown
+      on. The owner does not expect 77722 to come out right.
 - [ ] Ball count on the 70706 clip is 5, not 4: a piece of a fall that no
       flight took up counts as a ball of its own.
 
@@ -41,7 +48,15 @@ section. What the tracker cannot do yet for technical reasons is in
       read" column assumes the 2s take their full beats, which nobody
       juggles.
 - [ ] Values two too high on a sixth of a fountain's throws (8 for 6):
-      a ball that changed identity in the hand.
+      one ball too many in a hand's queue shifts every throw of that
+      hand by one for seconds. It starts at a catch that got no hand
+      because the flight was lost above it. Tried: following such a
+      flight on to the hand. Fountains gained (to 69 and 78%), but the
+      ball count came out right on 4 clips instead of 8, so it is not
+      in.
+- [x] The beat from each hand's own rhythm (the shorter gaps between one
+      hand's throws are two beats), with throws that got no hand left out
+      of the fit. 7 balls to 59 and 67%.
 - [ ] 6_20261022 reads 9 balls and values around 10 where its three
       sister clips read 6: look at what differs.
 - [ ] The 30 frames a second, low resolution clips (52440, 53502, 5713,

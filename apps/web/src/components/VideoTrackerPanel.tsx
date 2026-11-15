@@ -337,6 +337,10 @@ export default function VideoTrackerPanel() {
             <b>Background:</b> nothing else that moves: no grass or leaves in the wind, no people
             walking by.
           </List.Item>
+          <List.Item>
+            <b>Pattern:</b> throws that fly. A ball held or handed across (a 2 or a 1) is not seen,
+            and a pattern with such beats may read as a simpler one in an uneven rhythm.
+          </List.Item>
         </List>
       </div>
       <Group align="end">
