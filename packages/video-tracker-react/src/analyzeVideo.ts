@@ -33,6 +33,11 @@ export interface AnalyzeVideoOptions {
    * video element is stepped through; 'seek' always does the latter.
    */
   decoder?: 'seek'
+  /**
+   * The file the video element is playing, when the user chose one: it is
+   * decoded from this rather than fetched again from the element's URL.
+   */
+  file?: Blob
   /** Called with the progress, 0 to 1. */
   onProgress?: (progress: number) => void
   signal?: AbortSignal
@@ -367,7 +372,8 @@ export async function analyzeVideo(
   }
 
   video.pause()
-  const opened = options.decoder === 'seek' ? 'that was asked for' : await openFrameDecoder(video)
+  const opened =
+    options.decoder === 'seek' ? 'that was asked for' : await openFrameDecoder(video, options.file)
   const decoder = typeof opened === 'string' ? undefined : opened
   if (typeof opened === 'string') notDecoded = opened
   else format = opened.format
