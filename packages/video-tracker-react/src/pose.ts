@@ -12,8 +12,8 @@ export interface PoseAssets {
   model: string
 }
 
-/** A frame to find the pose in: the video showing it, or a canvas it was drawn to. */
-export type PoseSource = HTMLVideoElement | HTMLCanvasElement
+/** A frame to find the pose in: the video showing it, a canvas it was drawn to, or a copy of that. */
+export type PoseSource = HTMLVideoElement | HTMLCanvasElement | ImageBitmap
 
 export interface PoseEstimator {
   /**

@@ -15,7 +15,8 @@ import {
   type Rgb,
 } from '@gojuggle/video-tracker-core'
 import { openFrameDecoder, type FrameDecoder } from './decode'
-import { createPoseEstimator, type PoseAssets, type PoseEstimator, type PoseSource } from './pose'
+import type { PoseAssets, PoseSource } from './pose'
+import { createPoseRunner, type PoseRunner } from './poseRunner'
 
 export interface AnalyzeVideoOptions {
   /**
@@ -72,10 +73,14 @@ export interface VideoAnalysis {
   color?: Rgb
   /** Where the hands and face were, when the pose was estimated. */
   pose?: PoseFrame[]
+  /** Whether the hands were found in a worker, beside the reading, rather than between the frames. */
+  poseInWorker: boolean
   /** How the frames were read: decoded from the file, or by stepping the video element. */
   decoder: 'webcodecs' | 'seek'
   /**
-   * Where the time went, milliseconds: seek is getting each frame (decoded,
+   * Where the time went, milliseconds (pose is the time the frames waited
+   * for the hands: all of the model's with it on the page's thread, only what
+   * it fell behind by with it in a worker): seek is getting each frame (decoded,
    * or the video element moved to it), draw putting it on the canvas at the
    * analysis size, read getting the pixels back, detect comparing them with
    * the background, look the first tracking pass that finds the balls' colour, and
@@ -274,7 +279,22 @@ export async function analyzeVideo(
     background = region ? cropImage(whole, region) : whole
   }
   const timing = { seek: 0, draw: 0, read: 0, detect: 0, pose: 0, look: 0, track: 0 }
-  let estimator: PoseEstimator | undefined
+  let runner: PoseRunner | undefined
+  let lastPoseAt = -Infinity
+  let poseInWorker = false
+  /** Loads the pose model, when the hands are wanted. */
+  const startPose = async () => {
+    runner = options.pose ? await createPoseRunner(options.pose) : undefined
+    lastPoseAt = -Infinity
+    poseInWorker = runner?.worker ?? false
+  }
+  /** Waits for the hands of the frames given so far. */
+  const finishPose = async () => {
+    if (!runner) return
+    const mark = performance.now()
+    pose = await runner.finish()
+    timing.pose += performance.now() - mark
+  }
   let format = 'format unknown'
   /** Why the frames were not decoded from the file, when they were not. */
   let notDecoded = ''
@@ -291,7 +311,7 @@ export async function analyzeVideo(
           : ''),
     )
   /** One frame, already on the canvas: its balls, and every so often the hands. */
-  const take = (t: number, poseSource: PoseSource, progress: number) => {
+  const take = async (t: number, poseSource: PoseSource, progress: number) => {
     if (!background) return
     let mark = performance.now()
     const pixels = region
@@ -304,10 +324,10 @@ export async function analyzeVideo(
     if (frames.length === STILL_FRAMES && frames.every((f) => f.moving.index.length === 0)) {
       throw noPicture(`nothing changes in the first ${STILL_FRAMES} frames`)
     }
-    const lastPose = pose[pose.length - 1]
-    if (estimator && (!lastPose || t - lastPose.t >= POSE_MIN_GAP_SEC)) {
+    if (runner && t - lastPoseAt >= POSE_MIN_GAP_SEC) {
+      lastPoseAt = t
       mark = performance.now()
-      pose.push(estimator.estimate(poseSource, t, width, height))
+      await runner.push(canvas, poseSource, t, width, height)
       timing.pose += performance.now() - mark
     }
     onProgress?.(0.1 + 0.8 * Math.min(1, progress))
@@ -335,7 +355,7 @@ export async function analyzeVideo(
         return false
       }
       setBackground(samples)
-      estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
+      await startPose()
       let mark = performance.now()
       let decodedCount = 0
       for await (const sample of decoder.all()) {
@@ -352,11 +372,12 @@ export async function analyzeVideo(
         if (shown) sample.draw(ctx, 0, 0, width, height)
         sample.close()
         timing.draw += performance.now() - mark
-        if (shown) take(t, canvas, t / duration)
+        if (shown) await take(t, canvas, t / duration)
         // The page gets a turn now and then, to draw the progress.
         if (frames.length % 30 === 0) await sleep(0)
         mark = performance.now()
       }
+      await finishPose()
       return frames.length > 0
     } catch (error) {
       if (signal?.aborted) throw error
@@ -364,8 +385,8 @@ export async function analyzeVideo(
       return false
     } finally {
       decoder.close()
-      estimator?.close()
-      estimator = undefined
+      runner?.close()
+      runner = undefined
     }
   }
 
@@ -389,7 +410,7 @@ export async function analyzeVideo(
       )
     }
     setBackground(samples)
-    estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
+    await startPose()
     try {
       // The middle of each frame's time slot, so that rounding cannot land a
       // seek on the frame before or after.
@@ -408,11 +429,12 @@ export async function analyzeVideo(
         }
         ctx.drawImage(video, 0, 0, width, height)
         timing.seek += performance.now() - mark
-        take(t, video, target / duration)
+        await take(t, video, target / duration)
       }
+      await finishPose()
     } finally {
-      estimator?.close()
-      estimator = undefined
+      runner?.close()
+      runner = undefined
     }
   }
 
@@ -483,6 +505,7 @@ export async function analyzeVideo(
     duration,
     color,
     pose: hadPose ? pose : undefined,
+    poseInWorker,
     decoder: decoded ? 'webcodecs' : 'seek',
     timing,
   }

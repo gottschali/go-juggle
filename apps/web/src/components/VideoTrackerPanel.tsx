@@ -366,8 +366,9 @@ export default function VideoTrackerPanel() {
                 : ''}
               {result.decoder === 'webcodecs' ? 'Decoded from the file' : 'Stepped through'} in{' '}
               {seconds(result.timing.seek)} s, drawn in {seconds(result.timing.draw)} s, read in{' '}
-              {seconds(result.timing.read)} s, compared in {seconds(result.timing.detect)} s, the
-              hands found in {seconds(result.timing.pose)} s, tracked in{' '}
+              {seconds(result.timing.read)} s, compared in {seconds(result.timing.detect)} s,{' '}
+              {result.poseInWorker ? 'waited for the hands' : 'the hands found in'}{' '}
+              {seconds(result.timing.pose)} s, tracked in{' '}
               {seconds(result.timing.look + result.timing.track)} s.
             </Text>
           </Text>

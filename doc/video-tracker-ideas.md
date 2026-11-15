@@ -78,9 +78,12 @@ notified when it is done.
 - [x] A switch to analyse without the hands. On the 70706 clip that
       takes a third less time and reads 7 balls and values of 3 to 6: the
       hands are what keeps the balls apart and counts the empty beats.
-- [ ] Run the hand model in a worker beside the reading, so that the two
-      overlap instead of adding up. On the phone the hands are more than
-      half the time (18 s of 31 s for a 27 s clip, at fifteen a second).
+- [x] Run the hand model in a worker beside the reading, so that the two
+      overlap instead of adding up. On the desktop the frames then wait
+      0.7 s for the hands rather than 5.6 s, though reading the pixels
+      back takes 2 s longer beside it (17.3 s to 14.6 s in all). Only in
+      the built app: under Vite's dev server the worker does not start
+      and the model runs on the page's thread as before.
 - [ ] Not worth doing: finding the hands only around throws and catches.
       With five throws and five catches a second that is every tenth of a
       second anyway.
