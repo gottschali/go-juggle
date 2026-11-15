@@ -10,6 +10,13 @@ export interface PoseAssets {
   wasmLoader: string
   wasmBinary: string
   model: string
+  /**
+   * What the model computes on. By default the graphics card where it can.
+   * 'CPU' keeps it off the graphics card, which reading the frames back
+   * also waits for: slower for the model alone, and it may still be the
+   * faster whole when the model runs in a worker beside the reading.
+   */
+  delegate?: 'GPU' | 'CPU'
 }
 
 /** A frame to find the pose in: the video showing it, a canvas it was drawn to, or a copy of that. */
@@ -69,7 +76,8 @@ export async function createPoseEstimator(assets: PoseAssets): Promise<PoseEstim
       runningMode: 'VIDEO',
       numPoses: 1,
     })
-  const landmarker = await create('GPU').catch(() => create('CPU'))
+  const landmarker =
+    assets.delegate === 'CPU' ? await create('CPU') : await create('GPU').catch(() => create('CPU'))
 
   return {
     estimate(source, t, width, height) {

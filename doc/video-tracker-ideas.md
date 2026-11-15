@@ -84,6 +84,14 @@ notified when it is done.
       back takes 2 s longer beside it (17.3 s to 14.6 s in all). Only in
       the built app: under Vite's dev server the worker does not start
       and the model runs on the page's thread as before.
+- [ ] Hand model on the processor or the graphics card (`?hands=cpu` on
+      the page tries the processor). In the worker on the graphics card it
+      holds up reading the frames back, which waits for the same chip: on
+      the phone reading a 27 s clip went from 1.5 s to 11.7 s (21.9 s in
+      all, from 31.5 s). On the desktop the processor gives the reading
+      its time back (5.9 s to 3.8 s) and the frames wait 2.8 s for the
+      hands instead of 0.7 s: 14.1 s against 14.6 s. Measure on the
+      phone and make the faster one the default.
 - [ ] Not worth doing: finding the hands only around throws and catches.
       With five throws and five catches a second that is every tenth of a
       second anyway.
