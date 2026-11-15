@@ -538,6 +538,12 @@ export default function VideoTrackerPanel() {
               onSpeed={(rate) => {
                 if (video.current) video.current.playbackRate = rate
               }}
+              onSeek={(t) => {
+                const el = video.current
+                if (!el) return
+                el.pause()
+                el.currentTime = t
+              }}
               saveTo={LABEL_AS ? `/__dump/${encodeURIComponent(LABEL_AS)}.labels.json` : undefined}
             />
           )}

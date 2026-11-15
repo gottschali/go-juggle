@@ -96,3 +96,66 @@
   text-shadow: 0 0 3px var(--mantine-color-black);
   pointer-events: none;
 }
+
+/* The catches marked by hand, along the clip. */
+.catchTimeline {
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.catchStrip {
+  position: relative;
+  height: 52px;
+}
+
+.catchSecond {
+  position: absolute;
+  top: 2px;
+  padding-left: 3px;
+  border-left: 1px solid var(--mantine-color-default-border);
+  height: 100%;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--mantine-color-dimmed);
+}
+
+.catchTick {
+  position: absolute;
+  top: 18px;
+  width: 5px;
+  height: 28px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--mantine-color-text);
+  cursor: pointer;
+}
+
+/* Too near the one before to be a catch of its own. */
+.catchTick[data-odd] {
+  background: var(--color-warning);
+}
+
+.catchTick[data-selected] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* Longer than a gap between two catches usually is. */
+.catchGap {
+  position: absolute;
+  top: 30px;
+  border-top: 3px dotted var(--color-warning);
+}
+
+.catchCursor {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--color-accent);
+  pointer-events: none;
+}

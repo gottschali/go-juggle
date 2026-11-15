@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 /** A catch somebody marked by hand: when, and where in the picture if they pointed at it. */
 export interface CatchLabel {
@@ -26,20 +26,26 @@ function stored(clip: string): CatchLabel[] {
  * a reload does not lose them.
  */
 export function useCatchLabels(clip: string) {
-  const [labels, setLabels] = useState<CatchLabel[]>(() => stored(clip))
+  // In the order they were marked, so that taking one back takes the last
+  // one made, wherever in the clip it is.
+  const [marked, setMarked] = useState<CatchLabel[]>(() => stored(clip))
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey(clip), JSON.stringify(labels))
+      localStorage.setItem(storageKey(clip), JSON.stringify(marked))
     } catch {
       // Without storage the marks live as long as the page.
     }
-  }, [clip, labels])
-  const add = useCallback(
-    (label: CatchLabel) => setLabels((all) => [...all, label].sort((a, b) => a.t - b.t)),
+  }, [clip, marked])
+  /** In the order they happen in the clip. */
+  const labels = useMemo(() => [...marked].sort((a, b) => a.t - b.t), [marked])
+  const add = useCallback((label: CatchLabel) => setMarked((all) => [...all, label]), [])
+  /** Takes back the catch marked last. */
+  const undo = useCallback(() => setMarked((all) => all.slice(0, -1)), [])
+  /** Takes one mark out, whichever it is. */
+  const remove = useCallback(
+    (label: CatchLabel) => setMarked((all) => all.filter((other) => other !== label)),
     [],
   )
-  /** Takes back the catch marked last, whenever in the clip it is. */
-  const undo = useCallback(() => setLabels((all) => all.slice(0, -1)), [])
-  const clear = useCallback(() => setLabels([]), [])
-  return { labels, add, undo, clear }
+  const clear = useCallback(() => setMarked([]), [])
+  return { labels, add, undo, remove, clear }
 }

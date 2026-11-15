@@ -92,6 +92,10 @@ section. What the tracker cannot do yet for technical reasons is in
       benchmark scores the tracker's catches against the marks: found,
       extra between the first and last, and outside them.
       `http://localhost:8092/__clips` has a link per clip.
+- [x] The marks laid out along the clip as a rhythm (owner: hard to see
+      a mistake otherwise): a tick per catch, one too near the one before
+      and a gap too long flagged, a click goes there and the mark can be
+      taken out.
 - [ ] Mark the catches of the benchmark's clips (the owner, a few to
       start with), then judge changes by catches found and false ones.
 
