@@ -285,20 +285,51 @@ what is expected of them are in `bench/clips.json`. A change to how the
 balls are detected or how often the hands are found needs the dumps made
 again.
 
-The baseline, 2026-11-15:
+The pattern column gives the siteswap and, in brackets, what it should
+read as: a 2 is a ball held and a 1 a ball handed across, neither is a
+flight the tracker sees, so the flight before runs on to that ball's next
+one (in 7742 the 4 reads 6).
+
+The baseline, 2026-11-15, 26 clips:
 
 ```
-clip           balls    throws  valued  in pattern  most read                beats/s  right hand
-70706 (7 7 6)  5 of 4   35      31      100%        7:68% 6:32%              4.9      55%
-7b (7)         5 of 7   125     120     20%         6:24% 5:20% 7:20% 8:18%  6.1      0%
-978 (9 7 8)    10 of 8  245     235     0%          16:9% 19:8% 15:8% 14:7%  13.2     65%
-855 (8 5 5)    3 of 6   72      69      0%          3:22% 2:13% 6:12% 7:10%  4.7      67%
-9b (9)         7 of 9   121     115     6%          6:9% 18:8% 13:8% 2:7%    13.8
+clip                      pattern (as read)   balls    throws  valued  in pattern  most read                   beats/s  right hand
+52440_20260426_173321     52440 (4 5 6)       5 of 3   30      27      0%          1:22% 2:15% 5:11% 4:7%      5.5
+53502_20260426_213655     53502 (5)           4 of 3   1       0       0%
+5713_20260427_170128_1    5713 (7 4 5)        3 of 4   19      16      19%         1:31% 5:13% 4:13% 14:6%     4.0
+645_20260927_125832_1     645 (6 4 5)         6 of 5   130     124     0%          9:19% 8:14% 10:14% 7:10%    6.8      60%
+6662_20261014_203646_1    6662 (8 6 6)        5 of 5   68      63      0%          6:13% 2:10% 4:8% 7:8%       4.8      65%
+66661_20260414_175501_1   66661 (6 7 6 6)     5 of 5   73      68      0%          8:24% 9:16% 7:12% 10:9%     5.9      43%
+6815_20260823_172147_1    6815 (8 5 7)        6 of 5   33      27      0%          9:15% 5:11% 16:11% 11:7%    9.9      67%
+6_20261019_173138         6 (6)               8 of 6   94      86      2%          12:30% 11:16% 10:12% 13:6%  7.8      46%
+6_20261022_171425_1       6 (6)               15 of 6  130     117     1%          8:7% 19:6% 21:6% 16:5%      16.9     59%
+6_20261024_143518_1       6 (6)               7 of 6   98      91      24%         8:41% 6:24% 5:7% 7:5%       4.9      53%
+6_20261024_144552_1       6 (6)               10 of 6  102     93      2%          12:16% 10:11% 13:11% 14:9%  9.1      56%
+70701_20260428_185857     70701 (7 8)         5 of 3   32      27      0%          6:19% 3:15% 7:11% 8:7%      5.9      50%
+70706                     70706 (6 7 7)       5 of 4   35      31      100%        7:68% 6:32%                 4.9      55%
+747525_20261007_204412_1  747525 (7 4 7 5 7)  5 of 5   57      52      0%          7:17% 5:12% 6:10% 1:10%     7.7      25%
+7522_20260709_155029_1    7522 (9 7)          14 of 4  200     186     0%          10:6% 19:5% 14:4% 11:4%     38.1     100%
+771_20260923_202918       771 (7 8)           5 of 5   56      51      0%          4:22% 2:18% 6:12% 5:12%     5.1      80%
+7742_20260711_124906_2    7742 (7 4 9)        8 of 5   44      36      0%          7:11% 15:8% 31:8% 12:8%     19.8
+7742_20261014_205328_1    7742 (7 4 9)        5 of 5   70      65      5%          6:17% 5:12% 8:9% 7:9%       7.2      85%
+777171_20261029_163554_1  777171 (7 7 8 8)    7 of 5   106     99      0%          14:14% 16:12% 15:7% 11:6%   10.1     62%
+77722_20260925_213303     77722 (9 7 9)       5 of 5   151     146     0%          5:34% 6:30% 7:21% 4:10%     3.7      52%
+7_20261011_163629_1       7 (7)               9 of 7   24      16      0%          14:19% 18:13% 4:13% 13:13%  9.6      57%
+7_20261029_165216_1       7 (7)               8 of 7   45      37      5%          17:11% 18:11% 19:8% 12:5%   13.4     48%
+7b                        7 (7)               5 of 7   125     120     20%         6:24% 5:20% 7:20% 8:18%     6.1      0%
+978                       978 (9 7 8)         10 of 8  245     235     0%          16:9% 19:8% 15:8% 14:7%     13.2     65%
+855                       855 (8 5 5)         3 of 6   72      69      0%          3:22% 2:13% 6:12% 7:10%     4.7      67%
+9b                        9 (9)               7 of 9   121     115     6%          6:9% 18:8% 13:8% 2:7%       13.8
 ```
 
-Only the clip the tracker was tuned on comes out right. The other four
-are from one source: 30 frames a second, the juggler small in the
-picture.
+Only the clip the tracker was tuned on comes out right. The ball count is
+right on 6 of 26, and no other clip has more than a quarter of its throws
+in the pattern. The four at the bottom are from YouTube: 30 frames a
+second, the juggler small in the picture. The rest are the owner's own:
+phone recordings, mostly 60 frames a second, some with a short way in or
+out of the pattern. Five dumps have no hands at all (the right hand
+column is empty). The run takes seven minutes, nearly all of it the 7522
+clip.
 
 ## Known gaps
 
