@@ -109,8 +109,8 @@ describe('analyze', () => {
     ['534', { heights: [5, 3, 4] }],
     ['7 balls', { heights: [7], tempo: 6 }],
     ['70706', { heights: [7, 0, 7, 0, 6] }],
-  ])('needs the hands of %s only fifteen times a second', (_name, options) => {
-    const s = score({ ...options, ...rough }, true, 4)
+  ])('needs the hands of %s only ten times a second', (_name, options) => {
+    const s = score({ ...options, ...rough }, true, 6)
     expect(s.result.balls).toBe(s.clip.balls)
     expect(s.found).toBe(1)
     expect(s.valuesRight).toBe(1)

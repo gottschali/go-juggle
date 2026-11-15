@@ -10,7 +10,7 @@ export interface VideoTrackerState {
   /** Analyses the video loaded in the element. A run in progress is cancelled first. */
   run: (
     video: HTMLVideoElement,
-    options?: Pick<AnalyzeVideoOptions, 'width' | 'pose' | 'decoder' | 'file'>,
+    options?: Pick<AnalyzeVideoOptions, 'width' | 'pose' | 'decoder' | 'file' | 'frameStep'>,
   ) => void
   /** Cancels a run and forgets the result, for when another video is chosen. */
   reset: () => void

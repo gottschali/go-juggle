@@ -74,6 +74,23 @@ notified when it is done.
 - [ ] Phone (Galaxy S24, Chrome): a 17 s clip took about a minute before
       the hands were found half as often and the picture was cropped.
       Measure again; the page shows where the time goes.
+- [x] Find the hands less often: ten times a second, filled in between.
+- [x] A switch to analyse without the hands. On the 70706 clip that
+      takes a third less time and reads 7 balls and values of 3 to 6: the
+      hands are what keeps the balls apart and counts the empty beats.
+- [ ] Run the hand model in a worker beside the reading, so that the two
+      overlap instead of adding up. On the phone the hands are more than
+      half the time (18 s of 31 s for a 27 s clip, at fifteen a second).
+- [ ] Not worth doing: finding the hands only around throws and catches.
+      With five throws and five catches a second that is every tenth of a
+      second anyway.
+- [ ] Skipping frames (`?step=2` on the page): tried on the 70706 clip,
+      60 frames a second. Every other frame saves a third of the time and
+      none of the decoding, which goes through every frame regardless;
+      some values slip (an 8 or a 6 for a 7), heights scatter, a few
+      hands are wrong. Every third frame breaks it (3 balls, values of 1
+      to 10). Not a default; perhaps the fastest notch of a quality
+      setting for 60 frames a second clips.
 - [ ] Firefox for Android gives a blank picture of any video drawn to a
       canvas (Mozilla bug 1526207). Nothing to do in the app but say so,
       short of decoding in software.

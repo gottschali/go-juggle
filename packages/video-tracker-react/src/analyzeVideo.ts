@@ -37,6 +37,13 @@ export interface AnalyzeVideoOptions {
    */
   decoder?: 'seek'
   /**
+   * Looks at every so manyth frame only: 2 halves the frames of a clip.
+   * The balls are then placed in time and space by fewer points each, and
+   * what is saved is the looking, not the decoding, which has to go through
+   * every frame anyway. 1 by default.
+   */
+  frameStep?: number
+  /**
    * False looks at the whole picture in every frame. By default only the
    * part where something moves is, found from a few frames across the clip.
    */
@@ -85,14 +92,13 @@ export interface VideoAnalysis {
   }
 }
 
-/** The pose is estimated on every so many frames: hands need not be known to the frame. */
-const POSE_EVERY = 2
 /**
- * Nor more often than this, seconds: about fifteen times a second. The
- * model takes far longer than anything else done to a frame, and the
- * analysis fills in the hands between two estimates.
+ * The pose is estimated no more often than this, seconds: ten times a
+ * second, give or take a frame. The model takes far longer than anything
+ * else done to a frame, and the analysis fills in the hands between two
+ * estimates.
  */
-const POSE_MIN_GAP_SEC = 0.06
+const POSE_MIN_GAP_SEC = 0.095
 
 /** Frames spread over the clip that the background is made from. */
 const BACKGROUND_FRAMES = 15
@@ -241,6 +247,7 @@ export async function analyzeVideo(
   options: AnalyzeVideoOptions = {},
 ): Promise<VideoAnalysis> {
   const { onProgress, signal } = options
+  const frameStep = Math.max(1, Math.round(options.frameStep ?? 1))
   if (video.readyState < 1) await once(video, 'loadedmetadata', signal)
   const { duration, videoWidth, videoHeight } = video
   const width = Math.min(options.width ?? 540, videoWidth)
@@ -283,7 +290,7 @@ export async function analyzeVideo(
           ? ' Firefox for Android is known to do this; Chrome reads the video.'
           : ''),
     )
-  /** One frame, already on the canvas: its balls, and on every other one the hands. */
+  /** One frame, already on the canvas: its balls, and every so often the hands. */
   const take = (t: number, poseSource: PoseSource, progress: number) => {
     if (!background) return
     let mark = performance.now()
@@ -298,8 +305,7 @@ export async function analyzeVideo(
       throw noPicture(`nothing changes in the first ${STILL_FRAMES} frames`)
     }
     const lastPose = pose[pose.length - 1]
-    const due = !lastPose || t - lastPose.t >= POSE_MIN_GAP_SEC
-    if (estimator && frames.length % POSE_EVERY === 1 && due) {
+    if (estimator && (!lastPose || t - lastPose.t >= POSE_MIN_GAP_SEC)) {
       mark = performance.now()
       pose.push(estimator.estimate(poseSource, t, width, height))
       timing.pose += performance.now() - mark
@@ -331,6 +337,7 @@ export async function analyzeVideo(
       setBackground(samples)
       estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
       let mark = performance.now()
+      let decodedCount = 0
       for await (const sample of decoder.all()) {
         if (signal?.aborted) {
           sample.close()
@@ -339,7 +346,7 @@ export async function analyzeVideo(
         const t = sample.timestamp
         const last = frames[frames.length - 1]
         // Frames before the clip's start are decoded but never shown.
-        const shown = t >= 0 && (!last || t > last.t)
+        const shown = t >= 0 && (!last || t > last.t) && decodedCount++ % frameStep === 0
         timing.seek += performance.now() - mark
         mark = performance.now()
         if (shown) sample.draw(ctx, 0, 0, width, height)
@@ -389,7 +396,7 @@ export async function analyzeVideo(
       // A browser that does not report the frame a seek shows is not waited
       // for again after a few tries: waiting costs more than the frames do.
       let misses = 0
-      for (let target = step / 2; target < duration; target += step) {
+      for (let target = step / 2; target < duration; target += step * frameStep) {
         const mark = performance.now()
         const shown = await seekShown(video, target, misses < 3 ? FRAME_WAIT_MS : 0, signal)
         misses = shown === undefined ? misses + 1 : 0
