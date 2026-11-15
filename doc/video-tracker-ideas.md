@@ -10,7 +10,11 @@ section. What the tracker cannot do yet for technical reasons is in
 
 - [x] Crop in space automatically: look only at the part of the picture
       where something moves (`movingRegion`).
-- [ ] Crop in space by hand, with the automatic region as the suggestion.
+- [ ] Crop in space by hand, with the automatic region as the suggestion
+      (asked for again 2026-11-15: let the user help the tracker).
+- [ ] Let the user pick the balls at the start of the clip (optional):
+      their colour and size are then known rather than guessed from the
+      flights.
 - [ ] Crop in time: cut off what comes before the juggling starts and
       after it ends.
 
@@ -61,6 +65,25 @@ section. What the tracker cannot do yet for technical reasons is in
       sister clips read 6: look at what differs.
 - [ ] The 30 frames a second, low resolution clips (52440, 53502, 5713,
       70701) find a handful of throws: a detection problem.
+
+- [x] A ball's time in the hand is costed against the clip's usual dwell,
+      not in seconds: a hand with one ball too many in its queue no
+      longer throws every ball a round late. Flights-only patterns from
+      39% to 45% in pattern, 70706 back to 100%, one fountain to 86%.
+- [ ] The measure that matters (owner, 2026-11-15): that every throw is
+      found and none is found where there is none, more than the value
+      each gets. The balls are followed well; the values are hard, and
+      the juggling itself is not exact. The benchmark has a column for
+      throws found against throws counted; only the 9 ball clip has a
+      count (91 of 103). Count the others.
+- [ ] False throws after the juggling has stopped, and below the juggler
+      (the fountain of 2026-10-22). Tried: dropping every flight whose
+      top stays below both hands. It took real throws with it on the low
+      resolution clips (52440 from 21 throws to 12) and is not in. Find
+      the run first: where sustained juggling starts and ends.
+- [ ] The values of a whole clip still move when a few flights are added
+      or dropped (the 7 ball YouTube clip went from 54% to 17% in one
+      trial): the ball identities hang on little.
 
 ## Analysis UI
 

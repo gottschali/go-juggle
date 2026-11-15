@@ -26,6 +26,10 @@ const WRONG_HAND = 4
 const CLOSE_CALL = 1
 const NO_HAND = 1.5
 const NEW_BALL = 12
+/** The most a ball's time in the hand costs, however long it was. */
+const LATE = 6
+/** The dwell assumed when the clip does not show one, seconds. */
+const DWELL_SEC = 0.3
 /** Stands for a link that cannot be. */
 const NEVER = 1e6
 
@@ -232,15 +236,27 @@ interface Linkable {
 }
 
 /** What it costs to say flight b is flight a's ball thrown again; undefined when it cannot be. */
-function linkCost(a: Linkable, b: Linkable, closeCallPx: number): number | undefined {
+function linkCost(
+  a: Linkable,
+  b: Linkable,
+  closeCallPx: number,
+  dwellSec: number,
+): number | undefined {
   const held = b.tThrow - a.tCatch
   // Two pieces of one flight that broke in the air may overlap: the second
   // is followed back along its own parabola to before the first one ends.
   const midAir = !a.catchHand && !b.throwHand
   if (b.tThrow <= a.tThrow || held < (midAir ? -OVERLAP_SEC : 0)) return undefined
   if (held > (a.catchHand ? HELD_SEC : LOST_SEC)) return undefined
-  // Convex in the time held, so of two balls in a hand the one caught first leaves first.
-  const cost = held * held
+  // How far the time held is from the usual, in units of the usual: a ball
+  // thrown after one dwell costs nothing, one that sat out a whole round of
+  // its hand costs more than not knowing which hand caught it. Counted in
+  // seconds, a hand with one ball too many in it (a piece of a flight
+  // taken for a catch) threw every ball a round late for as long as it
+  // took the squares of a few tenths to add up. Convex up to the cap, so of
+  // two balls in a hand the one caught first leaves first.
+  const off = (held - dwellSec) / dwellSec
+  const cost = Math.min(off * off, LATE)
   if (!a.catchHand || !b.throwHand) return cost + NO_HAND
   if (a.catchHand === b.throwHand) return cost
   return cost + ((a.catchMargin ?? 0) < closeCallPx ? CLOSE_CALL : WRONG_HAND)
@@ -268,9 +284,23 @@ export function ballsByHand(
   closeCallPx = 0,
 ): { ball: number[]; balls: number } {
   const n = flights.length
+  // The usual dwell: for each throw, the shortest time since a catch by its
+  // own hand, and the middle of those.
+  const shortest = flights.flatMap((b) => {
+    if (!b.throwHand) return []
+    const held = flights
+      .filter((a) => a !== b && a.catchHand === b.throwHand)
+      .map((a) => b.tThrow - a.tCatch)
+      .filter((sec) => sec > 0 && sec < HELD_SEC)
+    return held.length > 0 ? [Math.min(...held)] : []
+  })
+  shortest.sort((x, y) => x - y)
+  const dwellSec = shortest.length >= 5 ? Math.max(0.05, shortest[shortest.length >> 1]) : DWELL_SEC
   // A row per throw; a column per catch, then one per throw for "a new ball".
   const cost = flights.map((b, j) => [
-    ...flights.map((a, i) => (i === j ? undefined : linkCost(a, b, closeCallPx)) ?? NEVER),
+    ...flights.map(
+      (a, i) => (i === j ? undefined : linkCost(a, b, closeCallPx, dwellSec)) ?? NEVER,
+    ),
     ...flights.map((_, k) => (k === j ? NEW_BALL : NEVER)),
   ])
   const before = assign(cost).map((column) => (column < n ? column : -1))
