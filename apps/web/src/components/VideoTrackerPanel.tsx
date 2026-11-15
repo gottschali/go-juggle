@@ -4,6 +4,7 @@ import {
   Button,
   FileButton,
   Group,
+  List,
   Progress,
   ScrollArea,
   Select,
@@ -317,6 +318,27 @@ export default function VideoTrackerPanel() {
   const analysis = result?.analysis
   return (
     <Stack gap="md">
+      <div>
+        <Text fw={500}>What works best</Text>
+        <List size="sm" c="dimmed">
+          <List.Item>
+            <b>Camera:</b> standing still, on a tripod or leaning on something, at 60 frames a
+            second if it can.
+          </List.Item>
+          <List.Item>
+            <b>Distance:</b> close enough that you fill most of the picture, with both hands and the
+            top of the highest throw in it.
+          </List.Item>
+          <List.Item>
+            <b>Props:</b> balls, all of one colour that stands out from the background, your skin
+            and your clothes. White and grey balls are the hardest to pick out.
+          </List.Item>
+          <List.Item>
+            <b>Background:</b> nothing else that moves: no grass or leaves in the wind, no people
+            walking by.
+          </List.Item>
+        </List>
+      </div>
       <Group align="end">
         <FileButton
           accept="video/*"
