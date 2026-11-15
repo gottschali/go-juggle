@@ -267,6 +267,39 @@ own.
     0.05 to 0.2 s after it in the clip, not 0.21). With that every
     valued throw of the clip reads 7 7 6, 31 of 31.
 
+## Benchmark
+
+`pnpm run bench` runs the tracker over real clips whose pattern is known
+and prints, for each, the balls counted against the balls there are, how
+many throws got a value, the share of those that lie in a run of the
+pattern's own throws, the values read most often, the beat and the share
+of throws given to the right hand. A change to the tracker is judged on
+all of them, not on the clip it was made for.
+
+It reads dumps, not videos: what the browser gave the tracker for a clip,
+the ball candidates and the hands. The pose model only runs in a browser,
+so each clip goes through one once (`bench/collect.mjs` says how); after
+that the benchmark takes seconds and needs no browser. The dumps are not
+in the repository (`~/Videos/Juggling/bench` by default); the clips and
+what is expected of them are in `bench/clips.json`. A change to how the
+balls are detected or how often the hands are found needs the dumps made
+again.
+
+The baseline, 2026-11-15:
+
+```
+clip           balls    throws  valued  in pattern  most read                beats/s  right hand
+70706 (7 7 6)  5 of 4   35      31      100%        7:68% 6:32%              4.9      55%
+7b (7)         5 of 7   125     120     20%         6:24% 5:20% 7:20% 8:18%  6.1      0%
+978 (9 7 8)    10 of 8  245     235     0%          16:9% 19:8% 15:8% 14:7%  13.2     65%
+855 (8 5 5)    3 of 6   72      69      0%          3:22% 2:13% 6:12% 7:10%  4.7      67%
+9b (9)         7 of 9   121     115     6%          6:9% 18:8% 13:8% 2:7%    13.8
+```
+
+Only the clip the tracker was tuned on comes out right. The other four
+are from one source: 30 frames a second, the juggler small in the
+picture.
+
 ## Known gaps
 
 - **Identity swaps.** Balls that share a hand, or cross closely, can swap
