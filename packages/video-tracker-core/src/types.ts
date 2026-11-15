@@ -208,6 +208,8 @@ export interface ThrowEvent {
   side: Side
   /** The juggler's hand that threw it, when the pose is known. */
   hand?: Hand
+  /** The beat it was thrown on, counted from the first throw seen. Undefined when the beat is. */
+  beat?: number
   /** Beats until the same ball is thrown again: the siteswap value. Undefined when it never is. */
   value?: number
   /** Time the ball spent in the hand before this throw, seconds. Undefined for a ball's first throw. */
@@ -233,6 +235,10 @@ export interface Analysis {
   /** Gravity as the camera sees it, pixels/s^2: the median over the flights. */
   gravityPx: number
   pxPerMetre: number
-  /** Time between successive throws, seconds: the median. Undefined with fewer than two throws. */
+  /**
+   * The length of one beat, seconds. With the hands known an empty beat
+   * counts; without, it is the time between successive throws. Undefined
+   * with fewer than two throws.
+   */
   beatSec?: number
 }

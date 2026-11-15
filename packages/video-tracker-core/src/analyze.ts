@@ -7,6 +7,7 @@ import {
   type CatchEvent,
   type DetectionFrame,
   type Flight,
+  type Hand,
   type PoseFrame,
   type Side,
   type ThrowEvent,
@@ -67,23 +68,53 @@ function track(frames: DetectionFrame[], config: TrackerConfig): Track[] {
   return [...tracks.values()].filter((t) => t.confirmed).map(({ id, samples }) => ({ id, samples }))
 }
 
+/** The whole number nearest to x that is at least 1 and, when odd is given, odd or even as it says. */
+function nearestCount(x: number, odd?: boolean): number {
+  if (odd === undefined) return Math.max(1, Math.round(x))
+  return odd ? Math.max(1, 2 * Math.round((x - 1) / 2) + 1) : Math.max(2, 2 * Math.round(x / 2))
+}
+
 /**
- * The time between throws. The median gap over a few throws is the first guess; then every
- * throw is put on the beat nearest to it and the beat length fitted to all
- * of them, which a few missed or extra throws barely move.
+ * The length of one beat, and the beat each throw falls on.
+ *
+ * Not every beat has a throw: 70706 throws on three beats in five, and
+ * the gap between throws alone would make its beat two thirds too long.
+ * The hands say which beats were skipped, as they take turns by the beat:
+ * two throws from one hand are an even number of beats apart, two from
+ * different hands an odd number. Without the hands every gap counts as
+ * whole beats as it is, and a pattern with empty beats comes out wrong.
+ *
+ * The first guess is the gap over a few throws, taking the fewest beats
+ * the hands allow; then every throw is put on the beat nearest to it and
+ * the beat length fitted to all of them, which a few missed or extra
+ * throws barely move.
  */
-function beat(times: number[]): number | undefined {
-  if (times.length < 2) return undefined
+function beats(
+  times: number[],
+  hands: (Hand | undefined)[],
+): { beatSec?: number; index: number[] } {
+  if (times.length < 2) return { index: times.map(() => 0) }
+  // Whether throw k is an odd number of beats after the throw before it.
+  const odd = times.map((_, k) =>
+    k > 0 && hands[k] && hands[k - 1] ? hands[k] !== hands[k - 1] : undefined,
+  )
+  const fewest = odd.map((o) => (o === false ? 2 : 1))
   // Gaps across several throws, so that the frame interval the times are
   // rounded to does not show in the guess.
   const span = Math.min(8, times.length - 1)
-  let beatSec = median(times.slice(span).map((t, k) => (t - times[k]) / span))
+  let beatSec = median(
+    times.slice(span).map((t, k) => {
+      const count = fewest.slice(k + 1, k + span + 1).reduce((a, b) => a + b, 0)
+      return (t - times[k]) / count
+    }),
+  )
+  let index = [0]
   for (let round = 0; round < 5; round++) {
     // Beats are counted from throw to throw, so a guess slightly off does
     // not add up to a whole beat by the end of the clip.
-    const index = [0]
+    index = [0]
     for (let k = 1; k < times.length; k++) {
-      index.push(index[k - 1] + Math.round((times[k] - times[k - 1]) / beatSec))
+      index.push(index[k - 1] + nearestCount((times[k] - times[k - 1]) / beatSec, odd[k]))
     }
     const n = times.length
     const meanI = index.reduce((a, b) => a + b, 0) / n
@@ -93,7 +124,7 @@ function beat(times: number[]): number | undefined {
     if (variance === 0) break
     beatSec = cov / variance
   }
-  return beatSec
+  return { beatSec, index }
 }
 
 /** Splits positions across the picture into a left and a right group (two-means). */
@@ -121,26 +152,33 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
     .map((_, i) => i)
     .filter((i) => flights[i].throwSeen)
     .sort((a, b) => flights[a].tThrow - flights[b].tThrow)
-  const times = order.map((f) => flights[f].tThrow)
-  const beatSec = beat(times)
+  const { beatSec, index } = beats(
+    order.map((f) => flights[f].tThrow),
+    order.map((f) => flights[f].throwHand),
+  )
 
   // A throw's value is the beats until its ball is thrown again (the paper's
   // transition matrix, read along one ball's row), by time rather than by
   // counting throws, so a throw that went unseen does not shift the rest.
   const previous = new Map<number, number>()
-  const throws: ThrowEvent[] = order.map((f) => ({
+  const throws: ThrowEvent[] = order.map((f, k) => ({
     flight: f,
     ball: flights[f].ball,
     t: flights[f].tThrow,
     side: side[f],
     hand: flights[f].throwHand,
+    beat: beatSec ? index[k] : undefined,
   }))
   throws.forEach((thr, k) => {
     const before = previous.get(thr.ball)
     if (before !== undefined) {
       const earlier = throws[before]
       thr.dwell = thr.t - flights[earlier.flight].tCatch
-      if (beatSec) earlier.value = Math.round((thr.t - earlier.t) / beatSec)
+      if (beatSec) {
+        // A ball back in the hand that threw it has been away an even number of beats.
+        const odd = thr.hand && earlier.hand ? thr.hand !== earlier.hand : undefined
+        earlier.value = nearestCount((thr.t - earlier.t) / beatSec, odd)
+      }
     }
     previous.set(thr.ball, k)
   })

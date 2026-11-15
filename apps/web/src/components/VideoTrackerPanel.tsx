@@ -332,7 +332,7 @@ export default function VideoTrackerPanel() {
         <>
           <Text>
             {analysis.balls} balls, {analysis.throws.length} throws
-            {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} throws a second` : ''}.{' '}
+            {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} beats a second` : ''}.{' '}
             <Text span c="dimmed">
               {result.frames} frames read, {Math.round(analysis.pxPerMetre)} pixels to the metre.
             </Text>

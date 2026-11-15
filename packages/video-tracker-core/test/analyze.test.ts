@@ -93,6 +93,18 @@ describe('analyze', () => {
     expect(s.valuesRight).toBe(1)
   })
 
+  it.each([
+    ['70706', { heights: [7, 0, 7, 0, 6] }],
+    ['50505', { heights: [5, 0, 5, 0, 5] }],
+  ])('counts the empty beats of %s with the hands known', (_name, options) => {
+    const s = score({ ...options, ...rough }, true)
+    expect(s.result.balls).toBe(s.clip.balls)
+    expect(s.found).toBe(1)
+    expect(s.valuesRight).toBe(1)
+    // The beat is the pattern's, not the gap between throws.
+    expect(s.result.beatSec).toBeCloseTo(0.2, 2)
+  })
+
   it('ends a flight at the hand it comes down to, not below it', () => {
     const { clip, result } = score({ heights: [3], ...rough }, true)
     for (const flight of result.flights) {
