@@ -1,5 +1,5 @@
 import { detectionNoise, fitFlights, flightAt, type RawFlight } from './flights'
-import { ballsByHand, endAtHand, flightHands, maskFace } from './hands'
+import { ballsByHand, endAtHand, flightHands, maskFace, poseAtTimes } from './hands'
 import { BallTracker, G } from './tracker'
 import {
   DEFAULT_CONFIG,
@@ -209,11 +209,18 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
     ballDiameterM = 0.07,
     minFlightSec = 0.1,
     minSpanM = 0.06,
-    pose,
+    pose: sparse,
     handReachM = 0.35,
     passes = 3,
     ...overrides
   } = options
+  // The hands at every frame, from however few the pose was estimated on.
+  const pose =
+    sparse &&
+    poseAtTimes(
+      sparse,
+      all.map((f) => f.t),
+    )
   const frames = pose ? maskFace(all, pose) : all
   const guess = overrides.gravityPx ?? gravityFromRadii(frames, ballDiameterM)
   if (guess === undefined) {

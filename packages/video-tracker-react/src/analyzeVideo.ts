@@ -58,21 +58,31 @@ export interface VideoAnalysis {
   /** How the frames were read: decoded from the file, or by stepping the video element. */
   decoder: 'webcodecs' | 'seek'
   /**
-   * Where the time went, milliseconds: seek is getting each frame onto the
-   * canvas, look the first tracking pass that finds the balls' colour, and
+   * Where the time went, milliseconds: seek is getting each frame (decoded,
+   * or the video element moved to it), draw putting it on the canvas at the
+   * analysis size, read getting the pixels back, detect comparing them with
+   * the background, look the first tracking pass that finds the balls' colour, and
    * track the analysis proper.
    */
-  timing: { seek: number; detect: number; pose: number; look: number; track: number }
+  timing: {
+    seek: number
+    draw: number
+    read: number
+    detect: number
+    pose: number
+    look: number
+    track: number
+  }
 }
 
 /** The pose is estimated on every so many frames: hands need not be known to the frame. */
 const POSE_EVERY = 2
 /**
- * Nor more often than this, seconds: a little under a thirtieth of a
- * second. The model takes far longer than anything else done to a frame,
- * and a slow motion clip has four frames in that time.
+ * Nor more often than this, seconds: about fifteen times a second. The
+ * model takes far longer than anything else done to a frame, and the
+ * analysis fills in the hands between two estimates.
  */
-const POSE_MIN_GAP_SEC = 0.03
+const POSE_MIN_GAP_SEC = 0.06
 
 /** Frames spread over the clip that the background is made from. */
 const BACKGROUND_FRAMES = 15
@@ -239,7 +249,7 @@ export async function analyzeVideo(
   let pose: PoseFrame[] = []
   let frames: { t: number; moving: Moving }[] = []
   let background: Image | undefined
-  const timing = { seek: 0, detect: 0, pose: 0, look: 0, track: 0 }
+  const timing = { seek: 0, draw: 0, read: 0, detect: 0, pose: 0, look: 0, track: 0 }
   let estimator: PoseEstimator | undefined
   let format = 'format unknown'
   /** Why the frames were not decoded from the file, when they were not. */
@@ -260,7 +270,10 @@ export async function analyzeVideo(
   const take = (t: number, poseSource: PoseSource, progress: number) => {
     if (!background) return
     let mark = performance.now()
-    frames.push({ t, moving: movingPixels(ctx.getImageData(0, 0, width, height), background) })
+    const pixels = ctx.getImageData(0, 0, width, height)
+    timing.read += performance.now() - mark
+    mark = performance.now()
+    frames.push({ t, moving: movingPixels(pixels, background) })
     timing.detect += performance.now() - mark
     if (frames.length === STILL_FRAMES && frames.every((f) => f.moving.index.length === 0)) {
       throw noPicture(`nothing changes in the first ${STILL_FRAMES} frames`)
@@ -308,9 +321,11 @@ export async function analyzeVideo(
         const last = frames[frames.length - 1]
         // Frames before the clip's start are decoded but never shown.
         const shown = t >= 0 && (!last || t > last.t)
+        timing.seek += performance.now() - mark
+        mark = performance.now()
         if (shown) sample.draw(ctx, 0, 0, width, height)
         sample.close()
-        timing.seek += performance.now() - mark
+        timing.draw += performance.now() - mark
         if (shown) take(t, canvas, t / duration)
         // The page gets a turn now and then, to draw the progress.
         if (frames.length % 30 === 0) await sleep(0)
@@ -386,7 +401,7 @@ export async function analyzeVideo(
     // Whatever the decoder got through before it gave up is read again.
     pose = []
     frames = []
-    timing.seek = timing.detect = timing.pose = 0
+    timing.seek = timing.draw = timing.read = timing.detect = timing.pose = 0
     await seekAll()
   }
   const hadPose = options.pose !== undefined

@@ -7,12 +7,12 @@ import { synthClip, type SynthOptions } from './synth'
 const rough = { occlusion: 0.7, dropout: 0.05, noisePx: 1.5 }
 
 /** Tracks a synthetic clip and scores the result against what was simulated. */
-function score(options: SynthOptions, usePose = false) {
+function score(options: SynthOptions, usePose = false, poseEvery = 1) {
   const clip = synthClip(options)
   // The first guess of gravity is a third off, as one from the ball size would be.
   const result = analyze(clip.frames, {
     gravityPx: clip.gravityPx * 1.3,
-    pose: usePose ? clip.pose : undefined,
+    pose: usePose ? clip.pose.filter((_, k) => k % poseEvery === 0) : undefined,
   })
   let matched = 0
   let throwErr = 0
@@ -103,6 +103,17 @@ describe('analyze', () => {
     expect(s.valuesRight).toBe(1)
     // The beat is the pattern's, not the gap between throws.
     expect(s.result.beatSec).toBeCloseTo(0.2, 2)
+  })
+
+  it.each([
+    ['534', { heights: [5, 3, 4] }],
+    ['7 balls', { heights: [7], tempo: 6 }],
+    ['70706', { heights: [7, 0, 7, 0, 6] }],
+  ])('needs the hands of %s only fifteen times a second', (_name, options) => {
+    const s = score({ ...options, ...rough }, true, 4)
+    expect(s.result.balls).toBe(s.clip.balls)
+    expect(s.found).toBe(1)
+    expect(s.valuesRight).toBe(1)
   })
 
   it('ends a flight at the hand it comes down to, not below it', () => {
