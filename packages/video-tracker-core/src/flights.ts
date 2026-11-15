@@ -390,6 +390,25 @@ const NO_RISE_M = 0.1
 const FALL_REACH_M = 0.35
 const FALL_SEC = 0.25
 
+/** How long a ball may go unseen in mid air and its two pieces still be one flight, seconds. */
+const UNSEEN_SEC = 0.5
+
+/** The same path, told from an earlier (or later) throw. */
+function from(flight: RawFlight, tThrow: number): RawFlight {
+  const d = tThrow - flight.tThrow
+  const y0 = flight.y0 + flight.vy * d + (flight.a * d * d) / 2 + (flight.j * d ** 3) / 6
+  const rise = flight.y0 - flight.apex.y
+  return {
+    ...flight,
+    tThrow,
+    x0: flight.x0 + flight.vx * d,
+    y0,
+    vy: flight.vy + flight.a * d + (flight.j * d * d) / 2,
+    a: flight.a + flight.j * d,
+    heightM: rise > 0 ? (flight.heightM * (y0 - flight.apex.y)) / rise : flight.heightM,
+  }
+}
+
 /**
  * Gives a flight back the short pieces cut off its ends. In front of the
  * juggler's face and hands a ball's blob runs into skin and sleeve, and its
@@ -406,6 +425,37 @@ function absorbFragments(flights: RawFlight[], reach: number, fallReach: number)
     const p = flightAt(a, t)
     const q = flightAt(b, t)
     return Math.hypot(p.x - q.x, p.y - q.y) <= reach
+  }
+  // Two pieces on one parabola are one flight, whatever lies between them:
+  // a ball lost at the top of its arc and found again on the way down, or
+  // followed by two tracks at once. At any one moment two balls are in two
+  // places, so pieces that agree where they are, at the times of the lesser
+  // one, are one ball.
+  for (let changed = true; changed;) {
+    changed = false
+    for (let i = 0; i < out.length && !changed; i++) {
+      for (let j = i + 1; j < out.length && !changed; j++) {
+        const [early, late] = [out[i], out[j]]
+        if (late.tThrow - early.tCatch > UNSEEN_SEC) continue
+        const [main, other] = early.points >= late.points ? [early, late] : [late, early]
+        const times = [other.tThrow, (other.tThrow + other.tCatch) / 2, other.tCatch]
+        if (!times.every((t) => meet(main, other, t))) continue
+        const ends = late.tCatch >= early.tCatch ? late : early
+        const whole: RawFlight = {
+          ...(main === early ? early : from(late, early.tThrow)),
+          throwSeen: early.throwSeen,
+          trackAtThrow: early.trackAtThrow,
+          tCatch: ends.tCatch,
+          catchSeen: ends.catchSeen,
+          track: ends.track,
+          tLastSeen: Math.max(early.tLastSeen, late.tLastSeen),
+          points: early.points + late.points,
+        }
+        out[i] = whole
+        out.splice(j, 1)
+        changed = true
+      }
+    }
   }
   for (let changed = true; changed;) {
     changed = false

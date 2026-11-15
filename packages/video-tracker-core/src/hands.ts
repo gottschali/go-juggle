@@ -1,5 +1,6 @@
 import { flightAt, type RawFlight } from './flights'
 import { assign } from './hungarian'
+import { G } from './tracker'
 import type { DetectionFrame, Hand, PoseFrame } from './types'
 
 // What knowing where the juggler's hands and face are adds to the tracking.
@@ -120,6 +121,55 @@ export function handAt(
   const right = distance('right')
   if (Math.min(left, right) > reachPx) return undefined
   return { hand: left <= right ? 'left' : 'right', margin: Math.abs(left - right) }
+}
+
+/** How far back before a ball was first seen its path is followed to a hand, seconds. */
+const BACK_SEC = 0.35
+
+/**
+ * Starts a flight at the hand. A ball is often first seen well above the
+ * hand that threw it: in front of the body or the face it does not stand
+ * out, against the sky it does. The throw is then timed late by as long
+ * as the ball took to get there, and looked for at a place no hand is
+ * near. Its path says where it came from: followed back, it started where
+ * it gets within catching distance of a palm, or level with one.
+ */
+export function startAtHand(flight: RawFlight, pose: PoseFrame[], catchPx: number): RawFlight {
+  /** Whether the ball, on its path, is in a hand or not yet above one at this moment. */
+  const atHand = (at: PoseFrame): boolean | undefined => {
+    const ball = flightAt(flight, at.t)
+    const hands = [at.left, at.right].filter((h) => h !== undefined)
+    if (hands.length === 0) return undefined
+    const distance = (h: { x: number; y: number }) => Math.hypot(h.x - ball.x, h.y - ball.y)
+    const hand = hands.reduce((a, b) => (distance(b) < distance(a) ? b : a))
+    // y grows downwards.
+    return distance(hand) <= catchPx || ball.y >= hand.y
+  }
+  // Seen from the hand on: nothing to follow back.
+  const now = poseAt(pose, flight.tThrow)
+  if (!now || atHand({ ...now, t: flight.tThrow }) !== false) return flight
+  for (let k = pose.length - 1; k >= 0; k--) {
+    const at = pose[k]
+    if (at.t >= flight.tThrow) continue
+    if (at.t < flight.tThrow - BACK_SEC) break
+    if (!atHand(at)) continue
+    const back = at.t - flight.tThrow
+    const ball = flightAt(flight, at.t)
+    // The same path, told from the earlier moment.
+    const a = flight.a + flight.j * back
+    const vy = flight.vy + flight.a * back + (flight.j * back * back) / 2
+    const gravity = a + (flight.j * (flight.tCatch - at.t)) / 2
+    return {
+      ...flight,
+      tThrow: at.t,
+      x0: ball.x,
+      y0: ball.y,
+      vy,
+      a,
+      heightM: (Math.max(0, ball.y - flight.apex.y) * G) / gravity,
+    }
+  }
+  return flight
 }
 
 /**
