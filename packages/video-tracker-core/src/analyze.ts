@@ -1,5 +1,5 @@
 import { detectionNoise, fitFlights, flightAt, type RawFlight } from './flights'
-import { ballsByHand, endAtHand, flightHands, maskFace, poseAtTimes } from './hands'
+import { ballsByHand, endAtHand, flightHands, maskFace, poseAtTimes, startAtHand } from './hands'
 import { BallTracker, G } from './tracker'
 import {
   DEFAULT_CONFIG,
@@ -86,8 +86,7 @@ function nearestCount(x: number, odd?: boolean): number {
  *
  * The first guess is the gap over a few throws, taking the fewest beats
  * the hands allow; then every throw is put on the beat nearest to it and
- * the beat length fitted to all of them, which a few missed or extra
- * throws barely move.
+ * the beat length taken again from how many beats those few throws span.
  */
 function beats(
   times: number[],
@@ -116,15 +115,42 @@ function beats(
     for (let k = 1; k < times.length; k++) {
       index.push(index[k - 1] + nearestCount((times[k] - times[k - 1]) / beatSec, odd[k]))
     }
-    const n = times.length
-    const meanI = index.reduce((a, b) => a + b, 0) / n
-    const meanT = times.reduce((a, b) => a + b, 0) / n
-    const cov = index.reduce((sum, v, k) => sum + (v - meanI) * (times[k] - meanT), 0)
-    const variance = index.reduce((sum, v) => sum + (v - meanI) ** 2, 0)
-    if (variance === 0) break
-    beatSec = cov / variance
+    // The median over stretches of a few throws, not a line through all of
+    // them: where the juggling breaks down, at the start, the end and a
+    // drop, throws are found that are none, and the count runs ahead of
+    // the clock there. A line is pulled by that; the middle of the
+    // stretches is not.
+    const fitted = median(
+      times.slice(span).map((t, k) => (t - times[k]) / (index[k + span] - index[k])),
+    )
+    if (Math.abs(fitted - beatSec) < 1e-6) break
+    beatSec = fitted
   }
   return { beatSec, index }
+}
+
+type Handed = RawFlight & { throwHand?: Hand; catchHand?: Hand }
+
+/** A hand does not throw again sooner than this, seconds. */
+const REPEAT_SEC = 0.1
+
+/**
+ * Drops the lesser of two flights that one hand threw at the same moment.
+ * It throws one ball at a time, so they are one ball seen twice: followed
+ * by two tracks, or its way up taken for a flight of its own beside the
+ * whole. The one made of more detections is the flight.
+ */
+function withoutDoubles(flights: Handed[]): Handed[] {
+  const dropped = new Set<number>()
+  flights.forEach((a, i) => {
+    flights.forEach((b, j) => {
+      if (j <= i || dropped.has(i) || dropped.has(j)) return
+      if (!a.throwSeen || !b.throwSeen || Math.abs(a.tThrow - b.tThrow) >= REPEAT_SEC) return
+      if (a.throwHand && b.throwHand && a.throwHand !== b.throwHand) return
+      dropped.add(a.points >= b.points ? j : i)
+    })
+  })
+  return flights.filter((_, i) => !dropped.has(i))
 }
 
 /** Splits positions across the picture into a left and a right group (two-means). */
@@ -261,11 +287,13 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
   let balls = 0
   if (pose) {
     const reachPx = (handReachM * config.gravityPx) / G
-    const withHands = raw
+    const withHands: Handed[] = raw
+      .map((f) => startAtHand(f, pose, 0.35 * reachPx))
       .map((f) => endAtHand(f, pose, 0.35 * reachPx, reachPx))
       .map((f) => ({ ...f, ...flightHands(f, pose, reachPx) }))
-    const byHand = ballsByHand(withHands, 0.3 * reachPx)
-    flights = withHands.map((f, i) => ({ ...f, ball: byHand.ball[i] }))
+    const single = withoutDoubles(withHands)
+    const byHand = ballsByHand(single, 0.3 * reachPx)
+    flights = single.map((f, i) => ({ ...f, ball: byHand.ball[i] }))
     balls = byHand.balls
   } else {
     // Flights of one ball follow each other on a track; a flight that

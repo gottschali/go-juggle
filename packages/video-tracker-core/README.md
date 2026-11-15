@@ -290,46 +290,50 @@ read as: a 2 is a ball held and a 1 a ball handed across, neither is a
 flight the tracker sees, so the flight before runs on to that ball's next
 one (in 7742 the 4 reads 6).
 
-The baseline, 2026-11-15, 26 clips:
+Where it stands, 2026-11-15, 24 clips (two more are listed and left out:
+a meadow moving in the foreground):
 
 ```
-clip                      pattern (as read)   balls    throws  valued  in pattern  most read                   beats/s  right hand
-52440_20260426_173321     52440 (4 5 6)       5 of 3   30      27      0%          1:22% 2:15% 5:11% 4:7%      5.5
-53502_20260426_213655     53502 (5)           4 of 3   1       0       0%
-5713_20260427_170128_1    5713 (7 4 5)        3 of 4   19      16      19%         1:31% 5:13% 4:13% 14:6%     4.0
-645_20260927_125832_1     645 (6 4 5)         6 of 5   130     124     0%          9:19% 8:14% 10:14% 7:10%    6.8      60%
-6662_20261014_203646_1    6662 (8 6 6)        5 of 5   68      63      0%          6:13% 2:10% 4:8% 7:8%       4.8      65%
-66661_20260414_175501_1   66661 (6 7 6 6)     5 of 5   73      68      0%          8:24% 9:16% 7:12% 10:9%     5.9      43%
-6815_20260823_172147_1    6815 (8 5 7)        6 of 5   33      27      0%          9:15% 5:11% 16:11% 11:7%    9.9      67%
-6_20261019_173138         6 (6)               8 of 6   94      86      2%          12:30% 11:16% 10:12% 13:6%  7.8      46%
-6_20261022_171425_1       6 (6)               15 of 6  130     117     1%          8:7% 19:6% 21:6% 16:5%      16.9     59%
-6_20261024_143518_1       6 (6)               7 of 6   98      91      24%         8:41% 6:24% 5:7% 7:5%       4.9      53%
-6_20261024_144552_1       6 (6)               10 of 6  102     93      2%          12:16% 10:11% 13:11% 14:9%  9.1      56%
-70701_20260428_185857     70701 (7 8)         5 of 3   32      27      0%          6:19% 3:15% 7:11% 8:7%      5.9      50%
-70706                     70706 (6 7 7)       5 of 4   35      31      100%        7:68% 6:32%                 4.9      55%
-747525_20261007_204412_1  747525 (7 4 7 5 7)  5 of 5   57      52      0%          7:17% 5:12% 6:10% 1:10%     7.7      25%
-7522_20260709_155029_1    7522 (9 7)          14 of 4  200     186     0%          10:6% 19:5% 14:4% 11:4%     38.1     100%
-771_20260923_202918       771 (7 8)           5 of 5   56      51      0%          4:22% 2:18% 6:12% 5:12%     5.1      80%
-7742_20260711_124906_2    7742 (7 4 9)        8 of 5   44      36      0%          7:11% 15:8% 31:8% 12:8%     19.8
-7742_20261014_205328_1    7742 (7 4 9)        5 of 5   70      65      5%          6:17% 5:12% 8:9% 7:9%       7.2      85%
-777171_20261029_163554_1  777171 (7 7 8 8)    7 of 5   106     99      0%          14:14% 16:12% 15:7% 11:6%   10.1     62%
-77722_20260925_213303     77722 (9 7 9)       5 of 5   151     146     0%          5:34% 6:30% 7:21% 4:10%     3.7      52%
-7_20261011_163629_1       7 (7)               9 of 7   24      16      0%          14:19% 18:13% 4:13% 13:13%  9.6      57%
-7_20261029_165216_1       7 (7)               8 of 7   45      37      5%          17:11% 18:11% 19:8% 12:5%   13.4     48%
-7b                        7 (7)               5 of 7   125     120     20%         6:24% 5:20% 7:20% 8:18%     6.1      0%
-978                       978 (9 7 8)         10 of 8  245     235     0%          16:9% 19:8% 15:8% 14:7%     13.2     65%
-855                       855 (8 5 5)         3 of 6   72      69      0%          3:22% 2:13% 6:12% 7:10%     4.7      67%
-9b                        9 (9)               7 of 9   121     115     6%          6:9% 18:8% 13:8% 2:7%       13.8
+clip                      pattern (as read)   balls     throws  valued  in pattern  most read                  beats/s  right hand
+52440_20260426_173321     52440 (4 5 6)       5 of 3    21      16      0%          3:25% 2:25% 1:19% 4:13%    2.5
+53502_20260426_213655     53502 (5)           4 of 3    1       0       0%
+5713_20260427_170128_1    5713 (7 4 5)        4 of 4    16      13      0%          4:23% 10:15% 2:15% 3:8%    2.8
+645_20260927_125832_1     645 (6 4 5)         6 of 5    117     111     59%         5:28% 6:26% 4:25% 7:7%     4.0      52%
+6662_20261014_203646_1    6662 (8 6 6)        5 of 5    57      52      17%         6:19% 8:15% 4:10% 9:10%    4.1      62%
+66661_20260414_175501_1   66661 (6 7 6 6)     4 of 5    62      58      26%         6:45% 7:19% 5:16% 8:7%     4.5      48%
+6815_20260823_172147_1    6815 (8 5 7)        6 of 5    23      17      0%          5:29% 4:18% 7:12% 6:12%    4.4      55%
+6_20261019_173138         6 (6)               7 of 6    85      78      55%         6:55% 8:19% 10:6% 5:4%     4.4      49%
+6_20261022_171425_1       6 (6)               9 of 6    90      82      4%          10:22% 9:16% 8:13% 12:11%  6.4      52%
+6_20261024_143518_1       6 (6)               7 of 6    84      77      66%         6:66% 8:16% 7:9% 4:3%      4.1      50%
+6_20261024_144552_1       6 (6)               9 of 6    71      64      72%         6:72% 8:13% 7:5% 5:3%      4.2      51%
+70701_20260428_185857     70701 (7 8)         9 of 3    28      21      0%          3:19% 5:14% 2:10% 6:10%    3.8      43%
+70706                     70706 (6 7 7)       5 of 4    35      30      93%         7:67% 6:30% 13:3%          5.0      51%
+747525_20261007_204412_1  747525 (7 4 7 5 7)  5 of 5    46      41      0%          6:20% 4:15% 5:15% 7:12%    4.7      18%
+771_20260923_202918       771 (7 8)           5 of 5    52      47      4%          6:21% 5:13% 4:13% 7:13%    4.9      55%
+7742_20261014_205328_1    7742 (7 4 9)        6 of 5    55      49      0%          4:22% 3:14% 6:14% 8:12%    4.8      80%
+777171_20261029_163554_1  777171 (7 7 8 8)    6 of 5    83      77      0%          7:18% 10:17% 11:14% 9:14%  5.3      65%
+77722_20260925_213303     77722 (9 7 9)       5 of 5    147     142     0%          5:81% 4:13% 3:3% 6:3%      3.2      51%
+7_20261011_163629_1       7 (7)               7 of 7    19      12      50%         7:50% 9:25% 2:17% 3:8%     5.2      53%
+7_20261029_165216_1       7 (7)               8 of 7    37      29      55%         7:55% 9:14% 6:7% 11:7%     5.0      46%
+7b                        7 (7)               6 of 7    119     113     45%         7:45% 8:21% 6:17% 5:6%     4.9      52%
+978                       978 (9 7 8)         9 of 8    178     169     6%          7:17% 9:13% 8:12% 10:12%   5.6      50%
+855                       855 (8 5 5)         6 of 6    68      62      0%          5:18% 4:18% 7:15% 6:10%    4.6      59%
+9b                        9 (9)               9 of 9    91      83      6%          11:17% 7:13% 8:11% 3:8%    7.1      61%
 ```
 
-Only the clip the tracker was tuned on comes out right. The ball count is
-right on 6 of 26, and no other clip has more than a quarter of its throws
-in the pattern. The four at the bottom are from YouTube: 30 frames a
-second, the juggler small in the picture. The rest are the owner's own:
-phone recordings, mostly 60 frames a second, some with a short way in or
-out of the pattern. Five dumps have no hands at all (the right hand
-column is empty). The run takes seven minutes, nearly all of it the 7522
-clip.
+Patterns that are all flights mostly read as themselves now: the 6 ball
+fountains at 55 to 72% (one of four not), the 7 ball clips at about half,
+645 at 59%. That took starting each flight at the hand rather than where
+the ball was first seen, joining pieces of one flight, and a beat that
+stray throws do not pull. The first run over these clips had 70706 at
+100% and nothing else above 24%.
+
+What is still wrong: patterns with holds and handoffs (77722 reads 5 on
+81% of its throws: the juggler does not wait out the 2s, and by the clock
+the pattern is nearer a 5 ball cascade); the low resolution 30 frames a
+second clips (52440, 53502, 5713, 70701), where few throws are found at
+all; a ball count one or two too high on half the clips; and 70706 itself
+lost one throw (93%).
 
 ## Known gaps
 

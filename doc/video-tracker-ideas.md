@@ -29,6 +29,24 @@ section. What the tracker cannot do yet for technical reasons is in
 - [ ] Ball count on the 70706 clip is 5, not 4: a piece of a fall that no
       flight took up counts as a ball of its own.
 
+- [x] Hand and beat logic against the benchmark, first round: flights
+      start at the hand (the ball was first seen 20 to 80 cm above it in
+      every clip but 70706, so throws were late and belonged to no hand),
+      pieces on one parabola are one flight, one hand does not throw
+      twice in a tenth of a second, and the beat is a median over short
+      stretches. Fountains from under 5% to 55 to 72% in pattern.
+- [ ] Holds and handoffs by the clock: 77722 reads 5 5 5, because the
+      juggler shortens the 2s. Reading it as 77722 needs to know the
+      pattern (the siteswap input) or to infer it; the benchmark's "as
+      read" column assumes the 2s take their full beats, which nobody
+      juggles.
+- [ ] Values two too high on a sixth of a fountain's throws (8 for 6):
+      a ball that changed identity in the hand.
+- [ ] 6_20261022 reads 9 balls and values around 10 where its three
+      sister clips read 6: look at what differs.
+- [ ] The 30 frames a second, low resolution clips (52440, 53502, 5713,
+      70701) find a handful of throws: a detection problem.
+
 ## Analysis UI
 
 - [ ] Ladder diagram: reuse the existing Ladder Diagram component for the
@@ -143,9 +161,9 @@ notified when it is done.
 - [ ] The benchmark takes seven minutes, nearly all of it the 7522 clip
       (14 balls counted, 38 beats a second): find what makes the tracker
       so slow on it.
-- [ ] Five dumps have no hands at all (52440, 53502, 5713, 7742 of
-      2026-07-11, 9 balls) and 53502 has a single throw: look at what
-      the pose model and the detector saw there.
+- [x] The dumps that seemed to have no hands had them: the pose model
+      found hands in every clip. No throw was near enough to one, because
+      flights started where the ball was first seen.
 - [ ] 9 ball clip: the dump has no hands at all; find out whether the
       pose model saw nobody.
 - [ ] Six clips from YouTube are in `~/Videos/Juggling/youtube` (9 balls,
