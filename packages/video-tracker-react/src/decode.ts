@@ -7,6 +7,8 @@ import type { VideoSample } from 'mediabunny'
 export interface FrameDecoder {
   /** The frames showing at these times, seconds, in increasing order. */
   at(times: number[]): AsyncIterable<VideoSample | null>
+  /** What the file holds, for a message when it cannot be read: "hevc (hvc1.2.4.L153.B0), HDR". */
+  format: string
   /** Every frame, in the order they are shown. Each must be closed. */
   all(): AsyncIterable<VideoSample>
   close(): void
@@ -34,7 +36,10 @@ export async function openFrameDecoder(video: HTMLVideoElement): Promise<FrameDe
       return undefined
     }
     const sink = new VideoSampleSink(track)
+    const codec = (await track.getCodecParameterString()) ?? 'unknown'
+    const hdr = (await track.hasHighDynamicRange()) ? ', HDR' : ''
     return {
+      format: `${track.codec ?? 'unknown codec'} (${codec})${hdr}`,
       at: (times) => sink.samplesAtTimestamps(times),
       all: () => sink.samples(),
       close: () => input.dispose(),
