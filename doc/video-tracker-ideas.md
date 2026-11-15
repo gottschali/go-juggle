@@ -96,6 +96,15 @@ section. What the tracker cannot do yet for technical reasons is in
       a mistake otherwise): a tick per catch, one too near the one before
       and a gap too long flagged, a click goes there and the mark can be
       taken out.
+- [ ] First scores against catches marked by hand, 2026-11-15, six
+      clips, 451 catches: 312 found (69%), 159 found that were not
+      marked. 645: 114 of 120, 24 extra. 6662: 77 of 89, 53 extra.
+      66661: 60 of 96, 9 extra. 5713: 32 of 50, 20 extra. 52440: 25 of
+      45, 44 extra. 53502: 4 of 51. To look into: whether the marks
+      include the 1s and 2s, which the tracker cannot see (66661 has one
+      in five); how many "extra" are real catches timed more than 0.15 s
+      off, which count as a miss and an extra both; the many extra on
+      6662 and 52440.
 - [ ] Mark the catches of the benchmark's clips (the owner, a few to
       start with), then judge changes by catches found and false ones.
 
