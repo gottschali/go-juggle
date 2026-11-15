@@ -250,7 +250,11 @@ export async function analyzeVideo(
       `This browser plays the video but gives no picture of it to analyse: ${what}` +
         (sample ? ` (average colour ${averageColor(sample)})` : '') +
         `. The video is ${videoWidth} by ${videoHeight}, ${format}.` +
-        (notDecoded ? ` It was stepped through because ${notDecoded}.` : ''),
+        (notDecoded ? ` It was stepped through because ${notDecoded}.` : '') +
+        // Mozilla's bug 1526207: a video drawn to a canvas comes out blank there.
+        (/Android.*Firefox/.test(navigator.userAgent)
+          ? ' Firefox for Android is known to do this; Chrome reads the video.'
+          : ''),
     )
   /** One frame, already on the canvas: its balls, and on every other one the hands. */
   const take = (t: number, poseSource: PoseSource, progress: number) => {
