@@ -259,6 +259,11 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1)
 // ?decoder=seek reads the frames the slow way every browser can, to try
 // what a browser without WebCodecs (any page not on https) does.
 // ?step=2 looks at every other frame only, to try what that costs in precision.
+// ?dump=name sends what the tracker was given for the clip (the ball
+// candidates and the hands, not the video) to /__dump/name.json on this
+// site, where the benchmark's collector stores it
+// (packages/video-tracker-core/bench). The app's own server has no such path.
+const DUMP_AS = new URLSearchParams(window.location.search).get('dump')
 const FRAME_STEP = Number(new URLSearchParams(window.location.search).get('step')) || 1
 const DECODER =
   new URLSearchParams(window.location.search).get('decoder') === 'seek' ? 'seek' : undefined
@@ -287,6 +292,16 @@ export default function VideoTrackerPanel() {
   // into or to save for the offline bench.
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(window, { videoTrackerResult: result })
+  }, [result])
+  useEffect(() => {
+    if (!result || !DUMP_AS) return
+    const { width, height, duration, frames, color, pose, detections } = result
+    // Two decimals of a pixel and a tenth of a millisecond are beyond what was measured.
+    const body = JSON.stringify(
+      { width, height, duration, frames, color, pose, ...detections },
+      (_key, value: unknown) => (typeof value === 'number' ? Math.round(value * 1e4) / 1e4 : value),
+    )
+    void fetch(`/__dump/${encodeURIComponent(DUMP_AS)}.json`, { method: 'POST', body })
   }, [result])
   const analysis = result?.analysis
   return (

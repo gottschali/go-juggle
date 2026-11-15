@@ -133,10 +133,14 @@ notified when it is done.
       the rule made for 70706 does harm where the hands cannot be told
       apart; it needs to know when to trust them. The 7 ball and 855
       clips also lose most of their flights: balls about 3 pixels wide.
-- [ ] A benchmark that runs every labelled clip and prints balls, values
-      and beat against what is expected, so that a change is judged on
-      all of them. The pose model only runs in a browser today, which is
-      why these were done by hand.
+- [x] A benchmark that runs every labelled clip and prints balls, values
+      and beat against what is expected (`pnpm run bench` in
+      video-tracker-core; its README has the baseline). Five clips so far.
+- [ ] More labelled clips from other setups: the four besides 70706 are
+      one juggler, one distance, 30 frames a second. The owner's own
+      clips in `~/Videos/Juggling` need their patterns named.
+- [ ] 9 ball clip: the dump has no hands at all; find out whether the
+      pose model saw nobody.
 - [ ] Six clips from YouTube are in `~/Videos/Juggling/youtube` (9 balls,
       978, 6b 855, 7 balls, a 4 ball shower, sync (8,6x)*), none run
       through the tracker yet. The titles say what the pattern is.

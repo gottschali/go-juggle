@@ -75,6 +75,13 @@ export interface VideoAnalysis {
   pose?: PoseFrame[]
   /** Whether the hands were found in a worker, beside the reading, rather than between the frames. */
   poseInWorker: boolean
+  /**
+   * The ball candidates the analysis was made from: everything that moves
+   * and has a ball's size, and those of the balls' colour once that was
+   * known. With the pose they are all the tracker needs, so a clip saved
+   * as these can be analysed again without its video.
+   */
+  detections: { anyColor: DetectionFrame[]; ofColor?: DetectionFrame[] }
   /** How the frames were read: decoded from the file, or by stepping the video element. */
   decoder: 'webcodecs' | 'seek'
   /**
@@ -490,7 +497,8 @@ export async function analyzeVideo(
   const color = ballColor(firstLook)
   timing.look = performance.now() - mark
   mark = performance.now()
-  const analysis = analyze(color ? blobs(color) : anyColor, {
+  const ofColor = color ? blobs(color) : undefined
+  const analysis = analyze(ofColor ?? anyColor, {
     ...hands,
     gravityPx: firstLook.gravityPx,
   })
@@ -506,6 +514,7 @@ export async function analyzeVideo(
     color,
     pose: hadPose ? pose : undefined,
     poseInWorker,
+    detections: { anyColor, ofColor },
     decoder: decoded ? 'webcodecs' : 'seek',
     timing,
   }

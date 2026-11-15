@@ -1,0 +1,37 @@
+[
+  {
+    "name": "70706",
+    "clip": "20260322_150110_1.mp4",
+    "balls": 4,
+    "throws": [7, 7, 6],
+    "note": "60 fps, close up, red balls. Two beats in five are empty."
+  },
+  {
+    "name": "7b",
+    "clip": "youtube/7b_Endurance_5_50_min_60-90s_[C_UVdKasrLs].mp4",
+    "balls": 7,
+    "throws": [7],
+    "note": "30 fps, juggler small in the picture, balls against the sky."
+  },
+  {
+    "name": "978",
+    "clip": "youtube/978_World_Record_as_of_28.08.2026_[ULkqeBZSrMc].mp4",
+    "balls": 8,
+    "throws": [9, 7, 8],
+    "note": "30 fps, juggler small in the picture. The whole run, start to end."
+  },
+  {
+    "name": "855",
+    "clip": "youtube/6b_855_World_Record_as_of_15.10.2026_60-90s_[YQV5ioybdDE].mp4",
+    "balls": 6,
+    "throws": [8, 5, 5],
+    "note": "30 fps, juggler small in the picture."
+  },
+  {
+    "name": "9b",
+    "clip": "youtube/9b_103_throws_94c_[T_RfQ6xVpUg].mp4",
+    "balls": 9,
+    "throws": [9],
+    "note": "30 fps. The whole run, start to end."
+  }
+]
