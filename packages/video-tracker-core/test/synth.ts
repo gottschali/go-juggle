@@ -15,7 +15,7 @@ import type { DetectionFrame, PoseFrame } from '../src'
 // detections). The paper has no dataset; this stands in for one.
 
 export interface SynthOptions {
-  /** Throw heights of an async siteswap, one period. No 0s, 1s or 2s: those are not flights. */
+  /** Throw heights of an async siteswap, one period. A 0 is an empty beat; no 1s or 2s: those are not flights. */
   heights: number[]
   /** Beats (throws) per second. */
   tempo?: number
@@ -76,6 +76,11 @@ export function simInput(heights: number[]): SimInput {
   let props = 0
   for (let beat = 0; beat < horizon; beat++) {
     const height = heights[beat % period]
+    // An empty beat: nothing lands on it and nothing is thrown.
+    if (height === 0) {
+      propAt[beat] = -1
+      continue
+    }
     const prop = landing.get(beat) ?? props++
     propAt[beat] = prop
     landing.set(beat + height, prop)
@@ -94,6 +99,7 @@ export function simInput(heights: number[]): SimInput {
     const beat = warm + b
     const height = heights[beat % period]
     const prop = propAt[beat]
+    if (height === 0) continue
     if (!ids.has(prop)) ids.set(prop, ids.size)
     throws.push({
       beat: b,

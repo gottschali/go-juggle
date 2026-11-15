@@ -99,7 +99,7 @@ Hungarian association, and the rule for a throw's value.
 | Throws from the in-hand probability | From where the path leaves a fitted parabola | See the first finding below. |
 | Throw value by counting beats in a matrix | By time to the ball's next throw over a fitted beat | A throw that went unseen does not shift every value after it. |
 | Trained 7x7 throw detector for live use | Not built | No labelled data. The synthetic clips could train one later. |
-| Metrogram beat tracking | A least squares beat over the throw times | Enough for steady patterns; tempo changes within a clip are not followed yet. |
+| Metrogram beat tracking | A least squares beat over the throw times, the hands saying which beats had no throw | Enough for steady patterns; tempo changes within a clip are not followed yet. |
 
 ### Beyond the paper
 
@@ -254,9 +254,18 @@ throw is the ball thrown four throws before. That took matching throws
 to catches over the whole clip at once (`ballsByHand`); taking them one
 at a time, each slip started a new ball, and 9 were counted. 5 still
 are: a piece of a fall that no flight took up counts as a ball of its
-own. The throw values are still wrong: the beat is estimated as if a
-throw happened on every beat, and this pattern has two empty beats in
-five.
+own.
+
+14. **Not every beat has a throw.** 70706 throws on three beats in five,
+    and a beat taken from the gaps between throws came out at 0.50 s
+    where it is 0.21 s, so the values read 3 3 2. The hands take turns
+    by the beat, so they say what was skipped: two throws from one hand
+    are an even number of beats apart, two from different hands an odd
+    number, and a ball back in the hand that threw it has an even value.
+    Each gap is rounded to the nearest count the hands allow, which also
+    forgives a throw timed half a beat off (the 7 after the 6 comes
+    0.05 to 0.2 s after it in the clip, not 0.21). With that every
+    valued throw of the clip reads 7 7 6, 31 of 31.
 
 ## Known gaps
 
@@ -264,8 +273,12 @@ five.
   tracks. This is the 14 ball result and the stray wrong values in 534 and
   7 balls. Likely fixes: first in, first out per hand, and checking
   identities against the inferred siteswap.
-- **Throws of 0, 1 and 2** are not flights and are not detected; they
-  inflate the value of the throw before them.
+- **Throws of 1 and 2** are not flights and are not detected; they
+  inflate the value of the throw before them. An empty beat (a 0) is
+  counted only with the pose: without the hands the beat is the gap
+  between throws, and 70706 reads 3 3 2. A pattern whose every gap
+  skips beats the hands cannot show (600, or one hand alone) still
+  comes out with too long a beat.
 - **False detections** make extra tracks (14 tracks for 7 balls at one
   false detection every other frame).
 - **Speed.** About 1 ms per frame for a whole analysis of 7 balls. In
