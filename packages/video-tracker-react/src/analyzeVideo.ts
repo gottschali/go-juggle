@@ -312,6 +312,19 @@ export async function analyzeVideo(
   // The first look is only for the colour and the scale, so one pass over
   // the clip does; the analysis proper starts from the gravity it measured.
   const anyColor = blobs()
+  if (anyColor.every((f) => f.detections.length === 0)) {
+    // Which of the two it is says where to look: a clip in which nothing
+    // moves was not read properly, or the camera's own picture stood still.
+    const still = frames.filter((f) => f.moving.index.length === 0).length
+    const how = decoded ? 'decoded from the file' : 'read by stepping through the video'
+    throw new Error(
+      still === frames.length
+        ? `Nothing moves in the ${frames.length} frames ${how}: every frame came out the same.`
+        : `Nothing the size of a ball moves in the ${frames.length} frames ${how} ` +
+            `(${still} show no movement at all). The camera has to stand still, ` +
+            'and the balls stand out from what is behind them.',
+    )
+  }
   const firstLook = analyze(anyColor, { ...hands, passes: 1 })
   const color = ballColor(firstLook)
   timing.look = performance.now() - mark
