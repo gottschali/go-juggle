@@ -148,7 +148,10 @@ it.skipIf(!process.env.BENCH)(
         clip.name,
         `${clip.siteswap} (${want.throws.join(' ')})`,
         `${result.balls} of ${want.balls}`,
-        String(result.throws.length),
+        // Against how many were thrown, where somebody counted.
+        'throwCount' in clip
+          ? `${result.throws.length} of ${clip.throwCount}`
+          : String(result.throws.length),
         String(valued.length),
         `${Math.round(100 * share)}%`,
         most,
