@@ -81,3 +81,18 @@
   box-shadow: 0 0 0 1px var(--mantine-color-body);
   pointer-events: none;
 }
+
+/* Over the picture's bottom-right corner, above the video's own controls. */
+.watermark {
+  position: absolute;
+  right: 8px;
+  bottom: 64px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--mantine-color-white) 70%, transparent);
+  text-shadow: 0 0 3px var(--mantine-color-black);
+  pointer-events: none;
+}

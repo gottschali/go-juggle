@@ -99,28 +99,37 @@ section. What the tracker cannot do yet for technical reasons is in
 
 - [ ] Ladder diagram: reuse the existing Ladder Diagram component for the
       idealised view (each throw carries its beat now), or generalise it.
-- [ ] Peaks: show the different throw heights, each flight's top marked
+- [x] Peaks: show the different throw heights, each flight's top marked
       and coloured by its value.
-- [ ] Toggleable overlays on the video: flight paths, peaks, hands, throw
+- [x] Toggleable overlays on the video: flight paths, peaks, hands, throw
       values.
 - [ ] Advanced overlay options, next to the toggles: the radius of the
       ball highlight, how the trace behind a ball is drawn.
-- [ ] Jump from an event back to the video: clicking a throw (an atypical
+- [x] Jump from an event back to the video: clicking a throw (an atypical
       one above all) seeks to its frame and highlights it and how it
       differs.
 - [ ] Heatmap of all orbits combined.
 - [ ] Rhythm: play the detected rhythm back with the metronome library,
       to make the unevenness audible.
-- [ ] Quality setting as a slider or toggle from faster to slower, with
+- [x] Quality setting as a slider or toggle from faster to slower, with
       the trade in precision said next to it, in place of the width in
       pixels. Find a sensible default.
 - [ ] Example videos for a first visit: three small ones with thumbnails
       at the top, downloaded and cached on a click. Before any analysis
       the video area shows a still of a finished one with its overlays
       (the middle of the 70706 clip, say).
-- [ ] Cite the paper at the bottom of the page with the existing reference
+- [x] Cite the paper at the bottom of the page with the existing reference
       helper (as the Juggling Cards app does for Multiplex).
-- [ ] Watermark on the processed video: the Go Juggle logo and juggle.ch.
+- [x] Watermark on the processed video: the Go Juggle logo and juggle.ch.
+
+- [ ] Left over from the items ticked above (2026-11-15): the peaks
+      layer marks the top of a flight while the ball is in the air, with
+      its value, and does not yet compare heights; the toggles do not
+      cover throw values on their own; jumping to a throw does not yet
+      show how it differs from the usual; the quality setting's default
+      (Balanced, 540 wide) is not measured against the others; the
+      watermark is on the page only, there being no processed video to
+      save yet.
 
 ## Long videos
 
