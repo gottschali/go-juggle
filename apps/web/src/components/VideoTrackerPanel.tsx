@@ -25,12 +25,17 @@ import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 
+// ?hands=cpu runs the pose model on the processor, not the graphics card, to try.
+const POSE_DELEGATE =
+  new URLSearchParams(window.location.search).get('hands') === 'cpu' ? ('CPU' as const) : undefined
+
 /**
  * The pose model that finds the juggler's hands. Its runtime is bundled
  * with the app, as files only this page asks for; the model itself comes
  * from MediaPipe's own storage on the first analysis and is cached.
  */
 const POSE = {
+  delegate: POSE_DELEGATE,
   wasmLoader: poseWasmLoader,
   wasmBinary: poseWasmBinary,
   model:
