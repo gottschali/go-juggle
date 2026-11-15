@@ -248,6 +248,11 @@ function ThrowTable({ result }: { result: VideoAnalysis }) {
   )
 }
 
+// ?decoder=seek reads the frames the slow way every browser can, to try
+// what a browser without WebCodecs (any page not on https) does.
+const DECODER =
+  new URLSearchParams(window.location.search).get('decoder') === 'seek' ? 'seek' : undefined
+
 /**
  * Tracks the balls in a recorded juggling video, in the browser, and shows
  * what it measured: the flights drawn over the video, the throws as a
@@ -302,7 +307,8 @@ export default function VideoTrackerPanel() {
         <Button
           disabled={!url || tracker.status === 'analysing'}
           onClick={() =>
-            video.current && tracker.run(video.current, { width: Number(width), pose: POSE })
+            video.current &&
+            tracker.run(video.current, { width: Number(width), pose: POSE, decoder: DECODER })
           }
         >
           Analyse
