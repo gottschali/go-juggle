@@ -301,8 +301,19 @@ export default function VideoTrackerPanel() {
       { width, height, duration, frames, color, pose, ...detections },
       (_key, value: unknown) => (typeof value === 'number' ? Math.round(value * 1e4) / 1e4 : value),
     )
-    void fetch(`/__dump/${encodeURIComponent(DUMP_AS)}.json`, { method: 'POST', body })
+    void fetch(`/__dump/${encodeURIComponent(DUMP_AS)}.json`, { method: 'POST', body }).then(
+      // The collector's driver waits for this.
+      (response) => (document.title = response.ok ? 'dumped' : 'dump failed'),
+    )
   }, [result])
+  // A clip opened to be dumped is analysed at once, with nobody there to press the button.
+  const { run } = tracker
+  useEffect(() => {
+    if (!DUMP_AS || !url || !video.current) return
+    run(video.current, { width: Number(width), pose: POSE, file })
+    // Only when the clip is first there: the other values are the defaults then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
+  }, [url, run])
   const analysis = result?.analysis
   return (
     <Stack gap="md">

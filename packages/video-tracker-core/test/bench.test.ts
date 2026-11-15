@@ -35,6 +35,45 @@ function run(dump: Dump): Analysis {
 }
 
 /**
+ * What a clip of a siteswap should read as: how many balls, and the values
+ * of the throws that are flights, in order, one period of them.
+ *
+ * A 0 is an empty beat. A 2 is a ball held and a 1 a ball handed across,
+ * and neither is a flight the tracker sees, so the ball's flight before it
+ * runs on to that ball's next one: in 7742 the 4 is followed by the 2 and
+ * reads 6. When the tracker learns to see 1s this is what has to change.
+ */
+function expected(siteswap: string): { balls: number; throws: number[] } {
+  const heights = [...siteswap].map(Number)
+  const period = heights.length
+  const beats = 60 * period
+  const landing = new Map<number, number>()
+  const flights: { beat: number; ball: number }[] = []
+  let balls = 0
+  for (let beat = 0; beat < beats; beat++) {
+    const height = heights[beat % period]
+    if (height === 0) continue
+    const ball = landing.get(beat) ?? balls++
+    landing.set(beat + height, ball)
+    if (height >= 3) flights.push({ beat, ball })
+  }
+  // Each flight's value is the beats to the same ball's next flight.
+  const values: number[] = []
+  flights.forEach((flight, k) => {
+    const next = flights.slice(k + 1).find((later) => later.ball === flight.ball)
+    if (next) values.push(next.beat - flight.beat)
+  })
+  // Past the start, where balls are still coming in, the values repeat.
+  const settled = values.slice(10 * period, 40 * period)
+  for (let length = 1; length <= settled.length / 2; length++) {
+    if (settled.every((v, k) => k + length >= settled.length || v === settled[k + length])) {
+      return { balls, throws: settled.slice(0, length) }
+    }
+  }
+  return { balls, throws: settled }
+}
+
+/**
  * How much of what was read is the pattern: the share of valued throws that
  * lie in a run of throws, one period long, that is the pattern's throws in
  * order, starting anywhere.
@@ -58,12 +97,23 @@ it.skipIf(!process.env.BENCH)(
   { timeout: 600_000 },
   () => {
     const rows: string[][] = [
-      ['clip', 'balls', 'throws', 'valued', 'in pattern', 'most read', 'beats/s', 'right hand'],
+      [
+        'clip',
+        'pattern (as read)',
+        'balls',
+        'throws',
+        'valued',
+        'in pattern',
+        'most read',
+        'beats/s',
+        'right hand',
+      ],
     ]
     for (const clip of clips) {
+      const want = expected(clip.siteswap)
       const file = join(dir, `${clip.name}.json`)
       if (!existsSync(file)) {
-        rows.push([clip.name, 'no dump'])
+        rows.push([clip.name, clip.siteswap, 'no dump'])
         continue
       }
       const result = run(JSON.parse(readFileSync(file, 'utf8')) as Dump)
@@ -79,11 +129,12 @@ it.skipIf(!process.env.BENCH)(
       const handed = result.throws.filter((thr) => thr.hand)
       const right = handed.filter((thr) => thr.hand === 'right').length
       rows.push([
-        `${clip.name} (${clip.throws.join(' ')})`,
-        `${result.balls} of ${clip.balls}`,
+        clip.name,
+        `${clip.siteswap} (${want.throws.join(' ')})`,
+        `${result.balls} of ${want.balls}`,
         String(result.throws.length),
         String(valued.length),
-        `${Math.round(100 * inPattern(values, clip.throws))}%`,
+        `${Math.round(100 * inPattern(values, want.throws))}%`,
         most,
         result.beatSec ? (1 / result.beatSec).toFixed(1) : '',
         handed.length ? `${Math.round((100 * right) / handed.length)}%` : '',

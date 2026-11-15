@@ -1,37 +1,137 @@
 [
   {
+    "name": "52440_20260426_173321",
+    "clip": "52440_20260426_173321.mp4",
+    "siteswap": "52440",
+    "note": "Enters and leaves through a 3 ball cascade."
+  },
+  {
+    "name": "53502_20260426_213655",
+    "clip": "53502_20260426_213655.mp4",
+    "siteswap": "53502"
+  },
+  {
+    "name": "5713_20260427_170128_1",
+    "clip": "5713_20260427_170128_1.mp4",
+    "siteswap": "5713"
+  },
+  {
+    "name": "645_20260927_125832_1",
+    "clip": "645_20260927_125832_1.mp4",
+    "siteswap": "645"
+  },
+  {
+    "name": "6662_20261014_203646_1",
+    "clip": "6662_20261014_203646_1.mp4",
+    "siteswap": "6662"
+  },
+  {
+    "name": "66661_20260414_175501_1",
+    "clip": "66661_20260414_175501_1.mp4",
+    "siteswap": "66661"
+  },
+  {
+    "name": "6815_20260823_172147_1",
+    "clip": "6815_20260823_172147_1.mp4",
+    "siteswap": "6815"
+  },
+  {
+    "name": "6_20261019_173138",
+    "clip": "6_20261019_173138.mp4",
+    "siteswap": "6"
+  },
+  {
+    "name": "6_20261022_171425_1",
+    "clip": "6_20261022_171425_1.mp4",
+    "siteswap": "6"
+  },
+  {
+    "name": "6_20261024_143518_1",
+    "clip": "6_20261024_143518_1.mp4",
+    "siteswap": "6"
+  },
+  {
+    "name": "6_20261024_144552_1",
+    "clip": "6_20261024_144552_1.mp4",
+    "siteswap": "6"
+  },
+  {
+    "name": "70701_20260428_185857",
+    "clip": "70701_20260428_185857.mp4",
+    "siteswap": "70701"
+  },
+  {
     "name": "70706",
-    "clip": "20260322_150110_1.mp4",
-    "balls": 4,
-    "throws": [7, 7, 6],
-    "note": "60 fps, close up, red balls. Two beats in five are empty."
+    "clip": "70706_20260322_150110_1.mp4",
+    "siteswap": "70706"
+  },
+  {
+    "name": "747525_20261007_204412_1",
+    "clip": "747525_20261007_204412_1.mp4",
+    "siteswap": "747525"
+  },
+  {
+    "name": "7522_20260709_155029_1",
+    "clip": "7522_20260709_155029_1.mp4",
+    "siteswap": "7522"
+  },
+  {
+    "name": "771_20260923_202918",
+    "clip": "771_20260923_202918.mp4",
+    "siteswap": "771"
+  },
+  {
+    "name": "7742_20260711_124906_2",
+    "clip": "7742_20260711_124906_2.mp4",
+    "siteswap": "7742"
+  },
+  {
+    "name": "7742_20261014_205328_1",
+    "clip": "7742_20261014_205328_1.mp4",
+    "siteswap": "7742"
+  },
+  {
+    "name": "777171_20261029_163554_1",
+    "clip": "777171_20261029_163554_1.mp4",
+    "siteswap": "777171"
+  },
+  {
+    "name": "77722_20260925_213303",
+    "clip": "77722_20260925_213303.mp4",
+    "siteswap": "77722"
+  },
+  {
+    "name": "7_20261011_163629_1",
+    "clip": "7_20261011_163629_1.mp4",
+    "siteswap": "7"
+  },
+  {
+    "name": "7_20261029_165216_1",
+    "clip": "7_20261029_165216_1.mp4",
+    "siteswap": "7"
   },
   {
     "name": "7b",
     "clip": "youtube/7b_Endurance_5_50_min_60-90s_[C_UVdKasrLs].mp4",
-    "balls": 7,
-    "throws": [7],
+    "siteswap": "7",
     "note": "30 fps, juggler small in the picture, balls against the sky."
   },
   {
     "name": "978",
     "clip": "youtube/978_World_Record_as_of_28.08.2026_[ULkqeBZSrMc].mp4",
-    "balls": 8,
-    "throws": [9, 7, 8],
+    "siteswap": "978",
     "note": "30 fps, juggler small in the picture. The whole run, start to end."
   },
   {
     "name": "855",
     "clip": "youtube/6b_855_World_Record_as_of_15.10.2026_60-90s_[YQV5ioybdDE].mp4",
-    "balls": 6,
-    "throws": [8, 5, 5],
+    "siteswap": "855",
     "note": "30 fps, juggler small in the picture."
   },
   {
     "name": "9b",
     "clip": "youtube/9b_103_throws_94c_[T_RfQ6xVpUg].mp4",
-    "balls": 9,
-    "throws": [9],
+    "siteswap": "9",
     "note": "30 fps. The whole run, start to end."
   }
 ]

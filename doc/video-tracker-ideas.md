@@ -136,9 +136,16 @@ notified when it is done.
 - [x] A benchmark that runs every labelled clip and prints balls, values
       and beat against what is expected (`pnpm run bench` in
       video-tracker-core; its README has the baseline). Five clips so far.
-- [ ] More labelled clips from other setups: the four besides 70706 are
-      one juggler, one distance, 30 frames a second. The owner's own
-      clips in `~/Videos/Juggling` need their patterns named.
+- [x] More labelled clips from other setups: the owner named the
+      pattern of 21 of their own clips (renamed `<siteswap>_<date>.mp4`
+      in `~/Videos/Juggling`). 26 in the benchmark now; the README of
+      video-tracker-core has the baseline. Only 70706 reads right.
+- [ ] The benchmark takes seven minutes, nearly all of it the 7522 clip
+      (14 balls counted, 38 beats a second): find what makes the tracker
+      so slow on it.
+- [ ] Five dumps have no hands at all (52440, 53502, 5713, 7742 of
+      2026-07-11, 9 balls) and 53502 has a single throw: look at what
+      the pose model and the detector saw there.
 - [ ] 9 ball clip: the dump has no hands at all; find out whether the
       pose model saw nobody.
 - [ ] Six clips from YouTube are in `~/Videos/Juggling/youtube` (9 balls,
