@@ -110,6 +110,11 @@ it.skipIf(!process.env.BENCH)(
       ],
     ]
     for (const clip of clips) {
+      // A clip the tracker is not meant to read is listed, not run.
+      if ('exclude' in clip) {
+        rows.push([clip.name, clip.siteswap, 'excluded'])
+        continue
+      }
       const want = expected(clip.siteswap)
       const file = join(dir, `${clip.name}.json`)
       if (!existsSync(file)) {

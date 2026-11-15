@@ -73,7 +73,8 @@
   {
     "name": "7522_20260709_155029_1",
     "clip": "7522_20260709_155029_1.mp4",
-    "siteswap": "7522"
+    "siteswap": "7522",
+    "exclude": "The meadow in the foreground moves: over a hundred ball candidates in every frame. A camera that stands still and a background that does are assumed."
   },
   {
     "name": "771_20260923_202918",
@@ -83,7 +84,8 @@
   {
     "name": "7742_20260711_124906_2",
     "clip": "7742_20260711_124906_2.mp4",
-    "siteswap": "7742"
+    "siteswap": "7742",
+    "exclude": "The meadow in the foreground moves: over a hundred ball candidates in every frame. A camera that stands still and a background that does are assumed."
   },
   {
     "name": "7742_20261014_205328_1",

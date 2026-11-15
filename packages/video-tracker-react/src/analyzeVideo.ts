@@ -112,6 +112,36 @@ export interface VideoAnalysis {
  */
 const POSE_MIN_GAP_SEC = 0.095
 
+/**
+ * More ball candidates than this in a typical frame and the clip is given
+ * up on. A clip the tracker can read has a few to a few dozen, the balls
+ * and what else moves; one with a hundred or more has a background that
+ * moves (grass in the wind, a camera held in the hand), every candidate
+ * has to be tried against every track, and what comes out after minutes is
+ * made of the noise.
+ */
+const MAX_CANDIDATES = 100
+/** Every so manyth frame is searched for candidates while reading, to give up early. */
+const CANDIDATES_EVERY = 10
+/** And this many of them have to be in before it is judged. */
+const CANDIDATE_SAMPLES = 20
+
+const middle = (values: number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1]
+
+/**
+ * The clip itself cannot be analysed, however its frames are read: trying
+ * the other way of reading them would only say so again, later.
+ */
+class ClipError extends Error {}
+
+/** What to say about a clip with a moving background. */
+const tooManyCandidates = (typical: number) =>
+  new ClipError(
+    `Too much moves in this video to tell the balls apart: about ${typical} things the size ` +
+      'of a ball in every frame. The camera has to stand still (a tripod, or leaning on ' +
+      'something), in front of a background that does not move.',
+  )
+
 /** Frames spread over the clip that the background is made from. */
 const BACKGROUND_FRAMES = 15
 /**
@@ -286,6 +316,8 @@ export async function analyzeVideo(
     background = region ? cropImage(whole, region) : whole
   }
   const timing = { seek: 0, draw: 0, read: 0, detect: 0, pose: 0, look: 0, track: 0 }
+  /** How many candidates the frames searched so far had. */
+  let candidateCounts: number[] = []
   let runner: PoseRunner | undefined
   let lastPoseAt = -Infinity
   let poseInWorker = false
@@ -326,7 +358,17 @@ export async function analyzeVideo(
       : ctx.getImageData(0, 0, width, height)
     timing.read += performance.now() - mark
     mark = performance.now()
-    frames.push({ t, moving: movingPixels(pixels, background) })
+    const moving = movingPixels(pixels, background)
+    frames.push({ t, moving })
+    if (frames.length % CANDIDATES_EVERY === 0) {
+      candidateCounts.push(findBlobs(moving).length)
+      if (
+        candidateCounts.length === CANDIDATE_SAMPLES &&
+        middle(candidateCounts) > MAX_CANDIDATES
+      ) {
+        throw tooManyCandidates(middle(candidateCounts))
+      }
+    }
     timing.detect += performance.now() - mark
     if (frames.length === STILL_FRAMES && frames.every((f) => f.moving.index.length === 0)) {
       throw noPicture(`nothing changes in the first ${STILL_FRAMES} frames`)
@@ -387,7 +429,7 @@ export async function analyzeVideo(
       await finishPose()
       return frames.length > 0
     } catch (error) {
-      if (signal?.aborted) throw error
+      if (signal?.aborted || error instanceof ClipError) throw error
       notDecoded = `decoding it failed (${error instanceof Error ? error.message : String(error)})`
       return false
     } finally {
@@ -456,6 +498,7 @@ export async function analyzeVideo(
     // Whatever the decoder got through before it gave up is read again.
     pose = []
     frames = []
+    candidateCounts = []
     timing.seek = timing.draw = timing.read = timing.detect = timing.pose = 0
     await seekAll()
   }
@@ -480,6 +523,9 @@ export async function analyzeVideo(
   // The first look is only for the colour and the scale, so one pass over
   // the clip does; the analysis proper starts from the gravity it measured.
   const anyColor = blobs()
+  // A clip too short to have been judged while it was read.
+  const typical = middle(anyColor.map((f) => f.detections.length))
+  if (typical > MAX_CANDIDATES) throw tooManyCandidates(typical)
   if (anyColor.every((f) => f.detections.length === 0)) {
     // Which of the two it is says where to look: a clip in which nothing
     // moves was not read properly, or the camera's own picture stood still.
