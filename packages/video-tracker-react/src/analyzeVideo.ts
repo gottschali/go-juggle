@@ -71,6 +71,37 @@ const POSE_MIN_GAP_SEC = 0.03
 
 /** Frames spread over the clip that the background is made from. */
 const BACKGROUND_FRAMES = 15
+/**
+ * After this many frames in which not one pixel moved the clip is given
+ * up on: the browser is not handing over its picture, and reading the
+ * rest would only take longer to say so.
+ */
+const STILL_FRAMES = 90
+
+/**
+ * Whether frames from across the clip are all one picture. No camera
+ * gives the same pixels twice, so the browser did not hand over the
+ * video's picture: a canvas left blank, or one frame over and over.
+ */
+function allTheSame(samples: Image[]): boolean {
+  const first = samples[0].data
+  // Every 97th value: enough of them, and no pattern a picture's rows share.
+  for (const sample of samples.slice(1)) {
+    for (let i = 0; i < first.length; i += 97) {
+      if (Math.abs(sample.data[i] - first[i]) > 2) return false
+    }
+  }
+  return true
+}
+
+/** The average colour of a picture, as "r, g, b". */
+function averageColor(image: Image): string {
+  const sum = [0, 0, 0]
+  for (let i = 0; i < image.data.length; i += 4) {
+    for (let c = 0; c < 3; c++) sum[c] += image.data[i + c]
+  }
+  return sum.map((v) => Math.round(v / (image.data.length / 4))).join(', ')
+}
 
 function once(target: EventTarget, type: string, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -185,12 +216,23 @@ export async function analyzeVideo(
   let background: Image | undefined
   const timing = { seek: 0, detect: 0, pose: 0, look: 0, track: 0 }
   let estimator: PoseEstimator | undefined
+  let format = 'format unknown'
+  /** What to say when the browser gives no picture of the clip to read. */
+  const noPicture = (what: string, sample?: Image) =>
+    new Error(
+      `This browser plays the video but gives no picture of it to analyse: ${what}` +
+        (sample ? ` (average colour ${averageColor(sample)})` : '') +
+        `. The video is ${videoWidth} by ${videoHeight}, ${format}.`,
+    )
   /** One frame, already on the canvas: its balls, and on every other one the hands. */
   const take = (t: number, poseSource: PoseSource, progress: number) => {
     if (!background) return
     let mark = performance.now()
     frames.push({ t, moving: movingPixels(ctx.getImageData(0, 0, width, height), background) })
     timing.detect += performance.now() - mark
+    if (frames.length === STILL_FRAMES && frames.every((f) => f.moving.index.length === 0)) {
+      throw noPicture(`nothing changes in the first ${STILL_FRAMES} frames`)
+    }
     const lastPose = pose[pose.length - 1]
     const due = !lastPose || t - lastPose.t >= POSE_MIN_GAP_SEC
     if (estimator && frames.length % POSE_EVERY === 1 && due) {
@@ -217,7 +259,8 @@ export async function analyzeVideo(
         samples.push(ctx.getImageData(0, 0, width, height))
         onProgress?.((0.1 * samples.length) / BACKGROUND_FRAMES)
       }
-      if (samples.length === 0) return false
+      // A decoder that hands over blank frames is no use; the video element may do better.
+      if (samples.length === 0 || allTheSame(samples)) return false
       background = medianBackground(samples)
       estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
       let mark = performance.now()
@@ -259,6 +302,9 @@ export async function analyzeVideo(
       samples.push(grab())
       onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
     }
+    if (allTheSame(samples)) {
+      throw noPicture(`${samples.length} frames from across it all came out the same`, samples[0])
+    }
     background = medianBackground(samples)
     estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
     try {
@@ -291,6 +337,7 @@ export async function analyzeVideo(
 
   video.pause()
   const decoder = options.decoder === 'seek' ? undefined : await openFrameDecoder(video)
+  if (decoder) format = decoder.format
   const decoded = decoder ? await decodeAll(decoder) : false
   if (!decoded) {
     // Whatever the decoder got through before it gave up is read again.

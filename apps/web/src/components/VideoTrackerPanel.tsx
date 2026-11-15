@@ -248,6 +248,8 @@ function ThrowTable({ result }: { result: VideoAnalysis }) {
   )
 }
 
+const seconds = (ms: number) => (ms / 1000).toFixed(1)
+
 // ?decoder=seek reads the frames the slow way every browser can, to try
 // what a browser without WebCodecs (any page not on https) does.
 const DECODER =
@@ -340,7 +342,11 @@ export default function VideoTrackerPanel() {
             {analysis.balls} balls, {analysis.throws.length} throws
             {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} beats a second` : ''}.{' '}
             <Text span c="dimmed">
-              {result.frames} frames read, {Math.round(analysis.pxPerMetre)} pixels to the metre.
+              {result.frames} frames read, {Math.round(analysis.pxPerMetre)} pixels to the metre.{' '}
+              {result.decoder === 'webcodecs' ? 'Decoded from the file' : 'Stepped through'} in{' '}
+              {seconds(result.timing.seek + result.timing.detect)} s, the hands found in{' '}
+              {seconds(result.timing.pose)} s, tracked in{' '}
+              {seconds(result.timing.look + result.timing.track)} s.
             </Text>
           </Text>
           <FlightLadder video={video} result={result} />
