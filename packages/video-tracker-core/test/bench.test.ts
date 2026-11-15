@@ -163,6 +163,9 @@ it.skipIf(!process.env.BENCH)(
       marked: 0,
       hit: 0,
       spare: 0,
+      base: 0,
+      baseClips: 0,
+      baseBalls: 0,
     }
     for (const clip of clips) {
       // A clip the tracker is not meant to read is listed, not run.
@@ -192,6 +195,13 @@ it.skipIf(!process.env.BENCH)(
       total.clips++
       if (result.balls === want.balls) total.ballsRight++
       total.inPattern += share
+      // A cascade or a fountain, every throw the same: what has to be right
+      // before anything harder.
+      if (clip.siteswap.length === 1) {
+        total.base += share
+        total.baseClips++
+        if (result.balls === want.balls) total.baseBalls++
+      }
       // A pattern without holds, handoffs or empty beats is read as it is written.
       if (!/[012]/.test(clip.siteswap)) {
         total.flightsOnly += share
@@ -241,6 +251,10 @@ it.skipIf(!process.env.BENCH)(
           `(${percent(total.hit, total.marked)}), ${total.spare} found that were not marked`,
       )
     }
+    console.log(
+      `cascades and fountains (${total.baseClips} clips): in pattern on average ` +
+        `${percent(total.base, total.baseClips)}, balls right on ${total.baseBalls}`,
+    )
     console.log(
       `balls right on ${total.ballsRight} of ${total.clips} clips; in pattern on average ` +
         `${percent(total.inPattern, total.clips)}, ` +
