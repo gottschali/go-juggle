@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   Alert,
   Button,
+  Chip,
   FileButton,
   Group,
   List,
   Progress,
   ScrollArea,
-  Select,
+  SegmentedControl,
   Switch,
   Stack,
   Table,
@@ -20,7 +21,7 @@ import {
   type VideoAnalysis,
 } from '@gojuggle/video-tracker-react'
 import { UploadIcon, WarningIcon } from '../icons'
-import { dangerColor } from '../colors'
+import { dangerColor, warningTextColor } from '../colors'
 import { propColor, propColorResolved } from '../lib/orbitColors'
 import { useCatchLabels } from '../lib/catchLabels'
 import {
@@ -31,6 +32,7 @@ import {
   type PictureRegion,
 } from './VideoAssist'
 import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
+import { ReferenceList, type Reference } from './ReferenceList'
 import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
@@ -53,19 +55,40 @@ const POSE = {
     'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
 }
 
+const REFERENCES: Reference[] = [
+  {
+    id: 'cg24',
+    authors: 'J. M. Cozens, S. J. Godsill',
+    title:
+      'Bimodal Multi-Object Localisation, Siteswap Inference, and Analysis for Competitive Juggling',
+    venue: 'FUSION 2024',
+  },
+]
+
+/** The analysis widths behind the quality choices, in pixels of the picture. */
+const QUALITY_WIDTH = { Faster: 360, Balanced: 540, Precise: 720 }
+type Quality = keyof typeof QUALITY_WIDTH
+
+type Layer = 'paths' | 'hands' | 'peaks'
+
+const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
+
 /** How long a ball's trail is drawn behind it, seconds. */
 const TRAIL_SEC = 0.25
 
 /**
  * Draws what the tracker found over the video as it plays: every ball in
- * the air with its trail, on the parabola fitted to its whole flight.
+ * the air with its trail, on the parabola fitted to its whole flight, the
+ * hands, and the top of each flight, as far as those layers are on.
  */
 function TrackOverlay({
   video,
   result,
+  layers,
 }: {
   video: RefObject<HTMLVideoElement | null>
   result: VideoAnalysis
+  layers: ReadonlySet<Layer>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -87,9 +110,23 @@ function TrackOverlay({
       const t = el.currentTime
       ctx.clearRect(0, 0, w, h)
       ctx.lineCap = 'round'
-      for (const flight of result.analysis.flights) {
+      const valueOf = new Map(result.analysis.throws.map((thr) => [thr.flight, thr.value]))
+      for (const [index, flight] of result.analysis.flights.entries()) {
         if (t < flight.tThrow || t > flight.tCatch) continue
         const color = propColorResolved(flight.ball)
+        if (layers.has('peaks')) {
+          const { x, y } = flight.apex
+          ctx.fillStyle = color
+          ctx.beginPath()
+          ctx.arc(x * scale, y * scale, 4 * dpr, 0, 2 * Math.PI)
+          ctx.fill()
+          const value = valueOf.get(index)
+          if (value !== undefined) {
+            ctx.font = `${12 * dpr}px sans-serif`
+            ctx.fillText(String(value), x * scale + 7 * dpr, y * scale - 5 * dpr)
+          }
+        }
+        if (!layers.has('paths')) continue
         const path = (from: number, to: number) => {
           ctx.beginPath()
           const steps = 24
@@ -114,7 +151,7 @@ function TrackOverlay({
       }
       // The hands as the pose model saw them, nearest in time.
       const pose = result.pose?.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
-      if (pose && Math.abs(pose.t - t) < 0.1) {
+      if (layers.has('hands') && pose && Math.abs(pose.t - t) < 0.1) {
         ctx.strokeStyle = ctx.fillStyle = getComputedStyle(canvas).color
         ctx.lineWidth = 2 * dpr
         ctx.font = `${12 * dpr}px sans-serif`
@@ -128,7 +165,7 @@ function TrackOverlay({
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [video, result])
+  }, [video, result, layers])
   return <canvas ref={canvasRef} className={classes.overlay} aria-hidden />
 }
 
@@ -213,9 +250,13 @@ function FlightLadder({
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1]
 
-/** Every throw with its measurements, and how its height compares with the others of its value. */
-function ThrowTable({ result }: { result: VideoAnalysis }) {
+/**
+ * Every throw with its measurements, and how its height compares with the
+ * others of its value. A throw's time takes the video to that moment.
+ */
+function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: number) => void }) {
   const { flights, throws } = result.analysis
+  const [selected, setSelected] = useState<number>()
   const typical = useMemo(() => {
     const byValue = new Map<number, number[]>()
     for (const thr of throws) {
@@ -243,14 +284,31 @@ function ThrowTable({ result }: { result: VideoAnalysis }) {
             const usual = thr.value === undefined ? undefined : typical.get(thr.value)
             const off = usual ? flight.heightM / usual - 1 : undefined
             return (
-              <Table.Tr key={thr.flight}>
-                <Table.Td>{thr.t.toFixed(2)} s</Table.Td>
+              <Table.Tr
+                key={thr.flight}
+                bg={selected === thr.flight ? 'var(--mantine-primary-color-light)' : undefined}
+              >
+                <Table.Td>
+                  <Button
+                    variant="subtle"
+                    size="compact-sm"
+                    aria-current={selected === thr.flight || undefined}
+                    onClick={() => {
+                      setSelected(thr.flight)
+                      onSeek(thr.t)
+                    }}
+                  >
+                    {thr.t.toFixed(2)} s
+                  </Button>
+                </Table.Td>
                 <Table.Td>{thr.hand ?? thr.side}</Table.Td>
                 <Table.Td>{thr.value ?? ''}</Table.Td>
                 <Table.Td>
                   {Math.round(flight.heightM * 100)} cm{flight.dropped ? ', dropped' : ''}
                 </Table.Td>
-                <Table.Td c={off !== undefined && Math.abs(off) > 0.15 ? dangerColor : undefined}>
+                <Table.Td
+                  c={off !== undefined && Math.abs(off) >= 0.2 ? warningTextColor : undefined}
+                >
                   {off === undefined ? '' : `${off > 0 ? '+' : ''}${Math.round(off * 100)}%`}
                 </Table.Td>
                 <Table.Td>
@@ -295,7 +353,9 @@ export default function VideoTrackerPanel() {
     () => new URLSearchParams(window.location.search).get('src') ?? undefined,
   )
   const [file, setFile] = useState<File>()
-  const [width, setWidth] = useState('540')
+  const [width, setWidth] = useState<Quality>('Balanced')
+  const [layers, setLayers] = useState<Layer[]>(['paths', 'hands'])
+  const layerSet = useMemo(() => new Set(layers), [layers])
   const [labelling, setLabelling] = useState(LABEL_AS !== null)
   // How the user helps the tracker, if they do: the part to look at, the balls' colour.
   const [assist, setAssist] = useState<AssistMode>()
@@ -334,7 +394,7 @@ export default function VideoTrackerPanel() {
   const { run } = tracker
   useEffect(() => {
     if (!DUMP_AS || !url || !video.current) return
-    run(video.current, { width: Number(width), pose: POSE, file })
+    run(video.current, { width: QUALITY_WIDTH[width], pose: POSE, file })
     // Only when the clip is first there: the other values are the defaults then.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
   }, [url, run])
@@ -385,21 +445,23 @@ export default function VideoTrackerPanel() {
             </Button>
           )}
         </FileButton>
-        <Select
-          label="Analysis width"
-          description="Wider is more precise and slower"
-          data={['360', '540', '720', '1080']}
-          value={width}
-          onChange={(value) => value && setWidth(value)}
-          allowDeselect={false}
-          w={220}
-        />
+        <div>
+          <SegmentedControl
+            aria-label="Analysis quality"
+            data={Object.keys(QUALITY_WIDTH)}
+            value={width}
+            onChange={(value) => setWidth(value as Quality)}
+          />
+          <Text size="xs" c="dimmed">
+            Precise finds small or distant balls more surely and takes longer.
+          </Text>
+        </div>
         <Button
           disabled={!url || tracker.status === 'analysing'}
           onClick={() =>
             video.current &&
             tracker.run(video.current, {
-              width: Number(width),
+              width: QUALITY_WIDTH[width],
               pose: POSE,
               decoder: DECODER,
               frameStep: FRAME_STEP,
@@ -427,7 +489,13 @@ export default function VideoTrackerPanel() {
           <div className={classes.stage}>
             {}
             <video ref={video} className={classes.video} src={url} controls playsInline muted />
-            {result && <TrackOverlay video={video} result={result} />}
+            {result && <TrackOverlay video={video} result={result} layers={layerSet} />}
+            {result && (
+              <div className={classes.watermark} aria-hidden>
+                <img src={faviconUrl} alt="" width={16} height={16} />
+                juggle.ch
+              </div>
+            )}
             {labelling && <CatchClickLayer video={video} labels={catchLabels} />}
             {!labelling && (
               <AssistLayer
@@ -494,10 +562,26 @@ export default function VideoTrackerPanel() {
               {seconds(result.timing.look + result.timing.track)} s.
             </Text>
           </Text>
+          <Chip.Group multiple value={layers} onChange={(v) => setLayers(v as Layer[])}>
+            <Group gap="xs" role="group" aria-label="Drawn over the video">
+              <Chip value="paths">Flight paths</Chip>
+              {result.pose && <Chip value="hands">Hands</Chip>}
+              <Chip value="peaks">Peaks</Chip>
+            </Group>
+          </Chip.Group>
           <FlightLadder video={video} result={result} />
-          <ThrowTable result={result} />
+          <ThrowTable
+            result={result}
+            onSeek={(t) => {
+              const el = video.current
+              if (!el) return
+              el.pause()
+              el.currentTime = t
+            }}
+          />
         </>
       )}
+      <ReferenceList items={REFERENCES} />
     </Stack>
   )
 }
