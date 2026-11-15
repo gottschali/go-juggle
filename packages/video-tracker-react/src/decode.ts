@@ -16,35 +16,46 @@ export interface FrameDecoder {
 
 /**
  * Opens the file a video element is playing for decoding, or says why not
- * by returning undefined: no WebCodecs in this browser, a container the
- * demuxer does not read, a codec the browser plays but does not decode
- * here. The caller then steps through the video element instead.
+ * in a few words: no WebCodecs in this browser, a container the demuxer
+ * does not read, a codec the browser plays but does not decode here. The
+ * caller then steps through the video element instead.
  *
  * The library is imported here, so only a page that analyses a video loads
  * it.
  */
-export async function openFrameDecoder(video: HTMLVideoElement): Promise<FrameDecoder | undefined> {
-  if (!('VideoDecoder' in globalThis) || !video.currentSrc) return undefined
+export async function openFrameDecoder(video: HTMLVideoElement): Promise<FrameDecoder | string> {
+  if (!('VideoDecoder' in globalThis)) {
+    return globalThis.isSecureContext
+      ? 'this browser has no WebCodecs'
+      : 'the page is not on https, where browsers keep WebCodecs away'
+  }
+  if (!video.currentSrc) return 'the video element has no source'
   try {
     const { ALL_FORMATS, BlobSource, Input, VideoSampleSink } = await import('mediabunny')
     // A chosen file is a blob URL, and fetching that copies nothing.
     const file = await (await fetch(video.currentSrc)).blob()
     const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) })
     const track = await input.getPrimaryVideoTrack()
-    if (!track || !(await track.canDecode())) {
+    if (!track) {
       input.dispose()
-      return undefined
+      return 'no video track was found in the file'
     }
-    const sink = new VideoSampleSink(track)
     const codec = (await track.getCodecParameterString()) ?? 'unknown'
     const hdr = (await track.hasHighDynamicRange()) ? ', HDR' : ''
-    return {
-      format: `${track.codec ?? 'unknown codec'} (${codec})${hdr}`,
+    const format = `${track.codec ?? 'unknown codec'} (${codec})${hdr}`
+    if (!(await track.canDecode())) {
+      input.dispose()
+      return `the browser's WebCodecs does not decode ${format}`
+    }
+    const sink = new VideoSampleSink(track)
+    const decoder: FrameDecoder = {
+      format,
       at: (times) => sink.samplesAtTimestamps(times),
       all: () => sink.samples(),
       close: () => input.dispose(),
     }
-  } catch {
-    return undefined
+    return decoder
+  } catch (error) {
+    return `opening the file failed (${error instanceof Error ? error.message : String(error)})`
   }
 }
