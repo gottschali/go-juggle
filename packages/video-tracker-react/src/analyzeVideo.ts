@@ -160,19 +160,39 @@ async function frameInterval(video: HTMLVideoElement, signal?: AbortSignal): Pro
   return gaps.length > 0 ? gaps[gaps.length >> 2] : 1 / 30
 }
 
-/** The media time of the frame now showing, if the browser says so soon enough. */
-function shownFrameTime(video: HTMLVideoElement): Promise<number | undefined> {
-  return new Promise((resolve) => {
-    const handle = video.requestVideoFrameCallback((_now, meta) => {
-      clearTimeout(timer)
-      resolve(meta.mediaTime)
-    })
-    const timer = setTimeout(() => {
-      video.cancelVideoFrameCallback(handle)
-      resolve(undefined)
-    }, 60)
+/**
+ * Seeks, and waits for the frame to be shown as well: the media time of
+ * that frame, or undefined when the browser did not say within waitMs.
+ *
+ * 'seeked' alone is not enough. On a phone the frame reaches the screen a
+ * while after it, and a canvas drawn to in between gets the frame before.
+ * The callback is asked for before the seek, since the frame may also come
+ * first.
+ */
+async function seekShown(
+  video: HTMLVideoElement,
+  t: number,
+  waitMs: number,
+  signal?: AbortSignal,
+): Promise<number | undefined> {
+  let shown: number | undefined
+  let arrived = () => {}
+  const frame = new Promise<void>((resolve) => (arrived = resolve))
+  const handle = video.requestVideoFrameCallback((_now, meta) => {
+    shown = meta.mediaTime
+    arrived()
   })
+  try {
+    await seek(video, t, signal)
+    if (shown === undefined && waitMs > 0) await Promise.race([frame, sleep(waitMs)])
+  } finally {
+    if (shown === undefined) video.cancelVideoFrameCallback(handle)
+  }
+  return shown
 }
+
+/** How long a frame is waited for after a seek, milliseconds. */
+const FRAME_WAIT_MS = 300
 
 /**
  * Tracks the balls in a video that is loaded in a video element, in the
@@ -217,12 +237,15 @@ export async function analyzeVideo(
   const timing = { seek: 0, detect: 0, pose: 0, look: 0, track: 0 }
   let estimator: PoseEstimator | undefined
   let format = 'format unknown'
+  /** Why the frames were not decoded from the file, when they were not. */
+  let notDecoded = ''
   /** What to say when the browser gives no picture of the clip to read. */
   const noPicture = (what: string, sample?: Image) =>
     new Error(
       `This browser plays the video but gives no picture of it to analyse: ${what}` +
         (sample ? ` (average colour ${averageColor(sample)})` : '') +
-        `. The video is ${videoWidth} by ${videoHeight}, ${format}.`,
+        `. The video is ${videoWidth} by ${videoHeight}, ${format}.` +
+        (notDecoded ? ` It was stepped through because ${notDecoded}.` : ''),
     )
   /** One frame, already on the canvas: its balls, and on every other one the hands. */
   const take = (t: number, poseSource: PoseSource, progress: number) => {
@@ -260,7 +283,10 @@ export async function analyzeVideo(
         onProgress?.((0.1 * samples.length) / BACKGROUND_FRAMES)
       }
       // A decoder that hands over blank frames is no use; the video element may do better.
-      if (samples.length === 0 || allTheSame(samples)) return false
+      if (samples.length === 0 || allTheSame(samples)) {
+        notDecoded = 'the frames decoded from the file all came out the same'
+        return false
+      }
       background = medianBackground(samples)
       estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
       let mark = performance.now()
@@ -284,6 +310,7 @@ export async function analyzeVideo(
       return frames.length > 0
     } catch (error) {
       if (signal?.aborted) throw error
+      notDecoded = `decoding it failed (${error instanceof Error ? error.message : String(error)})`
       return false
     } finally {
       decoder.close()
@@ -297,28 +324,32 @@ export async function analyzeVideo(
     await seek(video, 0, signal)
     const step = await frameInterval(video, signal)
     const samples: Image[] = []
+    let reported = 0
     for (let k = 0; k < BACKGROUND_FRAMES; k++) {
-      await seek(video, (duration * (k + 0.5)) / BACKGROUND_FRAMES, signal)
+      const at = (duration * (k + 0.5)) / BACKGROUND_FRAMES
+      if ((await seekShown(video, at, FRAME_WAIT_MS, signal)) !== undefined) reported++
       samples.push(grab())
       onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
     }
     if (allTheSame(samples)) {
-      throw noPicture(`${samples.length} frames from across it all came out the same`, samples[0])
+      throw noPicture(
+        `${samples.length} frames from across it all came out the same, ` +
+          `${reported} of them reported as shown`,
+        samples[0],
+      )
     }
     background = medianBackground(samples)
     estimator = options.pose ? await createPoseEstimator(options.pose) : undefined
     try {
       // The middle of each frame's time slot, so that rounding cannot land a
       // seek on the frame before or after.
-      // Whether the browser reports the time of a frame shown by a seek. One
-      // that does not is not asked again: waiting for it costs more than the
-      // frames do.
-      let reports = 3
+      // A browser that does not report the frame a seek shows is not waited
+      // for again after a few tries: waiting costs more than the frames do.
+      let misses = 0
       for (let target = step / 2; target < duration; target += step) {
         const mark = performance.now()
-        await seek(video, target, signal)
-        const shown = reports > 0 ? await shownFrameTime(video) : undefined
-        if (shown === undefined) reports--
+        const shown = await seekShown(video, target, misses < 3 ? FRAME_WAIT_MS : 0, signal)
+        misses = shown === undefined ? misses + 1 : 0
         const t = shown ?? target - step / 2
         const last = frames[frames.length - 1]
         if (last && t <= last.t) {
@@ -336,8 +367,10 @@ export async function analyzeVideo(
   }
 
   video.pause()
-  const decoder = options.decoder === 'seek' ? undefined : await openFrameDecoder(video)
-  if (decoder) format = decoder.format
+  const opened = options.decoder === 'seek' ? 'that was asked for' : await openFrameDecoder(video)
+  const decoder = typeof opened === 'string' ? undefined : opened
+  if (typeof opened === 'string') notDecoded = opened
+  else format = opened.format
   const decoded = decoder ? await decodeAll(decoder) : false
   if (!decoded) {
     // Whatever the decoder got through before it gave up is read again.
