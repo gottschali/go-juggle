@@ -51,3 +51,25 @@
   stroke: var(--mantine-color-text);
   stroke-width: 1;
 }
+
+/* Over the picture while catches are marked by hand, leaving the video's
+   own controls at the bottom within reach. */
+.clickLayer {
+  position: absolute;
+  inset: 0 0 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.catchMark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--mantine-color-text);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--mantine-color-body);
+  pointer-events: none;
+}

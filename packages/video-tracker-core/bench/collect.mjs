@@ -8,16 +8,34 @@
 //   APP    the app's server               (default http://127.0.0.1:8090)
 //   PORT   where this listens             (default 8092)
 //
+// http://localhost:8092/__clips lists the benchmark's clips with a link for
+// each of the two things below.
+//
 // Then, for each clip, open
 //   http://localhost:8092/apps/video?src=/clips/<path under CLIPS>&dump=<name>
 // and press Analyse. The page posts the ball candidates and the hands to
 // /__dump/<name>.json, and `pnpm run bench` analyses the dumps offline.
+//
+// To mark a clip's catches by hand, for the benchmark to check the tracker's
+// against, open
+//   http://localhost:8092/apps/video?src=/clips/<path under CLIPS>&label=<name>
+// with the same name, play it slowly, press C at each catch (or click the
+// ball) and Save: they go to /__dump/<name>.labels.json.
+//
 // The pose model only runs in a browser, which is why the clips go through
 // one once; the tracker can then be changed and judged without it.
-import { createReadStream, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, request } from 'node:http'
 import { homedir } from 'node:os'
-import { join, normalize, resolve } from 'node:path'
+import { dirname, join, normalize, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const clips = resolve(process.env.CLIPS ?? join(homedir(), 'Videos/Juggling'))
 const bench = resolve(process.env.BENCH ?? join(clips, 'bench'))
@@ -65,8 +83,33 @@ function storeDump(req, res, path) {
   })
 }
 
+/** A page of links, one per clip of the benchmark: to mark its catches, or to dump it again. */
+function index(res) {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const list = JSON.parse(readFileSync(join(here, 'clips.json'), 'utf8'))
+  const rows = list.map((clip) => {
+    const query = `src=/clips/${encodeURIComponent(clip.clip).replaceAll('%2F', '/')}`
+    const name = encodeURIComponent(clip.name)
+    const labelled = existsSync(join(bench, `${clip.name}.labels.json`))
+      ? `${JSON.parse(readFileSync(join(bench, `${clip.name}.labels.json`), 'utf8')).catches.length} marked`
+      : ''
+    return (
+      `<tr><td>${clip.siteswap}</td><td>${clip.name}</td>` +
+      `<td><a href="/apps/video?${query}&label=${name}">mark catches</a></td><td>${labelled}</td>` +
+      `<td><a href="/apps/video?${query}&dump=${name}">dump again</a></td></tr>`
+    )
+  })
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+  res.end(
+    '<!doctype html><meta name="viewport" content="width=device-width"><title>Benchmark clips</title>' +
+      '<style>body{font:15px system-ui;margin:16px}td{padding:4px 12px 4px 0}</style>' +
+      `<h1>Benchmark clips</h1><table>${rows.join('')}</table>`,
+  )
+}
+
 createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost')
+  if (pathname === '/__clips') return index(res)
   if (pathname.startsWith('/clips/')) return serveClip(req, res, pathname.slice('/clips/'.length))
   if (req.method === 'POST' && pathname.startsWith('/__dump/')) {
     return storeDump(req, res, pathname.slice('/__dump/'.length))

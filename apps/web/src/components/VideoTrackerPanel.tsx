@@ -8,6 +8,7 @@ import {
   Progress,
   ScrollArea,
   Select,
+  Switch,
   Stack,
   Table,
   Text,
@@ -21,6 +22,8 @@ import {
 import { UploadIcon, WarningIcon } from '../icons'
 import { dangerColor } from '../colors'
 import { propColor, propColorResolved } from '../lib/orbitColors'
+import { useCatchLabels } from '../lib/catchLabels'
+import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
 import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
@@ -265,6 +268,10 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1)
 // site, where the benchmark's collector stores it
 // (packages/video-tracker-core/bench). The app's own server has no such path.
 const DUMP_AS = new URLSearchParams(window.location.search).get('dump')
+// ?label=name opens the page ready to mark the clip's catches by hand, and
+// saves them to /__dump/name.labels.json, for the benchmark to check the
+// tracker's catches against.
+const LABEL_AS = new URLSearchParams(window.location.search).get('label')
 const FRAME_STEP = Number(new URLSearchParams(window.location.search).get('step')) || 1
 const DECODER =
   new URLSearchParams(window.location.search).get('decoder') === 'seek' ? 'seek' : undefined
@@ -282,6 +289,11 @@ export default function VideoTrackerPanel() {
   )
   const [file, setFile] = useState<File>()
   const [width, setWidth] = useState('540')
+  const [labelling, setLabelling] = useState(LABEL_AS !== null)
+  // What the clip is called where its catches are kept: as asked, or as its file is.
+  const clipName =
+    LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
+  const catchLabels = useCatchLabels(clipName)
   const video = useRef<HTMLVideoElement>(null)
   const tracker = useVideoTracker()
   const { reset } = tracker
@@ -400,7 +412,26 @@ export default function VideoTrackerPanel() {
             {}
             <video ref={video} className={classes.video} src={url} controls playsInline muted />
             {result && <TrackOverlay video={video} result={result} />}
+            {labelling && <CatchClickLayer video={video} labels={catchLabels} />}
           </div>
+          <Switch
+            mt="xs"
+            label="Count the catches by hand"
+            description="To check what the tracker finds against what you see"
+            checked={labelling}
+            onChange={(event) => setLabelling(event.currentTarget.checked)}
+          />
+          {labelling && (
+            <CatchLabelControls
+              video={video}
+              clip={clipName}
+              labels={catchLabels}
+              onSpeed={(rate) => {
+                if (video.current) video.current.playbackRate = rate
+              }}
+              saveTo={LABEL_AS ? `/__dump/${encodeURIComponent(LABEL_AS)}.labels.json` : undefined}
+            />
+          )}
         </div>
       )}
 
