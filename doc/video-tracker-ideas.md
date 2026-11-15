@@ -75,9 +75,10 @@ notified when it is done.
       the hands were found half as often and the picture was cropped.
       Measure again; the page shows where the time goes.
 - [x] Find the hands less often: ten times a second, filled in between.
-- [x] A switch to analyse without the hands. On the 70706 clip that
-      takes a third less time and reads 7 balls and values of 3 to 6: the
-      hands are what keeps the balls apart and counts the empty beats.
+- [x] Tried and removed: a switch to analyse without the hands. On the
+      70706 clip that took a third less time and read 7 balls and values
+      of 3 to 6: the hands are what keeps the balls apart and counts the
+      empty beats, so there is nothing to choose.
 - [x] Run the hand model in a worker beside the reading, so that the two
       overlap instead of adding up. On the desktop the frames then wait
       0.7 s for the hands rather than 5.6 s, though reading the pixels
@@ -109,6 +110,33 @@ notified when it is done.
 
 ## Test data
 
+- [ ] Do not tune on the 70706 clip alone: it is an unusual pattern, and
+      what is fitted to it may not hold elsewhere. Every change to the
+      tracker is checked on several clips of different patterns.
+
+- [ ] First look beyond the 70706 clip, 2026-11-15, at the default width
+      of 540 with the hands. All three are 30 frames a second, 1080 by
+      1920, the juggler small in the picture (90 to 120 pixels to the
+      metre at 540 wide, against 167 in the 70706 clip), balls against
+      the sky:
+
+      | Clip | Expected | Got |
+      |---|---|---|
+      | 7 balls | 7 balls, all 7s | 5 balls, values 3 to 10, every throw given to the left hand |
+      | 978 | 8 balls, 9 7 8 | 9 balls, values mostly 13 to 19, nearly every throw the left hand, 13.3 beats a second |
+      | 6b 855 | 6 balls, 8 5 5 | 3 balls, 69 throws in 30 s, values 1 to 15 |
+
+      What it shows: with the juggler this small the hands are a few
+      pixels apart and nearly every throw goes to one hand. The empty
+      beat rule then takes every gap for an even number of beats, halves
+      the beat and doubles the values (978 reads about twice 9 7 8). So
+      the rule made for 70706 does harm where the hands cannot be told
+      apart; it needs to know when to trust them. The 7 ball and 855
+      clips also lose most of their flights: balls about 3 pixels wide.
+- [ ] A benchmark that runs every labelled clip and prints balls, values
+      and beat against what is expected, so that a change is judged on
+      all of them. The pose model only runs in a browser today, which is
+      why these were done by hand.
 - [ ] Six clips from YouTube are in `~/Videos/Juggling/youtube` (9 balls,
       978, 6b 855, 7 balls, a 4 ball shower, sync (8,6x)*), none run
       through the tracker yet. The titles say what the pattern is.
