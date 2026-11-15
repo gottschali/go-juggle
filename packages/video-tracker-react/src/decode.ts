@@ -20,10 +20,15 @@ export interface FrameDecoder {
  * does not read, a codec the browser plays but does not decode here. The
  * caller then steps through the video element instead.
  *
+ * chosen is the file itself when the element plays one the user picked.
+ *
  * The library is imported here, so only a page that analyses a video loads
  * it.
  */
-export async function openFrameDecoder(video: HTMLVideoElement): Promise<FrameDecoder | string> {
+export async function openFrameDecoder(
+  video: HTMLVideoElement,
+  chosen?: Blob,
+): Promise<FrameDecoder | string> {
   if (!('VideoDecoder' in globalThis)) {
     return globalThis.isSecureContext
       ? 'this browser has no WebCodecs'
@@ -32,8 +37,9 @@ export async function openFrameDecoder(video: HTMLVideoElement): Promise<FrameDe
   if (!video.currentSrc) return 'the video element has no source'
   try {
     const { ALL_FORMATS, BlobSource, Input, VideoSampleSink } = await import('mediabunny')
-    // A chosen file is a blob URL, and fetching that copies nothing.
-    const file = await (await fetch(video.currentSrc)).blob()
+    // A file the user chose is read as it is. Fetching its blob URL would
+    // be a connection the page's content security policy has to allow.
+    const file = chosen ?? (await (await fetch(video.currentSrc)).blob())
     const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) })
     const track = await input.getPrimaryVideoTrack()
     if (!track) {

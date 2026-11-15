@@ -266,6 +266,7 @@ export default function VideoTrackerPanel() {
   const [url, setUrl] = useState(
     () => new URLSearchParams(window.location.search).get('src') ?? undefined,
   )
+  const [file, setFile] = useState<File>()
   const [width, setWidth] = useState('540')
   const video = useRef<HTMLVideoElement>(null)
   const tracker = useVideoTracker()
@@ -288,6 +289,7 @@ export default function VideoTrackerPanel() {
           onChange={(file) => {
             if (!file) return
             reset()
+            setFile(file)
             setUrl(URL.createObjectURL(file))
           }}
         >
@@ -310,7 +312,7 @@ export default function VideoTrackerPanel() {
           disabled={!url || tracker.status === 'analysing'}
           onClick={() =>
             video.current &&
-            tracker.run(video.current, { width: Number(width), pose: POSE, decoder: DECODER })
+            tracker.run(video.current, { width: Number(width), pose: POSE, decoder: DECODER, file })
           }
         >
           Analyse
