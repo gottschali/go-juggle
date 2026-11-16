@@ -1,5 +1,6 @@
 import { Anchor, Container, Stack, Text, Title } from '@mantine/core'
 import { Link, useLocation } from 'react-router-dom'
+import classes from './MiniAppPage.module.css'
 
 interface MiniAppPageProps {
   title: string
@@ -22,7 +23,17 @@ export function MiniAppPage({ title, description, to, children }: MiniAppPagePro
         <div>
           <Title order={2}>
             {onSubPage ? (
-              <Anchor component={Link} to={to} inherit c="inherit" underline="hover">
+              // The heading's font through style props, not `inherit`: the theme
+              // gives an inherit Anchor the solid underline of a link in a sentence.
+              <Anchor
+                component={Link}
+                to={to}
+                fz="inherit"
+                fw="inherit"
+                lh="inherit"
+                c="inherit"
+                className={classes.backLink}
+              >
                 {title}
               </Anchor>
             ) : (

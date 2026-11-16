@@ -16,7 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
+import { DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { useOnline } from '../hooks/useOnline'
 import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
@@ -205,15 +205,7 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
  * started, so starting it keeps its id and its entries: what was planned
  * is what gets logged against.
  */
-export function PlanDetail({
-  planId,
-  onBack,
-  onDeleted,
-}: {
-  planId: string
-  onBack: () => void
-  onDeleted: () => void
-}) {
+export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: () => void }) {
   const queryClient = useQueryClient()
   const plansQuery = useQuery(planQueries.list())
   const plan = plansQuery.data?.find((p) => p.id === planId)
@@ -232,9 +224,6 @@ export function PlanDetail({
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon aria-label="Back" onClick={onBack}>
-            <BackIcon size={16} />
-          </ActionIcon>
           {plan?.scheduledFor === null ? <UpNextIcon size={18} /> : <PlanIcon size={18} />}
           <Title order={4}>{plan ? planTitle(plan) : 'Plan'}</Title>
           {plan && planIsOverdue(plan) ? (

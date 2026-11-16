@@ -294,12 +294,12 @@ function TrickLibrary() {
 
 function TrickLibraryOrDetail() {
   const { trickId } = useParams()
-  const { back, leave } = useBackNavigation('/apps/tricks')
+  const { leave } = useBackNavigation('/apps/tricks')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
   if (trickId) {
     // A trick's page needs no account when the trick is public.
-    return <TrickDetail key={trickId} trickId={trickId} onBack={back} onDeleted={leave} />
+    return <TrickDetail key={trickId} trickId={trickId} onDeleted={leave} />
   }
   return (
     <RequireSession signedOut={<TrickLibraryPitch />}>

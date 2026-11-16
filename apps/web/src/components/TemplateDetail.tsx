@@ -11,7 +11,7 @@ import {
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { BackIcon, DeleteIcon, EditIcon } from '../icons'
+import { DeleteIcon, EditIcon } from '../icons'
 import {
   addTemplateEntry,
   deleteTemplate,
@@ -41,11 +41,9 @@ import { ErrorAlert } from './ErrorAlert'
  */
 export function TemplateDetail({
   templateId,
-  onBack,
   onDeleted,
 }: {
   templateId: string
-  onBack: () => void
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
@@ -84,9 +82,6 @@ export function TemplateDetail({
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap" miw={0}>
-          <ActionIcon aria-label="Back" onClick={onBack}>
-            <BackIcon size={16} />
-          </ActionIcon>
           <ListIcon name={template?.icon} size={18} />
           <Title order={4}>{template?.name ?? 'Routine'}</Title>
         </Group>
