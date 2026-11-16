@@ -24,6 +24,7 @@ import { UploadIcon, WarningIcon } from '../icons'
 import { dangerColor, warningTextColor } from '../colors'
 import { propColor, propColorResolved } from '../lib/orbitColors'
 import { useCatchLabels } from '../lib/catchLabels'
+import { VideoIdealLadder } from './VideoIdealLadder'
 import {
   AssistControls,
   AssistLayer,
@@ -583,6 +584,7 @@ export default function VideoTrackerPanel() {
             </Group>
           </Chip.Group>
           <FlightLadder video={video} result={result} />
+          <VideoIdealLadder throws={analysis.throws} />
           <ThrowTable
             result={result}
             onSeek={(t) => {

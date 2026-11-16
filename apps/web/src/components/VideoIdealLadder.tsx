@@ -1,0 +1,52 @@
+import { useMemo, useState } from 'react'
+import { Slider, Stack, Text } from '@mantine/core'
+import type { Analysis } from '@gojuggle/video-tracker-core'
+import { beatValues } from '../lib/beatValues'
+import { draftLadder } from '../lib/ladderDraft'
+import { SiteswapDiagram } from './SiteswapDiagram'
+
+/** How many beats are drawn at once: more than that stops being readable. */
+const WINDOW = 24
+
+/**
+ * The idealised view of what the tracker saw: the throws on an even beat, as
+ * the ladder diagram of the siteswap pages draws them, whatever the timing of
+ * the real juggling was. Beats with no throw seen are empty. For a clip with
+ * more beats than fit, a slider moves the window.
+ */
+export function VideoIdealLadder({ throws }: { throws: Analysis['throws'] }) {
+  const { first, values } = useMemo(() => beatValues(throws), [throws])
+  const [from, setFrom] = useState(0)
+  const start = Math.min(from, Math.max(0, values.length - WINDOW))
+  const shown = values.slice(start, start + WINDOW)
+  const model = useMemo(
+    () => (shown.some((v) => v > 0) ? draftLadder(shown) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the slice is rebuilt on every render
+    [values, start],
+  )
+  if (!model) return null
+  return (
+    <Stack gap="xs">
+      <Text fw={500}>Throws on an even beat</Text>
+      <SiteswapDiagram
+        model={model}
+        firstBeat={first + start}
+        label="The throws the tracker saw, on an even beat, as a ladder diagram"
+      />
+      {values.length > WINDOW && (
+        <Slider
+          min={0}
+          max={values.length - WINDOW}
+          value={start}
+          onChange={setFrom}
+          label={(v) => `from beat ${first + v}`}
+          aria-label="First beat shown"
+        />
+      )}
+      <Text size="xs" c="dimmed">
+        The tracker&apos;s values placed on an even beat, with the hands alternating. A beat with no
+        throw seen is empty, so a 2 or a held ball shows as a gap.
+      </Text>
+    </Stack>
+  )
+}
