@@ -159,3 +159,12 @@
   background: var(--color-accent);
   pointer-events: none;
 }
+
+.heatmap {
+  width: 100%;
+  max-width: 420px;
+  image-rendering: pixelated;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-text);
+}
