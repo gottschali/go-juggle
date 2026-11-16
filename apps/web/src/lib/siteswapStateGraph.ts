@@ -248,9 +248,28 @@ export function neighbourhood(
   stateId: string,
   depth: number,
 ): StateGraphData {
+  const { near } = spread(data, stateId, depth)
+  return {
+    nodes: data.nodes.filter((n) => near.has(n.id)),
+    edges: data.edges.filter((e) => near.has(e.source) && near.has(e.target)),
+  }
+}
+
+/**
+ * How many throws, in either direction, the farthest state connected to
+ * `stateId` is from it: a neighbourhood any deeper is the same graph.
+ */
+export function reach(data: StateGraphData, stateId: string): number {
+  return spread(data, stateId, Infinity).depth
+}
+
+// A breadth-first spread from a state over the throws taken either way, for
+// at most maxDepth steps: the states it reached, and how many steps found new ones.
+function spread(data: StateGraphData, stateId: string, maxDepth: number) {
   const near = new Set([stateId])
   let frontier = [stateId]
-  for (let d = 0; d < depth; d++) {
+  let depth = 0
+  while (depth < maxDepth && frontier.length > 0) {
     const next: string[] = []
     for (const e of data.edges) {
       for (const [from, to] of [
@@ -263,10 +282,9 @@ export function neighbourhood(
         }
       }
     }
+    if (next.length === 0) break
     frontier = next
+    depth++
   }
-  return {
-    nodes: data.nodes.filter((n) => near.has(n.id)),
-    edges: data.edges.filter((e) => near.has(e.source) && near.has(e.target)),
-  }
+  return { near, depth }
 }

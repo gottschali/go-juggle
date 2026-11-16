@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { lazy, useEffect, useMemo, useState } from 'react'
+import { lazy, useEffect, useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { siteswapQueries } from '../api/siteswap'
@@ -39,7 +39,14 @@ import {
   walkOverlay,
   type GraphAlgorithmOptions,
 } from '../lib/graphAlgorithms'
-import { neighbourhood, withoutHeights, type StateGraphData } from '../lib/siteswapStateGraph'
+import {
+  neighbourhood,
+  reach,
+  withoutHeights,
+  type StateGraphData,
+} from '../lib/siteswapStateGraph'
+import { FieldLabel } from './FieldLabel'
+import { fieldHintProps } from '../lib/fieldHint'
 import { GraphAlgorithmPanel } from './GraphAlgorithmPanel'
 import { Term } from './Term'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
@@ -212,6 +219,19 @@ export default function SiteswapGraphPanel() {
         : undefined,
     [wantedState, graphQuery.data],
   )
+  const centreReach = useMemo(
+    () => (centre && graphQuery.data ? reach(graphQuery.data, centre) : undefined),
+    [centre, graphQuery.data],
+  )
+  const stateFieldId = useId()
+  const distanceNote = !centre
+    ? 'Choose a state first, by typing it or clicking one in the graph.'
+    : centreReach !== undefined && Number(distance) > centreReach
+      ? centreReach === 0
+        ? 'No throw leads to or from this state.'
+        : `Every state connected to it is within ${centreReach} ${centreReach === 1 ? 'throw' : 'throws'}: a larger distance shows nothing more.`
+      : undefined
+  const distanceFieldId = useId()
   const shownGraph = useMemo(() => {
     if (!graphQuery.data) return undefined
     const depth = Number(distance)
@@ -297,39 +317,53 @@ export default function SiteswapGraphPanel() {
 
       {mode === 'interactive' ? (
         <Group align="flex-start" grow>
-          <Autocomplete
-            label={
-              <>
-                Around <Term id="state">state</Term>
-              </>
-            }
-            description="Only the states near it, and the transitions between them. Empty shows the whole graph."
-            placeholder="111"
-            data={stateSuggestions}
-            limit={12}
-            value={aroundState}
-            error={unknownState ? 'No such state in this graph' : undefined}
-            onChange={(value) => {
-              setAroundState(value)
-              setParam('state', value.trim())
-            }}
-          />
-          <NumberInput
-            label="Max distance"
-            description={
-              centre
-                ? 'Throws away from that state, in either direction.'
-                : 'Choose a state first, by typing it or clicking one in the graph.'
-            }
-            min={1}
-            max={10}
-            value={distance}
-            disabled={!centre}
-            onChange={(v) => {
-              setDistance(v)
-              setParam('distance', v === '' || Number(v) === 2 ? '' : String(v))
-            }}
-          />
+          <Stack gap={0}>
+            <FieldLabel
+              fieldId={stateFieldId}
+              label={
+                <>
+                  Around <Term id="state">state</Term>
+                </>
+              }
+              hintLabel="About around state"
+              hint="Only the states near it, and the transitions between them. Empty shows the whole graph."
+            />
+            <Autocomplete
+              {...fieldHintProps(stateFieldId)}
+              placeholder="111"
+              data={stateSuggestions}
+              limit={12}
+              value={aroundState}
+              error={unknownState ? 'No such state in this graph' : undefined}
+              onChange={(value) => {
+                setAroundState(value)
+                setParam('state', value.trim())
+              }}
+            />
+          </Stack>
+          <Stack gap={0}>
+            <FieldLabel
+              fieldId={distanceFieldId}
+              label="Max distance"
+              hintLabel="About max distance"
+              hint="Throws away from that state, in either direction."
+            />
+            <NumberInput
+              {...fieldHintProps(distanceFieldId)}
+              // Disabled until there is a state, and quiet once a larger distance
+              // stops changing the graph, so it does not look broken.
+              description={distanceNote}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
+              min={1}
+              max={10}
+              value={distance}
+              disabled={!centre}
+              onChange={(v) => {
+                setDistance(v)
+                setParam('distance', v === '' || Number(v) === 2 ? '' : String(v))
+              }}
+            />
+          </Stack>
         </Group>
       ) : null}
 
@@ -420,6 +454,16 @@ export default function SiteswapGraphPanel() {
           <Stack gap="sm">
             <Text fw={500}>Graph settings</Text>
             <Stack gap="sm">
+              {mode === 'interactive' && Number.isInteger(heightNumber) && heightNumber >= 0 ? (
+                <HeightFilter
+                  withMust={false}
+                  min={0}
+                  max={heightNumber}
+                  states={heightStates}
+                  onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
+                  onReset={() => setHeightStates({})}
+                />
+              ) : null}
               <SegmentedControl
                 value={mode}
                 onChange={handleModeChange}
@@ -454,17 +498,6 @@ export default function SiteswapGraphPanel() {
           </Stack>
         </Paper>
       </Stack>
-
-      {mode === 'interactive' && Number.isInteger(heightNumber) && heightNumber >= 0 ? (
-        <HeightFilter
-          withMust={false}
-          min={0}
-          max={heightNumber}
-          states={heightStates}
-          onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
-          onReset={() => setHeightStates({})}
-        />
-      ) : null}
     </Stack>
   )
 }

@@ -23,6 +23,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **Graph app settings, tidied.** What Around state and Max distance do now sits behind an info icon beside them, the height filter opens the Graph settings, and Max distance says so when a larger distance would show nothing more.
 - **The page title leads back.** On a list, a trick or a session, the page's title (Trick Lists, Trick Library, Practice Log) links back to the app's own page. The back arrows on a list's, a trick's, a session's, a plan's and a routine's page are gone in its favour, and a list's share button is the size of the buttons next to it.
 - **Search finds the help.** The search (Ctrl+K) finds the help articles, by title or by what they are about, and the About, Changelog, Privacy and JIF pages.
 - **Run algorithms on the state graph.** The graph app can now find the shortest walk through every transition, closed into one siteswap or open at both ends, and show which transitions it has to repeat. It can also find the shortest transition: click states in the graph or type in patterns, and get one siteswap that goes through them all with as few throws between them as possible, or the fewest throws one way, from the first to the last. Both run on the graph as you have it filtered.

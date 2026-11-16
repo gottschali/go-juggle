@@ -171,6 +171,8 @@ export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitM
 
 // About
 export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'
+/** Beside a field's label: its explanation, in a tooltip (FieldLabel). */
+export { InfoIcon as HintIcon } from '@phosphor-icons/react/dist/icons/Info'
 export { NewspaperIcon as ChangelogIcon } from '@phosphor-icons/react/dist/icons/Newspaper'
 export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/BracketsCurly'
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
