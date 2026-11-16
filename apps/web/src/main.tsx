@@ -93,7 +93,7 @@ const appRoutes = [siteswapToolsOverview, ...apps, ...devApps].flatMap((app) => 
   const element = app.fullBleed ? (
     <Page />
   ) : (
-    <MiniAppPage title={app.label} description={app.pageDescription ?? app.description}>
+    <MiniAppPage title={app.label} description={app.pageDescription ?? app.description} to={app.to}>
       <Page />
     </MiniAppPage>
   )
