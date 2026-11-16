@@ -30,6 +30,7 @@ import {
   type AssistMode,
   type PickedColor,
   type PictureRegion,
+  type TimeRange,
 } from './VideoAssist'
 import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
 import { ReferenceList, type Reference } from './ReferenceList'
@@ -361,6 +362,7 @@ export default function VideoTrackerPanel() {
   const [assist, setAssist] = useState<AssistMode>()
   const [region, setRegion] = useState<PictureRegion>()
   const [ballColor, setBallColor] = useState<PickedColor>()
+  const [range, setRange] = useState<TimeRange>()
   // What the clip is called where its catches are kept: as asked, or as its file is.
   const clipName =
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
@@ -435,6 +437,7 @@ export default function VideoTrackerPanel() {
             // What was marked on the last video says nothing about this one.
             setRegion(undefined)
             setBallColor(undefined)
+            setRange(undefined)
             setFile(file)
             setUrl(URL.createObjectURL(file))
           }}
@@ -467,6 +470,7 @@ export default function VideoTrackerPanel() {
               frameStep: FRAME_STEP,
               file,
               region,
+              range,
               ballColor,
             })
           }
@@ -515,6 +519,9 @@ export default function VideoTrackerPanel() {
           </div>
           {!labelling && (
             <AssistControls
+              video={video}
+              range={range}
+              onRange={setRange}
               mode={assist}
               onMode={setAssist}
               region={region}

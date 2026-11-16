@@ -16,8 +16,10 @@ section. What the tracker cannot do yet for technical reasons is in
 - [x] Let the user pick the balls' colour (optional): Pick a ball, then
       a click on one in the paused video. Their size is still taken from
       the flights.
-- [ ] Crop in time: cut off what comes before the juggling starts and
-      after it ends.
+- [x] Crop in time: cut off what comes before the juggling starts and
+      after it ends. Start here / End here next to Crop take the video's
+      current time; the analysis reads only that part, in the clip's own
+      times. Not yet checked in a browser.
 
 ## Throw detection
 
