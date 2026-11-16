@@ -31,10 +31,13 @@ section. What the tracker cannot do yet for technical reasons is in
       reports cannot be a siteswap, yet the juggling goes on, which is a
       contradiction. Fit the nearest valid pattern and flag what
       contradicts it.
-- [ ] Siteswap input: let the user say what the pattern is, and compare
-      the clip against it. Knowing the pattern also tells the tracker how
-      many balls there are, so the least likely of too many candidates
-      can be discarded rather than counted (owner, 2026-11-15).
+- [x] Siteswap input: let the user say what the pattern is, and compare
+      the clip against it. Done for the comparison (vanilla patterns, lined
+      up where they agree best; the beats that differ and the throws that
+      fly and were not seen are listed). Still open: knowing the pattern
+      also tells the tracker how many balls there are, so the least likely
+      of too many candidates can be discarded rather than counted (owner,
+      2026-11-15).
 - [ ] When the reading is not clear, show what it most likely is with
       some measure of confidence, or the other patterns that would fit as
       well (77722 against an uneven 5 ball cascade).
