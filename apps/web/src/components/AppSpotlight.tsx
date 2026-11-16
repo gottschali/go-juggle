@@ -10,12 +10,56 @@ import {
   type NavItem,
 } from '../appRegistry'
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
-import { LexiconIcon, SearchIcon } from '../icons'
+import {
+  AboutIcon,
+  ChangelogIcon,
+  HelpIcon,
+  JifIcon,
+  LexiconIcon,
+  PrivacyIcon,
+  SearchIcon,
+  type Icon,
+} from '../icons'
 import { searchGlossary } from '../lib/glossary'
-import { glossaryHref, siteswapInfoHref } from '../lib/routes'
+import { helpArticleList } from '../lib/helpArticles'
+import { glossaryHref, helpHref, siteswapInfoHref } from '../lib/routes'
 import classes from './AppSpotlight.module.css'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
+
+/** The pages outside the navigation: the sidebar footer's, and the JIF page. */
+const staticPageItems: { to: string; label: string; description: string; Icon: Icon }[] = [
+  {
+    to: '/help',
+    label: 'Help',
+    description: 'Every help article, and the glossary.',
+    Icon: HelpIcon,
+  },
+  {
+    to: '/about',
+    label: 'About',
+    description: 'What Go Juggle is, and how to get in touch.',
+    Icon: AboutIcon,
+  },
+  {
+    to: '/changelog',
+    label: 'Changelog',
+    description: "What's new, month by month.",
+    Icon: ChangelogIcon,
+  },
+  {
+    to: '/privacy',
+    label: 'Privacy',
+    description: 'What Go Juggle stores, and why.',
+    Icon: PrivacyIcon,
+  },
+  {
+    to: '/jif',
+    label: 'JIF',
+    description: 'The Juggling Interchange Format and its schema.',
+    Icon: JifIcon,
+  },
+]
 
 const actionsListId = 'app-spotlight-actions'
 
@@ -24,7 +68,8 @@ const navLabel = (item: NavItem) => ('navLabel' in item && item.navLabel) || ite
 /**
  * The app-wide search, opened with Ctrl+K (Cmd+K on a Mac) or the
  * `SearchButton`: the pages of the navigation, a siteswap typed in (its
- * Siteswap Info page) and the glossary's terms. Mounted once, in the app
+ * Siteswap Info page), the help articles, the static pages (About,
+ * Changelog, Privacy, JIF) and the glossary's terms. Mounted once, in the app
  * shell, as a chunk of its own: it, the spotlight's store and the glossary
  * stay out of the first load. So the button, in the first load, asks for it
  * by counting up `openRequests` rather than calling `spotlight.open()`.
@@ -60,6 +105,18 @@ export default function AppSpotlight({
   const groups = navGroups
     .map((group) => ({ group, items: group.items.filter(matches) }))
     .filter(({ items }) => items.length > 0)
+  // The static pages and help articles: by name, or (articles only) by
+  // their summary, title matches first; a few, enough to find one.
+  const staticMatches = staticPageItems.filter((p) => p.label.toLowerCase().includes(needle))
+  const titleMatch = (a: (typeof helpArticleList)[number]) => a.title.toLowerCase().includes(needle)
+  const articles = needle
+    ? [
+        ...helpArticleList.filter(titleMatch),
+        ...helpArticleList.filter(
+          (a) => !titleMatch(a) && a.summary.toLowerCase().includes(needle),
+        ),
+      ].slice(0, 5)
+    : []
   // The glossary's terms too, after the pages: a few, enough to find one.
   const terms = searchGlossary(needle).slice(0, 5)
 
@@ -79,7 +136,9 @@ export default function AppSpotlight({
     />
   )
 
-  const empty = !searchedSiteswap && pages.length + groups.length + terms.length === 0
+  const empty =
+    !searchedSiteswap &&
+    pages.length + groups.length + staticMatches.length + articles.length + terms.length === 0
 
   return (
     <Spotlight.Root
@@ -113,6 +172,34 @@ export default function AppSpotlight({
             {items.map(pageAction)}
           </Spotlight.ActionsGroup>
         ))}
+        {articles.length > 0 ? (
+          <Spotlight.ActionsGroup label="Help">
+            {articles.map((article) => (
+              <Spotlight.Action
+                key={article.topic}
+                label={article.title}
+                description={article.summary}
+                leftSection={<article.icon size={20} />}
+                highlightQuery
+                onClick={() => void navigate(helpHref(article.topic))}
+              />
+            ))}
+          </Spotlight.ActionsGroup>
+        ) : null}
+        {staticMatches.length > 0 ? (
+          <Spotlight.ActionsGroup label="About Go Juggle">
+            {staticMatches.map((page) => (
+              <Spotlight.Action
+                key={page.to}
+                label={page.label}
+                description={page.description}
+                leftSection={<page.Icon size={20} />}
+                highlightQuery
+                onClick={() => void navigate(page.to)}
+              />
+            ))}
+          </Spotlight.ActionsGroup>
+        ) : null}
         {terms.length > 0 ? (
           <Spotlight.ActionsGroup label="Glossary">
             {terms.map((term) => (

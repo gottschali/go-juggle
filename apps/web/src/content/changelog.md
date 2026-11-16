@@ -23,6 +23,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **Search finds the help.** The search (Ctrl+K) finds the help articles, by title or by what they are about, and the About, Changelog, Privacy and JIF pages.
 - **Run algorithms on the state graph.** The graph app can now find the shortest walk through every transition, closed into one siteswap or open at both ends, and show which transitions it has to repeat. It can also find the shortest transition: click states in the graph or type in patterns, and get one siteswap that goes through them all with as few throws between them as possible, or the fewest throws one way, from the first to the last. Both run on the graph as you have it filtered.
 - **A metronome in the animator.** The Metronome button beside Play ticks each throw in time with the animation, one hand higher than the other, both together where they throw at once, so you can hear a polyrhythm's two rhythms apart. It is off until you turn it on.
 - **Siteswap Transformations.** A new page turns a pattern into others: re-time it onto a polyrhythm's beats, so (6x,2x)(4,6x)(4x,0)(6,4) becomes 4:3 patterns, or slide it between async and sync, one hand moved a beat. Every result links to Siteswap Info.

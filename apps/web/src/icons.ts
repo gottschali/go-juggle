@@ -170,6 +170,9 @@ export { HandPalmIcon as HandSideIcon } from '@phosphor-icons/react/dist/icons/H
 export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitMerge'
 
 // About
+export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'
+export { NewspaperIcon as ChangelogIcon } from '@phosphor-icons/react/dist/icons/Newspaper'
+export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/BracketsCurly'
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
 export { SignpostIcon as TourIcon } from '@phosphor-icons/react/dist/icons/Signpost'
 

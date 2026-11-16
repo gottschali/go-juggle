@@ -20,3 +20,4 @@ Found a bug or have an idea? [Send us feedback](#feedback) at the end of this pa
 - [Juggling Wiki](https://juggle.fandom.com): an encyclopedia of tricks, props, and juggling history.
 - [Juggling Edge](https://www.jugglingedge.com): records, events, and forums.
 - [Juggling Records](https://www.juggling-records.com): the place for juggling records, which Go Juggle can import.
+- [Jugglux](https://jugglux.ch): if you are in Switzerland, the best place to buy juggling equipment.
