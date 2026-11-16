@@ -56,6 +56,12 @@ export interface AnalyzeVideoOptions {
    */
   region?: { x: number; y: number; width: number; height: number }
   /**
+   * The part of the clip to look at, in seconds, when the user marked it: the
+   * juggling starts after the first and ends before the second. Either may be
+   * left out. The times in the analysis stay those of the whole clip.
+   */
+  range?: { start?: number; end?: number }
+  /**
    * The colour of the balls, when the user pointed at one. It is then not
    * worked out from the flights, and only that colour counts from the start.
    */
@@ -305,6 +311,12 @@ export async function analyzeVideo(
   const { duration, videoWidth, videoHeight } = video
   const width = Math.min(options.width ?? 540, videoWidth)
   const height = Math.round((videoHeight * width) / videoWidth)
+  // The part of the clip that is looked at; the rest is not read into the analysis.
+  const from = Math.min(Math.max(options.range?.start ?? 0, 0), duration)
+  const to = Math.min(Math.max(options.range?.end ?? duration, from), duration)
+  const span = to - from
+  if (span <= 0)
+    throw new Error('The part of the clip to look at is empty: it ends where it starts.')
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -411,7 +423,7 @@ export async function analyzeVideo(
       const samples: Image[] = []
       const times = Array.from(
         { length: BACKGROUND_FRAMES },
-        (_, k) => (duration * (k + 0.5)) / BACKGROUND_FRAMES,
+        (_, k) => from + (span * (k + 0.5)) / BACKGROUND_FRAMES,
       )
       for await (const sample of decoder.at(times)) {
         if (signal?.aborted) throw aborted()
@@ -437,14 +449,19 @@ export async function analyzeVideo(
         }
         const t = sample.timestamp
         const last = frames[frames.length - 1]
-        // Frames before the clip's start are decoded but never shown.
-        const shown = t >= 0 && (!last || t > last.t) && decodedCount++ % frameStep === 0
+        // Frames after the part to look at are not needed.
+        if (t > to) {
+          sample.close()
+          break
+        }
+        // Frames before the clip's start, or the part to look at, are decoded but never shown.
+        const shown = t >= from && (!last || t > last.t) && decodedCount++ % frameStep === 0
         timing.seek += performance.now() - mark
         mark = performance.now()
         if (shown) sample.draw(ctx, 0, 0, width, height)
         sample.close()
         timing.draw += performance.now() - mark
-        if (shown) await take(t, canvas, t / duration)
+        if (shown) await take(t, canvas, (t - from) / span)
         // The page gets a turn now and then, to draw the progress.
         if (frames.length % 30 === 0) await sleep(0)
         mark = performance.now()
@@ -469,7 +486,7 @@ export async function analyzeVideo(
     const samples: Image[] = []
     let reported = 0
     for (let k = 0; k < BACKGROUND_FRAMES; k++) {
-      const at = (duration * (k + 0.5)) / BACKGROUND_FRAMES
+      const at = from + (span * (k + 0.5)) / BACKGROUND_FRAMES
       if ((await seekShown(video, at, FRAME_WAIT_MS, signal)) !== undefined) reported++
       samples.push(grab())
       onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
@@ -489,7 +506,7 @@ export async function analyzeVideo(
       // A browser that does not report the frame a seek shows is not waited
       // for again after a few tries: waiting costs more than the frames do.
       let misses = 0
-      for (let target = step / 2; target < duration; target += step * frameStep) {
+      for (let target = from + step / 2; target < to; target += step * frameStep) {
         const mark = performance.now()
         const shown = await seekShown(video, target, misses < 3 ? FRAME_WAIT_MS : 0, signal)
         misses = shown === undefined ? misses + 1 : 0
@@ -501,7 +518,7 @@ export async function analyzeVideo(
         }
         ctx.drawImage(video, 0, 0, width, height)
         timing.seek += performance.now() - mark
-        await take(t, video, target / duration)
+        await take(t, video, (target - from) / span)
       }
       await finishPose()
     } finally {

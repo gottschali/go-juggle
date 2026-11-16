@@ -12,7 +12,7 @@ export interface VideoTrackerState {
     video: HTMLVideoElement,
     options?: Pick<
       AnalyzeVideoOptions,
-      'width' | 'pose' | 'decoder' | 'file' | 'frameStep' | 'region' | 'ballColor'
+      'width' | 'pose' | 'decoder' | 'file' | 'frameStep' | 'region' | 'range' | 'ballColor'
     >,
   ) => void
   /** Cancels a run and forgets the result, for when another video is chosen. */

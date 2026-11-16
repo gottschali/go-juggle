@@ -147,7 +147,18 @@ export function AssistLayer({
  * the part of the picture the juggling happens in, and point at a ball to
  * say what colour the balls are. Without them the tracker finds both itself.
  */
+/** The part of the clip to look at, in seconds. */
+export interface TimeRange {
+  start?: number
+  end?: number
+}
+
+const seconds = (t: number) => `${t.toFixed(1)} s`
+
 export function AssistControls({
+  video,
+  range,
+  onRange,
   mode,
   onMode,
   region,
@@ -155,6 +166,9 @@ export function AssistControls({
   color,
   onClearColor,
 }: {
+  video: RefObject<HTMLVideoElement | null>
+  range?: TimeRange
+  onRange: (range?: TimeRange) => void
   mode?: AssistMode
   onMode: (mode?: AssistMode) => void
   region?: PictureRegion
@@ -195,6 +209,29 @@ export function AssistControls({
         <Group gap={4}>
           <ColorSwatch color={hex(color)} size={20} aria-label="The colour picked for the balls" />
           <ActionIcon aria-label="Let the tracker find the balls' colour" onClick={onClearColor}>
+            <RemoveIcon />
+          </ActionIcon>
+        </Group>
+      )}
+      <Button
+        variant="default"
+        onClick={() => video.current && onRange({ ...range, start: video.current.currentTime })}
+      >
+        Start here
+      </Button>
+      <Button
+        variant="default"
+        onClick={() => video.current && onRange({ ...range, end: video.current.currentTime })}
+      >
+        End here
+      </Button>
+      {range && (
+        <Group gap={4}>
+          <Text size="sm" c="dimmed">
+            {seconds(range.start ?? 0)} to{' '}
+            {range.end === undefined ? 'the end' : seconds(range.end)}
+          </Text>
+          <ActionIcon aria-label="Look at the whole clip" onClick={() => onRange(undefined)}>
             <RemoveIcon />
           </ActionIcon>
         </Group>
