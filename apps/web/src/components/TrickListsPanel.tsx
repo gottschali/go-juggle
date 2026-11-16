@@ -39,7 +39,6 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import {
   AddIcon,
-  BackIcon,
   CompletedIcon,
   DeleteIcon,
   DragHandleIcon,
@@ -780,15 +779,7 @@ function ForkButton({ list }: { list: TrickList }) {
   )
 }
 
-function ListDetail({
-  listId,
-  onBack,
-  onDeleted,
-}: {
-  listId: string
-  onBack: () => void
-  onDeleted: () => void
-}) {
+function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => void }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const listQuery = useQuery(listQueries.detail(listId))
@@ -817,9 +808,6 @@ function ListDetail({
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon aria-label="Back" onClick={onBack}>
-            <BackIcon size={16} />
-          </ActionIcon>
           {list ? (
             <>
               <ListIcon name={list.icon} size={22} />
@@ -854,7 +842,7 @@ function ListDetail({
             {/* The title already carries the visibility badge; this is the way to send the link. */}
             {list.visibility === 'private' ? null : (
               <ShareButton
-                size={28}
+                size={16}
                 content={() => ({
                   title: list.name,
                   text: `My juggling list "${list.name}" on Go Juggle`,
@@ -959,11 +947,11 @@ function ListDetail({
 
 function ListsOrDetail() {
   const { listId } = useParams()
-  const { back, leave } = useBackNavigation('/apps/lists')
+  const { leave } = useBackNavigation('/apps/lists')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
   if (listId) {
-    return <ListDetail key={listId} listId={listId} onBack={back} onDeleted={leave} />
+    return <ListDetail key={listId} listId={listId} onDeleted={leave} />
   }
   return <ListsOverview />
 }
