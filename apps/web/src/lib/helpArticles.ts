@@ -15,5 +15,8 @@ export type HelpArticlePreview = Omit<HelpArticleInfo, 'icon'> & { icon: Icon }
 
 const byTopic = new Map(articles.map((article) => [article.topic, article]))
 
+/** Every article but the help index, in topic order: what the search looks through. */
+export const helpArticleList: HelpArticlePreview[] = articles.filter((a) => a.topic !== 'index')
+
 /** The article on a topic ("index" for the help index), if there is one. */
 export const helpArticle = (topic: string): HelpArticlePreview | undefined => byTopic.get(topic)

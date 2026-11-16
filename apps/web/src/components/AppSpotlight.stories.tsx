@@ -47,6 +47,24 @@ export const GlossaryTerm: Story = {
   },
 }
 
+/** A topic the help covers: its article is offered, by title or by summary. */
+export const HelpArticle: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(searchField), 'goals')
+    await expect(await body.findByRole('button', { name: /^Goals/ })).toBeVisible()
+  },
+}
+
+/** A page outside the navigation, such as the changelog: it is found by name. */
+export const StaticPage: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(searchField), 'changelog')
+    await expect(await body.findByRole('button', { name: /^Changelog/ })).toBeVisible()
+  },
+}
+
 /** For an admin: the Admin page is among the results. */
 export const Admin: Story = {
   args: {
