@@ -9,6 +9,7 @@ import {
   Progress,
   ScrollArea,
   SegmentedControl,
+  Slider,
   Switch,
   Stack,
   Table,
@@ -75,8 +76,15 @@ type Layer = 'paths' | 'hands' | 'peaks'
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
-/** How long a ball's trail is drawn behind it, seconds. */
-const TRAIL_SEC = 0.25
+/** How the overlay draws a ball: the ring round it and the trail behind it. */
+interface OverlayOptions {
+  /** Radius of the ring round a ball, in pixels of the screen. */
+  radius: number
+  /** How long a ball's trail is drawn behind it, seconds. */
+  trailSec: number
+}
+
+const DEFAULT_OVERLAY: OverlayOptions = { radius: 7, trailSec: 0.25 }
 
 /**
  * Draws what the tracker found over the video as it plays: every ball in
@@ -87,10 +95,12 @@ function TrackOverlay({
   video,
   result,
   layers,
+  options,
 }: {
   video: RefObject<HTMLVideoElement | null>
   result: VideoAnalysis
   layers: ReadonlySet<Layer>
+  options: OverlayOptions
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -145,10 +155,10 @@ function TrackOverlay({
         path(flight.tThrow, flight.tCatch)
         ctx.globalAlpha = 1
         ctx.lineWidth = 3 * dpr
-        path(Math.max(flight.tThrow, t - TRAIL_SEC), t)
+        path(Math.max(flight.tThrow, t - options.trailSec), t)
         const at = flightAt(flight, t)
         ctx.beginPath()
-        ctx.arc(at.x * scale, at.y * scale, 7 * dpr, 0, 2 * Math.PI)
+        ctx.arc(at.x * scale, at.y * scale, options.radius * dpr, 0, 2 * Math.PI)
         ctx.stroke()
       }
       // The hands as the pose model saw them, nearest in time.
@@ -167,7 +177,7 @@ function TrackOverlay({
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [video, result, layers])
+  }, [video, result, layers, options])
   return <canvas ref={canvasRef} className={classes.overlay} aria-hidden />
 }
 
@@ -364,6 +374,7 @@ export default function VideoTrackerPanel() {
   const [region, setRegion] = useState<PictureRegion>()
   const [ballColor, setBallColor] = useState<PickedColor>()
   const [range, setRange] = useState<TimeRange>()
+  const [overlay, setOverlay] = useState(DEFAULT_OVERLAY)
   // What the clip is called where its catches are kept: as asked, or as its file is.
   const clipName =
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
@@ -494,7 +505,9 @@ export default function VideoTrackerPanel() {
           <div className={classes.stage}>
             {}
             <video ref={video} className={classes.video} src={url} controls playsInline muted />
-            {result && <TrackOverlay video={video} result={result} layers={layerSet} />}
+            {result && (
+              <TrackOverlay video={video} result={result} layers={layerSet} options={overlay} />
+            )}
             {result && (
               <div className={classes.watermark} aria-hidden>
                 <img src={faviconUrl} alt="" width={16} height={16} />
@@ -583,6 +596,37 @@ export default function VideoTrackerPanel() {
               <Chip value="peaks">Peaks</Chip>
             </Group>
           </Chip.Group>
+          <Group gap="lg" role="group" aria-label="How the overlay is drawn">
+            <div>
+              <Text size="xs" c="dimmed">
+                Ring round a ball
+              </Text>
+              <Slider
+                w={160}
+                min={3}
+                max={20}
+                value={overlay.radius}
+                onChange={(radius) => setOverlay((o) => ({ ...o, radius }))}
+                label={(v) => `${v} px`}
+                aria-label="Radius of the ring round a ball"
+              />
+            </div>
+            <div>
+              <Text size="xs" c="dimmed">
+                Trail behind it
+              </Text>
+              <Slider
+                w={160}
+                min={0}
+                max={1}
+                step={0.05}
+                value={overlay.trailSec}
+                onChange={(trailSec) => setOverlay((o) => ({ ...o, trailSec }))}
+                label={(v) => `${v.toFixed(2)} s`}
+                aria-label="Length of the trail behind a ball"
+              />
+            </div>
+          </Group>
           <FlightLadder video={video} result={result} />
           <VideoIdealLadder throws={analysis.throws} />
           <ThrowTable
