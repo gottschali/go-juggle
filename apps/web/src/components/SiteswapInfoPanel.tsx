@@ -272,8 +272,10 @@ export default function SiteswapInfoPanel() {
 
       {info ? (
         <Stack gap="xs">
-          <Group gap="xs" justify="space-between" wrap="nowrap">
-            <Group gap="xs">
+          {/* On a phone the actions wrap to a line of their own, so the badges keep
+              their place beside the notation instead of being squeezed. */}
+          <Group gap="xs" justify="space-between">
+            <Group gap="xs" wrap="nowrap">
               <Text fw={600}>{info.notation}</Text>
               <Badge color={info.valid ? validColor : invalidColor}>
                 <Term id="valid">{info.valid ? 'Valid' : 'Invalid'}</Term>
