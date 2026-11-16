@@ -25,6 +25,7 @@ import { UploadIcon, WarningIcon } from '../icons'
 import { dangerColor, warningTextColor } from '../colors'
 import { propColor, propColorResolved } from '../lib/orbitColors'
 import { useCatchLabels } from '../lib/catchLabels'
+import { VideoRhythm } from './VideoRhythm'
 import { VideoHeatmap } from './VideoHeatmap'
 import { VideoIdealLadder } from './VideoIdealLadder'
 import {
@@ -630,6 +631,7 @@ export default function VideoTrackerPanel() {
           </Group>
           <FlightLadder video={video} result={result} />
           <VideoIdealLadder throws={analysis.throws} />
+          <VideoRhythm analysis={analysis} />
           <VideoHeatmap result={result} />
           <ThrowTable
             result={result}
