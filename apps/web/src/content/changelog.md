@@ -23,7 +23,9 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
-- **A tidier practice log.** Ended sessions no longer carry a stop icon, since ending is what sessions do; a running or paused one still shows its state. Routines and plans sit on the page without a box around them. Typing a time like 90s or 1m30s where catches go switches the value to a duration of that time.
+- **Add a pattern to your tricks from its info page.** A siteswap's info page offers "Add to my tricks" when your library has none for it, and links your trick once it does.
+- **Merge from Same pattern.** On a trick's page, the button beside Same pattern merges your tricks of that pattern into one, as the library's duplicates check does. A trick linked from Related or Same pattern is easier to read on its badge.
+- **A tidier practice log.** Ended sessions no longer carry a stop icon, since ending is what sessions do; a running or paused one still shows its state, beside its start time. Routines and plans sit on the page without a box around them. Typing a time like 90s or 1m30s where catches go switches the value to a duration of that time.
 - **Graph app settings, tidied.** What Around state and Max distance do now sits behind an info icon beside them, the height filter opens the Graph settings, and Max distance says so when a larger distance would show nothing more.
 - **The page title leads back.** On a list, a trick or a session, the page's title (Trick Lists, Trick Library, Practice Log) links back to the app's own page. The back arrows on a list's, a trick's, a session's, a plan's and a routine's page are gone in its favour, and a list's share button is the size of the buttons next to it.
 - **Search finds the help.** The search (Ctrl+K) finds the help articles, by title or by what they are about, and the About, Changelog, Privacy and JIF pages.

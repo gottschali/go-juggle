@@ -362,12 +362,14 @@ function SessionList() {
             </Stack>
           )}
           columns={[
-            { accessor: 'startedAt', title: 'Started', render: sessionStarted },
             {
-              accessor: 'status',
-              title: 'Status',
+              accessor: 'startedAt',
+              title: 'Started',
+              // A running session's state and an unsent one's mark sit beside
+              // its time: most sessions have ended, so a column for them is empty.
               render: (session) => (
-                <Group gap={4} wrap="nowrap">
+                <Group gap={6} wrap="nowrap">
+                  {sessionStarted(session)}
                   <SessionStatus session={session} />
                   <UnsyncedMark id={session.id} />
                 </Group>
