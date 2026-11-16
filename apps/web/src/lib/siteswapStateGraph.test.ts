@@ -5,6 +5,7 @@ import {
   makeEdgeId,
   neighbourhood,
   onCycles,
+  reach,
   walkPattern,
   type StateEdge,
 } from './siteswapStateGraph'
@@ -286,5 +287,26 @@ describe('neighbourhood', () => {
     expect(two.edges.every((e) => ids.has(e.source) && ids.has(e.target))).toBe(true)
     // The ground state's throws all stay in.
     expect(two.edges.filter((e) => e.source === '111').length).toBeGreaterThan(0)
+  })
+})
+
+describe('reach', () => {
+  it('is the depth past which the neighbourhood stops growing', () => {
+    const r = reach(graph, '111')
+    expect(r).toBeGreaterThan(0)
+    expect(neighbourhood(graph, '111', r).nodes).toHaveLength(graph.nodes.length)
+    expect(neighbourhood(graph, '111', r - 1).nodes.length).toBeLessThan(graph.nodes.length)
+  })
+
+  it('is 0 for a state with no throws to or from another', () => {
+    expect(reach({ nodes: [{ id: 'a' }], edges: [] } as never, 'a')).toBe(0)
+  })
+
+  it('counts only the part of the graph the state is connected to', () => {
+    const two = {
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+      edges: [edge('a', 'b', 1), edge('c', 'd', 1)],
+    } as never
+    expect(reach(two, 'a')).toBe(1)
   })
 })
