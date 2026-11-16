@@ -23,6 +23,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **A tidier practice log.** Ended sessions no longer carry a stop icon, since ending is what sessions do; a running or paused one still shows its state. Routines and plans sit on the page without a box around them. Typing a time like 90s or 1m30s where catches go switches the value to a duration of that time.
 - **Graph app settings, tidied.** What Around state and Max distance do now sits behind an info icon beside them, the height filter opens the Graph settings, and Max distance says so when a larger distance would show nothing more.
 - **The page title leads back.** On a list, a trick or a session, the page's title (Trick Lists, Trick Library, Practice Log) links back to the app's own page. The back arrows on a list's, a trick's, a session's, a plan's and a routine's page are gone in its favour, and a list's share button is the size of the buttons next to it.
 - **Search finds the help.** The search (Ctrl+K) finds the help articles, by title or by what they are about, and the About, Changelog, Privacy and JIF pages.
@@ -42,7 +43,7 @@ Add an entry per release at the top, e.g.
 - **A new ladder diagram.** The ladder on a siteswap's info page has one drawing for every valid pattern now, sync, multiplex and passing included, where it used to be vanilla only. A row for each hand, or one axis; one period, two, or the full period; coloured by orbit, by prop (to tell apart the props that share an orbit, like the four of 741) or by height. Point at a throw to light up its whole orbit, or at a beat's number to see the state there. Wrap it into a circle (the permutation circle is part of this diagram now, with a ring for each hand), or make it endless, where throws come in from the left and run on to the right. Copy the diagram as text to print or paste.
 - **Game: easier swipes, shareable patterns.** A short flick is a throw, and with only the open throws keyable (the easiest hints) a swipe lands on the nearest throw you can make, so a 1 no longer runs out your time. The Pattern mode's address carries the pattern you typed, so you can share it.
 - **Transition Grid.** The Siteswap Diagram app is renamed to Transition Grid, to make room for the ladder diagram.
-- **Fixed:** the exit shown for an excited siteswap always leads back to the ground state, in as few throws as can: 60 leaves with 30, not 11, whose second 1 collides. An x on an async throw, as in 42x, is an error instead of being ignored: only a sync throw is marked as crossing. A siteswap with an asterisk counts both its halves: (6x,4)* has a period of 2 and 4 catches a round, as (6x,4)(4,6x) does, and (4,2x)* is named the box like (4,2x)(2x,4).
+- **Fixed:** planning a routine always asks for a day: its "Up next instead" failed with a database error when Up next already held a plan, and moving a plan to Up next then says so plainly too. The exit shown for an excited siteswap always leads back to the ground state, in as few throws as can: 60 leaves with 30, not 11, whose second 1 collides. An x on an async throw, as in 42x, is an error instead of being ignored: only a sync throw is marked as crossing. A siteswap with an asterisk counts both its halves: (6x,4)* has a period of 2 and 4 catches a round, as (6x,4)(4,6x) does, and (4,2x)* is named the box like (4,2x)(2x,4).
 
 ## October 2026
 

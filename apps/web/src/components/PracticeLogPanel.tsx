@@ -20,7 +20,6 @@ import {
   FilterIcon,
   PlanIcon,
   PlayIcon,
-  SessionEndedIcon,
   SessionOngoingIcon,
   SessionPausedIcon,
   SnoozeIcon,
@@ -205,13 +204,15 @@ function SessionLogCount({ sessionId }: { sessionId: string }) {
   )
 }
 
-/** A session's state as a small icon, its name in the tooltip and for screen readers. */
+/**
+ * A running session's state as a small icon, its name in the tooltip and for
+ * screen readers. An ended session, the usual kind, shows none.
+ */
 function SessionStatus({ session }: { session: PracticeSession }) {
-  const [label, Icon, color] = session.endedAt
-    ? (['ended', SessionEndedIcon, 'dimmed'] as const)
-    : isPaused(session)
-      ? (['paused', SessionPausedIcon, neutralColor] as const)
-      : (['ongoing', SessionOngoingIcon, recordingColor] as const)
+  if (session.endedAt) return null
+  const [label, Icon, color] = isPaused(session)
+    ? (['paused', SessionPausedIcon, neutralColor] as const)
+    : (['ongoing', SessionOngoingIcon, recordingColor] as const)
   return (
     <Tooltip label={label}>
       <Text component="span" c={color} role="img" aria-label={label} display="inline-flex">

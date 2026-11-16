@@ -16,6 +16,10 @@ import (
 // anything practicable.
 var ErrInvalidPlanItem = errors.New("invalid plan entry")
 
+// ErrUpNextTaken is a plan without a day when the user's Up next queue,
+// the one undated plan, is already there.
+var ErrUpNextTaken = errors.New("you already have an Up next plan: give this one a day, or move or start that one first")
+
 // PlanService is the plan side of a practice session: a session that has
 // not started yet, and the ordered entries saying what it means to do
 // (#119, #136). The undated plan is the "Up next" queue.
@@ -55,7 +59,7 @@ func (s *PlanService) Create(ctx context.Context, owner, id pgtype.UUID, schedul
 		CreatedBy:    owner,
 	})
 	if err != nil {
-		return dbgen.PracticeSession{}, fmt.Errorf("plan: create: %w", err)
+		return dbgen.PracticeSession{}, dbError("plan: create", err)
 	}
 	return plan, nil
 }
@@ -83,7 +87,7 @@ func (s *PlanService) UpNext(ctx context.Context, owner pgtype.UUID) (dbgen.Prac
 	// insert; practice_session_up_next_idx rejects the loser. Asking for
 	// the queue is a read as far as the caller is concerned, so the row
 	// the winner created is the answer, not a 409.
-	if !isUniqueViolation(err) {
+	if !errors.Is(err, ErrUpNextTaken) {
 		return dbgen.PracticeSession{}, err
 	}
 	plan, err = s.q.GetUpNextSession(ctx, owner)
@@ -106,7 +110,7 @@ func (s *PlanService) Reschedule(ctx context.Context, owner, id pgtype.UUID, sch
 		UpdatedBy:    owner,
 	})
 	if err != nil {
-		return dbgen.PracticeSession{}, fmt.Errorf("plan: reschedule: %w", err)
+		return dbgen.PracticeSession{}, dbError("plan: reschedule", err)
 	}
 	return plan, nil
 }

@@ -115,7 +115,7 @@ export const deleteTemplateEntry = async (id: string): Promise<void> => {
 export const stampTemplate = async (
   templateId: string,
   planId: string,
-  scheduledFor?: string,
+  scheduledFor: string,
 ): Promise<Plan> =>
   apiClient
     .post(`practice-templates/${templateId}/plan`, { json: { id: planId, scheduledFor } })

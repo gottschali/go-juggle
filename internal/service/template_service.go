@@ -491,7 +491,7 @@ func (s *TemplateService) Stamp(
 			CreatedBy:    owner,
 		})
 		if err != nil {
-			return fmt.Errorf("template: stamp: %w", err)
+			return dbError("template: stamp", err)
 		}
 		// The plan starts with the template's constraints, and keeps its
 		// own copy from then on, like the entries.

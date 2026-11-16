@@ -1,21 +1,23 @@
-import { Button, Popover, Stack, TextInput, Tooltip } from '@mantine/core'
+import { Button, Popover, Stack, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { StampTemplateIcon, UpNextIcon } from '../icons'
+import { StampTemplateIcon } from '../icons'
 import { isoDate } from '../api/stats'
 import { stampTemplate } from '../api/templates'
 import { planQueries } from '../api/plans'
 import { planHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { neutralColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
 
 /**
  * Runs a routine: it is stamped into a plan for a day, which is then an
  * ordinary plan, editable before and during the session. The entries'
  * order keys are copied verbatim, so the routine's shape survives exactly.
+ * Always for a day: the undated Up next queue is filled from a trick's
+ * page or the suggestions, not from a routine, as it may hold a plan
+ * already.
  */
 export function StampTemplateButton({
   templateId,
@@ -29,8 +31,7 @@ export function StampTemplateButton({
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [day, setDay] = useState(() => isoDate(new Date()))
   const stamp = useMutation({
-    mutationFn: (scheduledFor: string | undefined) =>
-      stampTemplate(templateId, uuidv7(), scheduledFor),
+    mutationFn: (scheduledFor: string) => stampTemplate(templateId, uuidv7(), scheduledFor),
     onSuccess: (plan) => {
       close()
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
@@ -70,18 +71,6 @@ export function StampTemplateButton({
           >
             Make the plan
           </Button>
-          <Tooltip label="Fills the undated Up next queue, which has to be empty of a plan already">
-            <Button
-              size="xs"
-              variant="subtle"
-              color={neutralColor}
-              leftSection={<UpNextIcon size={14} />}
-              onClick={() => stamp.mutate(undefined)}
-              loading={stamp.isPending}
-            >
-              Up next instead
-            </Button>
-          </Tooltip>
         </Stack>
       </Popover.Dropdown>
     </Popover>

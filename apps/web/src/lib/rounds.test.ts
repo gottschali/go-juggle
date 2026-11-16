@@ -17,6 +17,14 @@ describe('parseCatches', () => {
     expect(parseCatches('12r').error).toBeTruthy()
   })
 
+  it('reads a time ending in s as seconds, not catches', () => {
+    expect(parseCatches('90s', 3)).toEqual({ value: '', seconds: 90 })
+    expect(parseCatches('1m 30s')).toEqual({ value: '', seconds: 90 })
+    expect(parseCatches('2M5S')).toEqual({ value: '', seconds: 125 })
+    // On the way to "1m30s": not yet a time, and not catches either.
+    expect(parseCatches('1m3').error).toBeTruthy()
+  })
+
   it('is empty for nothing and flags anything else', () => {
     expect(parseCatches('', 3)).toEqual({ value: '' })
     expect(parseCatches('12x', 3).error).toBeTruthy()

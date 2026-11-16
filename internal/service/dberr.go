@@ -7,8 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// uniqueViolation is the SQLSTATE of a row refused by a unique index.
-const uniqueViolation = "23505"
 
 // constraintErrors are what a write reports when the database refuses it
 // for one of these constraints. They are the rules that depend on rows
@@ -25,6 +23,7 @@ var constraintErrors = map[string]error{
 	"trick_references_unique_idx":               ErrReferenceExists,
 	"tags_owner_name_unique_idx":                ErrTagNameTaken,
 	"practice_template_user_name_idx":           ErrTemplateNameTaken,
+	"practice_session_up_next_idx":              ErrUpNextTaken,
 	"practice_log_summary_unique_idx":           ErrLogConflict,
 	// Raised by practice_log_guard (migration 00034).
 	"practice_log_grain_conflict": ErrLogConflict,
@@ -40,12 +39,4 @@ func dbError(op string, err error) error {
 		}
 	}
 	return fmt.Errorf("%s: %w", op, err)
-}
-
-// isUniqueViolation reports whether err is Postgres rejecting a row for
-// a unique index. Used where losing an insert race is a normal outcome
-// rather than an error to report.
-func isUniqueViolation(err error) bool {
-	pgErr, ok := errors.AsType[*pgconn.PgError](err)
-	return ok && pgErr.Code == uniqueViolation
 }
