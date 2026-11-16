@@ -218,7 +218,7 @@ The four red PRs as of 2026-10-12, as worked examples:
 - Split a group PR's blame before editing anything in it. Bumping one member
   at a time locally is faster than reasoning about 11 changelogs at once,
   and if one member is the problem, the dependabot.yml group can exclude it.
-- Visible UI changes still need user confirmation (AGENTS.md), including ones
+- Visible UI changes still need user confirmation (apps/web/AGENTS.md), including ones
   that arrive through a dependency.
 - Stop and ask when a bump needs an opinionated change: an API redesign at
   our call sites, a dropped platform, or a new floor on the Go or Node
