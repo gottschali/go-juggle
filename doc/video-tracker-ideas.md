@@ -129,7 +129,7 @@ section. What the tracker cannot do yet for technical reasons is in
 
 ## Analysis UI
 
-- [ ] Ladder diagram: reuse the existing Ladder Diagram component for the
+- [x] Ladder diagram: reuse the existing Ladder Diagram component for the
       idealised view (each throw carries its beat now), or generalise it.
 - [x] Peaks: show the different throw heights, each flight's top marked
       and coloured by its value.
