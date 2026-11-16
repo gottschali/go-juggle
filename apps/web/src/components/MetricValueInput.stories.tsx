@@ -48,6 +48,19 @@ export const CatchesInRounds: Story = {
   },
 }
 
+/**
+ * A timed run typed as catches: "90s" switches the field to a duration of
+ * 1m 30s, so the run is logged as the time it was.
+ */
+export const TimeTypedAsCatches: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('textbox', { name: 'Catches' }))
+    await userEvent.paste('90s')
+    await expect(args.onMetricChange).toHaveBeenLastCalledWith('duration')
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(90)
+  },
+}
+
 /** A trick without a pattern: catches as a plain number. */
 export const Catches: Story = { args: { value: 42 } }
 

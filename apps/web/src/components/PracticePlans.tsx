@@ -3,7 +3,6 @@ import {
   Badge,
   Button,
   Group,
-  Paper,
   Popover,
   Stack,
   Text,
@@ -152,13 +151,11 @@ export function PracticePlans() {
           next queue from its page.
         </Text>
       ) : (
-        <Paper p="xs" radius="md">
-          <Stack gap={6}>
-            {plans.map((plan) => (
-              <PlanRow key={plan.id} plan={plan} />
-            ))}
-          </Stack>
-        </Paper>
+        <Stack gap={6}>
+          {plans.map((plan) => (
+            <PlanRow key={plan.id} plan={plan} />
+          ))}
+        </Stack>
       )}
     </Stack>
   )

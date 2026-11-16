@@ -40,13 +40,17 @@ interface MetricValueInputProps {
 /**
  * Catches, typed as a number or, given a pattern, as rounds of it: "12r"
  * for 12 rounds of 531 is 36 catches. The r button adds or drops the "r",
- * for a phone's number pad, which has no letters.
+ * for a phone's number pad, which has no letters. A time typed in ("90s")
+ * goes to onDuration, where the field can switch to a duration.
  */
 function CatchesInput({
   value,
   onValueChange,
   siteswap,
-}: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'>) {
+  onDuration,
+}: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'> & {
+  onDuration?: (seconds: number) => void
+}) {
   const infoQuery = useQuery({
     ...siteswapQueries.info(siteswap ?? ''),
     enabled: Boolean(siteswap),
@@ -63,10 +67,14 @@ function CatchesInput({
   }
   const parsed = parseCatches(text, perRound)
   const change = (next: string) => {
+    const nextParsed = parseCatches(next, perRound)
+    if (nextParsed.seconds !== undefined && onDuration) {
+      onDuration(nextParsed.seconds)
+      return
+    }
     setText(next)
-    const nextValue = parseCatches(next, perRound).value
-    setEmitted(nextValue)
-    onValueChange(nextValue)
+    setEmitted(nextParsed.value)
+    onValueChange(nextParsed.value)
   }
   const inRounds = /r\s*$/i.test(text)
 
@@ -128,7 +136,8 @@ function ValueField({
   onValueChange,
   siteswap,
   asCount = false,
-}: Omit<MetricValueInputProps, 'onMetricChange'>) {
+  onDuration,
+}: Omit<MetricValueInputProps, 'onMetricChange'> & { onDuration?: (seconds: number) => void }) {
   return (
     <>
       {asCount ? (
@@ -155,20 +164,12 @@ function ValueField({
           />
           <DurationTimer onUse={onValueChange} />
         </>
-      ) : siteswap !== undefined ? (
-        <CatchesInput value={value} onValueChange={onValueChange} siteswap={siteswap} />
       ) : (
-        <NumberInput
-          size="xs"
-          variant="unstyled"
-          placeholder="Catches"
-          aria-label="Catches"
+        <CatchesInput
           value={value}
-          onChange={(v) => onValueChange(typeof v === 'number' ? v : '')}
-          min={0}
-          hideControls
-          allowDecimal={false}
-          w={80}
+          onValueChange={onValueChange}
+          siteswap={siteswap ?? null}
+          onDuration={onDuration}
         />
       )}
     </>
@@ -202,6 +203,12 @@ export function MetricValueInput({
         onValueChange={onValueChange}
         siteswap={siteswap}
         asCount={asCount}
+        // A time typed as catches ("90s"): switch to a duration holding it.
+        // The metric first, as callers clear the value when it changes.
+        onDuration={(seconds) => {
+          onMetricChange('duration')
+          onValueChange(seconds)
+        }}
       />
     </div>
   )

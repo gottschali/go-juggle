@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core'
+import { Anchor, Badge, Button, Group, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -55,26 +55,24 @@ export function PracticeRoutines() {
           cooldown. Make one here, or save a session you liked as one.
         </Text>
       ) : (
-        <Paper p="xs" radius="md">
-          <Stack gap={6}>
-            {templates.map((template) => (
-              <Group key={template.id} gap="xs" wrap="nowrap" justify="space-between">
-                <Group gap="xs" wrap="nowrap" miw={0}>
-                  <ListIcon name={template.icon} size={16} />
-                  <Anchor component={Link} to={templateHref(template.id)} size="sm" truncate>
-                    {template.name}
-                  </Anchor>
-                  {template.description ? (
-                    <Text size="xs" c="dimmed" truncate>
-                      {template.description}
-                    </Text>
-                  ) : null}
-                </Group>
-                <StampTemplateButton templateId={template.id} />
+        <Stack gap={6}>
+          {templates.map((template) => (
+            <Group key={template.id} gap="xs" wrap="nowrap" justify="space-between">
+              <Group gap="xs" wrap="nowrap" miw={0}>
+                <ListIcon name={template.icon} size={16} />
+                <Anchor component={Link} to={templateHref(template.id)} size="sm" truncate>
+                  {template.name}
+                </Anchor>
+                {template.description ? (
+                  <Text size="xs" c="dimmed" truncate>
+                    {template.description}
+                  </Text>
+                ) : null}
               </Group>
-            ))}
-          </Stack>
-        </Paper>
+              <StampTemplateButton templateId={template.id} />
+            </Group>
+          ))}
+        </Stack>
       )}
       <NewTemplateModal
         opened={creating}

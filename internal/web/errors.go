@@ -45,7 +45,7 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict), errors.Is(err, service.ErrIDTaken),
 		errors.Is(err, service.ErrTrickNameTaken), errors.Is(err, service.ErrTrickSiteswapTaken),
 		errors.Is(err, service.ErrLinkExists), errors.Is(err, service.ErrReferenceExists),
-		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken):
+		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken), errors.Is(err, service.ErrUpNextTaken):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, service.ErrPushDisabled):
 		return huma.Error503ServiceUnavailable(err.Error())

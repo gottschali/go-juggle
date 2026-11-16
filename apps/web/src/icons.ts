@@ -71,7 +71,6 @@ export { RecordIcon } from '@phosphor-icons/react/dist/icons/Record'
 // A practice session's state: recording while it runs, paused, stopped once ended.
 export { RecordIcon as SessionOngoingIcon } from '@phosphor-icons/react/dist/icons/Record'
 export { PauseIcon as SessionPausedIcon } from '@phosphor-icons/react/dist/icons/Pause'
-export { StopIcon as SessionEndedIcon } from '@phosphor-icons/react/dist/icons/Stop'
 export { CaretLeftIcon as FrameBackIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
 export { CaretRightIcon as FrameForwardIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
 export { SkipBackIcon as BeatBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'

@@ -64,6 +64,23 @@ func TestConstraintErrors(t *testing.T) {
 		require.ErrorIs(t, err, ErrTagNameTaken)
 	})
 
+	t.Run("a second Up next plan", func(t *testing.T) {
+		plans := NewPlanService(pool, q, tricks)
+		_, err := plans.UpNext(ctx, owner.ID)
+		require.NoError(t, err, "up next")
+		_, err = plans.Create(ctx, owner.ID, newTestUUID(t), nil, nil, nil)
+		require.ErrorIs(t, err, ErrUpNextTaken)
+		day := time.Now()
+		dated, err := plans.Create(ctx, owner.ID, newTestUUID(t), &day, nil, nil)
+		require.NoError(t, err, "dated plan")
+		_, err = plans.Reschedule(ctx, owner.ID, dated.ID, nil)
+		require.ErrorIs(t, err, ErrUpNextTaken)
+		tmpl, err := templates.Create(ctx, owner.ID, newTestUUID(t), TemplateFields{Name: "evening"})
+		require.NoError(t, err, "template")
+		_, err = templates.Stamp(ctx, owner.ID, tmpl.ID, newTestUUID(t), nil)
+		require.ErrorIs(t, err, ErrUpNextTaken)
+	})
+
 	t.Run("template name", func(t *testing.T) {
 		_, err := templates.Create(ctx, owner.ID, newTestUUID(t), TemplateFields{Name: "morning"})
 		require.NoError(t, err, "create template")

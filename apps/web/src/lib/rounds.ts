@@ -4,6 +4,11 @@ export interface ParsedCatches {
   value: number | ''
   /** How many rounds were typed, when the count was given in rounds. */
   rounds?: number
+  /**
+   * A duration typed into the catches field ("90s", "1m 30s"), in seconds:
+   * the run was timed, not counted, and the field should switch to it.
+   */
+  seconds?: number
   error?: string
 }
 
@@ -12,6 +17,8 @@ export interface ParsedCatches {
  * pattern ("12r", one round being catchesPerRound catches, e.g. 3 for
  * 531), so nobody has to multiply in their head mid-practice. Rounds need
  * a pattern to count them in: without catchesPerRound, "12r" is an error.
+ * A time ending in "s" ("90s", "1m30s") is no catch count: it comes back
+ * as seconds, for the field to switch to a duration.
  */
 export function parseCatches(text: string, catchesPerRound?: number | null): ParsedCatches {
   const t = text.trim().toLowerCase()
@@ -24,5 +31,7 @@ export function parseCatches(text: string, catchesPerRound?: number | null): Par
     const n = Number(rounds[1])
     return { value: n * catchesPerRound, rounds: n }
   }
+  const time = /^(?:(\d+)\s*m\s*)?(\d+)\s*s$/.exec(t)
+  if (time) return { value: '', seconds: Number(time[1] ?? 0) * 60 + Number(time[2]) }
   return { value: '', error: catchesPerRound ? 'A number, or rounds like 12r' : 'A number' }
 }
