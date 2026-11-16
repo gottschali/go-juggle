@@ -15,7 +15,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm, type TransformedValues } from '@mantine/form'
-import { AnimatorIcon, BackIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
+import { AnimatorIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -370,15 +370,7 @@ function ForkOwnTrickButton({ trick }: { trick: Trick }) {
  * related tricks), the user's private notes and lists, and their practice.
  * Shared tricks are read-only, with a fork action instead of edit.
  */
-export function TrickDetail({
-  trickId,
-  onBack,
-  onDeleted,
-}: {
-  trickId: string
-  onBack: () => void
-  onDeleted: () => void
-}) {
+export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted: () => void }) {
   const trickQuery = useQuery(trickQueries.detail(trickId))
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
@@ -392,10 +384,7 @@ export function TrickDetail({
 
   return (
     <Stack gap="md">
-      <Group justify="space-between" wrap="nowrap">
-        <ActionIcon aria-label="Back" onClick={onBack}>
-          <BackIcon size={16} />
-        </ActionIcon>
+      <Group justify="flex-end" wrap="nowrap">
         {trick ? (
           <Group gap="xs">
             {trick.owned && !editing ? (

@@ -1,0 +1,11 @@
+/* The title as the way back to the app's page: a dotted underline, a row
+   of juggling balls, always shown so a touch screen can tell it is a link. */
+.backLink {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.18em;
+
+  &:hover {
+    text-decoration-thickness: 0.16em;
+  }
+}

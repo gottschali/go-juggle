@@ -16,7 +16,6 @@ import {
 import { UnsyncedMark } from './UnsyncedMark'
 import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import {
-  BackIcon,
   DeleteIcon,
   FilterIcon,
   PlanIcon,
@@ -505,15 +504,7 @@ function DeleteSessionButton({
 }
 
 /** Session detail: its logs (linking back to each trick), at /apps/practice-log/sessions/<id>. */
-function SessionDetail({
-  sessionId,
-  onBack,
-  onDeleted,
-}: {
-  sessionId: string
-  onBack: () => void
-  onDeleted: () => void
-}) {
+function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted: () => void }) {
   const queryClient = useQueryClient()
   const sessionsQuery = usePracticeSessions()
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
@@ -537,9 +528,6 @@ function SessionDetail({
     <Stack gap="sm">
       <Group gap="xs" justify="space-between">
         <Group gap="xs">
-          <ActionIcon aria-label="Back" onClick={onBack}>
-            <BackIcon size={16} />
-          </ActionIcon>
           <Title order={4}>
             {session ? new Date(session.startedAt).toLocaleString() : 'Session'}
           </Title>
@@ -663,19 +651,17 @@ function SessionDetail({
 
 function PracticeLogOrSessionDetail() {
   const { sessionId, planId, templateId } = useParams()
-  const { back, leave } = useBackNavigation('/apps/practice-log')
+  const { leave } = useBackNavigation('/apps/practice-log')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
   if (sessionId) {
-    return <SessionDetail key={sessionId} sessionId={sessionId} onBack={back} onDeleted={leave} />
+    return <SessionDetail key={sessionId} sessionId={sessionId} onDeleted={leave} />
   }
   if (planId) {
-    return <PlanDetail key={planId} planId={planId} onBack={back} onDeleted={leave} />
+    return <PlanDetail key={planId} planId={planId} onDeleted={leave} />
   }
   if (templateId) {
-    return (
-      <TemplateDetail key={templateId} templateId={templateId} onBack={back} onDeleted={leave} />
-    )
+    return <TemplateDetail key={templateId} templateId={templateId} onDeleted={leave} />
   }
   return <SessionList />
 }
