@@ -2,7 +2,7 @@ import { Button, Checkbox, Menu, Tooltip } from '@mantine/core'
 import { AddIcon, DoneIcon, PracticeIcon, SaveToListIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { addSiteswapsToList, addToList, listQueries, removeFromList } from '../api/lists'
+import { addToList, listQueries, removeFromList } from '../api/lists'
 import { addTemplateEntry, templateQueries } from '../api/templates'
 import { trickQueries } from '../api/tricks'
 import type { TrickList } from '../api/types'
@@ -153,45 +153,6 @@ export function SaveToListMenu({ trickId }: { trickId: string }) {
         const entry = await addTemplateEntry(templateId, { id: uuidv7(), kind: 'trick', trickId })
         queryClient.invalidateQueries({ queryKey: templateQueries.entries(templateId).queryKey })
         return entry
-      }}
-    />
-  )
-}
-
-/**
- * Toggles a bare pattern's membership in the user's lists. Adding saves it
- * as the user's trick for that pattern (reusing one they already have), so
- * looking at a pattern never creates a trick on its own.
- */
-export function SaveSiteswapToListMenu({ notation }: { notation: string }) {
-  const queryClient = useQueryClient()
-  const trickQuery = useQuery(trickQueries.forSiteswap(notation))
-  const trickId = trickQuery.data?.id
-  const containingQuery = useQuery({
-    ...trickQueries.lists(trickId ?? ''),
-    enabled: Boolean(trickId),
-  })
-  // Adding a pattern can mint the user's trick for it, so the whole trick
-  // subtree goes along with the lists one.
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: trickQueries.all() })
-    queryClient.invalidateQueries({ queryKey: listQueries.all() })
-  }
-  const toggle = useMutation({
-    mutationFn: async ({ listId, add }: { listId: string; add: boolean }) => {
-      if (add) await addSiteswapsToList(listId, [notation])
-      else if (trickId) await removeFromList(listId, trickId)
-    },
-    onSuccess: () => invalidate(),
-  })
-
-  return (
-    <ListMembershipMenu
-      containing={new Set(trickId ? (containingQuery.data ?? []) : [])}
-      onToggle={(listId, add) => toggle.mutate({ listId, add })}
-      onCreate={async (list) => {
-        await addSiteswapsToList(list.id, [notation])
-        invalidate()
       }}
     />
   )

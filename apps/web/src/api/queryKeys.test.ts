@@ -106,7 +106,6 @@ const domains = {
     trickQueries.pattern(ID),
     trickQueries.samePattern('531'),
     trickQueries.duplicates(),
-    trickQueries.forSiteswap('531'),
     trickQueries.graph('owned'),
     trickQueries.leastRecent(ALL_TRICKS_LIMIT),
     trickQueries.allLeastRecent(),
