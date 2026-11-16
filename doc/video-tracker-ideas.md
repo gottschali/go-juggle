@@ -135,12 +135,12 @@ section. What the tracker cannot do yet for technical reasons is in
       and coloured by its value.
 - [x] Toggleable overlays on the video: flight paths, peaks, hands, throw
       values.
-- [ ] Advanced overlay options, next to the toggles: the radius of the
+- [x] Advanced overlay options, next to the toggles: the radius of the
       ball highlight, how the trace behind a ball is drawn.
 - [x] Jump from an event back to the video: clicking a throw (an atypical
       one above all) seeks to its frame and highlights it and how it
       differs.
-- [ ] Heatmap of all orbits combined.
+- [x] Heatmap of all orbits combined.
 - [ ] Rhythm: play the detected rhythm back with the metronome library,
       to make the unevenness audible.
 - [x] Quality setting as a slider or toggle from faster to slower, with
