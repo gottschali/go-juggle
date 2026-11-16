@@ -23,7 +23,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
-- **Add a pattern to your tricks from its info page.** A siteswap's info page offers "Add to my tricks" when your library has none for it, and links your trick once it does.
+- **From a pattern to your trick.** A siteswap's info page has one button for your trick library in place of Save to list: "Add to my tricks" when you have none for the pattern, "In your tricks" to open yours once you do (a menu when you keep it more than once). Lists are reached from the trick's own page.
 - **Merge from Same pattern.** On a trick's page, the button beside Same pattern merges your tricks of that pattern into one, as the library's duplicates check does. A trick linked from Related or Same pattern is easier to read on its badge.
 - **A tidier practice log.** Ended sessions no longer carry a stop icon, since ending is what sessions do; a running or paused one still shows its state, beside its start time. Routines and plans sit on the page without a box around them. Typing a time like 90s or 1m30s where catches go switches the value to a duration of that time.
 - **Graph app settings, tidied.** What Around state and Max distance do now sits behind an info icon beside them, the height filter opens the Graph settings, and Max distance says so when a larger distance would show nothing more.

@@ -6,13 +6,15 @@ import {
   Divider,
   Group,
   Loader,
+  Menu,
   SegmentedControl,
   Stack,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { TrickLibraryIcon, WarningIcon } from '../icons'
+import { AddIcon, DropdownIcon, TrickLibraryIcon, WarningIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -32,7 +34,6 @@ import { WithPatternPreview } from './PatternPreview'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
 import { JugglingLoaderSuspense } from './JugglingLoader'
-import { SaveSiteswapToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { SiteswapDiagram } from './SiteswapDiagram'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
@@ -52,10 +53,13 @@ const na_ize = (value?: string | number | boolean) =>
   value === undefined ? 'n/a' : value.toString()
 
 /**
- * Links to the signed-in user's tricks of this pattern, in any rotation, or
- * a button to add it to their library when there is none.
+ * The pattern in the signed-in user's trick library: a button to add it
+ * when they have no trick for it, else the way to their trick (a menu when
+ * they keep it more than once, in any rotation). The info page is about
+ * the pattern; the trick page is where their practice of it lives, so this
+ * is the one way across.
  */
-function OwnTricksForSiteswap({ notation }: { notation: string }) {
+function TrickLibraryButton({ notation }: { notation: string }) {
   const queryClient = useQueryClient()
   const tricksQuery = useQuery(trickQueries.list())
   const add = useMutation({
@@ -67,31 +71,53 @@ function OwnTricksForSiteswap({ notation }: { notation: string }) {
   const tricks = tricksQuery.data.filter((t) => t.siteswap && isSameSiteswap(t.siteswap, notation))
   if (tricks.length === 0) {
     return (
-      <Group gap={6}>
+      <Button
+        size="xs"
+        variant="light"
+        leftSection={<AddIcon size={14} />}
+        onClick={() => add.mutate()}
+        loading={add.isPending}
+      >
+        Add to my tricks
+      </Button>
+    )
+  }
+  if (tricks.length === 1) {
+    return (
+      <Tooltip label={`Open ${trickLabel(tricks[0])}, your trick for this pattern`}>
         <Button
           size="xs"
           variant="light"
           leftSection={<TrickLibraryIcon size={14} />}
-          onClick={() => add.mutate()}
-          loading={add.isPending}
+          component={Link}
+          to={trickHref(tricks[0].id)}
         >
-          Add to my tricks
+          In your tricks
         </Button>
-      </Group>
+      </Tooltip>
     )
   }
   return (
-    <Group gap={6} data-testid="own-tricks-for-siteswap">
-      <TrickLibraryIcon size={14} aria-hidden />
-      <Text size="sm" c="dimmed">
-        Your {tricks.length === 1 ? 'trick' : 'tricks'}:
-      </Text>
-      {tricks.map((t) => (
-        <Anchor key={t.id} component={Link} to={trickHref(t.id)} size="sm">
-          {trickLabel(t)}
-        </Anchor>
-      ))}
-    </Group>
+    <Menu position="bottom-end">
+      <Menu.Target>
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<TrickLibraryIcon size={14} />}
+          rightSection={<DropdownIcon size={12} />}
+        >
+          In your tricks ({tricks.length})
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>Your tricks for this pattern</Menu.Label>
+        {tricks.map((t) => (
+          <Menu.Item key={t.id} component={Link} to={trickHref(t.id)}>
+            {trickLabel(t)}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
@@ -261,7 +287,7 @@ export default function SiteswapInfoPanel() {
             {info.valid ? (
               <Group gap="xs" wrap="nowrap">
                 <OpenPatternIn pattern={info.notation} jugglers={info.jugglers ?? 1} />
-                {meQuery.data ? <SaveSiteswapToListMenu notation={info.notation} /> : null}
+                {meQuery.data ? <TrickLibraryButton notation={info.notation} /> : null}
                 <ShareButton content={shareContent} size={22} />
               </Group>
             ) : null}
@@ -272,8 +298,6 @@ export default function SiteswapInfoPanel() {
               {info.name}
             </Text>
           ) : null}
-
-          {info.valid && meQuery.data ? <OwnTricksForSiteswap notation={info.notation} /> : null}
 
           {!info.valid && info.error ? (
             <Alert color={invalidColor} title="Parsing error">
