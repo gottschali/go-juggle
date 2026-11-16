@@ -13,11 +13,12 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { TrickLibraryIcon, WarningIcon } from '../icons'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { siteswapQueries } from '../api/siteswap'
-import { trickLabel, trickQueries } from '../api/tricks'
+import { createTrick, trickLabel, trickQueries } from '../api/tricks'
+import { uuidv7 } from '../lib/uuid'
 import { isLargeStateGraph, stateGraphSize, syncStateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardQueries } from '../lib/jugglingCardsSiteswap'
@@ -50,13 +51,35 @@ const SiteswapStateGraph = lazy(() =>
 const na_ize = (value?: string | number | boolean) =>
   value === undefined ? 'n/a' : value.toString()
 
-/** Links to the signed-in user's tricks of this pattern, in any rotation. */
+/**
+ * Links to the signed-in user's tricks of this pattern, in any rotation, or
+ * a button to add it to their library when there is none.
+ */
 function OwnTricksForSiteswap({ notation }: { notation: string }) {
+  const queryClient = useQueryClient()
   const tricksQuery = useQuery(trickQueries.list())
-  const tricks = (tricksQuery.data ?? []).filter(
-    (t) => t.siteswap && isSameSiteswap(t.siteswap, notation),
-  )
-  if (tricks.length === 0) return null
+  const add = useMutation({
+    mutationFn: () => createTrick(uuidv7(), { siteswap: notation }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trickQueries.all() }),
+    meta: { showsError: true },
+  })
+  if (!tricksQuery.data) return null
+  const tricks = tricksQuery.data.filter((t) => t.siteswap && isSameSiteswap(t.siteswap, notation))
+  if (tricks.length === 0) {
+    return (
+      <Group gap={6}>
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<TrickLibraryIcon size={14} />}
+          onClick={() => add.mutate()}
+          loading={add.isPending}
+        >
+          Add to my tricks
+        </Button>
+      </Group>
+    )
+  }
   return (
     <Group gap={6} data-testid="own-tricks-for-siteswap">
       <TrickLibraryIcon size={14} aria-hidden />

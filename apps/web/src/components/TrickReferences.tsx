@@ -1,8 +1,18 @@
-import { ActionIcon, Anchor, Badge, Button, Group, Select, Stack, Text } from '@mantine/core'
-import { DeleteIcon } from '../icons'
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Select,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core'
+import { DeleteIcon, MergeIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ErrorText } from './ErrorAlert'
 import { addTrickReference, removeTrickReference, trickLabel, trickQueries } from '../api/tricks'
 import type { ReferenceKind, Trick, TrickReference } from '../api/types'
@@ -11,6 +21,7 @@ import { uuidv7 } from '../lib/uuid'
 import { trickHref } from '../lib/routes'
 import { neutralColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
+import { MergeTricksModal } from './MergeTricksModal'
 
 /**
  * How a trick's references are grouped on its page. A reference shows on
@@ -178,7 +189,7 @@ export function TrickReferences({ trick, editing }: { trick: Trick; editing: boo
                   ) : null
                 }
               >
-                <Anchor component={Link} to={trickHref(r.trick.id)} size="xs" inherit>
+                <Anchor component={Link} to={trickHref(r.trick.id)} size="xs" inherit c="inherit">
                   {trickLabel(r.trick)}
                 </Anchor>
               </Badge>
@@ -198,32 +209,63 @@ export function TrickReferences({ trick, editing }: { trick: Trick; editing: boo
 
 /**
  * The user's other tricks for the same pattern: 1663 and 6631 are one
- * throw sequence, so each is worth a link from the other. Nothing to show
- * for a trick without a siteswap, or one the user keeps only once.
+ * throw sequence, so each is worth a link from the other, and the owner can
+ * merge them into one (MergeTricksModal, as the library's duplicates do).
+ * Nothing to show for a trick without a siteswap, or one the user keeps
+ * only once.
  */
 export function SamePatternTricks({ trick }: { trick: Trick }) {
+  const navigate = useNavigate()
+  const [merging, setMerging] = useState(false)
   const patternQuery = useQuery({
     ...trickQueries.pattern(trick.id),
     enabled: Boolean(trick.siteswap),
   })
-  const others = patternQuery.data?.tricks ?? []
+  const others = (patternQuery.data?.tricks ?? []).filter((t) => t.id !== trick.id)
   if (others.length === 0) return null
 
   return (
     <Stack gap={4}>
-      <SectionTitle>Same pattern</SectionTitle>
+      <Group gap={4}>
+        <SectionTitle>Same pattern</SectionTitle>
+        {trick.owned ? (
+          <Tooltip label="Merge these tricks into one">
+            <ActionIcon
+              size="sm"
+              color={neutralColor}
+              aria-label="Merge the tricks of this pattern"
+              onClick={() => setMerging(true)}
+            >
+              <MergeIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+        ) : null}
+      </Group>
       <Group gap={4} align="baseline">
         <Text size="xs" c="dimmed" w={100}>
           {patternQuery.data?.pattern}
         </Text>
         {others.map((t) => (
           <Badge key={t.id} tt="none">
-            <Anchor component={Link} to={trickHref(t.id)} size="xs" inherit>
+            {/* The badge's own text colour: the link colour on the badge's fails contrast. */}
+            <Anchor component={Link} to={trickHref(t.id)} size="xs" inherit c="inherit">
               {trickLabel(t)}
             </Anchor>
           </Badge>
         ))}
       </Group>
+      {merging ? (
+        <MergeTricksModal
+          opened
+          tricks={[trick, ...others]}
+          pattern={patternQuery.data?.pattern}
+          onClose={() => setMerging(false)}
+          // The trick kept may be another: this page's trick is gone then.
+          onMerged={(kept) => {
+            if (kept.id !== trick.id) void navigate(trickHref(kept.id), { replace: true })
+          }}
+        />
+      ) : null}
     </Stack>
   )
 }
