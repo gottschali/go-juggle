@@ -22,6 +22,11 @@ linters:
     - whitespace
     - modernize
     - testifylint
+  settings:
+    # Only really long lines: at the default 120, lll flagged lines no one
+    # found hard to read.
+    lll:
+      line-length: 200
   exclusions:
     warn-unused: true
     generated: lax
