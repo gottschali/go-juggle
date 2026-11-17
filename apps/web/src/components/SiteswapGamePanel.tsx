@@ -4,6 +4,7 @@ import {
   Badge,
   Box,
   Button,
+  Center,
   Checkbox,
   Group,
   Loader,
@@ -37,6 +38,7 @@ import type { BeatToken } from '../api/types'
 import { accentColor, achievedColor, dangerColor, neutralColor, themeVar } from '../colors'
 import {
   ExitFullscreenIcon,
+  LifeIcon,
   MilestoneIcon,
   StreakIcon,
   FullscreenIcon,
@@ -91,7 +93,8 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { Confetti } from './Confetti'
 import { GameCongratulations } from './GameCongratulations'
 import { Term } from './Term'
-import { startsOnWrongSide, swipeHeight } from '../lib/siteswapGame/swipe'
+import { clearLevel, loseLife, MAX_LIVES, startLives } from '../lib/siteswapGame/lives'
+import { HAND_LINE, heightToY, startsOnWrongSide, swipeHeight } from '../lib/siteswapGame/swipe'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
 import { PropsBallPicker } from './PropsBallPicker'
 import { SiteswapDiagram } from './SiteswapDiagram'
@@ -207,9 +210,13 @@ export default function SiteswapGamePanel() {
   const [levelIndex, setLevelIndex] = useState(0)
   const [cleared, setCleared] = useState(() => loadCleared(LEVELS.length))
   const [hardcoreBest, setHardcoreBest] = useState(() => loadHardcoreBest(LEVELS.length))
-  // Hardcore: a failed level sends you back to level 1.
+  // Hardcore: a failed level costs a life and is tried again; with the last
+  // one gone, the run starts again from level 1 (lib/siteswapGame/lives).
   const [hardcore, setHardcore] = useState(false)
-  const [hardcoreOver, setHardcoreOver] = useState(false)
+  const [lives, setLives] = useState(startLives)
+  // The attempt just failed; the life goes as the next attempt starts, so
+  // the game over message and the hearts count from the same number.
+  const [hardcoreFailed, setHardcoreFailed] = useState(false)
   const [confetti, setConfetti] = useState(0)
   // Signed in, the records also live in the account, to follow the player to other devices.
   const me = useCurrentUser()
@@ -327,18 +334,23 @@ export default function SiteswapGamePanel() {
     : (assistChoice ?? (mode === 'levels' ? levelAssist(level) : 0))
 
   const restart = useCallback(() => {
-    if (mode === 'levels' && hardcore && hardcoreOver) {
-      // A failed hardcore run starts again from level 1.
-      setHardcoreOver(false)
-      setLevelIndex(0)
-      setLevelPattern(generateLevelPattern(LEVELS[0]))
+    if (mode === 'levels' && hardcore && hardcoreFailed) {
+      setHardcoreFailed(false)
+      const next = loseLife(lives)
+      setLives(next.lives)
+      // With lives left the level is tried again, with its own pattern;
+      // with none, the run starts again from level 1.
+      if (next.runOver) {
+        setLevelIndex(0)
+        setLevelPattern(generateLevelPattern(LEVELS[0]))
+      }
     } else if (mode === 'levels' && levelDone) {
       // A cleared level comes with a fresh pattern; a failed one keeps its own, to be learned.
       setLevelPattern(generateLevelPattern(level))
       setLevelDone(false)
     }
     setAttempt((a) => a + 1)
-  }, [mode, level, hardcore, hardcoreOver, levelDone])
+  }, [mode, level, hardcore, hardcoreFailed, lives, levelDone])
 
   const handleComplete = () => {
     setUnlocked(unlockAfter(level.number, LEVELS.length))
@@ -346,13 +358,15 @@ export default function SiteswapGamePanel() {
     pushRecords()
     setConfetti((n) => n + 1)
     setLevelDone(true)
+    if (hardcore) setLives(clearLevel(lives))
     if (level.number === LEVELS.length) setAchievement({ kind: 'finished', hardcore })
   }
 
   const handleOver = () => {
     if (!hardcore) return
-    setHardcoreOver(true)
-    // Levels cleared in this run: the hardcore run starts at level 1.
+    setHardcoreFailed(true)
+    // The last life: the run ends here, with the levels it cleared.
+    if (lives.left > 1) return
     if (levelIndex > 0 && recordHardcore(levelIndex, LEVELS.length)) {
       setHardcoreBest(levelIndex)
       pushRecords()
@@ -362,7 +376,8 @@ export default function SiteswapGamePanel() {
 
   const changeHardcore = (on: boolean) => {
     setHardcore(on)
-    setHardcoreOver(false)
+    setHardcoreFailed(false)
+    setLives(startLives())
     if (on) selectLevel(0)
   }
 
@@ -427,10 +442,14 @@ export default function SiteswapGamePanel() {
       {mode === 'levels' && (
         <Stack gap="xs">
           {hardcore ? (
-            <Text size="sm">
-              Hardcore: level {level.number} of {LEVELS.length}. Fail once and you start again from
-              level 1, with new patterns.
-            </Text>
+            <Group gap="xs" wrap="nowrap" align="flex-start">
+              <LivesLeft left={lives.left - (hardcoreFailed ? 1 : 0)} />
+              <Text size="sm">
+                Hardcore: level {level.number} of {LEVELS.length}. A failed level costs a life and
+                is tried again; lose all {MAX_LIVES} and you start again from level 1. A level
+                cleared without a mistake gives a life back.
+              </Text>
+            </Group>
           ) : (
             <SimpleGrid cols={{ base: 3, sm: 9 }} spacing="xs">
               {LEVELS.map((l, i) => {
@@ -480,7 +499,7 @@ export default function SiteswapGamePanel() {
               )}
             </Group>
             <Tooltip
-              label="Hardcore: fail a single level and you start over from level 1, with new patterns. The hints fade as the levels go on. Clearing levels in a row sets your hardcore record, and clearing all of them counts as finishing the game."
+              label="Hardcore: you have 3 lives. A failed level costs one and is tried again; lose them all and you start over from level 1, with new patterns. A level cleared without a mistake gives a life back. The hints fade as the levels go on. Clearing levels in a row sets your hardcore record, and clearing all of them counts as finishing the game."
               multiline
               w={260}
             >
@@ -608,6 +627,7 @@ export default function SiteswapGamePanel() {
           metronome={metronome}
           advanced={advanced}
           hardcore={hardcore}
+          lives={lives.left}
           onComplete={handleComplete}
           onOver={handleOver}
           onFullscreen={() => setImmersive(true)}
@@ -632,8 +652,10 @@ interface GameRunProps {
   immersive: boolean
   metronome: boolean
   advanced: boolean
-  /** Hardcore: a failed level starts the whole run again. */
+  /** Hardcore: a failed level costs a life, and the last one starts the whole run again. */
   hardcore: boolean
+  /** Hardcore: the lives left as this attempt began. */
+  lives: number
   onComplete: () => void
   /** The run ended in a game over. */
   onOver: () => void
@@ -656,6 +678,7 @@ function GameRun({
   metronome,
   advanced,
   hardcore,
+  lives,
   onComplete,
   onOver,
   onFullscreen,
@@ -865,7 +888,8 @@ function GameRun({
       start: from,
       end: { x: e.clientX - rect.left, y: e.clientY - rect.top },
       width: rect.width,
-      unit: rect.height / (graph.maxHeight + 1),
+      height: rect.height,
+      maxHeight: graph.maxHeight,
       hand: from.hand,
     })
     const current = run.current
@@ -880,11 +904,13 @@ function GameRun({
       start: from,
       end: { x: e.clientX - rect.left, y: e.clientY - rect.top },
       width: rect.width,
-      unit: rect.height / (graph.maxHeight + 1),
+      height: rect.height,
       hand: from.hand,
       maxHeight: graph.maxHeight,
       // With only valid throws keyable, a swipe resolves to one of them.
       valid: assist === 3 ? valid : undefined,
+      // The throw the reel shows as due: a swipe near it is taken for it.
+      due: current ? requiredAt(current.state.required, current.state.beat) : undefined,
     })
     if (isMobile && !immersive && (height === null || auto)) {
       // A tap rather than a swipe: go full screen, where the stage is big enough to swipe on.
@@ -1018,7 +1044,12 @@ function GameRun({
       )}
       {state.status === 'over' && state.reason && (
         <StageBanner tone="over">
-          {GAME_OVER_TEXT[state.reason]}. {hardcore && mode === 'levels' ? 'Back to level 1. ' : ''}
+          {GAME_OVER_TEXT[state.reason]}.{' '}
+          {hardcore && mode === 'levels'
+            ? lives > 1
+              ? `${lives - 1} ${lives - 1 === 1 ? 'life' : 'lives'} left: the level again. `
+              : 'No lives left: back to level 1. '
+            : ''}
           {touch ? 'Tap the stage to try again.' : 'Press Enter or click to try again.'}
         </StageBanner>
       )}
@@ -1035,6 +1066,15 @@ function GameRun({
       {touch && !auto && (state.status === 'ready' || state.status === 'playing') && (
         <SwipeScale maxHeight={graph.maxHeight} />
       )}
+      {isMobile && (state.status === 'ready' || state.status === 'playing') && (
+        <DueThrow height={requiredAt(state.required, state.beat)} />
+      )}
+      {/* Full screen, the hearts sit in the stage's empty top corner: the bar above is full. */}
+      {immersive && mode === 'levels' && hardcore && (
+        <Box pos="absolute" top={8} left={8} style={{ pointerEvents: 'none' }}>
+          <LivesLeft left={lives - (state.status === 'over' ? 1 : 0)} />
+        </Box>
+      )}
       {assist === 3 &&
         touch &&
         !auto &&
@@ -1042,7 +1082,7 @@ function GameRun({
           <SwipeTargets heights={valid.filter((h) => h > 0)} maxHeight={graph.maxHeight} />
         )}
       {state.status === 'over' && state.reason === 'wrong-side' && (
-        <SwipeZones activeHand={state.beat % 2} />
+        <SwipeZones activeHand={state.beat % 2} labelled={false} />
       )}
       {state.status === 'over' && state.reason === 'wrong-throw' && swiped && (
         <ExpectedSwipe
@@ -1066,7 +1106,7 @@ function GameRun({
             {auto
               ? 'Playing the pattern for you.'
               : touch
-                ? 'Swipe up on the highlighted side to start.'
+                ? 'Swipe up from the highlighted side to start. Where a swipe ends counts: as high as the throw on the scale, on the same side for an even throw and across for an odd one.'
                 : 'Keys 1 to f throw that high.'}
           </Text>
           {!touch && !auto && (
@@ -1150,7 +1190,8 @@ function GameRun({
             </ActionIcon>
             {mode === 'levels' && (
               <Badge size="lg" color={hardcore ? dangerColor : undefined}>
-                {hardcore ? 'Hardcore ' : ''}Level {level.number}/{LEVELS.length}
+                {/* In hardcore the red badge and the hearts on the stage say so. */}
+                Level {level.number}/{LEVELS.length}
               </Badge>
             )}
           </Group>
@@ -1234,6 +1275,8 @@ function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 
       style={{
         position: 'absolute',
         inset: 0,
+        // Above the swipe zones and marks drawn over the stage, which come after it.
+        zIndex: 1,
         pointerEvents: 'none',
         display: 'flex',
         justifyContent: 'center',
@@ -1265,12 +1308,50 @@ function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 
 }
 
 /**
+ * The throw due now, large and faint in the middle of the stage, so a phone
+ * player watching their fingers need not look up to the reel. Nothing in
+ * Freestyle, where no throw is due.
+ */
+function DueThrow({ height }: { height: number | undefined }) {
+  if (height === undefined) return null
+  return (
+    <Center
+      aria-hidden
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      fz={96}
+      fw={800}
+      c={themeVar(accentColor)}
+      opacity={0.35}
+    >
+      {throwToChar(height)}
+    </Center>
+  )
+}
+
+/** The lives left in a hardcore run, as hearts: full for each one left. */
+function LivesLeft({ left }: { left: number }) {
+  return (
+    <Group
+      gap={2}
+      wrap="nowrap"
+      role="img"
+      aria-label={`${left} of ${MAX_LIVES} lives left`}
+      c={themeVar(dangerColor)}
+    >
+      {Array.from({ length: MAX_LIVES }, (_, i) => (
+        <LifeIcon key={i} size={18} weight={i < left ? 'fill' : 'regular'} aria-hidden />
+      ))}
+    </Group>
+  )
+}
+
+/**
  * Faint grey lines across the stage at the heights a swipe is read as: a swipe
  * ending between two lines is the throw numbered in the band.
  */
 function SwipeScale({ maxHeight }: { maxHeight: number }) {
   const color = themeVar(neutralColor)
-  const at = (h: number) => `${92 - (h / (maxHeight + 1)) * 100}%`
+  const at = (h: number) => `${heightToY(h, maxHeight) * 100}%`
   return (
     <svg
       aria-hidden
@@ -1323,7 +1404,7 @@ function SwipeTargets({ heights, maxHeight }: { heights: number[]; maxHeight: nu
     >
       {heights.map((h) => {
         const x = 50
-        const y = 92 - (h / (maxHeight + 1)) * 100
+        const y = heightToY(h, maxHeight) * 100
         return (
           <g key={h}>
             <circle cx={`${x}%`} cy={`${y}%`} r={13} fill={color} opacity={0.25} />
@@ -1365,8 +1446,8 @@ function ExpectedSwipe({
 }) {
   const startX = hand === 0 ? 75 : 25
   const endX = height % 2 === 1 ? 100 - startX : startX
-  const startY = 92
-  const endY = Math.max(6, startY - (height / (maxHeight + 1)) * 100)
+  const startY = HAND_LINE * 100
+  const endY = Math.max(6, heightToY(height, maxHeight) * 100)
   const color = themeVar(accentColor)
   return (
     <svg
@@ -1424,9 +1505,11 @@ function ExpectedSwipe({
 
 /**
  * Where a swipe goes, drawn over the stage before the first throw: the
- * hand that throws next on its side, the other side after it.
+ * hand that throws next on its side, the other side after it. Over a game
+ * over (a swipe from the wrong side) only the outlines show, without their
+ * words, so the banner saying what happened stays readable.
  */
-function SwipeZones({ activeHand }: { activeHand: number }) {
+function SwipeZones({ activeHand, labelled = true }: { activeHand: number; labelled?: boolean }) {
   // Hand 0 is drawn on the right of the screen, hand 1 on the left.
   const zone = (hand: 0 | 1) => {
     const active = hand === activeHand
@@ -1447,10 +1530,14 @@ function SwipeZones({ activeHand }: { activeHand: number }) {
           borderStyle: active ? 'solid' : 'dashed',
         }}
       >
-        <SwipeUpIcon size={28} aria-hidden />
-        <Text size="sm" fw={500}>
-          {active ? 'Swipe up here' : 'Then here'}
-        </Text>
+        {labelled && (
+          <>
+            <SwipeUpIcon size={28} aria-hidden />
+            <Text size="sm" fw={500}>
+              {active ? 'Swipe up from here' : 'Then from here'}
+            </Text>
+          </>
+        )}
       </Stack>
     )
   }

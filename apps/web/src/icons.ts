@@ -175,6 +175,8 @@ export { InfoIcon as HintIcon } from '@phosphor-icons/react/dist/icons/Info'
 export { NewspaperIcon as ChangelogIcon } from '@phosphor-icons/react/dist/icons/Newspaper'
 export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/BracketsCurly'
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
+/** A life left in a hardcore game run. */
+export { HeartIcon as LifeIcon } from '@phosphor-icons/react/dist/icons/Heart'
 export { SignpostIcon as TourIcon } from '@phosphor-icons/react/dist/icons/Signpost'
 
 // Siteswap tools
