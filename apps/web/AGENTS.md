@@ -17,6 +17,18 @@ cd apps/web && pnpm run storybook        # http://localhost:6006
 cd apps/web && pnpm run test-storybook   # every story as a vitest test in headless Chromium
 ```
 
+## UI patterns
+
+The owner's standing design rules. Check a new or changed screen against them before showing it; they are the feedback that otherwise comes back on every review.
+
+- Easy by default, full control for the expert: the common case needs no settings, and the rest sits one step away (a Filters dialog, an Advanced section, a Graph settings group), not on the page by default.
+- Explanations go in tooltips, not in text that always takes room. A field's explanation sits behind an info icon beside its label (`FieldLabel`, `src/components/FieldLabel.tsx`); keep a field's `description` for what the user must know before using it ("Choose a state first"). Give an icon-only control a tooltip saying what it does.
+- Link the help for more: a `HelpLink` (question mark, previews the article) beside a heading whose concept has a help article in `src/content/help`.
+- Secondary actions go behind a three-dots menu: a `Menu` whose target is an `ActionIcon` with `MoreIcon` and an `aria-label` such as "More actions for 441". Keep one or two primary actions visible; edit, delete, share and the like go in the menu.
+- Reuse the app's components rather than writing a variant: `SiteswapLink` for a pattern, `TrickPicker`/`TrickSearchModal` and `TrickTable`/`TrickFilterBar` for finding tricks, `SaveToListMenu`, `ShareButton`, `HelpLink`, `FieldLabel`, `DeleteConfirmModal`. Look one up (Storybook MCP, `src/components`) before building a new one; if it almost fits, extend it.
+- The way back from a sub-page is the page title (`MiniAppPage` links it to the app's own page), not a back arrow.
+- Optimise for a phone first: check every visible change at the mobile viewport (375 px) before desktop. Rows of badges and actions must wrap rather than squeeze (no truncated "V..." badges), select-like inputs must stay usable with the keyboard open, and touch targets stay finger sized.
+
 ## Conventions
 
 - Visible UI changes require user confirmation; verify them in the browser (the e2e setup captures screenshots on failure; `.claude/skills/serve` runs the built app). For a component change, the `storybook` preview in `.claude/launch.json` is usually the quicker way to show it.
