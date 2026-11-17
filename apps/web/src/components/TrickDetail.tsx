@@ -15,7 +15,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm, type TransformedValues } from '@mantine/form'
-import { AnimatorIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
+import { AnimatorIcon, DeleteIcon, EditIcon, ForkIcon, ShareIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -149,6 +149,37 @@ function trickShareContent(trick: Trick) {
     text: [trickLabel(trick), facts.join(', '), short].filter(Boolean).join('\n'),
     url: new URL(trickHref(trick.id), window.location.origin).href,
   }
+}
+
+/**
+ * Share for a trick others can open: one that is not the user's (they
+ * read it through a public list), or one of theirs on a public list. A
+ * private trick's link would only show strangers a "not public" page, so
+ * the button says how to make it shareable instead.
+ */
+function TrickShareButton({ trick }: { trick: Trick }) {
+  const containing = useQuery({ ...trickQueries.lists(trick.id), enabled: trick.owned })
+  const lists = useQuery({ ...listQueries.list(), enabled: trick.owned })
+  const onPublicList = (containing.data ?? []).some(
+    (id) => lists.data?.find((l) => l.id === id)?.visibility === 'public',
+  )
+  if (!trick.owned || onPublicList) {
+    return <ShareButton size={16} content={() => trickShareContent(trick)} />
+  }
+  return (
+    <Tooltip
+      multiline
+      w={240}
+      label="Only you can see this trick. Put it on a public list to share it."
+    >
+      {/* A disabled button shows no tooltip of its own, so the wrapper carries it. */}
+      <span>
+        <ActionIcon disabled aria-label="Share (only you can see this trick)">
+          <ShareIcon size={16} />
+        </ActionIcon>
+      </span>
+    </Tooltip>
+  )
 }
 
 /** A trick's siteswap analysed locally (WASM), or nothing for a trick without one. */
@@ -416,7 +447,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
                 </ActionIcon>
               </Tooltip>
             ) : null}
-            <ShareButton size={16} content={() => trickShareContent(trick)} />
+            <TrickShareButton trick={trick} />
             {loggedIn ? (
               <>
                 <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
