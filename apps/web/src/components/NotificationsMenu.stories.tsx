@@ -16,14 +16,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A new version is downloaded: the one notice a signed-out visitor can always get. Reload switches to it. */
+/**
+ * A new version is downloaded: the one notice a signed-out visitor can always
+ * get. Reload switches to it, and shows it is under way until the page goes.
+ */
 export const UpdateReady: Story = {
   args: { notices: [updateNotice({ onReload, onDismiss })] },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Notifications (1)' }))
     const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await body.findByRole('button', { name: 'Reload' }))
-    await expect(onReload).toHaveBeenCalled()
+    const reload = await body.findByRole('button', { name: 'Reload' })
+    await userEvent.click(reload)
+    await expect(onReload).toHaveBeenCalledTimes(1)
+    await expect(reload).toHaveAttribute('data-loading')
   },
 }
 

@@ -44,15 +44,30 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
   return registration.waiting ? 'available' : 'current'
 }
 
+/** How long the waiting version gets to take over before the page reloads regardless. */
+const TAKEOVER_TIMEOUT_MS = 5000
+
 /**
  * Switches to the waiting version: tells it to take over, and reloads the
- * page into it once it has.
+ * page into it once it has, or after TAKEOVER_TIMEOUT_MS if it never says
+ * so, so a button showing the reload in progress cannot spin for ever.
+ * Without a waiting version it just reloads.
  */
 export async function applyUpdate(): Promise<void> {
   const sw = container()
   const registration = await sw?.getRegistration()
-  if (!sw || !registration?.waiting) return
-  sw.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+  if (!sw || !registration?.waiting) {
+    window.location.reload()
+    return
+  }
+  let reloading = false
+  const reload = () => {
+    if (reloading) return
+    reloading = true
+    window.location.reload()
+  }
+  sw.addEventListener('controllerchange', reload, { once: true })
+  setTimeout(reload, TAKEOVER_TIMEOUT_MS)
   registration.waiting.postMessage({ type: 'SKIP_WAITING' })
 }
 

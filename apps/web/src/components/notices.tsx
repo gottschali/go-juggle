@@ -10,6 +10,7 @@ import type { Announcement } from '../api/announcements'
 import { announcementColor, infoColor, streakColor } from '../colors'
 import { AnnouncementIcon, ResetIcon, StreakIcon } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
+import { ReloadButton } from './ReloadButton'
 
 /** One notice in the bell's list. */
 export interface Notice {
@@ -44,9 +45,7 @@ export function updateNotice({
     body: 'Reload to switch to it. Anything unsaved on this page would be lost.',
     actions: (
       <>
-        <Button size="xs" leftSection={<ResetIcon size={14} />} onClick={onReload}>
-          Reload
-        </Button>
+        <ReloadButton onReload={onReload} />
         <Button size="xs" variant="default" onClick={onDismiss}>
           Later
         </Button>
