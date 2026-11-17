@@ -310,7 +310,10 @@ func init() {
 
 	statesCmd.AddCommand(graphCmd)
 	retimeCmd.Flags().StringVar(&retimeRhythm, "rhythm", "3:2", "The rhythm, faster hand first")
-	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd, retimeCmd, slideCmd, edgeCoverCmd)
+	rootCmd.AddCommand(
+		diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd,
+		statesCmd, retimeCmd, slideCmd, edgeCoverCmd,
+	)
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {
