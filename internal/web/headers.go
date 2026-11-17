@@ -14,6 +14,8 @@ import (
 //   - img-src: OpenStreetMap tiles under the PLZ and mountain maps; data:
 //     and blob: for generated images and downloads.
 //   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter.
+//   - frame-src: Instagram, for the video on the About page, which loads
+//     only once the visitor asks for it (InstagramEmbed).
 //   - frame-ancestors: no one embeds the app (with X-Frame-Options for
 //     older browsers).
 var contentSecurityPolicy = strings.Join([]string{
@@ -25,6 +27,7 @@ var contentSecurityPolicy = strings.Join([]string{
 	"connect-src 'self' https://api3.geo.admin.ch",
 	"media-src 'self' blob:",
 	"worker-src 'self'",
+	"frame-src https://www.instagram.com",
 	"object-src 'none'",
 	"base-uri 'self'",
 	"form-action 'self'",

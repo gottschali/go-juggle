@@ -17,6 +17,12 @@ Only to run Go Juggle for you: to show you your tricks and progress, and to keep
 
 Your data is **never shared with third parties**. Your email address is only used to log you in, and to send you news if you opted in, which you can turn off in Settings at any time.
 
+## Content from other sites
+
+Go Juggle can show content hosted elsewhere, such as a video. Nothing of it loads until you ask for it: in its place is a button saying where it comes from, and only once you press it does your browser contact that site, which then sees your visit and may set its own cookies under its own privacy policy. Until then no other site learns anything about you.
+
+Today that is one video on the [About](/about) page, from Instagram ([Instagram's privacy policy](https://privacycenter.instagram.com/policy)).
+
 ## What others can see
 
 Only what you share: lists you make public, projects you share by link, and your username. Everything else is private to you.
