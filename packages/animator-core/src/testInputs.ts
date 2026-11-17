@@ -50,6 +50,15 @@ export const P531 = input(3, 6, [
   [4, 0, 0, 3, 1, 1, 1],
   [5, 1, 0, 1, 0, 0, 0],
 ])
+// [34]1: the right hand throws a 3 and a 4 together, the left a 1.
+export const MULTIPLEX_34_1 = input(2, 4, [
+  [0, 0, 0, 3, 1, 0, 0],
+  [0, 0, 1, 4, 0, 1, 1],
+  [1, 1, 0, 1, 0, 2, 0],
+  [2, 0, 0, 3, 1, 2, 0],
+  [2, 0, 1, 4, 0, 3, 1],
+  [3, 1, 0, 1, 0, 0, 0],
+])
 
 // The 4 ball 4:3 fountain, ({4,4,4,4},{5¹⁄₃,5¹⁄₃,5¹⁄₃}): a polyrhythm, on a
 // grid of 3 beats to one of the pattern's (unit), the right hand throwing 4s

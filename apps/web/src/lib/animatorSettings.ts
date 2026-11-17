@@ -1,4 +1,13 @@
-import { dwellBeatsToPct } from '@gojuggle/animator-core'
+import {
+  dwellBeatsToPct,
+  DEFAULT_THROW_STYLE,
+  HAND_STYLES,
+  MULTIPLEX_STYLES,
+  type HandStyle,
+  type MultiplexStyle,
+  type ThrowStyle,
+  type ThrowStyles,
+} from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
 import { PRESETS } from '@gojuggle/animator-presets'
 import type { TrickAnimation } from '../api/types'
@@ -19,6 +28,10 @@ export interface AnimatorSettings {
   /** Playback speed, independent of the pace. */
   speed: number
   prop: PropType
+  /** How every throw is made, unless `throwStyles` says otherwise: its multiplex layout, throw and catch. */
+  style: ThrowStyle
+  /** Per throw (animator-core's throwKey), what differs from `style`. */
+  throwStyles: Record<string, Partial<ThrowStyle>>
 }
 
 export const ANIMATOR_DEFAULTS: AnimatorSettings = {
@@ -27,6 +40,8 @@ export const ANIMATOR_DEFAULTS: AnimatorSettings = {
   tempo: 4,
   speed: 0.75,
   prop: 'ball',
+  style: DEFAULT_THROW_STYLE,
+  throwStyles: {},
 }
 
 /** The bounds of each numeric setting, as the controls offer them. */
@@ -43,6 +58,58 @@ const PROP_TYPES: readonly PropType[] = ['ball', 'ring', 'club', 'teapot']
 const isPropType = (v: string | null): v is PropType =>
   v !== null && (PROP_TYPES as readonly string[]).includes(v)
 
+const isMultiplexStyle = (v: unknown): v is MultiplexStyle =>
+  (MULTIPLEX_STYLES as readonly unknown[]).includes(v)
+
+const isHandStyle = (v: unknown): v is HandStyle => (HAND_STYLES as readonly unknown[]).includes(v)
+
+/** The valid parts of a per-throw style: the rest is left out. */
+const cleanStyle = (raw: { multiplex?: unknown; throw?: unknown; catch?: unknown }) => {
+  const out: Partial<ThrowStyle> = {}
+  if (isMultiplexStyle(raw.multiplex)) out.multiplex = raw.multiplex
+  if (isHandStyle(raw.throw)) out.throw = raw.throw
+  if (isHandStyle(raw.catch)) out.catch = raw.catch
+  return out
+}
+
+/** Per-throw styles by throw key (like "2.1"), the invalid and empty ones left out. */
+const cleanThrowStyles = (raw: Record<string, object | null | undefined>) => {
+  const out: Record<string, Partial<ThrowStyle>> = {}
+  for (const [key, style] of Object.entries(raw)) {
+    if (!/^\d+\.\d+$/.test(key) || !style) continue
+    const clean = cleanStyle(style)
+    if (Object.keys(clean).length > 0) out[key] = clean
+  }
+  return out
+}
+
+/** The per-throw styles in a URL, a JSON object by throw: {"0.1":{"throw":"claw"}}. */
+const readThrowStyles = (raw: string | null) => {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    return parsed && typeof parsed === 'object'
+      ? cleanThrowStyles(parsed as Record<string, object>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
+const writeThrowStyles = (styles: Record<string, Partial<ThrowStyle>>) =>
+  Object.keys(styles).length > 0 ? JSON.stringify(styles) : ''
+
+/** The settings as animator-core's buildSim takes them: per throw, only what differs from `style`. */
+export const throwStylesOf = (s: AnimatorSettings): ThrowStyles => {
+  const overrides: Record<string, Partial<ThrowStyle>> = {}
+  for (const [key, over] of Object.entries(s.throwStyles)) {
+    const differs = Object.fromEntries(
+      Object.entries(over).filter(([k, v]) => v !== s.style[k as keyof ThrowStyle]),
+    )
+    if (Object.keys(differs).length > 0) overrides[key] = differs
+  }
+  return { ...s.style, overrides }
+}
+
 const paramNumber = (raw: string | null, range: { min: number; max: number }, fallback: number) => {
   const v = raw === null || raw === '' ? NaN : Number(raw)
   return Number.isFinite(v) ? Math.min(range.max, Math.max(range.min, v)) : fallback
@@ -52,6 +119,9 @@ const paramNumber = (raw: string | null, range: { min: number; max: number }, fa
 export function readAnimatorSettings(params: URLSearchParams): AnimatorSettings {
   const preset = params.get('preset')
   const prop = params.get('prop')
+  const multiplex = params.get('multiplex')
+  const throwStyle = params.get('throw')
+  const catchStyle = params.get('catch')
   const d = ANIMATOR_DEFAULTS
   return {
     preset: preset !== null && preset in PRESETS ? preset : d.preset,
@@ -59,6 +129,12 @@ export function readAnimatorSettings(params: URLSearchParams): AnimatorSettings 
     tempo: paramNumber(params.get('tempo'), ANIMATOR_RANGES.tempo, d.tempo),
     speed: paramNumber(params.get('speed'), ANIMATOR_RANGES.speed, d.speed),
     prop: isPropType(prop) ? prop : d.prop,
+    style: {
+      multiplex: isMultiplexStyle(multiplex) ? multiplex : d.style.multiplex,
+      throw: isHandStyle(throwStyle) ? throwStyle : d.style.throw,
+      catch: isHandStyle(catchStyle) ? catchStyle : d.style.catch,
+    },
+    throwStyles: readThrowStyles(params.get('throws')),
   }
 }
 
@@ -78,6 +154,10 @@ export function writeAnimatorSettings(params: URLSearchParams, s: AnimatorSettin
   sync('tempo', String(Math.round(s.tempo * 10) / 10), String(d.tempo))
   sync('speed', String(Math.round(s.speed * 100) / 100), String(d.speed))
   sync('prop', s.prop, d.prop)
+  sync('multiplex', s.style.multiplex, d.style.multiplex)
+  sync('throw', s.style.throw, d.style.throw)
+  sync('catch', s.style.catch, d.style.catch)
+  sync('throws', writeThrowStyles(s.throwStyles), '')
 }
 
 /**
@@ -128,6 +208,12 @@ export function fromTrickAnimation(stored?: TrickAnimation | null): AnimatorSett
     tempo: stored?.tempo ?? base.tempo,
     speed: stored?.speed ?? base.speed,
     prop: stored?.prop ?? base.prop,
+    style: {
+      multiplex: stored?.multiplex ?? base.style.multiplex,
+      throw: stored?.throwStyle ?? base.style.throw,
+      catch: stored?.catchStyle ?? base.style.catch,
+    },
+    throwStyles: stored?.throws ? cleanThrowStyles(stored.throws) : base.throwStyles,
   }
 }
 
@@ -146,5 +232,10 @@ export function toTrickAnimation(s: AnimatorSettings): TrickAnimation | null {
   if (Math.round(s.speed * 100) !== Math.round(base.speed * 100))
     out.speed = Math.round(s.speed * 100) / 100
   if (s.prop !== base.prop) out.prop = s.prop
+  if (s.style.multiplex !== base.style.multiplex) out.multiplex = s.style.multiplex
+  if (s.style.throw !== base.style.throw) out.throwStyle = s.style.throw
+  if (s.style.catch !== base.style.catch) out.catchStyle = s.style.catch
+  const throws = throwStylesOf(s).overrides
+  if (throws && Object.keys(throws).length > 0) out.throws = throws
   return Object.keys(out).length > 0 ? out : null
 }

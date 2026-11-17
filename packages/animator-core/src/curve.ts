@@ -1,3 +1,4 @@
+import { blendPose, gripAt, NEUTRAL_POSE, type HandPose } from './pose'
 import type { CarrySeg, FlightSeg, Segment, Vec3 } from './types'
 
 export const G = 980 // cm/s²
@@ -8,7 +9,10 @@ export function flightVel(seg: FlightSeg, at: 'start' | 'end', beatDur: number):
   const [x0, y0, z0] = seg.p0
   const [x1, y1, z1] = seg.p1
   const vz = (z1 - z0) / T + ((at === 'start' ? 1 : -1) * (G * T)) / 2
-  return [(x1 - x0) / T, (y1 - y0) / T, vz]
+  // the bow's slope is 4 / T at the start and -4 / T at the end
+  const lean = ((at === 'start' ? 1 : -1) * 4) / T
+  const [bx, by, bz] = seg.bow ?? [0, 0, 0]
+  return [(x1 - x0) / T + bx * lean, (y1 - y0) / T + by * lean, vz + bz * lean]
 }
 
 // passist's arm-reach damping (src/lib/animation.mjs ~414):
@@ -250,10 +254,12 @@ export function sampleSeg(seg: Segment, tB: number, beatDur: number): Vec3 {
   const tau = u * T
   const [x0, y0, z0] = seg.p0
   const [x1, y1, z1] = seg.p1
+  const hump = 4 * u * (1 - u)
+  const [bx, by, bz] = seg.bow ?? [0, 0, 0]
   return [
-    x0 + (x1 - x0) * u,
-    y0 + (y1 - y0) * u,
-    z0 + ((z1 - z0) / T + (G * T) / 2) * tau - (G / 2) * tau * tau,
+    x0 + (x1 - x0) * u + bx * hump,
+    y0 + (y1 - y0) * u + by * hump,
+    z0 + ((z1 - z0) / T + (G * T) / 2) * tau - (G / 2) * tau * tau + bz * hump,
   ]
 }
 
@@ -266,4 +272,20 @@ export function sampleTrack(segs: Segment[], tB: number, beatDur: number): Vec3 
     else hi = mid - 1
   }
   return sampleSeg(segs[lo], tB, beatDur)
+}
+
+/** The hand's pose at beat `tB`, given its segments. */
+export function sampleHandPose(segs: Segment[], tB: number): HandPose {
+  let lo = 0
+  let hi = segs.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (segs[mid].t0 <= tB) lo = mid
+    else hi = mid - 1
+  }
+  const seg = segs[lo]
+  if (!seg || seg.kind !== 'carry' || !seg.pose) return NEUTRAL_POSE
+  const u = Math.min(1, Math.max(0, (tB - seg.t0) / (seg.t1 - seg.t0)))
+  const pose = blendPose(seg.pose.from, seg.pose.to, u)
+  return { ...pose, curl: Math.max(pose.curl, gripAt(seg.pose.grip, u)) }
 }

@@ -2384,6 +2384,14 @@ export interface components {
              */
             target: number;
         };
+        BeatStyle: {
+            /** @enum {string} */
+            catch?: "normal" | "claw" | "penguin";
+            /** @enum {string} */
+            multiplex?: "stacked" | "side";
+            /** @enum {string} */
+            throw?: "normal" | "claw" | "penguin";
+        };
         BeatToken: {
             /**
              * @description The heights thrown on this beat, without zeros
@@ -4514,10 +4522,20 @@ export interface components {
              */
             readonly $schema?: string;
             /**
+             * @description How the hand catches
+             * @enum {string}
+             */
+            catchStyle?: "normal" | "claw" | "penguin";
+            /**
              * Format: double
              * @description How long a hand holds a prop, 0-100% of what the animator supports
              */
             dwellPct?: number;
+            /**
+             * @description How a multiplex's props sit in the hand: stacked (the highest on top) or side by side
+             * @enum {string}
+             */
+            multiplex?: "stacked" | "side";
             /** @description Key of the animator's hand movement preset, e.g. millsmess */
             preset?: string;
             /**
@@ -4535,6 +4553,15 @@ export interface components {
              * @description Juggling pace in beats per second
              */
             tempo?: number;
+            /**
+             * @description How the hand throws
+             * @enum {string}
+             */
+            throwStyle?: "normal" | "claw" | "penguin";
+            /** @description The throws that are made differently, keyed by beat and index in the hand ("2.1") */
+            throws?: {
+                [key: string]: components["schemas"]["BeatStyle"];
+            };
         };
         TrickBody: {
             /**

@@ -24,10 +24,23 @@ func TestEncodeAnimation(t *testing.T) {
 		"a tempo too fast":        {Tempo: new(9.0)},
 		"a negative dwell":        {DwellPct: new(-1.0)},
 		"no speed at all":         {Speed: new(0.0)},
+		"an unknown multiplex":    {Multiplex: new("diagonal")},
+		"a throw that is no key":  {Throws: map[string]BeatStyle{"first": {Throw: new("claw")}}},
+		"a throw in no style":     {Throws: map[string]BeatStyle{"2.1": {Throw: new("flip")}}},
+		"an unknown catch style":  {CatchStyle: new("flip")},
 	} {
 		_, err := EncodeAnimation(&bad)
 		assert.ErrorIs(t, err, ErrInvalidAnimation, name)
 	}
+}
+
+func TestEncodeAnimationMultiplex(t *testing.T) {
+	a := &TrickAnimation{Multiplex: new("side"), CatchStyle: new("claw"), Throws: map[string]BeatStyle{"0.1": {Multiplex: new("stacked"), Throw: new("penguin")}}}
+	raw := must.OK(EncodeAnimation(a))(t)
+	assert.JSONEq(t, `{"multiplex":"side","catchStyle":"claw","throws":{"0.1":{"multiplex":"stacked","throw":"penguin"}}}`, string(raw))
+	assert.Equal(t, a, DecodeAnimation(raw))
+	assert.NotNil(t, must.OK(EncodeAnimation(&TrickAnimation{Throws: map[string]BeatStyle{"2.0": {Catch: new("claw")}}}))(t),
+		"styled throws alone are settings")
 }
 
 func TestDecodeAnimationReadsWhatNoLongerFitsAsNone(t *testing.T) {

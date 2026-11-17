@@ -25,12 +25,42 @@ type TrickAnimation struct {
 	Tempo    *float64 `json:"tempo,omitempty" minimum:"2" maximum:"6" doc:"Juggling pace in beats per second"`
 	Speed    *float64 `json:"speed,omitempty" minimum:"0.1" maximum:"2" doc:"Playback speed, independent of the pace"`
 	Prop     *string  `json:"prop,omitempty" enum:"ball,ring,club,teapot" doc:"The props' shape"`
+	// How every throw is made: Multiplex is how the props a hand throws
+	// together sit in it, ThrowStyle and CatchStyle how a hand throws and
+	// catches. Throws is what differs for a throw, by key: the beat in the
+	// pattern's full period and which of the hand's throws on that beat,
+	// "2.1".
+	Multiplex  *string              `json:"multiplex,omitempty" enum:"stacked,side" doc:"How a multiplex's props sit in the hand: stacked (the highest on top) or side by side"`
+	ThrowStyle *string              `json:"throwStyle,omitempty" enum:"normal,claw,penguin" doc:"How the hand throws"`
+	CatchStyle *string              `json:"catchStyle,omitempty" enum:"normal,claw,penguin" doc:"How the hand catches"`
+	Throws     map[string]BeatStyle `json:"throws,omitempty" doc:"The throws that are made differently, keyed by beat and index in the hand (\"2.1\")"`
+}
+
+// BeatStyle is how one throw differs from the trick's: each part left out
+// for the trick's own.
+type BeatStyle struct {
+	Multiplex *string `json:"multiplex,omitempty" enum:"stacked,side"`
+	Throw     *string `json:"throw,omitempty" enum:"normal,claw,penguin"`
+	Catch     *string `json:"catch,omitempty" enum:"normal,claw,penguin"`
 }
 
 var (
 	presetKey = regexp.MustCompile(`^[a-z0-9]{1,32}$`)
 	propTypes = []string{"ball", "ring", "club", "teapot"}
+	// multiplexStyles are animator-core's MultiplexStyle values.
+	multiplexStyles = []string{"stacked", "side"}
+	handStyles      = []string{"normal", "claw", "penguin"}
+	throwKey        = regexp.MustCompile(`^\d{1,6}\.\d{1,3}$`)
 )
+
+// maxStyledThrows bounds Throws: a pattern's full period has no more
+// multiplex throws than this in any pattern the animator can show.
+const maxStyledThrows = 512
+
+func (a TrickAnimation) empty() bool {
+	return a.Preset == nil && a.DwellPct == nil && a.Tempo == nil && a.Speed == nil &&
+		a.Prop == nil && a.Multiplex == nil && a.ThrowStyle == nil && a.CatchStyle == nil && len(a.Throws) == 0
+}
 
 // validate checks the same bounds the API's schema does, for the settings
 // that do not come through it (the built-in tricks' data).
@@ -47,6 +77,30 @@ func (a TrickAnimation) validate() error {
 	if a.Prop != nil && !slices.Contains(propTypes, *a.Prop) {
 		return fmt.Errorf("%w: animation prop %q is not one of %v", ErrInvalidAnimation, *a.Prop, propTypes)
 	}
+	if a.Multiplex != nil && !slices.Contains(multiplexStyles, *a.Multiplex) {
+		return fmt.Errorf("%w: animation multiplex %q is not one of %v", ErrInvalidAnimation, *a.Multiplex, multiplexStyles)
+	}
+	if len(a.Throws) > maxStyledThrows {
+		return fmt.Errorf("%w: animation styles %d throws, at most %d", ErrInvalidAnimation, len(a.Throws), maxStyledThrows)
+	}
+	for name, v := range map[string]*string{"throw style": a.ThrowStyle, "catch style": a.CatchStyle} {
+		if v != nil && !slices.Contains(handStyles, *v) {
+			return fmt.Errorf("%w: animation %s %q is not one of %v", ErrInvalidAnimation, name, *v, handStyles)
+		}
+	}
+	for k, b := range a.Throws {
+		if !throwKey.MatchString(k) {
+			return fmt.Errorf("%w: animation throw %q is not a beat and index like 2.1", ErrInvalidAnimation, k)
+		}
+		for name, v := range map[string]struct {
+			val *string
+			of  []string
+		}{"multiplex": {b.Multiplex, multiplexStyles}, "throw": {b.Throw, handStyles}, "catch": {b.Catch, handStyles}} {
+			if v.val != nil && !slices.Contains(v.of, *v.val) {
+				return fmt.Errorf("%w: animation throw %q %s %q is not one of %v", ErrInvalidAnimation, k, name, *v.val, v.of)
+			}
+		}
+	}
 	if err := inRange("dwellPct", a.DwellPct, 0, 100); err != nil {
 		return err
 	}
@@ -59,7 +113,7 @@ func (a TrickAnimation) validate() error {
 // EncodeAnimation is the column's value for a: NULL for none, or for one
 // that sets nothing.
 func EncodeAnimation(a *TrickAnimation) ([]byte, error) {
-	if a == nil || *a == (TrickAnimation{}) {
+	if a == nil || a.empty() {
 		return nil, nil
 	}
 	if err := a.validate(); err != nil {

@@ -179,3 +179,101 @@ export function buildJuggler(scene: THREE.Scene, palette: ScenePalette): Rig {
   })
   return { body, materials: { clothes: cloth, skin }, arms }
 }
+
+// The hand's shape, shown with its pose: a palm under the held prop, with
+// three-jointed fingers that close round it. In its own frame y runs along
+// the forearm toward the fingertips and z is the palm's normal (the side the
+// palm faces), so the palm sits at -z and the fingers curl up toward +z. The
+// frame's origin is the prop's centre; the forearm joins the palm at the
+// wrist, at the palm's back edge.
+const PALM_Z = -4.6
+const PALM_HALF = 3.1
+const WRIST_Y = -PALM_HALF
+// Each finger's bones (length, cm) and how far each joint bends when the
+// hand is closed, sized so the closed fingers lie round a 4.2 cm prop.
+const BONES = [
+  { len: 2.6, bend: (45 * Math.PI) / 180 },
+  { len: 2.6, bend: (45 * Math.PI) / 180 },
+  { len: 2.0, bend: (10 * Math.PI) / 180 },
+]
+
+export interface HandShape {
+  group: THREE.Group
+  /** Per finger, the joints that bend with the curl. */
+  joints: THREE.Group[][]
+}
+
+export function buildHandShape(material: THREE.Material): HandShape {
+  const group = new THREE.Group()
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(7, 2 * PALM_HALF, 0.9), material)
+  palm.position.set(0, 0, PALM_Z)
+  group.add(palm)
+  const joints: THREE.Group[][] = []
+  for (const x of [-2.6, -0.9, 0.9, 2.6]) {
+    const finger: THREE.Group[] = []
+    let parent: THREE.Object3D = group
+    let at = new THREE.Vector3(x, PALM_HALF, PALM_Z)
+    for (const bone of BONES) {
+      const joint = new THREE.Group()
+      joint.position.copy(at)
+      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.8, bone.len - 1.6, 3, 6), material)
+      mesh.position.set(0, bone.len / 2, 0)
+      joint.add(mesh)
+      parent.add(joint)
+      finger.push(joint)
+      parent = joint
+      at = new THREE.Vector3(0, bone.len, 0)
+    }
+    joints.push(finger)
+  }
+  return { group, joints }
+}
+
+const AXIS_UP = new THREE.Vector3(0, 0, 1)
+
+/** The side the palm faces, for a forearm along `forearm` turned `twist` turns from palm up. */
+export function palmNormal(hand: number, forearm: THREE.Vector3, twist: number): THREE.Vector3 {
+  const y = forearm.clone().normalize()
+  // the palm faces up where the forearm is level, tipping with it
+  const z = AXIS_UP.clone().addScaledVector(y, -AXIS_UP.dot(y))
+  if (z.lengthSq() < 1e-6) z.set(0, 1, 0)
+  // the left hand turns the other way, so both hands do the same
+  return z.normalize().applyAxisAngle(y, (hand === 0 ? -1 : 1) * twist * 2 * Math.PI)
+}
+
+/**
+ * Where the wrist is when the hand holds a prop at `at`: behind the palm and
+ * under it (or over it, for a hand turned palm down).
+ */
+export function wristFor(
+  hand: number,
+  at: THREE.Vector3,
+  forearm: THREE.Vector3,
+  twist: number,
+): THREE.Vector3 {
+  const y = forearm.clone().normalize()
+  const z = palmNormal(hand, y, twist)
+  return at.clone().addScaledVector(y, WRIST_Y).addScaledVector(z, PALM_Z)
+}
+
+/**
+ * Places a hand shape holding a prop at `at`, on a forearm running along
+ * `forearm`: palm up turned `twist` turns about it, fingers `curl` closed.
+ */
+export function poseHand(
+  shape: HandShape,
+  hand: number,
+  at: THREE.Vector3,
+  forearm: THREE.Vector3,
+  twist: number,
+  curl: number,
+) {
+  const y = forearm.clone().normalize()
+  const z = palmNormal(hand, y, twist)
+  const x = new THREE.Vector3().crossVectors(y, z)
+  shape.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z))
+  shape.group.position.copy(at)
+  for (const finger of shape.joints) {
+    finger.forEach((joint, i) => (joint.rotation.x = -curl * BONES[i].bend))
+  }
+}

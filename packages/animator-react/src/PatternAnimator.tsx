@@ -3,6 +3,7 @@ import {
   buildSim,
   choreoFromEvents,
   dwellPctToBeats,
+  type ThrowStyles,
   lcm,
   type EventChoreo,
   type SimThrow,
@@ -182,6 +183,8 @@ export interface PatternAnimatorProps {
   tempo: number
   /** Wall-clock playback multiplier, independent of `tempo`. Defaults to 1. */
   speed?: number
+  /** How the throws of a multiplex sit in the hand, per throw. Defaults to stacked. */
+  styles?: ThrowStyles
   playing: boolean
   layers: Layers
   /** Prop shape + per-orbit color palette. Defaults to balls with the built-in palette. */
@@ -242,6 +245,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       dwellPct,
       tempo,
       speed = 1,
+      styles,
       playing,
       layers,
       prop = DEFAULT_PROP,
@@ -260,6 +264,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     ref,
   ) {
     const mountRef = useRef<HTMLDivElement>(null)
+    // by value, so a caller need not memoize it
+    const stylesKey = JSON.stringify(styles ?? null)
     const handleRef = useRef<AnimatorThreeHandle | null>(null)
     const tempoRef = useRef(tempo)
     tempoRef.current = tempo
@@ -344,8 +350,9 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
             choreo,
             choreoPeriod: editDoc ? editDoc.period : p.period,
             tempo: tempoRef.current,
+            styles: stylesKey === 'null' ? undefined : (JSON.parse(stylesKey) as ThrowStyles),
           })
-          const buildKey = `${pattern}|${preset}|${dwellPct}`
+          const buildKey = `${pattern}|${preset}|${dwellPct}|${stylesKey}`
           const soft = editDoc != null && buildKeyRef.current === buildKey
           buildKeyRef.current = buildKey
           handleRef.current?.setSim(sim, { soft })
@@ -391,6 +398,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       pattern,
       preset,
       dwellPct,
+      stylesKey,
       editDoc,
       editOnChange,
       editSelected,

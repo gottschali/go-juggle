@@ -1,4 +1,5 @@
 import { lcm } from './math'
+import { HAND_GRIP, HAND_POSES, type HandStyle } from './pose'
 import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
 import { checkPropCollision, checkReachBudget, type Violation } from './invariants'
 import type { Ball, CarrySeg, ChoreoFn, Segment, Sim, SimInput, SimThrow, Vec3 } from './types'
@@ -21,11 +22,58 @@ export interface BuildSimResult {
 }
 
 /**
- * How far apart (cm, sideways) the props held by one hand at once sit, so a
- * multiplex shows as several props rather than one: a little more than a
- * prop's width (invariants.ts' COLLISION_DIST_CM), centred on the hand.
+ * How far apart (cm) the props held by one hand at once sit, so a multiplex
+ * shows as several props rather than one: a little more than a prop's width
+ * (invariants.ts' COLLISION_DIST_CM), centred on the hand.
  */
 export const MULTIPLEX_SPACING_CM = 9
+
+/**
+ * How far (cm) the props of a multiplex fan out at the peak of their
+ * flights: they are thrown at slightly different angles, so they part in
+ * the air and come together again to be caught.
+ */
+export const MULTIPLEX_SPREAD_CM = 14
+
+/**
+ * How a throw of a multiplex sits in the hand with the others: `stacked`,
+ * one above the other with the highest throw on top (how a multiplex is
+ * held), or `side` by side.
+ */
+export type MultiplexStyle = 'stacked' | 'side'
+
+export const MULTIPLEX_STYLES: readonly MultiplexStyle[] = ['stacked', 'side']
+
+/**
+ * How one throw is made: how it sits in the hand with the others it is
+ * thrown with, how the hand throws it, and how it was caught.
+ */
+export interface ThrowStyle {
+  multiplex: MultiplexStyle
+  throw: HandStyle
+  catch: HandStyle
+}
+
+/**
+ * How a pattern's throws are made: the style of every throw, except where
+ * `overrides` say otherwise for a throw (by `throwKey`).
+ */
+export type ThrowStyles = Partial<ThrowStyle> & {
+  overrides?: Record<string, Partial<ThrowStyle>>
+}
+
+export const DEFAULT_THROW_STYLE: ThrowStyle = {
+  multiplex: 'stacked',
+  throw: 'normal',
+  catch: 'normal',
+}
+
+/**
+ * Names a throw of the pattern, the same in every repeat of it: its beat in
+ * the full period and which of the hand's throws on that beat it is.
+ */
+export const throwKey = (t: { beat: number; index: number }, fullPeriod: number) =>
+  `${t.beat % fullPeriod}.${t.index}`
 
 /** A hand's throws on one beat: one for vanilla, one or more for a multiplex. */
 interface HandEvent {
@@ -52,7 +100,14 @@ export function buildSim(
     choreo,
     choreoPeriod,
     tempo,
-  }: { dwellBeats: number; choreo: ChoreoFn; choreoPeriod: number; tempo: number },
+    styles = {},
+  }: {
+    dwellBeats: number
+    choreo: ChoreoFn
+    choreoPeriod: number
+    tempo: number
+    styles?: ThrowStyles
+  },
 ): BuildSimResult {
   // a polyrhythm's beats are a finer grid: the choreography, the dwell and
   // the tempo are in the pattern's own beats
@@ -123,11 +178,39 @@ export function buildSim(
     }
   }
 
-  // Props held together sit side by side, centred on the hand.
-  const offsetOf = (t: SimThrow): Vec3 => {
-    const held = eventAt(t.hand, t.beat).throws
-    return [(held.indexOf(t) - (held.length - 1) / 2) * MULTIPLEX_SPACING_CM, 0, 0]
+  // Props held together are spread around the hand's centre, the highest
+  // throw first (the top of a stack), each along the axis of its own style.
+  const styleOf = (t: SimThrow): ThrowStyle => ({
+    multiplex: DEFAULT_THROW_STYLE.multiplex,
+    throw: DEFAULT_THROW_STYLE.throw,
+    catch: DEFAULT_THROW_STYLE.catch,
+    ...(styles.multiplex && { multiplex: styles.multiplex }),
+    ...(styles.throw && { throw: styles.throw }),
+    ...(styles.catch && { catch: styles.catch }),
+    ...styles.overrides?.[throwKey(t, input.fullPeriod)],
+  })
+  // The throw that stands for its hand's event: the highest, the one on top.
+  const leadOf = (e: HandEvent) =>
+    e.throws.reduce((a, b) => (b.height > a.height ? b : a), e.throws[0])
+  // where a throw is among the ones its hand makes together, from the
+  // highest throw (positive) to the lowest, 0 for the middle one
+  const rankOf = (t: SimThrow): number => {
+    const held = [...eventAt(t.hand, t.beat).throws].sort(
+      (a, b) => b.height - a.height || a.index - b.index,
+    )
+    return (held.length - 1) / 2 - held.indexOf(t)
   }
+  const offsetOf = (t: SimThrow): Vec3 => {
+    const at = rankOf(t) * MULTIPLEX_SPACING_CM
+    // x is sideways, z up
+    return styleOf(t).multiplex === 'stacked' ? [0, 0, at] : [-at, 0, 0]
+  }
+  // the higher throw leans out to the side of the hand that throws it
+  const bowOf = (t: SimThrow): Vec3 => [
+    rankOf(t) * MULTIPLEX_SPREAD_CM * (t.hand === 0 ? 1 : -1),
+    0,
+    0,
+  ]
   const shift = (p: Vec3, o: Vec3): Vec3 => [p[0] + o[0], p[1] + o[1], p[2] + o[2]]
 
   const ballSegs: Segment[][] = balls.map(() => [])
@@ -145,6 +228,7 @@ export function buildSim(
       p0: shift(choreo(t.hand, choreoBeat(t.hand, t.beat / unit)).thr, offsetOf(t)),
       p1: shift(cLand.cat, off),
       spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.height) },
+      ...(eventAt(t.hand, t.beat).throws.length > 1 ? { bow: bowOf(t) } : {}),
     })
     ballSegs[t.prop].push({
       t0: catchBeat,
@@ -199,6 +283,11 @@ export function buildSim(
         flightOut,
         props: e.throws.map((t) => t.prop),
         offsets: e.throws.map(offsetOf),
+        pose: {
+          from: HAND_POSES[styleOf(leadOf(e)).catch],
+          to: HAND_POSES[styleOf(leadOf(e)).throw],
+          grip: Math.max(HAND_GRIP[styleOf(leadOf(e)).catch], HAND_GRIP[styleOf(leadOf(e)).throw]),
+        },
       })
       if (i + 1 < es.length) {
         const e2 = es[i + 1]
@@ -209,6 +298,11 @@ export function buildSim(
           kind: 'carry',
           pts: [c.thr, ...c.emptyVia, c2.cat],
           props: [],
+          pose: {
+            from: HAND_POSES[styleOf(leadOf(e)).throw],
+            to: HAND_POSES[styleOf(leadOf(e2)).catch],
+            grip: 0,
+          },
         })
       }
     }

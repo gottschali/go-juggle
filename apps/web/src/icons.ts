@@ -261,3 +261,4 @@ export const listIcons: Record<string, Icon> = {
 export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
 export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'
+export { HandFistIcon as BeatStylesIcon } from '@phosphor-icons/react/dist/icons/HandFist'

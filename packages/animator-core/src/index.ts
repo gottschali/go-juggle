@@ -12,7 +12,20 @@ export type {
   Preset,
 } from './types'
 export { gcd, lcm } from './math'
-export { buildSim, choreoBeat, DWELL_BEATS, MULTIPLEX_SPACING_CM, type BuildSimResult } from './sim'
+export {
+  buildSim,
+  choreoBeat,
+  DEFAULT_THROW_STYLE,
+  DWELL_BEATS,
+  MULTIPLEX_SPACING_CM,
+  MULTIPLEX_SPREAD_CM,
+  MULTIPLEX_STYLES,
+  throwKey,
+  type BuildSimResult,
+  type MultiplexStyle,
+  type ThrowStyle,
+  type ThrowStyles,
+} from './sim'
 export { dwellPctToBeats, dwellBeatsToPct } from './dwell'
 export { simInputFromLadder, type LadderInput } from './ladder'
 export {
@@ -32,6 +45,7 @@ export {
   lerp3,
   sampleSeg,
   sampleTrack,
+  sampleHandPose,
   flightVel,
   carryDebug,
   type CarryDebug,
@@ -60,3 +74,13 @@ export {
   COLLISION_DIST_CM,
   type Violation,
 } from './invariants'
+export {
+  blendPose,
+  gripAt,
+  HAND_GRIP,
+  HAND_POSES,
+  HAND_STYLES,
+  NEUTRAL_POSE,
+  type HandPose,
+  type HandStyle,
+} from './pose'

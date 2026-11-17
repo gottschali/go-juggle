@@ -1,3 +1,4 @@
+import type { TrickAnimation } from '../api/types'
 import { describe, expect, it } from 'vitest'
 import {
   ANIMATOR_DEFAULTS,
@@ -16,7 +17,18 @@ describe('animator settings in a URL', () => {
   })
 
   it('reads back what it writes', () => {
-    const s = { preset: 'reverse', dwellPct: 30, tempo: 3.5, speed: 1.25, prop: 'club' as const }
+    const s = {
+      preset: 'reverse',
+      dwellPct: 30,
+      tempo: 3.5,
+      speed: 1.25,
+      prop: 'club' as const,
+      style: { multiplex: 'side' as const, throw: 'claw' as const, catch: 'normal' as const },
+      throwStyles: {
+        '0.1': { multiplex: 'stacked' as const },
+        '2.0': { catch: 'penguin' as const },
+      },
+    }
     const params = new URLSearchParams()
     writeAnimatorSettings(params, s)
     expect(readAnimatorSettings(params)).toEqual(s)
@@ -61,6 +73,31 @@ describe("a trick's stored animation", () => {
     expect(fromTrickAnimation({ preset: 'factory' })).toEqual(
       withPreset(ANIMATOR_DEFAULTS, 'factory'),
     )
+  })
+
+  it('stores how throws are made and the throws that differ', () => {
+    const s = {
+      ...ANIMATOR_DEFAULTS,
+      style: { multiplex: 'side' as const, throw: 'claw' as const, catch: 'normal' as const },
+      throwStyles: {
+        '0.1': { multiplex: 'stacked' as const, throw: 'claw' as const },
+        '2.0': { catch: 'penguin' as const },
+      },
+    }
+    // what equals the trick's own style is not a difference
+    const stored: TrickAnimation = {
+      multiplex: 'side',
+      throwStyle: 'claw',
+      throws: { '0.1': { multiplex: 'stacked' }, '2.0': { catch: 'penguin' } },
+    }
+    expect(toTrickAnimation(s)).toEqual(stored)
+    expect(fromTrickAnimation(stored)).toEqual({
+      ...s,
+      throwStyles: { '0.1': { multiplex: 'stacked' }, '2.0': { catch: 'penguin' } },
+    })
+    expect(
+      fromTrickAnimation({ throws: { x: { throw: 'claw' }, '1.0': { throw: 'flip' as 'claw' } } }),
+    ).toEqual(ANIMATOR_DEFAULTS)
   })
 
   it('stores only what differs from the preset', () => {

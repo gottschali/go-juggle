@@ -6,6 +6,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
   reachingShoulder,
+  sampleHandPose,
   sampleSeg,
   sampleTrack,
   type Ball,
@@ -13,7 +14,17 @@ import {
   type Sim,
   type Vec3,
 } from '@gojuggle/animator-core'
-import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
+import {
+  ARM,
+  SHOULDER,
+  buildHandShape,
+  buildJuggler,
+  elbowHint,
+  poseHand,
+  setLimb,
+  solveElbow,
+  wristFor,
+} from './rig'
 import type {
   AnimatorThreeHandle,
   CamState,
@@ -455,6 +466,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     m.scale.set(0.85, 0.85, 0.5)
     scene.add(m)
     return m
+  })
+
+  // The pad above is the hand's place; its shape (palm and fingers), which
+  // the style of a catch or throw poses, is drawn with it.
+  const handShapes = [0, 1].map(() => {
+    const shape = buildHandShape(handMat)
+    scene.add(shape.group)
+    return shape
   })
 
   const T: ThreeState = { renderer, scene, camera, grid, rig, hands, balls: [], traces: [] }
@@ -999,21 +1018,35 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       const target = new THREE.Vector3(p[0], p[1] + offY, p[2])
       T.hands[hand].position.copy(target)
       T.hands[hand].visible = opts.layers.hands
+      handShapes[hand].group.visible = opts.layers.hands
       const arm = T.rig.arms[hand]
       arm.upper.visible = arm.fore.visible = showBody
       arm.shoulder.visible = showBody
+      // The arm reaches the wrist, which sits behind and under the palm (or
+      // over it, for a hand turned palm down) rather than at the prop. Where
+      // the wrist is depends on which way the forearm runs, which depends on
+      // where the wrist is: a few rounds settle it.
+      const pose = sampleHandPose(currentSim.handSegs[hand], tB)
+      const rest = shoulderW(hand, offY)
+      let forearm = target.clone().sub(rest)
       if (showBody) {
-        // A target beyond the arm pulls the shoulder toward it (animator-core's
-        // body model; the reach check allows for the same).
-        const rest = shoulderW(hand, offY)
-        const S = new THREE.Vector3(
-          ...reachingShoulder([rest.x, rest.y, rest.z], [target.x, target.y, target.z]),
-        )
-        const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, elbowHint(hand, rest, target))
-        arm.shoulder.position.copy(S)
-        setLimb(arm.upper, S, E)
-        setLimb(arm.fore, E, Tt)
+        for (let round = 0; round < 3; round++) {
+          const wrist = wristFor(hand, target, forearm, pose.twist)
+          // A target beyond the arm pulls the shoulder toward it (animator-core's
+          // body model; the reach check allows for the same).
+          const S = new THREE.Vector3(
+            ...reachingShoulder([rest.x, rest.y, rest.z], [wrist.x, wrist.y, wrist.z]),
+          )
+          const [E, Tt] = solveElbow(S, wrist, ARM.upper, ARM.fore, elbowHint(hand, rest, wrist))
+          forearm = Tt.clone().sub(E)
+          if (round === 2) {
+            arm.shoulder.position.copy(S)
+            setLimb(arm.upper, S, E)
+            setLimb(arm.fore, E, Tt)
+          }
+        }
       }
+      poseHand(handShapes[hand], hand, target, forearm, pose.twist, pose.curl)
     }
 
     T.rig.body.position.set(0, offY, 0)

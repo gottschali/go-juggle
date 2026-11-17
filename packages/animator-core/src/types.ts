@@ -1,3 +1,5 @@
+import type { HandPose } from './pose'
+
 export type Vec3 = [number, number, number]
 
 export interface ChoreoEvent {
@@ -18,6 +20,10 @@ export interface FlightSeg {
   // flight. buildSim fills it from spinTurnsForHeight (end-over-end about
   // the lateral axis); renderers that don't draw oriented props ignore it.
   spin?: { axis: Vec3; turns: number }
+  // Extra displacement (cm) at the flight's peak, none at either end: the
+  // flight leans out by bow * 4u(1-u). A multiplex's props are thrown at
+  // slightly different angles, so they fan out in the air.
+  bow?: Vec3
 }
 export interface CarrySeg {
   t0: number
@@ -38,9 +44,14 @@ export interface CarrySeg {
   // multiplex, none for an empty-hand segment.
   props?: number[]
   // Where each of those props sits relative to the hand (cm), parallel to
-  // `props`: a multiplex holds its props side by side. The hand's own path
+  // `props`: a multiplex holds its props stacked or side by side (MultiplexStyle). The hand's own path
   // is the one the first of them follows, less its offset.
   offsets?: Vec3[]
+  // The hand's pose at this segment's start and end, a hand's own (see
+  // pose.ts): its catch and its throw for a dwell, its last throw and its
+  // next catch for an empty-hand segment.
+  // `grip` is how far the fingers close around the held props (0 for none).
+  pose?: { from: HandPose; to: HandPose; grip: number }
 }
 export type Segment = FlightSeg | CarrySeg
 

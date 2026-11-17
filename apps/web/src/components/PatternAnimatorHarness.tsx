@@ -10,6 +10,8 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { trickQueries } from '../api/tricks'
 import { TrickAnimationBar } from './TrickAnimationBar'
+import { BeatStylesMenu } from './BeatStylesMenu'
+import { useBeatThrows } from '../lib/beatThrows'
 import {
   ActionIcon,
   Alert,
@@ -82,6 +84,7 @@ import { PRESETS } from '@gojuggle/animator-presets'
 import {
   dwellBeatsToPct,
   eventsFromChoreo,
+  type ThrowStyle,
   type EventChoreo,
   type Vec3,
   type Violation,
@@ -98,7 +101,12 @@ import {
   type SpinSpec,
 } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
-import { readAnimatorSettings, writeAnimatorSettings } from '../lib/animatorSettings'
+import {
+  ANIMATOR_DEFAULTS,
+  readAnimatorSettings,
+  throwStylesOf,
+  writeAnimatorSettings,
+} from '../lib/animatorSettings'
 import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
@@ -305,6 +313,17 @@ export default function PatternAnimatorHarness() {
   const [clubSpin, setClubSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
   const [propInfos, setPropInfos] = useState<PropInfo[]>([])
+  // How the throws are made: one style for all, and the throws that differ.
+  // Saved with a trick, URL-persisted.
+  const [style, setStyle] = useState<ThrowStyle>(initial.style)
+  const [throwStyles, setThrowStyles] = useState<Record<string, Partial<ThrowStyle>>>(
+    initial.throwStyles,
+  )
+  const styles = useMemo(
+    () => throwStylesOf({ ...ANIMATOR_DEFAULTS, style, throwStyles }),
+    [style, throwStyles],
+  )
+  const beatThrows = useBeatThrows(applied)
   const prop = useMemo<PropStyle>(
     () => ({
       type: propType,
@@ -487,13 +506,32 @@ export default function PatternAnimatorHarness() {
           else prev.set(key, value)
         }
         sync('ss', applied, DEFAULT_PATTERN)
-        writeAnimatorSettings(prev, { preset, dwellPct, tempo, speed, prop: propType })
+        writeAnimatorSettings(prev, {
+          preset,
+          dwellPct,
+          tempo,
+          speed,
+          prop: propType,
+          style,
+          throwStyles,
+        })
         sync('debug', debug ? '1' : '', '')
         return prev
       },
       { replace: true },
     )
-  }, [applied, preset, dwellPct, tempo, speed, propType, debug, setSearchParams])
+  }, [
+    applied,
+    preset,
+    dwellPct,
+    tempo,
+    speed,
+    propType,
+    style,
+    throwStyles,
+    debug,
+    setSearchParams,
+  ])
 
   const choosePreset = (key: string) => {
     resetCamView()
@@ -593,7 +631,7 @@ export default function PatternAnimatorHarness() {
         {trickQuery.data ? (
           <TrickAnimationBar
             trick={trickQuery.data}
-            settings={{ preset, dwellPct, tempo, speed, prop: propType }}
+            settings={{ preset, dwellPct, tempo, speed, prop: propType, style, throwStyles }}
           />
         ) : null}
         <Paper shadow="md" radius="md" p="xs">
@@ -859,6 +897,14 @@ export default function PatternAnimatorHarness() {
               </Popover.Dropdown>
             </Popover>
 
+            <BeatStylesMenu
+              throws={beatThrows}
+              style={style}
+              onStyleChange={setStyle}
+              throwStyles={throwStyles}
+              onThrowStylesChange={setThrowStyles}
+            />
+
             <Popover width={280} position="bottom-end">
               <Tooltip label="Props: shapes, colors & spin">
                 <Popover.Target>
@@ -1067,6 +1113,7 @@ export default function PatternAnimatorHarness() {
           dwellPct={dwellPct}
           tempo={tempo}
           speed={speed}
+          styles={styles}
           playing={playing}
           layers={layers}
           prop={prop}
