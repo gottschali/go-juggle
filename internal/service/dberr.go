@@ -7,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-
 // constraintErrors are what a write reports when the database refuses it
 // for one of these constraints. They are the rules that depend on rows
 // already there, which the service cannot check up front without a race.
