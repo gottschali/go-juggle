@@ -5,8 +5,8 @@ import {
   Badge,
   Button,
   Group,
+  Menu,
   NumberInput,
-  Paper,
   Stack,
   Text,
   Textarea,
@@ -14,8 +14,8 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { useForm, type TransformedValues } from '@mantine/form'
-import { AnimatorIcon, DeleteIcon, EditIcon, ForkIcon, ShareIcon } from '../icons'
+import { useForm } from '@mantine/form'
+import { AnimatorIcon, ForkIcon, ShareIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -24,11 +24,13 @@ import { ErrorAlert } from './ErrorAlert'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
-import { copyTrick, deleteTrick, trickLabel, trickQueries, updateTrick } from '../api/tricks'
+import { copyTrick, trickLabel, trickQueries } from '../api/tricks'
 import type { Trick } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
-import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { EntityPage } from './entity/EntityPage'
+import { useEntityActions } from './entity/model'
+import { trickModel } from './entity/models'
 import { LoginButton } from './LoginButton'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
@@ -42,7 +44,7 @@ import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { trickHref } from '../lib/routes'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
-import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
+import { dangerColor, difficultyColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { SectionTitle } from './TrickSectionTitle'
 import { TrickLinks } from './TrickLinks'
@@ -53,7 +55,6 @@ const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURICompone
 
 /** Edits every field of an owned trick at once (the API replaces them all). */
 function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) {
-  const queryClient = useQueryClient()
   // Controlled, unlike the app's other forms: the name and the siteswap
   // fill each other in as the user types (useTrickAutofill), and an
   // uncontrolled input would remount, losing focus, on every fill.
@@ -85,18 +86,12 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
     setSiteswap: (siteswap) => form.setFieldValue('siteswap', siteswap),
   })
 
-  const mutation = useMutation({
-    meta: { tourEvent: 'trick-updated', showsError: true },
-    mutationFn: (fields: TransformedValues<typeof form>) => updateTrick(trick.id, fields),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, updated)
-      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
-      onDone()
-    },
+  const { save: mutation } = useEntityActions(trickModel, trick.id, {
+    saveMeta: { tourEvent: 'trick-updated' },
   })
 
   return (
-    <form onSubmit={form.onSubmit((fields) => mutation.mutate(fields))}>
+    <form onSubmit={form.onSubmit((fields) => mutation.mutate(fields, { onSuccess: onDone }))}>
       <Stack gap="xs" maw={520} data-tour="trick-edit-form">
         <Group grow align="flex-start">
           <TextInput label="Name" {...form.getInputProps('name')} />
@@ -305,53 +300,6 @@ function TrickSiteswap({ trick }: { trick: Trick }) {
   )
 }
 
-/** The end of an owned trick's page: deleting it, set apart in red, behind the generic confirmation. */
-function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void }) {
-  const queryClient = useQueryClient()
-  const [confirming, setConfirming] = useState(false)
-  const remove = async () => {
-    await deleteTrick(trick.id)
-    queryClient.invalidateQueries({ queryKey: trickQueries.all() })
-    queryClient.invalidateQueries({ queryKey: listQueries.all() })
-    queryClient.removeQueries({ queryKey: trickQueries.allForTrick(trick.id) })
-    onDeleted()
-  }
-
-  return (
-    <Paper p="sm" radius="md" style={{ borderColor: themeVar(dangerColor) }}>
-      <Group justify="space-between" gap="sm">
-        <Stack gap={0}>
-          <Text size="sm" fw={500}>
-            Delete this trick
-          </Text>
-          <Text size="xs" c="dimmed">
-            It leaves your library and your lists.
-          </Text>
-        </Stack>
-        <Button
-          size="xs"
-          color={dangerColor}
-          variant="light"
-          leftSection={<DeleteIcon size={14} />}
-          onClick={() => setConfirming(true)}
-        >
-          Delete trick
-        </Button>
-      </Group>
-      <DeleteConfirmModal
-        opened={confirming}
-        onClose={() => setConfirming(false)}
-        what={`"${trickLabel(trick)}"`}
-        onConfirm={remove}
-      >
-        <Text size="sm">
-          The trick leaves your library and every list it's on, with its links and related tricks.
-        </Text>
-      </DeleteConfirmModal>
-    </Paper>
-  )
-}
-
 /** The user's tags on the trick, editable like in the library: under the edit form, which hides the header holding them. */
 function TrickTagsSection({ trick }: { trick: Trick }) {
   const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
@@ -370,7 +318,7 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
  * opens the fork to edit. Called Fork rather than Copy, which reads as
  * copying to the clipboard.
  */
-function ForkOwnTrickButton({ trick }: { trick: Trick }) {
+function ForkTrickMenuItem({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
@@ -382,17 +330,13 @@ function ForkOwnTrickButton({ trick }: { trick: Trick }) {
     },
   })
   return (
-    <Tooltip label="Fork this trick: a second one, with its links, to edit separately">
-      <Button
-        size="xs"
-        variant="subtle"
-        leftSection={<ForkIcon size={14} />}
-        onClick={() => copy.mutate()}
-        loading={copy.isPending}
-      >
-        Fork
-      </Button>
-    </Tooltip>
+    <Menu.Item
+      leftSection={<ForkIcon size={14} />}
+      onClick={() => copy.mutate()}
+      disabled={copy.isPending}
+    >
+      Fork: a second trick, with its links, to edit separately
+    </Menu.Item>
   )
 }
 
@@ -411,59 +355,53 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
   const [editing, setEditing] = useState(() =>
     Boolean((location.state as { editing?: boolean } | null)?.editing),
   )
-  const trick = trickQuery.data
 
   return (
-    <Stack gap="md">
-      <Group justify="flex-end" wrap="nowrap">
-        {trick ? (
-          <Group gap="xs">
-            {trick.owned && !editing ? (
-              <>
-                <ForkOwnTrickButton trick={trick} />
-                <Button
-                  size="xs"
-                  variant="subtle"
-                  leftSection={<EditIcon size={14} />}
-                  onClick={() => setEditing(true)}
-                  data-tour="edit-trick"
-                >
-                  Edit
-                </Button>
-              </>
-            ) : null}
-            {trick.siteswap ? (
-              <Tooltip label="Open in the Pattern Animator">
-                <ActionIcon
-                  component={Link}
-                  to={patternAnimatorHref(
-                    trick.siteswap,
-                    fromTrickAnimation(trick.animation),
-                    trick.id,
-                  )}
-                  aria-label="Open in the Pattern Animator"
-                >
-                  <AnimatorIcon size={16} />
-                </ActionIcon>
-              </Tooltip>
-            ) : null}
-            <TrickShareButton trick={trick} />
-            {loggedIn ? (
-              <>
-                <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
-                <SaveToListMenu trickId={trick.id} />
-              </>
-            ) : (
-              <LoginButton label="Log in to save or practice it" />
-            )}
-          </Group>
-        ) : null}
-      </Group>
-
-      {trickQuery.error ? (
+    <EntityPage
+      model={trickModel}
+      query={trickQuery}
+      onDeleted={onDeleted}
+      actions={(trick) => (
+        <>
+          {trick.siteswap ? (
+            <Tooltip label="Open in the Pattern Animator">
+              <ActionIcon
+                component={Link}
+                to={patternAnimatorHref(
+                  trick.siteswap,
+                  fromTrickAnimation(trick.animation),
+                  trick.id,
+                )}
+                aria-label="Open in the Pattern Animator"
+              >
+                <AnimatorIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+          <TrickShareButton trick={trick} />
+          {loggedIn ? (
+            <>
+              <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
+              <SaveToListMenu trickId={trick.id} />
+            </>
+          ) : (
+            <LoginButton label="Log in to save or practice it" />
+          )}
+        </>
+      )}
+      // The trick turns into its form in place rather than opening a modal.
+      onEdit={() => setEditing(true)}
+      canEdit={(trick) => trick.owned && !editing}
+      canDelete={(trick) => trick.owned}
+      menuItems={(trick) => (trick.owned ? <ForkTrickMenuItem trick={trick} /> : null)}
+      deleteWhat={trickQuery.data ? `"${trickLabel(trickQuery.data)}"` : undefined}
+      deleteNote={() =>
+        "The trick leaves your library and every list it's on, with its links and related tricks."
+      }
+      renderError={(error) =>
         loggedIn ? (
           <Alert color={dangerColor} title="Unable to load trick">
-            {errorMessage(trickQuery.error)}
+            {errorMessage(error)}
           </Alert>
         ) : (
           <Alert color={neutralColor} title="This trick isn't public">
@@ -473,9 +411,9 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
             </Stack>
           </Alert>
         )
-      ) : null}
-
-      {trick ? (
+      }
+    >
+      {(trick) => (
         <>
           {editing ? (
             <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} />
@@ -502,9 +440,8 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
             </>
           ) : null}
           <TrickSiteswap trick={trick} />
-          {trick.owned ? <DangerZone trick={trick} onDeleted={onDeleted} /> : null}
         </>
-      ) : null}
-    </Stack>
+      )}
+    </EntityPage>
   )
 }

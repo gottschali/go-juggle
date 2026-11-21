@@ -7,7 +7,6 @@ import {
   Card,
   Group,
   Loader,
-  Modal,
   Pagination,
   Popover,
   Progress,
@@ -42,7 +41,6 @@ import {
   CompletedIcon,
   DeleteIcon,
   DragHandleIcon,
-  EditIcon,
   FollowersIcon,
   ForkIcon,
   GoalIcon,
@@ -62,7 +60,6 @@ import { errorMessage } from '../api/auth'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import {
   addToList,
-  deleteList,
   followList,
   forkList,
   listQueries,
@@ -70,9 +67,7 @@ import {
   removeFromList,
   removeGoalFromList,
   unfollowList,
-  updateList,
   type DiscoverSort,
-  type ListFields,
 } from '../api/lists'
 import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../api/tricks'
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
@@ -89,6 +84,8 @@ import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { ListForm, NewListModal } from './ListForm'
+import { EntityPage } from './entity/EntityPage'
+import { listModel } from './entity/models'
 import { PrivateBadge } from './PrivateBadge'
 import { LoginButton } from './LoginButton'
 import { TrickBatchActions } from './TrickBatchActions'
@@ -781,116 +778,76 @@ function ForkButton({ list }: { list: TrickList }) {
 
 function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => void }) {
   const loggedIn = Boolean(useCurrentUser().data)
-  const queryClient = useQueryClient()
   const listQuery = useQuery(listQueries.detail(listId))
-  const [editing, setEditing] = useState(false)
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
-  const update = useMutation({
-    mutationFn: (fields: ListFields) => updateList(listId, fields),
-    onSuccess: (updated) => {
-      setEditing(false)
-      queryClient.setQueryData(listQueries.detail(listId).queryKey, updated)
-      queryClient.invalidateQueries({ queryKey: listQueries.all() })
-    },
-    meta: { showsError: true },
-  })
-  const remove = useMutation({
-    mutationFn: () => deleteList(listId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: listQueries.all() })
-      onDeleted()
-    },
-  })
-
-  const list = listQuery.data
   return (
-    <Stack gap="md">
-      <Group justify="space-between" wrap="nowrap">
-        <Group gap="xs" wrap="nowrap">
-          {list ? (
-            <>
-              <ListIcon name={list.icon} size={22} />
-              <Title order={4}>{list.name}</Title>
-              <VisibilityBadge list={list} />
-              {list.completed ? (
-                <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
-                  Done
-                </Badge>
-              ) : null}
-            </>
+    <EntityPage
+      model={listModel}
+      query={listQuery}
+      onDeleted={onDeleted}
+      title={(list) => list.name}
+      icon={(list) => <ListIcon name={list.icon} size={22} />}
+      badges={(list) => (
+        <>
+          <VisibilityBadge list={list} />
+          {list.completed ? (
+            <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
+              Done
+            </Badge>
           ) : null}
-        </Group>
-        {list && !list.owned && list.owner ? (
-          <Badge
-            color={sharedColor}
-            leftSection={<PublicIcon size={10} />}
-            style={{ textTransform: 'none' }}
-          >
-            {list.builtIn ? 'Built-in' : `Shared by ${list.owner}`}
-          </Badge>
-        ) : null}
-        {list && !list.owned && loggedIn ? (
-          <Group gap={4} wrap="nowrap">
-            {list.builtIn ? null : <FollowButton list={list} />}
-            <ForkButton list={list} />
-          </Group>
-        ) : null}
-        {list && !loggedIn ? <LoginButton label="Log in to follow or fork" /> : null}
-        {list?.owned ? (
-          <Group gap={4} wrap="nowrap">
-            {/* The title already carries the visibility badge; this is the way to send the link. */}
-            {list.visibility === 'private' ? null : (
-              <ShareButton
-                size={16}
-                content={() => ({
-                  title: list.name,
-                  text: `My juggling list "${list.name}" on Go Juggle`,
-                  url: window.location.origin + listHref(list.id),
-                })}
-              />
-            )}
-            <Button
-              size="xs"
-              variant="subtle"
-              leftSection={<EditIcon size={14} />}
-              onClick={() => setEditing(true)}
-            >
-              Edit
-            </Button>
-            {confirmingDelete ? (
-              <>
-                <Button
-                  size="xs"
-                  color={dangerColor}
-                  onClick={() => remove.mutate()}
-                  loading={remove.isPending}
-                >
-                  Delete list
-                </Button>
-                <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
-                  Cancel
-                </Button>
-              </>
+        </>
+      )}
+      actions={(list) =>
+        list.owned ? (
+          // The title already carries the visibility badge; this is the way to send the link.
+          list.visibility === 'private' ? null : (
+            <ShareButton
+              size={16}
+              content={() => ({
+                title: list.name,
+                text: `My juggling list "${list.name}" on Go Juggle`,
+                url: window.location.origin + listHref(list.id),
+              })}
+            />
+          )
+        ) : (
+          <>
+            {list.owner ? (
+              <Badge
+                color={sharedColor}
+                leftSection={<PublicIcon size={10} />}
+                style={{ textTransform: 'none' }}
+              >
+                {list.builtIn ? 'Built-in' : `Shared by ${list.owner}`}
+              </Badge>
+            ) : null}
+            {loggedIn ? (
+              <Group gap={4} wrap="nowrap">
+                {list.builtIn ? null : <FollowButton list={list} />}
+                <ForkButton list={list} />
+              </Group>
             ) : (
-              <Tooltip label="Delete list">
-                <ActionIcon
-                  color={dangerColor}
-                  aria-label="Delete list"
-                  onClick={() => setConfirmingDelete(true)}
-                >
-                  <DeleteIcon size={16} />
-                </ActionIcon>
-              </Tooltip>
+              <LoginButton label="Log in to follow or fork" />
             )}
-          </Group>
-        ) : null}
-      </Group>
-
-      {listQuery.error ? (
+          </>
+        )
+      }
+      canEdit={(list) => list.owned}
+      canDelete={(list) => list.owned}
+      editForm={(list, form) => (
+        <ListForm
+          key={list.updatedAt}
+          initial={list}
+          submitLabel="Save"
+          pending={form.pending}
+          error={form.error}
+          onSubmit={form.submit}
+        />
+      )}
+      renderError={(error) =>
         loggedIn ? (
           <Alert color={dangerColor} title="Unable to load list">
-            {errorMessage(listQuery.error)}
+            {errorMessage(error)}
           </Alert>
         ) : (
           <Alert color={neutralColor} title="This list isn't public">
@@ -900,48 +857,39 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             </Stack>
           </Alert>
         )
-      ) : null}
-      {list?.description ? (
-        <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-          {list.description}
-        </Text>
-      ) : null}
-      {list && list.goals.length > 0 ? (
-        <CompletionProgress
-          total={list.totalCompletion}
-          relative={list.relativeCompletion}
-          size="lg"
-        />
-      ) : null}
-      {list ? (
-        <Group gap="xs">
-          <Text size="xs" c="dimmed">
-            {listStats(list)}
-          </Text>
-          {list.forkedFrom ? (
-            <Text size="xs" c="dimmed">
-              Forked from{' '}
-              <Anchor component={Link} to={listHref(list.forkedFrom.id)} size="xs">
-                {list.forkedFrom.name}
-              </Anchor>
+      }
+    >
+      {(list) => (
+        <>
+          {list.description ? (
+            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+              {list.description}
             </Text>
           ) : null}
-        </Group>
-      ) : null}
-      {list ? (
-        <Modal opened={editing} onClose={() => setEditing(false)} title="Edit list">
-          <ListForm
-            key={list.updatedAt}
-            initial={list}
-            submitLabel="Save"
-            pending={update.isPending}
-            error={update.error}
-            onSubmit={(f) => update.mutate(f)}
-          />
-        </Modal>
-      ) : null}
-      {list ? <ListEntries list={list} /> : null}
-    </Stack>
+          {list.goals.length > 0 ? (
+            <CompletionProgress
+              total={list.totalCompletion}
+              relative={list.relativeCompletion}
+              size="lg"
+            />
+          ) : null}
+          <Group gap="xs">
+            <Text size="xs" c="dimmed">
+              {listStats(list)}
+            </Text>
+            {list.forkedFrom ? (
+              <Text size="xs" c="dimmed">
+                Forked from{' '}
+                <Anchor component={Link} to={listHref(list.forkedFrom.id)} size="xs">
+                  {list.forkedFrom.name}
+                </Anchor>
+              </Text>
+            ) : null}
+          </Group>
+          <ListEntries list={list} />
+        </>
+      )}
+    </EntityPage>
   )
 }
 

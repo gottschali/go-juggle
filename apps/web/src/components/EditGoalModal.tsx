@@ -1,14 +1,14 @@
 import { Button, Group, Modal, NumberInput, Select, Stack, Switch, TextInput } from '@mantine/core'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ErrorAlert } from './ErrorAlert'
-import { updateGoal, type UpdateGoalInput } from '../api/goals'
+import type { UpdateGoalInput } from '../api/goals'
 import type { Goal, GoalStat } from '../api/types'
 import { milestoneColor } from '../colors'
 import { MilestoneIcon } from '../icons'
 import { isStatGoal, MAX_GOAL_DESCRIPTION } from '../lib/goals'
-import { invalidateGoals } from '../lib/invalidate'
 import { DurationInput } from './DurationInput'
+import { useEntityActions } from './entity/model'
+import { goalModel } from './entity/models'
 
 /** How many milestones not yet achieved the server allows at once. */
 export const MAX_OPEN_MILESTONES = 5
@@ -28,31 +28,24 @@ export function EditGoalModal({
   opened: boolean
   onClose: () => void
 }) {
-  const queryClient = useQueryClient()
   const stat = isStatGoal(goal) ? goal : null
   const [goalStat, setGoalStat] = useState<GoalStat>(stat?.stat ?? 'best')
   const [target, setTarget] = useState<number | ''>(stat?.target ?? '')
   const [description, setDescription] = useState(goal.description ?? '')
   const [milestone, setMilestone] = useState(goal.milestone)
 
-  const save = useMutation({
-    mutationFn: () => {
-      const keep = {
-        deadline: goal.deadline ?? undefined,
-        windowSessions: goal.windowSessions ?? undefined,
-        milestone,
-      }
-      const input: UpdateGoalInput = stat
-        ? { ...keep, stat: goalStat, target: Number(target) }
-        : { ...keep, description: description.trim() }
-      return updateGoal(goal.id, input)
-    },
-    onSuccess: () => {
-      invalidateGoals(queryClient)
-      onClose()
-    },
-    meta: { showsError: true },
-  })
+  const { save } = useEntityActions(goalModel, goal.id)
+  const submit = () => {
+    const keep = {
+      deadline: goal.deadline ?? undefined,
+      windowSessions: goal.windowSessions ?? undefined,
+      milestone,
+    }
+    const input: UpdateGoalInput = stat
+      ? { ...keep, stat: goalStat, target: Number(target) }
+      : { ...keep, description: description.trim() }
+    save.mutate(input, { onSuccess: onClose })
+  }
 
   const ready = stat ? target !== '' && Number(target) > 0 : description.trim() !== ''
   return (
@@ -110,12 +103,7 @@ export function EditGoalModal({
           <Button size="xs" variant="subtle" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            size="xs"
-            onClick={() => save.mutate()}
-            loading={save.isPending}
-            disabled={!ready}
-          >
+          <Button size="xs" onClick={submit} loading={save.isPending} disabled={!ready}>
             Save
           </Button>
         </Group>

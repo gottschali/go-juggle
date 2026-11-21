@@ -1,25 +1,23 @@
 import {
-  ActionIcon,
   Alert,
   Anchor,
   Badge,
   Button,
   Group,
-  Loader,
+  Menu,
   Stack,
   Text,
   Textarea,
   TextInput,
-  Title,
   Tooltip,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
+import { PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { useOnline } from '../hooks/useOnline'
-import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
+import { planQueries, reschedulePlan, startPlan } from '../api/plans'
 import { setSessionConstraints, updatePlanDetails } from '../api/practice'
 import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
@@ -28,8 +26,9 @@ import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
 import { sessionHref, templateHref } from '../lib/routes'
 import { templateQueries } from '../api/templates'
 import { invalidateConstraints, invalidateSessionEnd } from '../lib/invalidate'
-import { dangerColor, neutralColor, overdueColor, plannedColor } from '../colors'
-import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { neutralColor, overdueColor, plannedColor } from '../colors'
+import { EntityPage } from './entity/EntityPage'
+import { planModel } from './entity/models'
 import { PlanEntries } from './PlanEntries'
 import { NewTemplateModal } from './TemplateForm'
 
@@ -209,60 +208,37 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
   const queryClient = useQueryClient()
   const plansQuery = useQuery(planQueries.list())
   const plan = plansQuery.data?.find((p) => p.id === planId)
-  const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const remove = async () => {
-    await deletePlan(planId)
-    queryClient.invalidateQueries({ queryKey: planQueries.all() })
-    onDeleted()
-  }
-
-  if (plansQuery.isLoading) return <Loader />
-
   return (
-    <Stack gap="md">
-      <Group justify="space-between" wrap="nowrap">
-        <Group gap="xs" wrap="nowrap">
-          {plan?.scheduledFor === null ? <UpNextIcon size={18} /> : <PlanIcon size={18} />}
-          <Title order={4}>{plan ? planTitle(plan) : 'Plan'}</Title>
-          {plan && planIsOverdue(plan) ? (
-            <Badge size="sm" color={overdueColor}>
-              Overdue
-            </Badge>
-          ) : plan ? (
-            <Badge size="sm" color={plannedColor}>
-              Planned
-            </Badge>
-          ) : null}
-        </Group>
-        {plan ? (
-          <Group gap="xs" wrap="nowrap">
-            <Button
-              size="xs"
-              variant="subtle"
-              leftSection={<TemplateIcon size={14} />}
-              onClick={() => setSaving(true)}
-            >
-              Save as routine
-            </Button>
-            <StartPlanButton plan={plan} />
-            <Tooltip label="Delete this plan">
-              <ActionIcon
-                color={dangerColor}
-                aria-label="Delete plan"
-                onClick={() => setConfirming(true)}
-              >
-                <DeleteIcon size={16} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-        ) : null}
-      </Group>
-
-      <ErrorAlert error={plansQuery.error} title="Unable to load your plans" />
-
-      {!plan && !plansQuery.isLoading && !plansQuery.error ? (
+    <EntityPage
+      model={planModel}
+      query={{ data: plan, isLoading: plansQuery.isLoading, error: plansQuery.error }}
+      onDeleted={onDeleted}
+      title={planTitle}
+      icon={(p) => (p.scheduledFor === null ? <UpNextIcon size={18} /> : <PlanIcon size={18} />)}
+      badges={(p) =>
+        planIsOverdue(p) ? (
+          <Badge size="sm" color={overdueColor}>
+            Overdue
+          </Badge>
+        ) : (
+          <Badge size="sm" color={plannedColor}>
+            Planned
+          </Badge>
+        )
+      }
+      actions={(p) => <StartPlanButton plan={p} />}
+      menuItems={() => (
+        <Menu.Item leftSection={<TemplateIcon size={14} />} onClick={() => setSaving(true)}>
+          Save as routine
+        </Menu.Item>
+      )}
+      deleteNote={(p) =>
+        `${planTitle(p)}, with everything on it. Nothing has been logged against it.`
+      }
+      renderError={(error) => <ErrorAlert error={error} title="Unable to load your plans" />}
+      notFound={
         <Alert color={neutralColor} title="This plan is not waiting any more">
           <Stack gap="xs" align="flex-start">
             <Text size="sm">
@@ -273,39 +249,29 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
             </Anchor>
           </Stack>
         </Alert>
-      ) : null}
-
-      {plan ? (
+      }
+    >
+      {(p) => (
         <>
-          <PlanTemplateLink templateId={plan.templateId} />
-          <ScheduleEditor plan={plan} />
-          <PlanDetailsEditor key={plan.updatedAt} plan={plan} />
+          <PlanTemplateLink templateId={p.templateId} />
+          <ScheduleEditor plan={p} />
+          <PlanDetailsEditor key={p.updatedAt} plan={p} />
           <TrainingConstraints
-            value={plan.constraints}
+            value={p.constraints}
             onSave={async (constraints) => {
-              await setSessionConstraints(plan.id, constraints)
+              await setSessionConstraints(p.id, constraints)
               invalidateConstraints(queryClient)
             }}
           />
-          <PlanEntries sessionId={plan.id} constraints={plan.constraints} />
+          <PlanEntries sessionId={p.id} constraints={p.constraints} />
           <NewTemplateModal
             opened={saving}
             onClose={() => setSaving(false)}
-            fromSessionId={plan.id}
+            fromSessionId={p.id}
             title="Save this plan as a routine"
           />
-          <DeleteConfirmModal
-            opened={confirming}
-            onClose={() => setConfirming(false)}
-            what="this plan"
-            onConfirm={remove}
-          >
-            <Text size="sm">
-              {planTitle(plan)}, with everything on it. Nothing has been logged against it.
-            </Text>
-          </DeleteConfirmModal>
         </>
-      ) : null}
-    </Stack>
+      )}
+    </EntityPage>
   )
 }
