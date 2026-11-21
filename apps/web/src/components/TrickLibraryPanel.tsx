@@ -13,7 +13,6 @@ import {
   Tooltip,
 } from '@mantine/core'
 import {
-  AddIcon,
   MergeIcon,
   MoreIcon,
   SettingsIcon,
@@ -50,6 +49,7 @@ import { HelpLink } from './HelpLink'
 import { LibraryOnboarding } from './LibraryOnboarding'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
+import { AddButton } from './AddButton'
 import { RequireSession } from './RequireSession'
 import { OrganizePreview } from './landing/LandingPreviews'
 import { SignedOutPitch } from './landing/SignedOutPitch'
@@ -178,26 +178,11 @@ function TrickLibrary() {
           onChange={(e) => setNewTrickName(e.currentTarget.value)}
           flex={1}
         />
-        {/* A button with its label where there is room, an icon on a phone. */}
-        <Button
-          type="submit"
-          visibleFrom="sm"
+        <AddButton
+          label="Add trick"
           disabled={!newTrickName.trim()}
           loading={createMutation.isPending}
-        >
-          Add trick
-        </Button>
-        <ActionIcon
-          type="submit"
-          hiddenFrom="sm"
-          variant="filled"
-          size="input-sm"
-          aria-label="Add trick"
-          disabled={!newTrickName.trim()}
-          loading={createMutation.isPending}
-        >
-          <AddIcon size={18} />
-        </ActionIcon>
+        />
       </Group>
       {samePattern && samePattern.tricks.length > 0 ? (
         <Alert

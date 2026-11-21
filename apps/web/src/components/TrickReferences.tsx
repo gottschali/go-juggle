@@ -1,18 +1,9 @@
-import {
-  ActionIcon,
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Select,
-  Stack,
-  Text,
-  Tooltip,
-} from '@mantine/core'
-import { DeleteIcon, MergeIcon } from '../icons'
+import { ActionIcon, Anchor, Badge, Group, Select, Stack, Text } from '@mantine/core'
+import { DeleteIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { AddButton } from './AddButton'
 import { ErrorText } from './ErrorAlert'
 import { addTrickReference, removeTrickReference, trickLabel, trickQueries } from '../api/tricks'
 import type { ReferenceKind, Trick, TrickReference } from '../api/types'
@@ -21,7 +12,6 @@ import { uuidv7 } from '../lib/uuid'
 import { trickHref } from '../lib/routes'
 import { neutralColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
-import { MergeTricksModal } from './MergeTricksModal'
 
 /**
  * How a trick's references are grouped on its page. A reference shows on
@@ -107,17 +97,16 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           value={target}
           onChange={setTarget}
           flex={1}
-          miw={160}
+          miw={110}
         />
-        <Button
+        <AddButton
+          label="Add"
           size="xs"
           variant="light"
           onClick={() => target && add.mutate(target)}
           loading={add.isPending}
           disabled={!target}
-        >
-          Add
-        </Button>
+        />
       </Group>
       <ErrorText error={add.error} />
     </Stack>
@@ -209,14 +198,12 @@ export function TrickReferences({ trick, editing }: { trick: Trick; editing: boo
 
 /**
  * The user's other tricks for the same pattern: 1663 and 6631 are one
- * throw sequence, so each is worth a link from the other, and the owner can
- * merge them into one (MergeTricksModal, as the library's duplicates do).
+ * throw sequence, so each is worth a link from the other. The trick's menu
+ * has the merge (MergeWithTricksModal), which starts from these.
  * Nothing to show for a trick without a siteswap, or one the user keeps
  * only once.
  */
 export function SamePatternTricks({ trick }: { trick: Trick }) {
-  const navigate = useNavigate()
-  const [merging, setMerging] = useState(false)
   const patternQuery = useQuery({
     ...trickQueries.pattern(trick.id),
     enabled: Boolean(trick.siteswap),
@@ -228,18 +215,6 @@ export function SamePatternTricks({ trick }: { trick: Trick }) {
     <Stack gap={4}>
       <Group gap={4}>
         <SectionTitle>Same pattern</SectionTitle>
-        {trick.owned ? (
-          <Tooltip label="Merge these tricks into one">
-            <ActionIcon
-              size="sm"
-              color={neutralColor}
-              aria-label="Merge the tricks of this pattern"
-              onClick={() => setMerging(true)}
-            >
-              <MergeIcon size={14} />
-            </ActionIcon>
-          </Tooltip>
-        ) : null}
       </Group>
       <Group gap={4} align="baseline">
         <Text size="xs" c="dimmed" w={100}>
@@ -254,18 +229,6 @@ export function SamePatternTricks({ trick }: { trick: Trick }) {
           </Badge>
         ))}
       </Group>
-      {merging ? (
-        <MergeTricksModal
-          opened
-          tricks={[trick, ...others]}
-          pattern={patternQuery.data?.pattern}
-          onClose={() => setMerging(false)}
-          // The trick kept may be another: this page's trick is gone then.
-          onMerged={(kept) => {
-            if (kept.id !== trick.id) void navigate(trickHref(kept.id), { replace: true })
-          }}
-        />
-      ) : null}
     </Stack>
   )
 }

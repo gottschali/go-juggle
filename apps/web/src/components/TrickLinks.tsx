@@ -1,7 +1,6 @@
 import {
   ActionIcon,
   Anchor,
-  Button,
   Group,
   Image,
   Select,
@@ -14,6 +13,7 @@ import { matches, useForm } from '@mantine/form'
 import { DeleteIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { AddButton } from './AddButton'
 import { ErrorText } from './ErrorAlert'
 import { addTrickLink, removeTrickLink, trickQueries } from '../api/tricks'
 import type { LinkKind, Trick, TrickLink } from '../api/types'
@@ -145,9 +145,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
             flex={1}
             miw={120}
           />
-          <Button size="xs" variant="light" type="submit" loading={add.isPending}>
-            Add link
-          </Button>
+          <AddButton label="Add link" size="xs" variant="light" loading={add.isPending} />
         </Group>
         <ErrorText error={add.error} />
       </Stack>

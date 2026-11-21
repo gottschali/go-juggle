@@ -90,7 +90,7 @@ function ListMembershipMenu({
         >
           <Menu.Target>
             <Button size="xs" variant="light" leftSection={<SaveToListIcon size={14} />}>
-              Save to list{containing.size > 0 ? ` (${containing.size})` : ''}
+              Lists{containing.size > 0 ? ` (${containing.size})` : ''}
             </Button>
           </Menu.Target>
         </Tooltip>

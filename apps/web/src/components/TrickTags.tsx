@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Badge, Group, Popover, Tooltip } from '@mantine/core'
+import { ActionIcon, Anchor, Badge, Group, Popover, Text, Tooltip } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -10,6 +10,7 @@ import { libraryHref } from '../lib/routes'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { neutralColor } from '../colors'
 
 /**
@@ -29,6 +30,7 @@ export function TrickTags({
 }) {
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
+  const [removing, setRemoving] = useState<Tag | null>(null)
   const allTagsQuery = useQuery(tagQueries.list())
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: tagQueries.all() })
@@ -65,7 +67,7 @@ export function TrickTags({
               variant="transparent"
               color={neutralColor}
               aria-label={`Remove ${tag.name}`}
-              onClick={() => removeMutation.mutate(tag.id)}
+              onClick={() => setRemoving(tag)}
             >
               <RemoveIcon size={10} />
             </ActionIcon>
@@ -114,6 +116,19 @@ export function TrickTags({
           />
         </Popover.Dropdown>
       </Popover>
+      <DeleteConfirmModal
+        opened={removing !== null}
+        onClose={() => setRemoving(null)}
+        what={`the tag "${removing?.name ?? ''}"`}
+        verb="Remove"
+        reversible
+        onConfirm={() => (removing ? removeMutation.mutateAsync(removing.id) : Promise.resolve())}
+      >
+        <Text size="sm">
+          It comes off {trickLabel(trick)} only; your other tricks keep it, and you can add it
+          again.
+        </Text>
+      </DeleteConfirmModal>
     </Group>
   )
 }

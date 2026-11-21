@@ -342,7 +342,7 @@ const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
   skippedAt: null,
 })
 /** The API sends a null bar, though the spec types it as an object (huma does not mark a pointer nullable). */
-const planEntryBody = (e: PlanEntry) => ({ ...e, bar: e.bar as Bar })
+export const planEntryBody = (e: PlanEntry) => ({ ...e, bar: e.bar as Bar })
 
 export const planEntries: PlanEntry[] = [planEntry(1, cascade, true), planEntry(2, trick531)]
 

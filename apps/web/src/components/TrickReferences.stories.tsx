@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect } from 'storybook/test'
 import { http, trick531 } from '../../.storybook/msw-handlers'
 import { SamePatternTricks } from './TrickReferences'
 
@@ -29,22 +29,10 @@ type Story = StoryObj<typeof meta>
 
 /**
  * On the page of a trick the user keeps under another name too: the other
- * is linked, and the merge button opens the merge dialog with both.
+ * is linked. Merging them is in the trick's menu (MergeWithTricksModal).
  */
-export const MergeFromSamePattern: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(await canvas.findByRole('link', { name: 'Shower-ish' })).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Merge the tricks of this pattern' }))
-    const dialog = within(canvasElement.ownerDocument.body)
-    await expect(await dialog.findByRole('dialog', { name: 'Merge 2 tricks' })).toBeVisible()
-  },
-}
-
-/** A trick the user can read but does not own: the link, and no merging. */
-export const NotOwned: Story = {
-  args: { trick: { ...trick531, owned: false } },
+export const OtherTricksOfThePattern: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('link', { name: 'Shower-ish' })).toBeVisible()
-    await expect(canvas.queryByRole('button', { name: /Merge/ })).toBeNull()
   },
 }
