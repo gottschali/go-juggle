@@ -13,7 +13,7 @@ interface MiniAppPageProps {
 /**
  * A mini app's page: its title and description above the app. On one of
  * the app's sub-pages (a list, a trick, a session) the title links back to
- * the app's own page.
+ * the app's own page, and the description is left out.
  */
 export function MiniAppPage({ title, description, to, children }: MiniAppPageProps) {
   const onSubPage = useLocation().pathname.replace(/\/$/, '') !== to
@@ -40,7 +40,8 @@ export function MiniAppPage({ title, description, to, children }: MiniAppPagePro
               title
             )}
           </Title>
-          {description && (
+          {/* What the app is for is said on its own page; a trick, a list or a session is the topic of its page. */}
+          {description && !onSubPage && (
             <Text c="dimmed" size="sm">
               {description}
             </Text>

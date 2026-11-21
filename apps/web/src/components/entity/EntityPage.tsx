@@ -71,23 +71,26 @@ export function EntityPage<T extends { id: string }, F = never>({
 
   return (
     <Stack gap="md">
-      {/* The title takes the line it can read on; actions that do not fit beside it wrap below, right-aligned, instead of squeezing it. */}
+      {/* The title keeps its natural width, so actions that do not fit beside it wrap below, right-aligned; it only wraps itself when it is longer than the line. */}
       <Group justify="space-between" wrap="wrap" gap="xs">
-        <Group gap="xs" wrap="nowrap" miw={0} style={{ flex: '1 1 14rem' }}>
-          {entity ? <Group style={{ flexShrink: 0 }}>{icon?.(entity)}</Group> : null}
-          {title ? (
-            <Title order={4} style={{ overflowWrap: 'anywhere' }}>
-              {entity ? title(entity) : model.noun.charAt(0).toUpperCase() + model.noun.slice(1)}
-            </Title>
-          ) : null}
-          {entity ? (
-            <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-              {badges?.(entity)}
-            </Group>
-          ) : null}
-        </Group>
+        {/* Only when there is something to put in it: an empty one would still claim a line. */}
+        {title || icon || badges ? (
+          <Group gap="xs" wrap="nowrap" miw={0} style={{ flex: '1 1 auto' }}>
+            {entity ? <Group style={{ flexShrink: 0 }}>{icon?.(entity)}</Group> : null}
+            {title ? (
+              <Title order={4} style={{ overflowWrap: 'anywhere' }}>
+                {entity ? title(entity) : model.noun.charAt(0).toUpperCase() + model.noun.slice(1)}
+              </Title>
+            ) : null}
+            {entity ? (
+              <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+                {badges?.(entity)}
+              </Group>
+            ) : null}
+          </Group>
+        ) : null}
         {entity ? (
-          <Group gap="xs" wrap="wrap" justify="flex-end" ml="auto">
+          <Group gap={4} wrap="wrap" justify="flex-end" ml="auto">
             {actions?.(entity)}
             <EntityActions model={model} entity={entity} onDeleted={onDeleted} {...actionProps} />
           </Group>
