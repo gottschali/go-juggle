@@ -96,7 +96,7 @@ interface TrickTableProps {
   rows: TrickRow[]
   /** Picks a trick by clicking its row (a search dialog); without it, names link to the trick's page. */
   onPick?: (trick: Trick) => void
-  /** Renders a row's tags; plain badges by default. */
+  /** Renders a row's tags in the table's column; plain badges by default. Cards always show plain badges. */
   renderTags?: (trick: Trick, tags: Tag[]) => ReactNode
   /** Leaves out the last-practiced column, for rows that don't know it. */
   withoutLastPracticed?: boolean
@@ -251,13 +251,8 @@ export function TrickTable({
           <TrickCard
             row={row}
             linked={!onPick}
-            tags={
-              renderTags ? (
-                renderTags(row.trick, tagsOf(row.trick))
-              ) : (
-                <TagBadges tags={tagsOf(row.trick)} />
-              )
-            }
+            // A card only shows the tags; they are edited in a batch or on the trick's page.
+            tags={<TagBadges tags={tagsOf(row.trick)} />}
             withoutLastPracticed={withoutLastPracticed}
           />
         )}

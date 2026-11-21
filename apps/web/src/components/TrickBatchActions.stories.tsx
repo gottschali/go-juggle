@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 /** Tricks checked in the library: tag them all, or give them all a goal. */
 export const InTheLibrary: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Set goal' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Goal' }))
     await expect(await within(canvasElement.ownerDocument.body).findByRole('dialog')).toBeVisible()
   },
 }
