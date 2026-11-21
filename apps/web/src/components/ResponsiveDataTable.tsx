@@ -154,7 +154,7 @@ function DataCards<T>({
                 accessor && onSortStatusChange({ ...sortStatus, columnAccessor: accessor })
               }
               allowDeselect={false}
-              w={170}
+              w={130}
             />
             <ActionIcon
               variant="default"

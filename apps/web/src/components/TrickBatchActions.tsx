@@ -266,7 +266,7 @@ function BatchGoalModal({
 export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; listId?: string }) {
   const [settingGoal, setSettingGoal] = useState(false)
   return (
-    <Group gap="xs">
+    <Group gap="xs" wrap="nowrap">
       <BatchTagButton trickIds={trickIds} />
       <Button
         size="xs"
@@ -274,7 +274,7 @@ export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; li
         leftSection={<GoalIcon size={14} />}
         onClick={() => setSettingGoal(true)}
       >
-        Set goal
+        Goal
       </Button>
       <BatchGoalModal
         trickIds={trickIds}

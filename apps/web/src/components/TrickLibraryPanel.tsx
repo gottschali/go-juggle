@@ -12,8 +12,8 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { useDebouncedValue } from '@mantine/hooks'
 import {
+  AddIcon,
   MergeIcon,
   MoreIcon,
   SettingsIcon,
@@ -34,8 +34,14 @@ import {
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
-import { ALL_TRICKS_LIMIT, createTrick, trickLabel, trickQueries } from '../api/tricks'
-import { useTrickAutofill } from '../hooks/useTrickAutofill'
+import {
+  ALL_TRICKS_LIMIT,
+  createTrick,
+  trickFieldsFromName,
+  trickLabel,
+  trickQueries,
+} from '../api/tricks'
+import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import { emitTourEvent } from '../lib/tour'
 import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
@@ -57,7 +63,6 @@ import { dangerColor, warningColor } from '../colors'
 function TrickLibrary() {
   const queryClient = useQueryClient()
   const [newTrickName, setNewTrickName] = useState('')
-  const [newSiteswap, setNewSiteswap] = useState('')
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
@@ -66,22 +71,16 @@ function TrickLibrary() {
   const [mergingSelected, setMergingSelected] = useState(false)
   const navigate = useNavigate()
   const tagParam = useSearchParams()[0].get('tag')
-  const [typedSiteswap] = useDebouncedValue(newSiteswap.trim(), 350)
+  // A name that is itself a siteswap ("531") is saved as one, so it is checked as it is typed.
+  const detected = useDetectedSiteswap(newTrickName)
+  const typedSiteswap = detected.info ? newTrickName.trim() : ''
   // The user's tricks of the typed pattern, rotations included, and the
   // rotation it will be stored as.
   const samePatternQuery = useQuery({
     ...trickQueries.samePattern(typedSiteswap),
     enabled: typedSiteswap !== '',
   })
-  const samePattern =
-    typedSiteswap !== '' && typedSiteswap === newSiteswap.trim() ? samePatternQuery.data : undefined
-  useTrickAutofill({
-    name: newTrickName,
-    siteswap: newSiteswap,
-    setName: setNewTrickName,
-    setSiteswap: setNewSiteswap,
-  })
-
+  const samePattern = typedSiteswap !== '' ? samePatternQuery.data : undefined
   const tricksQuery = useQuery(trickQueries.list())
   // When each trick was last practiced; shares the trick picker's cache.
   const recencyQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
@@ -97,14 +96,9 @@ function TrickLibrary() {
 
   const createMutation = useMutation({
     meta: { tourEvent: 'trick-created', showsError: true },
-    mutationFn: () =>
-      createTrick(uuidv7(), {
-        name: newTrickName.trim() || undefined,
-        siteswap: newSiteswap.trim() || undefined,
-      }),
+    mutationFn: async () => createTrick(uuidv7(), await trickFieldsFromName(newTrickName.trim())),
     onSuccess: (trick) => {
       setNewTrickName('')
-      setNewSiteswap('')
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       // A new trick is mostly a name: open it to fill in the rest.
       navigate(trickHref(trick.id))
@@ -167,28 +161,43 @@ function TrickLibrary() {
         }}
       />
 
-      <Group gap="xs" wrap="nowrap" data-tour="new-trick">
+      <Group
+        component="form"
+        gap="xs"
+        wrap="nowrap"
+        data-tour="new-trick"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (newTrickName.trim()) createMutation.mutate()
+        }}
+      >
         <TextInput
-          aria-label="Trick name"
-          placeholder="Trick name (e.g. 3 ball cascade)"
+          aria-label="Trick name or siteswap"
+          placeholder="Trick name or siteswap (e.g. 3 ball cascade, 531)"
           value={newTrickName}
           onChange={(e) => setNewTrickName(e.currentTarget.value)}
-          flex={2}
-        />
-        <TextInput
-          aria-label="Siteswap"
-          placeholder="Siteswap (optional)"
-          value={newSiteswap}
-          onChange={(e) => setNewSiteswap(e.currentTarget.value)}
           flex={1}
         />
+        {/* A button with its label where there is room, an icon on a phone. */}
         <Button
-          onClick={() => createMutation.mutate()}
-          disabled={!newTrickName.trim() && !newSiteswap.trim()}
+          type="submit"
+          visibleFrom="sm"
+          disabled={!newTrickName.trim()}
           loading={createMutation.isPending}
         >
           Add trick
         </Button>
+        <ActionIcon
+          type="submit"
+          hiddenFrom="sm"
+          variant="filled"
+          size="input-sm"
+          aria-label="Add trick"
+          disabled={!newTrickName.trim()}
+          loading={createMutation.isPending}
+        >
+          <AddIcon size={18} />
+        </ActionIcon>
       </Group>
       {samePattern && samePattern.tricks.length > 0 ? (
         <Alert
@@ -209,12 +218,12 @@ function TrickLibrary() {
               </span>
             ))}
             .
-            {samePattern.pattern !== newSiteswap.trim()
+            {samePattern.pattern !== typedSiteswap
               ? ` A new trick is saved as ${samePattern.pattern}, the same pattern rotated.`
               : ''}
           </Text>
         </Alert>
-      ) : samePattern && samePattern.pattern !== newSiteswap.trim() ? (
+      ) : samePattern && samePattern.pattern !== typedSiteswap ? (
         <Text size="xs" c="dimmed" data-testid="same-pattern">
           Saved as {samePattern.pattern}, the same pattern rotated.
         </Text>
