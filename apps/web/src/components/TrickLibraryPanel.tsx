@@ -41,6 +41,7 @@ import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
 import { HelpLink } from './HelpLink'
+import { LibraryOnboarding } from './LibraryOnboarding'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
 import { RequireSession } from './RequireSession'
@@ -285,9 +286,7 @@ function TrickLibrary() {
           />
         </>
       ) : tricksQuery.data ? (
-        <Text size="sm" c="dimmed">
-          No tricks yet. Add one above, import your records, or fork one from a list in Trick Lists.
-        </Text>
+        <LibraryOnboarding onImport={() => setImporting(true)} />
       ) : null}
     </Stack>
   )
