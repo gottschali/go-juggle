@@ -42,6 +42,8 @@ export interface BodyProportions {
   palm: number
   /** Floor to ankle. */
   ankle: number
+  /** Hip joint to knee; the shank is whatever of `legs - ankle` is left. */
+  thigh: number
   /** Heel to toe. */
   footLength: number
   /**
@@ -65,6 +67,7 @@ export const HUMAN_PROPORTIONS: BodyProportions = {
   // half of the hand's 0.108
   palm: 0.054,
   ankle: 0.039,
+  thigh: 0.245,
   footLength: 0.152,
   shoulderReach: 0.07,
 }
@@ -88,6 +91,23 @@ export interface Body {
   chinZ: number
   topZ: number
   ankleZ: number
+  /** Hip to knee. */
+  thigh: number
+  /** Knee to ankle. */
+  shank: number
+  /** Elbow to wrist. */
+  forearmBone: number
+  /** Wrist to the middle of the palm. */
+  palm: number
+  /**
+   * How far a held prop's centre sits off the hand's axis, on the palm side:
+   * the palm's own half-thickness plus the prop's radius. 0 puts it on the
+   * axis (a hand drawn as a line); a drawn hand with a palm wants it lifted,
+   * or the prop sinks into the palm.
+   */
+  palmDepth: number
+  /** How far the held prop's centre is off the hand's middle line toward the thumb (negative: away from it). */
+  palmSide: number
   upperArm: number
   /** Elbow to the middle of the palm: the forearm's reach. */
   forearm: number
@@ -130,6 +150,12 @@ export function bodyFor(p: BodyProportions = HUMAN_PROPORTIONS): Body {
     chinZ,
     topZ: chinZ + cm(p.head),
     ankleZ: cm(p.ankle),
+    thigh: cm(p.thigh),
+    shank: cm(p.legs - p.ankle - p.thigh),
+    forearmBone: cm(p.forearm),
+    palm: cm(p.palm),
+    palmDepth: 0,
+    palmSide: 0,
     upperArm,
     forearm,
     footLength: cm(p.footLength),

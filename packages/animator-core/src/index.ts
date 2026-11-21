@@ -39,6 +39,28 @@ export {
   type Body,
   type BodyProportions,
 } from './body'
+export {
+  BONES,
+  JOINTS,
+  PARENT,
+  elbowHint,
+  palmUpRoll,
+  PALM_TILT,
+  restOffsets,
+  side,
+  solvePose,
+  solveTwoBone,
+  toeTipOffset,
+  type FootTarget,
+  type JointName,
+  type JointState,
+  type Pose,
+  type PoseInput,
+  type PoseRotations,
+  type PosableJoint,
+  type Side,
+} from './skeleton'
+export { qAxisAngle, qEuler, qFromTo, qInv, qMul, qRotate } from './vec'
 export { eventsFromChoreo, choreoFromEvents, type EventChoreo } from './eventChoreo'
 export {
   crEval,

@@ -36,6 +36,9 @@ export interface Layers {
   floor: boolean
 }
 
+/** How the juggler is drawn: simple shapes, or a rigged model. */
+export type FigureStyle = 'stick' | 'avatar'
+
 /** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
 export type PropType = 'ball' | 'ring' | 'club' | 'teapot'
 
@@ -144,6 +147,19 @@ export interface MountOpts {
    * input's beat.
    */
   onBeat?: (beat: number) => void
+  /**
+   * How the juggler is drawn: 'stick' is a figure of simple shapes, 'avatar'
+   * a rigged humanoid model (`figureUrl`), which is only fetched once it is
+   * first asked for and shows as the stick figure until it has loaded.
+   * Defaults to 'stick'; also the fallback when `figureUrl` is not set or
+   * the model fails to load.
+   */
+  figure?: FigureStyle
+  /**
+   * URL of the rigged humanoid glTF behind 'avatar' (a Mixamo-style bone
+   * set, see mannequin.ts). Read once at mount.
+   */
+  figureUrl?: string
 }
 
 /** Fixed camera viewpoints a host can cycle through. 'front' re-frames to fit the sim. */

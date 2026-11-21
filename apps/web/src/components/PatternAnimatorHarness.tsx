@@ -93,6 +93,7 @@ import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import {
   PROP_TYPES,
   type CameraView,
+  type FigureStyle,
   type Layers,
   type PropOverride,
   type PropStyle,
@@ -100,6 +101,7 @@ import {
   type SpinAxis,
   type SpinSpec,
 } from '@gojuggle/animator-three'
+import { AVATAR_URL, FIGURE_OPTIONS, useFigureStyle } from '../hooks/useFigureStyle'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import {
   ANIMATOR_DEFAULTS,
@@ -176,16 +178,15 @@ const EDITOR_LEGEND: { label: string; color: string }[] = [
 
 // Plain-language help per warning kind (see animator-core/invariants.ts). The
 // scene pins a ⚠ marker at reach/collision spots; this explains what to do.
+/** Why a dwell above what a short throw allows changes nothing, shown beside the dwell value. */
+const DWELL_CAPPED_NOTE =
+  'A catch can be held at most a quarter beat less than the throw that landed it is high, so holds after the shortest throws (1s, and 2s at a long dwell) stay shorter than this. For those, raising the dwell changes nothing. Tempo does not matter here: dwell is counted in beats.'
+
 const WARNING_INFO: Record<string, { label: string; explain: string }> = {
   reach: {
     label: 'Out of reach',
     explain:
       'A control point is farther from the shoulder than the arm can extend, so the hand cannot get there. Drag the flagged point (⚠ in the scene) closer to the body.',
-  },
-  'dwell-clamped': {
-    label: 'Dwell shortened',
-    explain:
-      'The next catch lands before the requested hold time is up, so the dwell was trimmed to fit. Lower the dwell or slow the tempo to keep the full hold.',
   },
   collision: {
     label: 'Props collide',
@@ -235,6 +236,7 @@ export default function PatternAnimatorHarness() {
   const stageRef = useRef<HTMLDivElement>(null)
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
+  const [figure, setFigure] = useFigureStyle()
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
@@ -358,7 +360,10 @@ export default function PatternAnimatorHarness() {
   // Dismissible warnings (#2): the close button records the current warning
   // signature as dismissed; the alert stays hidden until a fresh build produces
   // a different set of warnings, which no longer matches and re-shows it.
-  const warningSig = useMemo(() => JSON.stringify(warnings), [warnings])
+  // Reach and collision warnings are problems with the choreography; a dwell
+  // held short is only how the dwell setting works (see dwellCapped below).
+  const problems = useMemo(() => warnings.filter((w) => w.kind !== 'dwell-clamped'), [warnings])
+  const warningSig = useMemo(() => JSON.stringify(problems), [problems])
   const [dismissedSig, setDismissedSig] = useState<string | null>(null)
   const warningsDismissed = warningSig === dismissedSig
   // Video recording (#4): a MediaRecorder driven off the animator's live canvas.
@@ -563,9 +568,18 @@ export default function PatternAnimatorHarness() {
 
   const warningSummary = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const w of warnings) counts.set(w.kind, (counts.get(w.kind) ?? 0) + 1)
+    for (const w of problems) counts.set(w.kind, (counts.get(w.kind) ?? 0) + 1)
     return [...counts.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ')
-  }, [warnings])
+  }, [problems])
+
+  // Only worth saying once the dwell has been moved off what the pattern starts
+  // with: that is when no visible change is a surprise.
+  const defaultDwellPct = activePreset?.auto?.dwell
+    ? dwellBeatsToPct(activePreset.auto.dwell)
+    : ANIMATOR_DEFAULTS.dwellPct
+  const dwellCapped =
+    Math.round(dwellPct) !== Math.round(defaultDwellPct) &&
+    warnings.some((w) => w.kind === 'dwell-clamped')
 
   // ── canvas snapshot / video recording ──
   // A stem for downloaded files, tagged with the current pattern + preset.
@@ -787,9 +801,11 @@ export default function PatternAnimatorHarness() {
             <Stack gap={2} miw={90}>
               <Group gap={4} wrap="nowrap">
                 <DwellIcon size={13} />
-                <Text size="xs" c="dimmed">
-                  Dwell: {dwellPct.toFixed(0)}%
-                </Text>
+                <Tooltip label={DWELL_CAPPED_NOTE} multiline w={260} disabled={!dwellCapped}>
+                  <Text size="xs" c="dimmed">
+                    Dwell: {dwellPct.toFixed(0)}%{dwellCapped ? ' · capped' : ''}
+                  </Text>
+                </Tooltip>
               </Group>
               <Slider
                 size="xs"
@@ -865,6 +881,13 @@ export default function PatternAnimatorHarness() {
                         </Chip>
                       </Group>
                     </Chip.Group>
+                    <SegmentedControl
+                      size="xs"
+                      value={figure}
+                      onChange={(v) => setFigure(v as FigureStyle)}
+                      data={FIGURE_OPTIONS}
+                      aria-label="Juggler figure"
+                    />
                     <Group gap="md">
                       <Switch
                         size="xs"
@@ -1068,7 +1091,7 @@ export default function PatternAnimatorHarness() {
           </Alert>
         ) : null}
 
-        {!error && warnings.length > 0 && !warningsDismissed ? (
+        {!error && problems.length > 0 && !warningsDismissed ? (
           <Alert
             color={warningColor}
             title={`Choreography warnings (${warningSummary})`}
@@ -1078,9 +1101,9 @@ export default function PatternAnimatorHarness() {
             style={{ maxWidth: 360, alignSelf: 'flex-start' }}
           >
             <Stack gap={8}>
-              {[...new Set(warnings.map((w) => w.kind))].map((kind) => {
+              {[...new Set(problems.map((w) => w.kind))].map((kind) => {
                 const info = WARNING_INFO[kind]
-                const details = warnings.filter((w) => w.kind === kind)
+                const details = problems.filter((w) => w.kind === kind)
                 return (
                   <Stack key={kind} gap={2}>
                     <Text size="xs" fw={600}>
@@ -1108,6 +1131,8 @@ export default function PatternAnimatorHarness() {
       >
         <PatternAnimator
           ref={animatorRef}
+          figure={figure}
+          figureUrl={AVATAR_URL}
           pattern={applied}
           preset={preset}
           dwellPct={dwellPct}

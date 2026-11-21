@@ -74,6 +74,18 @@ describe('buildSim warnings', () => {
     expect(warnings.some((w) => w.kind === 'dwell-clamped')).toBe(true)
   })
 
+  it('reports a clamped dwell once per beat of the pattern, not once per repeat', () => {
+    const { warnings } = buildSim(ONE, {
+      dwellBeats: 1.3,
+      choreo: cascadeChoreo,
+      choreoPeriod: 2,
+      tempo: 4,
+    })
+    const clamped = warnings.filter((w) => w.kind === 'dwell-clamped')
+    expect(clamped.length).toBeGreaterThan(0)
+    expect(clamped.length).toBeLessThanOrEqual(ONE.throws.length)
+  })
+
   it('flags prop collisions when balls occupy the same point', () => {
     const collideChoreo: ChoreoFn = () => ({
       thr: [0, 0, 100],
