@@ -16,6 +16,7 @@ const meta = {
       pinned: false,
       termIcons: false,
       visibility: 'public',
+      related: [],
       readingMinutes: 4,
     },
   },

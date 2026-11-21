@@ -7,8 +7,10 @@ import { Anchor, Button, Text, ThemeIcon } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Announcement } from '../api/announcements'
-import { announcementColor, infoColor, streakColor } from '../colors'
-import { AnnouncementIcon, ResetIcon, StreakIcon } from '../icons'
+import { accentColor, announcementColor, infoColor, streakColor } from '../colors'
+import { AnnouncementIcon, BlogIcon, ResetIcon, StreakIcon } from '../icons'
+import type { BlogPostInfo } from '../lib/blogPost'
+import { blogPostHref } from '../lib/routes'
 import { timeAgo } from '../lib/relativeTime'
 import { ReloadButton } from './ReloadButton'
 
@@ -130,6 +132,34 @@ export function announcementNotice(
       <Button size="xs" variant="default" onClick={() => onDismiss(announcement.id)}>
         Dismiss
       </Button>
+    ),
+  }
+}
+
+/**
+ * A new blog post that asked to be announced (its `notify`): shown for its
+ * first two weeks, until read or dismissed. Reading it dismisses it too.
+ */
+export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => void): Notice {
+  return {
+    key: `blog-${post.slug}`,
+    icon: noticeIcon(accentColor, <BlogIcon size={16} />),
+    title: post.title,
+    body: post.notify,
+    actions: (
+      <>
+        <Button
+          size="xs"
+          component={Link}
+          to={blogPostHref(post.slug)}
+          onClick={() => onDismiss(post.slug)}
+        >
+          Read
+        </Button>
+        <Button size="xs" variant="default" onClick={() => onDismiss(post.slug)}>
+          Dismiss
+        </Button>
+      </>
     ),
   }
 }

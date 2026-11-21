@@ -10,7 +10,7 @@ describe('parseBlogPost', () => {
       parseBlogPost(
         'first-post',
         file(
-          `${minimal}\nupdated: 2026-12-03\ntags: [news, theory]\npinned: true\ntermIcons: true\nvisibility: public`,
+          `${minimal}\nupdated: 2026-12-03\ntags: [news, theory]\npinned: true\ntermIcons: true\nvisibility: public\nnotify: New post.\nrelated: [/help/plans, app:generator]`,
         ),
       ),
     ).toEqual({
@@ -24,6 +24,8 @@ describe('parseBlogPost', () => {
       pinned: true,
       termIcons: true,
       visibility: 'public',
+      notify: 'New post.',
+      related: ['/help/plans', 'app:generator'],
       readingMinutes: 1,
       body: 'Text.',
     })
@@ -55,6 +57,7 @@ describe('parseBlogPost', () => {
       pinned: false,
       termIcons: false,
       visibility: 'private',
+      related: [],
     })
     expect(post).not.toHaveProperty('updated')
     expect(post).not.toHaveProperty('image')
@@ -91,6 +94,10 @@ describe('parseBlogPost', () => {
       file(`${minimal}\nimage: images/p/c.webp\nimageAlt: A\nimageCredit: <b>A</b>`),
       'links and emphasis only',
     ],
+    ['post', file(`${minimal}\nnotify: New.`), 'only a public post'],
+    ['post', file(`${minimal}\nvisibility: public\nnotify: **New**`), 'plain text'],
+    ['post', file(`${minimal}\nvisibility: public\nnotify: ${'x'.repeat(121)}`), 'longer than 120'],
+    ['post', file(`${minimal}\nrelated: [https://example.com]`), 'a path in the app'],
   ])('rejects %s with %#', (slug, source, message) => {
     expect(() => parseBlogPost(slug, source)).toThrow(message)
   })
@@ -154,5 +161,15 @@ describe('checkBlog', () => {
     expect(() => checkBlog([together], [{ username: 'gottschali', name: 'G', bio: 'B.' }])).toThrow(
       'no author "someone"',
     )
+  })
+  const author = [{ username: 'gottschali', name: 'G', bio: 'B.' }]
+  const relating = (visibility: string, related: string) =>
+    parseBlogPost('relating', file(`${minimal}\nvisibility: ${visibility}\nrelated: [${related}]`))
+  it('rejects a related post there is none of', () => {
+    expect(() => checkBlog([relating('public', '/blog/nope')], author)).toThrow('is no post')
+  })
+  it('lets only a draft point at a draft', () => {
+    expect(() => checkBlog([post, relating('public', '/blog/post')], author)).toThrow('is a draft')
+    expect(() => checkBlog([post, relating('private', '/blog/post')], author)).not.toThrow()
   })
 })

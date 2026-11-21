@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
 import { exampleAnnouncement } from '../../.storybook/msw-handlers'
 import { NotificationsMenu } from './NotificationsMenu'
-import { announcementNotice, practiceReminderNotice, updateNotice } from './notices'
+import { announcementNotice, blogPostNotice, practiceReminderNotice, updateNotice } from './notices'
 
 const onReload = fn()
 const onDismiss = fn()
@@ -57,6 +57,39 @@ export const Announcement: Story = {
     )
     await userEvent.click(body.getByRole('button', { name: 'Dismiss' }))
     await expect(onDismiss).toHaveBeenCalledWith(exampleAnnouncement.id)
+  },
+}
+
+/** A new blog post that asked to be announced: Read opens it, and either button dismisses it. */
+export const BlogPost: Story = {
+  args: {
+    notices: [
+      blogPostNotice(
+        {
+          slug: 'welcome',
+          title: 'Welcome to the blog',
+          summary: 'What this blog is for.',
+          published: '2026-11-21',
+          authors: ['gottschali'],
+          tags: [],
+          pinned: false,
+          termIcons: false,
+          visibility: 'public',
+          notify: 'Go Juggle has a blog now, for explanations, trivia and news.',
+          related: [],
+          readingMinutes: 1,
+        },
+        onDismiss,
+      ),
+    ],
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Notifications (1)' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Welcome to the blog')).toBeVisible()
+    await expect(body.getByRole('link', { name: 'Read' })).toHaveAttribute('href', '/blog/welcome')
+    await userEvent.click(body.getByRole('button', { name: 'Dismiss' }))
+    await expect(onDismiss).toHaveBeenCalledWith('welcome')
   },
 }
 

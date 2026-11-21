@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byPinnedThenNewest, listedPosts, matchesQuery, tagsOf } from './blog'
+import { byPinnedThenNewest, listedPosts, matchesQuery, postsToNotify, tagsOf } from './blog'
 import type { BlogPostInfo } from './blogPost'
 
 const post = (slug: string, overrides: Partial<BlogPostInfo> = {}): BlogPostInfo => ({
@@ -12,6 +12,7 @@ const post = (slug: string, overrides: Partial<BlogPostInfo> = {}): BlogPostInfo
   pinned: false,
   termIcons: false,
   visibility: 'public',
+  related: [],
   readingMinutes: 1,
   ...overrides,
 })
@@ -50,5 +51,18 @@ describe('matchesQuery', () => {
     expect(matchesQuery(found, 'theory')).toBe(true)
     expect(matchesQuery(found, '')).toBe(true)
     expect(matchesQuery(found, '441 sync5')).toBe(false)
+  })
+})
+
+describe('postsToNotify', () => {
+  it('announces the listed posts with a notify for their first two weeks, newest first', () => {
+    const posts = [
+      post('quiet', { published: '2026-11-20' }),
+      post('older', { published: '2026-11-08', notify: 'N.' }),
+      post('newer', { published: '2026-11-20', notify: 'N.' }),
+      post('gone', { published: '2026-11-07', notify: 'N.' }),
+      post('unlisted', { published: '2026-11-20', notify: 'N.', visibility: 'unlisted' }),
+    ]
+    expect(postsToNotify(posts, '2026-11-21').map((p) => p.slug)).toEqual(['newer', 'older'])
   })
 })

@@ -12,6 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { BlogByline, BlogPostBadges, BlogTags } from '../components/blog/BlogPostMeta'
+import { BlogRelated } from '../components/blog/BlogRelated'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { ShareButton } from '../components/ShareButton'
 import { blogQueries, findPost } from '../lib/blog'
@@ -24,8 +25,8 @@ import NotFoundPage from './NotFoundPage'
  * One blog post: its cover image, if it has one, with its credit, its title, byline (with the day it was published, and
  * last updated), a line with the way back to the blog, its badges and
  * tags, then its text, with glossary words, help links and
- * math as in every document of the app's, and a footer asking the reader
- * to share it. Unlisted posts are here too,
+ * math as in every document of the app's, a footer asking the reader
+ * to share it, and the pages it names to read next. Unlisted posts are here too,
  * for whoever has the link; a post before its day is not.
  */
 /** The post's title, summary and address, without whatever the URL had after it. */
@@ -94,6 +95,7 @@ export default function BlogPostPage() {
             <ShareButton label="Share" size={16} content={() => shareContent(post)} />
           </Group>
         ) : null}
+        <BlogRelated related={post.related} />
       </Stack>
     </Container>
   )

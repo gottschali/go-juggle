@@ -9,6 +9,8 @@ visibility: public
 image: images/welcome/cover.webp
 imageAlt: A painting of a mother kneeling with her hands held out as her toddler takes its first steps, an older child lying on the floor watching
 imageCredit: *First Steps* by Alexey Venetsianov. Public domain, via Wikimedia Commons
+notify: Go Juggle has a blog now, for explanations, trivia and news.
+related: [/help, /changelog, /about]
 ---
 
 What you can expect here:

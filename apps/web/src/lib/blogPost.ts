@@ -19,6 +19,8 @@
 //   image: images/why-441/cover.webp
 //   imageAlt: The ladder diagram of 441, its 4s crossing
 //   imageCredit: Drawn by [the author](https://example.com), CC BY 4.0
+//   notify: One plain sentence for the header's notifications.
+//   related: [/changelog, /help/plans, /blog/welcome, app:generator]
 //   ---
 //
 //   The post, below its title (which the page shows from the front matter).
@@ -36,8 +38,12 @@
 //
 // `author` is one username, or a list of them for a post written
 // together: `author: [gottschali, someone]`, in the order the byline
-// names them. `updated`, `tags`, `pinned`, `image` and `termIcons` are optional; `termIcons:
-// true` puts each glossary word's icon before it in the text. `visibility` is private
+// names them. `updated`, `tags`, `pinned`, `image`, `termIcons`, `notify`
+// and `related` are optional. `termIcons: true` puts each glossary word's
+// icon before it in the text. `notify` makes the post a notice in the
+// header's bell for its first two weeks, saying that sentence; only a
+// public post can have one. `related` are pages to read next, in the app:
+// paths, or `app:` links. `visibility` is private
 // (the default: a draft, shown only by the dev server), unlisted (reached
 // by its link, listed nowhere) or public.
 //
@@ -86,6 +92,10 @@ export interface BlogPostInfo {
   imageAlt?: string
   /** Who made the cover, and its licence: a line under it, links and emphasis allowed. */
   imageCredit?: string
+  /** What its notice in the header's bell says, for a post announced there. */
+  notify?: string
+  /** Pages in the app to read next: paths (/help/plans) or `app:` links. */
+  related: string[]
   visibility: Visibility
   /** Minutes to read the body, at least one. */
   readingMinutes: number
@@ -122,9 +132,15 @@ const POST_KEYS = [
   'image',
   'imageAlt',
   'imageCredit',
+  'notify',
+  'related',
 ]
 const AUTHOR_KEYS = ['name', 'bio']
 const WORDS_PER_MINUTE = 200
+// As long as an announcement's title may be (migration 00035).
+const MAX_NOTIFY = 120
+// A path in the app, or an `app:` link (appRegistry's appHref).
+const RELATED = /^(\/[\w\-./?=&#%]*|app:[a-z0-9-]+([?#]\S*)?)$/
 /** The largest image a post may use: enough for a sharp full-width photo as WebP. */
 export const MAX_IMAGE_BYTES = 500 * 1024
 const IMAGE = /\.(avif|webp|png|jpe?g|gif|svg)$/i
@@ -280,6 +296,27 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
       fail('"imageCredit" is a line of text: links and emphasis only, no HTML, code or math')
   }
 
+  const notify = fields.get('notify')
+  if (notify !== undefined) {
+    if (notify === '') fail('"notify" is empty')
+    if (!isPlain(notify)) fail('"notify" is plain text: no Markdown, HTML or math')
+    if (notify.length > MAX_NOTIFY) fail(`"notify" is longer than ${MAX_NOTIFY} characters`)
+    if (visibility !== 'public') fail('only a public post can "notify"')
+  }
+
+  let related: string[] = []
+  const relatedList = fields.get('related')
+  if (relatedList !== undefined) {
+    try {
+      related = parseList('related', relatedList)
+    } catch (error) {
+      fail((error as Error).message)
+    }
+    const bad = related.find((link) => !RELATED.test(link))
+    if (bad !== undefined)
+      fail(`related "${bad}" must be a path in the app (/help) or an app: link`)
+  }
+
   const body = rawBody.trim()
   if (body === '') fail('the post has no text below its front matter')
   for (const href of localImages(body)) {
@@ -300,6 +337,8 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     visibility,
     ...(image === undefined ? {} : { image, imageAlt }),
     ...(imageCredit === undefined ? {} : { imageCredit }),
+    ...(notify === undefined ? {} : { notify }),
+    related,
     readingMinutes: readingMinutes(body),
     body,
   }
@@ -324,13 +363,27 @@ export function parseBlogAuthor(username: string, source: string): BlogAuthor {
   return { username, name, bio }
 }
 
-/** Throws for a post with an author who has no file. */
+/**
+ * Throws for a post with an author who has no file, or that names a related
+ * post there is none of.
+ */
 export function checkBlog(posts: BlogPostInfo[], authors: BlogAuthor[]) {
   const known = new Set(authors.map((author) => author.username))
-  for (const post of posts)
+  const bySlug = new Map(posts.map((post) => [post.slug, post]))
+  for (const post of posts) {
     for (const author of post.authors)
       if (!known.has(author))
         throw new Error(
           `blog/${post.slug}.md: no author "${author}" (add blog/authors/${author}.md)`,
         )
+    for (const link of post.related) {
+      const slug = /^\/blog\/([a-z0-9-]+)$/.exec(link)?.[1]
+      if (slug === undefined) continue
+      const target = bySlug.get(slug)
+      if (!target) throw new Error(`blog/${post.slug}.md: related "${link}" is no post`)
+      // A build leaves drafts out, so only a draft may point at one.
+      if (target.visibility === 'private' && post.visibility !== 'private')
+        throw new Error(`blog/${post.slug}.md: related "${link}" is a draft`)
+    }
+  }
 }

@@ -43,6 +43,23 @@ export function listedPosts(all: BlogPostInfo[] = posts, day = today()): BlogPos
     .sort(byPinnedThenNewest)
 }
 
+/** How many days a post with `notify` stays in the header's bell. */
+export const NOTIFY_DAYS = 14
+
+/** The day `days` after a YYYY-MM-DD day, as YYYY-MM-DD. */
+const addDays = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
+/**
+ * The posts to announce in the header's bell: listed, with a `notify`, in
+ * their first NOTIFY_DAYS days. Newest first.
+ */
+export function postsToNotify(all: BlogPostInfo[] = posts, day = today()): BlogPostInfo[] {
+  return listedPosts(all, day)
+    .filter((post) => post.notify && day < addDays(post.published, NOTIFY_DAYS))
+    .sort((a, b) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0))
+}
+
 /** The post at /blog/<slug>, unlisted ones included, or undefined. */
 export function findPost(slug: string, day = today()): BlogPostInfo | undefined {
   const post = posts.find((candidate) => candidate.slug === slug)
