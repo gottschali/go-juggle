@@ -180,28 +180,39 @@ const help = (): Plugin => {
 
 // The blog (src/content/blog/*.md, its authors in blog/authors) as
 // `virtual:blog`: every post's front matter and reading time, the
-// authors, and a loader per post for its Markdown, which is a chunk of its
-// own. Private posts are drafts: the dev server lists them, a build leaves
-// them out entirely, so their text is not in the bundle. Like the
-// glossary's, reading the files is the build-time check: a malformed post,
-// or one by an author without a file, fails the build.
+// authors, and a loader per post for its text below the front matter
+// (`virtual:blog-body/<slug>`), which is a chunk of its own. The dev server
+// has every post. A build leaves out drafts (private posts) and posts whose
+// published day is still to come, so their text is not in the bundle: a
+// scheduled post goes live with the first build on or after its day. Like
+// the glossary's, reading the files is the build-time check: a malformed
+// post, or one by an author without a file, fails the build.
 const BLOG_MODULE = 'virtual:blog'
+const BLOG_BODY_PREFIX = 'virtual:blog-body/'
 const blog = (): Plugin => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/blog')
   const authorsDir = path.join(dir, 'authors')
   const resolved = `\0${BLOG_MODULE}`
-  let drafts = false
+  let everything = false
   const markdownFiles = (folder: string) =>
     readdirSync(folder)
       .filter((file) => file.endsWith('.md'))
       .sort()
+  const readPost = (slug: string) =>
+    parseBlogPost(slug, readFileSync(path.join(dir, `${slug}.md`), 'utf8'))
   return {
     name: 'blog',
     configResolved(config) {
-      drafts = config.command === 'serve'
+      everything = config.command === 'serve'
     },
-    resolveId: (source) => (source === BLOG_MODULE ? resolved : undefined),
+    resolveId: (source) =>
+      source === BLOG_MODULE || source.startsWith(BLOG_BODY_PREFIX) ? `\0${source}` : undefined,
     load(id) {
+      if (id.startsWith(`\0${BLOG_BODY_PREFIX}`)) {
+        const slug = id.slice(`\0${BLOG_BODY_PREFIX}`.length)
+        this.addWatchFile(path.join(dir, `${slug}.md`))
+        return `export default ${JSON.stringify(readPost(slug).body)}`
+      }
       if (id !== resolved) return
       const authors = markdownFiles(authorsDir).map((file) => {
         this.addWatchFile(path.join(authorsDir, file))
@@ -210,29 +221,25 @@ const blog = (): Plugin => {
           readFileSync(path.join(authorsDir, file), 'utf8'),
         )
       })
-      const posts = markdownFiles(dir).map((file) => {
-        const filePath = path.join(dir, file)
-        this.addWatchFile(filePath)
+      const posts: BlogPostInfo[] = markdownFiles(dir).map((file) => {
+        this.addWatchFile(path.join(dir, file))
         // The body stays out: the post's page loads it.
-        const info: Partial<BlogPost> & BlogPostInfo = parseBlogPost(
-          file.slice(0, -'.md'.length),
-          readFileSync(filePath, 'utf8'),
-        )
+        const info: Partial<BlogPost> & BlogPostInfo = readPost(file.slice(0, -'.md'.length))
         delete info.body
-        return { info, filePath }
+        return info
       })
-      checkBlog(
-        posts.map((post) => post.info),
-        authors,
+      checkBlog(posts, authors)
+      const today = new Date().toLocaleDateString('sv')
+      const shown = posts.filter(
+        (post) => everything || (post.visibility !== 'private' && post.published <= today),
       )
-      const shown = posts.filter((post) => drafts || post.info.visibility !== 'private')
       return [
-        `export const posts = ${JSON.stringify(shown.map((post) => post.info))}`,
+        `export const posts = ${JSON.stringify(shown)}`,
         `export const authors = ${JSON.stringify(authors)}`,
         `export const sources = {${shown
           .map(
-            ({ info, filePath }) =>
-              `${JSON.stringify(info.slug)}: () => import(${JSON.stringify(`${filePath}?raw`)}).then((m) => m.default)`,
+            ({ slug }) =>
+              `${JSON.stringify(slug)}: () => import(${JSON.stringify(BLOG_BODY_PREFIX + slug)}).then((m) => m.default)`,
           )
           .join(', ')}}`,
       ].join('\n')

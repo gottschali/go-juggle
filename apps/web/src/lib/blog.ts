@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { authors, posts, sources } from 'virtual:blog'
-import { parseBlogPost, type BlogAuthor, type BlogPostInfo } from './blogPost'
+import type { BlogAuthor, BlogPostInfo } from './blogPost'
 
 /*
  * The blog, as the pages see it: which posts are listed, in what order,
@@ -15,7 +15,11 @@ export const today = () => new Date().toLocaleDateString('sv')
 /** A draft: private, so only the dev server has it. */
 export const isDraft = (post: BlogPostInfo) => post.visibility === 'private'
 
-/** Published on a day still to come: hidden until then, except by the dev server. */
+/**
+ * Published on a day still to come. A build leaves such posts out (the
+ * `blog` plugin); one built on its day is still hidden from a reader whose
+ * day it is not yet. The dev server shows them.
+ */
 export const isScheduled = (post: BlogPostInfo, day = today()) => post.published > day
 
 /** Whether the post can be read yet. The dev server shows every post it has. */
@@ -81,10 +85,7 @@ export const blogQueries = {
   body: (slug: string) =>
     queryOptions({
       queryKey: [...blogQueries.all(), 'body', slug],
-      queryFn: async () => {
-        const load = sources[slug]
-        return load ? parseBlogPost(slug, await load()).body : null
-      },
+      queryFn: async () => (await sources[slug]?.()) ?? null,
       staleTime: Infinity,
     }),
 }
