@@ -2145,16 +2145,6 @@ export interface components {
             days: components["schemas"]["DayActivityBody"][];
             streak: components["schemas"]["StreakBody"];
         };
-        AddListSiteswapsRequest: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/AddListSiteswapsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Patterns to append, in order */
-            notations: string[] | null;
-        };
         AddSiteswapsBody: {
             /**
              * Format: uri
@@ -2169,6 +2159,18 @@ export interface components {
             added: number;
             /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
+        };
+        AddSiteswapsInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddSiteswapsInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Create the list, under the path's id, and append the patterns to it in one go: if a pattern fails, no list is created */
+            newList?: components["schemas"]["NewListStruct"];
+            /** @description Patterns to append, in order */
+            notations: string[] | null;
         };
         AddTrickLinkRequest: {
             /**
@@ -3580,6 +3582,13 @@ export interface components {
             note?: string;
             /** Format: uuid */
             trickId?: string;
+        };
+        NewListStruct: {
+            description?: string;
+            icon?: string;
+            name: string;
+            /** @enum {string} */
+            visibility: "private" | "shared" | "public";
         };
         NoteBody: {
             /**
@@ -6939,7 +6948,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddListSiteswapsRequest"];
+                "application/json": components["schemas"]["AddSiteswapsInputBody"];
             };
         };
         responses: {

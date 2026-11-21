@@ -292,6 +292,40 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
+func TestListService_CreateWithSiteswapsIsAllOrNothing(t *testing.T) {
+	f := newListFixture(t, 0)
+	ctx := context.Background()
+	fields := ListFields{Name: "generated", Visibility: dbgen.ListVisibilityPrivate}
+
+	// An invalid pattern leaves no list behind.
+	failed := newTestUUID(t)
+	_, _, err := f.lists.CreateWithSiteswaps(ctx, f.owner.ID, failed, fields, []string{"531", "54"})
+	require.ErrorIs(t, err, ErrInvalidSiteswap)
+	_, err = f.lists.GetReadable(ctx, f.owner.ID, failed)
+	require.ErrorIs(t, err, ErrNotFound, "the list of a failed save")
+	library := must.OK(f.lists.Library(ctx, f.owner.ID))(t, "Library")
+	assert.Len(t, library, 1, "only the fixture's list")
+
+	// A good batch creates the list with the patterns on it, in order.
+	id := newTestUUID(t)
+	added, _, err := f.lists.CreateWithSiteswaps(ctx, f.owner.ID, id, fields, []string{"531", "441", "531"})
+	require.NoError(t, err, "CreateWithSiteswaps")
+	assert.Equal(t, 2, added)
+	view := must.OK(f.lists.GetReadable(ctx, f.owner.ID, id))(t, "GetReadable")
+	assert.Equal(t, "generated", view.Name)
+	entries := must.OK(f.lists.Entries(ctx, f.owner.ID, id))(t, "Entries")
+	var got []string
+	for _, e := range entries {
+		got = append(got, e.Trick.Siteswap)
+	}
+	assert.Equal(t, []string{"531", "441"}, got)
+
+	// The list's fields are checked as Create checks them.
+	_, _, err = f.lists.CreateWithSiteswaps(ctx, f.owner.ID, newTestUUID(t),
+		ListFields{Name: "bad icon", Icon: &[]string{"no-such-icon"}[0], Visibility: dbgen.ListVisibilityPrivate}, []string{"3"})
+	require.ErrorIs(t, err, ErrInvalidIcon)
+}
+
 func TestListService_FollowForkDiscover(t *testing.T) {
 	f := newListFixture(t, 3)
 	ctx := context.Background()

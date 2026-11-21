@@ -14,7 +14,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
 import { trickQueries } from '../api/tricks'
-import { addSiteswapsToList, createList, listQueries, type ListFields } from '../api/lists'
+import { addSiteswapsToList, listQueries, type ListFields } from '../api/lists'
 import type { ReusedTrick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListForm } from './ListForm'
@@ -62,16 +62,12 @@ export function SaveSiteswapsToListModal({
   const batch = notations.slice(0, MAX_SAVED_SITESWAPS)
   const save = useMutation({
     // A new list's fields come from the list form; an existing list is picked.
+    // A new list is created by the same request, so a failed save leaves none behind.
     mutationFn: async (fields?: ListFields) => {
-      let id = listId
-      let listName = own.find((l) => l.id === listId)?.name ?? ''
-      if (fields) {
-        const list = await createList(uuidv7(), fields)
-        id = list.id
-        listName = list.name
-      }
-      const { added, reused } = await addSiteswapsToList(id!, batch)
-      return { listId: id!, listName, added, reused }
+      const id = fields ? uuidv7() : listId!
+      const listName = fields ? fields.name : (own.find((l) => l.id === listId)?.name ?? '')
+      const { added, reused } = await addSiteswapsToList(id, batch, fields)
+      return { listId: id, listName, added, reused }
     },
     onSuccess: (result) => {
       setSaved(result)
