@@ -42,15 +42,37 @@ export function parseFrontMatter(source: string, keys: readonly string[]): Front
 }
 
 /**
+ * Splits at the commas outside parentheses and brackets, so an entry
+ * holding a sync or multiplex siteswap, `app:info?pattern=(4,2x)(2x,4)`,
+ * stays whole.
+ */
+function splitTopLevel(text: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '(' || c === '[') depth++
+    else if ((c === ')' || c === ']') && depth > 0) depth--
+    else if (c === ',' && depth === 0) {
+      parts.push(text.slice(start, i))
+      start = i + 1
+    }
+  }
+  return [...parts, text.slice(start)]
+}
+
+/**
  * A list value, `[one, two]`, as its trimmed entries; `[]` is no entries.
- * Throws an error naming the key for a value without brackets or with an
- * empty entry.
+ * A comma inside parentheses or brackets belongs to its entry. Throws an
+ * error naming the key for a value without brackets or with an empty
+ * entry.
  */
 export function parseList(key: string, value: string): string[] {
   const items = /^\[(.*)\]$/.exec(value)
   if (!items) throw new Error(`"${key}" must be a list in brackets: [one, two]`)
   if (items[1].trim() === '') return []
-  const entries = items[1].split(',').map((entry) => entry.trim())
+  const entries = splitTopLevel(items[1]).map((entry) => entry.trim())
   if (entries.some((entry) => entry === '')) throw new Error(`"${key}" has an empty entry`)
   return entries
 }

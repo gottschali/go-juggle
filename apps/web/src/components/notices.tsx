@@ -138,7 +138,8 @@ export function announcementNotice(
 
 /**
  * A new blog post that asked to be announced (its `notify`): shown for its
- * first two weeks, until read or dismissed. Reading it dismisses it too.
+ * first two weeks, until dismissed here or the post is opened (its page
+ * dismisses it, however the reader got there).
  */
 export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => void): Notice {
   return {

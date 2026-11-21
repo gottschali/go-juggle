@@ -10,11 +10,13 @@ import {
   Title,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BlogByline, BlogPostBadges, BlogTags } from '../components/blog/BlogPostMeta'
 import { BlogRelated } from '../components/blog/BlogRelated'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { ShareButton } from '../components/ShareButton'
+import { useBlogNotices } from '../hooks/useBlogNotices'
 import { blogQueries, findPost } from '../lib/blog'
 import { renderInlineMarkdown } from '../lib/markdown'
 import { renderMath } from '../lib/math'
@@ -26,7 +28,8 @@ import NotFoundPage from './NotFoundPage'
  * last updated), a line with the way back to the blog, its badges and
  * tags, then its text, with glossary words, help links and
  * math as in every document of the app's, a footer asking the reader
- * to share it, and the pages it names to read next. Unlisted posts are here too,
+ * to share it, and the pages it names to read next. Opening it dismisses
+ * its notice in the header's bell. Unlisted posts are here too,
  * for whoever has the link; a post before its day is not.
  */
 /** The post's title, summary and address, without whatever the URL had after it. */
@@ -41,6 +44,12 @@ export default function BlogPostPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const post = findPost(slug)
   const body = useQuery({ ...blogQueries.body(slug), enabled: Boolean(post) })
+  // Read, however the reader got here: its notice in the bell has done its job.
+  const { dismiss } = useBlogNotices()
+  const notified = Boolean(post?.notify)
+  useEffect(() => {
+    if (notified) dismiss(slug)
+  }, [notified, slug, dismiss])
 
   if (!post) return <NotFoundPage />
 

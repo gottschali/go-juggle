@@ -5,17 +5,18 @@ import { relatedLink } from '../../lib/blogRelated'
 /**
  * The pages a post names to read next (its `related`), at its end: other
  * posts, help articles, terms, the app's pages and apps, by their titles.
- * Nothing for a post that names none.
+ * Nothing for a post that names none, or none out yet.
  */
 export function BlogRelated({ related }: { related: string[] }) {
-  if (related.length === 0) return null
+  const links = related.flatMap((link) => relatedLink(link) ?? [])
+  if (links.length === 0) return null
   return (
     <Stack gap="xs" component="section" aria-labelledby="blog-related" mt="lg">
       <Title order={2} size="h3" id="blog-related">
         Related
       </Title>
       <List>
-        {related.map(relatedLink).map(({ to, label }) => (
+        {links.map(({ to, label }) => (
           <List.Item key={to}>
             <Anchor component={Link} to={to}>
               {label}

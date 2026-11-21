@@ -38,6 +38,14 @@ describe('parseList', () => {
     expect(parseList('tags', '[ ]')).toEqual([])
   })
 
+  it('keeps a comma inside parentheses or brackets in its entry', () => {
+    expect(parseList('related', '[app:info?pattern=(4,2x)(2x,4), ([44],2), /help]')).toEqual([
+      'app:info?pattern=(4,2x)(2x,4)',
+      '([44],2)',
+      '/help',
+    ])
+  })
+
   it.each([
     ['a, b', 'list in brackets'],
     ['[a, , b]', '"tags" has an empty entry'],

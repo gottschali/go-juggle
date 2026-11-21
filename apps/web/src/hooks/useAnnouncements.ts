@@ -1,20 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { announcementQueries, dismissAnnouncement, type Announcement } from '../api/announcements'
 import { useCurrentUser } from './useCurrentUser'
+import { useDismissedIds } from './useDismissedIds'
 
 const DISMISSED_KEY = 'announcements-dismissed'
 /** A visitor's dismissed ids kept: announcements expire, so the oldest can go. */
 const MAX_DISMISSED = 50
-
-const readDismissed = (): string[] => {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]')
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
 
 /**
  * The admins' announcements showing now (#225), and dismissing one. Signed
@@ -28,7 +19,7 @@ export function useAnnouncements(): {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const query = useQuery(announcementQueries.live())
-  const [dismissedHere, setDismissedHere] = useState(readDismissed)
+  const [dismissedHere, dismissHere] = useDismissedIds(DISMISSED_KEY, MAX_DISMISSED)
   const dismissOnServer = useMutation({
     mutationFn: dismissAnnouncement,
     meta: { errorTitle: 'Could not dismiss the announcement' },
@@ -44,13 +35,7 @@ export function useAnnouncements(): {
       dismissOnServer.mutate(id)
       return
     }
-    const ids = [...dismissedHere.filter((d) => d !== id), id].slice(-MAX_DISMISSED)
-    setDismissedHere(ids)
-    try {
-      localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids))
-    } catch {
-      // Storage unavailable: dismissed for this visit only.
-    }
+    dismissHere(id)
   }
 
   const live = query.data ?? []
