@@ -41,6 +41,8 @@ func TestEncodeAnimationMultiplex(t *testing.T) {
 	assert.Equal(t, a, DecodeAnimation(raw))
 	assert.NotNil(t, must.OK(EncodeAnimation(&TrickAnimation{Throws: map[string]BeatStyle{"2.0": {Catch: new("claw")}}}))(t),
 		"styled throws alone are settings")
+	inverted := &TrickAnimation{Throws: map[string]BeatStyle{"1.0": {Throw: new("inverted"), Catch: new("inverted")}}}
+	assert.Equal(t, inverted, DecodeAnimation(must.OK(EncodeAnimation(inverted))(t)), "an inverted throw and catch are kept")
 }
 
 func TestDecodeAnimationReadsWhatNoLongerFitsAsNone(t *testing.T) {

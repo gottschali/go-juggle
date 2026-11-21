@@ -2,9 +2,9 @@
  * How a hand is held when it catches or throws. The animator moves a hand
  * along a path; the pose is what the hand itself does on it.
  */
-export type HandStyle = 'normal' | 'claw' | 'penguin'
+export type HandStyle = 'normal' | 'claw' | 'penguin' | 'inverted'
 
-export const HAND_STYLES: readonly HandStyle[] = ['normal', 'claw', 'penguin']
+export const HAND_STYLES: readonly HandStyle[] = ['normal', 'claw', 'penguin', 'inverted']
 
 /**
  * The hand at one moment, relative to the forearm.
@@ -32,13 +32,20 @@ export const HAND_POSES: Record<HandStyle, HandPose> = {
   // open to the floor with the fingers half bent, ready to grab down
   claw: { twist: 0.5, curl: 0.35 },
   penguin: { twist: 0.75, curl: 0 },
+  // palm down, the fingers over the prop, as a hand held up at the shoulder
+  inverted: { twist: 0.5, curl: 0.2 },
 }
 
 /**
  * How far the fingers close around a prop the hand holds: a cup for a
  * normal hold, a full grip for a claw.
  */
-export const HAND_GRIP: Record<HandStyle, number> = { normal: 0.55, claw: 1, penguin: 0.55 }
+export const HAND_GRIP: Record<HandStyle, number> = {
+  normal: 0.55,
+  claw: 1,
+  penguin: 0.55,
+  inverted: 0.55,
+}
 
 export const smooth = (a: number, b: number, u: number) => {
   const x = Math.min(1, Math.max(0, (u - a) / (b - a)))
