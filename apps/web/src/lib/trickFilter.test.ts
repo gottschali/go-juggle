@@ -104,7 +104,19 @@ describe('filterTricks', () => {
 })
 
 describe('isFiltering and advancedFilterCount', () => {
-  it('counts the pattern filters, and only those, on the badge', () => {
+  it('counts a narrowed difficulty on the advanced badge, like a pattern filter', () => {
+    const f = { ...emptyTrickFilter, difficulty: [3, 10] as [number, number] }
+    expect(isFiltering(f)).toBe(true)
+    expect(advancedFilterCount(f)).toBe(1)
+    expect(
+      advancedFilterCount({
+        ...f,
+        pattern: { ...emptyPatternFilter, modes: { prime: 'only' as const } },
+      }),
+    ).toBe(2)
+  })
+
+  it('leaves the search and the props off the advanced badge', () => {
     const f = {
       ...emptyTrickFilter,
       search: '3',

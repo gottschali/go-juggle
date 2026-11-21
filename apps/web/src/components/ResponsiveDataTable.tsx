@@ -37,6 +37,7 @@ interface CardModeProps<T> {
   idAccessor?: DataTableProps<T>['idAccessor']
   fetching?: boolean
   noRecordsText?: string
+  emptyState?: ReactNode
   sortStatus?: DataTableSortStatus<T>
   onSortStatusChange?: (status: DataTableSortStatus<T>) => void
   page?: number
@@ -94,6 +95,7 @@ function DataCards<T>({
   idAccessor = 'id',
   fetching,
   noRecordsText = 'No records',
+  emptyState,
   sortStatus,
   onSortStatusChange,
   page,
@@ -181,9 +183,11 @@ function DataCards<T>({
         </Center>
       ) : records.length === 0 ? (
         <Center mih={120}>
-          <Text size="sm" c="dimmed">
-            {noRecordsText}
-          </Text>
+          {emptyState ?? (
+            <Text size="sm" c="dimmed">
+              {noRecordsText}
+            </Text>
+          )}
         </Center>
       ) : (
         <Stack gap={6} opacity={fetching ? 0.6 : 1}>

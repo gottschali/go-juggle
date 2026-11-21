@@ -36,7 +36,7 @@ export interface TrickFilter {
   tagIds: string[]
   /** Published difficulty range, inclusive; the full 1-10 range doesn't filter. */
   difficulty: [number, number]
-  /** The advanced dialog's filters, over the facts of the trick's siteswap. */
+  /** The advanced dialog's pattern filters, over the facts of the trick's siteswap. */
   pattern: PatternFilter
 }
 
@@ -58,8 +58,9 @@ export const isFiltering = (f: TrickFilter) =>
   difficultyNarrows(f.difficulty) ||
   patternFilterCount(f.pattern) > 0
 
-/** How many of the advanced dialog's filters are narrowing, for the badge on its button. */
-export const advancedFilterCount = (f: TrickFilter) => patternFilterCount(f.pattern)
+/** How many of the advanced dialog's filters (difficulty, then the pattern ones) are narrowing, for the badge on its button. */
+export const advancedFilterCount = (f: TrickFilter) =>
+  patternFilterCount(f.pattern) + (difficultyNarrows(f.difficulty) ? 1 : 0)
 
 /** The rows matching filter; tagsByTrick maps a trick id to the ids of its tags. */
 export function filterTricks<R extends TrickRow>(

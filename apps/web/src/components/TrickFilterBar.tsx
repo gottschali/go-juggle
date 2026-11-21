@@ -1,8 +1,8 @@
-import { Button, Group, MultiSelect, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, MultiSelect, Stack, Text, Tooltip } from '@mantine/core'
 import { useMemo, useState } from 'react'
 import type { Tag } from '../api/types'
 import { FilterIcon, ResetIcon } from '../icons'
-import { emptyPatternFilter, patternFilterCount, type PatternFilter } from '../lib/patternFilter'
+import { emptyPatternFilter } from '../lib/patternFilter'
 import { compilePatternQuery, looseOptionsFilter } from '../lib/search'
 import {
   advancedFilterCount,
@@ -28,8 +28,8 @@ interface TrickFilterBarProps {
 }
 
 /**
- * What a table of tricks is narrowed by: search, prop count, tag and
- * difficulty at hand, and the pattern filters (kinds, period, multiplex,
+ * What a table of tricks is narrowed by: search, prop count and tag at
+ * hand, and difficulty and the pattern filters (kinds, period, multiplex,
  * throw heights, custom conditions) a click away in the advanced dialog.
  * The search and the pattern filters are the generator's, over the tricks
  * already in the library.
@@ -84,71 +84,84 @@ export function TrickFilterBar({
         filter={looseOptionsFilter}
         clearable
       />
-      <div style={{ width: 170, paddingBottom: 6 }}>
-        <FilterRange
-          size="xs"
-          label="Difficulty"
-          min={MIN_DIFFICULTY}
-          max={MAX_DIFFICULTY}
-          value={filter.difficulty}
-          onChange={(difficulty) => set({ difficulty })}
-        />
-      </div>
-      <Button
-        size="xs"
-        variant={advanced > 0 ? 'light' : 'default'}
-        leftSection={<FilterIcon size={14} />}
-        onClick={() => setAdvancedOpened(true)}
-      >
-        {advanced > 0 ? `Advanced (${advanced})` : 'Advanced'}
-      </Button>
-      {isFiltering(filter) ? (
+      <Group gap={4} wrap="nowrap">
         <Button
           size="xs"
-          variant="subtle"
-          leftSection={<ResetIcon size={14} />}
-          onClick={() => onChange(emptyTrickFilter)}
+          variant={advanced > 0 ? 'light' : 'default'}
+          leftSection={<FilterIcon size={14} />}
+          onClick={() => setAdvancedOpened(true)}
         >
-          Clear filters
+          {advanced > 0 ? `Advanced (${advanced})` : 'Advanced'}
         </Button>
-      ) : null}
+        <Tooltip label="Clear filters">
+          <ActionIcon
+            aria-label="Clear filters"
+            onClick={() => onChange(emptyTrickFilter)}
+            disabled={!isFiltering(filter)}
+          >
+            <ResetIcon size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
       <TrickAdvancedFilters
         opened={advancedOpened}
         onClose={() => setAdvancedOpened(false)}
-        value={filter.pattern}
-        onChange={(pattern) => set({ pattern })}
+        filter={filter}
+        onChange={onChange}
         maxHeight={maxHeight}
       />
     </Group>
   )
 }
 
-/** The pattern filters, which need the room of a dialog. */
+/** Difficulty and the pattern filters, which need the room of a dialog. */
 function TrickAdvancedFilters({
   opened,
   onClose,
-  value,
+  filter,
   onChange,
   maxHeight,
 }: {
   opened: boolean
   onClose: () => void
-  value: PatternFilter
-  onChange: (value: PatternFilter) => void
+  filter: TrickFilter
+  onChange: (filter: TrickFilter) => void
   maxHeight: number
 }) {
   return (
     <FilterDialog
       opened={opened}
       onClose={onClose}
-      title="Filter by pattern"
-      onReset={() => onChange(emptyPatternFilter)}
-      canReset={patternFilterCount(value) > 0}
+      title="Advanced filters"
+      onReset={() =>
+        onChange({
+          ...filter,
+          difficulty: emptyTrickFilter.difficulty,
+          pattern: emptyPatternFilter,
+        })
+      }
+      canReset={advancedFilterCount(filter) > 0}
     >
-      <PatternFilterFields value={value} onChange={onChange} maxHeight={maxHeight} />
+      <Stack gap="xs">
+        <FilterRange
+          label="Difficulty"
+          min={MIN_DIFFICULTY}
+          max={MAX_DIFFICULTY}
+          value={filter.difficulty}
+          onChange={(difficulty) => onChange({ ...filter, difficulty })}
+        />
+        <Text size="xs" c="dimmed">
+          A trick without a difficulty drops out while this is narrowed.
+        </Text>
+      </Stack>
+      <PatternFilterFields
+        value={filter.pattern}
+        onChange={(pattern) => onChange({ ...filter, pattern })}
+        maxHeight={maxHeight}
+      />
       <Text size="xs" c="dimmed">
-        These read the facts of a trick's siteswap, so a trick without one drops out while any is
-        set. The filter bar still applies.
+        The pattern filters read the facts of a trick's siteswap, so a trick without one drops out
+        while any is set. The filter bar still applies.
       </Text>
     </FilterDialog>
   )

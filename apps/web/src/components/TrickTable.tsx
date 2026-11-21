@@ -1,10 +1,12 @@
-import { Anchor, Badge, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Anchor, Badge, Button, Group, Stack, Text, Tooltip } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { tagQueries } from '../api/tags'
 import { trickLabel } from '../api/tricks'
+import { neutralColor } from '../colors'
+import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
@@ -105,7 +107,12 @@ interface TrickTableProps {
    * Turns on row checkboxes: the ids of the checked tricks, which may span
    * pages, and a callback for changes to them.
    */
-  selection?: { selectedIds: string[]; onChange: (ids: string[]) => void }
+  selection?: {
+    selectedIds: string[]
+    onChange: (ids: string[]) => void
+    /** What to do with the selected tricks, shown above the table while any is selected. */
+    actions?: ReactNode
+  }
   /** Told each change of the search text, with the tricks it now matches (under all filters). */
   onSearch?: (search: string, matching: Trick[]) => void
   /** The filters the table opens with, e.g. a tag picked on a trick's page. */
@@ -185,37 +192,57 @@ export function TrickTable({
   const allMatchingSelected =
     filtered.length > 0 && filtered.every((r) => selectedIds.has(r.trick.id))
 
+  const changeFilter = (next: TrickFilter) => {
+    setFilter(next)
+    setPage(1)
+    if (onSearch && next.search !== filter.search)
+      onSearch(
+        next.search,
+        filterTricks(rows, next, tagsByTrick).map((r) => r.trick),
+      )
+  }
+
   return (
     <Stack gap="xs">
       <TrickFilterBar
         filter={filter}
-        onChange={(next) => {
-          setFilter(next)
-          setPage(1)
-          if (onSearch && next.search !== filter.search)
-            onSearch(
-              next.search,
-              filterTricks(rows, next, tagsByTrick).map((r) => r.trick),
-            )
-        }}
+        onChange={changeFilter}
         propOptions={propOptions}
         tags={tagsQuery.data ?? []}
         maxHeight={maxHeight}
       />
-      {selection &&
-      selectedIds.size > 0 &&
-      !allMatchingSelected &&
-      filtered.length > shown.length ? (
-        <Group gap="xs">
-          <Button
-            size="compact-xs"
-            variant="subtle"
-            onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}
-          >
-            {isFiltering(filter)
-              ? `Select all ${filtered.length} matching tricks`
-              : `Select all ${filtered.length} tricks`}
-          </Button>
+      {selection ? (
+        // Always there, so selecting a trick does not push the table down.
+        <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
+          {selectedIds.size > 0 ? (
+            <Group gap="xs" wrap="nowrap" data-testid="batch-actions">
+              <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
+                {selectedIds.size} {selectedIds.size === 1 ? 'trick' : 'tricks'} selected:
+              </Text>
+              {selection.actions}
+              <Tooltip label="Clear selection">
+                <ActionIcon
+                  color={neutralColor}
+                  aria-label="Clear selection"
+                  onClick={() => selection.onChange([])}
+                >
+                  <ClearIcon size={16} />
+                </ActionIcon>
+              </Tooltip>
+              {!allMatchingSelected && filtered.length > shown.length ? (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  style={{ flexShrink: 0 }}
+                  onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}
+                >
+                  {isFiltering(filter)
+                    ? `Select all ${filtered.length} matching`
+                    : `Select all ${filtered.length}`}
+                </Button>
+              ) : null}
+            </Group>
+          ) : null}
         </Group>
       ) : null}
       <ResponsiveDataTable<TrickRow>
@@ -255,7 +282,23 @@ export function TrickTable({
         highlightOnHover
         verticalSpacing="xs"
         minHeight={filtered.length === 0 ? 150 : undefined}
-        noRecordsText={isFiltering(filter) ? 'No tricks match these filters' : noRecordsText}
+        noRecordsText={noRecordsText}
+        emptyState={
+          isFiltering(filter) ? (
+            <Stack gap="xs" align="center" py="md">
+              <Text size="sm" c="dimmed">
+                No tricks match these filters
+              </Text>
+              <Button
+                variant="light"
+                leftSection={<ResetIcon size={16} />}
+                onClick={() => changeFilter(emptyTrickFilter)}
+              >
+                Clear filters
+              </Button>
+            </Stack>
+          ) : undefined
+        }
         onRowClick={onPick ? ({ record }) => onPick(record.trick) : undefined}
         rowStyle={onPick ? () => ({ cursor: 'pointer' }) : undefined}
         columns={[
