@@ -32,8 +32,10 @@ export const HAND_POSES: Record<HandStyle, HandPose> = {
   // open to the floor with the fingers half bent, ready to grab down
   claw: { twist: 0.5, curl: 0.35 },
   penguin: { twist: 0.75, curl: 0 },
-  // palm down, the fingers over the prop, as a hand held up at the shoulder
-  inverted: { twist: 0.5, curl: 0.2 },
+  // open to the side with the palm toward the middle and the thumb up, as a
+  // hand held up at the shoulder: the usual palm-up turned back by the 70 degrees
+  // that tip the palm from up to inward (see skeleton.ts' PALM_TILT)
+  inverted: { twist: 0.19, curl: 0.2 },
 }
 
 /**

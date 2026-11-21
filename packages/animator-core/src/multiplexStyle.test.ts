@@ -183,7 +183,7 @@ describe('inverted throws and catches', () => {
     ]).toEqual([])
   })
 
-  it('turns the hand palm down at an inverted catch', () => {
+  it('turns the hand to face the middle at an inverted catch', () => {
     const s = run({ catch: 'inverted' })
     expect(sampleHandPose(s.handSegs[0], holdOf(s).t0).twist).toBe(HAND_POSES.inverted.twist)
   })
