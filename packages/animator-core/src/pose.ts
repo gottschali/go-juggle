@@ -10,7 +10,9 @@ export const HAND_STYLES: readonly HandStyle[] = ['normal', 'claw', 'penguin']
  * The hand at one moment, relative to the forearm.
  * - `twist`: turns of the forearm about its own axis from the usual palm-up
  *   hold. 0.5 is palm down; 1 is a full turn, which looks like the usual
- *   hold again but takes the arm through the twist to get there.
+ *   hold again but takes the arm through the twist to get there. A forearm
+ *   turns about three quarters of a turn from palm up at most (a penguin
+ *   catch), which is why no style asks for more.
  * - `curl`: how far the fingers are bent, 0 straight, 1 closed around a prop.
  */
 export interface HandPose {
@@ -23,13 +25,13 @@ export const NEUTRAL_POSE: HandPose = { twist: 0, curl: 0 }
 /**
  * The pose of the hand at the instant of a catch or a throw in each style:
  * a claw opens to the floor and closes over the prop from above, a penguin
- * has the forearm turned a full circle.
+ * has the forearm turned three quarters of a circle.
  */
 export const HAND_POSES: Record<HandStyle, HandPose> = {
   normal: NEUTRAL_POSE,
   // open to the floor with the fingers half bent, ready to grab down
   claw: { twist: 0.5, curl: 0.35 },
-  penguin: { twist: 1, curl: 0 },
+  penguin: { twist: 0.75, curl: 0 },
 }
 
 /**

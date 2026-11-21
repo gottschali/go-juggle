@@ -235,6 +235,11 @@ export function elbowHint(hand: Side, rel: Vec3, body: Body = BODY): Vec3 {
   ]
 }
 
+/** How far, in the elbow's pole vector, a fully turned forearm pushes the elbow outward (cm). */
+const ELBOW_OUT_CM = 25
+/** The forearm twist (radians) at which it does: a penguin catch's 270 degrees. */
+const ELBOW_OUT_TWIST = 1.5 * Math.PI
+
 const DOWN: Vec3 = [0, 0, -1]
 const UP: Vec3 = [0, 0, 1]
 
@@ -287,7 +292,11 @@ export function solvePose(input: PoseInput, body: Body = BODY): Pose {
     const target = input.hands[s]
     const S = reachingShoulder(rest, target, body)
     const rel = qRotate(qInv(chestRot), sub(target, rest))
-    const hint = qRotate(chestRot, elbowHint(s, rel, body))
+    // A forearm turned far over (a penguin catch) takes the elbow out to the side.
+    const turned = Math.min(1, Math.abs(input.forearmTwist?.[s] ?? 0) / ELBOW_OUT_TWIST)
+    const hintLocal = elbowHint(s, rel, body)
+    hintLocal[0] += (s === 0 ? 1 : -1) * ELBOW_OUT_CM * turned
+    const hint = qRotate(chestRot, hintLocal)
     // The hand is rigid on the wrist: the palm point is the wrist plus an
     // offset along the hand and off its palm. Where the wrist goes depends on
     // how the forearm points (its roll turns the offset), which depends on

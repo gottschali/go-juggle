@@ -155,4 +155,15 @@ describe('skeleton', () => {
       expect(n(down)[2]).toBeLessThan(-0.7)
     }
   })
+
+  it('takes the elbow outward as the forearm turns over', () => {
+    const hands: [Vec3, Vec3] = [
+      [20, 20, 105],
+      [-20, 20, 105],
+    ]
+    const plain = solvePose({ hands })
+    const turned = solvePose({ hands, forearmTwist: [-1.5 * Math.PI, 1.5 * Math.PI] })
+    expect(turned.elbow0.pos[0]).toBeGreaterThan(plain.elbow0.pos[0] + 2)
+    expect(turned.elbow1.pos[0]).toBeLessThan(plain.elbow1.pos[0] - 2)
+  })
 })
