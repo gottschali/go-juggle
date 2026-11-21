@@ -62,6 +62,7 @@ describe('postsToNotify', () => {
       post('newer', { published: '2026-11-20', notify: 'N.' }),
       post('gone', { published: '2026-11-07', notify: 'N.' }),
       post('unlisted', { published: '2026-11-20', notify: 'N.', visibility: 'unlisted' }),
+      post('scheduled', { published: '2026-11-22', notify: 'N.' }),
     ]
     expect(postsToNotify(posts, '2026-11-21').map((p) => p.slug)).toEqual(['newer', 'older'])
   })

@@ -9,6 +9,11 @@ describe('relatedLink', () => {
     })
     expect(relatedLink('/changelog')).toEqual({ to: '/changelog', label: 'Changelog' })
     expect(relatedLink('/jif')).toEqual({ to: '/jif', label: 'JIF' })
+    expect(relatedLink('/blog/welcome#ai-policy')).toEqual({
+      to: '/blog/welcome#ai-policy',
+      label: 'Welcome to the blog',
+    })
+    expect(relatedLink('/blog/authors/alig')?.label).toBe('alig')
     expect(relatedLink('/help/plans')?.label).toBe('Plans and routines')
     expect(relatedLink('app:info?pattern=(4,2x)(2x,4)')).toEqual({
       to: '/apps/info?pattern=(4,2x)(2x,4)',

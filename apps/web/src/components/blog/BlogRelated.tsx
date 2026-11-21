@@ -8,7 +8,10 @@ import { relatedLink } from '../../lib/blogRelated'
  * Nothing for a post that names none, or none out yet.
  */
 export function BlogRelated({ related }: { related: string[] }) {
-  const links = related.flatMap((link) => relatedLink(link) ?? [])
+  // Two links to one page (app:generator and /apps/generator) show once.
+  const links = related
+    .flatMap((link) => relatedLink(link) ?? [])
+    .filter((link, index, all) => all.findIndex((other) => other.to === link.to) === index)
   if (links.length === 0) return null
   return (
     <Stack gap="xs" component="section" aria-labelledby="blog-related" mt="lg">

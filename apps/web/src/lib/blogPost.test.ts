@@ -98,6 +98,7 @@ describe('parseBlogPost', () => {
     ['post', file(`${minimal}\nvisibility: public\nnotify: **New**`), 'plain text'],
     ['post', file(`${minimal}\nvisibility: public\nnotify: ${'x'.repeat(121)}`), 'longer than 120'],
     ['post', file(`${minimal}\nrelated: [https://example.com]`), 'a path in the app'],
+    ['post', file(`${minimal}\nrelated: [/help, /help]`), '"related" names an entry twice'],
   ])('rejects %s with %#', (slug, source, message) => {
     expect(() => parseBlogPost(slug, source)).toThrow(message)
   })
@@ -168,6 +169,23 @@ describe('checkBlog', () => {
   it('rejects a related post there is none of', () => {
     expect(() => checkBlog([relating('public', '/blog/nope')], author)).toThrow('is no post')
   })
+  it.each(['/blog/nope', '/blog/welcom#intro', '/blog/Post', '/blog/post/', '/blog/x/y'])(
+    'rejects the related link %s, which leads to no post',
+    (link) => {
+      expect(() => checkBlog([post, relating('private', link)], author)).toThrow('is no post')
+    },
+  )
+  it('rejects a related author there is none of', () => {
+    expect(() => checkBlog([relating('private', '/blog/authors/nobody')], author)).toThrow(
+      'is no author',
+    )
+  })
+  it.each(['/blog', '/blog?tag=news', '/blog/post#a-heading', '/blog/authors/gottschali'])(
+    'accepts the related link %s',
+    (link) => {
+      expect(() => checkBlog([post, relating('private', link)], author)).not.toThrow()
+    },
+  )
   it('lets only a draft point at a draft', () => {
     expect(() => checkBlog([post, relating('public', '/blog/post')], author)).toThrow('is a draft')
     expect(() => checkBlog([post, relating('private', '/blog/post')], author)).not.toThrow()

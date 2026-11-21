@@ -44,12 +44,14 @@ export default function BlogPostPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const post = findPost(slug)
   const body = useQuery({ ...blogQueries.body(slug), enabled: Boolean(post) })
-  // Read, however the reader got here: its notice in the bell has done its job.
-  const { dismiss } = useBlogNotices()
-  const notified = Boolean(post?.notify)
+  // Read, however the reader got here: its notice in the bell, if it is
+  // showing, has done its job.
+  const notices = useBlogNotices()
+  const showing = notices.posts.some((notified) => notified.slug === slug)
+  const { dismiss } = notices
   useEffect(() => {
-    if (notified) dismiss(slug)
-  }, [notified, slug, dismiss])
+    if (showing) dismiss(slug)
+  }, [showing, slug, dismiss])
 
   if (!post) return <NotFoundPage />
 

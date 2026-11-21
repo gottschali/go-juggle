@@ -45,6 +45,13 @@ export const staticPages = [
   { to: '/changelog', label: 'Changelog' },
 ]
 
+/** The pages that are neither apps nor help: the static ones, and the JIF format's page. */
+export const documentPages = [...staticPages, { to: '/jif', label: 'JIF' }]
+
+/** The name of one of documentPages, by its path. */
+export const pageLabel = (path: string): string | undefined =>
+  documentPages.find((page) => page.to === path)?.label
+
 /**
  * The page a pre-path-scheme URL (`?trick=<id>`, `?list=<id>`, ...) now
  * lives at, so old bookmarks and shared links keep working; null when

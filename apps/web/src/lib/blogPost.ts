@@ -254,18 +254,23 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     fail('"author" must be a username, or a list of them')
   if (new Set(authors).size !== authors.length) fail('"author" names an author twice')
 
-  let tags: string[] = []
-  const tagList = fields.get('tags')
-  if (tagList !== undefined) {
+  /** A list key's entries, none when it is missing; each must match valid, none twice. */
+  const list = (key: string, valid: RegExp, invalid: (entry: string) => string) => {
+    const value = fields.get(key)
+    if (value === undefined) return []
+    let entries: string[] = []
     try {
-      tags = parseList('tags', tagList)
+      entries = parseList(key, value)
     } catch (error) {
       fail((error as Error).message)
     }
-    const bad = tags.find((tag) => !TAG.test(tag))
-    if (bad !== undefined) fail(`tag "${bad}" must be lower-case words joined by hyphens`)
-    if (new Set(tags).size !== tags.length) fail('"tags" names a tag twice')
+    const bad = entries.find((entry) => !valid.test(entry))
+    if (bad !== undefined) fail(invalid(bad))
+    if (new Set(entries).size !== entries.length) fail(`"${key}" names an entry twice`)
+    return entries
   }
+
+  const tags = list('tags', TAG, (tag) => `tag "${tag}" must be lower-case words joined by hyphens`)
 
   const flag = (key: string) => {
     const value = fields.get(key) ?? 'false'
@@ -304,18 +309,11 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     if (visibility !== 'public') fail('only a public post can "notify"')
   }
 
-  let related: string[] = []
-  const relatedList = fields.get('related')
-  if (relatedList !== undefined) {
-    try {
-      related = parseList('related', relatedList)
-    } catch (error) {
-      fail((error as Error).message)
-    }
-    const bad = related.find((link) => !RELATED.test(link))
-    if (bad !== undefined)
-      fail(`related "${bad}" must be a path in the app (/help) or an app: link`)
-  }
+  const related = list(
+    'related',
+    RELATED,
+    (link) => `related "${link}" must be a path in the app (/help) or an app: link`,
+  )
 
   const body = rawBody.trim()
   if (body === '') fail('the post has no text below its front matter')
@@ -364,26 +362,33 @@ export function parseBlogAuthor(username: string, source: string): BlogAuthor {
 }
 
 /**
- * Throws for a post with an author who has no file, or that names a related
- * post there is none of.
+ * Throws for a post with an author who has no file, or with a related link into
+ * the blog that leads nowhere: to a post or author there is none of, or
+ * (from a post that is not a draft) to a draft, which a build leaves out.
+ * A link to a post may name one of its headings (#anchor).
  */
 export function checkBlog(posts: BlogPostInfo[], authors: BlogAuthor[]) {
   const known = new Set(authors.map((author) => author.username))
   const bySlug = new Map(posts.map((post) => [post.slug, post]))
   for (const post of posts) {
+    const fail = (message: string): never => {
+      throw new Error(`blog/${post.slug}.md: ${message}`)
+    }
     for (const author of post.authors)
-      if (!known.has(author))
-        throw new Error(
-          `blog/${post.slug}.md: no author "${author}" (add blog/authors/${author}.md)`,
-        )
+      if (!known.has(author)) fail(`no author "${author}" (add blog/authors/${author}.md)`)
     for (const link of post.related) {
-      const slug = /^\/blog\/([a-z0-9-]+)$/.exec(link)?.[1]
-      if (slug === undefined) continue
-      const target = bySlug.get(slug)
-      if (!target) throw new Error(`blog/${post.slug}.md: related "${link}" is no post`)
-      // A build leaves drafts out, so only a draft may point at one.
-      if (target.visibility === 'private' && post.visibility !== 'private')
-        throw new Error(`blog/${post.slug}.md: related "${link}" is a draft`)
+      if (link !== '/blog' && !link.startsWith('/blog/') && !link.startsWith('/blog?')) continue
+      if (/^\/blog(\?tag=[a-z0-9-]+)?$/.test(link)) continue
+      const username = /^\/blog\/authors\/([^/?#]+)$/.exec(link)?.[1]
+      if (username !== undefined) {
+        if (!known.has(username)) fail(`related "${link}" is no author`)
+        continue
+      }
+      const slug = /^\/blog\/([a-z0-9-]+)(#[\w-]+)?$/.exec(link)?.[1]
+      const target = slug === undefined ? undefined : bySlug.get(slug)
+      if (!target) fail(`related "${link}" is no post`)
+      if (target!.visibility === 'private' && post.visibility !== 'private')
+        fail(`related "${link}" is a draft`)
     }
   }
 }

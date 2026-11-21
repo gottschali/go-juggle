@@ -138,8 +138,8 @@ export function announcementNotice(
 
 /**
  * A new blog post that asked to be announced (its `notify`): shown for its
- * first two weeks, until dismissed here or the post is opened (its page
- * dismisses it, however the reader got there).
+ * first two weeks, until dismissed here or the post is opened: Read is a
+ * plain link, as the post's page dismisses it, however the reader got there.
  */
 export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => void): Notice {
   return {
@@ -149,12 +149,7 @@ export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => 
     body: post.notify,
     actions: (
       <>
-        <Button
-          size="xs"
-          component={Link}
-          to={blogPostHref(post.slug)}
-          onClick={() => onDismiss(post.slug)}
-        >
+        <Button size="xs" component={Link} to={blogPostHref(post.slug)}>
           Read
         </Button>
         <Button size="xs" variant="default" onClick={() => onDismiss(post.slug)}>

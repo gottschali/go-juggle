@@ -4,8 +4,6 @@ import { useCurrentUser } from './useCurrentUser'
 import { useDismissedIds } from './useDismissedIds'
 
 const DISMISSED_KEY = 'announcements-dismissed'
-/** A visitor's dismissed ids kept: announcements expire, so the oldest can go. */
-const MAX_DISMISSED = 50
 
 /**
  * The admins' announcements showing now (#225), and dismissing one. Signed
@@ -19,7 +17,7 @@ export function useAnnouncements(): {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const query = useQuery(announcementQueries.live())
-  const [dismissedHere, dismissHere] = useDismissedIds(DISMISSED_KEY, MAX_DISMISSED)
+  const [dismissedHere, dismissHere] = useDismissedIds(DISMISSED_KEY)
   const dismissOnServer = useMutation({
     mutationFn: dismissAnnouncement,
     meta: { errorTitle: 'Could not dismiss the announcement' },

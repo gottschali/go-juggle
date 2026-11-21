@@ -24,50 +24,49 @@ import {
 import { listedPosts, matchesQuery } from '../lib/blog'
 import { searchGlossary } from '../lib/glossary'
 import { helpArticleList } from '../lib/helpArticles'
-import { blogPostHref, glossaryHref, helpHref, siteswapInfoHref } from '../lib/routes'
+import { blogPostHref, glossaryHref, helpHref, pageLabel, siteswapInfoHref } from '../lib/routes'
 import classes from './AppSpotlight.module.css'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
 
-/** The pages outside the navigation: the sidebar footer's, and the JIF page. */
-const staticPageItems: { to: string; label: string; description: string; Icon: Icon }[] = [
-  {
-    to: '/help',
-    label: 'Help',
-    description: 'Every help article, and the glossary.',
-    Icon: HelpIcon,
-  },
-  {
-    to: '/about',
-    label: 'About',
-    description: 'What Go Juggle is, and how to get in touch.',
-    Icon: AboutIcon,
-  },
-  {
-    to: '/blog',
-    label: 'Blog',
-    description: 'Explanations, trivia and news from the making of Go Juggle.',
-    Icon: BlogIcon,
-  },
-  {
-    to: '/changelog',
-    label: 'Changelog',
-    description: "What's new, month by month.",
-    Icon: ChangelogIcon,
-  },
-  {
-    to: '/privacy',
-    label: 'Privacy',
-    description: 'What Go Juggle stores, and why.',
-    Icon: PrivacyIcon,
-  },
-  {
-    to: '/jif',
-    label: 'JIF',
-    description: 'The Juggling Interchange Format and its schema.',
-    Icon: JifIcon,
-  },
-]
+/**
+ * The pages outside the navigation (lib/routes' documentPages, which names
+ * them): what each is for, and its icon.
+ */
+const staticPageItems: { to: string; label: string; description: string; Icon: Icon }[] = (
+  [
+    {
+      to: '/help',
+      description: 'Every help article, and the glossary.',
+      Icon: HelpIcon,
+    },
+    {
+      to: '/about',
+      description: 'What Go Juggle is, and how to get in touch.',
+      Icon: AboutIcon,
+    },
+    {
+      to: '/blog',
+      description: 'Explanations, trivia and news from the making of Go Juggle.',
+      Icon: BlogIcon,
+    },
+    {
+      to: '/changelog',
+      description: "What's new, month by month.",
+      Icon: ChangelogIcon,
+    },
+    {
+      to: '/privacy',
+      description: 'What Go Juggle stores, and why.',
+      Icon: PrivacyIcon,
+    },
+    {
+      to: '/jif',
+      description: 'The Juggling Interchange Format and its schema.',
+      Icon: JifIcon,
+    },
+  ] satisfies { to: string; description: string; Icon: Icon }[]
+).map((item) => ({ ...item, label: pageLabel(item.to) ?? item.to }))
 
 const actionsListId = 'app-spotlight-actions'
 

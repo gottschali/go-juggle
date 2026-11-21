@@ -355,8 +355,6 @@ export function appHref(link: string): string | undefined {
   return app ? app.to + (match[2] ?? '') : undefined
 }
 
-/** The app whose page a path (query and hash aside) is, or undefined. */
-export const appAt = (path: string): AppMeta | undefined => {
-  const page = path.replace(/[?#].*$/, '')
-  return linkableApps.find((app) => app.to === page)
-}
+/** The app whose page a path (without its query and hash) is, or undefined. */
+export const appAt = (path: string): AppMeta | undefined =>
+  linkableApps.find((app) => app.to === path)

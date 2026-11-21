@@ -52,11 +52,15 @@ const addDays = (day: string, days: number) =>
 
 /**
  * The posts to announce in the header's bell: listed, with a `notify`, in
- * their first NOTIFY_DAYS days. Newest first.
+ * their first NOTIFY_DAYS days. Newest first. Not before their day, even
+ * on the dev server, which lists them early.
  */
 export function postsToNotify(all: BlogPostInfo[] = posts, day = today()): BlogPostInfo[] {
   return listedPosts(all, day)
-    .filter((post) => post.notify && day < addDays(post.published, NOTIFY_DAYS))
+    .filter(
+      (post) =>
+        post.notify && !isScheduled(post, day) && day < addDays(post.published, NOTIFY_DAYS),
+    )
     .sort((a, b) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0))
 }
 
