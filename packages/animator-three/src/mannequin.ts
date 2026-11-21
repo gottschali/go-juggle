@@ -191,6 +191,30 @@ export async function loadRiggedModel(url: string): Promise<RiggedModel> {
     )
   const skeletonRest = restOffsets(body)
 
+  // The skeleton's hand has a neutral pose: forearm forward, palm toward the
+  // middle, thumb up. This model's rest pose is an arm hanging a little out from
+  // the body, so turning it by the plain shortest arc to a forward forearm leaves
+  // it rolled by whatever that angle adds, and a twist the skeleton means as
+  // "palm inward" would show as palm down. So the model's rest frame (along the
+  // hand, palm face inward) is turned once onto the skeleton's neutral frame, and
+  // the pose's rotation, which is relative to that, is applied on top.
+  const handFrame = (along: THREE.Vector3, inward: THREE.Vector3) => {
+    const palm = inward.clone().addScaledVector(along, -inward.dot(along)).normalize()
+    return new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(along, palm), along, palm)
+  }
+  const calibration = ([0, 1] as const).map((s) => {
+    const inward = new THREE.Vector3(s === 0 ? -1 : 1, 0, 0)
+    const rest = handFrame(restDir(BONE.fore(s), BONE.hand(s)), inward)
+    const neutral = handFrame(FORWARD, inward)
+    const toNeutral = new THREE.Quaternion().setFromRotationMatrix(
+      neutral.multiply(rest.transpose()),
+    )
+    return {
+      fore: toNeutral.clone().multiply(rq(BONE.fore(s))),
+      hand: toNeutral.clone().multiply(rq(BONE.hand(s))),
+    }
+  })
+
   const slerp = (a: readonly number[], b: readonly number[], t: number) =>
     new THREE.Quaternion(a[0], a[1], a[2], a[3])
       .slerp(new THREE.Quaternion(b[0], b[1], b[2], b[3]), t)
@@ -238,26 +262,13 @@ export async function loadRiggedModel(url: string): Promise<RiggedModel> {
         arm.updateMatrixWorld(true)
         const P = (n: Parameters<typeof side>[0]) => v(pose[side(n, s)].pos)
         turn(BONE.arm(s), BONE.fore(s), P('elbow').sub(P('shoulder')))
-        // Forearm and hand: aim along the pose's forearm, then twist about it
-        // by the pose's roll, which is what the pose's elbow rotation has on
-        // top of the plain aim. The hand adds the wrist bend, which the pose
-        // expresses in the skeleton's frame; carried over as a world-space
-        // turn it bends this model's hand the same way whatever the model's
-        // bone axes are.
-        const foreDir = P('wrist').sub(P('elbow')).normalize()
-        const aim = new THREE.Quaternion().setFromUnitVectors(
-          restDir(BONE.fore(s), BONE.hand(s)),
-          foreDir,
-        )
+        // Forearm and hand take the pose's rotation, as the skeleton's neutral
+        // hand (palm toward the middle, thumb up, forearm forward) is turned
+        // to this model's own: see `calibration` above.
         const elbowRot = new THREE.Quaternion(...pose[side('elbow', s)].rot)
-        const skeletonAim = new THREE.Quaternion().setFromUnitVectors(FORWARD, foreDir)
-        const roll = elbowRot.clone().multiply(skeletonAim.invert())
-        const foreWorld = roll.clone().multiply(aim)
-        setWorldQuat(BONE.fore(s), foreWorld.clone().multiply(rq(BONE.fore(s))))
-        const bend = new THREE.Quaternion(...pose[side('wrist', s)].rot).multiply(
-          elbowRot.clone().invert(),
-        )
-        setWorldQuat(BONE.hand(s), bend.multiply(foreWorld).multiply(rq(BONE.hand(s))))
+        const wristRot = new THREE.Quaternion(...pose[side('wrist', s)].rot)
+        setWorldQuat(BONE.fore(s), elbowRot.multiply(calibration[s].fore))
+        setWorldQuat(BONE.hand(s), wristRot.multiply(calibration[s].hand))
 
         fingers[s].curl(grip[s])
 
