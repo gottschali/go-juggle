@@ -1043,7 +1043,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
       palms[hand] = [p[0], p[1] + offY, p[2]]
       T.hands[hand].position.set(...palms[hand])
-      T.hands[hand].visible = opts.layers.hands
     }
     const avatar = wantAvatar(opts) ? figure : null
     T.rig.setVisible(showBody && !avatar)
@@ -1061,8 +1060,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       if (avatar) avatar.update(skeleton, [hold[0].curl, hold[1].curl])
       else T.rig.update(skeleton)
     }
-    // The stick figure's hands are the shapes; the avatar has its own.
+    // The stick figure's hands are the shapes; the avatar has its own, so the
+    // pad that marks a hand's place is only for a figure without real hands.
     for (const hand of [0, 1] as const) {
+      T.hands[hand].visible = opts.layers.hands && !(avatar && showBody)
       handShapes[hand].group.visible = opts.layers.hands && showBody && !avatar
       if (!avatar) poseHandShape(handShapes[hand], skeleton, hand, hold[hand].curl)
     }
