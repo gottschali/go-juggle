@@ -52,7 +52,7 @@ import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickTable } from './TrickTable'
 import { TrickTags } from './TrickTags'
-import { dangerColor, neutralColor, warningColor } from '../colors'
+import { dangerColor, warningColor } from '../colors'
 
 function TrickLibrary() {
   const queryClient = useQueryClient()
@@ -235,32 +235,6 @@ function TrickLibrary() {
 
       {tricksQuery.data && tricksQuery.data.length > 0 ? (
         <>
-          {selectedIds.length > 0 ? (
-            <Group gap="xs" data-testid="batch-actions">
-              <Text size="sm">
-                {selectedIds.length} {selectedIds.length === 1 ? 'trick' : 'tricks'} selected:
-              </Text>
-              <TrickBatchActions trickIds={selectedIds} />
-              {selectedIds.length >= 2 ? (
-                <Button
-                  size="xs"
-                  variant="light"
-                  leftSection={<MergeIcon size={14} />}
-                  onClick={() => setMergingSelected(true)}
-                >
-                  Merge
-                </Button>
-              ) : null}
-              <Button
-                size="xs"
-                variant="subtle"
-                color={neutralColor}
-                onClick={() => setSelectedIds([])}
-              >
-                Clear selection
-              </Button>
-            </Group>
-          ) : null}
           {mergingSelected ? (
             <MergeTricksModal
               opened
@@ -276,7 +250,25 @@ function TrickLibrary() {
             initialFilter={tagParam ? { tagIds: [tagParam] } : undefined}
             rows={rows}
             renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
-            selection={{ selectedIds, onChange: setSelectedIds }}
+            selection={{
+              selectedIds,
+              onChange: setSelectedIds,
+              actions: (
+                <>
+                  <TrickBatchActions trickIds={selectedIds} />
+                  {selectedIds.length >= 2 ? (
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<MergeIcon size={14} />}
+                      onClick={() => setMergingSelected(true)}
+                    >
+                      Merge
+                    </Button>
+                  ) : null}
+                </>
+              ),
+            }}
             onSearch={(search, matching) =>
               emitTourEvent({
                 name: 'library-searched',
