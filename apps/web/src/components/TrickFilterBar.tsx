@@ -58,7 +58,7 @@ export function TrickFilterBar({
         onChange={(search) => set({ search })}
         error={searchError}
         regex={{ on: filter.regex, onToggle: () => set({ regex: !filter.regex }) }}
-        w={240}
+        flex="2 1 240px"
         data-autofocus
         data-tour="trick-search"
       />
@@ -69,7 +69,7 @@ export function TrickFilterBar({
         data={propOptions.map((n) => ({ value: String(n), label: String(n) }))}
         value={filter.props.map(String)}
         onChange={(values) => set({ props: values.map(Number) })}
-        w={140}
+        flex="1 1 140px"
         clearable
       />
       <MultiSelect
@@ -79,7 +79,7 @@ export function TrickFilterBar({
         data={tags.map((t) => ({ value: t.id, label: t.name }))}
         value={filter.tagIds}
         onChange={(tagIds) => set({ tagIds })}
-        w={200}
+        flex="1 1 200px"
         searchable
         filter={looseOptionsFilter}
         clearable
