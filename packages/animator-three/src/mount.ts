@@ -5,8 +5,10 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
-  reachingShoulder,
+  BODY,
+  type Body,
   sampleHandPose,
+  solvePose,
   sampleSeg,
   sampleTrack,
   type Ball,
@@ -14,17 +16,8 @@ import {
   type Sim,
   type Vec3,
 } from '@gojuggle/animator-core'
-import {
-  ARM,
-  SHOULDER,
-  buildHandShape,
-  buildJuggler,
-  elbowHint,
-  poseHand,
-  setLimb,
-  solveElbow,
-  wristFor,
-} from './rig'
+import { loadRiggedModel, type RiggedModel } from './mannequin'
+import { STICK_PALM, buildHandShape, buildJuggler, poseHandShape } from './rig'
 import type {
   AnimatorThreeHandle,
   CamState,
@@ -380,6 +373,12 @@ function styledSpin(
 const simTempo = (sim: Sim, tempo: number) => tempo * (sim.unit ?? 1)
 
 /**
+ * The stick figure's hand is a palm shape the size of the hand shape in rig.ts,
+ * so its wrist sits as far behind and under the held prop as that shape's does.
+ */
+const STICK_BODY: Body = { ...BODY, palm: STICK_PALM.along, palmDepth: STICK_PALM.depth }
+
+/**
  * Builds the three.js scene, rig, camera controls and render loop for a
  * pattern animator, mounted into `el`. The imperative scene bookkeeping is
  * closured local state owned by this instance, so no React refs are needed.
@@ -450,6 +449,25 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const grid = gridDark
 
   const rig = buildJuggler(scene, initialOpts.palette)
+  // The rigged figure is fetched the first time 'avatar' is asked for, and
+  // replaces the stick figure once it has loaded.
+  let figure: RiggedModel | null = null
+  let figureRequested = false
+  let disposed = false
+  const wantAvatar = (o: MountOpts) => o.figure === 'avatar' && !!o.figureUrl
+  const requestFigure = (o: MountOpts) => {
+    if (figureRequested || !wantAvatar(o)) return
+    figureRequested = true
+    loadRiggedModel(o.figureUrl!).then(
+      (f) => {
+        if (disposed) return f.dispose()
+        figure = f
+        scene.add(f.group)
+      },
+      (e) => console.warn('animator: avatar not loaded, keeping the stick figure', e),
+    )
+  }
+  requestFigure(initialOpts)
 
   const handMat = new THREE.MeshStandardMaterial({
     color: initialOpts.palette.hands,
@@ -912,8 +930,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   domEl.addEventListener('contextmenu', ctx)
 
   // ── animation loop ──
-  const shoulderW = (i: number, offY: number) =>
-    new THREE.Vector3(SHOULDER[i][0], SHOULDER[i][1] + offY, SHOULDER[i][2])
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick)
     const c = cam
@@ -1013,44 +1029,43 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     })
 
     const showBody = opts.layers.body && !opts.overlay
+    const palms: [Vec3, Vec3] = [
+      [0, 0, 0],
+      [0, 0, 0],
+    ]
+    // How each hand is held at this moment (animator-core's pose.ts): a catch
+    // or throw in a claw or penguin style twists the forearm and curls the fingers.
+    const hold: [ReturnType<typeof sampleHandPose>, ReturnType<typeof sampleHandPose>] = [
+      sampleHandPose(currentSim.handSegs[0], tB),
+      sampleHandPose(currentSim.handSegs[1], tB),
+    ]
     for (const hand of [0, 1] as const) {
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
-      const target = new THREE.Vector3(p[0], p[1] + offY, p[2])
-      T.hands[hand].position.copy(target)
+      palms[hand] = [p[0], p[1] + offY, p[2]]
+      T.hands[hand].position.set(...palms[hand])
       T.hands[hand].visible = opts.layers.hands
-      handShapes[hand].group.visible = opts.layers.hands
-      const arm = T.rig.arms[hand]
-      arm.upper.visible = arm.fore.visible = showBody
-      arm.shoulder.visible = showBody
-      // The arm reaches the wrist, which sits behind and under the palm (or
-      // over it, for a hand turned palm down) rather than at the prop. Where
-      // the wrist is depends on which way the forearm runs, which depends on
-      // where the wrist is: a few rounds settle it.
-      const pose = sampleHandPose(currentSim.handSegs[hand], tB)
-      const rest = shoulderW(hand, offY)
-      let forearm = target.clone().sub(rest)
-      if (showBody) {
-        for (let round = 0; round < 3; round++) {
-          const wrist = wristFor(hand, target, forearm, pose.twist)
-          // A target beyond the arm pulls the shoulder toward it (animator-core's
-          // body model; the reach check allows for the same).
-          const S = new THREE.Vector3(
-            ...reachingShoulder([rest.x, rest.y, rest.z], [wrist.x, wrist.y, wrist.z]),
-          )
-          const [E, Tt] = solveElbow(S, wrist, ARM.upper, ARM.fore, elbowHint(hand, rest, wrist))
-          forearm = Tt.clone().sub(E)
-          if (round === 2) {
-            arm.shoulder.position.copy(S)
-            setLimb(arm.upper, S, E)
-            setLimb(arm.fore, E, Tt)
-          }
-        }
-      }
-      poseHand(handShapes[hand], hand, target, forearm, pose.twist, pose.curl)
     }
-
-    T.rig.body.position.set(0, offY, 0)
-    T.rig.body.visible = showBody
+    const avatar = wantAvatar(opts) ? figure : null
+    T.rig.setVisible(showBody && !avatar)
+    if (figure) figure.group.visible = showBody && !!avatar
+    // The walk moves the whole body, planted feet and all; a target beyond an
+    // arm pulls its shoulder along (animator-core's body model, which the
+    // reach check allows for as well). The twist is in turns, positive turning
+    // hand 0's palm one way and hand 1's the other, as the pose describes both.
+    const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
+    const skeleton = solvePose(
+      { hands: palms, root: [0, offY, 0], forearmTwist: [turn(0), turn(1)] },
+      avatar?.body ?? STICK_BODY,
+    )
+    if (showBody) {
+      if (avatar) avatar.update(skeleton, [hold[0].curl, hold[1].curl])
+      else T.rig.update(skeleton)
+    }
+    // The stick figure's hands are the shapes; the avatar has its own.
+    for (const hand of [0, 1] as const) {
+      handShapes[hand].group.visible = opts.layers.hands && showBody && !avatar
+      if (!avatar) poseHandShape(handShapes[hand], skeleton, hand, hold[hand].curl)
+    }
     const floorVisible = opts.layers.floor && !opts.overlay
     gridDark.visible = floorVisible && opts.dark
     gridLight.visible = floorVisible && !opts.dark
@@ -1225,6 +1240,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       }
       const prev = opts
       opts = next
+      requestFigure(next)
       // Prop appearance is decoupled from the sim: type/color/style changes
       // re-resolve per-ball appearance and update the existing ball/trace
       // meshes in place, instead of going through setSim (which would reset
@@ -1303,6 +1319,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     },
 
     dispose() {
+      disposed = true
+      figure?.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()
       clearHandles()

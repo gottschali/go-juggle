@@ -17,6 +17,7 @@ import {
   DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
   type CameraView,
+  type FigureStyle,
   type EditorPoint,
   type EditorPointKind,
   type Layers,
@@ -203,6 +204,10 @@ export interface PatternAnimatorProps {
    * false.
    */
   debug?: boolean
+  /** How the juggler is drawn, simple shapes or a rigged model (animator-three's `figure`). Defaults to 'stick'. */
+  figure?: FigureStyle
+  /** URL of the rigged model behind `figure='avatar'`. Read at mount; the model is only fetched when first asked for. */
+  figureUrl?: string
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
@@ -255,6 +260,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       background = '#0b0e14',
       dark = true,
       debug = false,
+      figure = 'stick',
+      figureUrl,
       onError,
       onWarnings,
       onProps,
@@ -302,6 +309,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         background,
         dark,
         debug,
+        figure,
+        figureUrl,
         onBeat: onBeatRef.current,
       })
       handleRef.current = handle
@@ -326,9 +335,25 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         background,
         dark,
         debug,
+        figure,
+        figureUrl,
         onBeat: onBeatRef.current,
       })
-    }, [tempo, speed, playing, layers, prop, palette, follow, overlay, background, dark, debug])
+    }, [
+      tempo,
+      speed,
+      playing,
+      layers,
+      prop,
+      palette,
+      follow,
+      overlay,
+      background,
+      dark,
+      debug,
+      figure,
+      figureUrl,
+    ])
 
     useEffect(() => {
       let cancelled = false

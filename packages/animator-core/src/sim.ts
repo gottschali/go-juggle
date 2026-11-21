@@ -150,6 +150,8 @@ export function buildSim(
   const eventAt = (hand: number, beat: number) => events.get(`${hand}|${beat}`)!
   const wantedDwell = Math.min(dwellBeats, DWELL_BEATS.max) * unit
   const dwellWarnings: Violation[] = []
+  // The sim runs many repeats of the pattern; each held-short beat of it is reported once.
+  const clampedBeats = new Set<string>()
   for (const t of throws) {
     const key = `${t.hand}|${t.beat}`
     let e = events.get(key)
@@ -170,10 +172,12 @@ export function buildSim(
     e.dwell = Math.max(d, 0.1 * unit)
     // Advisory: flag beats where an incoming throw forced a shorter dwell
     // than requested.
-    if (e.dwell < wantedDwell - 1e-9) {
+    const beatInPattern = `${e.hand}|${e.beat % input.fullPeriod}`
+    if (e.dwell < wantedDwell - 1e-9 && !clampedBeats.has(beatInPattern)) {
+      clampedBeats.add(beatInPattern)
       dwellWarnings.push({
         kind: 'dwell-clamped',
-        detail: `beat ${e.beat}: dwell ${e.dwell.toFixed(2)} < requested ${wantedDwell.toFixed(2)}`,
+        detail: `beat ${e.beat % input.fullPeriod}: dwell ${e.dwell.toFixed(2)} < requested ${wantedDwell.toFixed(2)}`,
       })
     }
   }
