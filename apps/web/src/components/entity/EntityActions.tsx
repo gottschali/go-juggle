@@ -74,7 +74,7 @@ export function EntityActions<T extends { id: string }, F>({
 
   return (
     <>
-      <Group gap={compact ? 4 : 'xs'} wrap="nowrap">
+      <Group gap={4} wrap="nowrap">
         {showEdit ? (
           compact ? (
             <Tooltip label={editLabel}>
@@ -88,7 +88,7 @@ export function EntityActions<T extends { id: string }, F>({
             </Tooltip>
           ) : (
             <Button
-              size="xs"
+              size="compact-xs"
               variant="subtle"
               leftSection={<EditIcon size={14} />}
               onClick={onEdit ?? (() => setEditing(true))}

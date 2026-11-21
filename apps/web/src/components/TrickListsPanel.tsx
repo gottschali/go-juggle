@@ -812,13 +812,13 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
           )
         ) : (
           <>
-            {list.owner ? (
+            {list.owner && !list.builtIn ? (
               <Badge
                 color={sharedColor}
                 leftSection={<PublicIcon size={10} />}
                 style={{ textTransform: 'none' }}
               >
-                {list.builtIn ? 'Built-in' : `Shared by ${list.owner}`}
+                {`Shared by ${list.owner}`}
               </Badge>
             ) : null}
             {loggedIn ? (
