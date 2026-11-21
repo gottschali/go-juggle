@@ -18,9 +18,7 @@ import {
   AchievedIcon,
   AddIcon,
   CustomGoalIcon,
-  DeleteIcon,
   DurationIcon,
-  EditIcon,
   GoalIcon,
   TrickListsIcon,
   UndoIcon,
@@ -29,7 +27,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
-import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
+import { createGoal, goalQueries, unachieveGoal } from '../api/goals'
 import type { Goal, GoalStat, Metric } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { listHref } from '../lib/routes'
@@ -47,11 +45,13 @@ import { invalidateGoals } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { EditGoalModal } from './EditGoalModal'
+import { EntityActions } from './entity/EntityActions'
+import { goalModel } from './entity/models'
 import { MilestoneMark } from './MilestoneMark'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
 import { NewListModal } from './ListForm'
-import { achievedColor, dangerColor, openGoalColor } from '../colors'
+import { achievedColor, openGoalColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
 
 /**
@@ -174,10 +174,6 @@ export function GoalRow({ goal }: { goal: Goal }) {
     mutationFn: () => unachieveGoal(goal.id),
     onSuccess: invalidate,
   })
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteGoal(goal.id),
-    onSuccess: invalidate,
-  })
   const [editing, setEditing] = useState(false)
 
   const { achieved } = goal
@@ -233,22 +229,13 @@ export function GoalRow({ goal }: { goal: Goal }) {
             </Tooltip>
           ) : null}
           <GoalListMenu goal={goal} />
-          <Tooltip label="Edit goal">
-            <ActionIcon size="sm" aria-label="Edit goal" onClick={() => setEditing(true)}>
-              <EditIcon size={14} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Delete goal">
-            <ActionIcon
-              size="sm"
-              color={dangerColor}
-              aria-label="Delete goal"
-              onClick={() => deleteMutation.mutate()}
-              loading={deleteMutation.isPending}
-            >
-              <DeleteIcon size={14} />
-            </ActionIcon>
-          </Tooltip>
+          <EntityActions
+            model={goalModel}
+            entity={goal}
+            compact
+            onEdit={() => setEditing(true)}
+            deleteNote={() => goalSummary(goal)}
+          />
         </Group>
       </Group>
       {stat ? (

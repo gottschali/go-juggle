@@ -1,0 +1,78 @@
+import { deleteGoal, updateGoal, type UpdateGoalInput } from '../../api/goals'
+import { deleteList, listQueries, updateList, type ListFields } from '../../api/lists'
+import { deletePlan, planQueries } from '../../api/plans'
+import {
+  deleteTemplate,
+  templateQueries,
+  updateTemplate,
+  type TemplateFields,
+} from '../../api/templates'
+import { deleteTrick, trickQueries, updateTrick } from '../../api/tricks'
+import type { Goal, Plan, PracticeTemplate, Trick, TrickInput, TrickList } from '../../api/types'
+import { invalidateGoals } from '../../lib/invalidate'
+import { defineEntityModel } from './model'
+
+// One model per kind of record: how it is named, saved, deleted, and what
+// to refresh afterwards. Views of the record read this instead of each
+// declaring the mutations again.
+
+export const trickModel = defineEntityModel<Trick, TrickInput>({
+  noun: 'trick',
+  update: updateTrick,
+  remove: deleteTrick,
+  afterSave: (queryClient, saved) => {
+    queryClient.setQueryData(trickQueries.detail(saved.id).queryKey, saved)
+    queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+  },
+  afterRemove: (queryClient, id) => {
+    queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+    queryClient.invalidateQueries({ queryKey: listQueries.all() })
+    queryClient.removeQueries({ queryKey: trickQueries.allForTrick(id) })
+  },
+})
+
+export const listModel = defineEntityModel<TrickList, ListFields>({
+  noun: 'list',
+  update: updateList,
+  remove: deleteList,
+  afterSave: (queryClient, saved) => {
+    queryClient.setQueryData(listQueries.detail(saved.id).queryKey, saved)
+    queryClient.invalidateQueries({ queryKey: listQueries.all() })
+  },
+  afterRemove: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: listQueries.all() })
+  },
+})
+
+/** A practice routine: the API and the database call it a template. */
+export const templateModel = defineEntityModel<PracticeTemplate, TemplateFields>({
+  noun: 'routine',
+  update: updateTemplate,
+  remove: deleteTemplate,
+  afterSave: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: templateQueries.all() })
+  },
+  afterRemove: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: templateQueries.all() })
+  },
+})
+
+/** A plan is edited field by field on its page, so it has no whole-record update. */
+export const planModel = defineEntityModel<Plan>({
+  noun: 'plan',
+  remove: deletePlan,
+  afterSave: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: planQueries.all() })
+  },
+  afterRemove: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: planQueries.all() })
+  },
+})
+
+export const goalModel = defineEntityModel<Goal, UpdateGoalInput>({
+  noun: 'goal',
+  update: updateGoal,
+  remove: deleteGoal,
+  afterSave: (queryClient) => invalidateGoals(queryClient),
+  afterRemove: (queryClient) => invalidateGoals(queryClient),
+})
