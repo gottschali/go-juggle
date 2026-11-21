@@ -137,7 +137,6 @@ const HELP_MODULE = 'virtual:help-articles'
 const HELP_TOPICS_MODULE = 'virtual:help-topics'
 const help = (): Plugin => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/help')
-  const iconsFile = ICONS_FILE
   const resolved = `\0${HELP_MODULE}`
   const resolvedTopics = `\0${HELP_TOPICS_MODULE}`
   return {
@@ -157,8 +156,8 @@ const help = (): Plugin => {
         return `export default ${JSON.stringify(topics)}`
       }
       if (id !== resolved) return
-      this.addWatchFile(iconsFile)
-      const icons = readFileSync(iconsFile, 'utf8')
+      this.addWatchFile(ICONS_FILE)
+      const icons = readFileSync(ICONS_FILE, 'utf8')
       const articles = readdirSync(dir)
         .filter((file) => file.endsWith('.md'))
         .sort()
@@ -173,7 +172,7 @@ const help = (): Plugin => {
         })
       const names = [...new Set(articles.map((article) => article.icon))]
       return [
-        `import { ${names.join(', ')} } from ${JSON.stringify(iconsFile)}`,
+        `import { ${names.join(', ')} } from ${JSON.stringify(ICONS_FILE)}`,
         `export default [${articles
           .map(({ icon, ...rest }) => `{ ...${JSON.stringify(rest)}, icon: ${icon} }`)
           .join(', ')}]`,
