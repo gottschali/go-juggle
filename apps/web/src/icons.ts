@@ -262,3 +262,6 @@ export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/ico
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
 export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'
 export { HandFistIcon as BeatStylesIcon } from '@phosphor-icons/react/dist/icons/HandFist'
+export { HandPalmIcon as NormalHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
+export { HandGrabbingIcon as ClawHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
+export { PenguinIcon as PenguinHandStyleIcon } from './components/PenguinIcon'

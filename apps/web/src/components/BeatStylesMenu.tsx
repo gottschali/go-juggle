@@ -1,22 +1,32 @@
 import {
   ActionIcon,
+  Button,
+  Collapse,
+  Group,
   Popover,
   ScrollArea,
   SegmentedControl,
-  Select,
   Stack,
   Text,
   Title,
   Tooltip,
 } from '@mantine/core'
+import { useState, type ComponentType } from 'react'
 import {
+  DEFAULT_THROW_STYLE,
   HAND_STYLES,
   MULTIPLEX_STYLES,
   type HandStyle,
   type MultiplexStyle,
   type ThrowStyle,
 } from '@gojuggle/animator-core'
-import { BeatStylesIcon } from '../icons'
+import {
+  BeatStylesIcon,
+  ClawHandStyleIcon,
+  NormalHandStyleIcon,
+  PenguinHandStyleIcon,
+  ResetIcon,
+} from '../icons'
 import type { BeatThrow } from '../lib/beatThrows'
 
 const HAND_LABELS: Record<HandStyle, string> = {
@@ -24,18 +34,38 @@ const HAND_LABELS: Record<HandStyle, string> = {
   claw: 'Claw',
   penguin: 'Penguin',
 }
+const HAND_ICONS: Record<HandStyle, ComponentType<{ size?: number }>> = {
+  normal: NormalHandStyleIcon,
+  claw: ClawHandStyleIcon,
+  penguin: PenguinHandStyleIcon,
+}
 const MULTIPLEX_LABELS: Record<MultiplexStyle, string> = {
   stacked: 'Stacked',
   side: 'Side by side',
 }
-const handData = HAND_STYLES.map((v) => ({ value: v, label: HAND_LABELS[v] }))
+const handData = HAND_STYLES.map((v) => {
+  const Icon = HAND_ICONS[v]
+  return {
+    value: v,
+    label: (
+      <Group gap={4} justify="center" wrap="nowrap">
+        <Icon size={14} />
+        <span>{HAND_LABELS[v]}</span>
+      </Group>
+    ),
+  }
+})
 const multiplexData = MULTIPLEX_STYLES.map((v) => ({ value: v, label: MULTIPLEX_LABELS[v] }))
 
 /**
  * The style of a pattern's throws: how a hand throws and catches (normal, claw,
- * penguin) and how a multiplex's props sit in it, for every throw and for
- * each throw on its own. A throw set to what all of them are is not an
- * exception, so changing the default moves it with the rest.
+ * penguin) and how a multiplex's props sit in it, for every throw and, when
+ * asked for, for each throw on its own. A throw set to what all of them are is
+ * not an exception, so changing the default moves it with the rest.
+ *
+ * The choices are segmented controls, not dropdowns, so the popover stays open
+ * while they are edited (a dropdown's options are outside it, and clicking one
+ * would close it).
  */
 export function BeatStylesMenu({
   throws,
@@ -54,6 +84,15 @@ export function BeatStylesMenu({
   onThrowStylesChange: (styles: Record<string, Partial<ThrowStyle>>) => void
 }) {
   const anyMultiplex = throws.some((t) => t.multiplex)
+  const exceptions = Object.keys(throwStyles).length
+  // The per-throw styles are a lot of controls, so they stay folded away until
+  // they are asked for or the pattern already has some.
+  const [eachOpen, setEachOpen] = useState(exceptions > 0)
+  const isDefault =
+    exceptions === 0 &&
+    style.throw === DEFAULT_THROW_STYLE.throw &&
+    style.catch === DEFAULT_THROW_STYLE.catch &&
+    style.multiplex === DEFAULT_THROW_STYLE.multiplex
   const setThrow = (key: string, patch: Partial<ThrowStyle>) => {
     const next = { ...throwStyles[key], ...patch }
     for (const k of Object.keys(next) as (keyof ThrowStyle)[]) {
@@ -62,8 +101,13 @@ export function BeatStylesMenu({
     const rest = Object.fromEntries(Object.entries(throwStyles).filter(([k]) => k !== key))
     onThrowStylesChange(Object.keys(next).length > 0 ? { ...rest, [key]: next } : rest)
   }
+  const reset = () => {
+    onStyleChange({ ...DEFAULT_THROW_STYLE })
+    onThrowStylesChange({})
+    setEachOpen(false)
+  }
   return (
-    <Popover width={300} position="bottom-end">
+    <Popover width={320} position="bottom-end">
       <Tooltip label="Throw and catch styles">
         <Popover.Target>
           <ActionIcon size="lg" variant="default" aria-label="Throw and catch styles">
@@ -73,84 +117,119 @@ export function BeatStylesMenu({
       </Tooltip>
       <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
         <Stack gap={8}>
-          <Title order={5}>Every throw</Title>
-          <Select
-            size="xs"
-            label="Throw"
-            value={style.throw}
-            onChange={(v) => v && onStyleChange({ ...style, throw: v as HandStyle })}
-            allowDeselect={false}
-            data={handData}
-          />
-          <Select
-            size="xs"
-            label="Catch"
-            value={style.catch}
-            onChange={(v) => v && onStyleChange({ ...style, catch: v as HandStyle })}
-            allowDeselect={false}
-            data={handData}
-          />
-          {anyMultiplex ? (
+          <Group justify="space-between" wrap="nowrap">
+            <Title order={5}>{throws.length > 1 ? 'Every throw' : 'Throw and catch'}</Title>
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              leftSection={<ResetIcon size={12} />}
+              disabled={isDefault}
+              onClick={reset}
+            >
+              Reset
+            </Button>
+          </Group>
+          <Stack gap={2}>
+            <Text size="xs">Throw</Text>
             <SegmentedControl
               size="xs"
               fullWidth
-              aria-label="Multiplex layout"
-              value={style.multiplex}
-              onChange={(v) => onStyleChange({ ...style, multiplex: v as MultiplexStyle })}
-              data={multiplexData}
+              aria-label="Throw style"
+              value={style.throw}
+              onChange={(v) => onStyleChange({ ...style, throw: v as HandStyle })}
+              data={handData}
             />
+          </Stack>
+          <Stack gap={2}>
+            <Text size="xs">Catch</Text>
+            <SegmentedControl
+              size="xs"
+              fullWidth
+              aria-label="Catch style"
+              value={style.catch}
+              onChange={(v) => onStyleChange({ ...style, catch: v as HandStyle })}
+              data={handData}
+            />
+          </Stack>
+          {anyMultiplex ? (
+            <Stack gap={2}>
+              <Text size="xs">Multiplex</Text>
+              <SegmentedControl
+                size="xs"
+                fullWidth
+                aria-label="Multiplex layout"
+                value={style.multiplex}
+                onChange={(v) => onStyleChange({ ...style, multiplex: v as MultiplexStyle })}
+                data={multiplexData}
+              />
+            </Stack>
           ) : null}
-          <Title order={5}>Each throw</Title>
-          {throws.length === 0 ? (
-            <Text size="xs" c="dimmed">
-              No throws to style.
-            </Text>
-          ) : (
-            <ScrollArea.Autosize mah={320} type="auto">
-              <Stack gap={10} pr={8}>
-                {throws.map((t) => {
-                  const own = throwStyles[t.key]
-                  return (
-                    <Stack key={t.key} gap={4}>
-                      <Text size="xs" fw={600}>
-                        {t.label}
-                      </Text>
-                      <Select
-                        size="xs"
-                        aria-label={`${t.label}: throw`}
-                        value={own?.throw ?? style.throw}
-                        onChange={(v) => v && setThrow(t.key, { throw: v as HandStyle })}
-                        allowDeselect={false}
-                        data={handData}
-                        leftSection={<Text size="xs">Throw</Text>}
-                        leftSectionWidth={52}
-                      />
-                      <Select
-                        size="xs"
-                        aria-label={`${t.label}: catch`}
-                        value={own?.catch ?? style.catch}
-                        onChange={(v) => v && setThrow(t.key, { catch: v as HandStyle })}
-                        allowDeselect={false}
-                        data={handData}
-                        leftSection={<Text size="xs">Catch</Text>}
-                        leftSectionWidth={52}
-                      />
-                      {t.multiplex ? (
-                        <Select
-                          size="xs"
-                          aria-label={`${t.label}: multiplex layout`}
-                          value={own?.multiplex ?? style.multiplex}
-                          onChange={(v) => v && setThrow(t.key, { multiplex: v as MultiplexStyle })}
-                          allowDeselect={false}
-                          data={multiplexData}
-                        />
-                      ) : null}
-                    </Stack>
-                  )
-                })}
-              </Stack>
-            </ScrollArea.Autosize>
-          )}
+          {throws.length > 1 ? (
+            <>
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                aria-expanded={eachOpen}
+                onClick={() => setEachOpen((o) => !o)}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                {eachOpen ? 'Hide each throw' : 'Style each throw'}
+                {exceptions > 0 ? ` (${exceptions} differ)` : ''}
+              </Button>
+              <Collapse expanded={eachOpen}>
+                <ScrollArea.Autosize mah={320} type="auto">
+                  <Stack gap={10} pr={8}>
+                    {throws.map((t) => {
+                      const own = throwStyles[t.key]
+                      return (
+                        <Stack key={t.key} gap={4}>
+                          <Text size="xs" fw={600}>
+                            {t.label}
+                          </Text>
+                          <Group gap={6} wrap="nowrap">
+                            <Text size="xs" c="dimmed" w={40}>
+                              Throw
+                            </Text>
+                            <SegmentedControl
+                              size="xs"
+                              style={{ flex: 1 }}
+                              aria-label={`${t.label}: throw`}
+                              value={own?.throw ?? style.throw}
+                              onChange={(v) => setThrow(t.key, { throw: v as HandStyle })}
+                              data={handData}
+                            />
+                          </Group>
+                          <Group gap={6} wrap="nowrap">
+                            <Text size="xs" c="dimmed" w={40}>
+                              Catch
+                            </Text>
+                            <SegmentedControl
+                              size="xs"
+                              style={{ flex: 1 }}
+                              aria-label={`${t.label}: catch`}
+                              value={own?.catch ?? style.catch}
+                              onChange={(v) => setThrow(t.key, { catch: v as HandStyle })}
+                              data={handData}
+                            />
+                          </Group>
+                          {t.multiplex ? (
+                            <SegmentedControl
+                              size="xs"
+                              fullWidth
+                              aria-label={`${t.label}: multiplex layout`}
+                              value={own?.multiplex ?? style.multiplex}
+                              onChange={(v) => setThrow(t.key, { multiplex: v as MultiplexStyle })}
+                              data={multiplexData}
+                            />
+                          ) : null}
+                        </Stack>
+                      )
+                    })}
+                  </Stack>
+                </ScrollArea.Autosize>
+              </Collapse>
+            </>
+          ) : null}
         </Stack>
       </Popover.Dropdown>
     </Popover>
