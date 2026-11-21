@@ -100,6 +100,13 @@ func (f *fakeLists) AddSiteswaps(_ context.Context, _, listID pgtype.UUID, notat
 	return 1, []service.ReusedTrick{{Siteswap: "531", Trick: dbgen.Trick{ID: mustID(testTrick)}}}, f.err
 }
 
+func (f *fakeLists) CreateWithSiteswaps(
+	_ context.Context, _, id pgtype.UUID, fields service.ListFields, notations []string,
+) (int, []service.ReusedTrick, error) {
+	f.record("CreateWithSiteswaps", id, fields.Name, fields.Visibility, text(fields.Icon), len(notations))
+	return 2, nil, f.err
+}
+
 func (f *fakeLists) RemoveTrick(_ context.Context, _, listID, trickID pgtype.UUID) error {
 	f.record("RemoveTrick", listID, trickID)
 	return f.err
@@ -209,6 +216,18 @@ func TestListRoutes(t *testing.T) {
 			status: http.StatusUnprocessableEntity, problem: "body.notations"}},
 		{routeCase: routeCase{name: "adding a siteswap that is not one", method: post, path: list + "/siteswaps", body: map[string]any{"notations": []string{"54"}},
 			status: http.StatusUnprocessableEntity, calls: []string{"AddSiteswaps " + testList + " 1"}}, err: service.ErrInvalidSiteswap},
+		{routeCase: routeCase{name: "adding siteswaps to a new list", method: post, path: "/lists/" + fresh + "/siteswaps",
+			body:   map[string]any{"notations": []string{"531", "441"}, "newList": map[string]any{"name": "Flashy", "visibility": "private", "icon": "star"}},
+			status: http.StatusOK, calls: []string{"CreateWithSiteswaps " + fresh + " Flashy private star 2"}}},
+		{routeCase: routeCase{name: "adding a siteswap that is not one to a new list", method: post, path: "/lists/" + fresh + "/siteswaps",
+			body:   map[string]any{"notations": []string{"54"}, "newList": map[string]any{"name": "Flashy", "visibility": "private"}},
+			status: http.StatusUnprocessableEntity, calls: []string{"CreateWithSiteswaps " + fresh + " Flashy private - 1"}}, err: service.ErrInvalidSiteswap},
+		{routeCase: routeCase{name: "adding siteswaps to a new list under an id not minted for it", method: post, path: "/lists/01935f3b-7c4a-4def-8123-0123456789b2/siteswaps",
+			body:   map[string]any{"notations": []string{"531"}, "newList": map[string]any{"name": "Flashy", "visibility": "private"}},
+			status: http.StatusUnprocessableEntity, problem: "path.id"}},
+		{routeCase: routeCase{name: "adding siteswaps to a new list with no name", method: post, path: "/lists/" + fresh + "/siteswaps",
+			body:   map[string]any{"notations": []string{"531"}, "newList": map[string]any{"name": "", "visibility": "private"}},
+			status: http.StatusUnprocessableEntity, problem: "body.newList.name"}},
 		{routeCase: routeCase{name: "removing an item", method: del, path: list + "/items/" + testTrick, status: http.StatusNoContent,
 			calls: []string{"RemoveTrick " + testList + " " + testTrick}}},
 		{routeCase: routeCase{name: "moving an item", method: post, path: list + "/items/" + testTrick + "/move", body: map[string]any{"after": "a0", "before": "a1"},
