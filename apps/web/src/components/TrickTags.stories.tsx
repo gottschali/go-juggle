@@ -12,9 +12,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A trick's tags in a library row: each removable, plus the add button. */
+/** A trick's tags on its page: each removable after a confirmation, plus the add button. */
 export const Tagged: Story = {
-  play: async ({ canvas, userEvent, msw }) => {
+  play: async ({ canvas, canvasElement, userEvent, msw }) => {
     let removed = ''
     msw.use(
       http.delete('/tricks/{id}/tags/{tagId}', ({ params }) => {
@@ -22,6 +22,10 @@ export const Tagged: Story = {
       }),
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Remove multiplex' }))
+    // Taking a tag off asks first.
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = await body.findByRole('dialog', { name: 'Remove the tag "multiplex"?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(removed).toBe(tags[1].id))
   },
 }

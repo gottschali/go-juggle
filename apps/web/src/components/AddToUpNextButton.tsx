@@ -1,15 +1,16 @@
-import { ActionIcon, Button, Text, Tooltip } from '@mantine/core'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { ActionIcon, Button, Tooltip } from '@mantine/core'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DoneIcon, UpNextIcon } from '../icons'
-import { addPlanEntry, fetchUpNext, planQueries } from '../api/plans'
+import { addPlanEntry, fetchUpNext, movePlanEntry, planQueries } from '../api/plans'
 import { uuidv7 } from '../lib/uuid'
 import { achievedColor } from '../colors'
 
 /**
  * Puts a trick on the "Up next" queue: the undated plan, created on
  * first use. #136's queue needs no table of its own, so queueing a trick
- * is appending to that plan.
+ * is appending to that plan. It knows whether the trick is queued already
+ * and says so; clicking it then moves the trick to the front of the queue,
+ * to be the next one practised.
  */
 export function AddToUpNextButton({
   trickId,
@@ -22,48 +23,68 @@ export function AddToUpNextButton({
   compact?: boolean
 }) {
   const queryClient = useQueryClient()
-  const [added, setAdded] = useState(false)
-  const add = useMutation({
+  // The queue is the undated plan; reading the plans rather than asking
+  // for it (`fetchUpNext`) does not create it for someone who never queues.
+  const plansQuery = useQuery(planQueries.list())
+  const upNext = plansQuery.data?.find((p) => p.scheduledFor === null)
+  const entriesQuery = useQuery({
+    ...planQueries.entries(upNext?.id ?? ''),
+    enabled: upNext !== undefined,
+  })
+  const entries = entriesQuery.data ?? []
+  const queued = entries.find((e) => e.kind === 'trick' && e.trickId === trickId)
+  const first = entries[0]
+  const atFront = queued !== undefined && queued.id === first?.id
+
+  const put = useMutation({
     mutationFn: async () => {
+      if (queued) {
+        if (first && !atFront) await movePlanEntry(queued.id, { afterId: null, beforeId: first.id })
+        return
+      }
       const plan = await fetchUpNext()
-      return addPlanEntry(plan.id, { id: uuidv7(), kind: 'trick', trickId })
+      await addPlanEntry(plan.id, { id: uuidv7(), kind: 'trick', trickId })
     },
     meta: { errorTitle: `Could not put ${trickName} on Up next` },
-    onSuccess: (entry) => {
-      setAdded(true)
-      queryClient.invalidateQueries({ queryKey: planQueries.all() })
-      return entry
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
   })
 
-  const label = added ? `${trickName} is up next` : `Put ${trickName} on the Up next queue`
+  const label = !queued
+    ? `Put ${trickName} on the Up next queue`
+    : atFront
+      ? `${trickName} is first in the Up next queue`
+      : `${trickName} is queued. Move it to the front of the Up next queue`
   if (compact) {
     return (
       <Tooltip label={label}>
         <ActionIcon
-          color={added ? achievedColor : undefined}
+          color={queued ? achievedColor : undefined}
           aria-label={label}
-          onClick={() => add.mutate()}
-          loading={add.isPending}
-          disabled={added}
+          onClick={() => put.mutate()}
+          loading={put.isPending}
+          disabled={atFront}
         >
-          {added ? <DoneIcon size={16} /> : <UpNextIcon size={16} />}
+          {queued ? <DoneIcon size={16} /> : <UpNextIcon size={16} />}
         </ActionIcon>
       </Tooltip>
     )
   }
 
   return (
-    <Tooltip label="The plan of your next session, which you can reorder and give targets">
+    <Tooltip label={label}>
       <Button
         size="xs"
         variant="light"
-        leftSection={added ? <DoneIcon size={14} /> : <UpNextIcon size={14} />}
-        onClick={() => add.mutate()}
-        loading={add.isPending}
-        disabled={added}
+        leftSection={queued ? <DoneIcon size={14} /> : <UpNextIcon size={14} />}
+        onClick={() => {
+          if (!atFront) put.mutate()
+        }}
+        loading={put.isPending}
+        // data-disabled rather than disabled: a disabled button gets no
+        // hover, so the tooltip saying why would never show.
+        data-disabled={atFront ? true : undefined}
       >
-        <Text size="xs">{added ? 'Up next' : 'Practise next'}</Text>
+        {queued ? 'Queued' : 'Queue'}
       </Button>
     </Tooltip>
   )

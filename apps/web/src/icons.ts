@@ -32,6 +32,7 @@ export type { Icon, IconProps } from '@phosphor-icons/react'
 
 // Actions
 export { PlusIcon as AddIcon } from '@phosphor-icons/react/dist/icons/Plus'
+export { MinusIcon as CloseAddFormIcon } from '@phosphor-icons/react/dist/icons/Minus'
 export { PencilSimpleIcon as EditIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
 export { TrashIcon as DeleteIcon } from '@phosphor-icons/react/dist/icons/Trash'
 export { XIcon as RemoveIcon } from '@phosphor-icons/react/dist/icons/X'

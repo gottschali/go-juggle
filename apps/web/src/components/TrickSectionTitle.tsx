@@ -1,5 +1,5 @@
 import { ActionIcon, Group, Text, Tooltip } from '@mantine/core'
-import { AddIcon } from '../icons'
+import { AddIcon, CloseAddFormIcon } from '../icons'
 
 /** A section heading, matching the practice sections below it. */
 export function SectionTitle({ children }: { children: string }) {
@@ -34,7 +34,7 @@ export function EditableSectionTitle({
       {editing ? null : (
         <Tooltip label={adding ? 'Close' : addLabel}>
           <ActionIcon size="sm" aria-label={addLabel} onClick={onToggle}>
-            <AddIcon size={12} />
+            {adding ? <CloseAddFormIcon size={12} /> : <AddIcon size={12} />}
           </ActionIcon>
         </Tooltip>
       )}

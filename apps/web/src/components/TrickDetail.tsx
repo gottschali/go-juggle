@@ -15,7 +15,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { AnimatorIcon, ForkIcon, ShareIcon } from '../icons'
+import { AnimatorIcon, ForkIcon, MergeIcon, ShareIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -32,6 +32,7 @@ import { EntityPage } from './entity/EntityPage'
 import { useEntityActions } from './entity/model'
 import { trickModel } from './entity/models'
 import { LoginButton } from './LoginButton'
+import { MergeWithTricksModal } from './MergeWithTricksModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
@@ -330,13 +331,37 @@ function ForkTrickMenuItem({ trick }: { trick: Trick }) {
     },
   })
   return (
-    <Menu.Item
-      leftSection={<ForkIcon size={14} />}
-      onClick={() => copy.mutate()}
-      disabled={copy.isPending}
+    <Tooltip
+      label="A second trick, with its links, to edit separately"
+      position="left"
+      openDelay={400}
     >
-      Fork: a second trick, with its links, to edit separately
-    </Menu.Item>
+      <Menu.Item
+        leftSection={<ForkIcon size={14} />}
+        onClick={() => copy.mutate()}
+        disabled={copy.isPending}
+      >
+        Fork
+      </Menu.Item>
+    </Tooltip>
+  )
+}
+
+/**
+ * Merge, below Fork: offered when the user has another trick to merge this
+ * one with. The dialog is the page's, since a menu's items unmount when it
+ * closes.
+ */
+function MergeTrickMenuItem({ trick, onMerge }: { trick: Trick; onMerge: () => void }) {
+  const tricksQuery = useQuery(trickQueries.list())
+  const hasOthers = (tricksQuery.data ?? []).some((t) => t.owned && t.id !== trick.id)
+  if (!hasOthers) return null
+  return (
+    <Tooltip label="Merge this trick with others of yours into one" position="left" openDelay={400}>
+      <Menu.Item leftSection={<MergeIcon size={14} />} onClick={onMerge}>
+        Merge
+      </Menu.Item>
+    </Tooltip>
   )
 }
 
@@ -355,6 +380,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
   const [editing, setEditing] = useState(() =>
     Boolean((location.state as { editing?: boolean } | null)?.editing),
   )
+  const [merging, setMerging] = useState(false)
 
   return (
     <EntityPage
@@ -363,21 +389,6 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
       onDeleted={onDeleted}
       actions={(trick) => (
         <>
-          {trick.siteswap ? (
-            <Tooltip label="Open in the Pattern Animator">
-              <ActionIcon
-                component={Link}
-                to={patternAnimatorHref(
-                  trick.siteswap,
-                  fromTrickAnimation(trick.animation),
-                  trick.id,
-                )}
-                aria-label="Open in the Pattern Animator"
-              >
-                <AnimatorIcon size={16} />
-              </ActionIcon>
-            </Tooltip>
-          ) : null}
           <TrickShareButton trick={trick} />
           {loggedIn ? (
             <>
@@ -393,7 +404,27 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
       onEdit={() => setEditing(true)}
       canEdit={(trick) => trick.owned && !editing}
       canDelete={(trick) => trick.owned}
-      menuItems={(trick) => (trick.owned ? <ForkTrickMenuItem trick={trick} /> : null)}
+      menuItems={(trick) => (
+        <>
+          {trick.siteswap ? (
+            <Menu.Item
+              component={Link}
+              to={patternAnimatorHref(
+                trick.siteswap,
+                fromTrickAnimation(trick.animation),
+                trick.id,
+              )}
+              leftSection={<AnimatorIcon size={14} />}
+            >
+              Open in the animator
+            </Menu.Item>
+          ) : null}
+          {trick.owned ? <ForkTrickMenuItem trick={trick} /> : null}
+          {trick.owned ? (
+            <MergeTrickMenuItem trick={trick} onMerge={() => setMerging(true)} />
+          ) : null}
+        </>
+      )}
       deleteWhat={trickQuery.data ? `"${trickLabel(trickQuery.data)}"` : undefined}
       deleteNote={() =>
         "The trick leaves your library and every list it's on, with its links and related tricks."
@@ -440,6 +471,9 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
             </>
           ) : null}
           <TrickSiteswap trick={trick} />
+          {merging ? (
+            <MergeWithTricksModal trick={trick} onClose={() => setMerging(false)} />
+          ) : null}
         </>
       )}
     </EntityPage>

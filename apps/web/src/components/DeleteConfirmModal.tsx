@@ -8,6 +8,10 @@ interface DeleteConfirmModalProps {
   onClose: () => void
   /** What's being deleted, as it reads in "Delete <what>?", e.g. "this log". */
   what: string
+  /** For taking something off rather than destroying it ("Remove"): the title and the button. */
+  verb?: string
+  /** Leaves out "This can't be undone", for a change that is easy to take back. */
+  reversible?: boolean
   /** Deletes it; the modal closes once this resolves and shows the error if it rejects. */
   onConfirm: () => Promise<unknown>
   /** What will be lost, shown above the buttons. */
@@ -23,6 +27,8 @@ export function DeleteConfirmModal({
   opened,
   onClose,
   what,
+  verb = 'Delete',
+  reversible = false,
   onConfirm,
   children,
 }: DeleteConfirmModalProps) {
@@ -47,19 +53,21 @@ export function DeleteConfirmModal({
   }
 
   return (
-    <Modal opened={opened} onClose={close} title={`Delete ${what}?`} centered>
+    <Modal opened={opened} onClose={close} title={`${verb} ${what}?`} centered>
       <Stack gap="sm">
         {children}
-        <Text size="sm" c="dimmed">
-          This can't be undone.
-        </Text>
-        <ErrorAlert error={error} title="Could not delete" />
+        {reversible ? null : (
+          <Text size="sm" c="dimmed">
+            This can't be undone.
+          </Text>
+        )}
+        <ErrorAlert error={error} title={`Could not ${verb.toLowerCase()}`} />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={close}>
             Cancel
           </Button>
           <Button color={dangerColor} onClick={confirm} loading={pending} data-autofocus>
-            Delete
+            {verb}
           </Button>
         </Group>
       </Stack>
