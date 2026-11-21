@@ -75,6 +75,25 @@ export const DEFAULT_THROW_STYLE: ThrowStyle = {
 export const throwKey = (t: { beat: number; index: number }, fullPeriod: number) =>
   `${t.beat % fullPeriod}.${t.index}`
 
+/**
+ * How far above its catch a hand comes from for a claw catch (cm), at most:
+ * the hand drops onto the prop from above, so it comes down faster than it
+ * would arriving level, and meets a falling prop moving the same way.
+ */
+export const CLAW_LIFT_CM = 30
+
+/** The most the lift adds to the hand's vertical speed, cm/s, so a short return is not flung. */
+const CLAW_LIFT_SPEED_CM_S = 260
+
+/**
+ * The point a hand passes above its catch `cat` on the way from `from`, in a
+ * return of `seconds`: over the catch, drawn a little back toward where it came from.
+ */
+function clawApex(from: Vec3, cat: Vec3, seconds: number): Vec3 {
+  const lift = Math.min(CLAW_LIFT_CM, 0.5 * CLAW_LIFT_SPEED_CM_S * seconds)
+  return [cat[0] + 0.25 * (from[0] - cat[0]), cat[1] + 0.25 * (from[1] - cat[1]), cat[2] + lift]
+}
+
 /** A hand's throws on one beat: one for vanilla, one or more for a multiplex. */
 interface HandEvent {
   hand: number
@@ -296,11 +315,26 @@ export function buildSim(
       if (i + 1 < es.length) {
         const e2 = es[i + 1]
         const c2 = choreo(hand, choreoBeat(hand, e2.beat / unit))
+        const emptyFrom = e.beat
+        const emptyTo = e2.beat - e2.dwell
+        const coming = [c.thr, ...c.emptyVia]
         handSegs[hand].push({
-          t0: e.beat,
-          t1: e2.beat - e2.dwell,
+          t0: emptyFrom,
+          t1: emptyTo,
           kind: 'carry',
-          pts: [c.thr, ...c.emptyVia, c2.cat],
+          // a claw comes down onto the prop from above, so the hand rises first
+          pts:
+            styleOf(leadOf(e2)).catch === 'claw'
+              ? [
+                  ...coming,
+                  clawApex(
+                    coming[coming.length - 1],
+                    c2.cat,
+                    (emptyTo - emptyFrom) / (tempo * unit),
+                  ),
+                  c2.cat,
+                ]
+              : [...coming, c2.cat],
           props: [],
           pose: {
             from: HAND_POSES[styleOf(leadOf(e)).throw],

@@ -121,4 +121,20 @@ describe('hand styles', () => {
     expect(left.pose!.from).toEqual(HAND_POSES.claw)
     expect(s.handSegs[0].every((x) => x.kind !== 'carry' || x.pose!.from.twist === 0)).toBe(true)
   })
+
+  it('brings a claw catch down from above, to the same catch point', () => {
+    const emptyBefore = (s: ReturnType<typeof sim>) =>
+      s.handSegs[0].find(
+        (x): x is CarrySeg => x.kind === 'carry' && !x.props?.length && x.t1 > s.loop.start,
+      )!
+    const normal = sim()
+    const claw = sim({ catch: 'claw' })
+    const [a, b] = [emptyBefore(normal), emptyBefore(claw)]
+    expect(b.pts.length).toBe(a.pts.length + 1)
+    // it ends where a normal return does ...
+    expect(b.pts[b.pts.length - 1]).toEqual(a.pts[a.pts.length - 1])
+    // ... after passing over it, higher than the normal path ever gets there
+    const apex = b.pts[b.pts.length - 2]
+    expect(apex[2]).toBeGreaterThan(b.pts[b.pts.length - 1][2] + 5)
+  })
 })
