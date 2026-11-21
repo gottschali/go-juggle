@@ -1,9 +1,11 @@
 import {
+  ActionIcon,
   Alert,
   Anchor,
   Button,
   Group,
   Loader,
+  Menu,
   Stack,
   Text,
   TextInput,
@@ -11,7 +13,14 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { MergeIcon, SettingsIcon, TrickGraphIcon, UploadIcon, WarningIcon } from '../icons'
+import {
+  MergeIcon,
+  MoreIcon,
+  SettingsIcon,
+  TrickGraphIcon,
+  UploadIcon,
+  WarningIcon,
+} from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import {
@@ -111,46 +120,38 @@ function TrickLibrary() {
             label="What a trick carries: a pattern, links, related tricks, tags and your notes"
           />
         </Group>
-        <Group gap="xs">
-          <Tooltip label="How your tricks connect: prerequisites, variations, and related tricks">
-            <Button
-              size="xs"
-              variant="subtle"
+        <Menu position="bottom-end" withinPortal>
+          <Tooltip label="More actions">
+            <Menu.Target>
+              <ActionIcon aria-label="More actions">
+                <MoreIcon size={16} />
+              </ActionIcon>
+            </Menu.Target>
+          </Tooltip>
+          <Menu.Dropdown>
+            <Menu.Item
               leftSection={<TrickGraphIcon size={14} />}
               onClick={() => setGraphOpened(true)}
             >
               Graph
-            </Button>
-          </Tooltip>
-          <Tooltip label="Bring in your records from juggling-records.com or The Juggling Edge">
-            <Button
-              size="xs"
-              variant="subtle"
-              leftSection={<UploadIcon size={14} />}
-              onClick={() => setImporting(true)}
-            >
+            </Menu.Item>
+            <Menu.Item leftSection={<UploadIcon size={14} />} onClick={() => setImporting(true)}>
               Import
-            </Button>
-          </Tooltip>
-          <Tooltip label="Your tricks whose siteswaps are rotations of each other, to merge">
-            <Button
-              size="xs"
-              variant="subtle"
+            </Menu.Item>
+            <Menu.Item
               leftSection={<MergeIcon size={14} />}
               onClick={() => setDuplicatesOpened(true)}
             >
               Duplicates
-            </Button>
-          </Tooltip>
-          <Button
-            size="xs"
-            variant="subtle"
-            leftSection={<SettingsIcon size={14} />}
-            onClick={() => setManageTagsOpened(true)}
-          >
-            Manage tags
-          </Button>
-        </Group>
+            </Menu.Item>
+            <Menu.Item
+              leftSection={<SettingsIcon size={14} />}
+              onClick={() => setManageTagsOpened(true)}
+            >
+              Manage tags
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
 
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
