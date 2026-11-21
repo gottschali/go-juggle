@@ -2386,11 +2386,11 @@ export interface components {
         };
         BeatStyle: {
             /** @enum {string} */
-            catch?: "normal" | "claw" | "penguin";
+            catch?: "normal" | "claw" | "penguin" | "inverted";
             /** @enum {string} */
             multiplex?: "stacked" | "side";
             /** @enum {string} */
-            throw?: "normal" | "claw" | "penguin";
+            throw?: "normal" | "claw" | "penguin" | "inverted";
         };
         BeatToken: {
             /**
@@ -4525,7 +4525,7 @@ export interface components {
              * @description How the hand catches
              * @enum {string}
              */
-            catchStyle?: "normal" | "claw" | "penguin";
+            catchStyle?: "normal" | "claw" | "penguin" | "inverted";
             /**
              * Format: double
              * @description How long a hand holds a prop, 0-100% of what the animator supports
@@ -4557,7 +4557,7 @@ export interface components {
              * @description How the hand throws
              * @enum {string}
              */
-            throwStyle?: "normal" | "claw" | "penguin";
+            throwStyle?: "normal" | "claw" | "penguin" | "inverted";
             /** @description The throws that are made differently, keyed by beat and index in the hand ("2.1") */
             throws?: {
                 [key: string]: components["schemas"]["BeatStyle"];

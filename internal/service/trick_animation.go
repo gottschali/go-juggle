@@ -31,8 +31,8 @@ type TrickAnimation struct {
 	// pattern's full period and which of the hand's throws on that beat,
 	// "2.1".
 	Multiplex  *string              `json:"multiplex,omitempty" enum:"stacked,side" doc:"How a multiplex's props sit in the hand: stacked (the highest on top) or side by side"`
-	ThrowStyle *string              `json:"throwStyle,omitempty" enum:"normal,claw,penguin" doc:"How the hand throws"`
-	CatchStyle *string              `json:"catchStyle,omitempty" enum:"normal,claw,penguin" doc:"How the hand catches"`
+	ThrowStyle *string              `json:"throwStyle,omitempty" enum:"normal,claw,penguin,inverted" doc:"How the hand throws"`
+	CatchStyle *string              `json:"catchStyle,omitempty" enum:"normal,claw,penguin,inverted" doc:"How the hand catches"`
 	Throws     map[string]BeatStyle `json:"throws,omitempty" doc:"The throws that are made differently, keyed by beat and index in the hand (\"2.1\")"`
 }
 
@@ -40,8 +40,8 @@ type TrickAnimation struct {
 // for the trick's own.
 type BeatStyle struct {
 	Multiplex *string `json:"multiplex,omitempty" enum:"stacked,side"`
-	Throw     *string `json:"throw,omitempty" enum:"normal,claw,penguin"`
-	Catch     *string `json:"catch,omitempty" enum:"normal,claw,penguin"`
+	Throw     *string `json:"throw,omitempty" enum:"normal,claw,penguin,inverted"`
+	Catch     *string `json:"catch,omitempty" enum:"normal,claw,penguin,inverted"`
 }
 
 var (
@@ -49,7 +49,7 @@ var (
 	propTypes = []string{"ball", "ring", "club", "teapot"}
 	// multiplexStyles are animator-core's MultiplexStyle values.
 	multiplexStyles = []string{"stacked", "side"}
-	handStyles      = []string{"normal", "claw", "penguin"}
+	handStyles      = []string{"normal", "claw", "penguin", "inverted"}
 	throwKey        = regexp.MustCompile(`^\d{1,6}\.\d{1,3}$`)
 )
 

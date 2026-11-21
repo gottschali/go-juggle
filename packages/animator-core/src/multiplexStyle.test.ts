@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildSim, MULTIPLEX_SPREAD_CM, throwKey, type ThrowStyles } from './sim'
+import {
+  buildSim,
+  INVERTED_HEIGHT_CM,
+  MULTIPLEX_SPREAD_CM,
+  throwKey,
+  type ThrowStyles,
+} from './sim'
+import { checkContinuity, checkHandEqualsProp } from './invariants'
 import { sampleHandPose, sampleSeg } from './curve'
 import { HAND_POSES } from './pose'
 import { MULTIPLEX_34_1 } from './testInputs'
@@ -136,5 +143,48 @@ describe('hand styles', () => {
     // ... after passing over it, higher than the normal path ever gets there
     const apex = b.pts[b.pts.length - 2]
     expect(apex[2]).toBeGreaterThan(b.pts[b.pts.length - 1][2] + 5)
+  })
+})
+
+describe('inverted throws and catches', () => {
+  const run = (styles?: ThrowStyles) =>
+    buildSim(MULTIPLEX_34_1, { dwellBeats: 1.3, choreo, choreoPeriod: 2, tempo: 4, styles }).sim
+  const holdOf = (s: ReturnType<typeof run>) =>
+    s.handSegs[0].find(
+      (x): x is CarrySeg => x.kind === 'carry' && !!x.props?.length && x.t1 > s.loop.start,
+    )!
+
+  it('makes an inverted throw and catch at shoulder height, and the others where they were', () => {
+    const normal = holdOf(run())
+    const inverted = holdOf(run({ throw: 'inverted', catch: 'inverted' }))
+    expect(inverted.pts[0][2]).toBeGreaterThanOrEqual(INVERTED_HEIGHT_CM)
+    expect(inverted.pts[inverted.pts.length - 1][2]).toBeGreaterThanOrEqual(INVERTED_HEIGHT_CM)
+    expect(normal.pts[0][2]).toBeLessThan(INVERTED_HEIGHT_CM)
+    // only the throw inverted: the catch stays and the hold lifts the prop between
+    const lift = holdOf(run({ throw: 'inverted' }))
+    expect(lift.pts[0]).toEqual(normal.pts[0])
+    expect(lift.pts[lift.pts.length - 1][2]).toBeGreaterThanOrEqual(INVERTED_HEIGHT_CM)
+  })
+
+  it('keeps the hand with the prop it holds', () => {
+    const s = run({
+      overrides: {
+        [throwKey({ beat: 1, index: 0 }, MULTIPLEX_34_1.fullPeriod)]: {
+          throw: 'inverted',
+          catch: 'inverted',
+        },
+      },
+    })
+    expect(checkHandEqualsProp(s, 1 / 4)).toEqual([])
+    expect([
+      ...s.ballSegs.flatMap((segs, i) => checkContinuity(segs, `ball${i}`)),
+      ...checkContinuity(s.handSegs[0], 'hand0'),
+      ...checkContinuity(s.handSegs[1], 'hand1'),
+    ]).toEqual([])
+  })
+
+  it('turns the hand palm down at an inverted catch', () => {
+    const s = run({ catch: 'inverted' })
+    expect(sampleHandPose(s.handSegs[0], holdOf(s).t0).twist).toBe(HAND_POSES.inverted.twist)
   })
 })

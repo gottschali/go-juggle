@@ -10,6 +10,7 @@ import {
   Text,
   Title,
   Tooltip,
+  VisuallyHidden,
 } from '@mantine/core'
 import { useState, type ComponentType } from 'react'
 import {
@@ -23,6 +24,7 @@ import {
 import {
   BeatStylesIcon,
   ClawHandStyleIcon,
+  InvertedHandStyleIcon,
   NormalHandStyleIcon,
   PenguinHandStyleIcon,
   ResetIcon,
@@ -33,11 +35,13 @@ const HAND_LABELS: Record<HandStyle, string> = {
   normal: 'Normal',
   claw: 'Claw',
   penguin: 'Penguin',
+  inverted: 'Inverted',
 }
 const HAND_ICONS: Record<HandStyle, ComponentType<{ size?: number }>> = {
   normal: NormalHandStyleIcon,
   claw: ClawHandStyleIcon,
   penguin: PenguinHandStyleIcon,
+  inverted: InvertedHandStyleIcon,
 }
 const MULTIPLEX_LABELS: Record<MultiplexStyle, string> = {
   stacked: 'Stacked',
@@ -52,6 +56,22 @@ const handData = HAND_STYLES.map((v) => {
         <Icon size={14} />
         <span>{HAND_LABELS[v]}</span>
       </Group>
+    ),
+  }
+})
+// For the rows of each throw, which are too narrow for four labels: the icon alone,
+// with the name in a tooltip and, hidden, for a screen reader.
+const handIconData = HAND_STYLES.map((v) => {
+  const Icon = HAND_ICONS[v]
+  return {
+    value: v,
+    label: (
+      <Tooltip label={HAND_LABELS[v]}>
+        <Group justify="center" wrap="nowrap">
+          <Icon size={16} />
+          <VisuallyHidden>{HAND_LABELS[v]}</VisuallyHidden>
+        </Group>
+      </Tooltip>
     ),
   }
 })
@@ -196,7 +216,7 @@ export function BeatStylesMenu({
                               aria-label={`${t.label}: throw`}
                               value={own?.throw ?? style.throw}
                               onChange={(v) => setThrow(t.key, { throw: v as HandStyle })}
-                              data={handData}
+                              data={handIconData}
                             />
                           </Group>
                           <Group gap={6} wrap="nowrap">
@@ -209,7 +229,7 @@ export function BeatStylesMenu({
                               aria-label={`${t.label}: catch`}
                               value={own?.catch ?? style.catch}
                               onChange={(v) => setThrow(t.key, { catch: v as HandStyle })}
-                              data={handData}
+                              data={handIconData}
                             />
                           </Group>
                           {t.multiplex ? (

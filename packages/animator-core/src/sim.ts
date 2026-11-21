@@ -1,3 +1,4 @@
+import { BODY } from './body'
 import { lcm } from './math'
 import { HAND_GRIP, HAND_POSES, type HandStyle } from './pose'
 import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
@@ -93,6 +94,12 @@ function clawApex(from: Vec3, cat: Vec3, seconds: number): Vec3 {
   const lift = Math.min(CLAW_LIFT_CM, 0.5 * CLAW_LIFT_SPEED_CM_S * seconds)
   return [cat[0] + 0.25 * (from[0] - cat[0]), cat[1] + 0.25 * (from[1] - cat[1]), cat[2] + lift]
 }
+
+/**
+ * Where an inverted throw or catch is made: about shoulder height, in the
+ * juggling plane, instead of the hands' usual place a forearm lower.
+ */
+export const INVERTED_HEIGHT_CM = BODY.shoulderZ
 
 /** A hand's throws on one beat: one for vanilla, one or more for a multiplex. */
 interface HandEvent {
@@ -215,6 +222,25 @@ export function buildSim(
   // The throw that stands for its hand's event: the highest, the one on top.
   const leadOf = (e: HandEvent) =>
     e.throws.reduce((a, b) => (b.height > a.height ? b : a), e.throws[0])
+  // Where a hand catches and throws in its event, and how far each of those
+  // is raised by an inverted style, which the points between them follow.
+  const placed = new Map<HandEvent, { cat: Vec3; thr: Vec3; rc: number; rt: number }>()
+  const placeOf = (e: HandEvent) => {
+    let r = placed.get(e)
+    if (!r) {
+      const c = choreo(e.hand, choreoBeat(e.hand, e.beat / unit))
+      const style = styleOf(leadOf(e))
+      const raise = (p: Vec3, s: HandStyle): Vec3 =>
+        s === 'inverted' && p[2] < INVERTED_HEIGHT_CM ? [p[0], p[1], INVERTED_HEIGHT_CM] : p
+      const [cat, thr] = [raise(c.cat, style.catch), raise(c.thr, style.throw)]
+      r = { cat, thr, rc: cat[2] - c.cat[2], rt: thr[2] - c.thr[2] }
+      placed.set(e, r)
+    }
+    return r
+  }
+  // The points between two ends, lifted by the raise of one end to the other's.
+  const lifted = (via: Vec3[], from: number, to: number): Vec3[] =>
+    via.map((p, i): Vec3 => [p[0], p[1], p[2] + from + ((to - from) * (i + 1)) / (via.length + 1)])
   // where a throw is among the ones its hand makes together, from the
   // highest throw (positive) to the lowest, 0 for the middle one
   const rankOf = (t: SimThrow): number => {
@@ -244,12 +270,14 @@ export function buildSim(
     const off = offsetOf(next)
     const catchBeat = landBeat - eventAt(next.hand, landBeat).dwell
     const cLand = choreo(t.to, choreoBeat(t.to, landBeat / unit))
+    const landed = placeOf(eventAt(next.hand, landBeat))
+    const thrown = placeOf(eventAt(t.hand, t.beat))
     ballSegs[t.prop].push({
       t0: t.beat,
       t1: catchBeat,
       kind: 'flight',
-      p0: shift(choreo(t.hand, choreoBeat(t.hand, t.beat / unit)).thr, offsetOf(t)),
-      p1: shift(cLand.cat, off),
+      p0: shift(thrown.thr, offsetOf(t)),
+      p1: shift(landed.cat, off),
       spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.height) },
       ...(eventAt(t.hand, t.beat).throws.length > 1 ? { bow: bowOf(t) } : {}),
     })
@@ -257,7 +285,9 @@ export function buildSim(
       t0: catchBeat,
       t1: landBeat,
       kind: 'carry',
-      pts: [cLand.cat, ...cLand.carryVia, cLand.thr].map((p) => shift(p, off)),
+      pts: [landed.cat, ...lifted(cLand.carryVia, landed.rc, landed.rt), landed.thr].map((p) =>
+        shift(p, off),
+      ),
     })
   }
   for (const segs of ballSegs) segs.sort((a, b) => a.t0 - b.t0)
@@ -287,6 +317,7 @@ export function buildSim(
     for (let i = 0; i < es.length; i++) {
       const e = es[i]
       const c = choreo(hand, choreoBeat(hand, e.beat / unit))
+      const here = placeOf(e)
       // A hand holds its props together: it follows the first prop it
       // carries (velocity-matched to that prop's flights) and the others
       // ride beside it on the same path. They leave it at their own
@@ -301,7 +332,7 @@ export function buildSim(
         t0: e.beat - e.dwell,
         t1: e.beat,
         kind: 'carry',
-        pts: [c.cat, ...c.carryVia, c.thr],
+        pts: [here.cat, ...lifted(c.carryVia, here.rc, here.rt), here.thr],
         flightIn,
         flightOut,
         props: e.throws.map((t) => t.prop),
@@ -314,10 +345,10 @@ export function buildSim(
       })
       if (i + 1 < es.length) {
         const e2 = es[i + 1]
-        const c2 = choreo(hand, choreoBeat(hand, e2.beat / unit))
+        const next = placeOf(e2)
         const emptyFrom = e.beat
         const emptyTo = e2.beat - e2.dwell
-        const coming = [c.thr, ...c.emptyVia]
+        const coming = [here.thr, ...lifted(c.emptyVia, here.rt, next.rc)]
         handSegs[hand].push({
           t0: emptyFrom,
           t1: emptyTo,
@@ -329,12 +360,12 @@ export function buildSim(
                   ...coming,
                   clawApex(
                     coming[coming.length - 1],
-                    c2.cat,
+                    next.cat,
                     (emptyTo - emptyFrom) / (tempo * unit),
                   ),
-                  c2.cat,
+                  next.cat,
                 ]
-              : [...coming, c2.cat],
+              : [...coming, next.cat],
           props: [],
           pose: {
             from: HAND_POSES[styleOf(leadOf(e)).throw],

@@ -265,3 +265,4 @@ export { HandFistIcon as BeatStylesIcon } from '@phosphor-icons/react/dist/icons
 export { HandPalmIcon as NormalHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
 export { HandGrabbingIcon as ClawHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
 export { PenguinIcon as PenguinHandStyleIcon } from './components/PenguinIcon'
+export { HandArrowUpIcon as InvertedHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandArrowUp'
