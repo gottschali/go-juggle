@@ -19,7 +19,8 @@
 //
 //   The post, below its title (which the page shows from the front matter).
 //
-// `updated`, `tags` and `pinned` are optional. `visibility` is private
+// `updated`, `tags`, `pinned` and `termIcons` are optional; `termIcons:
+// true` puts each glossary word's icon before it in the text. `visibility` is private
 // (the default: a draft, shown only by the dev server), unlisted (reached
 // by its link, listed nowhere) or public.
 //
@@ -52,6 +53,8 @@ export interface BlogPostInfo {
   tags: string[]
   /** Listed before the others, on the index and the home page. */
   pinned: boolean
+  /** Each glossary word's icon before it in the text, where its term has one. */
+  termIcons: boolean
   visibility: Visibility
   /** Minutes to read the body, at least one. */
   readingMinutes: number
@@ -83,6 +86,7 @@ const POST_KEYS = [
   'author',
   'tags',
   'pinned',
+  'termIcons',
   'visibility',
 ]
 const AUTHOR_KEYS = ['name', 'bio']
@@ -162,8 +166,13 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     if (new Set(tags).size !== tags.length) fail('"tags" names a tag twice')
   }
 
-  const pinnedValue = fields.get('pinned') ?? 'false'
-  if (pinnedValue !== 'true' && pinnedValue !== 'false') fail('"pinned" must be true or false')
+  const flag = (key: string) => {
+    const value = fields.get(key) ?? 'false'
+    if (value !== 'true' && value !== 'false') fail(`"${key}" must be true or false`)
+    return value === 'true'
+  }
+  const pinned = flag('pinned')
+  const termIcons = flag('termIcons')
 
   const visibility = (fields.get('visibility') ?? 'private') as Visibility
   if (!visibilities.includes(visibility))
@@ -180,7 +189,8 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     ...(updated === undefined ? {} : { updated }),
     author,
     tags,
-    pinned: pinnedValue === 'true',
+    pinned,
+    termIcons,
     visibility,
     readingMinutes: readingMinutes(body),
     body,

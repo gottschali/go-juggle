@@ -1,12 +1,25 @@
 import { Typography } from '@mantine/core'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { helpTopicOf } from '../lib/help'
-import { renderMarkdown, type MarkdownOptions } from '../lib/markdown'
+import { embedKind, renderMarkdown, type MarkdownOptions } from '../lib/markdown'
 import { HelpPreview } from './HelpPreview'
 import classes from './MarkdownContent.module.css'
 import { Term } from './Term'
+
+// The embeds draw with the siteswap engine and the diagrams: a chunk of
+// their own, loaded by a document that has one.
+const MarkdownEmbed = lazy(() => import('./MarkdownEmbed'))
 
 /**
  * One of the app's own Markdown documents, rendered. The content is ours
@@ -15,13 +28,20 @@ import { Term } from './Term'
  * it, except links to files the server serves (/jif/schema.json).
  * Headings carry anchors (lib/markdown), and the page scrolls to the one
  * the URL's hash names. Glossary words become a Term each, with its
- * tooltip, and links to help articles preview them (HelpPreview).
+ * tooltip, and links to help articles preview them (HelpPreview). A fence
+ * naming an embed (lib/markdown's embedKinds) shows it, live
+ * (MarkdownEmbed).
  */
 export function MarkdownContent({
   markdown,
   ownTerm,
   math,
-}: { markdown: string } & MarkdownOptions) {
+  termIcons = false,
+}: {
+  markdown: string
+  /** Each glossary word's icon before it, where its term has one. */
+  termIcons?: boolean
+} & MarkdownOptions) {
   const navigate = useNavigate()
   const { hash } = useLocation()
   const html = useMemo(
@@ -32,14 +52,17 @@ export function MarkdownContent({
       ),
     [markdown, ownTerm, math],
   )
-  // The marked words (<span data-term>) and help links (<span
-  // data-help-link>) are rendered into as Terms and HelpPreviews, before
-  // the first paint, so the plain text never shows on its own.
+  // The marked words (<span data-term>), help links (<span
+  // data-help-link>) and embeds (<div data-embed>) are rendered into as
+  // Terms, HelpPreviews and MarkdownEmbeds, before the first paint, so the
+  // plain text never shows on its own.
   const contentRef = useRef<HTMLDivElement>(null)
   const [marked, setMarked] = useState<{ element: HTMLElement; text: string }[]>([])
   useLayoutEffect(() => {
     const elements = [
-      ...(contentRef.current?.querySelectorAll<HTMLElement>('[data-term], [data-help-link]') ?? []),
+      ...(contentRef.current?.querySelectorAll<HTMLElement>(
+        '[data-term], [data-help-link], [data-embed]',
+      ) ?? []),
     ]
     setMarked(
       elements.map((element) => {
@@ -82,10 +105,17 @@ export function MarkdownContent({
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {marked.map(({ element, text }, index) => {
-        const { term, helpLink } = element.dataset
+        const { term, helpLink, embed, pattern } = element.dataset
+        const kind = embedKind(embed)
         return createPortal(
-          term ? (
-            <Term id={term}>{text}</Term>
+          kind ? (
+            <Suspense fallback={null}>
+              <MarkdownEmbed kind={kind} pattern={pattern ?? ''} />
+            </Suspense>
+          ) : term ? (
+            <Term id={term} withIcon={termIcons}>
+              {text}
+            </Term>
           ) : (
             <HelpPreview topic={helpTopicOf(helpLink!) ?? ''}>
               <Link to={helpLink!}>{text}</Link>

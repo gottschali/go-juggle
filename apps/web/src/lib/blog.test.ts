@@ -10,6 +10,7 @@ const post = (slug: string, overrides: Partial<BlogPostInfo> = {}): BlogPostInfo
   author: 'gottschali',
   tags: [],
   pinned: false,
+  termIcons: false,
   visibility: 'public',
   readingMinutes: 1,
   ...overrides,

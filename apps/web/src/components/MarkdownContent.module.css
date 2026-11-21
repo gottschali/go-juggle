@@ -3,3 +3,9 @@
 .content :where(h2, h3, h4)[id] {
   scroll-margin-top: calc(4rem + env(safe-area-inset-top) + var(--mantine-spacing-md));
 }
+
+/* An embed (MarkdownEmbed) is a piece of the app, not of the text: the
+   document's Typography spacing stays out of it. */
+.content [data-embed] :where(p, ul, ol, h1, h2, h3, h4, h5, h6, table) {
+  margin: 0;
+}

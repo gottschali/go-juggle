@@ -1,0 +1,34 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
+import MarkdownEmbed from './MarkdownEmbed'
+
+const meta = {
+  component: MarkdownEmbed,
+  tags: ['ai-generated'],
+  args: { kind: 'animation', pattern: '531' },
+} satisfies Meta<typeof MarkdownEmbed>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** A ```animation fence in a post or help article: the pattern, moving. */
+export const Animation: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Open 531 in Siteswap Info' })).toHaveAttribute(
+      'href',
+      '/apps/info?pattern=531',
+    )
+  },
+}
+
+/** A ```ladder fence: the pattern's ladder diagram. */
+export const Ladder: Story = { args: { kind: 'ladder', pattern: '441' } }
+
+/** A ```siteswap-info fence: the info table, with an input to try another pattern. */
+export const SiteswapInfo: Story = {
+  args: { kind: 'siteswap-info', pattern: '441' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Siteswap pattern' })).toHaveValue('441')
+    await expect(await canvas.findByText('Full period')).toBeVisible()
+  },
+}

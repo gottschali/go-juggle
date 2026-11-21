@@ -1,4 +1,14 @@
-import { Anchor, Breadcrumbs, Container, Loader, Stack, Text, Title } from '@mantine/core'
+import {
+  Anchor,
+  Breadcrumbs,
+  Container,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { MarkdownContent } from '../components/MarkdownContent'
@@ -31,7 +41,14 @@ export default function GlossaryTermPage() {
             Lexicon
           </Anchor>
         </Breadcrumbs>
-        <Title order={1}>{term.title}</Title>
+        <Group gap="md" wrap="nowrap" align="center">
+          {term.icon ? (
+            <ThemeIcon size={56} radius="xl" variant="light" aria-hidden>
+              <term.icon size={32} />
+            </ThemeIcon>
+          ) : null}
+          <Title order={1}>{term.title}</Title>
+        </Group>
         <Text size="lg">{term.short}</Text>
         {term.aliases.length > 0 ? (
           <Text size="sm" c="dimmed">

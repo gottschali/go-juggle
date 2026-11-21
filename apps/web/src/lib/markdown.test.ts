@@ -79,3 +79,30 @@ describe('renderMarkdown: help links', () => {
       expect(renderMarkdown(`[x](${href})`)).toBe(`<p><a href="${href}">x</a></p>\n`)
   })
 })
+
+describe('renderMarkdown: app links', () => {
+  it('leads an app: link to the app it names, its query and hash kept', () => {
+    expect(renderMarkdown('[gen](app:generator)')).toBe(
+      '<p><a href="/apps/generator">gen</a></p>\n',
+    )
+    expect(renderMarkdown('[441](app:info?pattern=441)')).toBe(
+      '<p><a href="/apps/info?pattern=441">441</a></p>\n',
+    )
+  })
+
+  it('keeps only the text of a link to an app there is none of', () => {
+    expect(renderMarkdown('[x](app:nonsense)')).toBe('<p>x</p>\n')
+  })
+})
+
+describe('renderMarkdown: embeds', () => {
+  it('makes a fence naming an embed its placeholder', () => {
+    expect(renderMarkdown('```animation\n531\n```')).toBe(
+      '<div data-embed="animation" data-pattern="531"></div>\n',
+    )
+  })
+
+  it('leaves any other fence as code', () => {
+    expect(renderMarkdown('```js\n531\n```')).toContain('<pre><code class="language-js">531')
+  })
+})

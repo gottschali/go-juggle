@@ -20,6 +20,12 @@ describe('parseGlossaryEntry', () => {
     })
   })
 
+  it('reads an icon', () => {
+    expect(
+      parseGlossaryEntry('prime', entry('title: Prime\nshort: S.\nicon: PrimeIcon')),
+    ).toMatchObject({ icon: 'PrimeIcon' })
+  })
+
   it('needs no aliases or article', () => {
     expect(parseGlossaryEntry('prime', entry('title: Prime\nshort: S.'))).toMatchObject({
       aliases: [],
@@ -34,6 +40,7 @@ describe('parseGlossaryEntry', () => {
     ['prime', entry('title: Prime\nshort: S.\nsee: x'), 'unknown key "see"'],
     ['prime', entry('title: Prime\nshort: $x$'), 'plain text'],
     ['prime', entry('title: Prime\naliases: a, b\nshort: S.'), 'list in brackets'],
+    ['prime', entry('title: Prime\nshort: S.\nicon: Diamond'), '"icon" must name an export'],
   ])('rejects %s with %#', (id, source, message) => {
     expect(() => parseGlossaryEntry(id, source)).toThrow(message)
   })

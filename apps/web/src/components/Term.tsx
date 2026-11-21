@@ -1,4 +1,4 @@
-import { Anchor, Text, Tooltip } from '@mantine/core'
+import { Anchor, Group, Text, Tooltip } from '@mantine/core'
 import { useClickOutside } from '@mantine/hooks'
 import {
   useEffect,
@@ -29,15 +29,19 @@ const OPEN_DELAY = 500
  *
  * Inside something clickable of its own (a sortable column's header), pass
  * `link={false}`: the word then only shows its definition, and the click
- * is the header's.
+ * is the header's. The term's icon, where it has one, heads the tooltip;
+ * `withIcon` puts it before the word too.
  */
 export function Term({
   id,
   link = true,
+  withIcon = false,
   children,
 }: {
   id: string
   link?: boolean
+  /** The term's icon before the word, where the term has one. */
+  withIcon?: boolean
   children?: ReactNode
 }) {
   const term = glossaryTerm(id)
@@ -85,7 +89,13 @@ export function Term({
   }
   // Passed as children rather than spread, so the a11y lint sees the
   // anchor has content.
-  const content = children ?? term.title
+  const TermIcon = term.icon
+  const content = (
+    <>
+      {withIcon && TermIcon ? <TermIcon className={classes.icon} aria-hidden /> : null}
+      {children ?? term.title}
+    </>
+  )
 
   const more = link && term.hasMore ? (touch ? 'Tap again for more.' : 'Click for more.') : null
 
@@ -99,9 +109,12 @@ export function Term({
       withArrow
       label={
         <>
-          <Text size="sm" fw={600} inherit>
-            {term.title}
-          </Text>
+          <Group gap={6} wrap="nowrap">
+            {TermIcon ? <TermIcon size={16} aria-hidden /> : null}
+            <Text size="sm" fw={600} inherit>
+              {term.title}
+            </Text>
+          </Group>
           {term.short}
           {more ? (
             <Text size="xs" mt={4} inherit opacity={0.8}>

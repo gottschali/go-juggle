@@ -2,6 +2,7 @@
 title: Orbit
 aliases: [orbits, site orbit, site orbits]
 short: A cycle of a siteswap's throws, each landing where the next is thrown; 531 has two, the 5 and 1, and the 3, however many props share them.
+icon: OrbitIcon
 ---
 
 An orbit, more exactly a site orbit, is a cycle of the landing permutation: follow a throw to the beat it lands on, then the throw made there, and so on until you are back where you started. In 531 the 5 lands where the 1 is thrown and the 1 where the 5 is, so they are one orbit, and the 3 lands on its own beat, so it is another.

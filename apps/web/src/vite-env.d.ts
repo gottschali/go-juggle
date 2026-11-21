@@ -17,7 +17,9 @@ declare const __APP_BUILD_TIME__: string
 
 /** The glossary's terms, read and checked by vite.config.ts's `glossary` plugin. */
 declare module 'virtual:glossary' {
-  const terms: import('./lib/glossaryEntry').GlossaryTerm[]
+  const terms: (Omit<import('./lib/glossaryEntry').GlossaryTerm, 'icon'> & {
+    icon?: import('./icons').Icon
+  })[]
   export default terms
 }
 

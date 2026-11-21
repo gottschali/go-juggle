@@ -14,6 +14,7 @@ const meta = {
       author: 'gottschali',
       tags: ['theory', 'async'],
       pinned: false,
+      termIcons: false,
       visibility: 'public',
       readingMinutes: 4,
     },

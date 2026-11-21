@@ -11,3 +11,11 @@
 .term:hover {
   text-decoration-style: solid;
 }
+
+/* The term's icon before the word (withIcon): the text's size, on its line. */
+.icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.2em;
+  vertical-align: -0.125em;
+}

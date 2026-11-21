@@ -10,7 +10,7 @@ describe('parseBlogPost', () => {
       parseBlogPost(
         'first-post',
         file(
-          `${minimal}\nupdated: 2026-12-03\ntags: [news, theory]\npinned: true\nvisibility: public`,
+          `${minimal}\nupdated: 2026-12-03\ntags: [news, theory]\npinned: true\ntermIcons: true\nvisibility: public`,
         ),
       ),
     ).toEqual({
@@ -22,6 +22,7 @@ describe('parseBlogPost', () => {
       author: 'gottschali',
       tags: ['news', 'theory'],
       pinned: true,
+      termIcons: true,
       visibility: 'public',
       readingMinutes: 1,
       body: 'Text.',
@@ -30,7 +31,12 @@ describe('parseBlogPost', () => {
 
   it('is a private, unpinned draft without tags by default', () => {
     const post = parseBlogPost('draft', file(minimal))
-    expect(post).toMatchObject({ tags: [], pinned: false, visibility: 'private' })
+    expect(post).toMatchObject({
+      tags: [],
+      pinned: false,
+      termIcons: false,
+      visibility: 'private',
+    })
     expect(post).not.toHaveProperty('updated')
   })
 

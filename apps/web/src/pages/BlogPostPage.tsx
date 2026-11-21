@@ -35,7 +35,9 @@ export default function BlogPostPage() {
         <BlogByline post={post} withUpdated />
         <BlogTags tags={post.tags} />
         {body.isLoading ? <Loader /> : null}
-        {body.data ? <MarkdownContent markdown={body.data} math={renderMath} /> : null}
+        {body.data ? (
+          <MarkdownContent markdown={body.data} math={renderMath} termIcons={post.termIcons} />
+        ) : null}
       </Stack>
     </Container>
   )

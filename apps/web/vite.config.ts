@@ -71,6 +71,12 @@ const jifSchema = (): Plugin => {
 // the build-time check: a malformed term or a word naming two terms
 // fails the build, and shows the dev server's error overlay.
 const GLOSSARY_MODULE = 'virtual:glossary'
+const ICONS_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/icons.ts')
+/** Throws unless src/icons.ts (its source, `icons`) exports the icon `name`. */
+const checkIcon = (icons: string, name: string, file: string) => {
+  if (!new RegExp(`^export \\{ (\\w+ as )?${name} \\}`, 'm').test(icons))
+    throw new Error(`${file}: src/icons.ts exports no ${name}`)
+}
 const glossary = (): Plugin => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/glossary')
   const resolved = `\0${GLOSSARY_MODULE}`
@@ -79,20 +85,32 @@ const glossary = (): Plugin => {
     resolveId: (source) => (source === GLOSSARY_MODULE ? resolved : undefined),
     load(id) {
       if (id !== resolved) return
+      this.addWatchFile(ICONS_FILE)
+      const icons = readFileSync(ICONS_FILE, 'utf8')
       const terms = readdirSync(dir)
         .filter((file) => file.endsWith('.md'))
         .sort()
         .map((file) => {
           this.addWatchFile(path.join(dir, file))
           // The article stays out: the term's page loads it.
-          const { id, title, aliases, short, hasMore } = parseGlossaryEntry(
+          const { id, title, aliases, short, hasMore, icon } = parseGlossaryEntry(
             file.slice(0, -'.md'.length),
             readFileSync(path.join(dir, file), 'utf8'),
           )
-          return { id, title, aliases, short, hasMore }
+          if (icon) checkIcon(icons, icon, `glossary/${file}`)
+          return { id, title, aliases, short, hasMore, icon }
         })
       checkGlossary(terms)
-      return `export default ${JSON.stringify(terms)}`
+      // Each icon is imported by name, so only the terms' icons are bundled.
+      const names = [...new Set(terms.flatMap((term) => (term.icon ? [term.icon] : [])))]
+      return [
+        names.length > 0 ? `import { ${names.join(', ')} } from ${JSON.stringify(ICONS_FILE)}` : '',
+        `export default [${terms
+          .map(
+            ({ icon, ...rest }) => `{ ...${JSON.stringify(rest)}${icon ? `, icon: ${icon}` : ''} }`,
+          )
+          .join(', ')}]`,
+      ].join('\n')
     },
     // A term added or deleted changes the list, not just one file in it.
     configureServer(server) {
@@ -118,9 +136,8 @@ const glossary = (): Plugin => {
 const HELP_MODULE = 'virtual:help-articles'
 const HELP_TOPICS_MODULE = 'virtual:help-topics'
 const help = (): Plugin => {
-  const root = path.dirname(fileURLToPath(import.meta.url))
-  const dir = path.join(root, 'src/content/help')
-  const iconsFile = path.join(root, 'src/icons.ts')
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/help')
+  const iconsFile = ICONS_FILE
   const resolved = `\0${HELP_MODULE}`
   const resolvedTopics = `\0${HELP_TOPICS_MODULE}`
   return {
@@ -151,8 +168,7 @@ const help = (): Plugin => {
             file.slice(0, -'.md'.length),
             readFileSync(path.join(dir, file), 'utf8'),
           )
-          if (!new RegExp(`^export \\{ (\\w+ as )?${icon} \\}`, 'm').test(icons))
-            throw new Error(`help/${file}: src/icons.ts exports no ${icon}`)
+          checkIcon(icons, icon, `help/${file}`)
           return { topic, title, icon, summary }
         })
       const names = [...new Set(articles.map((article) => article.icon))]

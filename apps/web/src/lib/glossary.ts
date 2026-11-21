@@ -1,5 +1,10 @@
 import terms from 'virtual:glossary'
-import { termWords, type GlossaryEntry, type GlossaryTerm } from './glossaryEntry'
+import type { Icon } from '../icons'
+import {
+  termWords,
+  type GlossaryEntry,
+  type GlossaryTerm as GlossaryFileTerm,
+} from './glossaryEntry'
 
 /*
  * The glossary: the siteswap words the app uses, each with a one-line
@@ -11,7 +16,10 @@ import { termWords, type GlossaryEntry, type GlossaryTerm } from './glossaryEntr
  * (lib/glossaryArticles).
  */
 
-export type { GlossaryEntry, GlossaryTerm }
+export type { GlossaryEntry }
+
+/** A term as the app has it: its icon, if it has one, the component itself. */
+export type GlossaryTerm = Omit<GlossaryFileTerm, 'icon'> & { icon?: Icon }
 
 /** Every term, in alphabetical order of its id. */
 export const glossaryTerms: GlossaryTerm[] = terms

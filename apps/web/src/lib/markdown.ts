@@ -1,4 +1,5 @@
 import { Marked, type MarkedExtension, type Token, type TokenizerExtension } from 'marked'
+import { appHref } from '../appRegistry'
 import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
 import { helpTopicOf } from './help'
@@ -101,6 +102,26 @@ const mathExtensions = (render: MathRenderer): MarkedExtension['extensions'] => 
   },
 ]
 
+/**
+ * The embeds a Markdown document can hold: a fence whose language is one
+ * of these, around a siteswap, shows it live rather than as code.
+ *
+ *   ```animation
+ *   531
+ *   ```
+ *
+ * - animation: the pattern's balls and hands, moving.
+ * - ladder: its ladder diagram, with the diagram's controls.
+ * - siteswap-info: an input starting on the pattern, and the info table
+ *   for whatever the reader types into it.
+ */
+export const embedKinds = ['animation', 'ladder', 'siteswap-info'] as const
+export type EmbedKind = (typeof embedKinds)[number]
+
+/** The embed a fence's language names, or undefined for code. */
+export const embedKind = (lang: string | undefined): EmbedKind | undefined =>
+  embedKinds.find((kind) => kind === lang?.trim())
+
 export interface MarkdownOptions {
   /**
    * The term whose own page this is: its mentions stay plain. Every other
@@ -124,12 +145,31 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
         if (depth === 1) return `<h1>${html}</h1>\n`
         return `<h${depth} id="${headingId(html)}">${html}</h${depth}>\n`
       },
-      // A link to a help article is marked, for MarkdownContent to make it
-      // one with a preview (HelpPreview); every other link is marked's own.
-      link({ href, tokens }) {
+      // An `app:` link goes to the app it names (appHref), plain text for
+      // one that names none. A link to a help article is marked, for
+      // MarkdownContent to make it one with a preview (HelpPreview); every
+      // other link is marked's own.
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens)
+        if (href.startsWith('app:')) {
+          const to = appHref(href)
+          if (!to) {
+            if (import.meta.env.DEV) console.error(`Markdown: no app for the link "${href}"`)
+            return text
+          }
+          const titled = title ? ` title="${escapeHtml(title)}"` : ''
+          return `<a href="${escapeHtml(to)}"${titled}>${text}</a>`
+        }
         const topic = helpTopicOf(href)
         if (!topic) return false
-        return `<span data-help-link="${escapeHtml(href)}">${this.parser.parseInline(tokens)}</span>`
+        return `<span data-help-link="${escapeHtml(href)}">${text}</span>`
+      },
+      // A fence naming an embed is a placeholder MarkdownContent renders
+      // the embed into; any other fence is code.
+      code({ text, lang }) {
+        const kind = embedKind(lang)
+        if (!kind) return false
+        return `<div data-embed="${kind}" data-pattern="${escapeHtml(text.trim())}"></div>\n`
       },
     },
     extensions: [
