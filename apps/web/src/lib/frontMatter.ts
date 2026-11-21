@@ -40,3 +40,17 @@ export function parseFrontMatter(source: string, keys: readonly string[]): Front
   }
   return { fields, body }
 }
+
+/**
+ * A list value, `[one, two]`, as its trimmed entries; `[]` is no entries.
+ * Throws an error naming the key for a value without brackets or with an
+ * empty entry.
+ */
+export function parseList(key: string, value: string): string[] {
+  const items = /^\[(.*)\]$/.exec(value)
+  if (!items) throw new Error(`"${key}" must be a list in brackets: [one, two]`)
+  if (items[1].trim() === '') return []
+  const entries = items[1].split(',').map((entry) => entry.trim())
+  if (entries.some((entry) => entry === '')) throw new Error(`"${key}" has an empty entry`)
+  return entries
+}

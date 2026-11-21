@@ -27,6 +27,9 @@ import { MiniAppPage } from './pages/MiniAppPage'
 import {
   AdminPage,
   GlossaryTermPage,
+  BlogPage,
+  BlogPostPage,
+  BlogAuthorPage,
   HelpPage,
   NotFoundPage,
   ProfilePage,
@@ -122,6 +125,9 @@ const router = createBrowserRouter(
         // The glossary's index is the Lexicon; its terms are filed under help.
         { path: 'help/glossary', element: <Navigate to={lexiconHref} replace /> },
         { path: 'help/glossary/:term', element: <GlossaryTermPage /> },
+        { path: 'blog', element: <BlogPage /> },
+        { path: 'blog/:slug', element: <BlogPostPage /> },
+        { path: 'blog/authors/:username', element: <BlogAuthorPage /> },
         ...appRoutes,
         { path: 'apps/trainer', element: <LegacyTrainerRedirect /> },
         { path: 'apps/projects', element: <LegacyProjectRedirect /> },

@@ -12,6 +12,7 @@ import {
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import {
   AboutIcon,
+  BlogIcon,
   ChangelogIcon,
   HelpIcon,
   JifIcon,
@@ -20,9 +21,10 @@ import {
   SearchIcon,
   type Icon,
 } from '../icons'
+import { listedPosts, matchesQuery } from '../lib/blog'
 import { searchGlossary } from '../lib/glossary'
 import { helpArticleList } from '../lib/helpArticles'
-import { glossaryHref, helpHref, siteswapInfoHref } from '../lib/routes'
+import { blogPostHref, glossaryHref, helpHref, siteswapInfoHref } from '../lib/routes'
 import classes from './AppSpotlight.module.css'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
@@ -40,6 +42,12 @@ const staticPageItems: { to: string; label: string; description: string; Icon: I
     label: 'About',
     description: 'What Go Juggle is, and how to get in touch.',
     Icon: AboutIcon,
+  },
+  {
+    to: '/blog',
+    label: 'Blog',
+    description: 'Explanations, trivia and news from the making of Go Juggle.',
+    Icon: BlogIcon,
   },
   {
     to: '/changelog',
@@ -68,10 +76,10 @@ const navLabel = (item: NavItem) => ('navLabel' in item && item.navLabel) || ite
 /**
  * The app-wide search, opened with Ctrl+K (Cmd+K on a Mac) or the
  * `SearchButton`: the pages of the navigation, a siteswap typed in (its
- * Siteswap Info page), the help articles, the static pages (About,
- * Changelog, Privacy, JIF) and the glossary's terms. Mounted once, in the app
- * shell, as a chunk of its own: it, the spotlight's store and the glossary
- * stay out of the first load. So the button, in the first load, asks for it
+ * Siteswap Info page), the help articles, the static pages (About, Blog,
+ * Changelog, Privacy, JIF), the blog's posts and the glossary's terms.
+ * Mounted once, in the app shell, as a chunk of its own: it, the
+ * spotlight's store and the glossary stay out of the first load. So the button, in the first load, asks for it
  * by counting up `openRequests` rather than calling `spotlight.open()`.
  */
 export default function AppSpotlight({
@@ -117,6 +125,12 @@ export default function AppSpotlight({
         ),
       ].slice(0, 5)
     : []
+  // The blog's posts: by title, summary or tag, a few.
+  const posts = needle
+    ? listedPosts()
+        .filter((post) => matchesQuery(post, needle))
+        .slice(0, 5)
+    : []
   // The glossary's terms too, after the pages: a few, enough to find one.
   const terms = searchGlossary(needle).slice(0, 5)
 
@@ -138,7 +152,13 @@ export default function AppSpotlight({
 
   const empty =
     !searchedSiteswap &&
-    pages.length + groups.length + staticMatches.length + articles.length + terms.length === 0
+    pages.length +
+      groups.length +
+      staticMatches.length +
+      articles.length +
+      posts.length +
+      terms.length ===
+      0
 
   return (
     <Spotlight.Root
@@ -196,6 +216,20 @@ export default function AppSpotlight({
                 leftSection={<page.Icon size={20} />}
                 highlightQuery
                 onClick={() => void navigate(page.to)}
+              />
+            ))}
+          </Spotlight.ActionsGroup>
+        ) : null}
+        {posts.length > 0 ? (
+          <Spotlight.ActionsGroup label="Blog">
+            {posts.map((post) => (
+              <Spotlight.Action
+                key={post.slug}
+                label={post.title}
+                description={post.summary}
+                leftSection={<BlogIcon size={20} />}
+                highlightQuery
+                onClick={() => void navigate(blogPostHref(post.slug))}
               />
             ))}
           </Spotlight.ActionsGroup>

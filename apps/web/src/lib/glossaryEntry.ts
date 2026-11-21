@@ -13,7 +13,7 @@
 //
 //   Anything below the front matter is the term's longer article.
 
-import { parseFrontMatter, type FrontMatter } from './frontMatter'
+import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter'
 
 /** A term as the tooltips, the search and the Lexicon need it: no article. */
 export interface GlossaryTerm {
@@ -63,10 +63,11 @@ export function parseGlossaryEntry(id: string, source: string): GlossaryEntry {
   let aliases: string[] = []
   const list = fields.get('aliases')
   if (list !== undefined) {
-    const items = /^\[(.*)\]$/.exec(list)
-    if (!items) fail('"aliases" must be a list in brackets: [one, two]')
-    aliases = items![1].split(',').map((alias) => alias.trim())
-    if (aliases.some((alias) => alias === '')) fail('"aliases" has an empty entry')
+    try {
+      aliases = parseList('aliases', list)
+    } catch (error) {
+      fail((error as Error).message)
+    }
   }
 
   return { id, title, aliases, short, hasMore: body.trim() !== '', body: body.trim() }

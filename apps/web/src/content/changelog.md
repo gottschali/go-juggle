@@ -23,6 +23,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **A blog.** Explanations, trivia and news from the making of Go Juggle, at [/blog](/blog). The latest posts show on the home page, signed in or not. Search the posts or pick a tag to narrow them down, and see who wrote each one on their author page. Posts are found by the search (Ctrl+K) too.
 - **Supported by the ETH Student Project House.** The About page says so, with its logo.
 - **Game: lives, and swipes that hit.** Hardcore gives you 3 lives: a failed level costs one and you try it again, losing them all sends you back to level 1, and a level cleared without a mistake gives one back. A swipe now throws as high as where it ends on the stage's scale, so the grey lines and the marks on the easiest level are exactly where to swipe to, and in Levels and Pattern a swipe that ends within one height of the throw due counts as it. On a phone the throw due shows large in the middle of the stage.
 - **From a pattern to your trick.** A siteswap's info page has one button for your trick library in place of Save to list: "Add to my tricks" when you have none for the pattern, "In your tricks" to open yours once you do (a menu when you keep it more than once). Lists are reached from the trick's own page.

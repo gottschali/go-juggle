@@ -173,6 +173,15 @@ export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'
 /** Beside a field's label: its explanation, in a tooltip (FieldLabel). */
 export { InfoIcon as HintIcon } from '@phosphor-icons/react/dist/icons/Info'
 export { NewspaperIcon as ChangelogIcon } from '@phosphor-icons/react/dist/icons/Newspaper'
+
+// Blog
+export { ArticleIcon as BlogIcon } from '@phosphor-icons/react/dist/icons/Article'
+/** A post listed before the others. */
+export { PushPinIcon as PinnedIcon } from '@phosphor-icons/react/dist/icons/PushPin'
+/** How long a post takes to read. */
+export { ClockIcon as ReadingTimeIcon } from '@phosphor-icons/react/dist/icons/Clock'
+/** A post only the dev server shows: a draft, or one published on a day to come. */
+export { PencilSimpleLineIcon as DraftIcon } from '@phosphor-icons/react/dist/icons/PencilSimpleLine'
 export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/BracketsCurly'
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
 /** A life left in a hardcore game run. */

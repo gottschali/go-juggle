@@ -1,0 +1,90 @@
+import { queryOptions } from '@tanstack/react-query'
+import { authors, posts, sources } from 'virtual:blog'
+import { parseBlogPost, type BlogAuthor, type BlogPostInfo } from './blogPost'
+
+/*
+ * The blog, as the pages see it: which posts are listed, in what order,
+ * and each one's text. The posts' front matter is bundled with the app
+ * (the `blog` plugin in vite.config.ts); a post's text is a chunk of its
+ * own, loaded by its page.
+ */
+
+/** Today, as YYYY-MM-DD in the reader's time zone, which `published` is compared with. */
+export const today = () => new Date().toLocaleDateString('sv')
+
+/** A draft: private, so only the dev server has it. */
+export const isDraft = (post: BlogPostInfo) => post.visibility === 'private'
+
+/** Published on a day still to come: hidden until then, except by the dev server. */
+export const isScheduled = (post: BlogPostInfo, day = today()) => post.published > day
+
+/** Whether the post can be read yet. The dev server shows every post it has. */
+export const isOut = (post: BlogPostInfo, day = today()) =>
+  import.meta.env.DEV || !isScheduled(post, day)
+
+/** Pinned first, then the newest. */
+export function byPinnedThenNewest(a: BlogPostInfo, b: BlogPostInfo): number {
+  if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+  if (a.published !== b.published) return a.published < b.published ? 1 : -1
+  return a.slug.localeCompare(b.slug)
+}
+
+/**
+ * The posts the index, the home page and an author's page list, in order:
+ * the ones out, unlisted ones aside.
+ */
+export function listedPosts(all: BlogPostInfo[] = posts, day = today()): BlogPostInfo[] {
+  return all
+    .filter((post) => post.visibility !== 'unlisted' && isOut(post, day))
+    .sort(byPinnedThenNewest)
+}
+
+/** The post at /blog/<slug>, unlisted ones included, or undefined. */
+export function findPost(slug: string, day = today()): BlogPostInfo | undefined {
+  const post = posts.find((candidate) => candidate.slug === slug)
+  return post && isOut(post, day) ? post : undefined
+}
+
+export const findAuthor = (username: string): BlogAuthor | undefined =>
+  authors.find((author) => author.username === username)
+
+/** The tags the listed posts carry, the most used first. */
+export function tagsOf(listed: BlogPostInfo[]): string[] {
+  const counts = new Map<string, number>()
+  for (const post of listed)
+    for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag)
+}
+
+/** Whether every word of the query is in the post's title, summary or tags. */
+export function matchesQuery(post: BlogPostInfo, query: string): boolean {
+  const text = [post.title, post.summary, ...post.tags].join(' ').toLowerCase()
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word))
+}
+
+const dayFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** A YYYY-MM-DD day for reading: "21 Nov 2026", in the reader's locale. */
+export const formatDay = (day: string) => dayFormat.format(new Date(`${day}T00:00:00Z`))
+
+export const blogQueries = {
+  all: () => ['blog'] as const,
+  /** A post's Markdown below its front matter, or null. Bundled with the app, so never stale. */
+  body: (slug: string) =>
+    queryOptions({
+      queryKey: [...blogQueries.all(), 'body', slug],
+      queryFn: async () => {
+        const load = sources[slug]
+        return load ? parseBlogPost(slug, await load()).body : null
+      },
+      staleTime: Infinity,
+    }),
+}

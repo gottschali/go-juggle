@@ -13,6 +13,13 @@ import postcssPresetMantine from 'postcss-preset-mantine'
 import postcssSimpleVars from 'postcss-simple-vars'
 import { breakpointCssVariables } from './src/breakpoints'
 import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry'
+import {
+  checkBlog,
+  parseBlogAuthor,
+  parseBlogPost,
+  type BlogPost,
+  type BlogPostInfo,
+} from './src/lib/blogPost'
 import { parseHelpArticle } from './src/lib/helpArticle'
 
 // https://vite.dev/config/
@@ -171,6 +178,78 @@ const help = (): Plugin => {
   }
 }
 
+// The blog (src/content/blog/*.md, its authors in blog/authors) as
+// `virtual:blog`: every post's front matter and reading time, the
+// authors, and a loader per post for its Markdown, which is a chunk of its
+// own. Private posts are drafts: the dev server lists them, a build leaves
+// them out entirely, so their text is not in the bundle. Like the
+// glossary's, reading the files is the build-time check: a malformed post,
+// or one by an author without a file, fails the build.
+const BLOG_MODULE = 'virtual:blog'
+const blog = (): Plugin => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/blog')
+  const authorsDir = path.join(dir, 'authors')
+  const resolved = `\0${BLOG_MODULE}`
+  let drafts = false
+  const markdownFiles = (folder: string) =>
+    readdirSync(folder)
+      .filter((file) => file.endsWith('.md'))
+      .sort()
+  return {
+    name: 'blog',
+    configResolved(config) {
+      drafts = config.command === 'serve'
+    },
+    resolveId: (source) => (source === BLOG_MODULE ? resolved : undefined),
+    load(id) {
+      if (id !== resolved) return
+      const authors = markdownFiles(authorsDir).map((file) => {
+        this.addWatchFile(path.join(authorsDir, file))
+        return parseBlogAuthor(
+          file.slice(0, -'.md'.length),
+          readFileSync(path.join(authorsDir, file), 'utf8'),
+        )
+      })
+      const posts = markdownFiles(dir).map((file) => {
+        const filePath = path.join(dir, file)
+        this.addWatchFile(filePath)
+        // The body stays out: the post's page loads it.
+        const info: Partial<BlogPost> & BlogPostInfo = parseBlogPost(
+          file.slice(0, -'.md'.length),
+          readFileSync(filePath, 'utf8'),
+        )
+        delete info.body
+        return { info, filePath }
+      })
+      checkBlog(
+        posts.map((post) => post.info),
+        authors,
+      )
+      const shown = posts.filter((post) => drafts || post.info.visibility !== 'private')
+      return [
+        `export const posts = ${JSON.stringify(shown.map((post) => post.info))}`,
+        `export const authors = ${JSON.stringify(authors)}`,
+        `export const sources = {${shown
+          .map(
+            ({ info, filePath }) =>
+              `${JSON.stringify(info.slug)}: () => import(${JSON.stringify(`${filePath}?raw`)}).then((m) => m.default)`,
+          )
+          .join(', ')}}`,
+      ].join('\n')
+    },
+    // A post or author added or deleted changes the lists, not just one file.
+    configureServer(server) {
+      const reload = (file: string) => {
+        if (!file.startsWith(dir)) return
+        const module = server.moduleGraph.getModuleById(resolved)
+        if (module) server.reloadModule(module)
+      }
+      server.watcher.on('add', reload)
+      server.watcher.on('unlink', reload)
+    },
+  }
+}
+
 // Cache-name prefix for the on-demand WASM cache; the app clears the
 // caches older builds left behind (src/lib/appUpdate.ts).
 const WASM_CACHE_PREFIX = 'wasm-'
@@ -202,6 +281,7 @@ export default defineConfig(({ mode }) => {
       jifSchema(),
       glossary(),
       help(),
+      blog(),
       VitePWA({
         registerType: 'autoUpdate',
         // Register the service worker from a registerSW.js file at the app

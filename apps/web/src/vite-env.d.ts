@@ -34,3 +34,12 @@ declare module 'virtual:help-topics' {
   const topics: string[]
   export default topics
 }
+
+/** The blog's posts and authors, read and checked by vite.config.ts's `blog` plugin. */
+declare module 'virtual:blog' {
+  /** Every post a build shows; the dev server adds the private ones (drafts). */
+  export const posts: import('./lib/blogPost').BlogPostInfo[]
+  export const authors: import('./lib/blogPost').BlogAuthor[]
+  /** Each post's file, front matter and all, by slug: a chunk of its own. */
+  export const sources: Record<string, () => Promise<string>>
+}
