@@ -86,12 +86,18 @@ export const movePlanEntry = async (
 export const sortPlanEntries = async (sessionId: string): Promise<PlanEntry[]> =>
   apiClient.post(`practice-sessions/${sessionId}/plan/sort`).json<PlanEntry[]>()
 
-/** Ticks an entry off by hand, or sets it aside; null un-ticks and un-skips. */
+/**
+ * Ticks an entry off by hand; null un-ticks it. The request still carries
+ * the retired `skippedAt`, always null: the app no longer sets entries aside
+ * (an entry moves to Up next instead), and the server ignores the column.
+ */
 export const setPlanEntryState = async (
   id: string,
-  state: { completedAt: string | null; skippedAt: string | null },
+  state: { completedAt: string | null },
 ): Promise<PlanEntry> =>
-  apiClient.post(`practice-plan-entries/${id}/state`, { json: state }).json<PlanEntry>()
+  apiClient
+    .post(`practice-plan-entries/${id}/state`, { json: { ...state, skippedAt: null } })
+    .json<PlanEntry>()
 
 export const deletePlanEntry = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plan-entries/${id}`)

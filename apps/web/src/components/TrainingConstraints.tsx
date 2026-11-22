@@ -58,12 +58,21 @@ export function TrainingConstraints({
     <>
       <Tooltip label={description} multiline w={260}>
         <Button
-          size="xs"
+          size="compact-sm"
           variant={count > 0 ? 'light' : 'subtle'}
           leftSection={<FilterIcon size={14} />}
+          // The word is left out on a phone, so the row of plan actions fits one line.
+          aria-label={count > 0 ? `Constraints (${count})` : 'Constraints'}
           onClick={() => setOpened(true)}
         >
-          {count > 0 ? `Constraints (${count})` : 'Constraints'}
+          <Text component="span" inherit visibleFrom="sm">
+            Constraints
+          </Text>
+          {count > 0 ? (
+            <Text component="span" inherit ml={{ sm: 4 }}>
+              ({count})
+            </Text>
+          ) : null}
         </Button>
       </Tooltip>
       {opened ? (
