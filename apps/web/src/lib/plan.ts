@@ -51,7 +51,7 @@ export function isPlausibleDay(day: string): boolean {
 
 /**
  * Whether an entry counts towards the session's score: ticked off by
- * hand, skipped, its target reached, or a limit that was respected. A
+ * hand, its target reached, or a limit that was respected. A
  * limit is never "done" (a budget is not work finished) but it does count
  * as met unless it was breached.
  */
@@ -60,18 +60,42 @@ export function entryMet(entry: Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>
 }
 
 /**
- * How much of a plan has been achieved: the share of its entries whose
- * bar was met. Derived on every read rather than stored, so correcting a
- * log afterwards corrects the score.
+ * How far an entry that is not met has got towards its bar, 0 to 1: the
+ * share of a target reached so far (25 of 100 catches is a quarter). A
+ * limit, and an entry with no bar, has no way of being part of the way.
  */
-export function planScore(entries: Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>[]): {
+export function entryPartial(
+  entry: Pick<PlanEntry, 'done' | 'isLimit' | 'breached' | 'bar' | 'achieved'>,
+): number {
+  if (entryMet(entry) || !entry.bar || entry.bar.comparator !== 'gte') return 0
+  if (entry.bar.target <= 0 || !entry.achieved) return 0
+  return Math.min(1, entry.achieved / entry.bar.target)
+}
+
+/**
+ * How much of a plan has been achieved: the share of its entries whose
+ * bar was met, and `relative`, the same counting how close the open
+ * entries have got (as a list's goal completion does). Derived on every
+ * read rather than stored, so correcting a log afterwards corrects the
+ * score.
+ */
+export function planScore(
+  entries: Pick<PlanEntry, 'done' | 'isLimit' | 'breached' | 'bar' | 'achieved'>[],
+): {
   met: number
   total: number
   share: number
+  relative: number
 } {
   const total = entries.length
   const met = entries.filter(entryMet).length
-  return { met, total, share: total === 0 ? 0 : met / total }
+  const partial = entries.reduce((sum, e) => sum + entryPartial(e), 0)
+  return {
+    met,
+    total,
+    share: total === 0 ? 0 : met / total,
+    relative: total === 0 ? 0 : (met + partial) / total,
+  }
 }
 
 type Entry = Pick<PlanEntry | TemplateEntry, 'kind' | 'trickId'>

@@ -147,11 +147,8 @@ describe('entryProgress compact', () => {
 })
 
 describe('entryState', () => {
-  const entry = (
-    over: Partial<{ done: boolean; skippedAt: string | null; breached: boolean | null }> = {},
-  ) => ({
+  const entry = (over: Partial<{ done: boolean; breached: boolean | null }> = {}) => ({
     done: false,
-    skippedAt: null,
     breached: false,
     ...over,
   })
@@ -159,7 +156,6 @@ describe('entryState', () => {
   it('tells a breached limit apart from a finished entry', () => {
     expect(entryState(entry({ breached: true }))).toBe('breached')
     expect(entryState(entry({ done: true }))).toBe('done')
-    expect(entryState(entry({ skippedAt: '2026-10-13T10:00:00Z', done: true }))).toBe('skipped')
     expect(entryState(entry())).toBe('open')
   })
 })
