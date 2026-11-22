@@ -104,6 +104,8 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   emptyText?: string
   /** The plan's or routine's training constraints, which the trick picker puts first. */
   constraints?: TrickConstraints
+  /** The constraints button, among the add actions. */
+  constraintsControl?: ReactNode
 }
 
 /** The trick an entry names, from the tricks the user can read. */
@@ -319,12 +321,14 @@ function AddEntry<E extends PlanListEntry>({
   entries,
   onChanged,
   constraints,
+  constraintsControl,
 }: {
   api: PlanEntryApi<E>
   /** What the list already holds, so the picker does not offer a trick twice. */
   entries: E[]
   onChanged: () => void
   constraints?: TrickConstraints
+  constraintsControl?: ReactNode
 }) {
   const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
   const [note, setNote] = useState('')
@@ -369,6 +373,7 @@ function AddEntry<E extends PlanListEntry>({
             Review slot
           </Button>
         </Tooltip>
+        {constraintsControl}
       </Group>
 
       {adding === 'trick' ? (
@@ -420,6 +425,7 @@ export function PlanEntryList<E extends PlanListEntry>({
   editable = true,
   emptyText = 'Nothing planned yet.',
   constraints,
+  constraintsControl,
 }: PlanEntryListProps<E>) {
   const queryClient = useQueryClient()
   const tricks = useTrickLookup()
@@ -487,7 +493,13 @@ export function PlanEntryList<E extends PlanListEntry>({
         </DndContext>
       )}
       {editable ? (
-        <AddEntry api={api} entries={entries} onChanged={refresh} constraints={constraints} />
+        <AddEntry
+          api={api}
+          entries={entries}
+          onChanged={refresh}
+          constraints={constraints}
+          constraintsControl={constraintsControl}
+        />
       ) : null}
     </Stack>
   )

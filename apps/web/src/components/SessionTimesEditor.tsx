@@ -1,5 +1,4 @@
-import { ActionIcon, Alert, Button, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core'
-import { EditIcon } from '../icons'
+import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ErrorAlert } from './ErrorAlert'
@@ -83,28 +82,28 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
 }
 
 /**
- * When a session started and ended and how long was practiced, with an
- * edit button to correct the times afterwards (a session forgotten
- * running, started late, ...). Times are checked as the server checks
+ * When an ended session ended and how long was practiced (the page's heading
+ * has the start), turning into a form to correct the times afterwards (a
+ * session forgotten running, started late, ...) while `editing`; the
+ * session's Edit action starts it. Times are checked as the server checks
  * them, with a warning before saving.
  */
-export function SessionTimesEditor({ session }: { session: PracticeSession }) {
-  const [editing, setEditing] = useState(false)
-  if (editing) return <TimesForm session={session} onDone={() => setEditing(false)} />
+export function SessionTimesEditor({
+  session,
+  editing,
+  onDone,
+}: {
+  session: PracticeSession
+  editing: boolean
+  onDone: () => void
+}) {
+  if (editing) return <TimesForm session={session} onDone={onDone} />
 
+  // The page's heading is the start, and a running session has no more to say.
+  if (!session.endedAt) return null
   return (
-    <Group gap="xs">
-      <Text size="sm" c="dimmed">
-        {when(session.startedAt)}
-        {session.endedAt
-          ? ` to ${when(session.endedAt)}, ${formatDuration(practicedSeconds(session))} practiced`
-          : ', still running'}
-      </Text>
-      <Tooltip label="Edit start and end">
-        <ActionIcon size="sm" aria-label="Edit start and end" onClick={() => setEditing(true)}>
-          <EditIcon size={14} />
-        </ActionIcon>
-      </Tooltip>
-    </Group>
+    <Text size="sm" c="dimmed">
+      Ended {when(session.endedAt)}, {formatDuration(practicedSeconds(session))} practiced
+    </Text>
   )
 }

@@ -256,14 +256,19 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
           <PlanTemplateLink templateId={p.templateId} />
           <ScheduleEditor plan={p} />
           <PlanDetailsEditor key={p.updatedAt} plan={p} />
-          <TrainingConstraints
-            value={p.constraints}
-            onSave={async (constraints) => {
-              await setSessionConstraints(p.id, constraints)
-              invalidateConstraints(queryClient)
-            }}
+          <PlanEntries
+            sessionId={p.id}
+            constraints={p.constraints}
+            constraintsControl={
+              <TrainingConstraints
+                value={p.constraints}
+                onSave={async (constraints) => {
+                  await setSessionConstraints(p.id, constraints)
+                  invalidateConstraints(queryClient)
+                }}
+              />
+            }
           />
-          <PlanEntries sessionId={p.id} constraints={p.constraints} />
           <NewTemplateModal
             opened={saving}
             onClose={() => setSaving(false)}

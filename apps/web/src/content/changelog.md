@@ -7,6 +7,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **A calmer session page.** A session opens on its plan, with Constraints among the plan's buttons (and their count once set) instead of on top. Editing the times, saving as a routine and deleting a session sit in its three-dots menu, and so does deleting a log. A trick's rate setting is a cog beside Progress, and goal suggestions skip what you have already reached. Delete in a menu is easier to read.
 - **A slightly reworked interface.** Actions and spacing are more consistent across the trick library and the pages for tricks, lists, routines, plans and goals, especially on a phone.
 - **Siteswap tools load faster.** The engine behind the info panel, the state graph and the generator is about a quarter of its old download (0.5 MB instead of 2 MB), starts about five times faster, and generates patterns about a fifth to a third faster.
 - **Try the library and the practice log without an account.** On either page, "Start without an account" opens the real page with nothing on it yet: create tricks and lists, log practice, plan sessions. A marker in the top bar says your practice is only in this browser and not backed up, and reminds you after your 10th log and after a week. "Keep your practice: add an email" turns it into an account without losing or moving anything. Guests can't share or publish lists, and a guest unused for 180 days is deleted.

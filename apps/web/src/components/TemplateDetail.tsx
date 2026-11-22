@@ -70,14 +70,6 @@ export function TemplateDetail({
       {(template) => (
         <>
           {template.description ? <Text size="sm">{template.description}</Text> : null}
-          <TrainingConstraints
-            value={template.constraints}
-            onSave={async (constraints) => {
-              await setTemplateConstraints(template.id, constraints)
-              invalidateConstraints(queryClient)
-            }}
-            description="Every plan made from this routine starts with these constraints."
-          />
           {entriesQuery.isLoading ? (
             <Loader />
           ) : (
@@ -87,6 +79,16 @@ export function TemplateDetail({
               api={api}
               emptyText="Nothing in this routine yet. Add the tricks it runs through, in order."
               constraints={template.constraints}
+              constraintsControl={
+                <TrainingConstraints
+                  value={template.constraints}
+                  onSave={async (constraints) => {
+                    await setTemplateConstraints(template.id, constraints)
+                    invalidateConstraints(queryClient)
+                  }}
+                  description="Every plan made from this routine starts with these constraints."
+                />
+              }
             />
           )}
         </>

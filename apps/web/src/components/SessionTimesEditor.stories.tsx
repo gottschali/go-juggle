@@ -1,21 +1,29 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import { endedSession } from '../../.storybook/msw-handlers'
 import { SessionTimesEditor } from './SessionTimesEditor'
 
 const meta = {
   component: SessionTimesEditor,
   tags: ['ai-generated'],
-  args: { session: endedSession },
+  args: { session: endedSession, editing: false, onDone: fn() },
 } satisfies Meta<typeof SessionTimesEditor>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** An ended session's times, editable for one that was ended late. */
-export const Ended: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Edit start and end' }))
+/** An ended session: when it ended and how long was practiced, under the heading that names its start. */
+export const Ended: Story = {}
+
+/** After the session's Edit action: the start and end as a form, for a session ended late. */
+export const Editing: Story = {
+  args: { editing: true },
+  play: async ({ canvas }) => {
     await expect(await canvas.findByRole('button', { name: 'Save' })).toBeEnabled()
   },
+}
+
+/** A running session says nothing here: its heading has the start and the header its controls. */
+export const Running: Story = {
+  args: { session: { ...endedSession, endedAt: null } },
 }

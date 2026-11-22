@@ -19,8 +19,12 @@ export interface EntityModel<T extends { id: string }, F = never> {
   remove?: (id: string) => Promise<unknown>
   /** Refreshes the caches an update touched. */
   afterSave: (queryClient: QueryClient, saved: T) => void
-  /** Refreshes the caches a delete touched. */
-  afterRemove: (queryClient: QueryClient, id: string) => void
+  /**
+   * Refreshes the caches a delete touched. `entity` is the deleted record
+   * where the view had it, for a model whose caches depend on its fields
+   * (a log's trick and session).
+   */
+  afterRemove: (queryClient: QueryClient, id: string, entity?: T) => void
 }
 
 /** Declares a model, inferring `T` and `F` from its functions. */
@@ -28,7 +32,9 @@ export const defineEntityModel = <T extends { id: string }, F = never>(
   model: EntityModel<T, F>,
 ): EntityModel<T, F> => model
 
-interface EntityActionsOptions {
+interface EntityActionsOptions<T> {
+  /** The record, handed to the model's `afterRemove`. */
+  entity?: T
   /** `meta` for the save mutation, e.g. a guided tour event. */
   saveMeta?: Record<string, unknown>
 }
@@ -42,7 +48,7 @@ interface EntityActionsOptions {
 export function useEntityActions<T extends { id: string }, F>(
   model: EntityModel<T, F>,
   id: string,
-  options: EntityActionsOptions = {},
+  options: EntityActionsOptions<T> = {},
 ) {
   const queryClient = useQueryClient()
   const save = useMutation({
@@ -58,7 +64,7 @@ export function useEntityActions<T extends { id: string }, F>(
       if (!model.remove) throw new Error(`A ${model.noun} cannot be deleted`)
       await model.remove(id)
     },
-    onSuccess: () => model.afterRemove(queryClient, id),
+    onSuccess: () => model.afterRemove(queryClient, id, options.entity),
     meta: { showsError: true },
   })
   return { save, remove }
