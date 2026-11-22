@@ -57,6 +57,9 @@ interface AnimatorSlotProps {
   pattern: string
 }
 
+/** The embed starts slower than the full animator: beside a page's text, 0.75x is hectic. */
+const SLOT_SPEED = 0.5
+
 const feedbackUrl = (pattern: string) => {
   const url = new URL('https://github.com/gottschali/go-juggle/issues/new')
   url.searchParams.set('title', `Animator feedback: ${pattern}`)
@@ -153,7 +156,10 @@ export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
   const [playing, setPlaying] = useState(true)
   const [metronome, setMetronome] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [settings, setSettings] = useState<AnimatorSettings>(ANIMATOR_DEFAULTS)
+  const [settings, setSettings] = useState<AnimatorSettings>({
+    ...ANIMATOR_DEFAULTS,
+    speed: SLOT_SPEED,
+  })
   const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()

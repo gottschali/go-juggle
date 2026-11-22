@@ -10,7 +10,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { AccountIcon, AdminIcon } from './icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
@@ -110,6 +110,12 @@ function App() {
   const [opened, { toggle, open, close }] = useDisclosure()
   // Below the navbar's breakpoint (sm) it's a drawer, opened by a swipe too.
   const drawer = useIsMobile()
+  // Wider than the breakpoint, the navbar is closed and reopened with the
+  // same burger, and the choice is kept.
+  const [desktopOpened, setDesktopOpened] = useLocalStorage({
+    key: 'navbar-desktop-opened',
+    defaultValue: true,
+  })
   useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close })
   const location = useLocation()
   const meQuery = useCurrentUser()
@@ -141,16 +147,19 @@ function App() {
       <AppShell
         // 64px of bar below whatever the notch takes (theme.module.css).
         header={{ height: 'calc(4rem + env(safe-area-inset-top))' }}
-        navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }}
+        navbar={{
+          width: 260,
+          breakpoint: 'sm',
+          collapsed: { mobile: !opened, desktop: !desktopOpened },
+        }}
         padding="md"
       >
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between">
             <Group>
               <Burger
-                opened={opened}
-                onClick={toggle}
-                hiddenFrom="sm"
+                opened={drawer ? opened : desktopOpened}
+                onClick={drawer ? toggle : () => setDesktopOpened((o) => !o)}
                 size="sm"
                 aria-label="Toggle navigation"
               />

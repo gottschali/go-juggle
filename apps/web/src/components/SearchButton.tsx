@@ -17,8 +17,8 @@ export function SearchButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
     >
       <Group gap="xs" wrap="nowrap">
-        <SearchIcon size={16} />
-        <Text size="sm" c="dimmed" flex={1}>
+        <SearchIcon size={18} />
+        <Text size="md" c="dimmed" flex={1}>
           Search
         </Text>
         {/* aria-keyshortcuts says it to a screen reader. */}
