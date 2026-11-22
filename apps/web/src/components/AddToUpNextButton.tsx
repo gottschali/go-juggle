@@ -81,8 +81,11 @@ export function AddToUpNextButton({
         }}
         loading={put.isPending}
         // data-disabled rather than disabled: a disabled button gets no
-        // hover, so the tooltip saying why would never show.
+        // hover, so the tooltip saying why would never show. aria-disabled says
+        // it to assistive technology, and axe leaves a disabled control's
+        // contrast alone.
         data-disabled={atFront ? true : undefined}
+        aria-disabled={atFront ? true : undefined}
       >
         {queued ? 'Queued' : 'Queue'}
       </Button>
