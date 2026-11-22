@@ -160,20 +160,24 @@ function App() {
         padding="md"
       >
         <AppShell.Header>
-          <Group h="100%" px="md" justify="space-between">
-            <Group>
+          <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+            <Group wrap="nowrap" miw={0}>
               <Burger
                 opened={drawer ? opened : desktopOpened}
                 onClick={drawer ? toggle : () => setDesktopOpened((o) => !o)}
                 size="sm"
                 aria-label="Toggle navigation"
               />
-              <Group gap="xs">
+              <Group gap="xs" wrap="nowrap" miw={0}>
                 <Anchor component={Link} to="/" c="inherit" underline="never">
-                  <Group gap="xs">
+                  <Group gap="xs" wrap="nowrap">
                     {/* The title beside it names the app already. */}
-                    <img src={faviconUrl} alt="" width={24} height={24} />
-                    <Title order={3}>Go Juggle</Title>
+                    <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
+                    {/* On a phone, inside an app, the logo alone leads home: the bar
+                        also holds the app's name and any session or sync marker. */}
+                    <Title order={3} visibleFrom={currentApp ? 'sm' : undefined}>
+                      Go Juggle
+                    </Title>
                   </Group>
                 </Anchor>
                 {currentApp ? (
@@ -198,7 +202,7 @@ function App() {
               </Group>
             </Group>
 
-            <Group gap="md">
+            <Group gap="md" wrap="nowrap">
               <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
                 Juggling, Algorithms, and Math.
               </Text>
