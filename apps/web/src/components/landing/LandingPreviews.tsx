@@ -77,9 +77,21 @@ export function OrganizePreview() {
                 ) : (
                   <Box w={32} />
                 )}
-                <Text size="sm" truncate>
-                  {trick.name}
-                </Text>
+                {trick.siteswap ? (
+                  <Anchor
+                    component={Link}
+                    to={siteswapInfoHref(trick.siteswap)}
+                    size="sm"
+                    c="inherit"
+                    truncate
+                  >
+                    {trick.name}
+                  </Anchor>
+                ) : (
+                  <Text size="sm" truncate>
+                    {trick.name}
+                  </Text>
+                )}
                 {trick.siteswap && trick.siteswap !== trick.name ? (
                   <Code>{trick.siteswap}</Code>
                 ) : null}
