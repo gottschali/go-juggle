@@ -256,7 +256,8 @@ export { FilmSlateIcon as AnimatorIcon } from '@phosphor-icons/react/dist/icons/
 export { FileCodeIcon as ApiDocsIcon } from '@phosphor-icons/react/dist/icons/FileCode'
 
 // Navigation groups
-export { ToolboxIcon as SiteswapToolsIcon } from '@phosphor-icons/react/dist/icons/Toolbox'
+// Phosphor has no Swiss army knife (#322), so this one is drawn.
+export { PocketKnifeIcon as SiteswapToolsIcon } from './components/PocketKnifeIcon'
 export { BarbellIcon as PracticeIcon } from '@phosphor-icons/react/dist/icons/Barbell'
 
 /**
