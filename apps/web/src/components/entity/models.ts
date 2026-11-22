@@ -1,6 +1,8 @@
 import { deleteGoal, updateGoal, type UpdateGoalInput } from '../../api/goals'
 import { deleteList, listQueries, updateList, type ListFields } from '../../api/lists'
 import { deletePlan, planQueries } from '../../api/plans'
+import { deletePracticeLog, deletePracticeSession, practiceQueries } from '../../api/practice'
+import { statsQueries } from '../../api/stats'
 import {
   deleteTemplate,
   templateQueries,
@@ -8,8 +10,16 @@ import {
   type TemplateFields,
 } from '../../api/templates'
 import { deleteTrick, trickQueries, updateTrick } from '../../api/tricks'
-import type { Goal, Plan, PracticeTemplate, Trick, TrickInput, TrickList } from '../../api/types'
-import { invalidateGoals } from '../../lib/invalidate'
+import type {
+  Goal,
+  Plan,
+  PracticeSession,
+  PracticeTemplate,
+  Trick,
+  TrickInput,
+  TrickList,
+} from '../../api/types'
+import { invalidateGoals, invalidatePracticeData } from '../../lib/invalidate'
 import { defineEntityModel } from './model'
 
 // One model per kind of record: how it is named, saved, deleted, and what
@@ -66,6 +76,38 @@ export const planModel = defineEntityModel<Plan>({
   },
   afterRemove: (queryClient) => {
     queryClient.invalidateQueries({ queryKey: planQueries.all() })
+  },
+})
+
+/** A session is changed field by field on its page, and only an empty one can be deleted. */
+export const sessionModel = defineEntityModel<PracticeSession>({
+  noun: 'session',
+  remove: deletePracticeSession,
+  afterSave: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
+  },
+  afterRemove: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
+    queryClient.invalidateQueries({ queryKey: statsQueries.allActivity() })
+  },
+})
+
+/** A log is deleted from its session's page or its trick's; it is not edited as a whole. */
+export const practiceLogModel = defineEntityModel<PracticeLog>({
+  noun: 'log',
+  remove: deletePracticeLog,
+  afterSave: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: practiceQueries.allLogs() })
+  },
+  afterRemove: (queryClient, _id, log) => {
+    if (log?.sessionId) {
+      queryClient.invalidateQueries({
+        queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
+      })
+    }
+    // Without the record, every trick's logs are stale.
+    if (log) invalidatePracticeData(queryClient, log.trickId)
+    else queryClient.invalidateQueries()
   },
 })
 

@@ -63,7 +63,7 @@ export function EntityActions<T extends { id: string }, F>({
   deleteWhat,
   onDeleted,
 }: EntityActionsProps<T, F>) {
-  const { save, remove } = useEntityActions(model, entity.id)
+  const { save, remove } = useEntityActions(model, entity.id, { entity })
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
 

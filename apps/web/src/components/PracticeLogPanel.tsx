@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Group,
+  Menu,
   Stack,
   Table,
   Text,
@@ -16,9 +17,7 @@ import {
 import { UnsyncedMark } from './UnsyncedMark'
 import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import {
-  DeleteIcon,
   FilterIcon,
-  PlanIcon,
   PlayIcon,
   SessionOngoingIcon,
   SessionPausedIcon,
@@ -33,8 +32,6 @@ import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref } from '../lib/routes'
 import {
   createPracticeSession,
-  deletePracticeLog,
-  deletePracticeSession,
   practiceQueries,
   setSessionConstraints,
   snoozeTrick,
@@ -46,12 +43,13 @@ import { settingsQueries } from '../api/settings'
 import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { truncate } from '../lib/text'
-import { invalidateConstraints, invalidatePracticeData } from '../lib/invalidate'
+import { invalidateConstraints } from '../lib/invalidate'
 import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession, useConstrainedSessionId } from '../context/activeSession'
 import { AddToUpNextButton } from './AddToUpNextButton'
-import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { EntityActions } from './entity/EntityActions'
+import { practiceLogModel, sessionModel } from './entity/models'
 import { HandSideBadge } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -69,10 +67,9 @@ import { SessionlessLogs } from './SessionlessLogs'
 import { SessionTimesEditor } from './SessionTimesEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
-import { TrainingConstraints } from './TrainingConstraints'
+import { TrainingConstraints, TrainingConstraintsSummary } from './TrainingConstraints'
 import { trickHref, sessionHref } from '../lib/routes'
-import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
-import { statsQueries } from '../api/stats'
+import { neutralColor, recordingColor, warningColor } from '../colors'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
 const SUGGESTION_NAME_LENGTH = 25
@@ -397,17 +394,7 @@ const logValue = formatLogValue
 
 /** One of a session's logs: when, which trick, what was logged, and a delete button. */
 function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
-  const queryClient = useQueryClient()
-  const [confirming, setConfirming] = useState(false)
   const name = trickName ?? 'view trick'
-  const remove = async () => {
-    await deletePracticeLog(log.id)
-    if (log.sessionId)
-      queryClient.invalidateQueries({
-        queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
-      })
-    invalidatePracticeData(queryClient, log.trickId)
-  }
 
   return (
     <Table.Tr>
@@ -429,80 +416,16 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         </Group>
       </Table.Td>
       <Table.Td w={40}>
-        <Tooltip label="Delete log">
-          <ActionIcon
-            color={dangerColor}
-            aria-label={`Delete the ${name} log`}
-            onClick={() => setConfirming(true)}
-          >
-            <DeleteIcon size={16} />
-          </ActionIcon>
-        </Tooltip>
-        <DeleteConfirmModal
-          opened={confirming}
-          onClose={() => setConfirming(false)}
-          what="this log"
-          onConfirm={remove}
-        >
-          <Text size="sm">
-            {name}: {logValue(log)}, logged at {new Date(log.performedAt).toLocaleTimeString()}.
-          </Text>
-        </DeleteConfirmModal>
+        <EntityActions
+          model={practiceLogModel}
+          entity={log}
+          compact
+          deleteNote={() =>
+            `${name}: ${logValue(log)}, logged at ${new Date(log.performedAt).toLocaleTimeString()}.`
+          }
+        />
       </Table.Td>
     </Table.Tr>
-  )
-}
-
-/** Deletes a session once it's empty; one with logs has to be emptied first, so no practice goes with it. */
-function DeleteSessionButton({
-  session,
-  logCount,
-  onDeleted,
-}: {
-  session: PracticeSession
-  logCount?: number
-  onDeleted: () => void
-}) {
-  const queryClient = useQueryClient()
-  const [confirming, setConfirming] = useState(false)
-  const empty = logCount === 0
-  const remove = async () => {
-    await deletePracticeSession(session.id)
-    queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
-    queryClient.invalidateQueries({ queryKey: statsQueries.allActivity() })
-    onDeleted()
-  }
-
-  return (
-    <>
-      <Tooltip
-        label={
-          empty ? 'Delete session' : 'Only an empty session can be deleted: delete its logs first'
-        }
-      >
-        <ActionIcon
-          color={dangerColor}
-          aria-label="Delete session"
-          // data-disabled rather than disabled: a disabled button gets no
-          // hover, so the tooltip explaining why would never show.
-          data-disabled={!empty || undefined}
-          onClick={() => empty && setConfirming(true)}
-        >
-          <DeleteIcon size={16} />
-        </ActionIcon>
-      </Tooltip>
-      <DeleteConfirmModal
-        opened={confirming}
-        onClose={() => setConfirming(false)}
-        what="this session"
-        onConfirm={remove}
-      >
-        <Text size="sm">
-          The session started {new Date(session.startedAt).toLocaleString()}
-          {session.location ? ` at ${session.location}` : ''}. It has no logs.
-        </Text>
-      </DeleteConfirmModal>
-    </>
   )
 }
 
@@ -520,6 +443,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const noteValue = noteDraft ?? session?.note ?? ''
   const [savingTemplate, setSavingTemplate] = useState(false)
+  const [editingTimes, setEditingTimes] = useState(false)
 
   const noteMutation = useMutation({
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
@@ -537,53 +461,66 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
         </Group>
         {session ? (
           <Group gap="xs" wrap="nowrap">
-            <Tooltip label="Keep this session's plan as a routine to run again">
-              <Button
-                size="xs"
-                variant="subtle"
-                leftSection={<TemplateIcon size={14} />}
-                onClick={() => setSavingTemplate(true)}
-              >
-                Save as routine
-              </Button>
-            </Tooltip>
             <SessionControls session={session} />
-            <DeleteSessionButton
-              session={session}
-              logCount={logsQuery.data?.length}
+            <EntityActions
+              model={sessionModel}
+              entity={session}
+              // Corrects the start and end, in place on the page.
+              onEdit={() => setEditingTimes(true)}
+              editInMenu
+              // Only an empty session can go, so no practice goes with it.
+              canDelete={() => logsQuery.data?.length === 0}
+              menuItems={() => (
+                <Menu.Item
+                  leftSection={<TemplateIcon size={14} />}
+                  onClick={() => setSavingTemplate(true)}
+                >
+                  Save as routine
+                </Menu.Item>
+              )}
+              deleteNote={() =>
+                `The session started ${new Date(session.startedAt).toLocaleString()}${session.location ? ` at ${session.location}` : ''}. It has no logs.`
+              }
               onDeleted={onDeleted}
             />
           </Group>
         ) : null}
       </Group>
 
-      {session ? <SessionTimesEditor key={session.updatedAt} session={session} /> : null}
-
       {session ? (
-        <TrainingConstraints
-          value={session.constraints}
-          readOnly={session.endedAt !== null}
-          onSave={async (constraints) => {
-            await setSessionConstraints(session.id, constraints)
-            invalidateConstraints(queryClient)
-          }}
+        <SessionTimesEditor
+          key={session.updatedAt}
+          session={session}
+          editing={editingTimes}
+          onDone={() => setEditingTimes(false)}
         />
       ) : null}
 
       {/* The plan the session is practising: the same entries it was
           planned with, now reading their progress from the logs. */}
       <Stack gap={4}>
-        <Group gap={4}>
-          <PlanIcon size={14} />
-          <Text size="sm" fw={500}>
-            Plan
-          </Text>
-        </Group>
+        <Text size="sm" fw={500}>
+          Plan
+        </Text>
         <PlanEntries
           sessionId={sessionId}
           live={session !== undefined && session.endedAt === null}
           constraints={session?.constraints}
+          constraintsControl={
+            session && session.endedAt === null ? (
+              <TrainingConstraints
+                value={session.constraints}
+                onSave={async (constraints) => {
+                  await setSessionConstraints(session.id, constraints)
+                  invalidateConstraints(queryClient)
+                }}
+              />
+            ) : undefined
+          }
         />
+        {session && session.endedAt !== null ? (
+          <TrainingConstraintsSummary value={session.constraints} />
+        ) : null}
       </Stack>
 
       <NewTemplateModal

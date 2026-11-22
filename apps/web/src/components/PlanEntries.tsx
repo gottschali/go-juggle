@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useIsMobile } from '../hooks/useIsMobile'
 import {
   CatchesIcon,
@@ -305,6 +305,8 @@ interface PlanEntriesProps {
   live?: boolean
   /** The session's training constraints, which the trick picker puts first. */
   constraints?: TrickConstraints
+  /** The constraints button, among the add actions. */
+  constraintsControl?: ReactNode
 }
 
 /**
@@ -318,6 +320,7 @@ export function PlanEntries({
   editable = true,
   live = false,
   constraints,
+  constraintsControl,
 }: PlanEntriesProps) {
   const queryKey = planEntriesKey(sessionId)
   const entriesQuery = useQuery(planQueries.entries(sessionId))
@@ -373,6 +376,7 @@ export function PlanEntries({
         trailing={trailing}
         editable={editable}
         constraints={constraints}
+        constraintsControl={constraintsControl}
         emptyText="Nothing planned yet. Add the tricks you mean to practise, in the order you mean to."
       />
       <Group gap="xs">

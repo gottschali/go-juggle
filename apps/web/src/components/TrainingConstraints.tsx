@@ -1,4 +1,4 @@
-import { Badge, Button, Group, MultiSelect, Stack, Text } from '@mantine/core'
+import { Badge, Button, Group, MultiSelect, Text, Tooltip } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { tagQueries } from '../api/tags'
@@ -23,71 +23,49 @@ import { ErrorText } from './ErrorAlert'
 /** The prop counts a constraint offers: a solo juggler's range. */
 const PROP_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1))
 
+const DEFAULT_DESCRIPTION =
+  'Suggestions, review slots and trick pickers keep to these. Any trick can still be logged.'
+
 interface TrainingConstraintsProps {
   /** The stored constraints; undefined for none. */
   value: TrickConstraints | undefined
   /** Stores new constraints, undefined to clear them. */
   onSave: (value: TrickConstraints | undefined) => Promise<unknown>
-  /** Shows the constraints without a way to change them: a session that has ended. */
-  readOnly?: boolean
-  /** Says what the constraints shape, under the heading. */
+  /** Says what the constraints shape, in the tooltip. */
   description?: string
 }
 
 /**
  * A practice session's or routine's training constraints (#147): the
  * filters its suggestions keep to, such as at most five balls or a throw
- * of 4. Shown as a line of short phrases, edited in a dialog with the trick
- * library's own filters. Review slots, the practice suggestions and the
- * trick pickers keep to them; any trick can still be logged.
+ * of 4. A button among the plan's actions, with how many are set, and the
+ * trick library's own filters in a dialog. Review slots, the practice
+ * suggestions and the trick pickers keep to them; any trick can still be
+ * logged. It is an advanced setting, so it sits with the actions rather
+ * than above the plan.
  */
 export function TrainingConstraints({
   value,
   onSave,
-  readOnly = false,
-  description = 'Suggestions, review slots and trick pickers keep to these. Any trick can still be logged.',
+  description = DEFAULT_DESCRIPTION,
 }: TrainingConstraintsProps) {
   const tagsQuery = useQuery(tagQueries.list())
   const tagName = (id: string) => tagsQuery.data?.find((t) => t.id === id)?.name
   const stored = useMemo(() => constraintsToFilter(value), [value])
-  const phrases = describeFilter(stored, tagName)
+  const count = describeFilter(stored, tagName).length
   const [opened, setOpened] = useState(false)
-  if (readOnly && phrases.length === 0) return null
   return (
-    <Stack gap={4}>
-      <Group gap="xs" wrap="wrap">
-        <Group gap={4} wrap="nowrap">
-          <FilterIcon size={14} />
-          <Text size="sm" fw={500}>
-            Constraints
-          </Text>
-          <HelpLink
-            topic="constraints"
-            label="Why a session might keep to constraints, and what they change"
-          />
-        </Group>
-        {phrases.length > 0 ? (
-          phrases.map((p) => (
-            <Badge key={p} size="sm" tt="none">
-              {p}
-            </Badge>
-          ))
-        ) : (
-          <Text size="sm" c="dimmed">
-            None
-          </Text>
-        )}
-        {readOnly ? null : (
-          <Button size="compact-xs" variant="subtle" onClick={() => setOpened(true)}>
-            {phrases.length > 0 ? 'Edit' : 'Set constraints'}
-          </Button>
-        )}
-      </Group>
-      {readOnly ? null : (
-        <Text size="xs" c="dimmed">
-          {description}
-        </Text>
-      )}
+    <>
+      <Tooltip label={description} multiline w={260}>
+        <Button
+          size="xs"
+          variant={count > 0 ? 'light' : 'subtle'}
+          leftSection={<FilterIcon size={14} />}
+          onClick={() => setOpened(true)}
+        >
+          {count > 0 ? `Constraints (${count})` : 'Constraints'}
+        </Button>
+      </Tooltip>
       {opened ? (
         <TrainingConstraintsDialog
           initial={stored}
@@ -98,7 +76,29 @@ export function TrainingConstraints({
           }}
         />
       ) : null}
-    </Stack>
+    </>
+  )
+}
+
+/** The constraints of a session that has ended, as short phrases: nothing to change, so no button. */
+export function TrainingConstraintsSummary({ value }: { value: TrickConstraints | undefined }) {
+  const tagsQuery = useQuery(tagQueries.list())
+  const phrases = describeFilter(
+    constraintsToFilter(value),
+    (id) => tagsQuery.data?.find((t) => t.id === id)?.name,
+  )
+  if (phrases.length === 0) return null
+  return (
+    <Group gap="xs" wrap="wrap">
+      <Text size="sm" c="dimmed">
+        Constraints
+      </Text>
+      {phrases.map((p) => (
+        <Badge key={p} size="sm" tt="none">
+          {p}
+        </Badge>
+      ))}
+    </Group>
   )
 }
 
@@ -141,6 +141,15 @@ function TrainingConstraintsDialog({
       onReset={() => setDraft(emptyTrickFilter)}
       canReset={filterToConstraints(draft) !== undefined}
     >
+      <Group gap={4} wrap="nowrap" align="flex-start">
+        <Text size="sm" c="dimmed">
+          Suggestions, review slots and trick pickers keep to these.
+        </Text>
+        <HelpLink
+          topic="constraints"
+          label="Why a session might keep to constraints, and what they change"
+        />
+      </Group>
       <Group gap="md" align="flex-end" wrap="wrap">
         <MultiSelect
           label="Props"
