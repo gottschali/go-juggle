@@ -1,5 +1,6 @@
 import type { Plan, PlanEntry, TemplateEntry } from '../api/types'
 import { isoDate } from '../api/stats'
+import { entryShare, isLimit } from './bar'
 
 /**
  * A plan is a practice session that has not started. One
@@ -67,9 +68,8 @@ export function entryMet(entry: Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>
 export function entryPartial(
   entry: Pick<PlanEntry, 'done' | 'isLimit' | 'breached' | 'bar' | 'achieved'>,
 ): number {
-  if (entryMet(entry) || !entry.bar || entry.bar.comparator !== 'gte') return 0
-  if (entry.bar.target <= 0 || !entry.achieved) return 0
-  return Math.min(1, entry.achieved / entry.bar.target)
+  if (entryMet(entry) || !entry.bar || isLimit(entry.bar)) return 0
+  return entryShare(entry) ?? 0
 }
 
 /**

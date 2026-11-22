@@ -74,7 +74,9 @@ function DueRow({
         </Tooltip>
         <ScheduleBadges due={due} />
       </Group>
-      {onLog ? <LogTrickButton trickName={name} onLog={() => onLog(due.trick.id)} /> : null}
+      {onLog ? (
+        <LogTrickButton size="md" trickName={name} onLog={() => onLog(due.trick.id)} />
+      ) : null}
       <AddToUpNextButton trickId={due.trick.id} trickName={name} compact />
       <Tooltip label="Snooze: push its next review out">
         <ActionIcon

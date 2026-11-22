@@ -5,13 +5,22 @@ import { CatchesIcon } from '../icons'
  * Asks the page's log form to take up a trick: it is picked there and the
  * cursor goes in its value field, so a run is logged where the other logs are
  * rather than in a form of its own on every row. The page owns that form and
- * answers `onLog` (see `LogPracticeForm`'s `prefill`).
+ * answers `onLog` (see `useLogRequest`). `size` follows the buttons beside it:
+ * small in a plan row, regular in a list row with a snooze and an Up next button.
  */
-export function LogTrickButton({ trickName, onLog }: { trickName: string; onLog: () => void }) {
+export function LogTrickButton({
+  trickName,
+  onLog,
+  size = 'sm',
+}: {
+  trickName: string
+  onLog: () => void
+  size?: 'sm' | 'md'
+}) {
   return (
     <Tooltip label={`Log ${trickName} below`}>
-      <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={onLog}>
-        <CatchesIcon size={14} />
+      <ActionIcon size={size} aria-label={`Log ${trickName}`} onClick={onLog}>
+        <CatchesIcon size={size === 'sm' ? 14 : 16} />
       </ActionIcon>
     </Tooltip>
   )

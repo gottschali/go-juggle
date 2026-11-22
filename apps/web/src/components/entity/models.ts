@@ -106,9 +106,7 @@ export const practiceLogModel = defineEntityModel<PracticeLog>({
         queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
       })
     }
-    // Without the record, every trick's logs are stale.
     if (log) invalidatePracticeData(queryClient, log.trickId)
-    else queryClient.invalidateQueries()
   },
 })
 

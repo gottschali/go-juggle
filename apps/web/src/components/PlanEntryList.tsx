@@ -37,7 +37,6 @@ import {
   BarIcon,
   DeleteIcon,
   DragHandleIcon,
-  MoreIcon,
   PlanNoteIcon,
   ReviewSlotIcon,
 } from '../icons'
@@ -50,6 +49,7 @@ import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { alarmColor, dangerMenuItemProps, dueColor, neutralColor, warningColor } from '../colors'
 import { BarBadge, BarEditor } from './BarEditor'
+import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
 
 /**
@@ -104,6 +104,8 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
   /** More items for each entry's dots menu, between the bar and Remove; `done` refreshes the list. */
   entryMenuItems?: (entry: E, done: () => void) => ReactNode
+  /** The menu's Remove item: "Remove from the plan" by default, "Remove from the routine" on a routine. */
+  removeLabel?: string
   editable?: boolean
   emptyText?: string
   /** The plan's or routine's training constraints, which the trick picker puts first. */
@@ -217,6 +219,7 @@ function EntryRow<E extends PlanListEntry>({
   editable,
   trailing,
   menuItems,
+  removeLabel,
   onChanged,
 }: {
   entry: E
@@ -225,6 +228,7 @@ function EntryRow<E extends PlanListEntry>({
   editable: boolean
   trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
   menuItems?: (entry: E, done: () => void) => ReactNode
+  removeLabel: string
   onChanged: () => void
 }) {
   const [editingBar, setEditingBar] = useState(false)
@@ -284,35 +288,22 @@ function EntryRow<E extends PlanListEntry>({
       ) : null}
       {trailing?.(entry, { editBar: () => setEditingBar(true) })}
       {editable ? (
-        <Menu position="bottom-end" withinPortal>
-          <Tooltip label="More actions">
-            <Menu.Target>
-              <ActionIcon
-                size="sm"
-                aria-label={`More actions for ${trick ? trickLabel(trick) : 'this entry'}`}
-                color={neutralColor}
-              >
-                <MoreIcon size={14} />
-              </ActionIcon>
-            </Menu.Target>
-          </Tooltip>
-          <Menu.Dropdown>
-            {entry.kind !== 'note' ? (
-              <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
-                {entry.bar ? 'Change the bar' : 'Set a bar'}
-              </Menu.Item>
-            ) : null}
-            {menuItems?.(entry, onChanged)}
-            <Menu.Divider />
-            <Menu.Item
-              {...dangerMenuItemProps}
-              leftSection={<DeleteIcon size={14} />}
-              onClick={() => remove.mutate()}
-            >
-              Remove from the plan
+        <MoreActionsMenu label={trick ? trickLabel(trick) : 'this entry'} compact>
+          {entry.kind !== 'note' ? (
+            <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
+              {entry.bar ? 'Change the bar' : 'Set a bar'}
             </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
+          ) : null}
+          {menuItems?.(entry, onChanged)}
+          <Menu.Divider />
+          <Menu.Item
+            {...dangerMenuItemProps}
+            leftSection={<DeleteIcon size={14} />}
+            onClick={() => remove.mutate()}
+          >
+            {removeLabel}
+          </Menu.Item>
+        </MoreActionsMenu>
       ) : null}
       {editingBar ? (
         <EntryBarModal
@@ -443,6 +434,7 @@ export function PlanEntryList<E extends PlanListEntry>({
   api,
   trailing,
   entryMenuItems,
+  removeLabel = 'Remove from the plan',
   editable = true,
   emptyText = 'Nothing planned yet.',
   constraints,
@@ -507,6 +499,7 @@ export function PlanEntryList<E extends PlanListEntry>({
                   editable={editable}
                   trailing={trailing}
                   menuItems={entryMenuItems}
+                  removeLabel={removeLabel}
                   onChanged={refresh}
                 />
               ))}

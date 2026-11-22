@@ -60,6 +60,16 @@ export function CreatableSelect({
   })
   const [search, setSearch] = useState('')
   const mobile = useIsMobile()
+  // The advanced search button, as an icon on a phone and with its word elsewhere.
+  const advanced = {
+    'aria-label': 'Advanced search',
+    // Keep focus in the input, so the dropdown's blur doesn't eat the click.
+    onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault(),
+    onClick: () => {
+      combobox.closeDropdown()
+      onAdvancedSearch?.()
+    },
+  }
 
   const selected = data.find((o) => o.value === value)
   const trimmed = search.trim()
@@ -105,16 +115,7 @@ export function CreatableSelect({
               <Group gap={2} wrap="nowrap">
                 {mobile ? (
                   <Tooltip label="Advanced search">
-                    <ActionIcon
-                      size="sm"
-                      aria-label="Advanced search"
-                      // Keep focus in the input, so the dropdown's blur doesn't eat the click.
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        combobox.closeDropdown()
-                        onAdvancedSearch()
-                      }}
-                    >
+                    <ActionIcon size="sm" {...advanced}>
                       <SearchIcon size={14} />
                     </ActionIcon>
                   </Tooltip>
@@ -123,12 +124,7 @@ export function CreatableSelect({
                     size="compact-xs"
                     variant="subtle"
                     leftSection={<SearchIcon size={12} />}
-                    aria-label="Advanced search"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      combobox.closeDropdown()
-                      onAdvancedSearch()
-                    }}
+                    {...advanced}
                   >
                     Advanced
                   </Button>

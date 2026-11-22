@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
+import { uuidv7 } from '../lib/uuid'
 import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
 
 /**
@@ -101,6 +102,30 @@ export const setPlanEntryState = async (
 
 export const deletePlanEntry = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plan-entries/${id}`)
+}
+
+/**
+ * Puts an entry on the "Up next" queue (`queue`, from `fetchUpNext`), for a
+ * trick from its page, a list's suggestion or an entry moved off a plan. One
+ * way with a trick the queue already names: it is not added twice but moved
+ * to the front, to be the next one practised. Anything else goes on the end.
+ */
+export async function putOnUpNext(
+  queue: Plan,
+  entry: Omit<PlanEntryInput, 'id'>,
+): Promise<PlanEntry> {
+  const queued = await fetchPlanEntries(queue.id)
+  const already = entry.trickId
+    ? queued.find((e) => e.kind === 'trick' && e.trickId === entry.trickId)
+    : undefined
+  if (already) {
+    const first = queued[0]
+    if (first && already.id !== first.id) {
+      return movePlanEntry(already.id, { afterId: null, beforeId: first.id })
+    }
+    return already
+  }
+  return addPlanEntry(queue.id, { id: uuidv7(), ...entry })
 }
 
 // A plan and the entries on it, under one subtree: `['practice-plans']`
