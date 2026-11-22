@@ -131,6 +131,12 @@ export interface MarkdownOptions {
   ownTerm?: string
   /** Typesets $inline$ and $$block$$ math; without it, dollars are text. */
   math?: MathRenderer
+  /**
+   * The document's own images: each path its text writes, to the URL the
+   * build serves it at (a blog post's, from the `blog` plugin). Any other
+   * image keeps its path.
+   */
+  images?: Record<string, string>
 }
 
 /**
@@ -163,6 +169,13 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
         const topic = helpTopicOf(href)
         if (!topic) return false
         return `<span data-help-link="${escapeHtml(href)}">${text}</span>`
+      },
+      // An image loads as it nears the screen, from its built URL where
+      // the document has one.
+      image({ href, title, text }) {
+        const src = options.images?.[href] ?? href
+        const titled = title ? ` title="${escapeHtml(title)}"` : ''
+        return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${titled} loading="lazy">`
       },
       // A fence naming an embed is a placeholder MarkdownContent renders
       // the embed into; any other fence is code.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkBlog, parseBlogAuthor, parseBlogPost, readingMinutes } from './blogPost'
+import { checkBlog, localImages, parseBlogAuthor, parseBlogPost, readingMinutes } from './blogPost'
 
 const file = (frontMatter: string, body = '\nText.\n') => `---\n${frontMatter}\n---\n${body}`
 const minimal = 'title: T\nsummary: S.\npublished: 2026-11-21\nauthor: gottschali'
@@ -34,6 +34,14 @@ describe('parseBlogPost', () => {
     expect(post.authors).toEqual(['someone', 'gottschali'])
   })
 
+  it('reads the cover and what it shows', () => {
+    const post = parseBlogPost(
+      'post',
+      file(`${minimal}\nimage: images/post/cover.webp\nimageAlt: The ladder of 441`),
+    )
+    expect(post).toMatchObject({ image: 'images/post/cover.webp', imageAlt: 'The ladder of 441' })
+  })
+
   it('is a private, unpinned draft without tags by default', () => {
     const post = parseBlogPost('draft', file(minimal))
     expect(post).toMatchObject({
@@ -43,6 +51,7 @@ describe('parseBlogPost', () => {
       visibility: 'private',
     })
     expect(post).not.toHaveProperty('updated')
+    expect(post).not.toHaveProperty('image')
   })
 
   it.each([
@@ -63,8 +72,27 @@ describe('parseBlogPost', () => {
     ['post', file(`${minimal}\npinned: yes`), '"pinned" must be true or false'],
     ['post', file(`${minimal}\nvisibility: hidden`), '"visibility" must be one of'],
     ['post', file(minimal, '\n'), 'no text'],
+    ['post', file(`${minimal}\nimage: images/post/cover.webp`), '"imageAlt" is missing'],
+    ['post', file(`${minimal}\nimageAlt: A cover`), 'add "image" too'],
+    ['post', file(`${minimal}\nimage: cover.webp\nimageAlt: A`), 'a path in images/'],
+    ['post', file(`${minimal}\nimage: images/../x.webp\nimageAlt: A`), 'a path in images/'],
+    ['post', file(`${minimal}\nimage: images/post/cover.txt\nimageAlt: A`), 'must be .avif'],
+    ['post', file(`${minimal}\nimage: images/p/c.webp\nimageAlt: **A**`), 'plain text'],
+    ['post', file(minimal, '\n![A](pictures/a.png)\n'), 'a path in images/'],
   ])('rejects %s with %#', (slug, source, message) => {
     expect(() => parseBlogPost(slug, source)).toThrow(message)
+  })
+})
+
+describe('localImages', () => {
+  it("lists the blog's own images in the text, each once, leaving out those elsewhere", () => {
+    const markdown = [
+      '![A](images/p/a.webp) and ![A again](images/p/a.webp "title")',
+      '- ![In a list](images/p/b.png)',
+      '![Elsewhere](https://example.com/c.png) ![Root](/brand/logo.svg)',
+      '```\n![In code](images/p/code.png)\n```',
+    ].join('\n\n')
+    expect(localImages(markdown)).toEqual(['images/p/a.webp', 'images/p/b.png'])
   })
 })
 

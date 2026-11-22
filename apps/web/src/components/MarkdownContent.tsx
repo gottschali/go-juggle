@@ -36,6 +36,7 @@ export function MarkdownContent({
   markdown,
   ownTerm,
   math,
+  images,
   termIcons = false,
 }: {
   markdown: string
@@ -46,11 +47,11 @@ export function MarkdownContent({
   const { hash } = useLocation()
   const html = useMemo(
     () =>
-      renderMarkdown(markdown, { ownTerm, math }).replaceAll(
+      renderMarkdown(markdown, { ownTerm, math, images }).replaceAll(
         '<a href="http',
         '<a target="_blank" rel="noreferrer" href="http',
       ),
-    [markdown, ownTerm, math],
+    [markdown, ownTerm, math, images],
   )
   // The marked words (<span data-term>), help links (<span
   // data-help-link>) and embeds (<div data-embed>) are rendered into as

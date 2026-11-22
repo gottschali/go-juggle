@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +15,8 @@ import { breakpointCssVariables } from './src/breakpoints'
 import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry'
 import {
   checkBlog,
+  localImages,
+  MAX_IMAGE_BYTES,
   parseBlogAuthor,
   parseBlogPost,
   type BlogPost,
@@ -201,8 +203,14 @@ const help = (): Plugin => {
 // published day is still to come, so their text is not in the bundle: a
 // scheduled post goes live with the first build on or after its day. Like
 // the glossary's, reading the files is the build-time check: a malformed
-// post, or one by an author without a file, fails the build.
+// post, or one by an author without a file, fails the build. So does an
+// image a post shows (its cover, or one in its text) that is missing or
+// over MAX_IMAGE_BYTES; each one is imported, so the build bundles it
+// under assets/blog/ with a hashed name (BLOG_ASSETS) and the post gets its
+// URL. A post's images ride with it: a draft's stay out of a build.
 const BLOG_MODULE = 'virtual:blog'
+const BLOG_IMAGES_SOURCE = 'src/content/blog/images/'
+const BLOG_ASSETS = 'assets/blog/'
 const BLOG_BODY_PREFIX = 'virtual:blog-body/'
 const blog = (): Plugin => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/blog')
@@ -215,6 +223,20 @@ const blog = (): Plugin => {
       .sort()
   const readPost = (slug: string) =>
     parseBlogPost(slug, readFileSync(path.join(dir, `${slug}.md`), 'utf8'))
+  // The file an image's path names, checked to exist and to be small enough.
+  const imageFile = (slug: string, href: string) => {
+    const file = path.join(dir, href)
+    const fail = (message: string): never => {
+      throw new Error(`blog/${slug}.md: image "${href}" ${message}`)
+    }
+    if (!existsSync(file)) fail(`does not exist (add src/content/blog/${href})`)
+    const size = statSync(file).size
+    if (size > MAX_IMAGE_BYTES)
+      fail(
+        `is ${Math.round(size / 1024)} KB, over ${MAX_IMAGE_BYTES / 1024} KB: shrink it, as WebP`,
+      )
+    return file
+  }
   return {
     name: 'blog',
     configResolved(config) {
@@ -226,7 +248,16 @@ const blog = (): Plugin => {
       if (id.startsWith(`\0${BLOG_BODY_PREFIX}`)) {
         const slug = id.slice(`\0${BLOG_BODY_PREFIX}`.length)
         this.addWatchFile(path.join(dir, `${slug}.md`))
-        return `export default ${JSON.stringify(readPost(slug).body)}`
+        const { body } = readPost(slug)
+        const images = localImages(body)
+        return [
+          ...images.map(
+            (href, i) => `import image${i} from ${JSON.stringify(imageFile(slug, href))}`,
+          ),
+          `export default { markdown: ${JSON.stringify(body)}, images: {${images
+            .map((href, i) => `${JSON.stringify(href)}: image${i}`)
+            .join(', ')}} }`,
+        ].join('\n')
       }
       if (id !== resolved) return
       const authors = markdownFiles(authorsDir).map((file) => {
@@ -248,8 +279,19 @@ const blog = (): Plugin => {
       const shown = posts.filter(
         (post) => everything || (post.visibility !== 'private' && post.published <= today),
       )
+      // A cover is imported, its URL in place of the path the post wrote.
+      const covers = shown.flatMap((post, i) =>
+        post.image
+          ? [`import cover${i} from ${JSON.stringify(imageFile(post.slug, post.image))}`]
+          : [],
+      )
       return [
-        `export const posts = ${JSON.stringify(shown)}`,
+        ...covers,
+        `export const posts = [${shown
+          .map((post, i) =>
+            post.image ? `{ ...${JSON.stringify(post)}, image: cover${i} }` : JSON.stringify(post),
+          )
+          .join(', ')}]`,
         `export const authors = ${JSON.stringify(authors)}`,
         `export const sources = {${shown
           .map(
@@ -368,7 +410,9 @@ export default defineConfig(({ mode }) => {
           // not in here (see runtimeCaching below).
           globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
-          globIgnores: ['flags/**', 'mockServiceWorker.js'],
+          // The blog's images are a post's, not the app's: fetched when
+          // the post is read (runtimeCaching below).
+          globIgnores: ['flags/**', 'mockServiceWorker.js', `${BLOG_ASSETS}**`],
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick (#224), and the periodic sync that
           // keeps the app icon's badge current (#226).
@@ -380,6 +424,16 @@ export default defineConfig(({ mode }) => {
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
           runtimeCaching: [
+            {
+              // A post's images, kept once seen so the post reads offline.
+              // Hashed names, so a cached one is never stale.
+              urlPattern: /\/assets\/blog\//,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'blog-images',
+                expiration: { maxEntries: 200 },
+              },
+            },
             {
               // Country flags (~300 small SVGs) are too many to precache;
               // cache them as they are requested.
@@ -424,6 +478,16 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: '../../static/app',
       emptyOutDir: true,
+      rolldownOptions: {
+        output: {
+          // The blog's images in a folder of their own, which the service
+          // worker leaves out of its precache.
+          assetFileNames: (asset) =>
+            asset.originalFileNames.some((file) => file.startsWith(BLOG_IMAGES_SOURCE))
+              ? `${BLOG_ASSETS}[name]-[hash][extname]`
+              : 'assets/[name]-[hash][extname]',
+        },
+      },
     },
     test: {
       projects: [

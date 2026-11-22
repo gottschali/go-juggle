@@ -67,6 +67,23 @@ describe('renderMarkdown: math', () => {
   })
 })
 
+describe('renderMarkdown: images', () => {
+  it("shows a document's own image from its built URL, lazily", () => {
+    const html = renderMarkdown('![The ladder](images/p/a.webp "Ladder")', {
+      images: { 'images/p/a.webp': '/assets/blog/a-1234.webp' },
+    })
+    expect(html).toContain(
+      '<img src="/assets/blog/a-1234.webp" alt="The ladder" title="Ladder" loading="lazy">',
+    )
+  })
+
+  it('keeps the path of any other image', () => {
+    expect(renderMarkdown('![X](https://example.com/x.png)')).toContain(
+      '<img src="https://example.com/x.png" alt="X" loading="lazy">',
+    )
+  })
+})
+
 describe('renderMarkdown: help links', () => {
   it('marks a link to a help article, its text kept', () => {
     expect(renderMarkdown('On a [**list**](/help/lists#goals) item')).toBe(

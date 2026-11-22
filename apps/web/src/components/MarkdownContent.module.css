@@ -9,3 +9,12 @@
 .content [data-embed] :where(p, ul, ol, h1, h2, h3, h4, h5, h6, table) {
   margin: 0;
 }
+
+/* An image fits the column, its shape kept, and never runs wider than it. */
+.content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--mantine-radius-md);
+}

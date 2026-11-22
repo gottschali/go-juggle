@@ -50,6 +50,17 @@ export const SeveralAuthors: Story = {
   },
 }
 
+/** A post with a cover image: a small thumbnail beside the text, decorative here. */
+export const WithCover: Story = {
+  args: {
+    post: {
+      ...meta.args.post,
+      image: '/mountains/brisi.jpg',
+      imageAlt: 'The Brisi above the Walensee',
+    },
+  },
+}
+
 /** A pinned post, listed before the others. */
 export const Pinned: Story = { args: { post: { ...meta.args.post, pinned: true } } }
 

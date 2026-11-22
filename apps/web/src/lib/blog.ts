@@ -81,7 +81,10 @@ export const formatDay = (day: string) => dayFormat.format(new Date(`${day}T00:0
 
 export const blogQueries = {
   all: () => ['blog'] as const,
-  /** A post's Markdown below its front matter, or null. Bundled with the app, so never stale. */
+  /**
+   * A post's Markdown below its front matter, with its images' URLs, or
+   * null. Bundled with the app, so never stale.
+   */
   body: (slug: string) =>
     queryOptions({
       queryKey: [...blogQueries.all(), 'body', slug],

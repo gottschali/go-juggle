@@ -42,6 +42,12 @@ declare module 'virtual:blog' {
   /** Every post a build shows; the dev server adds drafts and posts still to come. */
   export const posts: import('./lib/blogPost').BlogPostInfo[]
   export const authors: import('./lib/blogPost').BlogAuthor[]
-  /** Each post's text below its front matter, by slug: a chunk of its own. */
-  export const sources: Record<string, () => Promise<string>>
+  /**
+   * Each post's text below its front matter, by slug: a chunk of its own.
+   * `images` maps each image path the text writes to the URL it is served at.
+   */
+  export const sources: Record<
+    string,
+    () => Promise<{ markdown: string; images: Record<string, string> }>
+  >
 }
