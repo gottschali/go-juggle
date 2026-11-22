@@ -1,4 +1,4 @@
-import { ActionIcon, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Tooltip } from '@mantine/core'
 import { DoneIcon, ShareIcon } from '../icons'
 import { useState } from 'react'
 
@@ -15,14 +15,20 @@ interface ShareButtonProps {
   content: () => ShareContent
   size?: number
   className?: string
+  /**
+   * A button with this text beside the icon, for where sharing is the
+   * point (the end of a blog post), rather than the bare icon.
+   */
+  label?: string
 }
 
 /**
  * Opens the native share sheet (Web Share API) where available, with the
  * content's files where the platform can share them; otherwise falls back
- * to copying the text and url to the clipboard.
+ * to copying the text and url to the clipboard. An icon by default; with
+ * a `label`, a button saying it.
  */
-export function ShareButton({ content, size = 32, className }: ShareButtonProps) {
+export function ShareButton({ content, size = 32, className, label }: ShareButtonProps) {
   const [copied, setCopied] = useState(false)
 
   const handleShare = async () => {
@@ -42,10 +48,17 @@ export function ShareButton({ content, size = 32, className }: ShareButtonProps)
     setTimeout(() => setCopied(false), 1500)
   }
 
+  const icon = copied ? <DoneIcon size={size} /> : <ShareIcon size={size} />
+  if (label)
+    return (
+      <Button variant="light" leftSection={icon} onClick={handleShare} className={className}>
+        {copied ? 'Link copied' : label}
+      </Button>
+    )
   return (
     <Tooltip label={copied ? 'Copied!' : 'Share'}>
       <ActionIcon aria-label="Share" onClick={handleShare} className={className}>
-        {copied ? <DoneIcon size={size} /> : <ShareIcon size={size} />}
+        {icon}
       </ActionIcon>
     </Tooltip>
   )

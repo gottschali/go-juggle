@@ -24,5 +24,8 @@ type Story = StoryObj<typeof meta>
  */
 export const Default: Story = {}
 
+/** Where sharing is the point, as at the end of a blog post: a button that says so. */
+export const WithLabel: Story = { args: { label: 'Share', size: 16 } }
+
 /** Smaller, beside a heading. */
 export const Small: Story = { args: { size: 18 } }
