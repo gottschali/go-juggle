@@ -7,6 +7,7 @@ import {
   Card,
   Group,
   Loader,
+  Menu,
   Pagination,
   Popover,
   Progress,
@@ -44,6 +45,7 @@ import {
   FollowersIcon,
   ForkIcon,
   GoalIcon,
+  MoreIcon,
   PublicIcon,
   RemoveIcon,
   SearchIcon,
@@ -126,9 +128,13 @@ function goalStats(list: TrickList): string {
   return `${list.goals.length} ${list.goals.length === 1 ? 'goal' : 'goals'}, ${achieved} achieved`
 }
 
-/** "12 tricks · 3 goals, 1 achieved · 3 followers · 1 fork", leaving out zero counts other than tricks. */
-function listStats(list: TrickList): string {
-  const parts = [`${list.itemCount} ${list.itemCount === 1 ? 'trick' : 'tricks'}`]
+/**
+ * "12 tricks · 3 goals, 1 achieved · 3 followers · 1 fork", leaving out zero
+ * counts other than tricks, and the tricks too when `withTricks` is false (the
+ * list's own page, whose batch actions say how many there are).
+ */
+function listStats(list: TrickList, withTricks = true): string {
+  const parts = withTricks ? [`${list.itemCount} ${list.itemCount === 1 ? 'trick' : 'tricks'}`] : []
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
@@ -587,16 +593,24 @@ function EntryRow({
         ) : null}
         {editable ? <AddEntryGoal list={list} entry={entry} /> : null}
         {editable ? (
-          <Tooltip label="Remove from list">
-            <ActionIcon
-              size="sm"
-              color={dangerColor}
-              aria-label={`Remove ${trickLabel(entry.trick)}`}
-              onClick={onRemove}
-            >
-              <DeleteIcon size={14} />
-            </ActionIcon>
-          </Tooltip>
+          <Menu position="bottom-end" withinPortal>
+            <Tooltip label="More actions">
+              <Menu.Target>
+                <ActionIcon size="sm" aria-label={`More actions for ${trickLabel(entry.trick)}`}>
+                  <MoreIcon size={14} />
+                </ActionIcon>
+              </Menu.Target>
+            </Tooltip>
+            <Menu.Dropdown>
+              <Menu.Item
+                color={dangerColor}
+                leftSection={<DeleteIcon size={14} />}
+                onClick={onRemove}
+              >
+                Remove from list
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
         ) : null}
       </Group>
       {entry.goals.length > 0 ? (
@@ -874,9 +888,11 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             />
           ) : null}
           <Group gap="xs">
-            <Text size="xs" c="dimmed">
-              {listStats(list)}
-            </Text>
+            {listStats(list, false) ? (
+              <Text size="xs" c="dimmed">
+                {listStats(list, false)}
+              </Text>
+            ) : null}
             {list.forkedFrom ? (
               <Text size="xs" c="dimmed">
                 Forked from{' '}
