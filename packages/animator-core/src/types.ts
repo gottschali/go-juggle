@@ -16,10 +16,9 @@ export interface FlightSeg {
   kind: 'flight'
   p0: Vec3
   p1: Vec3
-  // Prop orientation channel: full rotations about `axis` over this
-  // flight. buildSim fills it from spinTurnsForHeight (end-over-end about
-  // the lateral axis); renderers that don't draw oriented props ignore it.
-  spin?: { axis: Vec3; turns: number }
+  // The throw's height in the pattern's beats (a polyrhythm's grid height
+  // over its unit): what a renderer reads a prop's spin from.
+  height: number
   // Extra displacement (cm) at the flight's peak, none at either end: the
   // flight leans out by bow * 4u(1-u). A multiplex's props are thrown at
   // slightly different angles, so they fan out in the air.
@@ -109,6 +108,11 @@ export interface Sim {
   // window is valid -- start + len <= end always, so callers checking looped
   // periodicity across more than one `len` can stay within [start, end].
   loop: { start: number; len: number; end: number }
+  /**
+   * Sim beats until the hands' paths repeat: their rhythm and the
+   * choreography's slots, without the props, which can take longer.
+   */
+  pathLen: number
   /** The input's unit: sim beats a beat of the pattern takes, 1 if unset. */
   unit?: number
 }

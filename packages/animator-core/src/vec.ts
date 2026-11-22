@@ -1,5 +1,9 @@
-import type { Quat } from './orientation'
 import type { Vec3 } from './types'
+
+/** A rotation as a unit quaternion, [x, y, z, w]. */
+export type Quat = [number, number, number, number]
+
+export const QUAT_IDENTITY: Quat = [0, 0, 0, 1]
 
 // Small vector and quaternion helpers for the skeleton. Plain tuples, like
 // the rest of animator-core, so nothing here needs three.js.

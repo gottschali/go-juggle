@@ -276,7 +276,6 @@ export default function PatternAnimatorHarness() {
     body: true,
     floor: true,
   })
-  const [follow, setFollow] = useState(true)
   // Debug overlays (scene-origin coordinate-axes gizmo + per-carry Bezier
   // control polygon and catch/throw velocity arrows). URL-persisted via
   // ?debug=1 so a debugging view can be shared/reloaded.
@@ -888,20 +887,12 @@ export default function PatternAnimatorHarness() {
                       data={FIGURE_OPTIONS}
                       aria-label="Juggler figure"
                     />
-                    <Group gap="md">
-                      <Switch
-                        size="xs"
-                        label="Follow cam"
-                        checked={follow}
-                        onChange={(e) => setFollow(e.currentTarget.checked)}
-                      />
-                      <Switch
-                        size="xs"
-                        label="Debug overlay"
-                        checked={debug}
-                        onChange={(e) => setDebug(e.currentTarget.checked)}
-                      />
-                    </Group>
+                    <Switch
+                      size="xs"
+                      label="Debug overlay"
+                      checked={debug}
+                      onChange={(e) => setDebug(e.currentTarget.checked)}
+                    />
                     <Button
                       size="xs"
                       variant="subtle"
@@ -1143,7 +1134,6 @@ export default function PatternAnimatorHarness() {
           layers={layers}
           prop={prop}
           palette={animatorPalette}
-          follow={follow}
           overlay={false}
           background={bodyColor}
           dark={colorScheme === 'dark'}

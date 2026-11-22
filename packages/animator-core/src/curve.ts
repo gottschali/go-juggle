@@ -51,16 +51,21 @@ const softClamp = (len: number, knee: number, ceiling: number): number => {
   return knee + (ceiling - knee) * (1 - Math.exp(-(len - knee) / (ceiling - knee)))
 }
 
+/** Centripetal knot values for a chain of points: each step the square root of its length. */
+function centripetalKnots(pts: Vec3[]): number[] {
+  const knots = [0]
+  for (let i = 1; i < pts.length; i++) {
+    knots.push(knots[i - 1] + Math.max(Math.sqrt(dist3(pts[i], pts[i - 1])), 1e-6))
+  }
+  return knots
+}
+
 // centripetal Catmull–Rom (Barry–Goldman), chain parameter u ∈ [0,1]
 export function crEval(pts: Vec3[], u: number): Vec3 {
   if (pts.length === 1) return pts[0]
   if (pts.length === 2) return lerp3(pts[0], pts[1], u)
   const P = [pts[0], ...pts, pts[pts.length - 1]]
-  const knots = [0]
-  for (let i = 1; i < P.length; i++) {
-    const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2])
-    knots.push(knots[i - 1] + Math.max(Math.sqrt(d), 1e-6))
-  }
+  const knots = centripetalKnots(P)
   const tA = knots[1]
   const tB = knots[knots.length - 2]
   const t = tA + u * (tB - tA)
@@ -129,20 +134,28 @@ export interface CarryHandle {
  * Bezier spans + centripetal knots for a carry, shared by carryEval and
  * carryDebug so what the overlay draws is exactly what the sampler evaluates.
  */
-function carryHandles(
-  seg: CarrySeg,
-  beatDur: number,
-): { handles: CarryHandle[]; knots: number[]; span: number } {
+interface CarrySpans {
+  handles: CarryHandle[]
+  knots: number[]
+  span: number
+}
+
+// A carry's spans depend only on the carry and the tempo, and are sampled
+// every frame for every prop and hand (and again for the traces), so they
+// are kept per segment until the tempo changes.
+const spansCache = new WeakMap<CarrySeg, { beatDur: number; spans: CarrySpans }>()
+
+function carryHandles(seg: CarrySeg, beatDur: number): CarrySpans {
+  const cached = spansCache.get(seg)
+  if (cached?.beatDur === beatDur) return cached.spans
+  const spans = computeCarryHandles(seg, beatDur)
+  spansCache.set(seg, { beatDur, spans })
+  return spans
+}
+
+function computeCarryHandles(seg: CarrySeg, beatDur: number): CarrySpans {
   const pts = seg.pts
-  const knots = [0]
-  for (let i = 1; i < pts.length; i++) {
-    const d = Math.hypot(
-      pts[i][0] - pts[i - 1][0],
-      pts[i][1] - pts[i - 1][1],
-      pts[i][2] - pts[i - 1][2],
-    )
-    knots.push(knots[i - 1] + Math.max(Math.sqrt(d), 1e-6))
-  }
+  const knots = centripetalKnots(pts)
   const span = knots[knots.length - 1]
   const durSec = (seg.t1 - seg.t0) * beatDur
   // dP/dtau tangents; end tangents convert cm/s -> knot parameter via
@@ -242,8 +255,12 @@ export function carryDebug(seg: CarrySeg, beatDur: number): CarryDebug {
   }
 }
 
+/** How far through `seg` beat `tB` is, from 0 at its start to 1 at its end. */
+export const segmentU = (seg: Segment, tB: number) =>
+  Math.min(1, Math.max(0, (tB - seg.t0) / (seg.t1 - seg.t0)))
+
 export function sampleSeg(seg: Segment, tB: number, beatDur: number): Vec3 {
-  const u = Math.min(1, Math.max(0, (tB - seg.t0) / (seg.t1 - seg.t0)))
+  const u = segmentU(seg, tB)
   if (seg.kind === 'carry') {
     // velocity-matched path only when buildSim attached the adjacent
     // flights; plain centripetal CR otherwise (empty-hand paths, edges)
@@ -263,7 +280,11 @@ export function sampleSeg(seg: Segment, tB: number, beatDur: number): Vec3 {
   ]
 }
 
-export function sampleTrack(segs: Segment[], tB: number, beatDur: number): Vec3 {
+/**
+ * The segment of a track (sorted by start) that beat `tB` falls in: the last
+ * one starting at or before it, else the first. Undefined for an empty track.
+ */
+export function segmentAt(segs: Segment[], tB: number): Segment | undefined {
   let lo = 0
   let hi = segs.length - 1
   while (lo < hi) {
@@ -271,21 +292,21 @@ export function sampleTrack(segs: Segment[], tB: number, beatDur: number): Vec3 
     if (segs[mid].t0 <= tB) lo = mid
     else hi = mid - 1
   }
-  return sampleSeg(segs[lo], tB, beatDur)
+  return segs[lo]
+}
+
+/** A track's position at beat `tB`. buildSim gives every prop and hand at least one segment. */
+export function sampleTrack(segs: Segment[], tB: number, beatDur: number): Vec3 {
+  const seg = segmentAt(segs, tB)
+  if (!seg) throw new Error('sampleTrack: a track with no segments')
+  return sampleSeg(seg, tB, beatDur)
 }
 
 /** The hand's pose at beat `tB`, given its segments. */
 export function sampleHandPose(segs: Segment[], tB: number): HandPose {
-  let lo = 0
-  let hi = segs.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (segs[mid].t0 <= tB) lo = mid
-    else hi = mid - 1
-  }
-  const seg = segs[lo]
+  const seg = segmentAt(segs, tB)
   if (!seg || seg.kind !== 'carry' || !seg.pose) return NEUTRAL_POSE
-  const u = Math.min(1, Math.max(0, (tB - seg.t0) / (seg.t1 - seg.t0)))
+  const u = segmentU(seg, tB)
   const pose = blendPose(seg.pose.from, seg.pose.to, u)
   return { ...pose, curl: Math.max(pose.curl, gripAt(seg.pose.grip, u)) }
 }

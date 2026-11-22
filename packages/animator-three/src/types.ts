@@ -121,14 +121,12 @@ export interface MountOpts {
   tempo: number
   /** Wall-clock playback multiplier, independent of `tempo`'s physical pace. */
   speed: number
-  walk: number
   playing: boolean
   layers: Layers
   /** Prop shape + per-orbit color palette; re-read on setOpts (geometry rebuilt only on a type change). */
   prop: PropStyle
   /** The scene's colors; re-read on setOpts. */
   palette: ScenePalette
-  follow: boolean
   overlay: boolean
   /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */
   background: string
@@ -219,7 +217,7 @@ export interface AnimatorThreeHandle {
   /** Resets every ball's trace buffer without touching the current sim. */
   clearTraces(): void
   /** Nudges the playback clock by one beat; a no-op while playing. */
-  stepBeats(dir: 1 | -1, tempo: number): void
+  stepBeats(dir: 1 | -1): void
   /** Nudges the playback clock by a fixed small time step; a no-op while playing. */
   stepFrame(dir: 1 | -1): void
   /** Re-frames the camera on the current sim, same as the built-in double-click reset. */
