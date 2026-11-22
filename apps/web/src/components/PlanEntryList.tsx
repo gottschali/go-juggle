@@ -4,7 +4,8 @@ import {
   Badge,
   Button,
   Group,
-  Popover,
+  Menu,
+  Modal,
   Stack,
   Text,
   TextInput,
@@ -28,7 +29,6 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useDisclosure } from '@mantine/hooks'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -37,6 +37,7 @@ import {
   BarIcon,
   DeleteIcon,
   DragHandleIcon,
+  MoreIcon,
   PlanNoteIcon,
   ReviewSlotIcon,
 } from '../icons'
@@ -47,7 +48,7 @@ import { barPresets, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { alarmColor, dangerColor, dueColor, neutralColor, warningColor } from '../colors'
+import { alarmColor, dangerMenuItemProps, dueColor, neutralColor, warningColor } from '../colors'
 import { BarBadge, BarEditor } from './BarEditor'
 import { TrickPicker } from './TrickPicker'
 
@@ -98,8 +99,10 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   /** The query the entries come from, invalidated after every change. */
   queryKey: readonly unknown[]
   api: PlanEntryApi<E>
-  /** Where the session stands against the entry, and the tick/skip buttons: a plan has them, a template does not. */
+  /** Where the session stands against the entry, and the tick button: a plan has it, a template does not. */
   trailing?: (entry: E) => ReactNode
+  /** More items for each entry's dots menu, between the bar and Remove; `done` refreshes the list. */
+  entryMenuItems?: (entry: E, done: () => void) => ReactNode
   editable?: boolean
   emptyText?: string
   /** The plan's or routine's training constraints, which the trick picker puts first. */
@@ -147,76 +150,61 @@ function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | unde
   )
 }
 
-/** The popover that sets, changes, or clears an entry's own bar. */
-function EntryBarButton<E extends PlanListEntry>({
+/** The dialog that sets, changes, or clears an entry's own bar. */
+function EntryBarModal<E extends PlanListEntry>({
   entry,
   trick,
   api,
   onChanged,
+  opened,
+  onClose,
 }: {
   entry: E
   trick: Trick | undefined
   api: PlanEntryApi<E>
   onChanged: () => void
+  opened: boolean
+  onClose: () => void
 }) {
-  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const save = useMutation({
     mutationFn: (fields: { bar: Bar | null; alarm: boolean }) =>
       api.update(entry.id, { note: entry.note, bar: fields.bar, alarm: fields.alarm }),
     onSuccess: () => {
-      close()
+      onClose()
       onChanged()
     },
     meta: { showsError: true },
   })
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" width={320} trapFocus>
-      <Tooltip
-        label={
-          entry.bar
-            ? 'Change the bar'
-            : 'Set a bar: what counts as having practised it in this session'
-        }
-        disabled={opened}
-      >
-        <Popover.Target>
-          <ActionIcon
-            color={neutralColor}
-            size="sm"
-            aria-label={`${entry.bar ? 'Change' : 'Set'} the bar on ${trick ? trickLabel(trick) : 'this entry'}`}
-            onClick={toggle}
-          >
-            <BarIcon size={14} />
-          </ActionIcon>
-        </Popover.Target>
-      </Tooltip>
-      <Popover.Dropdown>
-        <Stack gap="xs">
-          <Text size="xs" c="dimmed">
-            {entry.fromOverride
-              ? "This entry's own bar, which decides when it is ticked off."
-              : entry.bar
-                ? "The trick's own bar. Saving here gives this entry one of its own instead."
-                : 'What counts as having practised it in this session.'}
-          </Text>
-          <BarEditor
-            value={entry.bar}
-            siteswap={trick?.siteswap}
-            withAlarm
-            alarm={entry.alarm}
-            presets={[...barPresets(trick?.props), ...volumePresets]}
-            pending={save.isPending}
-            error={save.error}
-            onSave={(bar, alarm) => save.mutate({ bar, alarm })}
-            onClear={
-              entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined
-            }
-            clearLabel="Use the trick's bar"
-          />
-        </Stack>
-      </Popover.Dropdown>
-    </Popover>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={entry.bar ? 'Change the bar' : 'Set a bar'}
+      size="sm"
+    >
+      <Stack gap="xs">
+        <Text size="xs" c="dimmed">
+          {entry.fromOverride
+            ? "This entry's own bar, which decides when it is ticked off."
+            : entry.bar
+              ? "The trick's own bar. Saving here gives this entry one of its own instead."
+              : 'What counts as having practised it in this session.'}
+        </Text>
+        <BarEditor
+          value={entry.bar}
+          siteswap={trick?.siteswap}
+          withAlarm
+          alarm={entry.alarm}
+          presets={[...barPresets(trick?.props), ...volumePresets]}
+          pending={save.isPending}
+          error={save.error}
+          onSave={(bar, alarm) => save.mutate({ bar, alarm })}
+          onClear={entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined}
+          clearLabel="Use the trick's bar"
+        />
+      </Stack>
+    </Modal>
   )
 }
 
@@ -226,6 +214,7 @@ function EntryRow<E extends PlanListEntry>({
   api,
   editable,
   trailing,
+  menuItems,
   onChanged,
 }: {
   entry: E
@@ -233,8 +222,10 @@ function EntryRow<E extends PlanListEntry>({
   api: PlanEntryApi<E>
   editable: boolean
   trailing?: (entry: E) => ReactNode
+  menuItems?: (entry: E, done: () => void) => ReactNode
   onChanged: () => void
 }) {
+  const [editingBar, setEditingBar] = useState(false)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: entry.id,
     disabled: !editable,
@@ -295,21 +286,42 @@ function EntryRow<E extends PlanListEntry>({
         </Tooltip>
       ) : null}
       {trailing?.(entry)}
-      {editable && entry.kind !== 'note' ? (
-        <EntryBarButton entry={entry} trick={trick} api={api} onChanged={onChanged} />
-      ) : null}
       {editable ? (
-        <Tooltip label="Remove from the plan">
-          <ActionIcon
-            size="sm"
-            color={dangerColor}
-            aria-label="Remove entry"
-            onClick={() => remove.mutate()}
-            loading={remove.isPending}
-          >
-            <DeleteIcon size={14} />
-          </ActionIcon>
-        </Tooltip>
+        <Menu position="bottom-end" withinPortal>
+          <Tooltip label="More actions">
+            <Menu.Target>
+              <ActionIcon size="sm" aria-label="More actions" color={neutralColor}>
+                <MoreIcon size={14} />
+              </ActionIcon>
+            </Menu.Target>
+          </Tooltip>
+          <Menu.Dropdown>
+            {entry.kind !== 'note' ? (
+              <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
+                {entry.bar ? 'Change the bar' : 'Set a bar'}
+              </Menu.Item>
+            ) : null}
+            {menuItems?.(entry, onChanged)}
+            <Menu.Divider />
+            <Menu.Item
+              {...dangerMenuItemProps}
+              leftSection={<DeleteIcon size={14} />}
+              onClick={() => remove.mutate()}
+            >
+              Remove from the plan
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      ) : null}
+      {editingBar ? (
+        <EntryBarModal
+          entry={entry}
+          trick={trick}
+          api={api}
+          onChanged={onChanged}
+          opened
+          onClose={() => setEditingBar(false)}
+        />
       ) : null}
     </Group>
   )
@@ -346,9 +358,9 @@ function AddEntry<E extends PlanListEntry>({
 
   return (
     <Stack gap={6}>
-      <Group gap="xs">
+      <Group gap={2}>
         <Button
-          size="xs"
+          size="compact-sm"
           variant={adding === 'trick' ? 'light' : 'subtle'}
           leftSection={<AddIcon size={14} />}
           onClick={() => setAdding(adding === 'trick' ? null : 'trick')}
@@ -356,7 +368,7 @@ function AddEntry<E extends PlanListEntry>({
           Trick
         </Button>
         <Button
-          size="xs"
+          size="compact-sm"
           variant={adding === 'note' ? 'light' : 'subtle'}
           leftSection={<PlanNoteIcon size={14} />}
           onClick={() => setAdding(adding === 'note' ? null : 'note')}
@@ -365,7 +377,7 @@ function AddEntry<E extends PlanListEntry>({
         </Button>
         <Tooltip label="A space for the scheduler to fill from the review queue">
           <Button
-            size="xs"
+            size="compact-sm"
             variant="subtle"
             color={dueColor}
             leftSection={<ReviewSlotIcon size={14} />}
@@ -429,6 +441,7 @@ export function PlanEntryList<E extends PlanListEntry>({
   queryKey,
   api,
   trailing,
+  entryMenuItems,
   editable = true,
   emptyText = 'Nothing planned yet.',
   constraints,
@@ -492,6 +505,7 @@ export function PlanEntryList<E extends PlanListEntry>({
                   api={api}
                   editable={editable}
                   trailing={trailing}
+                  menuItems={entryMenuItems}
                   onChanged={refresh}
                 />
               ))}

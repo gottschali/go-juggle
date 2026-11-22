@@ -149,7 +149,6 @@ export { CircleDashedIcon as ReviewSlotIcon } from '@phosphor-icons/react/dist/i
 export { RulerIcon as BarIcon } from '@phosphor-icons/react/dist/icons/Ruler'
 export { BellRingingIcon as AlarmIcon } from '@phosphor-icons/react/dist/icons/BellRinging'
 export { NoteIcon as PlanNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
-export { MinusCircleIcon as SkipIcon } from '@phosphor-icons/react/dist/icons/MinusCircle'
 /** Taken out of review, the way a banned account is out of the app. */
 export { ProhibitIcon as ExcludeIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
 export { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
