@@ -45,10 +45,7 @@ describe('sampleOrientation', () => {
   it('is the identity rotation at release and catch for integer spin counts', () => {
     const flight = sim.ballSegs.flat().find((s) => s.kind === 'flight' && s.spin?.turns === 3)!
     for (const t of [flight.t0, flight.t1]) {
-      const q = sampleOrientation(
-        sim.ballSegs.find((segs) => segs.includes(flight))!,
-        t,
-      )
+      const q = sampleOrientation(sim.ballSegs.find((segs) => segs.includes(flight))!, t)
       // 2π·k about an axis is the identity orientation (w = ±1, double cover)
       expect(Math.abs(q[3])).toBeCloseTo(1, 6)
     }

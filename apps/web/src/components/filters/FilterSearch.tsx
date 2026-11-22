@@ -2,10 +2,8 @@ import { ActionIcon, TextInput, Tooltip, type TextInputProps } from '@mantine/co
 import type { ReactNode } from 'react'
 import { CodeIcon, SearchIcon } from '../../icons'
 
-interface FilterSearchProps extends Omit<
-  TextInputProps,
-  'value' | 'onChange' | 'error' | 'leftSection'
-> {
+interface FilterSearchProps
+  extends Omit<TextInputProps, 'value' | 'onChange' | 'error' | 'leftSection'> {
   value: string
   onChange: (value: string) => void
   /** Shown under the input: a regular expression that doesn't compile, say. */

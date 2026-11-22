@@ -169,7 +169,13 @@ function App() {
                 aria-label="Toggle navigation"
               />
               <Group gap="xs" wrap="nowrap" miw={0}>
-                <Anchor component={Link} to="/" c="inherit" underline="never" aria-label="Go Juggle">
+                <Anchor
+                  component={Link}
+                  to="/"
+                  c="inherit"
+                  underline="never"
+                  aria-label="Go Juggle"
+                >
                   <Group gap="xs" wrap="nowrap">
                     {/* The link's own label names it, wherever the title is hidden. */}
                     <img src={faviconUrl} alt="" width={24} height={24} />
