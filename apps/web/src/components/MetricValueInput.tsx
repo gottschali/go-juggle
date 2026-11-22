@@ -190,7 +190,7 @@ export function MetricValueInput({
   asCount = false,
 }: MetricValueInputProps) {
   return (
-    <div className={classes.box}>
+    <div className={classes.box} data-log-value>
       <MetricToggle
         value={metric}
         onChange={onMetricChange}

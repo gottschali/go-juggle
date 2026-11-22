@@ -7,7 +7,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
-- **A plan that keeps up.** The plan's progress bar shows how far open tricks have got, not just the finished ones, and a trick without a bar counts as done after one log. Each entry has a three-dots menu with its bar, Move to Up next (in place of setting it aside) and Remove. Zen mode drops the session clock and swipes between tricks on a phone.
+- **A plan that keeps up.** The plan's progress bar shows how far open tricks have got, not just the finished ones, and a trick without a bar counts as done after one log. Each entry has a three-dots menu with its bar, Move to Up next (in place of setting it aside) and Remove. An entry's log button picks its trick in the log form below and puts the cursor in it, instead of opening a popup. Zen mode drops the session clock and swipes between tricks on a phone.
 - **A calmer session page.** A session opens on its plan, with Constraints among the plan's buttons (and their count once set) instead of on top. Editing the times, saving as a routine and deleting a session sit in its three-dots menu, and so does deleting a log. A trick's rate setting is a cog beside Progress, and goal suggestions skip what you have already reached. Delete in a menu is easier to read.
 - **A slightly reworked interface.** Actions and spacing are more consistent across the trick library and the pages for tricks, lists, routines, plans and goals, especially on a phone.
 - **Siteswap tools load faster.** The engine behind the info panel, the state graph and the generator is about a quarter of its old download (0.5 MB instead of 2 MB), starts about five times faster, and generates patterns about a fifth to a third faster.

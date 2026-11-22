@@ -4,8 +4,6 @@ import {
   Group,
   Loader,
   Menu,
-  Modal,
-  Popover,
   Progress,
   Stack,
   Text,
@@ -13,9 +11,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useDisclosure } from '@mantine/hooks'
 import { useState, type ReactNode } from 'react'
-import { useIsMobile } from '../hooks/useIsMobile'
 import {
   CatchesIcon,
   DoneIcon,
@@ -51,7 +47,6 @@ import {
 } from '../colors'
 import { ErrorText } from './ErrorAlert'
 import { GateAlarm } from './GateAlarm'
-import { LogPracticeForm } from './LogPracticeForm'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { uuidv7 } from '../lib/uuid'
 import { ZenMode } from './ZenMode'
@@ -97,66 +92,17 @@ function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void })
 }
 
 /**
- * Logs an attempt against the entry's trick, without leaving the plan. On a
- * phone the form opens in a bottom sheet rather than a popover: a popover
- * closes on any tap outside it, and the duration timer and picker inside
- * the form open their own dialogs, which count as outside; it also follows
- * a row near the bottom of the screen up and down as the keyboard opens.
+ * Takes the entry's trick down to the log form on the page: it is picked
+ * there and the cursor is in its value field, so the run is logged where
+ * the other logs are rather than in a popup of its own.
  */
-function EntryLogButton({
-  entry,
-  sessionId,
-  trickName,
-  onZen,
-}: {
-  entry: PlanEntry
-  sessionId: string
-  trickName: string
-  /** Opens the zen mode on this entry instead. */
-  onZen: () => void
-}) {
-  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
-  const isMobile = useIsMobile()
-  const tricksQuery = useQuery(trickQueries.readable())
-  const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
-  const form = (
-    <LogPracticeForm
-      trickId={entry.trickId!}
-      siteswap={trick?.siteswap ?? null}
-      sessionId={sessionId}
-      onLogged={close}
-    />
-  )
-  const button = (
-    <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
-      <CatchesIcon size={14} />
-    </ActionIcon>
-  )
-  if (isMobile) {
-    return (
-      <>
-        {button}
-        <Modal opened={opened} onClose={close} title={`Log ${trickName}`}>
-          <Stack gap="md">
-            {form}
-            <ZenButton
-              onClick={() => {
-                close()
-                onZen()
-              }}
-            />
-          </Stack>
-        </Modal>
-      </>
-    )
-  }
+function EntryLogButton({ trickName, onLog }: { trickName: string; onLog: () => void }) {
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Tooltip label={`Log ${trickName}`}>
-        <Popover.Target>{button}</Popover.Target>
-      </Tooltip>
-      <Popover.Dropdown>{form}</Popover.Dropdown>
-    </Popover>
+    <Tooltip label={`Log ${trickName} below`}>
+      <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={onLog}>
+        <CatchesIcon size={14} />
+      </ActionIcon>
+    </Tooltip>
   )
 }
 
@@ -359,6 +305,8 @@ interface PlanEntriesProps {
   constraints?: TrickConstraints
   /** The constraints button, among the add actions. */
   constraintsControl?: ReactNode
+  /** Asked to log a trick: the page picks it in its log form. Without it a live plan has no log buttons. */
+  onLogTrick?: (trickId: string) => void
 }
 
 /**
@@ -373,6 +321,7 @@ export function PlanEntries({
   live = false,
   constraints,
   constraintsControl,
+  onLogTrick,
 }: PlanEntriesProps) {
   const queryKey = planEntriesKey(sessionId)
   const entriesQuery = useQuery(planQueries.entries(sessionId))
@@ -401,13 +350,8 @@ export function PlanEntries({
         {entry.alarm && entry.ringsAt !== null ? (
           <GateAlarm seconds={entry.remaining ?? entry.ringsAt} label={name} />
         ) : null}
-        {live && entry.trickId ? (
-          <EntryLogButton
-            entry={entry}
-            sessionId={sessionId}
-            trickName={name}
-            onZen={() => setZen({ entryId: entry.id })}
-          />
+        {live && onLogTrick && entry.trickId ? (
+          <EntryLogButton trickName={name} onLog={() => onLogTrick?.(entry.trickId!)} />
         ) : null}
         {live ? <EntryStateButtons entry={entry} sessionId={sessionId} /> : null}
       </Group>

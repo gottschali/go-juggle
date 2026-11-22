@@ -1,7 +1,7 @@
 import { Button, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { criterionQueries } from '../api/criteria'
 import { logPractice, practiceQueries } from '../api/practice'
 import { useActiveSession } from '../context/activeSession'
@@ -34,6 +34,12 @@ interface LogPracticeFormProps {
   onLogged?: () => void
   /** When the logs are dated, as an ISO time; now by default. */
   performedAt?: string
+  /**
+   * Asks the form to take up a trick from elsewhere on the page: it is
+   * picked, the form scrolls into view and the cursor goes in the value
+   * field. A new `request` number asks again, even for the same trick.
+   */
+  prefill?: { trickId: string; request: number }
 }
 
 /**
@@ -49,6 +55,7 @@ export function LogPracticeForm({
   sessionId: givenSessionId,
   onLogged,
   performedAt,
+  prefill,
 }: LogPracticeFormProps) {
   const queryClient = useQueryClient()
   const running = useActiveSession()
@@ -58,6 +65,7 @@ export function LogPracticeForm({
       ? undefined
       : (givenSessionId ?? (running.forgotten ? undefined : running.session?.id))
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
+  const root = useRef<HTMLDivElement>(null)
   // The metric the user picked by hand, if they did. Until then the
   // trick's own bar chooses it: a log in the metric the bar reads is what
   // ticks a plan entry off and what the review grade is read from, so
@@ -128,8 +136,31 @@ export function LogPracticeForm({
 
   const canSubmit = trickId !== '' && value !== ''
 
+  // A trick asked for elsewhere on the page is picked as the request arrives.
+  const request = prefill?.request
+  const [seenRequest, setSeenRequest] = useState(request)
+  if (prefill && request !== seenRequest) {
+    setSeenRequest(request)
+    setTrickId(prefill.trickId)
+    // Another trick has another bar, so it gets to pick again.
+    setChosenMetric(null)
+  }
+  // Then, once it has rendered, the form comes into view with the cursor in
+  // the value field.
+  useEffect(() => {
+    if (request === undefined) return
+    const frame = requestAnimationFrame(() => {
+      const box = root.current
+      box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      box?.querySelector<HTMLInputElement>('[data-log-value] input:not([type=radio])')?.focus({
+        preventScroll: true,
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [request])
+
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" ref={root}>
       {fixedTrickId ? null : (
         <TrickPicker
           value={trickId}
