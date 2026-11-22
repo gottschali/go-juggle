@@ -30,7 +30,9 @@ type Querier interface {
 	// weeks without any are left out.
 	AdminSignupsPerWeek(ctx context.Context, since pgtype.Timestamptz) ([]AdminSignupsPerWeekRow, error)
 	// Accounts (the system account aside) and how many are banned or were
-	// active within the last day, week, and month.
+	// active within the last day, week, and month. Guests (no email yet) are
+	// among them; they are counted again on their own: how many there are and
+	// how many of them were active in each period.
 	AdminUserCounts(ctx context.Context) (AdminUserCountsRow, error)
 	// Gives the kept goal the list the equal goal being dropped was on, so
 	// merging two tricks does not take a list's goal away. The kept goal's

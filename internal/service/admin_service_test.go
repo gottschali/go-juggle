@@ -53,6 +53,26 @@ func TestAdminService_StatsNeedAnAdmin(t *testing.T) {
 	assert.GreaterOrEqual(t, last.Signups, int64(1))
 }
 
+func TestAdminService_StatsCountGuestsOnTheirOwn(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	admins := NewAdminService(q, pool)
+	admin := makeAdmin(t, q, createTestUser(t, q))
+	before := must.OK(admins.Stats(ctx, admin, time.Now()))(t, "Stats before")
+
+	_, _, err := NewAuthService(q).CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	after := must.OK(admins.Stats(ctx, admin, time.Now()))(t, "Stats after")
+
+	// A guest is an account like any other, and is counted again by itself.
+	assert.Equal(t, before.Total+1, after.Total)
+	assert.Equal(t, before.ActiveDay+1, after.ActiveDay)
+	assert.Equal(t, before.Guests+1, after.Guests)
+	assert.Equal(t, before.GuestsActiveDay+1, after.GuestsActiveDay)
+	assert.Equal(t, before.GuestsActiveWeek+1, after.GuestsActiveWeek)
+	assert.Equal(t, before.GuestsActiveMonth+1, after.GuestsActiveMonth)
+}
+
 func TestAdminService_BanAndResetPassword(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()

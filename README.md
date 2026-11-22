@@ -76,7 +76,7 @@ go run ./cmd/devdb seed   # test users, example tricks and lists
 go run ./cmd/devdb --help
 ```
 
-After seeding, log in as `dev@example.com` / `devpassword123` (or `test@example.com` / `testpassword123`).
+After seeding, log in as `dev@example.com` / `devpassword123` (or `test@example.com` / `testpassword123`; `admin@example.com` / `adminpassword123` is an admin).
 
 
 ### Deploy with Docker

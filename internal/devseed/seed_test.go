@@ -46,6 +46,12 @@ func TestRun(t *testing.T) {
 
 	dev, err := q.GetUserByEmail(ctx, pgtype.Text{String: TestUsers[0].Email, Valid: true})
 	require.NoError(t, err)
+
+	for _, u := range TestUsers {
+		user, err := q.GetUserByEmail(ctx, pgtype.Text{String: u.Email, Valid: true})
+		require.NoError(t, err, u.Email)
+		assert.Equal(t, u.Admin, user.Role == dbgen.UserRoleAdmin, "%s's admin role", u.Email)
+	}
 	goals, err := q.ListGoalsByUser(ctx, dev.ID)
 	require.NoError(t, err)
 	var milestones, achieved int
