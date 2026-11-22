@@ -2,7 +2,7 @@
 title: Welcome to the blog
 summary: What this blog is for, and what to expect from it.
 published: 2026-11-21
-author: Ali G
+author: alig
 tags: [news]
 pinned: true
 visibility: public
@@ -23,18 +23,34 @@ Please reach out through the form on the [About](/about) page.
 
 Generative AI is banned from this blog, with the exception of simple spelling and grammar checking.
 Admissible prompt:
-​```
+
+```text
 Check this text for typos, grammatical mistakes and for stylistic blunders.
 You might suggest small rephrasing to improve the clarity and flow of ideas.
 The author's voice must be kept at all cost.
-​```
+```
 
 ## Test Features
 
-### Formulas
-
-\[ \frac{\sum_{k=0}^{p-1} k}{p} = \frac{p-1}{2} \]
+Only a small test of the features.
+The posts are authored as markdown with an extension to include components of Go Juggle inside.
 
 ### Visualisation Components
 
-TODO
+```animation
+441
+```
+
+```ladder
+441
+```
+
+```siteswap-info
+441
+```
+
+[Open the generator](app:generator)
+
+### Formulas
+
+$$\frac{\sum_{k=0}^{p-1} k}{p} = \frac{p-1}{2}$$
