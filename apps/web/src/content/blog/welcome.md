@@ -15,7 +15,7 @@ What you can expect here:
 
 - **News and Go Juggle Guides**: While there is already a [help section](/help) for the app's concepts and the
 [changelog](/changelog), some topics don't fit there and deserve their own page. Example idea: _How to effectively log practice to improve at numbers juggling_.
-- **In-depth Explanations and Theory Adventures**: Explaining juggling concepts from the ground up, for beginners and advanced jugglers alike. For example, exploring the theory of _longest prime patterns_.
+- **In-depth Explanations and Theory Adventures**: Explaining juggling concepts from the ground up, for beginners and advanced jugglers alike. For example, exploring the theory of _longest prime patterns_[^boyce-prime].
 - **Behind the Scenes**: Which algorithms power Go Juggle and which design decisions were made.
 - **Miscellaneous**: Whatever juggling oddity currently tickles my brain enough that I have to write about it.
 
@@ -57,3 +57,5 @@ The posts are authored as markdown with an extension to include components of Go
 ### Formulas
 
 $$\frac{\sum_{k=0}^{p-1} k}{p} = \frac{p-1}{2}$$
+
+[^boyce-prime]: Jack Boyce, [_Notes on Prime Juggling Patterns_](https://github.com/jkboyce/jprime/blob/main/prime%20juggling_2025.pdf), version of July 29, 2025.
