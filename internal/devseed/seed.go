@@ -32,14 +32,17 @@ import (
 type TestUser struct {
 	Email    string
 	Password string
+	// Admin grants the admin role, for trying the admin panel.
+	Admin bool
 }
 
 // TestUsers are the accounts Run creates. The first owns the example
 // tricks, tags, and lists; the second starts empty, for checking what one
-// user can see of another's data.
+// user can see of another's data; the third is an admin.
 var TestUsers = []TestUser{
 	{Email: "dev@example.com", Password: "devpassword123"},
 	{Email: "test@example.com", Password: "testpassword123"},
+	{Email: "admin@example.com", Password: "adminpassword123", Admin: true},
 }
 
 // Tag names, shared between seedFixedTags and seedTricks below.
@@ -132,6 +135,15 @@ func Run(ctx context.Context, dsn string) error {
 		user, err := s.User(ctx, u.Email, u.Password, false)
 		if err != nil {
 			return fmt.Errorf("seed user %s: %w", u.Email, err)
+		}
+		if u.Admin {
+			user, err = q.SetUserRoleByEmail(ctx, dbgen.SetUserRoleByEmailParams{
+				Email: pgtype.Text{String: u.Email, Valid: true},
+				Role:  dbgen.UserRoleAdmin,
+			})
+			if err != nil {
+				return fmt.Errorf("make %s an admin: %w", u.Email, err)
+			}
 		}
 		users = append(users, user)
 	}

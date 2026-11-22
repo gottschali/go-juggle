@@ -114,6 +114,10 @@ SELECT
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '1 day')::bigint AS active_day,
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '7 days')::bigint AS active_week,
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '30 days')::bigint AS active_month,
+    COUNT(*) FILTER (WHERE is_guest)::bigint AS guests,
+    COUNT(*) FILTER (WHERE is_guest AND last_seen_at >= now() - interval '1 day')::bigint AS guests_active_day,
+    COUNT(*) FILTER (WHERE is_guest AND last_seen_at >= now() - interval '7 days')::bigint AS guests_active_week,
+    COUNT(*) FILTER (WHERE is_guest AND last_seen_at >= now() - interval '30 days')::bigint AS guests_active_month,
     COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days')::bigint AS new_week,
     COUNT(*) FILTER (WHERE s.news_emails AND banned_at IS NULL)::bigint AS news_emails
 FROM users
@@ -122,17 +126,23 @@ WHERE NOT is_system
 `
 
 type AdminUserCountsRow struct {
-	Total       int64 `json:"total"`
-	Banned      int64 `json:"banned"`
-	ActiveDay   int64 `json:"active_day"`
-	ActiveWeek  int64 `json:"active_week"`
-	ActiveMonth int64 `json:"active_month"`
-	NewWeek     int64 `json:"new_week"`
-	NewsEmails  int64 `json:"news_emails"`
+	Total             int64 `json:"total"`
+	Banned            int64 `json:"banned"`
+	ActiveDay         int64 `json:"active_day"`
+	ActiveWeek        int64 `json:"active_week"`
+	ActiveMonth       int64 `json:"active_month"`
+	Guests            int64 `json:"guests"`
+	GuestsActiveDay   int64 `json:"guests_active_day"`
+	GuestsActiveWeek  int64 `json:"guests_active_week"`
+	GuestsActiveMonth int64 `json:"guests_active_month"`
+	NewWeek           int64 `json:"new_week"`
+	NewsEmails        int64 `json:"news_emails"`
 }
 
 // Accounts (the system account aside) and how many are banned or were
-// active within the last day, week, and month.
+// active within the last day, week, and month. Guests (no email yet) are
+// among them; they are counted again on their own: how many there are and
+// how many of them were active in each period.
 func (q *Queries) AdminUserCounts(ctx context.Context) (AdminUserCountsRow, error) {
 	row := q.db.QueryRow(ctx, adminUserCounts)
 	var i AdminUserCountsRow
@@ -142,6 +152,10 @@ func (q *Queries) AdminUserCounts(ctx context.Context) (AdminUserCountsRow, erro
 		&i.ActiveDay,
 		&i.ActiveWeek,
 		&i.ActiveMonth,
+		&i.Guests,
+		&i.GuestsActiveDay,
+		&i.GuestsActiveWeek,
+		&i.GuestsActiveMonth,
 		&i.NewWeek,
 		&i.NewsEmails,
 	)

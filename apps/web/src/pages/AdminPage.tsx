@@ -91,16 +91,25 @@ function Stats() {
   if (!stats) return null
   return (
     <Stack gap="md">
-      <SimpleGrid cols={{ base: 2, sm: 4, md: 7 }} spacing="sm">
+      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
         <StatTile label="Accounts" value={stats.users} />
+        <StatTile label="Guests" value={stats.guests} hint="no email yet, counted in Accounts" />
         <StatTile label="New this week" value={stats.newWeek} />
         <StatTile
           label="Active today"
           value={stats.activeDay}
-          hint="used the app in the last 24 hours"
+          hint={`used the app in the last 24 hours, ${stats.guestsActiveDay} of them guests`}
         />
-        <StatTile label="Active this week" value={stats.activeWeek} hint="in the last 7 days" />
-        <StatTile label="Active this month" value={stats.activeMonth} hint="in the last 30 days" />
+        <StatTile
+          label="Active this week"
+          value={stats.activeWeek}
+          hint={`in the last 7 days, ${stats.guestsActiveWeek} of them guests`}
+        />
+        <StatTile
+          label="Active this month"
+          value={stats.activeMonth}
+          hint={`in the last 30 days, ${stats.guestsActiveMonth} of them guests`}
+        />
         <StatTile label="Banned" value={stats.banned} />
         <StatTile label="Want news emails" value={stats.newsEmails} />
       </SimpleGrid>

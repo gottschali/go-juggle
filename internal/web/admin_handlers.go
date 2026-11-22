@@ -12,14 +12,18 @@ import (
 )
 
 type adminStatsBody struct {
-	Users       int64            `json:"users" doc:"Accounts, the system account aside"`
-	Banned      int64            `json:"banned"`
-	ActiveDay   int64            `json:"activeDay" doc:"Accounts that used the app in the last 24 hours"`
-	ActiveWeek  int64            `json:"activeWeek" doc:"... in the last 7 days"`
-	ActiveMonth int64            `json:"activeMonth" doc:"... in the last 30 days"`
-	NewWeek     int64            `json:"newWeek" doc:"Accounts created in the last 7 days"`
-	NewsEmails  int64            `json:"newsEmails" doc:"Accounts (not banned) that want emails about news"`
-	Signups     []weekSignupBody `json:"signups" nullable:"false" doc:"Sign-ups per week over the last year, oldest first"`
+	Users             int64            `json:"users" doc:"Accounts, the system account aside"`
+	Banned            int64            `json:"banned"`
+	ActiveDay         int64            `json:"activeDay" doc:"Accounts that used the app in the last 24 hours"`
+	ActiveWeek        int64            `json:"activeWeek" doc:"... in the last 7 days"`
+	ActiveMonth       int64            `json:"activeMonth" doc:"... in the last 30 days"`
+	Guests            int64            `json:"guests" doc:"Guest accounts (no email yet), counted among the accounts too"`
+	GuestsActiveDay   int64            `json:"guestsActiveDay" doc:"Guests among those active in the last 24 hours"`
+	GuestsActiveWeek  int64            `json:"guestsActiveWeek" doc:"... in the last 7 days"`
+	GuestsActiveMonth int64            `json:"guestsActiveMonth" doc:"... in the last 30 days"`
+	NewWeek           int64            `json:"newWeek" doc:"Accounts created in the last 7 days"`
+	NewsEmails        int64            `json:"newsEmails" doc:"Accounts (not banned) that want emails about news"`
+	Signups           []weekSignupBody `json:"signups" nullable:"false" doc:"Sign-ups per week over the last year, oldest first"`
 }
 
 type weekSignupBody struct {
@@ -80,6 +84,8 @@ func registerAdminRoutes(api huma.API, admins adminService, auth authenticator) 
 			return adminStatsBody{
 				Users: stats.Total, Banned: stats.Banned, NewWeek: stats.NewWeek, NewsEmails: stats.NewsEmails,
 				ActiveDay: stats.ActiveDay, ActiveWeek: stats.ActiveWeek, ActiveMonth: stats.ActiveMonth,
+				Guests: stats.Guests, GuestsActiveDay: stats.GuestsActiveDay,
+				GuestsActiveWeek: stats.GuestsActiveWeek, GuestsActiveMonth: stats.GuestsActiveMonth,
 				Signups: mapAll(stats.SignupsPerWeek, func(w service.WeekCount) weekSignupBody {
 					return weekSignupBody{Week: timeOf(w.Week), Signups: w.Signups}
 				}),

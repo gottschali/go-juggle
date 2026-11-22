@@ -2273,6 +2273,26 @@ export interface components {
             banned: number;
             /**
              * Format: int64
+             * @description Guest accounts (no email yet), counted among the accounts too
+             */
+            guests: number;
+            /**
+             * Format: int64
+             * @description Guests among those active in the last 24 hours
+             */
+            guestsActiveDay: number;
+            /**
+             * Format: int64
+             * @description ... in the last 30 days
+             */
+            guestsActiveMonth: number;
+            /**
+             * Format: int64
+             * @description ... in the last 7 days
+             */
+            guestsActiveWeek: number;
+            /**
+             * Format: int64
              * @description Accounts created in the last 7 days
              */
             newWeek: number;

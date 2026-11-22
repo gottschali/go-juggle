@@ -408,6 +408,10 @@ export const adminStats: AdminStats = {
   activeDay: 5,
   activeWeek: 12,
   activeMonth: 30,
+  guests: 8,
+  guestsActiveDay: 2,
+  guestsActiveWeek: 4,
+  guestsActiveMonth: 7,
   newWeek: 3,
   newsEmails: 9,
   signups: [

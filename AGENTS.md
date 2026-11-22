@@ -33,7 +33,7 @@ make db-up      # start Postgres, create dev + test databases, migrate both
 
 `go run ./cmd/devdb --help` lists the rest (`down`, `rollback`, `status`, `psql`, `destroy`; `--test` targets the test database). Without `DATABASE_URL`, the Postgres-backed Go tests skip rather than fail.
 
-Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and lists) and `test@example.com` / `testpassword123`.
+Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and lists), `test@example.com` / `testpassword123`, and `admin@example.com` / `adminpassword123` (an admin, for the admin panel).
 
 ## Architecture
 
