@@ -1,0 +1,137 @@
+import {
+  Button,
+  CopyButton,
+  Group,
+  Modal,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { sharedColor } from '../colors'
+import { updateList, listQueries, type ListFields } from '../api/lists'
+import type { TrickList } from '../api/types'
+import { useIsGuest } from '../hooks/useIsGuest'
+import { CopyIcon, DoneIcon, PrivateIcon, PublicIcon } from '../icons'
+import { listHref } from '../lib/routes'
+import { ErrorAlert } from './ErrorAlert'
+import { ShareButton } from './ShareButton'
+
+type Visibility = ListFields['visibility']
+
+const visibilityNotes: Record<Visibility, string> = {
+  private: 'Only you can see this list.',
+  shared:
+    "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere.",
+  public: 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.',
+}
+
+const visibilityTooltips: Record<Visibility, string> = {
+  private: 'Private: only you can see it',
+  shared: 'Shared by link: anyone with the link can see it',
+  public: 'Public: listed for everyone to find, follow and fork',
+}
+
+/**
+ * Who can see one of your lists, and its link, in one place, the way a
+ * document's Share button works: the button shows the current visibility,
+ * and opens a dialog to change it and to copy the link. Replaces a
+ * visibility badge beside a separate share icon; a link to a private list
+ * only opens for you, so the link and the visibility belong together.
+ */
+export function ListShareButton({ list }: { list: TrickList }) {
+  const [opened, { open, close }] = useDisclosure()
+  const isGuest = useIsGuest()
+  const queryClient = useQueryClient()
+  const visibility = list.visibility as Visibility
+  const url = window.location.origin + listHref(list.id)
+  const setVisibility = useMutation({
+    mutationFn: (next: Visibility) => updateList(list.id, { visibility: next }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: listQueries.all() }),
+  })
+
+  return (
+    <>
+      <Tooltip label={visibilityTooltips[visibility]}>
+        <Button
+          size="xs"
+          variant="light"
+          color={visibility === 'private' ? undefined : sharedColor}
+          leftSection={
+            visibility === 'private' ? <PrivateIcon size={14} /> : <PublicIcon size={14} />
+          }
+          onClick={open}
+        >
+          Share
+        </Button>
+      </Tooltip>
+      <Modal opened={opened} onClose={close} title={`Share "${list.name}"`}>
+        <Stack gap="sm">
+          <Stack gap={2}>
+            <Text size="sm" fw={500}>
+              Who can see it
+            </Text>
+            <SegmentedControl
+              size="xs"
+              value={visibility}
+              onChange={(next) => setVisibility.mutate(next as Visibility)}
+              disabled={setVisibility.isPending}
+              data={[
+                { value: 'private', label: 'Private' },
+                { value: 'shared', label: 'Shared by link', disabled: isGuest },
+                { value: 'public', label: 'Public', disabled: isGuest },
+              ]}
+            />
+            <Text size="xs" c="dimmed">
+              {visibility === 'private' && isGuest
+                ? 'Only you can see this list. Add an email to your account to share or publish lists.'
+                : visibilityNotes[visibility]}
+            </Text>
+          </Stack>
+          <Stack gap={2}>
+            <Group gap="xs" wrap="nowrap" align="flex-end">
+              <TextInput
+                label="Link"
+                aria-label="Link to the list"
+                value={url}
+                readOnly
+                flex={1}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <CopyButton value={url}>
+                {({ copied, copy }) => (
+                  <Button
+                    variant="default"
+                    leftSection={copied ? <DoneIcon size={14} /> : <CopyIcon size={14} />}
+                    onClick={copy}
+                  >
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                )}
+              </CopyButton>
+              {visibility !== 'private' && typeof navigator.share === 'function' ? (
+                <ShareButton
+                  size={16}
+                  content={() => ({
+                    title: list.name,
+                    text: `My juggling list "${list.name}" on Go Juggle`,
+                    url,
+                  })}
+                />
+              ) : null}
+            </Group>
+            {visibility === 'private' ? (
+              <Text size="xs" c="dimmed">
+                The link only opens for you while the list is private.
+              </Text>
+            ) : null}
+          </Stack>
+          <ErrorAlert error={setVisibility.error} title="Could not change who can see the list" />
+        </Stack>
+      </Modal>
+    </>
+  )
+}
