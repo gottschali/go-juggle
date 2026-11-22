@@ -344,14 +344,6 @@ export function CreateGoalForm({
 
   return (
     <Group gap={4} wrap="wrap">
-      {/* Says what this row is for: it takes the same kind of value as the
-          log form above, which is easy to type into by mistake. */}
-      <Group gap={4} wrap="nowrap">
-        <GoalIcon size={14} aria-hidden />
-        <Text size="xs" fw={500}>
-          New goal
-        </Text>
-      </Group>
       <SegmentedControl
         size="xs"
         value={kind}
