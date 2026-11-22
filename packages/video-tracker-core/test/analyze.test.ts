@@ -31,9 +31,26 @@ function score(options: SynthOptions, usePose = false, poseEvery = 1) {
       if (value === truth.height) valueOk++
     }
   }
+  // The 1s and 2s: read on the right beat, give or take a third of one.
+  // Only those between two flights of their ball whose throws were both
+  // seen can be: nothing else says when the ball came down and left again.
+  const beatSec = 1 / (options.tempo ?? 5)
+  const seenThrow = (t: number) => result.throws.some((thr) => Math.abs(thr.t - t) < 0.06)
+  const readable = clip.unseen.filter((truth) => {
+    const own = clip.throws.filter((thr) => thr.prop === truth.prop)
+    const before = own.findLast((thr) => thr.tThrow < truth.tThrow)
+    const after = own.find((thr) => thr.tThrow > truth.tThrow)
+    return before && after && seenThrow(before.tThrow) && seenThrow(after.tThrow)
+  })
+  const same = (u: { value: number; t: number }, truth: { height: number; tThrow: number }) =>
+    u.value === truth.height && Math.abs(u.t - truth.tThrow) < beatSec / 3
+  const unseenRight = readable.filter((truth) => result.unseen.some((u) => same(u, truth))).length
   return {
     clip,
     result,
+    unseenFound: readable.length ? unseenRight / readable.length : 1,
+    /** 1s and 2s read where there were none. */
+    unseenExtra: result.unseen.filter((u) => !clip.unseen.some((truth) => same(u, truth))).length,
     found: matched / clip.throws.length,
     throwErrMs: (throwErr / matched) * 1000,
     apexErrPx: apexErr / matched,
@@ -103,6 +120,32 @@ describe('analyze', () => {
     expect(s.valuesRight).toBe(1)
     // The beat is the pattern's, not the gap between throws.
     expect(s.result.beatSec).toBeCloseTo(0.2, 2)
+  })
+
+  it.each([
+    ['552', { heights: [5, 5, 2] }],
+    ['7742', { heights: [7, 7, 4, 2] }],
+    ['6662', { heights: [6, 6, 6, 2] }],
+    ['5551', { heights: [5, 5, 5, 1], dwellBeats: 0.8 }],
+    ['771', { heights: [7, 7, 1], dwellBeats: 0.8 }],
+  ])('reads the holds and handoffs of %s, which are no flights', (_name, options) => {
+    const s = score({ ...options, ...rough }, true)
+    expect(s.result.balls).toBe(s.clip.balls)
+    expect(s.found).toBe(1)
+    // A flight whose throw was not seen makes one value wrong, as its ball
+    // is taken for another for a while.
+    expect(s.valuesRight).toBeGreaterThan(0.9)
+    expect(s.unseenFound).toBeGreaterThan(0.9)
+    expect(s.unseenExtra).toBe(0)
+  })
+
+  it.each([
+    ['3 balls', { heights: [3] }],
+    ['7 balls', { heights: [7], tempo: 6 }],
+    ['534', { heights: [5, 3, 4] }],
+    ['70706', { heights: [7, 0, 7, 0, 6] }],
+  ])('reads no hold or handoff into %s', (_name, options) => {
+    expect(score({ ...options, ...rough }, true).result.unseen).toEqual([])
   })
 
   it.each([

@@ -7,13 +7,7 @@
 // feed; analyze() is the after-the-fact pass that fits whole flights.
 
 export { BallTracker, G } from './tracker'
-export {
-  analyze,
-  analyzeClip,
-  ballColor,
-  type AnalyzeOptions,
-  type ClipAnalysis,
-} from './analyze'
+export { analyze, analyzeClip, ballColor, type AnalyzeOptions, type ClipAnalysis } from './analyze'
 export {
   cropImage,
   findBlobs,
@@ -43,4 +37,5 @@ export {
   type TrackerConfig,
   type TrackSample,
   type TrackSnapshot,
+  type UnseenThrow,
 } from './types'

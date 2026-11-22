@@ -99,7 +99,9 @@ Hungarian association, and the rule for a throw's value.
 | Throws from the in-hand probability | From where the path leaves a fitted parabola | See the first finding below. |
 | Throw value by counting beats in a matrix | By time to the ball's next throw over a fitted beat | A throw that went unseen does not shift every value after it. |
 | Trained 7x7 throw detector for live use | Not built | No labelled data. The synthetic clips could train one later. |
-| Metrogram beat tracking | A least squares beat over the throw times, the hands saying which beats had no throw | Enough for steady patterns; tempo changes within a clip are not followed yet. |
+| Metrogram beat tracking | One beat over the throw times, the hands saying which beats had no throw | Enough for steady patterns; tempo changes within a clip are not followed yet. |
+| Unseen 0s, 1s and 2s filled in by the beat tracker | 1s and 2s from each flight's time in the air against the gap to its ball's next throw; 0s from the hands | The paper does not say how; this needs the hands at both ends of a flight. |
+| Number of balls: the most common count of detections per frame | How many balls are in play at once, over most of the clip | Clips start mid pattern, balls are dropped and picked up again. |
 
 ### Beyond the paper
 
@@ -267,6 +269,42 @@ own.
     0.05 to 0.2 s after it in the clip, not 0.21). With that every
     valued throw of the clip reads 7 7 6, 31 of 31.
 
+15. **At 30 frames a second a single gap between throws is only known to
+    a frame**, a third of a 9 ball beat. The beat is the average of the
+    middle half of the gaps, each by the beats it spans: the frame makes
+    as many gaps long as short, and cutting as many off each end keeps the
+    average where it was, while a throw that is none, which spoils the two
+    gaps beside it, falls among those cut. Keeping only the gaps within
+    15% of the middle one, as first tried, threw out the long ones and not
+    the short, and 9 balls at 30 fps read 55% of values right instead of
+    all.
+16. **The 1s and 2s show in the flight before them.** A 2 is a ball held
+    through a beat of its hand and a 1 a ball handed across, neither a
+    flight, so the flight before seems to run on to the ball's next throw:
+    in 552 the 5 before a 2 reads 7. But that flight came down in time for
+    a 5. Its time in the air plus the clip's usual dwell, rounded to the
+    hands at its two ends, is its own value; the beats left over were in
+    the hands, 2s if the ball was thrown again by the hand that caught it,
+    a 1 among them if by the other. A beat they are put on must have no
+    flight of its own, as one hand throws one ball a beat; where one is
+    there, the value was read long for another reason (a ball given to the
+    wrong hand) and is left alone. For a ball handed across to keep its
+    identity, a catch by one hand taken up by the other a dwell and a beat
+    later costs less than one by the wrong hand. And the usual dwell is the
+    lower third of the shortest holds, not their middle: in 771, where
+    every ball is handed across once a round, half of them include a 1.
+    On synthetic clips 552, 6662, 7742, 5551 and 771 now read right, 1s
+    and 2s included. 77722 cannot be read this way: its flights alternate
+    hands, so the hands do not show the beats that were skipped.
+17. **Count the balls in play, not the balls the flights make up.** A ball
+    lost and found again, or a piece of a fall that no flight took up,
+    becomes a ball of its own when the flights are put together, and
+    adds one to the count for the rest of the clip. Counting how many are
+    in play at once (from a ball's first throw to its last catch, the
+    middle of that over the clip) leaves the first out, as it is in play
+    when the ball it stands for is not, and the second counts for a
+    moment.
+
 ## Benchmark
 
 `pnpm run bench` runs the tracker over real clips whose pattern is known
@@ -290,59 +328,70 @@ read as: a 2 is a ball held and a 1 a ball handed across, neither is a
 flight the tracker sees, so the flight before runs on to that ball's next
 one (in 7742 the 4 reads 6).
 
-Where it stands, 2026-11-15, 24 clips (two more are listed and left out:
+The "in pattern" column compares what was read, 1s and 2s included, with
+the siteswap itself; "as read" compares the flights alone with what they
+should read as without the 1s and 2s, the measure before the tracker
+could tell them; "1s 2s" counts the ones read. "catches found" is
+against the catches marked by hand (`bench/collect.mjs`), "extra" those
+found between the first and last mark that were not marked, "outside"
+those found before or after.
+
+Where it stands, 2026-11-22, 24 clips (two more are listed and left out:
 a meadow moving in the foreground):
 
 ```
-balls right on 8 of 24 clips; in pattern on average 26%, 45% over the 11 patterns that are all flights
-clip                      pattern (as read)   balls     throws     valued  in pattern  most read                  beats/s  right hand
-52440_20260426_173321     52440 (4 5 6)       5 of 3    21         16      0%          2:31% 9:13% 3:13% 1:13%    2.5
-53502_20260426_213655     53502 (5)           4 of 3    1          0       0%
-5713_20260427_170128_1    5713 (7 4 5)        4 of 4    16         12      0%          4:33% 10:17% 3:17% 2:17%   2.8
-645_20260927_125832_1     645 (6 4 5)         6 of 5    117        111     59%         5:28% 6:27% 4:26% 7:6%     4.0      52%
-6662_20261014_203646_1    6662 (8 6 6)        5 of 5    57         52      6%          6:13% 3:12% 5:10% 8:10%    4.2      62%
-66661_20260414_175501_1   66661 (6 7 6 6)     5 of 5    62         57      0%          8:33% 6:19% 5:9% 9:9%      4.4      48%
-6815_20260823_172147_1    6815 (8 5 7)        6 of 5    23         17      0%          7:35% 4:18% 5:12% 9:12%    4.9      55%
-6_20261019_173138         6 (6)               7 of 6    85         78      63%         6:63% 8:9% 7:6% 4:5%       4.4      49%
-6_20261022_171425_1       6 (6)               10 of 6   90         81      4%          10:32% 9:14% 8:11% 7:6%    6.3      52%
-6_20261024_143518_1       6 (6)               8 of 6    84         77      86%         6:86% 7:4% 5:3% 25:3%      4.1      50%
-6_20261024_144552_1       6 (6)               9 of 6    71         64      78%         6:78% 5:5% 8:5% 7:5%       4.2      51%
-70701_20260428_185857     70701 (7 8)         9 of 3    28         21      0%          7:19% 6:14% 2:10% 5:10%    3.8      43%
-70706                     70706 (6 7 7)       5 of 4    35         30      100%        7:67% 6:33%                5.0      51%
-747525_20261007_204412_1  747525 (7 4 7 5 7)  6 of 5    46         40      0%          10:15% 5:15% 6:13% 12:10%  4.5      18%
-771_20260923_202918       771 (7 8)           5 of 5    52         47      4%          6:28% 7:11% 8:11% 5:9%     4.9      55%
-7742_20261014_205328_1    7742 (7 4 9)        7 of 5    55         48      6%          3:19% 4:19% 7:10% 6:8%     5.1      80%
-777171_20261029_163554_1  777171 (7 7 8 8)    7 of 5    83         76      0%          9:21% 10:17% 7:13% 11:13%  5.3      65%
-77722_20260925_213303     77722 (9 7 9)       5 of 5    147        142     0%          5:87% 4:9% 6:4%            3.1      51%
-7_20261011_163629_1       7 (7)               7 of 7    19         12      75%         7:75% 4:8% 2:8% 8:8%       5.0      53%
-7_20261029_165216_1       7 (7)               8 of 7    37         29      62%         7:62% 4:7% 6:7% 11:7%      4.9      46%
-7b                        7 (7)               6 of 7    119        113     54%         7:54% 8:19% 6:12% 5:5%     4.9      52%
-978                       978 (9 7 8)         9 of 8    178        169     2%          8:20% 7:14% 10:12% 9:11%   5.3      50%
-855                       855 (8 5 5)         6 of 6    68         62      5%          5:15% 6:15% 7:11% 3:10%    4.6      59%
-9b                        9 (9)               9 of 9    91 of 103  83      10%         10:19% 13:12% 9:10% 8:8%   7.1      61%
+catches: 1653 of the 2001 marked by hand found (83%), 284 found that were not marked
+cascades and fountains (8 clips): in pattern on average 71%, balls right on 4
+balls right on 10 of 24 clips; in pattern on average 39%, 66% over the 11 patterns that are all flights; as read with the 1s and 2s left out 37%
+with 1s or 2s (12 clips): in pattern on average 11%, as read 14%
+clip                      pattern (as read)   balls     throws      valued  in pattern  as read  1s 2s  most read                   beats/s  right hand  catches found  extra  outside
+52440_20260426_173321     52440 (4 5 6)       6 of 3    67          59      0%          5%       1 1    8:24% 4:12% 9:10% 6:7%      7.2      66%         31 of 45       40     0
+53502_20260426_213655     53502 (5)           4 of 3    49          44      0%          43%      1 0    5:57% 7:9% 6:9% 12:5%       5.1      48%         37 of 51       14     0
+5713_20260427_170128_1    5713 (7 4 5)        7 of 4    49          40      0%          0%              16:25% 14:13% 11:8% 29:5%   10.7     51%         35 of 50       17     1
+645_20260927_125832_1     645 (6 4 5)         6 of 5    118         111     78%         69%      0 7    6:31% 5:30% 4:29% 13:3%     3.9      50%         117 of 120     8      0
+6662_20261014_203646_1    6662 (8 6 6)        4 of 5    56          48      33%         17%      1 12   6:56% 5:8% 4:4% 17:4%       4.2      69%         72 of 89       9      0
+66661_20260414_175501_1   66661 (6 7 6 6)     5 of 5    77          72      78%         54%      16 1   6:86% 5:10% 9:1% 8:1%       4.5      47%         76 of 96       3      1
+6815_20260823_172147_1    6815 (8 5 7)        5 of 5    21          15      0%          0%       3 0    11:33% 12:20% 16:13% 10:7%  8.6      55%         20 of 24       2      2
+6_20261019_173138         6 (6)               7 of 6    84          77      79%         58%      1 0    6:81% 7:5% 5:4% 12:3%       4.1      48%         81 of 81       9      4
+6_20261022_171425_1       6 (6)               7 of 6    79          67      63%         46%             6:63% 7:9% 8:7% 1:4%        4.4      47%         66 of 67       17     4
+6_20261024_143518_1       6 (6)               6 of 6    83          75      92%         91%      1 1    6:95% 5:5%                  4.2      51%         79 of 79       3      3
+6_20261024_144552_1       6 (6)               6 of 6    69          62      89%         76%      1 0    6:90% 5:6% 7:3%             4.1      49%         67 of 68       2      4
+70701_20260428_185857     70701 (7 8)         7 of 3    67          59      0%          0%       3 4    6:20% 8:10% 10:7% 17:7%     13.5     53%         26 of 29       39     5
+70706                     70706 (6 7 7)       4 of 4    35          31      88%         100%     0 1    7:68% 6:29% 4:3%            5.0      51%         34 of 35       1      0
+747525_20261007_204412_1  747525 (7 4 7 5 7)  5 of 5    50          44      0%          0%       2 2    7:23% 5:18% 10:11% 6:11%    4.4      23%         46 of 53       8      1
+7522_20260709_155029_1    7522                excluded
+771_20260923_202918       771 (7 8)           4 of 5    52          44      6%          16%      7 12   7:48% 9:14% 6:11% 11:5%     4.9      54%         59 of 110      4      1
+7742_20260711_124906_2    7742                excluded
+7742_20261014_205328_1    7742 (7 4 9)        3 of 5    42          35      0%          9%       1 4    4:31% 7:23% 14:9% 3:9%      4.9      81%         38 of 65       3      0
+777171_20261029_163554_1  777171 (7 7 8 8)    6 of 5    73          67      16%         21%      17 7   7:45% 8:19% 9:13% 6:6%      5.0      65%         73 of 105      3      2
+77722_20260925_213303     77722 (9 7 9)       5 of 5    148         141     0%          0%       1 0    5:87% 6:5% 7:4% 4:3%        3.4      51%         131 of 148     12     1
+7_20261011_163629_1       7 (7)               6 of 7    16          8       56%         63%      0 1    7:63% 9:25% 2:13%           5.1      50%         15 of 15       0      1
+7_20261029_165216_1       7 (7)               7 of 7    36          28      75%         39%             7:75% 9:11% 6:4% 4:4%       5.0      43%         31 of 31       5      4
+7b                        7 (7)               7 of 7    149         139     87%         77%      1 0    7:88% 6:3% 8:2% 15:1%       4.8      49%         142 of 147     4      0
+978                       978 (9 7 8)         8 of 8    186         172     22%         23%      4 4    7:28% 8:22% 9:17% 2:5%      5.3      50%         162 of 255     13     0
+855                       855 (8 5 5)         7 of 6    136         128     55%         52%             5:49% 8:21% 6:10% 7:5%      4.6      47%         128 of 138     7      0
+9b                        9 (9)               8 of 9    114 of 103  100     27%         21%             9:27% 7:13% 10:10% 11:8%    5.4      61%         87 of 100      18     9
 ```
 
-Patterns that are all flights mostly read as themselves now: three of the
-four 6 ball fountains at 63 to 86%, the 7 ball clips at 54 to 75%, 645 at
-59%, 70706 at 100%. That took starting each flight at the hand rather
-than where the ball was first seen, joining pieces of one flight, a beat
-taken from each hand's own rhythm, and costing a ball's time in the hand
-against the usual dwell. The first run over these clips had 70706 at 100%
-and nothing else above 24%.
+Against 2026-11-15: of the catches marked by hand 83% are found (78%),
+and 284 are found that were not marked (708). Cascades and fountains read
+71% in pattern (54%), the patterns that are all flights 66% (45%). The
+ball count is right on 10 clips (8). That came from following a ball lost
+on its way down on to the hand it falls to, starting the scale from what
+falls in the picture, joining the pieces of a flight broken in mid air,
+dropping one of two flights that go side by side, not counting a flight
+as caught where it was lost at its top, the beat from the middle half of
+the gaps, and the balls counted in play.
 
-The owner's measure is not the values but the throws: that every throw is
-found, and none where there is none (after the juggling has stopped,
-below the juggler). Only the 9 ball clip has a count so far, 103 by its
-title, of which 91 are found. The other clips need counting.
+Of the patterns with 1s and 2s, 66661 reads 78% in pattern and 6662 33%,
+with 16 of the one's 1s and 12 of the other's 2s read; the others read
+little of either. Some 2s are read where there are none, at a throw that
+was not seen: seven in 645, one in 70706 (100% to 88%).
 
-What is still wrong: patterns with holds and handoffs (77722 reads 5 on
-87% of its throws: the juggler does not wait out the 2s, and by the clock
-the pattern is nearer a 5 ball cascade); the low resolution 30 frames a
-second clips (52440, 53502, 5713, 70701), where few throws are found at
-all; the fountain of 2026-10-22, with stray flights below the juggler; a
-ball count one or two too high on half the clips. Small changes to which
-flights are kept still move the values of whole clips, which says the
-ball identities hang on little.
+What is still wrong: 77722 reads as a 5 ball cascade, its flights
+alternating hands; the low resolution 30 frames a second clips (52440,
+53502, 5713, 70701, 6815), where the beat comes out two or three times too
+fast; the ball identities, on which the values of whole clips still hang.
 
 ## Known gaps
 
@@ -350,8 +399,12 @@ ball identities hang on little.
   tracks. This is the 14 ball result and the stray wrong values in 534 and
   7 balls. Likely fixes: first in, first out per hand, and checking
   identities against the inferred siteswap.
-- **Throws of 1 and 2** are not flights and are not detected; they
-  inflate the value of the throw before them. An empty beat (a 0) is
+- **Throws of 1 and 2** are not flights. They are read from the flight
+  before them and the beat (finding 16), with the pose only, and only
+  where the hands show the beats that were skipped. A throw that was not
+  seen at all looks the same as a 2 on a beat with no other throw, which
+  is how 645 and 70706 get 2s they do not have. On an empty beat a held
+  ball and an empty hand cannot be told apart. An empty beat (a 0) is
   counted only with the pose: without the hands the beat is the gap
   between throws, and 70706 reads 3 3 2. A pattern whose every gap
   skips beats the hands cannot show (600, or one hand alone) still

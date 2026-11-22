@@ -23,11 +23,18 @@ const OVERLAP_SEC = 0.25
  * seconds the ball was held.
  */
 const WRONG_HAND = 4
+/**
+ * What it costs a throw to take up a catch by the other hand made a dwell
+ * and a beat before it: a 1, the ball handed across.
+ */
+const HANDOFF = 2
 const CLOSE_CALL = 1
 const NO_HAND = 1.5
 const NEW_BALL = 12
 /** The most a ball's time in the hand costs, however long it was. */
 const LATE = 6
+/** The usual dwell is taken from the shorter dwells: this share of them is at least as long. */
+export const USUAL_DWELL_QUANTILE = 0.3
 /** The dwell assumed when the clip does not show one, seconds. */
 const DWELL_SEC = 0.3
 /** Stands for a link that cannot be. */
@@ -265,6 +272,7 @@ function linkCost(
   b: Linkable,
   closeCallPx: number,
   dwellSec: number,
+  beatSec: number | undefined,
 ): number | undefined {
   const held = b.tThrow - a.tCatch
   // Two pieces of one flight that broke in the air may overlap: the second
@@ -283,7 +291,32 @@ function linkCost(
   const cost = Math.min(off * off, LATE)
   if (!a.catchHand || !b.throwHand) return cost + NO_HAND
   if (a.catchHand === b.throwHand) return cost
-  return cost + ((a.catchMargin ?? 0) < closeCallPx ? CLOSE_CALL : WRONG_HAND)
+  const wrong = cost + ((a.catchMargin ?? 0) < closeCallPx ? CLOSE_CALL : WRONG_HAND)
+  if (beatSec === undefined) return wrong
+  // Handed across: on the catching hand's next beat to the other hand,
+  // which throws it a beat later.
+  const late = (held - dwellSec - beatSec) / dwellSec
+  return Math.min(wrong, Math.min(late * late, LATE) + HANDOFF)
+}
+
+/**
+ * The length of a beat from the hands' own rhythm: a hand throws every
+ * second beat or less often, so the shorter gaps between one hand's throws
+ * are two beats. Undefined where too few throws have a hand.
+ */
+function handBeat(flights: Linkable[]): number | undefined {
+  const gaps: number[] = []
+  for (const hand of ['left', 'right'] as const) {
+    const times = flights
+      .filter((f) => f.throwHand === hand)
+      .map((f) => f.tThrow)
+      .sort((x, y) => x - y)
+    // Gaps under a tenth of a second are one throw seen twice.
+    times.slice(1).forEach((t, k) => t - times[k] > 0.1 && gaps.push(t - times[k]))
+  }
+  if (gaps.length < 6) return undefined
+  gaps.sort((x, y) => x - y)
+  return gaps[Math.floor(0.3 * gaps.length)] / 2
 }
 
 /**
@@ -309,7 +342,10 @@ export function ballsByHand(
 ): { ball: number[]; balls: number } {
   const n = flights.length
   // The usual dwell: for each throw, the shortest time since a catch by its
-  // own hand, and the middle of those.
+  // own hand, and the lower third of those. Not the middle: where balls are
+  // held (2s) or handed across (1s), many a hand's last catch before a
+  // throw was a beat or two earlier, and in 771, where every ball is handed
+  // across once a round, half of them are.
   const shortest = flights.flatMap((b) => {
     if (!b.throwHand) return []
     const held = flights
@@ -319,11 +355,15 @@ export function ballsByHand(
     return held.length > 0 ? [Math.min(...held)] : []
   })
   shortest.sort((x, y) => x - y)
-  const dwellSec = shortest.length >= 5 ? Math.max(0.05, shortest[shortest.length >> 1]) : DWELL_SEC
+  const dwellSec =
+    shortest.length >= 5
+      ? Math.max(0.05, shortest[Math.floor(USUAL_DWELL_QUANTILE * shortest.length)])
+      : DWELL_SEC
+  const beatSec = handBeat(flights)
   // A row per throw; a column per catch, then one per throw for "a new ball".
   const cost = flights.map((b, j) => [
     ...flights.map(
-      (a, i) => (i === j ? undefined : linkCost(a, b, closeCallPx, dwellSec)) ?? NEVER,
+      (a, i) => (i === j ? undefined : linkCost(a, b, closeCallPx, dwellSec, beatSec)) ?? NEVER,
     ),
     ...flights.map((_, k) => (k === j ? NEW_BALL : NEVER)),
   ])
