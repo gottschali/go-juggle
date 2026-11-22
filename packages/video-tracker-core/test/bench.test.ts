@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'vitest'
-import { analyze, type Analysis, type DetectionFrame, type PoseFrame } from '../src'
+import { analyzeClip, type Analysis, type DetectionFrame, type PoseFrame } from '../src'
 import clips from '../bench/clips.json'
 
 // A benchmark, not a test: the tracker run over real clips whose pattern is
@@ -29,9 +29,7 @@ interface Dump {
 
 /** The analysis the browser makes of a clip, from the clip's dump. */
 function run(dump: Dump): Analysis {
-  const hands = dump.pose ? { pose: dump.pose } : {}
-  const firstLook = analyze(dump.anyColor, { ...hands, passes: 1 })
-  return analyze(dump.ofColor ?? dump.anyColor, { ...hands, gravityPx: firstLook.gravityPx })
+  return analyzeClip(dump.anyColor, () => dump.ofColor, { pose: dump.pose }).analysis
 }
 
 /**

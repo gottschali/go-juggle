@@ -16,6 +16,8 @@ export interface FlightOptions {
   minSpanM: number
   /** Radius of the balls in the picture, pixels, when known. */
   radiusPx?: number
+  /** Radius of a ball of the usual size at the clip's scale, pixels, when known. */
+  ballPx?: number
 }
 
 /** A flight before the balls are told apart. */
@@ -50,8 +52,12 @@ const CUBIC_SEC = 0.6
 /** The stretch a flight is first recognised on, seconds, and the fewest detections in it. */
 const SEED_SEC = 0.12
 const SEED_POINTS = 5
-/** A ball unseen for longer than this, seconds, is in a hand: the flight ends there. */
+/**
+ * A ball unseen for longer than this, seconds, is in a hand: the flight
+ * ends there. Or for more than two frames, where they come slower.
+ */
 const HIDDEN_SEC = 0.05
+const HIDDEN_FRAMES = 2.2
 /**
  * Unless it shows up again on the same parabola within this long, seconds:
  * then it only passed a background of its own colour, or another ball.
@@ -100,7 +106,7 @@ function cubic(points: Point[], t0: number): Fit {
  */
 function fit(points: Point[], t0: number, gravityPx: number): Fit {
   const plausible = (a: number) =>
-    a > GRAVITY_RANGE[0] * gravityPx && a < GRAVITY_RANGE[1] * gravityPx
+    a > FLIGHT_GRAVITY[0] * gravityPx && a < FLIGHT_GRAVITY[1] * gravityPx
   const span = points[points.length - 1].t - points[0].t
   const mid = (points[0].t + points[points.length - 1].t) / 2 - t0
   if (points.length >= CUBIC_POINTS && span >= CUBIC_SEC) {
@@ -162,7 +168,12 @@ export function detectionNoise(tracks: Track[]): number | undefined {
       misfits.push(Math.sqrt(sum / 5))
     }
   }
-  return misfits.length > 0 ? median(misfits) : undefined
+  if (misfits.length === 0) return undefined
+  // The lower quarter, not the middle: where the body is full of blobs most
+  // tracks follow none of them for long, and their jitter is not the
+  // detector's.
+  misfits.sort((a, b) => a - b)
+  return misfits[misfits.length >> 2]
 }
 
 /**
@@ -201,6 +212,8 @@ export function fitFlights(
 ): RawFlight[] {
   const { gravityPx } = options
   const tolerance = flightTolerance(options)
+  const gaps = frames.slice(1).map((f, k) => f.t - frames[k].t)
+  const hiddenSec = Math.max(HIDDEN_SEC, HIDDEN_FRAMES * (gaps.length > 0 ? median(gaps) : 0))
   const frameAt = new Map(frames.map((f, k) => [f.t, k]))
   const owner = new Map<Detection, { track: Track; i: number }>()
   for (const track of tracks) {
@@ -236,7 +249,7 @@ export function fitFlights(
     for (let s = i; s < samples.length; s++) {
       const d = samples[s].detection
       if (!d) {
-        if (samples[s].t - lastT > HIDDEN_SEC) return undefined
+        if (samples[s].t - lastT > hiddenSec) return undefined
         continue
       }
       if (used.has(d)) return undefined
@@ -301,7 +314,7 @@ export function fitFlights(
     return { t: inlier.t, track: own.track, seen: false }
   }
 
-  const flights: RawFlight[] = []
+  const flights: Piece[] = []
   for (const track of tracks) {
     for (let i = 0; i < track.samples.length; i++) {
       let points = seedAt(track, i)
@@ -342,41 +355,218 @@ export function fitFlights(
       const highest = tTop > tThrow && tTop < tCatch ? heightAt(f, tTop - t0) : Math.min(...ends)
       if (Math.max(...ends) - highest < (options.minSpanM * gravityPx) / G) continue
 
-      const final = fit(kept, tThrow, gravityPx)
-      const tauApex = Math.min(Math.max(topOf(final), 0), tCatch - tThrow)
-      const rise = Math.max(0, final.y0 - heightAt(final, tauApex))
-      // Gravity half way up scales the rise: it is what the ball shows on average.
-      const gravity = final.a + (final.j * (tCatch - tThrow)) / 2
       flights.push({
+        ...describe(kept, tThrow, tCatch, gravityPx),
         track: (end.track ?? track).id,
         trackAtThrow: (start.track ?? track).id,
-        tThrow,
-        tCatch,
         throwSeen: start.seen,
         catchSeen: end.seen,
-        ...final,
-        fitted: final.a !== gravityPx || final.j !== 0,
-        apex: {
-          t: tThrow + tauApex,
-          x: final.x0 + final.vx * tauApex,
-          y: heightAt(final, tauApex),
-        },
-        heightM: (rise * G) / gravity,
-        points: kept.length,
-        tLastSeen: kept[kept.length - 1].t,
-        rms: Math.sqrt(
-          kept.reduce((sum, p) => sum + distance(final, tThrow, p) ** 2, 0) / kept.length,
-        ),
+        seen: kept,
       })
     }
   }
+  const whole = withoutShadows(
+    joinPieces(flights, gravityPx, JOIN_SLACK * Math.max(tolerance, 0.75 * (options.ballPx ?? 0))),
+    (SHADOW_M * gravityPx) / G,
+  )
   return absorbFragments(
-    flights,
+    whole,
     Math.max(4 * tolerance, 3 * (options.radiusPx ?? 0)),
     (FALL_REACH_M * gravityPx) / G,
   )
+    .filter((flight) => fallsLikeABall(flight.seen, gravityPx))
+    .map(withoutDetections)
 }
 
+/** A piece as the flight it ends up as, without the detections it was fitted to. */
+function withoutDetections(piece: Piece): RawFlight {
+  const flight: RawFlight & { seen?: Point[] } = { ...piece }
+  delete flight.seen
+  return flight
+}
+
+/** A flight with the detections it was fitted to, while pieces are still being put together. */
+type Piece = RawFlight & { seen: Point[] }
+
+/** The path through a flight's detections, and what is read off it. */
+function describe(
+  seen: Point[],
+  tThrow: number,
+  tCatch: number,
+  gravityPx: number,
+): Pick<
+  RawFlight,
+  | 'tThrow'
+  | 'tCatch'
+  | 'x0'
+  | 'vx'
+  | 'y0'
+  | 'vy'
+  | 'a'
+  | 'j'
+  | 'fitted'
+  | 'apex'
+  | 'heightM'
+  | 'points'
+  | 'tLastSeen'
+  | 'rms'
+> {
+  const final = fit(seen, tThrow, gravityPx)
+  const tauApex = Math.min(Math.max(topOf(final), 0), tCatch - tThrow)
+  const rise = Math.max(0, final.y0 - heightAt(final, tauApex))
+  // Gravity half way up scales the rise: it is what the ball shows on average.
+  const gravity = final.a + (final.j * (tCatch - tThrow)) / 2
+  return {
+    tThrow,
+    tCatch,
+    ...final,
+    fitted: final.a !== gravityPx || final.j !== 0,
+    apex: {
+      t: tThrow + tauApex,
+      x: final.x0 + final.vx * tauApex,
+      y: heightAt(final, tauApex),
+    },
+    heightM: (rise * G) / gravity,
+    points: seen.length,
+    tLastSeen: seen[seen.length - 1].t,
+    rms: Math.sqrt(seen.reduce((sum, p) => sum + distance(final, tThrow, p) ** 2, 0) / seen.length),
+  }
+}
+
+/** Gravity a whole flight may show, relative to the clip's: narrower than what a stretch may. */
+const FLIGHT_GRAVITY = [0.75, 1.3]
+
+/**
+ * Whether what was seen of a flight fell the way a ball does. A hand moves
+ * a ball smoothly too, and for a moment as if it fell; what gives it away
+ * is how hard. So the detections' own gravity has to be the clip's, unless
+ * they are too few or too close together in time to show one: then the
+ * difference is within what their scatter allows, and says nothing.
+ */
+function fallsLikeABall(seen: Point[], gravityPx: number): boolean {
+  if (seen.length < FREE_GRAVITY_POINTS) return true
+  const t0 = seen[0].t
+  const free = quadratic(seen, t0)
+  if (free.a > FLIGHT_GRAVITY[0] * gravityPx && free.a < FLIGHT_GRAVITY[1] * gravityPx) return true
+  const scatter = Math.sqrt(
+    seen.reduce((sum, p) => sum + distance(free, t0, p) ** 2, 0) / seen.length,
+  )
+  // How well evenly spread detections pin down an acceleration.
+  const span = seen[seen.length - 1].t - t0
+  const unsure = (2 * Math.max(scatter, 0.5) * Math.sqrt(180 / seen.length)) / (span * span)
+  return Math.abs(free.a - gravityPx) <= 3 * unsure
+}
+
+/** How long a ball may go unseen in mid air and its two pieces still be one flight, seconds. */
+const UNSEEN_SEC = 1
+/** How much further from a path through two pieces their detections may lie than from a piece's own. */
+const JOIN_SLACK = 1.5
+/** The share of the two pieces' detections that has to lie on the one path. */
+const JOIN_SHARE = 0.9
+/** Gravity the one path may show, relative to the expected one. */
+const JOIN_GRAVITY = [0.85, 1.2]
+
+/**
+ * Puts the pieces of one flight together. A ball is lost in mid air more
+ * often than not on some clips: at the top of its arc against a bright
+ * ceiling, behind another ball, where the picture ends. Its way up and its
+ * way down then come out as two flights, the first with a catch in mid air
+ * and the second with no throw. One parabola through the detections of
+ * both says whether they are one: two balls are not on one path for long.
+ * Following the first piece's own parabola on does not, as a few
+ * detections of the way up say little about where the ball comes down a
+ * second later.
+ *
+ * The pairs that fit best are joined first, so that of two pieces that
+ * could carry a flight on the nearer one does.
+ */
+function joinPieces(pieces: Piece[], gravityPx: number, tolerance: number): Piece[] {
+  const out = [...pieces]
+  /** What joining a and b leaves off the one path, or undefined when they are not one flight. */
+  const misfit = (a: Piece, b: Piece): { rms: number; whole: Piece } | undefined => {
+    const [early, late] = a.seen[0].t <= b.seen[0].t ? [a, b] : [b, a]
+    if (late.seen[0].t - early.tLastSeen > UNSEEN_SEC) return undefined
+    const seen = [...early.seen, ...late.seen].sort((p, q) => p.t - q.t)
+    const tThrow = Math.min(early.tThrow, late.tThrow)
+    const tCatch = Math.max(early.tCatch, late.tCatch)
+    const path = describe(seen, tThrow, tCatch, gravityPx)
+    const gravity = path.a + (path.j * (tCatch - tThrow)) / 2
+    if (gravity < JOIN_GRAVITY[0] * gravityPx || gravity > JOIN_GRAVITY[1] * gravityPx) {
+      return undefined
+    }
+    const on = seen.filter((p) => distance(path, tThrow, p) <= tolerance).length
+    if (on < JOIN_SHARE * seen.length) return undefined
+    const first = early.tThrow <= late.tThrow ? early : late
+    const last = late.tCatch >= early.tCatch ? late : early
+    return {
+      rms: path.rms,
+      whole: {
+        ...path,
+        throwSeen: first.throwSeen,
+        trackAtThrow: first.trackAtThrow,
+        catchSeen: last.catchSeen,
+        track: last.track,
+        seen,
+      },
+    }
+  }
+  // Each pair is fitted once: joining two pieces makes a new one, the rest stay as they were.
+  const fitted = new Map<Piece, Map<Piece, ReturnType<typeof misfit>>>()
+  const joinedAs = (a: Piece, b: Piece) => {
+    let row = fitted.get(a)
+    if (!row) fitted.set(a, (row = new Map()))
+    if (!row.has(b)) row.set(b, misfit(a, b))
+    return row.get(b)
+  }
+  for (;;) {
+    let best: { i: number; j: number; rms: number; whole: Piece } | undefined
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const joined = joinedAs(out[i], out[j])
+        if (joined && (!best || joined.rms < best.rms)) best = { i, j, ...joined }
+      }
+    }
+    if (!best) return out
+    out[best.i] = best.whole
+    out.splice(best.j, 1)
+  }
+}
+
+/** Two flights that stay nearer each other than this, metres, are one ball seen twice. */
+const SHADOW_M = 0.15
+/** With at least this share of the lesser one's detections. */
+const SHADOW_SHARE = 0.8
+
+/**
+ * Drops the lesser of two flights that go side by side. Some balls give
+ * two blobs in every frame, a lit half and a dark one, a ball and its
+ * reflection in a window, and each makes a flight of its own, a ball's
+ * width from the other all the way. Two balls in a pattern cross, or
+ * follow each other on one path a beat apart; they do not fly together.
+ */
+function withoutShadows(pieces: Piece[], nearPx: number): Piece[] {
+  const dropped = new Set<Piece>()
+  const byPoints = [...pieces].sort((a, b) => b.points - a.points)
+  byPoints.forEach((main, i) => {
+    if (dropped.has(main)) return
+    for (const other of byPoints.slice(i + 1)) {
+      if (dropped.has(other)) continue
+      // Where the lesser one was seen, not where its path is taken on to:
+      // a path through a few detections is soon far from the ball.
+      const near = other.seen.filter((p) => {
+        if (p.t < main.tThrow || p.t > main.tCatch) return false
+        const q = flightAt(main, p.t)
+        return Math.hypot(p.x - q.x, p.y - q.y) <= nearPx
+      }).length
+      const together = near >= SHADOW_SHARE * other.seen.length
+      if (together) dropped.add(other)
+    }
+  })
+  return pieces.filter((piece) => !dropped.has(piece))
+}
+
+/** How far apart in time two pieces that agree where the ball is may be, seconds. */
+const SAME_BALL_SEC = 0.5
 /** A piece shorter than this, seconds, next to a longer flight is that flight's end. */
 const FRAGMENT_SEC = 0.45
 /** How far apart in time the flight and its piece may meet, seconds. */
@@ -390,11 +580,8 @@ const NO_RISE_M = 0.1
 const FALL_REACH_M = 0.35
 const FALL_SEC = 0.25
 
-/** How long a ball may go unseen in mid air and its two pieces still be one flight, seconds. */
-const UNSEEN_SEC = 0.5
-
 /** The same path, told from an earlier (or later) throw. */
-function from(flight: RawFlight, tThrow: number): RawFlight {
+function from<T extends RawFlight>(flight: T, tThrow: number): T {
   const d = tThrow - flight.tThrow
   const y0 = flight.y0 + flight.vy * d + (flight.a * d * d) / 2 + (flight.j * d ** 3) / 6
   const rise = flight.y0 - flight.apex.y
@@ -418,7 +605,7 @@ function from(flight: RawFlight, tThrow: number): RawFlight {
  * still in free fall there. The flight takes over the piece's throw or
  * catch; its path stays the one fitted to the clean stretch.
  */
-function absorbFragments(flights: RawFlight[], reach: number, fallReach: number): RawFlight[] {
+function absorbFragments(flights: Piece[], reach: number, fallReach: number): Piece[] {
   const out = [...flights].sort((a, b) => a.tThrow - b.tThrow)
   const length = (f: RawFlight) => f.tCatch - f.tThrow
   const meet = (a: RawFlight, b: RawFlight, t: number) => {
@@ -426,22 +613,22 @@ function absorbFragments(flights: RawFlight[], reach: number, fallReach: number)
     const q = flightAt(b, t)
     return Math.hypot(p.x - q.x, p.y - q.y) <= reach
   }
-  // Two pieces on one parabola are one flight, whatever lies between them:
-  // a ball lost at the top of its arc and found again on the way down, or
-  // followed by two tracks at once. At any one moment two balls are in two
-  // places, so pieces that agree where they are, at the times of the lesser
-  // one, are one ball.
+  // What is left of pieces on one parabola after joinPieces: a ball
+  // followed by two tracks at once, or a piece whose blobs sit too far off
+  // the path to fit it well. At any one moment two balls are in two places,
+  // so pieces that agree where they are, at the times of the lesser one,
+  // are one ball.
   for (let changed = true; changed;) {
     changed = false
     for (let i = 0; i < out.length && !changed; i++) {
       for (let j = i + 1; j < out.length && !changed; j++) {
         const [early, late] = [out[i], out[j]]
-        if (late.tThrow - early.tCatch > UNSEEN_SEC) continue
+        if (late.tThrow - early.tCatch > SAME_BALL_SEC) continue
         const [main, other] = early.points >= late.points ? [early, late] : [late, early]
         const times = [other.tThrow, (other.tThrow + other.tCatch) / 2, other.tCatch]
         if (!times.every((t) => meet(main, other, t))) continue
         const ends = late.tCatch >= early.tCatch ? late : early
-        const whole: RawFlight = {
+        const whole: Piece = {
           ...(main === early ? early : from(late, early.tThrow)),
           throwSeen: early.throwSeen,
           trackAtThrow: early.trackAtThrow,
@@ -450,6 +637,7 @@ function absorbFragments(flights: RawFlight[], reach: number, fallReach: number)
           track: ends.track,
           tLastSeen: Math.max(early.tLastSeen, late.tLastSeen),
           points: early.points + late.points,
+          seen: [...early.seen, ...late.seen].sort((p, q) => p.t - q.t),
         }
         out[i] = whole
         out.splice(j, 1)

@@ -1,5 +1,14 @@
 import { detectionNoise, fitFlights, flightAt, type RawFlight } from './flights'
-import { ballsByHand, endAtHand, flightHands, maskFace, poseAtTimes, startAtHand } from './hands'
+import {
+  ballsByHand,
+  endAtHand,
+  flightHands,
+  leavesHand,
+  maskFace,
+  poseAtTimes,
+  startAtHand,
+} from './hands'
+import { gravityFromPaths } from './scale'
 import { BallTracker, G } from './tracker'
 import {
   DEFAULT_CONFIG,
@@ -135,14 +144,23 @@ function beats(
     for (let k = 1; k < times.length; k++) {
       index.push(index[k - 1] + nearestCount((times[k] - times[k - 1]) / beatSec, odd[k]))
     }
-    // The median over stretches of a few throws, not a line through all of
-    // them: where the juggling breaks down, at the start, the end and a
-    // drop, throws are found that are none, and the count runs ahead of
-    // the clock there. A line is pulled by that; the middle of the
-    // stretches is not.
-    const fitted = median(
-      times.slice(span).map((t, k) => (t - times[k]) / (index[k + span] - index[k])),
-    )
+    // What most gaps agree on, not a line through all the throws: where the
+    // juggling breaks down, at the start, the end and a drop, throws are
+    // found that are none, and the count runs ahead of the clock there.
+    // Gap by gap, since a throw that is none spoils only the two gaps beside
+    // it, where it spoils every stretch of several throws it lies in. A
+    // single gap is only known to the frame, a third of a beat at 30 frames
+    // a second, so the middle half of them is averaged, each by the beats
+    // it spans: the frame makes some gaps long and as many short, and
+    // cutting as many off each end keeps the average where it was.
+    const gaps = times
+      .slice(1)
+      .map((t, k) => ({ sec: t - times[k], count: index[k + 1] - index[k] }))
+      .sort((a, b) => a.sec / a.count - b.sec / b.count)
+    const kept = gaps.slice(Math.floor(gaps.length / 4), Math.ceil((3 * gaps.length) / 4))
+    const sec = kept.reduce((s, g) => s + g.sec, 0)
+    const count = kept.reduce((s, g) => s + g.count, 0)
+    const fitted = count > 0 ? sec / count : beatSec
     if (Math.abs(fitted - beatSec) < 1e-6) break
     beatSec = fitted
   }
@@ -158,6 +176,23 @@ function beats(
 }
 
 type Handed = RawFlight & { throwHand?: Hand; catchHand?: Hand }
+
+/** A flight that stays within this of a hand, metres, is a ball carried. */
+const HAND_M = 0.15
+/** A ball caught has come down at least this far from its top, metres. */
+const FALL_M = 0.1
+
+/**
+ * A flight that ends at its top was not caught there: the ball was lost on
+ * its way up and nothing says where it came down. Nor was one that was
+ * seen falling on past the hands.
+ */
+function caughtOnlyAfterFalling<T extends RawFlight>(flight: T, gravityPx: number): T {
+  const fell = flightAt(flight, flight.tCatch).y - flight.apex.y
+  return fell >= (FALL_M * gravityPx) / G && !flight.dropped
+    ? flight
+    : { ...flight, catchSeen: false }
+}
 
 /** A hand does not throw again sooner than this, seconds. */
 const REPEAT_SEC = 0.1
@@ -276,7 +311,10 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
       all.map((f) => f.t),
     )
   const frames = pose ? maskFace(all, pose) : all
-  const guess = overrides.gravityPx ?? gravityFromRadii(frames, ballDiameterM)
+  // The scale, from what falls in the picture; from how large the blobs are
+  // only where too little is seen falling to tell.
+  const guess =
+    overrides.gravityPx ?? gravityFromPaths(frames) ?? gravityFromRadii(frames, ballDiameterM)
   if (guess === undefined) {
     throw new Error('analyze needs gravityPx, or detections with a radius to guess it from')
   }
@@ -288,17 +326,29 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
   for (let pass = 0; pass < passes; pass++) {
     tracks = track(frames, config)
     const noisePx = detectionNoise(tracks) ?? config.measSigmaPx
+    const ballPx = (ballDiameterM / 2) * (config.gravityPx / G)
     const flightOptions = {
       gravityPx: config.gravityPx,
       noisePx,
       minFlightSec,
       minSpanM,
-      radiusPx,
+      // How large a ball is in the picture, by the scale: most blobs are not
+      // balls, and where the body is full of small ones their middle size
+      // says nothing about the balls'. Half of it for telling a flight from
+      // what is none, all of it for putting a flight's pieces together.
+      radiusPx: Math.max(radiusPx ?? 0, 0.5 * ballPx),
+      ballPx,
     }
     raw = fitFlights(tracks, frames, flightOptions)
     // What the clip itself says about gravity and the detector's noise
     // replaces the guesses, and the clip is tracked again if they differ.
-    const measured = raw.filter((f) => f.fitted).map((f) => f.a + (f.j * (f.tCatch - f.tThrow)) / 2)
+    // From the flights seen longest, where there are some: a few detections
+    // show whatever gravity the fit was allowed.
+    const fitted = raw.filter((f) => f.fitted)
+    const long = fitted.filter((f) => f.points >= 12)
+    const measured = (long.length >= 3 ? long : fitted).map(
+      (f) => f.a + (f.j * (f.tCatch - f.tThrow)) / 2,
+    )
     const gravityPx = measured.length >= 3 ? median(measured) : config.gravityPx
     const settled = Math.abs(gravityPx - config.gravityPx) < 0.03 * config.gravityPx && pass > 0
     if (settled) break
@@ -316,10 +366,11 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
   if (pose) {
     const reachPx = (handReachM * config.gravityPx) / G
     const withHands: Handed[] = raw
+      .filter((f) => leavesHand(f, pose, (HAND_M * config.gravityPx) / G))
       .map((f) => startAtHand(f, pose, 0.35 * reachPx))
       .map((f) => endAtHand(f, pose, 0.35 * reachPx, reachPx))
       .map((f) => ({ ...f, ...flightHands(f, pose, reachPx) }))
-    const single = withoutDoubles(withHands)
+    const single = withoutDoubles(withHands.map((f) => caughtOnlyAfterFalling(f, config.gravityPx)))
     const byHand = ballsByHand(single, 0.3 * reachPx)
     flights = single.map((f, i) => ({ ...f, ball: byHand.ball[i] }))
     balls = byHand.balls
@@ -327,7 +378,8 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
     // Flights of one ball follow each other on a track; a flight that
     // changed tracks in the air hands the ball from one to the other.
     const ballOnTrack = new Map<number, number>()
-    flights = raw.map((f) => {
+    flights = raw.map((flight) => {
+      const f = caughtOnlyAfterFalling(flight, config.gravityPx)
       const ball = ballOnTrack.get(f.trackAtThrow) ?? balls++
       ballOnTrack.delete(f.trackAtThrow)
       ballOnTrack.set(f.track, ball)
@@ -365,4 +417,58 @@ export function ballColor(analysis: Analysis): [number, number, number] | undefi
   }
   if (channels[0].length === 0) return undefined
   return [median(channels[0]), median(channels[1]), median(channels[2])]
+}
+
+/** A flight seen at least this often is a ball beyond doubt. */
+const SURE_POINTS = 15
+/** Narrowing to the balls' colour may lose this share of what was seen of such flights, no more. */
+const KEPT_SHARE = 0.85
+
+/** How much of the clip's sure flights was seen: their detections, counted. */
+const seenInFlight = (analysis: Analysis): number =>
+  analysis.flights.reduce((sum, f) => sum + (f.points >= SURE_POINTS ? f.points : 0), 0)
+
+export interface ClipAnalysis {
+  analysis: Analysis
+  /** The balls' colour as the first look found it, whether or not it was used. */
+  color?: [number, number, number]
+  /** The detections of that colour, when the clip was looked at again for them. */
+  ofColor?: DetectionFrame[]
+  /** Whether the analysis is of the detections of that colour, or of all of them. */
+  narrowed: boolean
+}
+
+/**
+ * Analyses a clip in the two looks the page takes: one at everything that
+ * moves, for the scale and the balls' colour, then one at what has that
+ * colour, which leaves out sleeves, hands and shadows.
+ *
+ * Unless that leaves out balls. Balls of several colours, or balls that
+ * change colour between the light and the juggler's shadow, have no one
+ * colour, and looking for one finds a part of them: on such a clip the
+ * second look sees far less in the air than the first did. Then
+ * everything that moves is analysed after all.
+ *
+ * `narrow` gives the detections of a colour, or nothing when there is no
+ * narrowing to do (the user picked the colour, and the first look already
+ * has only that).
+ */
+export function analyzeClip(
+  anyColor: DetectionFrame[],
+  narrow: (color: [number, number, number]) => DetectionFrame[] | undefined,
+  options: AnalyzeOptions = {},
+): ClipAnalysis {
+  // The first look is only for the colour and the scale, so one pass over
+  // the clip does; the analysis proper starts from the gravity it measured.
+  const firstLook = analyze(anyColor, { ...options, passes: 1 })
+  const settled = { ...options, gravityPx: firstLook.gravityPx }
+  const color = ballColor(firstLook)
+  const ofColor = color && narrow(color)
+  if (ofColor) {
+    const analysis = analyze(ofColor, settled)
+    if (seenInFlight(analysis) >= KEPT_SHARE * seenInFlight(firstLook)) {
+      return { analysis, color, ofColor, narrowed: true }
+    }
+  }
+  return { analysis: analyze(anyColor, settled), color, ofColor, narrowed: false }
 }

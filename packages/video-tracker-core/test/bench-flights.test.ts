@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'vitest'
-import { analyze, flightAt, type DetectionFrame, type PoseFrame } from '../src'
+import { analyzeClip, flightAt, type DetectionFrame, type PoseFrame } from '../src'
 import clips from '../bench/clips.json'
 
 // A look inside, not a test: writes what the tracker made of the
@@ -29,9 +29,9 @@ it.skipIf(!process.env.OUT)('writes out the flights of the clips', { timeout: 90
     const file = join(dir, `${clip.name}.json`)
     if ('exclude' in clip || !existsSync(file) || (only && !only.includes(clip.name))) continue
     const dump = JSON.parse(readFileSync(file, 'utf8')) as Dump
-    const hands = dump.pose ? { pose: dump.pose } : {}
-    const first = analyze(dump.anyColor, { ...hands, passes: 1 })
-    const result = analyze(dump.ofColor ?? dump.anyColor, { ...hands, gravityPx: first.gravityPx })
+    const { analysis: result } = analyzeClip(dump.anyColor, () => dump.ofColor, {
+      pose: dump.pose,
+    })
     const out = {
       name: clip.name,
       siteswap: clip.siteswap,
