@@ -1,9 +1,10 @@
 /* The search button reads as a search field: the size and border of a
-   small TextInput. */
+   medium TextInput. */
 .searchButton {
   display: block;
   width: 100%;
-  height: var(--input-height-sm);
+  /* --input-height-* only exist inside Mantine inputs, so the size is spelled out. */
+  height: calc(2.625rem * var(--mantine-scale));
   padding: 0 var(--mantine-spacing-sm);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-default);
