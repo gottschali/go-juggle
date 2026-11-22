@@ -49,7 +49,7 @@ export default defineConfig({
       env: { PORT: String(BACKEND_PORT) },
     },
     {
-      command: 'npm run dev',
+      command: 'pnpm run dev',
       url: `http://localhost:${FRONTEND_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

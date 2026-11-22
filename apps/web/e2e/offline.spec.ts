@@ -5,6 +5,8 @@ import { navLink } from './nav'
 // the server-rendered graph SVG keeps working without a network connection
 // once the app (and the WASM artifact) has loaded.
 test('info and generator keep working offline', async ({ page, context }) => {
+  // Cold chunk loads and a full generator run: more than the default 30 s.
+  test.setTimeout(90_000)
   // Nothing here needs another site, and waiting below for the network to
   // fall quiet would otherwise wait on someone else's server.
   await context.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.abort())
@@ -18,7 +20,10 @@ test('info and generator keep working offline', async ({ page, context }) => {
   // real install the service worker has precached every chunk; the dev
   // server this runs against has no service worker.)
   await (await navLink(page, 'Generator')).click()
-  await expect(page.getByRole('button', { name: /generate/i })).toBeVisible()
+  // The first visit compiles and fetches the page's chunk from the dev server.
+  await expect(page.getByRole('button', { name: /generate/i })).toBeVisible({
+    timeout: 20_000,
+  })
   await (await navLink(page, 'Info')).click()
   // The state graph is lazily imported; wait until it has actually rendered
   // (stats line visible) so no module fetch is in flight when the network cuts out.
