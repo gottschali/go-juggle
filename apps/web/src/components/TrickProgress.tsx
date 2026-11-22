@@ -103,18 +103,20 @@ export function TrickProgress({
             Records
           </Text>
           {logs.length > 0 ? (
-            <Button
-              size="compact-xs"
-              variant={chartOpen ? 'light' : 'subtle'}
-              leftSection={<ProgressionIcon size={12} />}
-              onClick={() => setChartOpen((o) => !o)}
-              aria-expanded={chartOpen}
-            >
-              Progress
-            </Button>
+            <Group gap={2} wrap="nowrap">
+              {rateQuery.data ? <TrickRateLine trickId={trickId} rate={rateQuery.data} /> : null}
+              <Button
+                size="compact-xs"
+                variant={chartOpen ? 'light' : 'subtle'}
+                leftSection={<ProgressionIcon size={12} />}
+                onClick={() => setChartOpen((o) => !o)}
+                aria-expanded={chartOpen}
+              >
+                Progress
+              </Button>
+            </Group>
           ) : null}
         </Group>
-        {rateQuery.data ? <TrickRateLine trickId={trickId} rate={rateQuery.data} /> : null}
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
             No logs yet.

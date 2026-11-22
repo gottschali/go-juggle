@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Badge,
   Button,
   Group,
@@ -9,7 +10,7 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
-import { PlateauIcon } from '../icons'
+import { PlateauIcon, SettingsIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { trickQueries } from '../api/tricks'
@@ -66,120 +67,92 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
   const warning = draftPerMinute != null ? rateWarning(draftPerMinute, rate) : null
 
   return (
-    <Group gap={6} wrap="nowrap">
-      {rate.catchesPerMinute != null ? (
-        <Tooltip
-          label={`A minute of this trick is about ${Math.round(rate.catchesPerMinute)} catches (${formatPerSecondRate(rate.catchesPerMinute)}), from ${rateSourceLabel(rate)}. Runs under ${rate.minSeconds}s are too short to convert.`}
-          multiline
-          w={260}
-        >
-          <Text size="xs" c="dimmed">
-            {formatRate(rate.catchesPerMinute)}, from {rateSourceLabel(rate)}
-          </Text>
-        </Tooltip>
-      ) : (
-        <Text size="xs" c="dimmed">
-          No rate to convert catches and time with yet
-        </Text>
-      )}
-      <Popover opened={editing} onChange={setEditing} position="bottom-start" trapFocus>
-        <Popover.Target>
-          <Button
-            size="compact-xs"
-            variant="subtle"
+    <Popover opened={editing} onChange={setEditing} position="bottom-start" trapFocus>
+      <Popover.Target>
+        <Tooltip label={rate.manual != null ? 'Change your rate' : 'Set your own rate'}>
+          <ActionIcon
+            size="sm"
+            aria-label="Set your catches per minute rate"
             onClick={() => {
               setDraft(rate.catchesPerMinute != null ? toDraft(rate.catchesPerMinute) : '')
               setEditing((open) => !open)
             }}
           >
-            {rate.manual != null ? 'Change' : 'Set your rate'}
-          </Button>
-        </Popover.Target>
-        <Popover.Dropdown>
-          <Stack gap="xs" w={300}>
-            <Group gap="xs" align="flex-end" wrap="nowrap">
-              <NumberInput
-                size="xs"
-                label="Your rate"
-                description="Your own tempo for this trick"
-                value={draft}
-                onChange={(v) => setDraft(typeof v === 'number' ? v : '')}
-                min={unit === 'min' ? 10 : 0.17}
-                max={unit === 'min' ? 1200 : 20}
-                decimalScale={unit === 'min' ? 0 : 2}
-                flex={1}
-              />
-              <SegmentedControl
-                size="xs"
-                aria-label="Catches per"
-                value={unit}
-                onChange={(u) => {
-                  const next = u as 'min' | 's'
-                  if (draft !== '')
-                    setDraft(
-                      next === 'min'
-                        ? Math.round(draft * 60)
-                        : Math.round((draft / 60) * 100) / 100,
-                    )
-                  setUnit(next)
-                }}
-                data={[
-                  { value: 'min', label: '/min' },
-                  { value: 's', label: '/s' },
-                ]}
-              />
-            </Group>
-            {warning ? (
-              <Text size="xs" c={warningTextColor}>
-                {warning}
+            <SettingsIcon size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs" w={300}>
+          <Text size="xs" c="dimmed">
+            {rate.catchesPerMinute != null
+              ? `${formatRate(rate.catchesPerMinute)}, from ${rateSourceLabel(rate)}. A minute of this trick is about ${Math.round(rate.catchesPerMinute)} catches (${formatPerSecondRate(rate.catchesPerMinute)}). Runs under ${rate.minSeconds}s are too short to convert.`
+              : 'No rate to convert catches and time with yet'}
+          </Text>
+          <Group gap="xs" align="flex-end" wrap="nowrap">
+            <NumberInput
+              size="xs"
+              label="Your rate"
+              description="Your own tempo for this trick"
+              value={draft}
+              onChange={(v) => setDraft(typeof v === 'number' ? v : '')}
+              min={unit === 'min' ? 10 : 0.17}
+              max={unit === 'min' ? 1200 : 20}
+              decimalScale={unit === 'min' ? 0 : 2}
+              flex={1}
+            />
+            <SegmentedControl
+              size="xs"
+              aria-label="Catches per"
+              value={unit}
+              onChange={(u) => {
+                const next = u as 'min' | 's'
+                if (draft !== '')
+                  setDraft(
+                    next === 'min' ? Math.round(draft * 60) : Math.round((draft / 60) * 100) / 100,
+                  )
+                setUnit(next)
+              }}
+              data={[
+                { value: 'min', label: '/min' },
+                { value: 's', label: '/s' },
+              ]}
+            />
+          </Group>
+          {warning ? (
+            <Text size="xs" c={warningTextColor}>
+              {warning}
+            </Text>
+          ) : null}
+          {rate.runs != null ? (
+            <Group gap={4} wrap="nowrap">
+              <Text size="xs" c="dimmed">
+                Your{' '}
+                {rate.runsMeasured === 1
+                  ? 'timed run shows'
+                  : `${rate.runsMeasured} timed runs show`}{' '}
+                {unit === 'min' ? formatRate(rate.runs) : formatPerSecondRate(rate.runs)}
               </Text>
-            ) : null}
-            {rate.runs != null ? (
-              <Group gap={4} wrap="nowrap">
-                <Text size="xs" c="dimmed">
-                  Your{' '}
-                  {rate.runsMeasured === 1
-                    ? 'timed run shows'
-                    : `${rate.runsMeasured} timed runs show`}{' '}
-                  {unit === 'min' ? formatRate(rate.runs) : formatPerSecondRate(rate.runs)}
-                </Text>
-                <Button
-                  size="compact-xs"
-                  variant="subtle"
-                  onClick={() => setDraft(toDraft(rate.runs!))}
-                >
-                  Use it
-                </Button>
-              </Group>
-            ) : null}
-            <Group gap={6}>
               <Button
                 size="compact-xs"
-                onClick={() => save.mutate()}
-                loading={save.isPending}
-                disabled={draftPerMinute == null}
+                variant="subtle"
+                onClick={() => setDraft(toDraft(rate.runs!))}
               >
-                Save
+                Use it
               </Button>
-              {rate.manual != null && fallback != null ? (
-                <Tooltip label={`Drop your own rate and go back to the one ${fallback.from} gives`}>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    onClick={() => {
-                      reset.mutate()
-                      setEditing(false)
-                    }}
-                    loading={reset.isPending}
-                  >
-                    Use the default (
-                    {unit === 'min'
-                      ? formatRate(fallback.perMinute)
-                      : formatPerSecondRate(fallback.perMinute)}
-                    )
-                  </Button>
-                </Tooltip>
-              ) : rate.manual != null ? (
+            </Group>
+          ) : null}
+          <Group gap={6}>
+            <Button
+              size="compact-xs"
+              onClick={() => save.mutate()}
+              loading={save.isPending}
+              disabled={draftPerMinute == null}
+            >
+              Save
+            </Button>
+            {rate.manual != null && fallback != null ? (
+              <Tooltip label={`Drop your own rate and go back to the one ${fallback.from} gives`}>
                 <Button
                   size="compact-xs"
                   variant="subtle"
@@ -189,19 +162,35 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
                   }}
                   loading={reset.isPending}
                 >
-                  Clear (no rate then)
+                  Use the default (
+                  {unit === 'min'
+                    ? formatRate(fallback.perMinute)
+                    : formatPerSecondRate(fallback.perMinute)}
+                  )
                 </Button>
-              ) : null}
-            </Group>
-            {save.isError ? (
-              <Text size="xs" c={dangerColor}>
-                {errorMessage(save.error)}
-              </Text>
+              </Tooltip>
+            ) : rate.manual != null ? (
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                onClick={() => {
+                  reset.mutate()
+                  setEditing(false)
+                }}
+                loading={reset.isPending}
+              >
+                Clear (no rate then)
+              </Button>
             ) : null}
-          </Stack>
-        </Popover.Dropdown>
-      </Popover>
-    </Group>
+          </Group>
+          {save.isError ? (
+            <Text size="xs" c={dangerColor}>
+              {errorMessage(save.error)}
+            </Text>
+          ) : null}
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
   )
 }
 
