@@ -49,19 +49,19 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
     >
       <Stack gap={4}>
         <Group gap="xs" justify="space-between">
+          <SectionTitle>My notes</SectionTitle>
           <Group gap="xs">
-            <SectionTitle>My notes</SectionTitle>
+            {status !== 'idle' && (
+              <Text size="xs" c={status === 'error' ? dangerColor : 'dimmed'}>
+                {status === 'saving'
+                  ? 'Saving...'
+                  : status === 'saved'
+                    ? 'Saved'
+                    : 'Could not save'}
+              </Text>
+            )}
             <PrivateBadge tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
           </Group>
-          <Text size="xs" c={status === 'error' ? dangerColor : 'dimmed'}>
-            {status === 'saving'
-              ? 'Saving...'
-              : status === 'saved'
-                ? 'Saved'
-                : status === 'error'
-                  ? 'Could not save'
-                  : 'Only you can see these'}
-          </Text>
         </Group>
         {/* The rating drops below the note on a phone, rather than squeezing it. */}
         <Group align="flex-start">
