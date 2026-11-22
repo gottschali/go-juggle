@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { Goal } from '../api/types'
-import { goalAchievedOn, goalCurrent, goalPresets, hasPreset, sortGoals } from './goals'
+import type { Goal, TrickRate } from '../api/types'
+import {
+  goalAchievedOn,
+  goalCurrent,
+  goalPresets,
+  hasPreset,
+  presetReached,
+  sortGoals,
+} from './goals'
 
 describe('goalPresets', () => {
   it('offers a flash and a qualify for a known prop count', () => {
@@ -21,6 +28,21 @@ describe('goalPresets', () => {
     const [flash] = goalPresets(3)
     expect(hasPreset([{ metric: 'catches', stat: 'best', target: 3 }], flash)).toBe(true)
     expect(hasPreset([{ metric: 'catches', stat: 'mean', target: 3 }], flash)).toBe(false)
+  })
+
+  it('knows which presets the logs already reached', () => {
+    const stats = [
+      { metric: 'catches' as const, best: 250 },
+      { metric: 'duration' as const, best: 40 },
+    ]
+    const reached = goalPresets(3)
+      .filter((p) => presetReached(stats, p))
+      .map((p) => p.id)
+    expect(reached).toEqual(['flash', 'qualify', 'catches100'])
+    const rate = { catchesPerMinute: 220, minSeconds: 10 } as TrickRate
+    expect(presetReached(stats, goalPresets(3)[3], rate)).toBe(true)
+    expect(presetReached(stats, goalPresets(3)[3])).toBe(false)
+    expect(presetReached([], goalPresets(3)[0])).toBe(false)
   })
 })
 
