@@ -207,5 +207,16 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
   return markdown.parse(source, { async: false })
 }
 
+/** HTML whose links to other sites open in a new tab, leaving the app where it is. */
+export const linksOutInNewTab = (html: string) =>
+  html.replaceAll('<a href="http', '<a target="_blank" rel="noreferrer" href="http')
+
+/**
+ * One line of the app's own Markdown as HTML, without a paragraph around
+ * it: a cover's credit. Links and emphasis only; nothing is marked.
+ */
+export const renderInlineMarkdown = (source: string): string =>
+  linksOutInNewTab(new Marked().parseInline(source, { async: false }))
+
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

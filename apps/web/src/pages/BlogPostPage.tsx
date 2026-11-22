@@ -14,12 +14,13 @@ import { Link, useParams } from 'react-router-dom'
 import { BlogByline, BlogPostBadges, BlogTags } from '../components/blog/BlogPostMeta'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { blogQueries, findPost } from '../lib/blog'
+import { renderInlineMarkdown } from '../lib/markdown'
 import { renderMath } from '../lib/math'
 import { blogHref } from '../lib/routes'
 import NotFoundPage from './NotFoundPage'
 
 /**
- * One blog post: its cover image, if it has one, its title, byline (with the day it was published, and
+ * One blog post: its cover image, if it has one, with its credit, its title, byline (with the day it was published, and
  * last updated), a line with the way back to the blog, its badges and
  * tags, then its text, with glossary words, help links and
  * math as in every document of the app's. Unlisted posts are here too,
@@ -36,9 +37,20 @@ export default function BlogPostPage() {
     <Container size="sm" py="md">
       <Stack gap="sm" component="article">
         {post.image ? (
-          <AspectRatio ratio={2}>
-            <Image src={post.image} alt={post.imageAlt} radius="md" fit="cover" />
-          </AspectRatio>
+          <Stack gap={4} component="figure" m={0}>
+            <AspectRatio ratio={2}>
+              <Image src={post.image} alt={post.imageAlt} radius="md" fit="cover" />
+            </AspectRatio>
+            {post.imageCredit ? (
+              <Text
+                component="figcaption"
+                size="xs"
+                c="dimmed"
+                // The credit is the post's own front matter, checked by the build.
+                dangerouslySetInnerHTML={{ __html: renderInlineMarkdown(post.imageCredit) }}
+              />
+            ) : null}
+          </Stack>
         ) : null}
         <Title order={1}>{post.title}</Title>
         <Text size="lg">{post.summary}</Text>

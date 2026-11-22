@@ -34,12 +34,18 @@ describe('parseBlogPost', () => {
     expect(post.authors).toEqual(['someone', 'gottschali'])
   })
 
-  it('reads the cover and what it shows', () => {
+  it('reads the cover, what it shows and its credit', () => {
     const post = parseBlogPost(
       'post',
-      file(`${minimal}\nimage: images/post/cover.webp\nimageAlt: The ladder of 441`),
+      file(
+        `${minimal}\nimage: images/post/cover.webp\nimageAlt: The ladder of 441\nimageCredit: By [A](https://a.example), CC BY`,
+      ),
     )
-    expect(post).toMatchObject({ image: 'images/post/cover.webp', imageAlt: 'The ladder of 441' })
+    expect(post).toMatchObject({
+      image: 'images/post/cover.webp',
+      imageAlt: 'The ladder of 441',
+      imageCredit: 'By [A](https://a.example), CC BY',
+    })
   })
 
   it('is a private, unpinned draft without tags by default', () => {
@@ -79,6 +85,12 @@ describe('parseBlogPost', () => {
     ['post', file(`${minimal}\nimage: images/post/cover.txt\nimageAlt: A`), 'must be .avif'],
     ['post', file(`${minimal}\nimage: images/p/c.webp\nimageAlt: **A**`), 'plain text'],
     ['post', file(minimal, '\n![A](pictures/a.png)\n'), 'a path in images/'],
+    ['post', file(`${minimal}\nimageCredit: By A`), '"imageCredit" is for a cover'],
+    [
+      'post',
+      file(`${minimal}\nimage: images/p/c.webp\nimageAlt: A\nimageCredit: <b>A</b>`),
+      'links and emphasis only',
+    ],
   ])('rejects %s with %#', (slug, source, message) => {
     expect(() => parseBlogPost(slug, source)).toThrow(message)
   })

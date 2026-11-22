@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { headingId, renderMarkdown } from './markdown'
+import { headingId, renderInlineMarkdown, renderMarkdown } from './markdown'
 
 describe('headingId', () => {
   it('joins the words with hyphens', () => {
@@ -80,6 +80,14 @@ describe('renderMarkdown: images', () => {
   it('keeps the path of any other image', () => {
     expect(renderMarkdown('![X](https://example.com/x.png)')).toContain(
       '<img src="https://example.com/x.png" alt="X" loading="lazy">',
+    )
+  })
+})
+
+describe('renderInlineMarkdown', () => {
+  it('renders a line without a paragraph, its links out opening in a new tab', () => {
+    expect(renderInlineMarkdown('*First steps* by [A. V.](https://a.example)')).toBe(
+      '<em>First steps</em> by <a target="_blank" rel="noreferrer" href="https://a.example">A. V.</a>',
     )
   })
 })

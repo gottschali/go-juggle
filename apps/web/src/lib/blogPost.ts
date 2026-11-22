@@ -18,6 +18,7 @@
 //   visibility: public
 //   image: images/why-441/cover.webp
 //   imageAlt: The ladder diagram of 441, its 4s crossing
+//   imageCredit: Drawn by [the author](https://example.com), CC BY 4.0
 //   ---
 //
 //   The post, below its title (which the page shows from the front matter).
@@ -26,10 +27,12 @@
 // Images are files under src/content/blog/images, by convention a folder
 // per post, written as paths relative to src/content/blog: the cover
 // (`image`, shown above the title and on the post's card, with `imageAlt`
-// describing it) and any image in the text. The build bundles each one a
-// post uses, under a hashed name, and fails on one that is missing or over
-// MAX_IMAGE_BYTES; a draft's images stay out with it. An image elsewhere
-// (https://...) is left as written.
+// describing it, and optionally `imageCredit`, a line under it on the
+// post's page whose only Markdown is links and emphasis) and any image in
+// the text. The build bundles each one a post uses, under a hashed name,
+// and fails on one that is missing or over MAX_IMAGE_BYTES; a draft's
+// images stay out with it. An image elsewhere (https://...) is left as
+// written.
 //
 // `author` is one username, or a list of them for a post written
 // together: `author: [gottschali, someone]`, in the order the byline
@@ -81,6 +84,8 @@ export interface BlogPostInfo {
   image?: string
   /** What the cover shows, for a reader who cannot see it. Given exactly when `image` is. */
   imageAlt?: string
+  /** Who made the cover, and its licence: a line under it, links and emphasis allowed. */
+  imageCredit?: string
   visibility: Visibility
   /** Minutes to read the body, at least one. */
   readingMinutes: number
@@ -116,6 +121,7 @@ const POST_KEYS = [
   'visibility',
   'image',
   'imageAlt',
+  'imageCredit',
 ]
 const AUTHOR_KEYS = ['name', 'bio']
 const WORDS_PER_MINUTE = 200
@@ -266,6 +272,13 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     const alt = imageAlt || fail('"imageAlt" is missing: say what the cover shows')
     if (!isPlain(alt)) fail('"imageAlt" is plain text: no Markdown, HTML or math')
   } else if (imageAlt !== undefined) fail('"imageAlt" is for a cover: add "image" too')
+  const imageCredit = fields.get('imageCredit')
+  if (imageCredit !== undefined) {
+    if (image === undefined) fail('"imageCredit" is for a cover: add "image" too')
+    if (imageCredit === '') fail('"imageCredit" is empty')
+    if (/[$`<>]/.test(imageCredit))
+      fail('"imageCredit" is a line of text: links and emphasis only, no HTML, code or math')
+  }
 
   const body = rawBody.trim()
   if (body === '') fail('the post has no text below its front matter')
@@ -286,6 +299,7 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     termIcons,
     visibility,
     ...(image === undefined ? {} : { image, imageAlt }),
+    ...(imageCredit === undefined ? {} : { imageCredit }),
     readingMinutes: readingMinutes(body),
     body,
   }

@@ -12,7 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { helpTopicOf } from '../lib/help'
-import { embedKind, renderMarkdown, type MarkdownOptions } from '../lib/markdown'
+import { embedKind, linksOutInNewTab, renderMarkdown, type MarkdownOptions } from '../lib/markdown'
 import { HelpPreview } from './HelpPreview'
 import classes from './MarkdownContent.module.css'
 import { Term } from './Term'
@@ -46,11 +46,7 @@ export function MarkdownContent({
   const navigate = useNavigate()
   const { hash } = useLocation()
   const html = useMemo(
-    () =>
-      renderMarkdown(markdown, { ownTerm, math, images }).replaceAll(
-        '<a href="http',
-        '<a target="_blank" rel="noreferrer" href="http',
-      ),
+    () => linksOutInNewTab(renderMarkdown(markdown, { ownTerm, math, images })),
     [markdown, ownTerm, math, images],
   )
   // The marked words (<span data-term>), help links (<span
