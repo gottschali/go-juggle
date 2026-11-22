@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Group, Menu, Modal, Text, Tooltip } from '@mantine/core'
 import { useState, type ReactNode } from 'react'
-import { dangerColor } from '../../colors'
+import { dangerMenuItemProps } from '../../colors'
 import { DeleteIcon, EditIcon, MoreIcon } from '../../icons'
 import { DeleteConfirmModal } from '../DeleteConfirmModal'
 import { useEntityActions, type EntityModel } from './model'
@@ -25,6 +25,11 @@ export interface EntityActionsProps<T extends { id: string }, F> {
   editForm?: (entity: T, form: EntityFormState<F>) => ReactNode
   /** Edits some other way, e.g. a record that turns into a form in place. */
   onEdit?: () => void
+  /**
+   * Puts Edit first in the dots menu instead of a button beside it, for a
+   * page whose header has actions of its own to show (a list's Share).
+   */
+  editInMenu?: boolean
   /** False hides the edit action, e.g. for a record someone else owns. */
   canEdit?: (entity: T) => boolean
   /** False hides the delete action. */
@@ -50,6 +55,7 @@ export function EntityActions<T extends { id: string }, F>({
   compact,
   editForm,
   onEdit,
+  editInMenu,
   canEdit = () => true,
   canDelete = () => true,
   menuItems,
@@ -75,7 +81,7 @@ export function EntityActions<T extends { id: string }, F>({
   return (
     <>
       <Group gap={4} wrap="nowrap">
-        {showEdit ? (
+        {showEdit && !editInMenu ? (
           compact ? (
             <Tooltip label={editLabel}>
               <ActionIcon
@@ -99,7 +105,7 @@ export function EntityActions<T extends { id: string }, F>({
             </Button>
           )
         ) : null}
-        {menuItems || showDelete ? (
+        {menuItems || showDelete || (showEdit && editInMenu) ? (
           <Menu position="bottom-end" withinPortal>
             <Tooltip label="More actions">
               <Menu.Target>
@@ -109,11 +115,20 @@ export function EntityActions<T extends { id: string }, F>({
               </Menu.Target>
             </Tooltip>
             <Menu.Dropdown>
+              {showEdit && editInMenu ? (
+                <Menu.Item
+                  leftSection={<EditIcon size={14} />}
+                  onClick={onEdit ?? (() => setEditing(true))}
+                  data-tour={`edit-${model.noun}`}
+                >
+                  {editLabel}
+                </Menu.Item>
+              ) : null}
               {menuItems?.(entity)}
-              {menuItems && showDelete ? <Menu.Divider /> : null}
+              {(showEdit && editInMenu) || menuItems ? showDelete ? <Menu.Divider /> : null : null}
               {showDelete ? (
                 <Menu.Item
-                  color={dangerColor}
+                  {...dangerMenuItemProps}
                   leftSection={<DeleteIcon size={14} />}
                   onClick={() => setConfirming(true)}
                 >

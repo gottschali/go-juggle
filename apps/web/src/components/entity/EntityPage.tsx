@@ -13,7 +13,14 @@ interface EntityQuery<T> {
 
 export interface EntityPageProps<T extends { id: string }, F> extends Pick<
   EntityActionsProps<T, F>,
-  'editForm' | 'onEdit' | 'canEdit' | 'canDelete' | 'menuItems' | 'deleteNote' | 'deleteWhat'
+  | 'editForm'
+  | 'onEdit'
+  | 'editInMenu'
+  | 'canEdit'
+  | 'canDelete'
+  | 'menuItems'
+  | 'deleteNote'
+  | 'deleteWhat'
 > {
   model: EntityModel<T, F>
   /** The record's read, e.g. `useQuery(listQueries.detail(id))`. */
@@ -78,7 +85,7 @@ export function EntityPage<T extends { id: string }, F = never>({
           <Group gap="xs" wrap="nowrap" miw={0} style={{ flex: '1 1 auto' }}>
             {entity ? <Group style={{ flexShrink: 0 }}>{icon?.(entity)}</Group> : null}
             {title ? (
-              <Title order={4} style={{ overflowWrap: 'anywhere' }}>
+              <Title order={2} size="h4" style={{ overflowWrap: 'anywhere' }}>
                 {entity ? title(entity) : model.noun.charAt(0).toUpperCase() + model.noun.slice(1)}
               </Title>
             ) : null}

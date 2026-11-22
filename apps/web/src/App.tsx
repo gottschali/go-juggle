@@ -15,6 +15,7 @@ import { AccountIcon, AdminIcon } from './icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
+  apps,
   homeLink,
   isExternalLink,
   navGroups,
@@ -118,6 +119,10 @@ function App() {
   })
   useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close })
   const location = useLocation()
+  // On a sub-page of a mini app (a list, a trick, a session) the header names the
+  // app after its own name, as the way back; the app's own page has its title.
+  const path = location.pathname.replace(/\/$/, '')
+  const currentApp = apps.find((app) => path.startsWith(`${app.to}/`))
   const meQuery = useCurrentUser()
   const [searchRequests, setSearchRequests] = useState(0)
   // Signed in, this browser's push subscription (if any) is sent again,
@@ -171,6 +176,22 @@ function App() {
                     <Title order={3}>Go Juggle</Title>
                   </Group>
                 </Anchor>
+                {currentApp ? (
+                  <Group gap={6} wrap="nowrap" miw={0}>
+                    <Text c="dimmed" aria-hidden>
+                      /
+                    </Text>
+                    <Anchor
+                      component={Link}
+                      to={currentApp.to}
+                      c="inherit"
+                      underline="never"
+                      truncate
+                    >
+                      {currentApp.label}
+                    </Anchor>
+                  </Group>
+                ) : null}
                 <ActiveSessionIndicator />
                 <SyncIndicator />
                 {meQuery.data ? <GuestMarker user={meQuery.data} /> : null}

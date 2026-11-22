@@ -1,4 +1,5 @@
 import { Group, Progress, Text, Tooltip } from '@mantine/core'
+import type { ReactNode } from 'react'
 import { achievedColor, partialColor, partialTextColor } from '../colors'
 
 const pct = (f: number) => Math.round(f * 100)
@@ -13,11 +14,14 @@ export function CompletionProgress({
   relative,
   size = 'md',
   withLabel = true,
+  note,
 }: {
   total: number
   relative: number
   size?: 'sm' | 'md' | 'lg'
   withLabel?: boolean
+  /** More to say on the labels' line, such as how many goals are achieved. */
+  note?: ReactNode
 }) {
   const extra = Math.max(0, relative - total)
   return (
@@ -35,7 +39,7 @@ export function CompletionProgress({
         </Tooltip>
       </Progress.Root>
       {withLabel ? (
-        <Group gap="md" mt={4}>
+        <Group gap="sm" mt={4}>
           <Text size="xs" c="dimmed">
             <Text span fw={700} c={achievedColor}>
               {pct(total)}%
@@ -48,6 +52,7 @@ export function CompletionProgress({
             </Text>{' '}
             of the way
           </Text>
+          {note}
         </Group>
       ) : null}
     </div>

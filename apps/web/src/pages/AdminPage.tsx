@@ -45,7 +45,7 @@ import {
   UndoIcon,
 } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
-import { dangerColor, neutralColor } from '../colors'
+import { dangerColor, dangerMenuItemProps, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 
 /** A headline number with its label. */
@@ -234,7 +234,7 @@ function Users({ selfId }: { selfId: string }) {
             </Menu.Item>
           ) : (
             <Menu.Item
-              color={dangerColor}
+              {...dangerMenuItemProps}
               leftSection={<BanIcon size={14} />}
               onClick={() => setConfirming({ user: u, action: 'ban' })}
             >

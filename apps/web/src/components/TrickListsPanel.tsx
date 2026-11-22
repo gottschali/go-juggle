@@ -58,7 +58,7 @@ import { useState, type MouseEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { errorMessage, startGuest } from '../api/auth'
+import { errorMessage } from '../api/auth'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import {
   addToList,
@@ -75,11 +75,12 @@ import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../a
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
 import { createGoal } from '../api/goals'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
-import { invalidateGoals, invalidateSession } from '../lib/invalidate'
+import { invalidateGoals } from '../lib/invalidate'
 import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { CompletionProgress } from './CompletionProgress'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { MetricValueInput } from './MetricValueInput'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ListShareButton } from './ListShareButton'
 import { HelpLink } from './HelpLink'
 import { ListIcon } from './ListIcon'
@@ -90,6 +91,7 @@ import { EntityPage } from './entity/EntityPage'
 import { listModel } from './entity/models'
 import { PrivateBadge } from './PrivateBadge'
 import { LoginButton } from './LoginButton'
+import { StartGuestButton } from './StartGuestButton'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
@@ -97,6 +99,7 @@ import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
 import {
   achievedColor,
   dangerColor,
+  dangerMenuItemProps,
   neutralColor,
   partialColor,
   sharedColor,
@@ -121,15 +124,15 @@ function VisibilityBadge({ list }: { list: TrickList }) {
   )
 }
 
-/** "3 goals, 1 achieved", or "" for a list without goals. */
+/** "1/3 goals achieved", or "" for a list without goals. */
 function goalStats(list: TrickList): string {
   if (list.goals.length === 0) return ''
   const achieved = list.goals.filter((g) => g.achieved).length
-  return `${list.goals.length} ${list.goals.length === 1 ? 'goal' : 'goals'}, ${achieved} achieved`
+  return `${achieved}/${list.goals.length} ${list.goals.length === 1 ? 'goal' : 'goals'} achieved`
 }
 
 /**
- * "12 tricks · 3 goals, 1 achieved · 3 followers · 1 fork", leaving out zero
+ * "12 tricks · 1/3 goals achieved · 3 followers · 1 fork", leaving out zero
  * counts other than tricks, and the tricks too when `withTricks` is false (the
  * list's own page, whose batch actions say how many there are).
  */
@@ -352,35 +355,6 @@ function DiscoverLists() {
   )
 }
 
-/**
- * "New list" without an account: starts a guest account (kept in this browser
- * until an email is added) and then opens the list form, so nobody has to
- * sign up before making a first list.
- */
-function GuestNewListButton({ onStarted }: { onStarted: () => void }) {
-  const queryClient = useQueryClient()
-  const start = useMutation({
-    mutationFn: startGuest,
-    onSuccess: () => {
-      invalidateSession(queryClient)
-      onStarted()
-    },
-    meta: { showsError: true },
-  })
-  return (
-    <Tooltip label="Start without an account: your lists stay in this browser until you add an email">
-      <Button
-        size="xs"
-        leftSection={<AddIcon size={14} />}
-        onClick={() => start.mutate()}
-        loading={start.isPending}
-      >
-        New list
-      </Button>
-    </Tooltip>
-  )
-}
-
 function ListsOverview() {
   const [creating, setCreating] = useState(false)
   const [order, setOrder] = useState<ListOrder>('progress')
@@ -404,7 +378,11 @@ function ListsOverview() {
             New list
           </Button>
         ) : (
-          <GuestNewListButton onStarted={() => setCreating(true)} />
+          <StartGuestButton
+            label="New list"
+            leftSection={<AddIcon size={14} />}
+            onStarted={() => setCreating(true)}
+          />
         )}
       </Group>
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
@@ -434,6 +412,7 @@ function ListsOverview() {
 /** One goal of a list item: what it asks for, where it stands, and the way off the list. */
 function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
   const queryClient = useQueryClient()
+  const [confirming, { open: confirm, close: cancel }] = useDisclosure(false)
   const remove = useMutation({
     mutationFn: () => removeGoalFromList(list.id, goal.id),
     onSuccess: () => invalidateGoals(queryClient),
@@ -464,8 +443,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
                 size="sm"
                 color={neutralColor}
                 aria-label={`Take ${goalSummary(goal)} off the list`}
-                onClick={() => remove.mutate()}
-                loading={remove.isPending}
+                onClick={confirm}
               >
                 <RemoveIcon size={14} />
               </ActionIcon>
@@ -478,6 +456,18 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
         size="xs"
         color={goal.achieved ? achievedColor : partialColor}
       />
+      <DeleteConfirmModal
+        opened={confirming}
+        onClose={cancel}
+        what="this goal from the list"
+        verb="Remove"
+        reversible
+        onConfirm={() => remove.mutateAsync()}
+      >
+        <Text size="sm">
+          {goalSummary(goal)}. It stays on the trick; only this list stops showing it.
+        </Text>
+      </DeleteConfirmModal>
     </Stack>
   )
 }
@@ -632,7 +622,7 @@ function EntryRow({
             </Tooltip>
             <Menu.Dropdown>
               <Menu.Item
-                color={dangerColor}
+                {...dangerMenuItemProps}
                 leftSection={<DeleteIcon size={14} />}
                 onClick={onRemove}
               >
@@ -828,6 +818,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       model={listModel}
       query={listQuery}
       onDeleted={onDeleted}
+      editInMenu
       title={(list) => list.name}
       icon={(list) => <ListIcon name={list.icon} size={22} />}
       badges={(list) => (
@@ -907,10 +898,16 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
               total={list.totalCompletion}
               relative={list.relativeCompletion}
               size="lg"
+              // On the labels' line, so the three fit on one row.
+              note={
+                <Text size="xs" c="dimmed">
+                  {listStats(list, false)}
+                </Text>
+              }
             />
           ) : null}
           <Group gap="xs">
-            {listStats(list, false) ? (
+            {list.goals.length === 0 && listStats(list, false) ? (
               <Text size="xs" c="dimmed">
                 {listStats(list, false)}
               </Text>
