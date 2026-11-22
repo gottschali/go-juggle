@@ -107,6 +107,9 @@ importers:
       marked:
         specifier: ^18.1.0
         version: 18.1.0
+      marked-footnote:
+        specifier: ^1.4.0
+        version: 1.4.0(marked@18.1.0)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -3829,6 +3832,11 @@ packages:
       clsx: '>=2'
       react: '>=19'
       react-dom: '>=19'
+
+  marked-footnote@1.4.0:
+    resolution: {integrity: sha512-fZTxAhI1TcLEs5UOjCfYfTHpyKGaWQevbxaGTEA68B51l7i87SctPFtHETYqPkEN0ka5opvy4Dy1l/yXVC+hmg==}
+    peerDependencies:
+      marked: '>=7.0.0'
 
   marked@18.1.0:
     resolution: {integrity: sha512-PamYXWWWg2nboG3oX5Ffzpy3EFZROqZJK9hSlMmUnekp7TxPs5DcT95vwd46m73/exfKCRVMtgXoPMI4FEJL6w==}
@@ -8343,6 +8351,10 @@ snapshots:
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+
+  marked-footnote@1.4.0(marked@18.1.0):
+    dependencies:
+      marked: 18.1.0
 
   marked@18.1.0: {}
 

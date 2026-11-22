@@ -84,6 +84,24 @@ describe('renderMarkdown: images', () => {
   })
 })
 
+describe('renderMarkdown: footnotes', () => {
+  const html = renderMarkdown(
+    'A pattern[^src] about siteswap.\n\n[^src]: Boyce, [Notes](https://a.example), on prime patterns.\n',
+  )
+
+  it('numbers a reference, linking it to its note under a Notes heading', () => {
+    expect(html).toContain('<a id="footnote-ref-src" href="#footnote-src" data-footnote-ref')
+    expect(html).toContain('<h2 id="footnote-label">Notes</h2>')
+    expect(html).toMatch(/<li id="footnote-src">[\s\S]*Back to the text/)
+  })
+
+  it('leaves glossary words in a note plain', () => {
+    expect(html).toContain('<span data-term="siteswap">')
+    expect(html).toContain('on prime patterns')
+    expect(html).not.toContain('data-term="prime"')
+  })
+})
+
 describe('renderInlineMarkdown', () => {
   it('renders a line without a paragraph, its links out opening in a new tab', () => {
     expect(renderInlineMarkdown('*First steps* by [A. V.](https://a.example)')).toBe(

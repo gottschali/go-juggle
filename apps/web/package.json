@@ -50,6 +50,7 @@
     "leaflet": "^1.9.4",
     "mantine-datatable": "^9.3.1",
     "marked": "^18.1.0",
+    "marked-footnote": "^1.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",

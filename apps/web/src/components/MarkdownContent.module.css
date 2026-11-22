@@ -18,3 +18,41 @@
   margin-inline: auto;
   border-radius: var(--mantine-radius-md);
 }
+
+/* Footnotes (lib/markdown, marked-footnote): a document's notes and the
+   sources it cites, set apart below a rule in smaller type. A note's
+   number, and the way back to the text, stop below the fixed header
+   when jumped to, as a heading does. */
+.content section[data-footnotes] {
+  margin-top: var(--mantine-spacing-xl);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.content section[data-footnotes] > h2 {
+  margin-top: 0;
+  font-size: var(--mantine-font-size-md);
+}
+
+.content :where([data-footnote-ref], section[data-footnotes] li) {
+  scroll-margin-top: calc(4rem + env(safe-area-inset-top) + var(--mantine-spacing-md));
+}
+
+.content [data-footnote-ref] {
+  text-decoration: none;
+}
+
+.content [data-footnote-ref]::before {
+  content: '[';
+}
+
+.content [data-footnote-ref]::after {
+  content: ']';
+}
+
+/* The arrow back as text, not an emoji, on phones too. */
+.content [data-footnote-backref] {
+  font-variant-emoji: text;
+  text-decoration: none;
+}
