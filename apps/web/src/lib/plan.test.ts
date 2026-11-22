@@ -7,6 +7,7 @@ import {
   isPlausibleDay,
   planDay,
   planIsOverdue,
+  entryPartial,
   planScore,
   planTitle,
 } from './plan'
@@ -74,7 +75,7 @@ describe('isPlausibleDay', () => {
 })
 
 describe('entryMet', () => {
-  it('counts a ticked off or skipped entry', () => {
+  it('counts a ticked off entry', () => {
     expect(entryMet(gate({ done: true }))).toBe(true)
   })
 
@@ -98,15 +99,40 @@ describe('planScore', () => {
         gate({ isLimit: true, breached: false }),
         gate({}),
       ]),
-    ).toEqual({
+    ).toMatchObject({
       met: 2,
       total: 4,
       share: 0.5,
     })
   })
 
+  it('counts how far open entries have got, as a list does for its goals', () => {
+    const bar = (achieved: number, target: number, extra: Partial<PlanEntry> = {}) =>
+      gate({
+        bar: { comparator: 'gte', metric: 'catches', stat: 'best', target },
+        achieved,
+        ...extra,
+      })
+    // One met of four, a quarter of the way on one, three quarters on another.
+    const score = planScore([bar(100, 100, { done: true }), bar(25, 100), bar(75, 100), gate({})])
+    expect(score.share).toBe(0.25)
+    expect(score.relative).toBeCloseTo((1 + 0.25 + 0.75) / 4)
+    // Overshooting counts as a whole, never more.
+    expect(entryPartial(bar(300, 100))).toBe(1)
+    // A limit and an entry without a bar have no way of being part of the way.
+    expect(entryPartial(gate({}))).toBe(0)
+    expect(
+      entryPartial(
+        gate({
+          bar: { comparator: 'lte', metric: 'duration', stat: 'total', target: 60 },
+          achieved: 30,
+        }),
+      ),
+    ).toBe(0)
+  })
+
   it('is zero for an empty plan rather than a division by none', () => {
-    expect(planScore([])).toEqual({ met: 0, total: 0, share: 0 })
+    expect(planScore([])).toEqual({ met: 0, total: 0, share: 0, relative: 0 })
   })
 })
 

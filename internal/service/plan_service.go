@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -322,9 +323,11 @@ func (s *PlanService) MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, 
 	return moved, nil
 }
 
-// SetEntryState ticks an entry off or sets it aside by hand. Trick
-// entries normally derive their doneness from the session's logs; this
-// is for notes, and for "done anyway" and "not today".
+// SetEntryState ticks an entry off by hand. Trick entries normally
+// derive their doneness from the session's logs; this is for notes and
+// for "done anyway". The skipped argument is retired (the app moves an
+// entry to Up next instead of setting it aside) and kept only so the
+// request shape does not change; nothing reads the column.
 func (s *PlanService) SetEntryState(ctx context.Context, owner, itemID pgtype.UUID, completed, skipped *time.Time) (dbgen.PlanItem, error) {
 	if _, err := s.getOwnedEntry(ctx, owner, itemID); err != nil {
 		return dbgen.PlanItem{}, err
@@ -369,8 +372,8 @@ type EntryView struct {
 	Progress *GateProgress
 	// RingsAt is when the alarm should sound, in the bar's unit.
 	RingsAt *float64
-	// Done is whether the entry counts as finished: ticked off by hand,
-	// skipped, or its target reached.
+	// Done is whether the entry counts as finished: ticked off by hand, its
+	// target reached, or, with no bar, a log of the trick in the session.
 	Done bool
 }
 
@@ -437,7 +440,9 @@ func (s *PlanService) ViewEntry(ctx context.Context, owner pgtype.UUID, item dbg
 
 // entryView decides an entry's bar and reads the session against it.
 func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriterion, stats []dbgen.SessionTrickStatsRow) EntryView {
-	v := EntryView{Item: it, Done: it.CompletedAt.Valid || it.SkippedAt.Valid}
+	// skipped_at is retired: entries are no longer set aside (they move to
+	// Up next), so a row that still carries one counts like any other.
+	v := EntryView{Item: it, Done: it.CompletedAt.Valid}
 	if bar, ok := barFromItem(it); ok {
 		v.Bar, v.FromOverride = &bar, true
 	} else if c, ok := criteria[it.TrickID]; ok && it.TrickID.Valid {
@@ -445,6 +450,11 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 		v.Bar = &bar
 	}
 	if v.Bar == nil {
+		// Nothing to reach, so one log of the trick in this session is
+		// the work: a trick without a bar is done once it has been practised.
+		if !v.Done && it.TrickID.Valid {
+			v.Done = hasSessionLog(stats, it.TrickID)
+		}
 		return v
 	}
 	// A gate shows how far the session has got, so a trick with nothing
@@ -459,6 +469,15 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 		v.RingsAt = &at
 	}
 	return v
+}
+
+// hasSessionLog reports whether the session holds a log of the trick, in
+// either metric and on either side. Logs are not attributed to entries,
+// so two entries for the same trick both see it.
+func hasSessionLog(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID) bool {
+	return slices.ContainsFunc(stats, func(st dbgen.SessionTrickStatsRow) bool {
+		return st.TrickID == trickID && st.Attempts > 0
+	})
 }
 
 // sessionValue folds the session's logs for a trick down to the one

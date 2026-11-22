@@ -1,5 +1,5 @@
 import type { Bar, CriterionStat, PlanEntry } from '../api/types'
-import { achievedColor, infoColor, neutralColor, warningColor } from '../colors'
+import { achievedColor, infoColor, warningColor } from '../colors'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 
@@ -98,20 +98,17 @@ export function entryProgress(
 
 /**
  * What an entry's state is called, which is not the same question as
- * whether it is done: a skipped entry was answered without being met,
- * and a breached limit is over without having been achieved.
+ * whether it is done: a breached limit is over without having been achieved.
  */
-export type EntryState = 'done' | 'skipped' | 'breached' | 'open'
+export type EntryState = 'done' | 'breached' | 'open'
 
-export function entryState(entry: Pick<PlanEntry, 'done' | 'skippedAt' | 'breached'>): EntryState {
-  if (entry.skippedAt) return 'skipped'
+export function entryState(entry: Pick<PlanEntry, 'done' | 'breached'>): EntryState {
   if (entry.breached) return 'breached'
   return entry.done ? 'done' : 'open'
 }
 
 export const entryStateColor: Record<EntryState, string> = {
   done: achievedColor,
-  skipped: neutralColor,
   breached: warningColor,
   open: infoColor,
 }

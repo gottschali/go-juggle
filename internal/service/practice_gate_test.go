@@ -157,3 +157,28 @@ func TestSessionValueFoldsSides(t *testing.T) {
 	_, read := sessionValue(nil, trick, empty)
 	assert.False(t, read, "an empty session should read nothing")
 }
+
+// A trick entry with no bar has nothing to reach, so a single log of the
+// trick in the session completes it; a log of another trick, or none, does
+// not, and neither does an entry with no trick.
+func TestEntryWithoutABarIsDoneOnceLogged(t *testing.T) {
+	trick := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
+	other := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
+	logged := []dbgen.SessionTrickStatsRow{
+		{TrickID: trick, Metric: dbgen.MetricCatches, Attempts: 1},
+	}
+	entry := func(id pgtype.UUID) dbgen.PlanItem { return dbgen.PlanItem{TrickID: id} }
+
+	if v := entryView(entry(trick), nil, logged); !v.Done || v.Bar != nil {
+		t.Errorf("logged trick: done=%v bar=%v, want done without a bar", v.Done, v.Bar)
+	}
+	if v := entryView(entry(other), nil, logged); v.Done {
+		t.Error("a log of another trick completed this entry")
+	}
+	if v := entryView(entry(trick), nil, nil); v.Done {
+		t.Error("an entry with no log was done")
+	}
+	if v := entryView(entry(pgtype.UUID{}), nil, logged); v.Done {
+		t.Error("a note or empty slot was done by someone else's log")
+	}
+}
