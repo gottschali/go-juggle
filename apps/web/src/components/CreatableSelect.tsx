@@ -1,4 +1,15 @@
-import { Button, Combobox, Group, InputBase, Loader, Text, useCombobox } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Combobox,
+  Group,
+  InputBase,
+  Loader,
+  Text,
+  Tooltip,
+  useCombobox,
+} from '@mantine/core'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { SearchIcon } from '../icons'
 import { useState } from 'react'
 import { matchesSearch } from '../lib/search'
@@ -20,7 +31,7 @@ interface CreatableSelectProps {
   size?: 'xs' | 'sm' | 'md'
   /** Before anything is typed, offer only the first this many options (data's order). */
   initialLimit?: number
-  /** Adds an "Advanced search" entry under the options. */
+  /** Adds an advanced search button in the input: "Advanced" with an icon, only the icon on a phone. */
   onAdvancedSearch?: () => void
 }
 
@@ -48,6 +59,7 @@ export function CreatableSelect({
     onDropdownClose: () => combobox.resetSelectedOption(),
   })
   const [search, setSearch] = useState('')
+  const mobile = useIsMobile()
 
   const selected = data.find((o) => o.value === value)
   const trimmed = search.trim()
@@ -86,8 +98,49 @@ export function CreatableSelect({
             setSearch('')
           }}
           onBlur={() => combobox.closeDropdown()}
-          rightSection={creating ? <Loader size={16} /> : <Combobox.Chevron />}
-          rightSectionPointerEvents="none"
+          rightSection={
+            creating ? (
+              <Loader size={16} />
+            ) : onAdvancedSearch ? (
+              <Group gap={2} wrap="nowrap">
+                {mobile ? (
+                  <Tooltip label="Advanced search">
+                    <ActionIcon
+                      size="sm"
+                      aria-label="Advanced search"
+                      // Keep focus in the input, so the dropdown's blur doesn't eat the click.
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        combobox.closeDropdown()
+                        onAdvancedSearch()
+                      }}
+                    >
+                      <SearchIcon size={14} />
+                    </ActionIcon>
+                  </Tooltip>
+                ) : (
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    leftSection={<SearchIcon size={12} />}
+                    aria-label="Advanced search"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      combobox.closeDropdown()
+                      onAdvancedSearch()
+                    }}
+                  >
+                    Advanced
+                  </Button>
+                )}
+                <Combobox.Chevron />
+              </Group>
+            ) : (
+              <Combobox.Chevron />
+            )
+          }
+          rightSectionWidth={onAdvancedSearch && !creating ? (mobile ? 56 : 112) : undefined}
+          rightSectionPointerEvents={onAdvancedSearch && !creating ? 'all' : 'none'}
         />
       </Combobox.Target>
 
@@ -105,28 +158,11 @@ export function CreatableSelect({
             <Combobox.Empty>Nothing found</Combobox.Empty>
           ) : null}
         </Combobox.Options>
-        {limited || onAdvancedSearch ? (
+        {limited ? (
           <Combobox.Footer>
-            <Group justify="space-between" gap="xs" wrap="nowrap">
-              <Text size="xs" c="dimmed">
-                {limited ? `${initialLimit} of ${matching.length}, type to search all` : null}
-              </Text>
-              {onAdvancedSearch ? (
-                <Button
-                  size="compact-xs"
-                  variant="subtle"
-                  leftSection={<SearchIcon size={12} />}
-                  // Keep focus in the input, so the dropdown's blur doesn't eat the click.
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    combobox.closeDropdown()
-                    onAdvancedSearch()
-                  }}
-                >
-                  Advanced search
-                </Button>
-              ) : null}
-            </Group>
+            <Text size="xs" c="dimmed">
+              {initialLimit} of {matching.length}, type to search all
+            </Text>
           </Combobox.Footer>
         ) : null}
       </Combobox.Dropdown>
