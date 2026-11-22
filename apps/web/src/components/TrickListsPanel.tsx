@@ -58,7 +58,7 @@ import { useState, type MouseEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { errorMessage } from '../api/auth'
+import { errorMessage, startGuest } from '../api/auth'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import {
   addToList,
@@ -75,7 +75,7 @@ import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../a
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
 import { createGoal } from '../api/goals'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
-import { invalidateGoals } from '../lib/invalidate'
+import { invalidateGoals, invalidateSession } from '../lib/invalidate'
 import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { CompletionProgress } from './CompletionProgress'
 import { GoalAchieveButton } from './GoalAchieveButton'
@@ -352,6 +352,35 @@ function DiscoverLists() {
   )
 }
 
+/**
+ * "New list" without an account: starts a guest account (kept in this browser
+ * until an email is added) and then opens the list form, so nobody has to
+ * sign up before making a first list.
+ */
+function GuestNewListButton({ onStarted }: { onStarted: () => void }) {
+  const queryClient = useQueryClient()
+  const start = useMutation({
+    mutationFn: startGuest,
+    onSuccess: () => {
+      invalidateSession(queryClient)
+      onStarted()
+    },
+    meta: { showsError: true },
+  })
+  return (
+    <Tooltip label="Start without an account: your lists stay in this browser until you add an email">
+      <Button
+        size="xs"
+        leftSection={<AddIcon size={14} />}
+        onClick={() => start.mutate()}
+        loading={start.isPending}
+      >
+        New list
+      </Button>
+    </Tooltip>
+  )
+}
+
 function ListsOverview() {
   const [creating, setCreating] = useState(false)
   const [order, setOrder] = useState<ListOrder>('progress')
@@ -375,7 +404,7 @@ function ListsOverview() {
             New list
           </Button>
         ) : (
-          <LoginButton label="Log in to make your own lists" />
+          <GuestNewListButton onStarted={() => setCreating(true)} />
         )}
       </Group>
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
