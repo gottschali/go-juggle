@@ -157,17 +157,29 @@ type ListEntry struct {
 
 // Create adds a list owned by owner.
 func (s *ListService) Create(ctx context.Context, owner, id pgtype.UUID, f ListFields) (dbgen.TrickList, error) {
+	if err := s.checkFields(ctx, owner, f); err != nil {
+		return dbgen.TrickList{}, err
+	}
+	return createList(ctx, s.q, owner, id, f)
+}
+
+// checkFields checks a new list's fields before it is written.
+func (s *ListService) checkFields(ctx context.Context, owner pgtype.UUID, f ListFields) error {
 	if f.Visibility != dbgen.ListVisibilityPrivate {
 		if err := requireAccount(ctx, s.q, owner); err != nil {
-			return dbgen.TrickList{}, err
+			return err
 		}
 	}
 	if icon := nonEmptyText(f.Icon); icon.Valid {
 		if err := checkIcon(icon.String); err != nil {
-			return dbgen.TrickList{}, err
+			return err
 		}
 	}
-	list, err := s.q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
+	return nil
+}
+
+func createList(ctx context.Context, q *dbgen.Queries, owner, id pgtype.UUID, f ListFields) (dbgen.TrickList, error) {
+	list, err := q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
 		ID:          id,
 		UserID:      owner,
 		Name:        f.Name,
@@ -568,54 +580,87 @@ func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUI
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return 0, nil, err
 	}
-	added := 0
+	var added int
 	var reused []ReusedTrick
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
-		items, err := q.ListTrickListItems(ctx, listID)
-		if err != nil {
-			return fmt.Errorf("list: items: %w", err)
-		}
-		onList := make(map[pgtype.UUID]bool, len(items))
-		last := ""
-		for _, it := range items {
-			onList[it.TrickID] = true
-			last = it.Position
-		}
-		now := requiredTimestamptz(time.Now())
-		for _, notation := range notations {
-			trick, _, err := trickForSiteswap(ctx, q, owner, notation)
-			if err != nil {
-				return err
-			}
-			if onList[trick.ID] {
-				continue
-			}
-			if trick.Name.Valid && trick.Name.String != strings.TrimSpace(notation) {
-				reused = append(reused, ReusedTrick{Siteswap: strings.TrimSpace(notation), Trick: trick})
-			}
-			position := fracindex.First()
-			if last != "" {
-				if position, err = fracindex.After(last); err != nil {
-					return fmt.Errorf("list: next position: %w", err)
-				}
-			}
-			if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-				TrickListID: listID,
-				TrickID:     trick.ID,
-				Position:    position,
-				CreatedAt:   now,
-				CreatedBy:   owner,
-			}); err != nil {
-				return fmt.Errorf("list: add item: %w", err)
-			}
-			onList[trick.ID] = true
-			last = position
-			added++
-		}
-		return nil
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) (err error) {
+		added, reused, err = appendSiteswaps(ctx, q, owner, listID, notations)
+		return err
 	})
 	if err != nil {
 		return 0, nil, err
+	}
+	return added, reused, nil
+}
+
+// CreateWithSiteswaps creates a list owned by owner, as Create does, and
+// appends patterns to it, as AddSiteswaps does, in one transaction: when
+// a pattern fails, no list is left behind.
+func (s *ListService) CreateWithSiteswaps(
+	ctx context.Context, owner, id pgtype.UUID, f ListFields, notations []string,
+) (int, []ReusedTrick, error) {
+	if err := s.checkFields(ctx, owner, f); err != nil {
+		return 0, nil, err
+	}
+	var added int
+	var reused []ReusedTrick
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) (err error) {
+		if _, err := createList(ctx, q, owner, id, f); err != nil {
+			return err
+		}
+		added, reused, err = appendSiteswaps(ctx, q, owner, id, notations)
+		return err
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	return added, reused, nil
+}
+
+// appendSiteswaps does the work of AddSiteswaps with q, inside its
+// caller's transaction.
+func appendSiteswaps(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, notations []string) (int, []ReusedTrick, error) {
+	items, err := q.ListTrickListItems(ctx, listID)
+	if err != nil {
+		return 0, nil, fmt.Errorf("list: items: %w", err)
+	}
+	onList := make(map[pgtype.UUID]bool, len(items))
+	last := ""
+	for _, it := range items {
+		onList[it.TrickID] = true
+		last = it.Position
+	}
+	added := 0
+	var reused []ReusedTrick
+	now := requiredTimestamptz(time.Now())
+	for _, notation := range notations {
+		trick, _, err := trickForSiteswap(ctx, q, owner, notation)
+		if err != nil {
+			return 0, nil, err
+		}
+		if onList[trick.ID] {
+			continue
+		}
+		if trick.Name.Valid && trick.Name.String != strings.TrimSpace(notation) {
+			reused = append(reused, ReusedTrick{Siteswap: strings.TrimSpace(notation), Trick: trick})
+		}
+		position := fracindex.First()
+		if last != "" {
+			if position, err = fracindex.After(last); err != nil {
+				return 0, nil, fmt.Errorf("list: next position: %w", err)
+			}
+		}
+		if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+			TrickListID: listID,
+			TrickID:     trick.ID,
+			Position:    position,
+			CreatedAt:   now,
+			CreatedBy:   owner,
+		}); err != nil {
+			return 0, nil, fmt.Errorf("list: add item: %w", err)
+		}
+		onList[trick.ID] = true
+		last = position
+		added++
 	}
 	return added, reused, nil
 }

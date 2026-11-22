@@ -58,18 +58,18 @@ export const moveInList = async (
 /**
  * Appends patterns to a list, as the user's tricks for them (an existing
  * trick for a pattern is reused, else a siteswap-only one is created).
- * Patterns already on the list are skipped. Returns how many were added.
- */
-/**
- * Appends patterns to a list as the user's tricks for them. Returns how
- * many were added, and which went in as one of the user's named tricks.
+ * Patterns already on the list are skipped. With `newList`, the list is
+ * created under `listId` in the same request, so a failed save leaves no
+ * empty list behind. Returns how many were added, and which went in as one
+ * of the user's named tricks.
  */
 export const addSiteswapsToList = async (
   listId: string,
   notations: string[],
+  newList?: ListFields,
 ): Promise<{ added: number; reused: ReusedTrick[] }> =>
   apiClient
-    .post(`lists/${listId}/siteswaps`, { json: { notations } })
+    .post(`lists/${listId}/siteswaps`, { json: { notations, newList } })
     .json<{ added: number; reused: ReusedTrick[] }>()
 
 export type DiscoverSort = 'popular' | 'recent'

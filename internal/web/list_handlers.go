@@ -84,6 +84,30 @@ type addSiteswapsBody struct {
 	Reused []reusedTrickBody `json:"reused" nullable:"false" doc:"Appended patterns that went in as one of the user's named tricks for that siteswap"`
 }
 
+type addSiteswapsInput struct {
+	ID   ID `path:"id"`
+	Body struct {
+		Notations []string `json:"notations" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order"`
+		NewList   *struct {
+			Name        string  `json:"name" minLength:"1"`
+			Description *string `json:"description,omitempty"`
+			Icon        *string `json:"icon,omitempty"`
+			Visibility  string  `json:"visibility" enum:"private,shared,public"`
+		} `json:"newList,omitempty" doc:"Create the list, under the path's id, and append the patterns to it in one go: if a pattern fails, no list is created"`
+	}
+}
+
+// Resolve checks that the id of a list the request creates is one the
+// client minted (see NewID).
+func (in *addSiteswapsInput) Resolve(ctx huma.Context) []error {
+	if in.Body.NewList == nil {
+		return nil
+	}
+	id := NewID(in.ID)
+	location := []byte("path.id")
+	return id.Resolve(ctx, huma.NewPathBuffer(location, len(location)))
+}
+
 type reusedTrickBody struct {
 	Siteswap string `json:"siteswap"`
 	TrickID  ID     `json:"trickId"`
@@ -127,6 +151,7 @@ type listService interface {
 	Entries(ctx context.Context, user, id pgtype.UUID) ([]service.ListEntry, error)
 	AddTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, []service.ReusedTrick, error)
+	CreateWithSiteswaps(ctx context.Context, owner, id pgtype.UUID, f service.ListFields, notations []string) (int, []service.ReusedTrick, error)
 	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	Move(ctx context.Context, owner, listID, trickID pgtype.UUID, after, before *string) (string, error)
 	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
@@ -356,13 +381,21 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Path:        "/lists/{id}/siteswaps",
 		Summary:     "Append patterns to a list",
 		Middlewares: requireAuth(api, auth),
-	}, func(ctx context.Context, input *struct {
-		ID   ID `path:"id"`
-		Body struct {
-			Notations []string `json:"notations" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order"`
+	}, func(ctx context.Context, input *addSiteswapsInput) (*output[addSiteswapsBody], error) {
+		owner, id, notations := currentUser(ctx).ID, input.ID.UUID(), input.Body.Notations
+		var added int
+		var reused []service.ReusedTrick
+		var err error
+		if nl := input.Body.NewList; nl != nil {
+			added, reused, err = lists.CreateWithSiteswaps(ctx, owner, id, service.ListFields{
+				Name:        nl.Name,
+				Description: nl.Description,
+				Icon:        nl.Icon,
+				Visibility:  dbgen.ListVisibility(nl.Visibility),
+			}, notations)
+		} else {
+			added, reused, err = lists.AddSiteswaps(ctx, owner, id, notations)
 		}
-	}) (*output[addSiteswapsBody], error) {
-		added, reused, err := lists.AddSiteswaps(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Notations)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
