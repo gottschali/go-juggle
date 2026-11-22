@@ -80,7 +80,7 @@ import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { CompletionProgress } from './CompletionProgress'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { MetricValueInput } from './MetricValueInput'
-import { ShareButton } from './ShareButton'
+import { ListShareButton } from './ListShareButton'
 import { HelpLink } from './HelpLink'
 import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
@@ -803,7 +803,8 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       icon={(list) => <ListIcon name={list.icon} size={22} />}
       badges={(list) => (
         <>
-          <VisibilityBadge list={list} />
+          {/* An owner's own list gets its visibility on the Share button. */}
+          {list.owned && !list.builtIn ? null : <VisibilityBadge list={list} />}
           {list.completed ? (
             <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
               Done
@@ -813,16 +814,8 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       )}
       actions={(list) =>
         list.owned ? (
-          // The title already carries the visibility badge; this is the way to send the link.
-          list.visibility === 'private' ? null : (
-            <ShareButton
-              size={16}
-              content={() => ({
-                title: list.name,
-                text: `My juggling list "${list.name}" on Go Juggle`,
-                url: window.location.origin + listHref(list.id),
-              })}
-            />
+          list.builtIn ? null : (
+            <ListShareButton list={list} />
           )
         ) : (
           <>
