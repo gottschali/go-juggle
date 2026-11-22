@@ -2,11 +2,14 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"html"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,11 +18,14 @@ import (
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
-// Link previews: what a chat app shows when a pattern's address is pasted.
-// The app is a single page, and a preview fetcher runs no JavaScript, so
-// the server writes the pattern's Open Graph tags into index.html itself
-// for an info page (/apps/info?pattern=531), pointing og:image at a PNG it
-// draws (internal/patternimage).
+// Link previews: what a chat app shows when a pattern's or a blog post's
+// address is pasted. The app is a single page, and a preview fetcher runs
+// no JavaScript, so the server writes the page's Open Graph tags into
+// index.html itself: for an info page (/apps/info?pattern=531), pointing
+// og:image at a PNG it draws (internal/patternimage), and for a blog post
+// (/blog/<slug>), from what the build wrote of each post into
+// blogPreviewsFile (the `blog` plugin in apps/web/vite.config.ts), its
+// cover the image.
 
 const (
 	infoPagePath = "/apps/info"
@@ -29,6 +35,8 @@ const (
 	// Long enough for any pattern a person shares, short enough to bound
 	// what an unauthenticated request makes the server draw.
 	maxPreviewPattern = 256
+	blogPathPrefix    = "/blog/"
+	blogPreviewsFile  = "/blog-previews.json"
 )
 
 type patternImageOutput struct {
@@ -106,41 +114,149 @@ func origin(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
-// previewHead is the <title> and Open Graph tags for a page, or "" when it
-// has none of its own: only an info page on a valid pattern does.
-func previewHead(r *http.Request, sss *siteswapsvc.SiteswapService) string {
-	if r.URL.Path != infoPagePath {
-		return ""
-	}
-	pattern := strings.TrimSpace(r.URL.Query().Get("pattern"))
-	if pattern == "" || len(pattern) > maxPreviewPattern {
-		return ""
-	}
-	info := sss.GetSiteswapInfo(pattern)
-	if !info.Valid {
-		return ""
-	}
-	base := origin(r)
-	title := "Siteswap " + info.Notation
-	page := base + infoPagePath + "?pattern=" + url.QueryEscape(info.Notation)
-	image := base + apiBase + "/image/" + url.PathEscape(info.Notation)
+// preview is what a page's link preview shows.
+type preview struct {
+	title       string
+	description string
+	url         string
+	// "website", or "article" for a blog post.
+	kind string
+	// The day an article was published, as YYYY-MM-DD.
+	published string
+	image     *previewImage
+}
+
+// previewImage is a preview's picture. Width and height are 0 when unknown.
+type previewImage struct {
+	url, mediaType, alt string
+	width, height       int
+}
+
+// head is the preview as a <title> and Open Graph tags.
+func (p preview) head() string {
 	var b strings.Builder
 	tag := func(attr, key, value string) {
 		fmt.Fprintf(&b, "    <meta %s=\"%s\" content=\"%s\" />\n", attr, key, html.EscapeString(value))
 	}
-	fmt.Fprintf(&b, "    <title>%s · Go Juggle</title>\n", html.EscapeString(title))
-	tag("property", "og:type", "website")
+	fmt.Fprintf(&b, "    <title>%s · Go Juggle</title>\n", html.EscapeString(p.title))
+	tag("property", "og:type", p.kind)
 	tag("property", "og:site_name", "Go Juggle")
-	tag("property", "og:title", title)
-	tag("property", "og:description", patternSummary(info))
-	tag("property", "og:url", page)
-	tag("property", "og:image", image)
-	tag("property", "og:image:type", pngMediaType)
-	tag("property", "og:image:width", fmt.Sprint(patternimage.Width))
-	tag("property", "og:image:height", fmt.Sprint(patternimage.Height))
-	tag("property", "og:image:alt", "The siteswap "+info.Notation+" drawn as its throws")
-	tag("name", "twitter:card", "summary_large_image")
+	tag("property", "og:title", p.title)
+	tag("property", "og:description", p.description)
+	tag("property", "og:url", p.url)
+	if p.published != "" {
+		tag("property", "article:published_time", p.published)
+	}
+	card := "summary"
+	if img := p.image; img != nil {
+		tag("property", "og:image", img.url)
+		if img.mediaType != "" {
+			tag("property", "og:image:type", img.mediaType)
+		}
+		if img.width > 0 && img.height > 0 {
+			tag("property", "og:image:width", fmt.Sprint(img.width))
+			tag("property", "og:image:height", fmt.Sprint(img.height))
+		}
+		tag("property", "og:image:alt", img.alt)
+		card = "summary_large_image"
+	}
+	tag("name", "twitter:card", card)
 	return b.String()
+}
+
+// previewHead is the <title> and Open Graph tags for a page, or "" when it
+// has none of its own: an info page on a valid pattern, and a blog post
+// the build has, do.
+func previewHead(r *http.Request, sss *siteswapsvc.SiteswapService, files http.FileSystem) string {
+	var p *preview
+	switch {
+	case r.URL.Path == infoPagePath:
+		p = patternPreview(r, sss)
+	case strings.HasPrefix(r.URL.Path, blogPathPrefix):
+		p = blogPostPreview(r, files)
+	}
+	if p == nil {
+		return ""
+	}
+	return p.head()
+}
+
+// patternPreview is an info page's preview, or nil without a valid pattern.
+func patternPreview(r *http.Request, sss *siteswapsvc.SiteswapService) *preview {
+	pattern := strings.TrimSpace(r.URL.Query().Get("pattern"))
+	if pattern == "" || len(pattern) > maxPreviewPattern {
+		return nil
+	}
+	info := sss.GetSiteswapInfo(pattern)
+	if !info.Valid {
+		return nil
+	}
+	base := origin(r)
+	return &preview{
+		title:       "Siteswap " + info.Notation,
+		description: patternSummary(info),
+		url:         base + infoPagePath + "?pattern=" + url.QueryEscape(info.Notation),
+		kind:        "website",
+		image: &previewImage{
+			url:       base + apiBase + "/image/" + url.PathEscape(info.Notation),
+			mediaType: pngMediaType,
+			alt:       "The siteswap " + info.Notation + " drawn as its throws",
+			width:     patternimage.Width,
+			height:    patternimage.Height,
+		},
+	}
+}
+
+// blogPreview is one post as blogPreviewsFile has it.
+type blogPreview struct {
+	Slug      string `json:"slug"`
+	Title     string `json:"title"`
+	Summary   string `json:"summary"`
+	Published string `json:"published"`
+	// The cover's path on this server, if the post has one.
+	Image    string `json:"image,omitempty"`
+	ImageAlt string `json:"imageAlt,omitempty"`
+}
+
+// blogPostPreview is a blog post's preview, or nil for a post the build
+// does not have (a draft, a post still to come) or a build without the
+// file. Unlisted posts have one: whoever has the link may share it.
+func blogPostPreview(r *http.Request, files http.FileSystem) *preview {
+	slug := strings.TrimPrefix(r.URL.Path, blogPathPrefix)
+	if slug == "" || strings.Contains(slug, "/") {
+		return nil
+	}
+	f, err := files.Open(blogPreviewsFile)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = f.Close() }()
+	var posts []blogPreview
+	if err := json.NewDecoder(f).Decode(&posts); err != nil {
+		return nil
+	}
+	for _, post := range posts {
+		if post.Slug != slug {
+			continue
+		}
+		base := origin(r)
+		p := &preview{
+			title:       post.Title,
+			description: post.Summary,
+			url:         base + blogPathPrefix + url.PathEscape(post.Slug),
+			kind:        "article",
+			published:   post.Published,
+		}
+		if post.Image != "" {
+			p.image = &previewImage{
+				url:       base + post.Image,
+				mediaType: mime.TypeByExtension(path.Ext(post.Image)),
+				alt:       post.ImageAlt,
+			}
+		}
+		return p
+	}
+	return nil
 }
 
 // serveIndexWithHead writes index.html with head in place of its <title>.

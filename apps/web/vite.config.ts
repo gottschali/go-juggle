@@ -208,7 +208,13 @@ const help = (): Plugin => {
 // over MAX_IMAGE_BYTES; each one is imported, so the build bundles it
 // under assets/blog/ with a hashed name (BLOG_ASSETS) and the post gets its
 // URL. A post's images ride with it: a draft's stay out of a build.
+//
+// A build also writes BLOG_PREVIEWS, each post's title, summary and cover,
+// for the Go server to write a post's link preview tags into the page
+// (internal/web/preview.go): a chat app fetching the link runs no
+// JavaScript.
 const BLOG_MODULE = 'virtual:blog'
+const BLOG_PREVIEWS = 'blog-previews.json'
 const BLOG_IMAGES_SOURCE = 'src/content/blog/images/'
 const BLOG_ASSETS = 'assets/blog/'
 const BLOG_BODY_PREFIX = 'virtual:blog-body/'
@@ -217,6 +223,9 @@ const blog = (): Plugin => {
   const authorsDir = path.join(dir, 'authors')
   const resolved = `\0${BLOG_MODULE}`
   let everything = false
+  let base = '/'
+  // The posts the build shows, for BLOG_PREVIEWS.
+  let built: BlogPostInfo[] = []
   const markdownFiles = (folder: string) =>
     readdirSync(folder)
       .filter((file) => file.endsWith('.md'))
@@ -241,6 +250,28 @@ const blog = (): Plugin => {
     name: 'blog',
     configResolved(config) {
       everything = config.command === 'serve'
+      base = config.base
+    },
+    generateBundle(_, bundle) {
+      // A cover's URL is its asset's, found by the file it was built from.
+      const assetUrl = (source: string) => {
+        for (const output of Object.values(bundle))
+          if (output.type === 'asset' && output.originalFileNames.includes(source))
+            return base + output.fileName
+        return undefined
+      }
+      const previews = built.map((post) => {
+        const image =
+          post.image && assetUrl(`${BLOG_IMAGES_SOURCE}${post.image.slice('images/'.length)}`)
+        return {
+          slug: post.slug,
+          title: post.title,
+          summary: post.summary,
+          published: post.published,
+          ...(image ? { image, imageAlt: post.imageAlt } : {}),
+        }
+      })
+      this.emitFile({ type: 'asset', fileName: BLOG_PREVIEWS, source: JSON.stringify(previews) })
     },
     resolveId: (source) =>
       source === BLOG_MODULE || source.startsWith(BLOG_BODY_PREFIX) ? `\0${source}` : undefined,
@@ -279,6 +310,7 @@ const blog = (): Plugin => {
       const shown = posts.filter(
         (post) => everything || (post.visibility !== 'private' && post.published <= today),
       )
+      built = shown
       // A cover is imported, its URL in place of the path the post wrote.
       const covers = shown.flatMap((post, i) =>
         post.image
@@ -412,7 +444,8 @@ export default defineConfig(({ mode }) => {
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           // The blog's images are a post's, not the app's: fetched when
           // the post is read (runtimeCaching below).
-          globIgnores: ['flags/**', 'mockServiceWorker.js', `${BLOG_ASSETS}**`],
+          // BLOG_PREVIEWS is the server's, not the app's.
+          globIgnores: ['flags/**', 'mockServiceWorker.js', `${BLOG_ASSETS}**`, BLOG_PREVIEWS],
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick (#224), and the periodic sync that
           // keeps the app icon's badge current (#226).

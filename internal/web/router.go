@@ -142,7 +142,8 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 // path, else the SPA's index.html for the client-side routes. A missing
 // API route or file (anything with an extension, or under /static) is a
 // 404 rather than the index, so a stale asset URL fails visibly. A
-// pattern's info page gets its link preview tags written in (preview.go).
+// pattern's info page and a blog post get their link preview tags written
+// in (preview.go).
 func serveApp(files http.FileSystem) http.Handler {
 	server := http.FileServer(files)
 	sss := siteswapsvc.NewSiteswapService()
@@ -160,8 +161,8 @@ func serveApp(files http.FileSystem) http.Handler {
 			notFound(w, r)
 			return
 		}
-		// A pattern's info page carries its own link preview tags.
-		if head := previewHead(r, sss); head != "" {
+		// A pattern's info page and a blog post carry their own link preview tags.
+		if head := previewHead(r, sss, files); head != "" {
 			if err := serveIndexWithHead(w, files, head); err != nil {
 				http.Error(w, "could not read the app", http.StatusInternalServerError)
 			}

@@ -66,3 +66,61 @@ func TestInfoPagePreviewTags(t *testing.T) {
 		})
 	}
 }
+
+func TestBlogPostPreviewTags(t *testing.T) {
+	previews := `[
+		{"slug": "welcome", "title": "Welcome & hello", "summary": "What this blog is for.", "published": "2026-11-21",
+		 "image": "/assets/blog/cover-abc.webp", "imageAlt": "A painting"},
+		{"slug": "no-cover", "title": "No cover", "summary": "Text only.", "published": "2026-11-22"}
+	]`
+	files := http.FS(fstest.MapFS{
+		"index.html":         {Data: []byte("<html><head>\n    <title>Go Juggle</title>\n</head><body>app</body></html>")},
+		"blog-previews.json": {Data: []byte(previews)},
+	})
+	app := serveApp(files)
+	get := func(target string) string {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req.Host = "juggle.example"
+		req.Header.Set("X-Forwarded-Proto", "https")
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		return rec.Body.String()
+	}
+
+	t.Run("a post with a cover shows it", func(t *testing.T) {
+		body := get("/blog/welcome")
+		assert.Contains(t, body, "<title>Welcome &amp; hello · Go Juggle</title>")
+		assert.Contains(t, body, `<meta property="og:type" content="article" />`)
+		assert.Contains(t, body, `<meta property="og:description" content="What this blog is for." />`)
+		assert.Contains(t, body, `<meta property="og:url" content="https://juggle.example/blog/welcome" />`)
+		assert.Contains(t, body, `<meta property="article:published_time" content="2026-11-21" />`)
+		assert.Contains(t, body, `<meta property="og:image" content="https://juggle.example/assets/blog/cover-abc.webp" />`)
+		assert.Contains(t, body, `<meta property="og:image:type" content="image/webp" />`)
+		assert.Contains(t, body, `<meta property="og:image:alt" content="A painting" />`)
+		assert.NotContains(t, body, "og:image:width")
+		assert.Contains(t, body, `<meta name="twitter:card" content="summary_large_image" />`)
+	})
+
+	t.Run("a post without a cover is a small card", func(t *testing.T) {
+		body := get("/blog/no-cover")
+		assert.Contains(t, body, "<title>No cover · Go Juggle</title>")
+		assert.NotContains(t, body, "og:image")
+		assert.Contains(t, body, `<meta name="twitter:card" content="summary" />`)
+	})
+
+	for _, target := range []string{"/blog", "/blog/", "/blog/draft", "/blog/authors/alig"} {
+		t.Run("no tags on "+target, func(t *testing.T) {
+			body := get(target)
+			assert.NotContains(t, body, "og:")
+			assert.Contains(t, body, "<title>Go Juggle</title>")
+		})
+	}
+
+	t.Run("no tags without the build's file", func(t *testing.T) {
+		bare := serveApp(http.FS(fstest.MapFS{"index.html": {Data: []byte("<title>Go Juggle</title>app")}}))
+		rec := httptest.NewRecorder()
+		bare.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/blog/welcome", nil))
+		assert.NotContains(t, rec.Body.String(), "og:")
+	})
+}
