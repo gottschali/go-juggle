@@ -10,6 +10,9 @@
   @mixin smaller-than $mantine-breakpoint-sm {
     align-items: flex-end;
     padding: 0;
+    /* iOS Safari leaves the keyboard on top of the page: lib/keyboardInset.ts
+       publishes its height (0 elsewhere) so the sheet sits above it. */
+    padding-bottom: var(--keyboard-inset, 0px);
   }
 }
 
@@ -18,7 +21,7 @@
     flex: 0 0 100%;
     /* A strip of the page stays visible above the sheet, so it reads as
        a sheet over the page and the overlay can still be tapped. */
-    max-height: calc(100dvh - var(--mantine-spacing-xl));
+    max-height: calc(100dvh - var(--keyboard-inset, 0px) - var(--mantine-spacing-xl));
     border-end-start-radius: 0;
     border-end-end-radius: 0;
     /* Clear the home indicator on notched phones. */

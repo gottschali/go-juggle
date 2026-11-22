@@ -34,6 +34,7 @@ import {
 } from './pages/lazyPages'
 import { lexiconHref } from './lib/routes'
 import { clearStaleWasmCaches } from './lib/appUpdate'
+import { trackKeyboardInset } from './lib/keyboardInset'
 import { reportMutationError } from './lib/notify'
 import { Toasts } from './components/lazyToasts'
 import { emitTourEvent } from './lib/tour'
@@ -147,6 +148,8 @@ const knowUser = Promise.race([
   queryClient.prefetchQuery(authQueries.me()),
   new Promise((resolve) => setTimeout(resolve, AUTH_WAIT_MS)),
 ])
+
+trackKeyboardInset()
 
 const root = createRoot(document.getElementById('root')!)
 void knowUser.then(() =>
