@@ -444,6 +444,8 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   const noteValue = noteDraft ?? session?.note ?? ''
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [editingTimes, setEditingTimes] = useState(false)
+  // A plan entry's log button asks the log form below to take up its trick.
+  const [logRequest, setLogRequest] = useState<{ trickId: string; request: number }>()
 
   const noteMutation = useMutation({
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
@@ -506,6 +508,9 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           sessionId={sessionId}
           live={session !== undefined && session.endedAt === null}
           constraints={session?.constraints}
+          onLogTrick={(trickId) =>
+            setLogRequest((r) => ({ trickId, request: (r?.request ?? 0) + 1 }))
+          }
           constraintsControl={
             session && session.endedAt === null ? (
               <TrainingConstraints
@@ -548,7 +553,11 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           </Alert>
         ) : null}
         {/* Logged after an ended session, a log is dated to its end so it counts on the session's day. */}
-        <LogPracticeForm sessionId={sessionId} performedAt={session?.endedAt ?? undefined} />
+        <LogPracticeForm
+          sessionId={sessionId}
+          performedAt={session?.endedAt ?? undefined}
+          prefill={logRequest}
+        />
       </Stack>
 
       <Textarea
