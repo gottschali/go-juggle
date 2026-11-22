@@ -145,7 +145,9 @@ export function DurationPicker({
       >
         {value === '' ? 'Duration' : formatDuration(value)}
       </UnstyledButton>
-      <Modal opened={opened} onClose={close} title="Duration" centered size="sm">
+      {/* Opened from a popover too (a goal's target), which floats at 300 over a
+          modal's 200 and would cover it. */}
+      <Modal opened={opened} onClose={close} title="Duration" centered size="sm" zIndex={400}>
         <Stack gap="md">
           <Text ta="center" size="xl" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
             {formatDuration(draft)}
