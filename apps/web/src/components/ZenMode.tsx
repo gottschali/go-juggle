@@ -17,16 +17,15 @@ import { planQueries } from '../api/plans'
 import { trickLabel, trickQueries } from '../api/tricks'
 import type { Metric, PlanEntry } from '../api/types'
 import { accentColor, achievedColor, dangerColor, neutralColor, recordingColor } from '../colors'
-import { useActiveSession } from '../context/activeSession'
 import { useDurationTimerSettings, useRunTimer } from '../hooks/useRunTimer'
 import { NextIcon, PlayIcon, PreviousIcon, RemoveIcon, SettingsIcon, StopIcon } from '../icons'
 import { entryProgress, entryShare } from '../lib/bar'
 import { formatClock, formatDuration } from '../lib/duration'
+import { useSwipe } from '../hooks/useSwipe'
 import { meetsMinimum } from '../lib/durationTimer'
 import { isOneSided, type HandSide } from '../lib/handSide'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { entryMet } from '../lib/plan'
-import { practicedSeconds } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { TimerSettingsFields } from './DurationTimer'
 import { HandSidePicker } from './HandSide'
@@ -65,18 +64,6 @@ function useScreenWakeLock() {
   }, [])
 }
 
-/** The running session's practised time, ticking, or null for another session. */
-function useSessionClock(sessionId: string): string | null {
-  const { session, forgotten } = useActiveSession()
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
-  if (!session || forgotten || session.id !== sessionId) return null
-  return formatClock(practicedSeconds(session, now))
-}
-
 /** Where the session stands against the current entry's bar, as a line and a bar. */
 function EntryProgress({ entry }: { entry: PlanEntry }) {
   const label = entryProgress(entry)
@@ -102,7 +89,7 @@ function firstOpen(entries: PlanEntry[], startEntryId?: string): number {
   if (start >= 0) return start
   return Math.max(
     0,
-    entries.findIndex((e) => !entryMet(e) && e.skippedAt === null),
+    entries.findIndex((e) => !entryMet(e)),
   )
 }
 
@@ -115,7 +102,6 @@ interface ZenPracticeProps {
 function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
   useScreenWakeLock()
   const queryClient = useQueryClient()
-  const clock = useSessionClock(sessionId)
   const { settings, setSetting } = useDurationTimerSettings()
   const timer = useRunTimer(settings)
   const [showSettings, setShowSettings] = useState(false)
@@ -143,6 +129,12 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
     setIndex((current + by + trickEntries.length) % trickEntries.length)
     setLogged(null)
   }
+  // Swipe to the next trick (left) or the previous (right), as the arrows do;
+  // not while a run is being timed, when a stray swipe would lose its place.
+  const swipe = useSwipe({
+    onSwipe: (direction) => step(direction === 'left' ? 1 : -1),
+    enabled: trickEntries.length > 1 && !timer.running,
+  })
 
   const summary = [
     seconds !== null ? formatDuration(seconds) : null,
@@ -185,19 +177,13 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
   const canLog = trickId !== '' && (seconds !== null || catches !== '') && !timer.running
 
   return (
-    <div className={classes.screen}>
+    <div className={classes.screen} {...swipe}>
       <Group justify="space-between" wrap="nowrap">
         {/* Mantine pushes the close button to the end of a header; here it leads. */}
         <Modal.CloseButton aria-label="Close zen mode" size="lg" style={{ marginInlineStart: 0 }} />
-        <Modal.Title fz="lg" fw={500} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {/* The dialog's name for a screen reader; the screen itself stays bare. */}
+        <Modal.Title>
           <VisuallyHidden>Zen mode</VisuallyHidden>
-          {clock !== null ? (
-            <Group gap={6} wrap="nowrap">
-              <span className={classes.dot} />
-              <VisuallyHidden>, session time</VisuallyHidden>
-              {clock}
-            </Group>
-          ) : null}
         </Modal.Title>
         <ActionIcon
           size="lg"
