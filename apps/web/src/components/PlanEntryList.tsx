@@ -69,7 +69,8 @@ export interface PlanListEntry {
   alarm: boolean
   /**
    * Where the session stands against the bar, for a plan being run; a
-   * template entry and an unstarted plan have none. The row only reads it
+   * template entry and a plan not yet run have none (the plan withholds
+   * the server's 0). The row only reads it
    * to know whether its trailing content already states the bar.
    */
   achieved?: number | null
@@ -286,7 +287,11 @@ function EntryRow<E extends PlanListEntry>({
         <Menu position="bottom-end" withinPortal>
           <Tooltip label="More actions">
             <Menu.Target>
-              <ActionIcon size="sm" aria-label="More actions" color={neutralColor}>
+              <ActionIcon
+                size="sm"
+                aria-label={`More actions for ${trick ? trickLabel(trick) : 'this entry'}`}
+                color={neutralColor}
+              >
                 <MoreIcon size={14} />
               </ActionIcon>
             </Menu.Target>

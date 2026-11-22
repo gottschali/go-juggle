@@ -42,6 +42,8 @@ export interface EntityActionsProps<T extends { id: string }, F> {
   deleteWhat?: string
   /** Runs once the record is deleted, e.g. leaving its page. */
   onDeleted?: () => void
+  /** What the dots button names for a screen reader, as in "More actions for 441"; it tells rows of them apart. */
+  label?: string
 }
 
 /**
@@ -62,6 +64,7 @@ export function EntityActions<T extends { id: string }, F>({
   deleteNote,
   deleteWhat,
   onDeleted,
+  label,
 }: EntityActionsProps<T, F>) {
   const { save, remove } = useEntityActions(model, entity.id, { entity })
   const [editing, setEditing] = useState(false)
@@ -109,7 +112,10 @@ export function EntityActions<T extends { id: string }, F>({
           <Menu position="bottom-end" withinPortal>
             <Tooltip label="More actions">
               <Menu.Target>
-                <ActionIcon size={compact ? 'sm' : undefined} aria-label="More actions">
+                <ActionIcon
+                  size={compact ? 'sm' : undefined}
+                  aria-label={label ? `More actions for ${label}` : 'More actions'}
+                >
                   <MoreIcon size={iconSize} />
                 </ActionIcon>
               </Menu.Target>

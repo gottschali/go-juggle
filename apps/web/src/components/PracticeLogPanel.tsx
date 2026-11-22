@@ -10,7 +10,6 @@ import {
   Table,
   Text,
   Textarea,
-  TextInput,
   Title,
   Tooltip,
 } from '@mantine/core'
@@ -22,7 +21,6 @@ import {
   SessionOngoingIcon,
   SessionPausedIcon,
   SnoozeIcon,
-  StaleIcon,
   TemplateIcon,
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -53,6 +51,7 @@ import { practiceLogModel, sessionModel } from './entity/models'
 import { HandSideBadge } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
 import { LogPracticeForm } from './LogPracticeForm'
+import { LogTrickButton } from './LogTrickButton'
 import { PlanDetail } from './PlanDetail'
 import { PlanEntries } from './PlanEntries'
 import { PracticePlans } from './PracticePlans'
@@ -100,7 +99,7 @@ function ConstrainedNote() {
   )
 }
 
-function Suggestions() {
+function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
   const queryClient = useQueryClient()
   const constrainedBy = useConstrainedSessionId()
   const query = useQuery(trickQueries.leastRecent(SUGGESTION_COUNT, true, constrainedBy))
@@ -128,35 +127,26 @@ function Suggestions() {
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <StaleIcon size={14} />
         <Text size="sm" fw={500}>
           Haven't practiced in a while
         </Text>
         {constrainedBy ? <ConstrainedNote /> : null}
       </Group>
-      {/* Rows rather than a fixed table: on a phone the name and the form
-          wrap onto two lines, and the snooze button keeps its own column. */}
+      {/* Rows rather than a fixed table: the name takes what the buttons leave. */}
       <Stack gap={6} maw={640}>
         {suggestions.map((s) => {
           const name = trickLabel(s.trick)
           const short = truncate(name, SUGGESTION_NAME_LENGTH)
           return (
-            <Group key={s.trick.id} gap="xs" wrap="nowrap" align="flex-start">
-              <Group gap={4} wrap="wrap" flex={1} miw={0}>
+            <Group key={s.trick.id} gap="xs" wrap="nowrap" align="center">
+              <Group gap={6} wrap="nowrap" flex={1} miw={0}>
                 <Tooltip label={name} disabled={short === name}>
-                  <Anchor
-                    component={Link}
-                    to={trickHref(s.trick.id)}
-                    size="sm"
-                    w={200}
-                    pt={4}
-                    style={{ whiteSpace: 'nowrap' }}
-                  >
+                  <Anchor component={Link} to={trickHref(s.trick.id)} size="sm" truncate>
                     {short}
                   </Anchor>
                 </Tooltip>
-                <LogPracticeForm trickId={s.trick.id} siteswap={s.trick.siteswap} />
               </Group>
+              <LogTrickButton trickName={name} onLog={() => onLog(s.trick.id)} />
               <AddToUpNextButton trickId={s.trick.id} trickName={name} compact />
               <Tooltip label={`Snooze: hide it here for ${length}`}>
                 <ActionIcon
@@ -230,18 +220,19 @@ const sessionDuration = (session: PracticeSession) =>
 function SessionList() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [location, setLocation] = useState('')
   const sessionsQuery = usePracticeSessions()
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
   const activeSession = running.forgotten ? null : running.session
   const [endingForgotten, setEndingForgotten] = useState<'end' | 'start' | null>(null)
+  // A suggestion's or due trick's log button asks the one log form below to take up its trick.
+  const [logRequest, setLogRequest] = useState<{ trickId: string; request: number }>()
+  const logTrick = (trickId: string) =>
+    setLogRequest((r) => ({ trickId, request: (r?.request ?? 0) + 1 }))
 
   const startMutation = useMutation({
-    mutationFn: (id: string) =>
-      createPracticeSession(id, new Date().toISOString(), location || undefined),
+    mutationFn: (id: string) => createPracticeSession(id, new Date().toISOString()),
     onSuccess: (_session, id) => {
-      setLocation('')
       queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
       navigate(sessionHref(id))
     },
@@ -292,50 +283,42 @@ function SessionList() {
         </>
       ) : null}
 
+      {/* The session itself comes first: starting one, or the running one's controls. */}
+      <Group gap="xs" wrap="nowrap">
+        {activeSession ? (
+          <SessionControls session={activeSession} />
+        ) : (
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<PlayIcon size={14} />}
+            onClick={start}
+            loading={startMutation.isPending}
+          >
+            Start session
+          </Button>
+        )}
+      </Group>
+
+      <ReviewQueue onLog={logTrick} />
+
+      <Suggestions onLog={logTrick} />
+
+      <Stack gap={4}>
+        {/* Into the running session if there is one, else on its own. */}
+        <Text size="sm" fw={500}>
+          Log
+        </Text>
+        <LogPracticeForm sessionId={activeSession?.id} prefill={logRequest} />
+      </Stack>
+
       <PracticePlans />
 
       <PracticeRoutines />
 
-      <ReviewQueue />
-
-      <Suggestions />
-
-      <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          {activeSession ? 'Log practice' : 'Log without a session'}
-        </Text>
-        <LogPracticeForm sessionId={activeSession?.id} />
-      </Stack>
-
-      <Group justify="space-between" align="flex-end">
-        <Text size="sm" fw={500}>
-          Sessions
-        </Text>
-        <Group gap="xs" wrap="nowrap">
-          {activeSession ? (
-            <SessionControls session={activeSession} />
-          ) : (
-            <>
-              <Button
-                size="xs"
-                leftSection={<PlayIcon size={14} />}
-                onClick={start}
-                loading={startMutation.isPending}
-              >
-                Start session
-              </Button>
-              <TextInput
-                size="xs"
-                placeholder="Location (optional)"
-                aria-label="Location"
-                value={location}
-                onChange={(e) => setLocation(e.currentTarget.value)}
-                w={160}
-              />
-            </>
-          )}
-        </Group>
-      </Group>
+      <Text size="sm" fw={500}>
+        Sessions
+      </Text>
 
       {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
         <ResponsiveDataTable<PracticeSession>
@@ -419,6 +402,7 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         <EntityActions
           model={practiceLogModel}
           entity={log}
+          label={`the ${name} log`}
           compact
           deleteNote={() =>
             `${name}: ${logValue(log)}, logged at ${new Date(log.performedAt).toLocaleTimeString()}.`
@@ -467,6 +451,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
             <EntityActions
               model={sessionModel}
               entity={session}
+              label="this session"
               // Corrects the start and end, in place on the page.
               onEdit={() => setEditingTimes(true)}
               editInMenu

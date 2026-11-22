@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useConstrainedSessionId } from '../context/activeSession'
-import { FilterIcon, ReviewIcon, SnoozeIcon } from '../icons'
+import { FilterIcon, SnoozeIcon } from '../icons'
 import { snoozeTrick } from '../api/practice'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { reviewQueries } from '../api/reviews'
@@ -13,9 +13,9 @@ import { trickHref } from '../lib/routes'
 import { truncate } from '../lib/text'
 import { dueColor, neutralColor, overdueColor } from '../colors'
 import { AddToUpNextButton } from './AddToUpNextButton'
-import { LogPracticeForm } from './LogPracticeForm'
+import { LogTrickButton } from './LogTrickButton'
 
-/** Longer trick names are cut short so the quick-log forms line up, as in the staleness suggestions. */
+/** Longer trick names are cut short so the rows line up, as in the staleness suggestions. */
 const NAME_LENGTH = 25
 
 /** How many due tricks are loaded at once: enough that "show all" needs no second request. */
@@ -51,29 +51,30 @@ function ScheduleBadges({ due }: { due: DueTrick }) {
   )
 }
 
-function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
+function DueRow({
+  due,
+  onSnoozed,
+  onLog,
+}: {
+  due: DueTrick
+  onSnoozed: () => void
+  onLog?: (trickId: string) => void
+}) {
   const name = trickLabel(due.trick)
   const short = truncate(name, NAME_LENGTH)
   const snooze = useMutation({ mutationFn: () => snoozeTrick(due.trick.id), onSuccess: onSnoozed })
 
   return (
-    <Group gap="xs" wrap="nowrap" align="flex-start">
-      <Group gap={4} wrap="wrap" flex={1} miw={0}>
+    <Group gap="xs" wrap="nowrap" align="center">
+      <Group gap={6} wrap="nowrap" flex={1} miw={0}>
         <Tooltip label={`${name}: due ${relativeTime(due.dueAt)}`}>
-          <Anchor
-            component={Link}
-            to={trickHref(due.trick.id)}
-            size="sm"
-            w={200}
-            pt={4}
-            style={{ whiteSpace: 'nowrap' }}
-          >
+          <Anchor component={Link} to={trickHref(due.trick.id)} size="sm" truncate>
             {short}
           </Anchor>
         </Tooltip>
         <ScheduleBadges due={due} />
-        <LogPracticeForm trickId={due.trick.id} siteswap={due.trick.siteswap} />
       </Group>
+      {onLog ? <LogTrickButton trickName={name} onLog={() => onLog(due.trick.id)} /> : null}
       <AddToUpNextButton trickId={due.trick.id} trickName={name} compact />
       <Tooltip label="Snooze: push its next review out">
         <ActionIcon
@@ -95,7 +96,14 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
  * be due on and appear under "Haven't practiced in a while" instead, the
  * staleness tier of the same list.
  */
-export function ReviewQueue({ limit = 5 }: { limit?: number }) {
+export function ReviewQueue({
+  limit = 5,
+  onLog,
+}: {
+  limit?: number
+  /** Asked to log a trick: the page picks it in its log form. Without it the rows have no log button. */
+  onLog?: (trickId: string) => void
+}) {
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
   const constrainedBy = useConstrainedSessionId()
@@ -111,7 +119,6 @@ export function ReviewQueue({ limit = 5 }: { limit?: number }) {
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <ReviewIcon size={14} />
         <Text size="sm" fw={500}>
           Due for review
         </Text>
@@ -128,7 +135,7 @@ export function ReviewQueue({ limit = 5 }: { limit?: number }) {
       </Group>
       <Stack gap={6} maw={640}>
         {shown.map((d) => (
-          <DueRow key={d.trick.id} due={d} onSnoozed={refresh} />
+          <DueRow key={d.trick.id} due={d} onSnoozed={refresh} onLog={onLog} />
         ))}
       </Stack>
       {due.length > limit ? (

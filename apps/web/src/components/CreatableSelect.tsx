@@ -133,7 +133,7 @@ export function CreatableSelect({
                     Advanced
                   </Button>
                 )}
-                <Combobox.Chevron />
+                <Combobox.Chevron onClick={() => combobox.openDropdown()} />
               </Group>
             ) : (
               <Combobox.Chevron />

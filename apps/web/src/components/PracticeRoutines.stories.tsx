@@ -19,7 +19,7 @@ export const WithRoutines: Story = {
   },
 }
 
-/** No routines yet: what one is for, and how to make one. */
+/** No routines yet: the empty state, with the button to make one. */
 export const NoneYet: Story = {
   beforeEach: ({ msw }) => {
     msw.use(...nothingYet)

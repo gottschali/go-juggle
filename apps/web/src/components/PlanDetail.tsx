@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Alert,
   Anchor,
   Badge,
@@ -26,13 +27,17 @@ import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
 import { sessionHref, templateHref } from '../lib/routes'
 import { templateQueries } from '../api/templates'
 import { invalidateConstraints, invalidateSessionEnd } from '../lib/invalidate'
-import { neutralColor, overdueColor, plannedColor } from '../colors'
+import { neutralColor, overdueColor } from '../colors'
 import { EntityPage } from './entity/EntityPage'
 import { planModel } from './entity/models'
 import { PlanEntries } from './PlanEntries'
 import { NewTemplateModal } from './TemplateForm'
 
-/** The day a plan is for, or none for the "Up next" queue, which has no date. */
+/**
+ * The day a plan is for, or none for the "Up next" queue, which has no date,
+ * with the button that starts the plan beside it. Dropping the date is in the
+ * page's menu (`UpNextInsteadItem`).
+ */
 function ScheduleEditor({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const reschedule = useMutation({
@@ -63,20 +68,7 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
           }}
           w={170}
         />
-        {plan.scheduledFor ? (
-          <Tooltip label="Drop the date: the plan goes back to the Up next queue">
-            <Button
-              size="xs"
-              variant="subtle"
-              color={neutralColor}
-              leftSection={<UpNextIcon size={14} />}
-              onClick={() => reschedule.mutate(null)}
-              loading={reschedule.isPending}
-            >
-              Up next instead
-            </Button>
-          </Tooltip>
-        ) : null}
+        <StartPlanButton plan={plan} />
       </Group>
       <ErrorText error={reschedule.error} />
     </Stack>
@@ -134,8 +126,11 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
   )
 }
 
-/** Runs the plan: it becomes the active session, keeping its id and its entries. */
-export function StartPlanButton({ plan }: { plan: Plan }) {
+/**
+ * Runs the plan: it becomes the active session, keeping its id and its entries.
+ * `compact` is a light icon, for a row in a list that links to the plan's page.
+ */
+export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const running = useActiveSession().session
@@ -160,19 +155,33 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
             : 'Start practising this plan now'
       }
     >
-      <Button
-        size="xs"
-        leftSection={<PlayIcon size={14} />}
-        // data-disabled rather than disabled: a disabled button gets no
-        // hover, so the tooltip explaining why would never show.
-        data-disabled={running || !online ? true : undefined}
-        onClick={() => {
-          if (!running && online) start.mutate()
-        }}
-        loading={start.isPending}
-      >
-        Start session
-      </Button>
+      {compact ? (
+        <ActionIcon
+          variant="light"
+          aria-label="Start session"
+          // data-disabled rather than disabled: a disabled button gets no
+          // hover, so the tooltip explaining why would never show.
+          data-disabled={running || !online ? true : undefined}
+          onClick={() => {
+            if (!running && online) start.mutate()
+          }}
+          loading={start.isPending}
+        >
+          <PlayIcon size={16} />
+        </ActionIcon>
+      ) : (
+        <Button
+          size="xs"
+          leftSection={<PlayIcon size={14} />}
+          data-disabled={running || !online ? true : undefined}
+          onClick={() => {
+            if (!running && online) start.mutate()
+          }}
+          loading={start.isPending}
+        >
+          Start session
+        </Button>
+      )}
     </Tooltip>
   )
 }
@@ -195,6 +204,25 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
         {template.name}
       </Anchor>
     </Group>
+  )
+}
+
+/** The page menu's item that drops a plan's date: it goes back to the Up next queue. */
+function UpNextInsteadItem({ plan }: { plan: Plan }) {
+  const queryClient = useQueryClient()
+  const reschedule = useMutation({
+    mutationFn: () => reschedulePlan(plan.id, null),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
+    meta: { errorTitle: 'Could not move the plan to Up next' },
+  })
+  return (
+    <Menu.Item
+      leftSection={<UpNextIcon size={14} />}
+      disabled={reschedule.isPending}
+      onClick={() => reschedule.mutate()}
+    >
+      Up next instead
+    </Menu.Item>
   )
 }
 
@@ -222,17 +250,15 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
           <Badge size="sm" color={overdueColor}>
             Overdue
           </Badge>
-        ) : (
-          <Badge size="sm" color={plannedColor}>
-            Planned
-          </Badge>
-        )
+        ) : null
       }
-      actions={(p) => <StartPlanButton plan={p} />}
-      menuItems={() => (
-        <Menu.Item leftSection={<TemplateIcon size={14} />} onClick={() => setSaving(true)}>
-          Save as routine
-        </Menu.Item>
+      menuItems={(p) => (
+        <>
+          {p.scheduledFor ? <UpNextInsteadItem plan={p} /> : null}
+          <Menu.Item leftSection={<TemplateIcon size={14} />} onClick={() => setSaving(true)}>
+            Save as routine
+          </Menu.Item>
+        </>
       )}
       deleteNote={(p) =>
         `${planTitle(p)}, with everything on it. Nothing has been logged against it.`

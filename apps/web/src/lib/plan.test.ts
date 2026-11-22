@@ -14,11 +14,13 @@ import {
 
 const today = new Date(2026, 9, 14)
 
-type Gate = Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>
+type Gate = Pick<PlanEntry, 'done' | 'isLimit' | 'breached' | 'bar' | 'achieved'>
 const gate = (fields: Partial<Gate>): Gate => ({
   done: false,
   isLimit: null,
   breached: null,
+  bar: null,
+  achieved: null,
   ...fields,
 })
 

@@ -67,7 +67,7 @@ function PlanRow({ plan }: { plan: Plan }) {
         ) : null}
         <PlanSummary plan={plan} />
       </Group>
-      <StartPlanButton plan={plan} />
+      <StartPlanButton plan={plan} compact />
     </Group>
   )
 }
@@ -133,7 +133,6 @@ export function PracticePlans() {
     <Stack gap={6}>
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
-          <PlanIcon size={14} />
           <Text size="sm" fw={500}>
             Plans
           </Text>

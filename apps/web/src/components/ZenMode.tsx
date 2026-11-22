@@ -130,10 +130,10 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
     setLogged(null)
   }
   // Swipe to the next trick (left) or the previous (right), as the arrows do;
-  // not while a run is being timed, when a stray swipe would lose its place.
+  // not while a run is timed or waits to be logged, when a stray swipe would put it on another trick.
   const swipe = useSwipe({
     onSwipe: (direction) => step(direction === 'left' ? 1 : -1),
-    enabled: trickEntries.length > 1 && !timer.running,
+    enabled: trickEntries.length > 1 && !timer.running && seconds === null && catches === '',
   })
 
   const summary = [
