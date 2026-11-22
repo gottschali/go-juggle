@@ -331,11 +331,13 @@ function AddEntry<E extends PlanListEntry>({
   constraintsControl?: ReactNode
 }) {
   const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
+  // While the advanced search adds several tricks, the picker around it stays.
+  const [searching, setSearching] = useState(false)
   const [note, setNote] = useState('')
   const add = useMutation({
     mutationFn: (input: NewEntry) => api.add(input),
     onSuccess: () => {
-      setAdding(null)
+      if (!searching) setAdding(null)
       setNote('')
       onChanged()
     },
@@ -383,6 +385,11 @@ function AddEntry<E extends PlanListEntry>({
           placeholder="Which trick?"
           exclude={entryTrickIds(entries)}
           constraints={constraints}
+          multiple
+          onAdvancedChange={(open) => {
+            setSearching(open)
+            if (!open) setAdding(null)
+          }}
         />
       ) : null}
       {adding === 'note' ? (

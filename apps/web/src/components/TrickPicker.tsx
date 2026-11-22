@@ -43,6 +43,13 @@ interface TrickPickerProps {
    * pickable, marked as outside them.
    */
   constraints?: TrickConstraints
+  /**
+   * Each pick adds something (a plan entry) instead of setting a value, so
+   * the advanced search stays open to add several tricks.
+   */
+  multiple?: boolean
+  /** Called as the advanced search opens and closes, for a parent that would unmount the picker meanwhile. */
+  onAdvancedChange?: (open: boolean) => void
 }
 
 /** How many of the most recently practiced tricks the search offers before anything is typed. */
@@ -63,6 +70,8 @@ export function TrickPicker({
   placeholder = 'Which trick?',
   exclude,
   constraints,
+  multiple = false,
+  onAdvancedChange,
 }: TrickPickerProps) {
   const queryClient = useQueryClient()
   // Shares its cache with the practice log's other trick lookups.
@@ -129,12 +138,19 @@ export function TrickPicker({
         onCreate={(name) => create.mutate(name)}
         creating={create.isPending}
         initialLimit={RECENT_IN_SEARCH}
-        onAdvancedSearch={() => setSearching(true)}
+        onAdvancedSearch={() => {
+          setSearching(true)
+          onAdvancedChange?.(true)
+        }}
       />
       <TrickSearchModal
         opened={searching}
-        onClose={() => setSearching(false)}
+        onClose={() => {
+          setSearching(false)
+          onAdvancedChange?.(false)
+        }}
         rows={tricks}
+        multiple={multiple}
         onPick={(trick) => onChange(trick.id, trickLabel(trick))}
       />
     </Stack>
