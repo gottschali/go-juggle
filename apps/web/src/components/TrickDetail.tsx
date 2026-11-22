@@ -32,6 +32,7 @@ import { EntityPage } from './entity/EntityPage'
 import { useEntityActions } from './entity/model'
 import { trickModel } from './entity/models'
 import { LoginButton } from './LoginButton'
+import { StartGuestButton } from './StartGuestButton'
 import { MergeWithTricksModal } from './MergeWithTricksModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
@@ -396,7 +397,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               <SaveToListMenu trickId={trick.id} />
             </>
           ) : (
-            <LoginButton label="Log in to save or practice it" />
+            <StartGuestButton label="Save or practice" />
           )}
         </>
       )}
