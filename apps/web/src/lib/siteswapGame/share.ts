@@ -4,8 +4,7 @@
 import type { GameLevel } from './levels'
 
 export type Achievement =
-  | { kind: 'finished'; hardcore: boolean }
-  | { kind: 'hardcore-record'; levels: number }
+  { kind: 'finished'; hardcore: boolean } | { kind: 'hardcore-record'; levels: number }
 
 /** One line for a level: its name, props, throw height and pace. */
 export const describeLevel = (level: GameLevel): string =>

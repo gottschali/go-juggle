@@ -70,9 +70,9 @@ function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceH
     positions: snapshot,
     setConfig: (cfg: ForceConfig, reheat = 0.3) => {
       const lf = simulation.force('link') as ForceLink<SimNode, SimLink> | undefined
-      lf
-        ?.distance(cfg.linkDistance)
-        .strength((l, i, ls) => defaultLinkStrength(l, i, ls) * cfg.linkStrength)
+      lf?.distance(cfg.linkDistance).strength(
+        (l, i, ls) => defaultLinkStrength(l, i, ls) * cfg.linkStrength,
+      )
       const chargeF = simulation.force('charge') as ForceManyBody<SimNode> | undefined
       chargeF?.strength(cfg.chargeStrength)
       const collideF = simulation.force('collision') as ForceCollide<SimNode> | undefined

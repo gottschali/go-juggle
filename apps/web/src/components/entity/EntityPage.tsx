@@ -11,18 +11,17 @@ interface EntityQuery<T> {
   error: unknown
 }
 
-export interface EntityPageProps<T extends { id: string }, F>
-  extends Pick<
-    EntityActionsProps<T, F>,
-    | 'editForm'
-    | 'onEdit'
-    | 'editInMenu'
-    | 'canEdit'
-    | 'canDelete'
-    | 'menuItems'
-    | 'deleteNote'
-    | 'deleteWhat'
-  > {
+export interface EntityPageProps<T extends { id: string }, F> extends Pick<
+  EntityActionsProps<T, F>,
+  | 'editForm'
+  | 'onEdit'
+  | 'editInMenu'
+  | 'canEdit'
+  | 'canDelete'
+  | 'menuItems'
+  | 'deleteNote'
+  | 'deleteWhat'
+> {
   model: EntityModel<T, F>
   /** The record's read, e.g. `useQuery(listQueries.detail(id))`. */
   query: EntityQuery<T>

@@ -6,13 +6,7 @@
 // as a final tiebreaker, so it does not need to be part of the user's list.
 
 export type SortKey =
-  | 'props'
-  | 'period'
-  | 'height'
-  | 'excited'
-  | 'prime'
-  | 'notation'
-  | 'difficulty'
+  'props' | 'period' | 'height' | 'excited' | 'prime' | 'notation' | 'difficulty'
 
 export type SortDirection = 'asc' | 'desc'
 

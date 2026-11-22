@@ -130,7 +130,8 @@ export function AudioPracticeMode({
             <Text size="xs" c="dimmed">
               {session ? (
                 <>
-                  Adding to the session started {new Date(session.startedAt).toLocaleTimeString()}.{' '}
+                  Adding to the session started {new Date(session.startedAt).toLocaleTimeString()}
+                  .{' '}
                 </>
               ) : (
                 <>Logging without a session. </>
