@@ -15,7 +15,11 @@ import type { DetectionFrame, PoseFrame } from '../src'
 // detections). The paper has no dataset; this stands in for one.
 
 export interface SynthOptions {
-  /** Throw heights of an async siteswap, one period. A 0 is an empty beat; no 1s or 2s: those are not flights. */
+  /**
+   * Throw heights of an async siteswap, one period. A 0 is an empty beat. A
+   * 1 or a 2 is no flight: the ball stays hidden in the hand, held or
+   * passed across, as on a video. A 1 needs a dwell under a beat.
+   */
   heights: number[]
   /** Beats (throws) per second. */
   tempo?: number
@@ -52,7 +56,10 @@ export interface SynthClip {
   pose: PoseFrame[]
   balls: number
   gravityPx: number
+  /** The flights, each with the siteswap value of its throw. */
   throws: TruthThrow[]
+  /** The 1s and 2s, which are no flights. */
+  unseen: { prop: number; tThrow: number; height: number }[]
 }
 
 function mulberry32(seed: number): () => number {
@@ -156,6 +163,19 @@ export function synthClip(options: SynthOptions): SynthClip {
     y: height - 200 - pxPerCm * p[2],
   })
 
+  // Each flight's siteswap value: the beats to the same ball's next one.
+  const heightOf = new Map<object, number>()
+  for (const segs of sim.ballSegs) {
+    const flights = segs.filter((s) => s.kind === 'flight')
+    flights.forEach((seg, k) => {
+      const next = flights[k + 1]
+      heightOf.set(seg, next ? Math.round(next.t0 - seg.t0) : NaN)
+    })
+  }
+  // The animator tosses a 2 and a 1 low; a juggler holds the one and
+  // passes the other, out of sight in the hand.
+  const low = (seg: object) => (heightOf.get(seg) ?? NaN) <= 2
+
   const frames: DetectionFrame[] = []
   const pose: PoseFrame[] = []
   const count = Math.floor(seconds * fps)
@@ -165,7 +185,7 @@ export function synthClip(options: SynthOptions): SynthClip {
     const detections = []
     for (const segs of sim.ballSegs) {
       const seg = segs.findLast((s) => s.t0 <= tB) ?? segs[0]
-      const hidden = seg.kind === 'carry' ? rand() < occlusion : rand() < dropout
+      const hidden = seg.kind === 'carry' ? rand() < occlusion : low(seg) || rand() < dropout
       if (hidden) continue
       const p = project(sampleTrack(segs, tB, beatDur))
       detections.push({ x: p.x + noisePx * gauss(), y: p.y + noisePx * gauss() })
@@ -186,23 +206,28 @@ export function synthClip(options: SynthOptions): SynthClip {
 
   const end = startBeat + seconds / beatDur
   const throws: TruthThrow[] = []
+  const unseen: SynthClip['unseen'] = []
   sim.ballSegs.forEach((segs, prop) => {
-    const flights = segs.filter((s) => s.kind === 'flight')
-    flights.forEach((seg, k) => {
-      if (seg.t0 < startBeat || seg.t1 > end) return
-      const next = flights[k + 1]
+    for (const seg of segs) {
+      if (seg.kind !== 'flight' || seg.t0 < startBeat || seg.t1 > end) continue
+      const tThrow = (seg.t0 - startBeat) * beatDur
+      if (low(seg)) {
+        unseen.push({ prop, tThrow, height: heightOf.get(seg)! })
+        continue
+      }
       const T = (seg.t1 - seg.t0) * beatDur
       const vz = (seg.p1[2] - seg.p0[2]) / T + (G_CM * T) / 2
       const apexZ = seg.p0[2] + (vz * vz) / (2 * G_CM)
       throws.push({
         prop,
-        tThrow: (seg.t0 - startBeat) * beatDur,
+        tThrow,
         tCatch: (seg.t1 - startBeat) * beatDur,
-        height: next ? Math.round(next.t0 - seg.t0) : NaN,
+        height: heightOf.get(seg)!,
         apexY: project([0, 0, apexZ]).y,
       })
-    })
+    }
   })
   throws.sort((a, b) => a.tThrow - b.tThrow)
-  return { frames, pose, balls: sim.balls.length, gravityPx: G_CM * pxPerCm, throws }
+  unseen.sort((a, b) => a.tThrow - b.tThrow)
+  return { frames, pose, balls: sim.balls.length, gravityPx: G_CM * pxPerCm, throws, unseen }
 }

@@ -631,7 +631,7 @@ export default function VideoTrackerPanel() {
             </div>
           </Group>
           <FlightLadder video={video} result={result} />
-          <VideoIdealLadder throws={analysis.throws} />
+          <VideoIdealLadder analysis={analysis} />
           <VideoPatternCheck analysis={analysis} />
           <VideoRhythm analysis={analysis} />
           <VideoHeatmap result={result} />

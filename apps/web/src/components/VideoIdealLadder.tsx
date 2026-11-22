@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Slider, Stack, Text } from '@mantine/core'
 import type { Analysis } from '@gojuggle/video-tracker-core'
-import { beatValues } from '../lib/beatValues'
+import { allThrows, beatValues } from '../lib/beatValues'
 import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapDiagram } from './SiteswapDiagram'
 
@@ -11,11 +11,12 @@ const WINDOW = 24
 /**
  * The idealised view of what the tracker saw: the throws on an even beat, as
  * the ladder diagram of the siteswap pages draws them, whatever the timing of
- * the real juggling was. Beats with no throw seen are empty. For a clip with
- * more beats than fit, a slider moves the window.
+ * the real juggling was, with the 1s and 2s read off the beat. Beats with no
+ * throw read are empty. For a clip with more beats than fit, a slider moves
+ * the window.
  */
-export function VideoIdealLadder({ throws }: { throws: Analysis['throws'] }) {
-  const { first, values } = useMemo(() => beatValues(throws), [throws])
+export function VideoIdealLadder({ analysis }: { analysis: Pick<Analysis, 'throws' | 'unseen'> }) {
+  const { first, values } = useMemo(() => beatValues(allThrows(analysis)), [analysis])
   const [from, setFrom] = useState(0)
   const start = Math.min(from, Math.max(0, values.length - WINDOW))
   const shown = values.slice(start, start + WINDOW)

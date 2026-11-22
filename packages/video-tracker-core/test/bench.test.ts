@@ -39,7 +39,9 @@ function run(dump: Dump): Analysis {
  * A 0 is an empty beat. A 2 is a ball held and a 1 a ball handed across,
  * and neither is a flight the tracker sees, so the ball's flight before it
  * runs on to that ball's next one: in 7742 the 4 is followed by the 2 and
- * reads 6. When the tracker learns to see 1s this is what has to change.
+ * reads 6. That is what the "as read" column compares with; the tracker
+ * reads the 1s and 2s off the beat where it can, and "in pattern" compares
+ * what it reads, them included, with the siteswap itself.
  */
 function expected(siteswap: string): { balls: number; throws: number[] } {
   const heights = [...siteswap].map(Number)
@@ -113,6 +115,34 @@ function againstLabels(found: number[], marked: number[]) {
 }
 
 /**
+ * The values read in the order of their beats, the 1s and 2s, which are no
+ * flights, among them.
+ */
+function withUnseen(result: Analysis): (number | undefined)[] {
+  return [
+    ...result.throws.map((thr) => ({ t: thr.t, value: thr.value })),
+    ...result.unseen.map((u) => ({ t: u.t, value: u.value as number | undefined })),
+  ]
+    .sort((a, b) => a.t - b.t)
+    .map((thr) => thr.value)
+}
+
+/**
+ * Each flight's value as it reads with the 1s and 2s left out: the beats to
+ * its ball's next flight, which is what the tracker read before it could
+ * tell them.
+ */
+function flightsOnly(result: Analysis): (number | undefined)[] {
+  return result.throws.map((thr, k) => {
+    if (thr.value === undefined) return undefined
+    const next = result.throws.slice(k + 1).find((later) => later.ball === thr.ball)
+    return next && next.beat !== undefined && thr.beat !== undefined
+      ? next.beat - thr.beat
+      : thr.value
+  })
+}
+
+/**
  * How much of what was read is the pattern: the share of valued throws that
  * lie in a run of throws, one period long, that is the pattern's throws in
  * order, starting anywhere.
@@ -143,6 +173,8 @@ it.skipIf(!process.env.BENCH)(
         'throws',
         'valued',
         'in pattern',
+        'as read',
+        '1s 2s',
         'most read',
         'beats/s',
         'right hand',
@@ -158,6 +190,10 @@ it.skipIf(!process.env.BENCH)(
       inPattern: 0,
       flightsOnly: 0,
       flightsOnlyClips: 0,
+      asRead: 0,
+      holds: 0,
+      holdsAsRead: 0,
+      holdsClips: 0,
       marked: 0,
       hit: 0,
       spare: 0,
@@ -180,6 +216,7 @@ it.skipIf(!process.env.BENCH)(
       const result = run(JSON.parse(readFileSync(file, 'utf8')) as Dump)
       const values = result.throws.map((thr) => thr.value)
       const valued = values.filter((v) => v !== undefined)
+      const unseen = result.unseen
       const counts = new Map<number, number>()
       for (const v of valued) counts.set(v, (counts.get(v) ?? 0) + 1)
       const most = [...counts]
@@ -189,10 +226,18 @@ it.skipIf(!process.env.BENCH)(
         .join(' ')
       const handed = result.throws.filter((thr) => thr.hand)
       const right = handed.filter((thr) => thr.hand === 'right').length
-      const share = inPattern(values, want.throws)
+      const whole = [...clip.siteswap].map(Number).filter((h) => h > 0)
+      const share = inPattern(withUnseen(result), whole)
+      const asRead = inPattern(flightsOnly(result), want.throws)
       total.clips++
       if (result.balls === want.balls) total.ballsRight++
       total.inPattern += share
+      total.asRead += asRead
+      if (/[12]/.test(clip.siteswap)) {
+        total.holds += share
+        total.holdsAsRead += asRead
+        total.holdsClips++
+      }
       // A cascade or a fountain, every throw the same: what has to be right
       // before anything harder.
       if (clip.siteswap.length === 1) {
@@ -234,6 +279,10 @@ it.skipIf(!process.env.BENCH)(
           : String(result.throws.length),
         String(valued.length),
         `${Math.round(100 * share)}%`,
+        `${Math.round(100 * asRead)}%`,
+        unseen.length
+          ? `${unseen.filter((u) => u.value === 1).length} ${unseen.filter((u) => u.value === 2).length}`
+          : '',
         most,
         result.beatSec ? (1 / result.beatSec).toFixed(1) : '',
         handed.length ? `${Math.round((100 * right) / handed.length)}%` : '',
@@ -257,7 +306,13 @@ it.skipIf(!process.env.BENCH)(
       `balls right on ${total.ballsRight} of ${total.clips} clips; in pattern on average ` +
         `${percent(total.inPattern, total.clips)}, ` +
         `${percent(total.flightsOnly, total.flightsOnlyClips)} over the ` +
-        `${total.flightsOnlyClips} patterns that are all flights`,
+        `${total.flightsOnlyClips} patterns that are all flights; ` +
+        `as read with the 1s and 2s left out ${percent(total.asRead, total.clips)}`,
+    )
+    console.log(
+      `with 1s or 2s (${total.holdsClips} clips): in pattern on average ` +
+        `${percent(total.holds, total.holdsClips)}, as read ` +
+        `${percent(total.holdsAsRead, total.holdsClips)}`,
     )
     const widths = rows[0].map((_, c) => Math.max(...rows.map((row) => (row[c] ?? '').length)))
     console.log(

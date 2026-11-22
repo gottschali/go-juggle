@@ -41,10 +41,17 @@ section. What the tracker cannot do yet for technical reasons is in
 - [ ] When the reading is not clear, show what it most likely is with
       some measure of confidence, or the other patterns that would fit as
       well (77722 against an uneven 5 ball cascade).
-- [ ] A 2 by the clock: a ball held has a longer dwell than one thrown
-      on. The owner does not expect 77722 to come out right.
-- [ ] Ball count on the 70706 clip is 5, not 4: a piece of a fall that no
-      flight took up counts as a ball of its own.
+- [x] A 2 by the clock: a ball held has a longer dwell than one thrown
+      on. Done from the flight before it (2026-11-22): its time in the air
+      and the usual dwell say its value, and the beats left to the ball's
+      next throw were in the hands, 2s or a 1 (README finding 16). Only
+      where the hands show the skipped beats; the owner does not expect
+      77722 to come out right, and it does not (its flights alternate
+      hands).
+- [x] Ball count on the 70706 clip is 5, not 4: a piece of a fall that no
+      flight took up counts as a ball of its own. The count is now of the
+      balls in play at once (2026-11-22): 4 of 4, and right on 10 clips of
+      24.
 
 - [x] Hand and beat logic against the benchmark, first round: flights
       start at the hand (the ball was first seen 20 to 80 cm above it in
@@ -56,19 +63,35 @@ section. What the tracker cannot do yet for technical reasons is in
       juggler shortens the 2s. Reading it as 77722 needs to know the
       pattern (the siteswap input) or to infer it; the benchmark's "as
       read" column assumes the 2s take their full beats, which nobody
-      juggles.
+      juggles. Still 5 5 5 after the 1s and 2s were read from the flight
+      before them (2026-11-22): its flights go right, left, right, left,
+      so the hands do not show that two beats were skipped.
 - [ ] Values two too high on a sixth of a fountain's throws (8 for 6):
       one ball too many in a hand's queue shifts every throw of that
       hand by one for seconds. It starts at a catch that got no hand
       because the flight was lost above it. Tried: following such a
       flight on to the hand. Fountains gained (to 69 and 78%), but the
       ball count came out right on 4 clips instead of 8, so it is not
-      in.
+      in. In since 2026-11-22, with the balls counted in play at once,
+      which takes care of the count: without it catches found fall from
+      83% to 77% and the base patterns from 70% to 58% in pattern.
 - [x] The beat from each hand's own rhythm (the shorter gaps between one
       hand's throws are two beats), with throws that got no hand left out
       of the fit. 7 balls to 59 and 67%.
-- [ ] 6_20261022 reads 9 balls and values around 10 where its three
-      sister clips read 6: look at what differs.
+- [x] 6_20261022 reads 9 balls and values around 10 where its three
+      sister clips read 6: look at what differs. 7 balls and 63% 6s on
+      2026-11-22, after the pieces of a flight were joined and the
+      flights lost at their top were no longer counted as caught.
+- [ ] The low resolution 30 frames a second clips read the beat two or
+      three times too fast since 2026-11-16 (5713 10.7 beats a second,
+      70701 13.5, 6815 8.6): find out why.
+- [ ] 2s read where there are none, at a throw that was not seen: seven
+      in 645, one in 70706 (100% to 88% in pattern). A ball thrown and
+      not seen, its catch not seen either, looks like a ball held.
+      Perhaps: a hold is believed where it repeats with the pattern's
+      period, or the siteswap input says the pattern has 2s.
+- [ ] On an empty beat (70706, 50505) a held ball and an empty hand look
+      the same. The number of balls would tell them apart.
 - [ ] The 30 frames a second, low resolution clips (52440, 53502, 5713,
       70701) find a handful of throws: a detection problem.
 
@@ -83,7 +106,9 @@ section. What the tracker cannot do yet for technical reasons is in
       throws found against throws counted; only the 9 ball clip has a
       count (91 of 103). Count the others.
 - [ ] False throws after the juggling has stopped, and below the juggler
-      (the fountain of 2026-10-22). Tried: dropping every flight whose
+      (the fountain of 2026-10-22). Fewer since 2026-11-16: 284 catches
+      found that were not marked, from 708, mostly by no longer counting
+      a flight lost at its top as caught (without that rule: 696). Tried: dropping every flight whose
       top stays below both hands. It took real throws with it on the low
       resolution clips (52440 from 21 throws to 12) and is not in. Find
       the run first: where sustained juggling starts and ends.
@@ -110,17 +135,19 @@ section. What the tracker cannot do yet for technical reasons is in
       in five); how many "extra" are real catches timed more than 0.15 s
       off, which count as a miss and an extra both; the many extra on
       6662 and 52440.
-- [ ] Mark the catches of the benchmark's clips (the owner, a few to
+- [x] Mark the catches of the benchmark's clips (the owner, a few to
       start with), then judge changes by catches found and false ones.
+      All 24 clips have marks, 2001 catches.
 
 - [ ] The owner's focus (2026-11-15): get the base patterns, cascade
       and fountain, very precise before the harder ones. The benchmark
       has a line for them (8 clips: four of 6 balls, three of 7, one of
-      9). Their catches are not marked yet; the six clips marked so far
-      are harder patterns. The marks count a handoff (a 1) as a catch,
+      9). 2026-11-22: 71% in pattern, the ball count right on 4 of them;
+      their catches are marked now, and found on nearly all (the 7 ball
+      YouTube clip 142 of 147, the 9 ball one 87 of 100). The marks count a handoff (a 1) as a catch,
       and not a hold (a 2).
-- [ ] The fountain of 2026-10-22 reads 4% in pattern where its sister
-      clips read 63 to 86%. Half its flights are pieces under 0.6 s (69
+- [x] The fountain of 2026-10-22 reads 4% in pattern where its sister
+      clips read 63 to 86%. 63% on 2026-11-22 (sisters 79 to 92%). Half its flights are pieces under 0.6 s (69
       of 136, against 19 of 87 in a good clip): balls lost in mid air,
       and bounces on the floor. Tried, without gain: giving pieces of
       one flight more room to agree across a longer gap (some clips up,

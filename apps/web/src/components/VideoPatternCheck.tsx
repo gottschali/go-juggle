@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Text, TextInput } from '@mantine/core'
 import type { Analysis } from '@gojuggle/video-tracker-core'
-import { beatValues } from '../lib/beatValues'
+import { allThrows, beatValues } from '../lib/beatValues'
 import { checkPattern } from '../lib/patternCheck'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
 
@@ -13,7 +13,7 @@ import { parseVanillaThrows } from '../lib/siteswapNotation'
 export function VideoPatternCheck({ analysis }: { analysis: Analysis }) {
   const [text, setText] = useState('')
   const pattern = useMemo(() => parseVanillaThrows(text), [text])
-  const { first, values } = useMemo(() => beatValues(analysis.throws), [analysis.throws])
+  const { first, values } = useMemo(() => beatValues(allThrows(analysis)), [analysis])
   const check = useMemo(
     () => (pattern && values.length > 0 ? checkPattern(values, first, pattern) : undefined),
     [pattern, first, values],

@@ -210,10 +210,28 @@ export interface ThrowEvent {
   hand?: Hand
   /** The beat it was thrown on, counted from the first throw seen. Undefined when the beat is. */
   beat?: number
-  /** Beats until the same ball is thrown again: the siteswap value. Undefined when it never is. */
+  /**
+   * Beats until the same ball is thrown again, a hold or a handoff
+   * counting as a throw: the siteswap value. Undefined when it never is.
+   */
   value?: number
   /** Time the ball spent in the hand before this throw, seconds. Undefined for a ball's first throw. */
   dwell?: number
+}
+
+/**
+ * A throw that is no flight, read off the beat: a ball held through a beat
+ * of its hand (a 2) or handed across to the other hand (a 1). Neither is
+ * seen; what shows them is a ball that came down early for the throw after
+ * it, on a beat its hand threw nothing.
+ */
+export interface UnseenThrow {
+  ball: number
+  /** When the hand would have thrown it, by the beat, seconds. */
+  t: number
+  hand: Hand
+  beat: number
+  value: 1 | 2
 }
 
 export interface CatchEvent {
@@ -231,6 +249,8 @@ export interface Analysis {
   tracks: Track[]
   flights: Flight[]
   throws: ThrowEvent[]
+  /** The 1s and 2s, which are no flights, where the beat shows them. Only with the pose. */
+  unseen: UnseenThrow[]
   catches: CatchEvent[]
   /** Gravity as the camera sees it, pixels/s^2: the median over the flights. */
   gravityPx: number

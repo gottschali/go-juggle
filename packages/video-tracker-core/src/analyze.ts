@@ -7,6 +7,7 @@ import {
   maskFace,
   poseAtTimes,
   startAtHand,
+  USUAL_DWELL_QUANTILE,
 } from './hands'
 import { gravityFromPaths } from './scale'
 import { BallTracker, G } from './tracker'
@@ -22,6 +23,7 @@ import {
   type ThrowEvent,
   type Track,
   type TrackerConfig,
+  type UnseenThrow,
 } from './types'
 
 export interface AnalyzeOptions extends Partial<TrackerConfig> {
@@ -233,7 +235,83 @@ function sides(xs: number[]): Side[] {
   return isRight.map((r) => (r ? 'right' : 'left'))
 }
 
-function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatSec'> {
+/**
+ * Reads the 1s and 2s off the throws. A ball held through a beat of its
+ * hand (a 2) or handed across (a 1) makes no flight, so the flight before
+ * it seems to run on to the ball's next throw: in 552 the 5 before a 2
+ * reads 7. What gives it away is the flight itself, which came down in
+ * time for a 5, not a 7. Its time in the air and the clip's usual dwell
+ * say what it was; the beats left over, up to the ball's next throw, were
+ * spent in the hands. Back in the hand that caught it, they were 2s, one
+ * per beat of that hand; in the other hand, one of them was a 1.
+ *
+ * This takes the hands at both ends of the flight and of the next one, as
+ * the beats in between are counted in steps of two. And a beat the ball is
+ * said to have been held on must have no flight of its own: one hand
+ * throws one ball a beat, so where another ball left that hand then, the
+ * flight's value was read long for another reason (a ball given to the
+ * wrong hand, a catch where there was none) and is left as it was.
+ */
+function holdsAndHandoffs(flights: Flight[], throws: ThrowEvent[], beatSec: number): UnseenThrow[] {
+  const dwells = throws.flatMap((thr) =>
+    thr.dwell !== undefined && thr.dwell > 0 ? [thr.dwell] : [],
+  )
+  if (dwells.length < 5) return []
+  dwells.sort((a, b) => a - b)
+  const dwellSec = dwells[Math.floor(USUAL_DWELL_QUANTILE * dwells.length)]
+  const taken = new Set(throws.flatMap((thr) => (thr.beat === undefined ? [] : [thr.beat])))
+  const next = new Map<ThrowEvent, ThrowEvent>()
+  const last = new Map<number, ThrowEvent>()
+  for (const thr of throws) {
+    const before = last.get(thr.ball)
+    if (before) next.set(before, thr)
+    last.set(thr.ball, thr)
+  }
+  const unseen: UnseenThrow[] = []
+  for (const thr of throws) {
+    const after = next.get(thr)
+    const flight = flights[thr.flight]
+    const caught = flight.catchHand
+    if (!after || thr.value === undefined || thr.beat === undefined) continue
+    if (!flight.catchSeen || !thr.hand || !caught || !after.hand) continue
+    const own = nearestCount(
+      (flight.tCatch - flight.tThrow + dwellSec) / beatSec,
+      caught !== thr.hand,
+    )
+    const left = thr.value - own
+    if (left <= 0) continue
+    // Back in the hand that caught it: 2s only. Over to the other hand: a
+    // 1 as well, taken to come last, the ball held first and then passed.
+    const across = caught !== after.hand
+    if (across !== (left % 2 === 1)) continue
+    const values: (1 | 2)[] = [...Array<2>((left - (across ? 1 : 0)) / 2).fill(2)]
+    if (across) values.push(1)
+    const start = thr.beat
+    const beats: number[] = []
+    let beat = start + own
+    for (const value of values) {
+      beats.push(beat)
+      beat += value
+    }
+    if (beats.some((b) => taken.has(b))) continue
+    // Each leaves the hand that caught the ball: a 2 stays in it, a 1 is
+    // passed from it.
+    values.forEach((value, k) => {
+      taken.add(beats[k])
+      unseen.push({
+        ball: thr.ball,
+        t: thr.t + (beats[k] - start) * beatSec,
+        hand: caught,
+        beat: beats[k],
+        value,
+      })
+    })
+    thr.value = own
+  }
+  return unseen.sort((a, b) => a.beat - b.beat)
+}
+
+function events(flights: Flight[]): Pick<Analysis, 'throws' | 'unseen' | 'catches' | 'beatSec'> {
   const throwX = flights.map((f) => f.x0)
   const catchX = flights.map((f) => flightAt(f, f.tCatch).x)
   const side = sides([...throwX, ...catchX])
@@ -281,7 +359,37 @@ function events(flights: Flight[]): Pick<Analysis, 'throws' | 'catches' | 'beatS
     }))
     .filter((c) => flights[c.flight].catchSeen)
     .sort((a, b) => a.t - b.t)
-  return { throws, catches, beatSec }
+  const unseen = beatSec ? holdsAndHandoffs(flights, throws, beatSec) : []
+  return { throws, unseen, catches, beatSec }
+}
+
+/** How often the balls in play are counted, seconds. */
+const COUNT_STEP_SEC = 0.05
+
+/**
+ * How many balls are juggled: how many of the balls the flights make up
+ * are in play at once, from a ball's first throw to its last catch, over
+ * most of the clip. Not how many balls the flights make up: a ball that is
+ * lost and found again, or a piece of a fall that no flight took up, is a
+ * ball of its own there, and either adds one more for the rest of the
+ * clip. Here the one adds nothing, being in play when the ball it stands
+ * for is not, and the other one for a moment.
+ */
+function ballsInPlay(flights: Flight[], identities: number): number {
+  const start = new Array<number>(identities).fill(Infinity)
+  const end = new Array<number>(identities).fill(-Infinity)
+  for (const f of flights) {
+    start[f.ball] = Math.min(start[f.ball], f.tThrow)
+    end[f.ball] = Math.max(end[f.ball], f.tCatch)
+  }
+  const first = Math.min(...start)
+  const last = Math.max(...end)
+  if (!(last > first)) return identities
+  const counts: number[] = []
+  for (let t = first; t <= last; t += COUNT_STEP_SEC) {
+    counts.push(start.filter((s, b) => s <= t && t <= end[b]).length)
+  }
+  return median(counts)
 }
 
 /**
@@ -362,7 +470,7 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
     }
   }
   let flights: Flight[]
-  let balls = 0
+  let identities = 0
   if (pose) {
     const reachPx = (handReachM * config.gravityPx) / G
     const withHands: Handed[] = raw
@@ -373,14 +481,14 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
     const single = withoutDoubles(withHands.map((f) => caughtOnlyAfterFalling(f, config.gravityPx)))
     const byHand = ballsByHand(single, 0.3 * reachPx)
     flights = single.map((f, i) => ({ ...f, ball: byHand.ball[i] }))
-    balls = byHand.balls
+    identities = byHand.balls
   } else {
     // Flights of one ball follow each other on a track; a flight that
     // changed tracks in the air hands the ball from one to the other.
     const ballOnTrack = new Map<number, number>()
     flights = raw.map((flight) => {
       const f = caughtOnlyAfterFalling(flight, config.gravityPx)
-      const ball = ballOnTrack.get(f.trackAtThrow) ?? balls++
+      const ball = ballOnTrack.get(f.trackAtThrow) ?? identities++
       ballOnTrack.delete(f.trackAtThrow)
       ballOnTrack.set(f.track, ball)
       return { ...f, ball }
@@ -390,7 +498,7 @@ export function analyze(all: DetectionFrame[], options: AnalyzeOptions = {}): An
   const flew = new Set(flights.flatMap((f) => [f.track, f.trackAtThrow]))
   tracks = tracks.filter((t) => flew.has(t.id))
   return {
-    balls,
+    balls: ballsInPlay(flights, identities),
     tracks,
     flights,
     ...events(flights),
