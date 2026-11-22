@@ -151,7 +151,7 @@ export const plannedColor: MantineColor = 'indigo'
 /** A plan whose scheduled day has passed unused. */
 export const overdueColor: MantineColor = 'yellow'
 /** A trick whose review has come around. */
-export const dueColor: MantineColor = 'pink'
+export const dueColor: MantineColor = 'violet'
 /** A bar that is a budget to stay under rather than a target to reach. */
 export const limitColor: MantineColor = 'grape'
 /** A limit that has been crossed: the entry is over, not failed. */
@@ -204,6 +204,7 @@ const orbitShades: MantineColor[] = [
   'cyan.5',
   'lime.6',
   'indigo.5',
+  'violet.5',
 ]
 export const orbitPalette = orbitShades.map((c) => themeVar(c))
 /** orbitPalette as literal colors: the pattern animator's props, so an orbit there reads as it does elsewhere. */
@@ -391,20 +392,6 @@ export const readableTextVariables: Record<string, string> = Object.fromEntries(
 )
 
 /**
- * Dark mode's text of a light variant (a subtle Button's, a Badge's, an
- * Alert's: -light-color). Mantine uses each color's palest shade 0 there,
- * which makes every color read as near white (Note and Review slot, blue and
- * violet, looked alike). Shade 3 keeps the hue and stays 5.8:1 or more on
- * the page and on every color's own light background. Gray and dark are
- * neutrals and keep theirs.
- */
-export const darkLightColorVariables: Record<string, string> = Object.fromEntries(
-  Object.keys(DEFAULT_THEME.colors)
-    .filter((name) => name !== 'dark' && name !== 'gray')
-    .map((name) => [`--mantine-color-${name}-light-color`, `var(--mantine-color-${name}-3)`]),
-)
-
-/**
  * Adds cssColorVariables to Mantine's CSS variables, the same in light and
  * dark mode, and sets Mantine's dimmed, error and colored text per scheme.
  */
@@ -416,5 +403,5 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     // Mantine's red 6, 3.28:1 on white.
     '--mantine-color-error': `var(--mantine-color-${dangerColor}-text)`,
   },
-  dark: { ...darkLightColorVariables, '--mantine-color-dimmed': themeVar(dimmedTextColor.dark) },
+  dark: { '--mantine-color-dimmed': themeVar(dimmedTextColor.dark) },
 })
