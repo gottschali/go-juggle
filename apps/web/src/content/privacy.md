@@ -1,32 +1,41 @@
 # Privacy
 
 Go Juggle stores only what it needs to work.
+There are no ads and no external tracking or analytics integrations.
+Why is it free then? Because I like juggling. You are, however, free to buy me a coffee :)
 
 ## What is stored
 
-- **Your account:** your email address, username, and a hash of your password (never the password itself).
-- **What you put in:** your tricks, lists, projects, goals, tags, notes, and the practice you log, with the times you logged it.
-- **Your settings:** such as the color scheme, reminders, and whether you want emails about news.
-- **When you last used the app**, to count how many people use it.
+- **Your account and settings:** your email address, username, and a hash of your password. Your email is used only for logging in and resetting your password. News via email is opt-in. Your email address is never shared with third parties.
+- **What you put in:** your tricks, lists, projects, goals, tags, notes, and the practice you log, including when you logged it.
+- **My own minimal analytics:** the number of active users.
 
 Siteswap tools (Info, Generator, Graph, and the others) run in your browser and send nothing to the server.
 
-## What it is used for
+## Third-party providers
 
-Only to run Go Juggle for you: to show you your tricks and progress, and to keep what you made public visible to others. Nothing is used for advertising or tracking, and there are no third-party analytics or ads.
+Go Juggle can embed content from external providers, but only if you accept it.
+This lets me show videos without hosting them myself.
+If you decline, embedded videos won't be shown.
+Third-party content providers:
 
-Your data is **never shared with third parties**. Your email address is only used to log you in, and to send you news if you opted in, which you can turn off in Settings at any time.
+- Instagram ([Instagram's privacy policy](https://privacycenter.instagram.com/policy))
+- YouTube ([YouTube's privacy policy](https://www.youtube.com/howyoutubeworks/privacy/))
 
-## Content from other sites
+Note that these providers may set their own cookies and can link your activity to your account if you are signed in to them in the same browser.
 
-Go Juggle can show content hosted elsewhere, such as a video. Nothing of it loads until you ask for it: in its place is a button saying where it comes from, and only once you press it does your browser contact that site, which then sees your visit and may set its own cookies under its own privacy policy. Until then no other site learns anything about you.
+[Cloudflare](https://cloudflare.com)'s infrastructure is used to cache static assets.
 
-Today that is one video on the [About](/about) page, from Instagram ([Instagram's privacy policy](https://privacycenter.instagram.com/policy)).
+Push-notifications rely on your browser vendor's notification service.
 
 ## What others can see
 
-Only what you share: lists you make public, projects you share by link, and your username. Everything else is private to you.
+Only what you share: your username, and the lists and tricks you make public or share by link.
+Everything else is private to you.
 
 ## Your data
 
-You can export your practice logs as a spreadsheet from your profile. To have your account and everything in it deleted, get in touch (see [About](/about)).
+You can export your practice logs from your profile.
+To have your account and everything in it deleted, please reach out (see [About](/about)).
+Self-service deletion is planned.
+

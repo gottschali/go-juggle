@@ -2,30 +2,39 @@
 title: Welcome to the blog
 summary: What this blog is for, and what to expect from it.
 published: 2026-11-21
-author: gottschali
+author: Ali G
 tags: [news]
 pinned: true
 visibility: public
 ---
 
-Go Juggle has had a [help section](/help) for the app's concepts and a
-[changelog](/changelog) for what is new. Some things fit neither: why a
-pattern is harder than its numbers suggest, a bit of siteswap trivia, how a
-feature came to be. This blog is where they go.
+What you can expect here:
 
-## What to expect
+- **News and Go Juggle Guides**: While there is already a [help section](/help) for the app's concepts and the
+[changelog](/changelog), some topics don't fit there and deserve their own page. Example idea: _How to effectively log practice to improve at numbers juggling_.
+- **In-depth Explanations and Theory Adventures**: Explaining juggling concepts from the ground up, for beginners and advanced jugglers alike. For example, exploring the theory of _longest prime patterns_.
+- **Behind the Scenes**: Which algorithms power Go Juggle and which design decisions were made.
+- **Miscellaneous**: Whatever juggling oddity currently tickles my brain enough that I have to write about it.
 
-- **Explanations**: the ideas behind the tools, at more length than the
-  help has room for. Words like siteswap or excited state link to the
-  glossary, as everywhere in the app.
-- **Trivia**: patterns with a story, records, curiosities from the
-  mathematics of juggling.
-- **Behind the scenes**: how a feature was built and what was learned on
-  the way.
+Any suggestions? Or do you want to collaborate and publish a guest post?
+Please reach out through the form on the [About](/about) page.
 
-Posts are listed on the [blog's page](/blog), newest first, and the latest
-show on the home page. Each post's tags lead to the others on the same
-topic.
+## AI Policy
 
-Ideas for a post, or a question one should answer? Send them through the
-feedback form on the [About](/about) page.
+Generative AI is banned from this blog, with the exception of simple spelling and grammar checking.
+Admissible prompt:
+​```
+Check this text for typos, grammatical mistakes and for stylistic blunders.
+You might suggest small rephrasing to improve the clarity and flow of ideas.
+The author's voice must be kept at all cost.
+​```
+
+## Test Features
+
+### Formulas
+
+\[ \frac{\sum_{k=0}^{p-1} k}{p} = \frac{p-1}{2} \]
+
+### Visualisation Components
+
+TODO

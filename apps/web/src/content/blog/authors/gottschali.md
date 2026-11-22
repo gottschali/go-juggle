@@ -1,4 +1,4 @@
 ---
-name: Gottschali
-bio: Juggler, and the one building Go Juggle.
+name: Ali G
+bio: Siteswap Juggler and the developer behind Go Juggle.
 ---
