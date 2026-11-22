@@ -176,6 +176,9 @@ export function startAtHand(flight: RawFlight, pose: PoseFrame[], catchPx: numbe
   return flight
 }
 
+/** How long after a ball was last seen its path is followed on to a hand, seconds. */
+const AHEAD_SEC = 1.2
+
 /**
  * Ends a flight at the hands. The two motion modes say a ball in the air
  * comes down into a hand, and with the pose it is known where that is: once
@@ -192,7 +195,8 @@ export function endAtHand(
   dropPx: number,
 ): RawFlight {
   for (const at of pose) {
-    if (at.t <= flight.apex.t || at.t > flight.tCatch) continue
+    if (at.t <= flight.apex.t) continue
+    if (at.t > flight.tLastSeen + AHEAD_SEC) break
     const ball = flightAt(flight, at.t)
     const hands = [at.left, at.right].filter((h) => h !== undefined)
     if (hands.length === 0) continue
@@ -211,6 +215,26 @@ export function endAtHand(
     }
   }
   return flight
+}
+
+/**
+ * Whether a flight gets away from the hands at all. A ball carried in a
+ * hand, and the hand itself, are blobs that move smoothly and for a moment
+ * the way a thrown ball does, but they stay where the hand is; a throw,
+ * however low, leaves it. Judged where the ball was seen, and true when
+ * the hands are not known there.
+ */
+export function leavesHand(flight: RawFlight, pose: PoseFrame[], awayPx: number): boolean {
+  const until = Math.min(flight.tLastSeen, flight.tCatch)
+  for (let k = 0; k <= 10; k++) {
+    const t = flight.tThrow + (k / 10) * (until - flight.tThrow)
+    const at = poseAt(pose, t)
+    const hands = at ? [at.left, at.right].filter((h) => h !== undefined) : []
+    if (hands.length === 0) return true
+    const ball = flightAt(flight, t)
+    if (hands.every((h) => Math.hypot(h.x - ball.x, h.y - ball.y) > awayPx)) return true
+  }
+  return false
 }
 
 /** The hands a flight leaves and lands in, where it does so near one. */
