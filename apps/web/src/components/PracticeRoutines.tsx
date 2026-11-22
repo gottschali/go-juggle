@@ -2,7 +2,7 @@ import { Anchor, Badge, Button, Group, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AddIcon, TemplateIcon } from '../icons'
+import { AddIcon } from '../icons'
 import { templateQueries } from '../api/templates'
 import { templateHref } from '../lib/routes'
 import { plannedColor } from '../colors'
@@ -26,7 +26,6 @@ export function PracticeRoutines() {
     <Stack gap={6}>
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
-          <TemplateIcon size={14} />
           <Text size="sm" fw={500}>
             Routines
           </Text>
@@ -51,8 +50,7 @@ export function PracticeRoutines() {
       </Group>
       {templates.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No routines yet. A routine is a plan you keep: warmup, the tricks you are working on, a
-          cooldown. Make one here, or save a session you liked as one.
+          No routines yet.
         </Text>
       ) : (
         <Stack gap={6}>

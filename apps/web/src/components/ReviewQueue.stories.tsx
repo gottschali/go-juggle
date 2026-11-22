@@ -1,25 +1,29 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import { nothingYet } from '../../.storybook/msw-handlers'
 import { ReviewQueue } from './ReviewQueue'
 
 const meta = {
   component: ReviewQueue,
   tags: ['ai-generated'],
+  args: { onLog: fn() },
 } satisfies Meta<typeof ReviewQueue>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * The tricks whose review has come due, each with a quick log form: one
- * graded (its interval, and a lapse), one only snoozed so far ("new").
+ * The tricks whose review has come due, each with a button that logs it in
+ * the page's log form: one graded (its interval, and a lapse), one only
+ * snoozed so far ("new").
  */
 export const Due: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     await expect(await canvas.findByText('Due for review')).toBeVisible()
     await expect(canvas.getByText('6d')).toBeVisible()
     await expect(canvas.getByText('new')).toBeVisible()
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Log / })[0])
+    await expect(args.onLog).toHaveBeenCalledTimes(1)
   },
 }
 

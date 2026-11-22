@@ -12,15 +12,7 @@ import {
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import {
-  CatchesIcon,
-  DoneIcon,
-  ReviewSlotIcon,
-  SortIcon,
-  UndoIcon,
-  UpNextIcon,
-  ZenIcon,
-} from '../icons'
+import { DoneIcon, ReviewSlotIcon, SortIcon, UndoIcon, UpNextIcon, ZenIcon } from '../icons'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { fillReviewSlots, reviewQueries } from '../api/reviews'
 import {
@@ -47,6 +39,7 @@ import {
 } from '../colors'
 import { ErrorText } from './ErrorAlert'
 import { GateAlarm } from './GateAlarm'
+import { LogTrickButton } from './LogTrickButton'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { uuidv7 } from '../lib/uuid'
 import { ZenMode } from './ZenMode'
@@ -87,21 +80,6 @@ function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void })
           }
         />
       </UnstyledButton>
-    </Tooltip>
-  )
-}
-
-/**
- * Takes the entry's trick down to the log form on the page: it is picked
- * there and the cursor is in its value field, so the run is logged where
- * the other logs are rather than in a popup of its own.
- */
-function EntryLogButton({ trickName, onLog }: { trickName: string; onLog: () => void }) {
-  return (
-    <Tooltip label={`Log ${trickName} below`}>
-      <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={onLog}>
-        <CatchesIcon size={14} />
-      </ActionIcon>
     </Tooltip>
   )
 }
@@ -161,11 +139,21 @@ function EntryStateButtons({ entry, sessionId }: { entry: PlanEntry; sessionId: 
  * trick the queue already names is not added twice; the entry leaves this
  * plan either way.
  */
-function MoveToUpNextItem({ entry, done }: { entry: PlanEntry; done: () => void }) {
+function MoveToUpNextItem({
+  entry,
+  sessionId,
+  done,
+}: {
+  entry: PlanEntry
+  sessionId: string
+  done: () => void
+}) {
   const queryClient = useQueryClient()
   const move = useMutation({
     mutationFn: async () => {
       const queue = await fetchUpNext()
+      // This plan is the queue itself, before its plans have loaded to say so.
+      if (queue.id === sessionId) return
       const queued = await fetchPlanEntries(queue.id)
       const already =
         entry.trickId !== null &&
@@ -184,14 +172,20 @@ function MoveToUpNextItem({ entry, done }: { entry: PlanEntry; done: () => void 
       await deletePlanEntry(entry.id)
     },
     meta: { errorTitle: 'Could not move it to Up next' },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: planQueries.all() })
-      done()
-    },
+    // Settled, not succeeded: a move that added to the queue but could not
+    // remove the entry leaves both plans changed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
+    onSuccess: done,
   })
   return (
-    <Menu.Item leftSection={<UpNextIcon size={14} />} onClick={() => move.mutate()}>
-      Move to Up next
+    <Menu.Item
+      leftSection={<UpNextIcon size={14} />}
+      // Held open while it runs, so a second press cannot start a second move.
+      closeMenuOnClick={false}
+      disabled={move.isPending}
+      onClick={() => move.mutate()}
+    >
+      {move.isPending ? 'Moving...' : 'Move to Up next'}
     </Menu.Item>
   )
 }
@@ -330,9 +324,11 @@ export function PlanEntries({
   // The queue is the undated plan; its entries have nowhere further to go.
   const isUpNext = plansQuery.data?.find((p) => p.scheduledFor === null)?.id === sessionId
   const entries = entriesQuery.data ?? []
+  // Only a plan being practised reads progress against its bars; the server sends 0
+  // for every barred entry, which would draw an empty bar in place of the bar's badge.
+  const rows = live ? entries : entries.map((e) => ({ ...e, achieved: null }))
   const slots = emptySlots(entries)
-  // The zen mode, and the entry it opens on (undefined: the first one open).
-  const [zen, setZen] = useState<{ entryId?: string } | null>(null)
+  const [zen, setZen] = useState(false)
 
   const api: PlanEntryApi<PlanEntry> = {
     add: (input) => addPlanEntry(sessionId, input),
@@ -351,7 +347,7 @@ export function PlanEntries({
           <GateAlarm seconds={entry.remaining ?? entry.ringsAt} label={name} />
         ) : null}
         {live && onLogTrick && entry.trickId ? (
-          <EntryLogButton trickName={name} onLog={() => onLogTrick?.(entry.trickId!)} />
+          <LogTrickButton trickName={name} onLog={() => onLogTrick?.(entry.trickId!)} />
         ) : null}
         {live ? <EntryStateButtons entry={entry} sessionId={sessionId} /> : null}
       </Group>
@@ -364,12 +360,14 @@ export function PlanEntries({
     <Stack gap="xs">
       {entries.length > 0 ? <PlanScore entries={entries} /> : null}
       <PlanEntryList
-        entries={entries}
+        entries={rows}
         queryKey={queryKey}
         api={api}
         trailing={trailing}
         entryMenuItems={
-          isUpNext ? undefined : (entry, done) => <MoveToUpNextItem entry={entry} done={done} />
+          isUpNext ? undefined : (entry, done) => (
+                <MoveToUpNextItem entry={entry} sessionId={sessionId} done={done} />
+              )
         }
         editable={editable}
         constraints={constraints}
@@ -377,7 +375,7 @@ export function PlanEntries({
         emptyText="Nothing planned yet. Add the tricks you mean to practise, in the order you mean to."
       />
       <Group gap="xs">
-        {live && entries.some((e) => e.trickId) ? <ZenButton onClick={() => setZen({})} /> : null}
+        {live && entries.some((e) => e.trickId) ? <ZenButton onClick={() => setZen(true)} /> : null}
         {slots > 0 ? <FillReviewSlotsButton sessionId={sessionId} slots={slots} /> : null}
         {editable && entries.filter((e) => e.trickId).length > 1 ? (
           <SortPlanButton sessionId={sessionId} />
@@ -386,9 +384,8 @@ export function PlanEntries({
       {live ? (
         <ZenMode
           sessionId={sessionId}
-          startEntryId={zen?.entryId}
-          opened={zen !== null}
-          onClose={() => setZen(null)}
+          opened={zen}
+          onClose={() => setZen(false)}
         />
       ) : null}
     </Stack>

@@ -169,10 +169,10 @@ function App() {
                 aria-label="Toggle navigation"
               />
               <Group gap="xs" wrap="nowrap" miw={0}>
-                <Anchor component={Link} to="/" c="inherit" underline="never">
+                <Anchor component={Link} to="/" c="inherit" underline="never" aria-label="Go Juggle">
                   <Group gap="xs" wrap="nowrap">
-                    {/* The title beside it names the app already. */}
-                    <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
+                    {/* The link's own label names it, wherever the title is hidden. */}
+                    <img src={faviconUrl} alt="" width={24} height={24} />
                     {/* On a phone, inside an app, the logo alone leads home: the bar
                         also holds the app's name and any session or sync marker. */}
                     <Title order={3} visibleFrom={currentApp ? 'sm' : undefined}>

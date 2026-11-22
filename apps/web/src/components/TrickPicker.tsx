@@ -101,6 +101,10 @@ export function TrickPicker({
   const chips = tricks.filter((t) => t.lastPracticedAt && fitting.has(t.trick.id)).slice(0, recent)
 
   const [searching, setSearching] = useState(false)
+  // Adding several tricks, the table keeps the rows it opened with: as each add
+  // refreshes `tricks` the picked one would leave, and the rows would shift
+  // under the pointer.
+  const [opened, setOpened] = useState<SuggestedTrick[] | null>(null)
   const create = useMutation({
     mutationFn: async (name: string) => createTrick(uuidv7(), await trickFieldsFromName(name)),
     onSuccess: (trick) => {
@@ -140,6 +144,7 @@ export function TrickPicker({
         initialLimit={RECENT_IN_SEARCH}
         onAdvancedSearch={() => {
           setSearching(true)
+          setOpened(tricks)
           onAdvancedChange?.(true)
         }}
       />
@@ -147,9 +152,10 @@ export function TrickPicker({
         opened={searching}
         onClose={() => {
           setSearching(false)
+          setOpened(null)
           onAdvancedChange?.(false)
         }}
-        rows={tricks}
+        rows={multiple && opened ? opened : tricks}
         multiple={multiple}
         onPick={(trick) => onChange(trick.id, trickLabel(trick))}
       />

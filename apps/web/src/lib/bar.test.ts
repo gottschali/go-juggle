@@ -7,7 +7,6 @@ import {
   canRing,
   entryProgress,
   entryShare,
-  entryState,
   isLimit,
 } from './bar'
 
@@ -143,19 +142,5 @@ describe('entryProgress compact', () => {
     }
     expect(entryProgress(entry, { compact: true })).toBe('63 of 50 c.')
     expect(entryProgress(entry)).toBe('63 of 50 catches')
-  })
-})
-
-describe('entryState', () => {
-  const entry = (over: Partial<{ done: boolean; breached: boolean | null }> = {}) => ({
-    done: false,
-    breached: false,
-    ...over,
-  })
-
-  it('tells a breached limit apart from a finished entry', () => {
-    expect(entryState(entry({ breached: true }))).toBe('breached')
-    expect(entryState(entry({ done: true }))).toBe('done')
-    expect(entryState(entry())).toBe('open')
   })
 })

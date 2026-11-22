@@ -28,9 +28,11 @@ export function TrickSearchModal({
   onPick,
   multiple = false,
 }: TrickSearchModalProps) {
-  const [added, setAdded] = useState(0)
+  // The tricks picked so far: a second click on one is not another add, and
+  // the count is of distinct picks.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const close = () => {
-    setAdded(0)
+    setPicked(new Set())
     onClose()
   }
   return (
@@ -39,15 +41,19 @@ export function TrickSearchModal({
         rows={rows}
         defaultSort={{ columnAccessor: 'lastPracticedAt', direction: 'desc' }}
         onPick={(trick) => {
-          onPick(trick)
-          if (multiple) setAdded((n) => n + 1)
-          else close()
+          if (!multiple) {
+            onPick(trick)
+            close()
+          } else if (!picked.has(trick.id)) {
+            onPick(trick)
+            setPicked((p) => new Set(p).add(trick.id))
+          }
         }}
       />
       {multiple ? (
         <Group justify="space-between" mt="sm">
           <Text size="sm" c="dimmed" aria-live="polite">
-            {added === 0 ? 'Click a trick to add it' : `${added} added`}
+            {picked.size === 0 ? 'Click a trick to add it' : `${picked.size} added`}
           </Text>
           <Button size="xs" onClick={close}>
             Done

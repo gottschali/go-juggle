@@ -13,6 +13,7 @@ import { deleteTrick, trickQueries, updateTrick } from '../../api/tricks'
 import type {
   Goal,
   Plan,
+  PracticeLog,
   PracticeSession,
   PracticeTemplate,
   Trick,
