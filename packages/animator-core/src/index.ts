@@ -14,7 +14,6 @@ export type {
 export { gcd, lcm } from './math'
 export {
   buildSim,
-  choreoBeat,
   DEFAULT_THROW_STYLE,
   DWELL_BEATS,
   INVERTED_HEIGHT_CM,
@@ -61,7 +60,7 @@ export {
   type PosableJoint,
   type Side,
 } from './skeleton'
-export { qAxisAngle, qEuler, qFromTo, qInv, qMul, qRotate } from './vec'
+export { qAxisAngle, qEuler, qFromTo, qInv, qMul, qRotate, QUAT_IDENTITY, type Quat } from './vec'
 export { eventsFromChoreo, choreoFromEvents, type EventChoreo } from './eventChoreo'
 export {
   crEval,
@@ -69,6 +68,8 @@ export {
   sampleSeg,
   sampleTrack,
   sampleHandPose,
+  segmentAt,
+  segmentU,
   flightVel,
   carryDebug,
   type CarryDebug,
@@ -76,13 +77,6 @@ export {
   G,
   MAX_TANGENT_OFFSET_CM,
 } from './curve'
-export {
-  sampleOrientation,
-  spinTurnsForHeight,
-  SPIN_AXIS_LATERAL,
-  QUAT_IDENTITY,
-  type Quat,
-} from './orientation'
 export {
   checkContinuity,
   checkBallisticResidual,

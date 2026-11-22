@@ -1,7 +1,8 @@
 import { BODY, IK_MARGIN_CM, reachingShoulder, type Body } from './body'
-import { QUAT_IDENTITY, type Quat } from './orientation'
 import type { Vec3 } from './types'
 import {
+  QUAT_IDENTITY,
+  type Quat,
   add,
   cross,
   dot,

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildSim } from './sim'
+import { buildSim, slotBeats } from './sim'
 import { CASCADE_3, FOUNTAIN_4_3, ONE, P531 } from './testInputs'
 import { sampleTrack } from './curve'
-import type { ChoreoEvent, ChoreoFn } from './types'
+import { BODY } from './body'
+import type { ChoreoEvent, ChoreoFn, SimInput } from './types'
 import {
   checkBallisticResidual,
   checkContinuity,
@@ -145,5 +146,56 @@ describe('buildSim for a polyrhythm, on its finer grid', () => {
     })
     expect(long.loop.len % (18 * 3)).toBe(0)
     expect(checkSeamlessLoop(long, beatDur)).toEqual([])
+  })
+
+  it('gives a flight its height in the pattern beats, which its spin comes from', () => {
+    const heights = new Set(
+      sim.ballSegs.flat().flatMap((s) => (s.kind === 'flight' ? [s.height] : [])),
+    )
+    expect([...heights].map((h) => +h.toFixed(3)).sort()).toEqual([4, 5.333])
+  })
+
+  it("asks the choreography about each hand's throws in turn, on the hand's own rhythm", () => {
+    // the left hand throws every 8 grid beats, 2 2/3 of the pattern's: its
+    // throws are the choreography's slots 1, 3, 5, 7, ... with none skipped
+    expect([slotBeats(FOUNTAIN_4_3, 0), slotBeats(FOUNTAIN_4_3, 1)]).toEqual([6, 8])
+    const asked: number[] = []
+    buildSim(FOUNTAIN_4_3, {
+      dwellBeats: 1.3,
+      choreo: (hand, beat) => {
+        if (hand === 1) asked.push(beat)
+        return cascadeChoreo(hand, beat)
+      },
+      choreoPeriod: 2,
+      tempo,
+    })
+    // (the reach check also asks about beat 0, for every hand)
+    const beats = [...new Set(asked.filter((b) => b % 2 === 1))].sort((a, b) => a - b).slice(0, 6)
+    expect(beats).toEqual([1, 3, 5, 7, 9, 11])
+  })
+})
+
+describe('buildSim for a pattern with a hand that never throws', () => {
+  // 40: the right hand juggles two in a column, the left throws only 0s
+  const FORTY: SimInput = {
+    period: 2,
+    fullPeriod: 4,
+    throws: [
+      { beat: 0, hand: 0, index: 0, height: 4, to: 0, prop: 0, orbit: 0 },
+      { beat: 2, hand: 0, index: 0, height: 4, to: 0, prop: 1, orbit: 0 },
+    ],
+  }
+  const { sim } = buildSim(FORTY, {
+    dwellBeats: 1.3,
+    choreo: cascadeChoreo,
+    choreoPeriod: 2,
+    tempo: 4,
+  })
+
+  it('rests that hand at home all along', () => {
+    for (const t of [0, sim.loop.start, sim.loop.start + sim.loop.len / 2]) {
+      expect(sampleTrack(sim.handSegs[1], t, 1 / 4)).toEqual(BODY.handHome[1])
+    }
+    expect(checkSeamlessLoop(sim, 1 / 4)).toEqual([])
   })
 })

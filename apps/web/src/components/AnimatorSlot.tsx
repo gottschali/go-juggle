@@ -219,7 +219,6 @@ export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
             layers={LAYERS}
             prop={prop}
             palette={animatorPalette}
-            follow
             overlay={false}
             background={bodyColor}
             dark={colorScheme === 'dark'}

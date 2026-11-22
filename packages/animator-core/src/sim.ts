@@ -1,7 +1,6 @@
 import { BODY } from './body'
-import { lcm } from './math'
+import { gcd, lcm } from './math'
 import { HAND_GRIP, HAND_POSES, type HandStyle } from './pose'
-import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
 import { checkPropCollision, checkReachBudget, type Violation } from './invariants'
 import type { Ball, CarrySeg, ChoreoFn, Segment, Sim, SimInput, SimThrow, Vec3 } from './types'
 
@@ -111,13 +110,33 @@ interface HandEvent {
 }
 
 /**
- * The beat a choreography is asked about for a hand's throw: the hand's
- * own slot (its n-th throw, two beats apart) on the beat parity the
+ * Sim beats between a hand's throw slots, the steps its throws keep to: the
+ * greatest common divisor of the gaps between them, over the full period.
+ * On the plain beat that is two beats, the slots the choreographies are
+ * written for (an async hand on every other beat, a sync pair together),
+ * unless the hand throws on consecutive beats. A polyrhythm's hand keeps
+ * its own rhythm on the grid, every 8 grid beats for the 4:3's left hand.
+ * A hand that never throws keeps the two beats.
+ */
+export function slotBeats(input: SimInput, hand: number): number {
+  const unit = input.unit ?? 1
+  const beats = [...new Set(input.throws.filter((t) => t.hand === hand).map((t) => t.beat))].sort(
+    (a, b) => a - b,
+  )
+  if (beats.length === 0) return 2 * unit
+  let g = beats[0] + input.fullPeriod - beats[beats.length - 1]
+  for (let i = 1; i < beats.length; i++) g = gcd(g, beats[i] - beats[i - 1])
+  return unit === 1 ? gcd(g, 2) : g
+}
+
+/**
+ * The beat a choreography is asked about for a hand's throw at `beat`: its
+ * slot (counted in steps of `slot` sim beats) on the beat parity the
  * choreographies are written for, right hand even, left odd. For an async
  * pattern that is the beat itself; a sync pattern throws with both hands on
  * the even beats, so its left hand is asked about the odd beat after.
  */
-export const choreoBeat = (hand: number, beat: number) => 2 * Math.floor(beat / 2) + hand
+const choreoBeat = (hand: number, beat: number, slot: number) => 2 * Math.floor(beat / slot) + hand
 
 export function buildSim(
   input: SimInput,
@@ -142,7 +161,14 @@ export function buildSim(
   // The loop repeats over the full period (and the choreography's, which is
   // in the pattern's beats), so the sim must run long enough for the
   // warm-up, a loop and the cut-off.
-  const L = lcm(input.fullPeriod, choreoPeriod * unit)
+  // A choreography of choreoPeriod beats has lcm(choreoPeriod, 2) / 2
+  // events a hand, one a slot (eventChoreo.ts), so a hand's path repeats
+  // after that many of its slots.
+  const slots = [slotBeats(input, 0), slotBeats(input, 1)]
+  const choreoCycles = slots.map((s) => (lcm(choreoPeriod, 2) / 2) * s)
+  const pathLen = choreoCycles.reduce(lcm, lcm(input.period, 2 * unit))
+  const L = choreoCycles.reduce(lcm, input.fullPeriod)
+  const choreoAt = (hand: number, beat: number) => choreo(hand, choreoBeat(hand, beat, slots[hand]))
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
   const horizon = simBeats + maxT
@@ -228,7 +254,7 @@ export function buildSim(
   const placeOf = (e: HandEvent) => {
     let r = placed.get(e)
     if (!r) {
-      const c = choreo(e.hand, choreoBeat(e.hand, e.beat / unit))
+      const c = choreoAt(e.hand, e.beat)
       const style = styleOf(leadOf(e))
       const raise = (p: Vec3, s: HandStyle): Vec3 =>
         s === 'inverted' && p[2] < INVERTED_HEIGHT_CM ? [p[0], p[1], INVERTED_HEIGHT_CM] : p
@@ -269,7 +295,7 @@ export function buildSim(
     if (landBeat > horizon || !next) continue
     const off = offsetOf(next)
     const catchBeat = landBeat - eventAt(next.hand, landBeat).dwell
-    const cLand = choreo(t.to, choreoBeat(t.to, landBeat / unit))
+    const cLand = choreoAt(t.to, landBeat)
     const landed = placeOf(eventAt(next.hand, landBeat))
     const thrown = placeOf(eventAt(t.hand, t.beat))
     ballSegs[t.prop].push({
@@ -278,7 +304,7 @@ export function buildSim(
       kind: 'flight',
       p0: shift(thrown.thr, offsetOf(t)),
       p1: shift(landed.cat, off),
-      spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.height) },
+      height: t.height / unit,
       ...(eventAt(t.hand, t.beat).throws.length > 1 ? { bow: bowOf(t) } : {}),
     })
     ballSegs[t.prop].push({
@@ -314,9 +340,19 @@ export function buildSim(
   const handSegs: [Segment[], Segment[]] = [[], []]
   for (const hand of [0, 1] as const) {
     const es = handEvents[hand].sort((a, b) => a.beat - b.beat)
+    // A hand that never throws (the left of 40) rests at home all along.
+    if (es.length === 0) {
+      handSegs[hand].push({
+        t0: 0,
+        t1: horizon,
+        kind: 'carry',
+        pts: [BODY.handHome[hand]],
+        props: [],
+      })
+    }
     for (let i = 0; i < es.length; i++) {
       const e = es[i]
-      const c = choreo(hand, choreoBeat(hand, e.beat / unit))
+      const c = choreoAt(hand, e.beat)
       const here = placeOf(e)
       // A hand holds its props together: it follows the first prop it
       // carries (velocity-matched to that prop's flights) and the others
@@ -378,8 +414,16 @@ export function buildSim(
   }
 
   const rawEnd = simBeats - 3 * maxT - 4
-  const loopLen = Math.max(Math.floor((rawEnd - start) / L) * L, L)
-  const sim: Sim = { balls, ballSegs, handSegs, loop: { start, len: loopLen, end: rawEnd }, unit }
+  // simBeats leaves room for at least two L between start and rawEnd
+  const loopLen = Math.floor((rawEnd - start) / L) * L
+  const sim: Sim = {
+    balls,
+    ballSegs,
+    handSegs,
+    loop: { start, len: loopLen, end: rawEnd },
+    pathLen,
+    unit,
+  }
 
   const beatDur = 1 / (tempo * unit)
   const warnings: Violation[] = [
