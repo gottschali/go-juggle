@@ -44,7 +44,7 @@ import {
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { trickLabel, trickQueries } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick, TrickConstraints } from '../api/types'
-import { barPresets, volumePresets } from '../lib/bar'
+import { barPresets, entryProgress, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
@@ -100,7 +100,7 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   queryKey: readonly unknown[]
   api: PlanEntryApi<E>
   /** Where the session stands against the entry, and the tick button: a plan has it, a template does not. */
-  trailing?: (entry: E) => ReactNode
+  trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
   /** More items for each entry's dots menu, between the bar and Remove; `done` refreshes the list. */
   entryMenuItems?: (entry: E, done: () => void) => ReactNode
   editable?: boolean
@@ -185,6 +185,7 @@ function EntryBarModal<E extends PlanListEntry>({
     >
       <Stack gap="xs">
         <Text size="xs" c="dimmed">
+          {entry.achieved != null ? `${entryProgress(entry)} so far. ` : ''}
           {entry.fromOverride
             ? "This entry's own bar, which decides when it is ticked off."
             : entry.bar
@@ -221,7 +222,7 @@ function EntryRow<E extends PlanListEntry>({
   trick: Trick | undefined
   api: PlanEntryApi<E>
   editable: boolean
-  trailing?: (entry: E) => ReactNode
+  trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
   menuItems?: (entry: E, done: () => void) => ReactNode
   onChanged: () => void
 }) {
@@ -263,15 +264,10 @@ function EntryRow<E extends PlanListEntry>({
         </ActionIcon>
       ) : null}
       <EntryName entry={entry} trick={trick} />
-      {entry.bar ? (
-        // The progress beside a running plan's entry already reads "63 of
-        // 50 c.", so the badge drops to its icon rather than saying the
-        // bar twice over on a narrow screen.
-        <BarBadge
-          bar={entry.bar}
-          fromOverride={entry.fromOverride}
-          withText={entry.achieved == null}
-        />
+      {entry.bar && entry.achieved == null ? (
+        // A running plan's entry shows its progress bar instead, which opens
+        // the bar to change.
+        <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} />
       ) : null}
       {entry.alarm ? (
         <Tooltip label="Rings when the time is up">
@@ -285,7 +281,7 @@ function EntryRow<E extends PlanListEntry>({
           </Badge>
         </Tooltip>
       ) : null}
-      {trailing?.(entry)}
+      {trailing?.(entry, { editBar: () => setEditingBar(true) })}
       {editable ? (
         <Menu position="bottom-end" withinPortal>
           <Tooltip label="More actions">
