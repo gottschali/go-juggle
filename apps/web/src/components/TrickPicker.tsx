@@ -100,11 +100,11 @@ export function TrickPicker({
     fitting.has(s.trick.id) ? trickLabel(s.trick) : `${trickLabel(s.trick)} (outside constraints)`
   const chips = tricks.filter((t) => t.lastPracticedAt && fitting.has(t.trick.id)).slice(0, recent)
 
-  const [searching, setSearching] = useState(false)
   // Adding several tricks, the table keeps the rows it opened with: as each add
   // refreshes `tricks` the picked one would leave, and the rows would shift
   // under the pointer.
-  const [opened, setOpened] = useState<SuggestedTrick[] | null>(null)
+  // The dialog is open while it holds rows.
+  const [frozenRows, setFrozenRows] = useState<SuggestedTrick[] | null>(null)
   const create = useMutation({
     mutationFn: async (name: string) => createTrick(uuidv7(), await trickFieldsFromName(name)),
     onSuccess: (trick) => {
@@ -143,19 +143,17 @@ export function TrickPicker({
         creating={create.isPending}
         initialLimit={RECENT_IN_SEARCH}
         onAdvancedSearch={() => {
-          setSearching(true)
-          setOpened(tricks)
+          setFrozenRows(tricks)
           onAdvancedChange?.(true)
         }}
       />
       <TrickSearchModal
-        opened={searching}
+        opened={frozenRows !== null}
         onClose={() => {
-          setSearching(false)
-          setOpened(null)
+          setFrozenRows(null)
           onAdvancedChange?.(false)
         }}
-        rows={multiple && opened ? opened : tricks}
+        rows={multiple && frozenRows ? frozenRows : tricks}
         multiple={multiple}
         onPick={(trick) => onChange(trick.id, trickLabel(trick))}
       />

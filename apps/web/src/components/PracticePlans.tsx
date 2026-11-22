@@ -146,8 +146,7 @@ export function PracticePlans() {
       </Group>
       {plans.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No plans yet. Plan a day to lay out what you mean to practise, or put a trick on the Up
-          next queue from its page.
+          No plans yet.
         </Text>
       ) : (
         <Stack gap={6}>

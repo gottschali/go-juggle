@@ -51,6 +51,7 @@ import { practiceLogModel, sessionModel } from './entity/models'
 import { HandSideBadge } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
 import { LogPracticeForm } from './LogPracticeForm'
+import { useLogRequest } from '../hooks/useLogRequest'
 import { LogTrickButton } from './LogTrickButton'
 import { PlanDetail } from './PlanDetail'
 import { PlanEntries } from './PlanEntries'
@@ -146,7 +147,7 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
                   </Anchor>
                 </Tooltip>
               </Group>
-              <LogTrickButton trickName={name} onLog={() => onLog(s.trick.id)} />
+              <LogTrickButton size="md" trickName={name} onLog={() => onLog(s.trick.id)} />
               <AddToUpNextButton trickId={s.trick.id} trickName={name} compact />
               <Tooltip label={`Snooze: hide it here for ${length}`}>
                 <ActionIcon
@@ -226,9 +227,7 @@ function SessionList() {
   const activeSession = running.forgotten ? null : running.session
   const [endingForgotten, setEndingForgotten] = useState<'end' | 'start' | null>(null)
   // A suggestion's or due trick's log button asks the one log form below to take up its trick.
-  const [logRequest, setLogRequest] = useState<{ trickId: string; request: number }>()
-  const logTrick = (trickId: string) =>
-    setLogRequest((r) => ({ trickId, request: (r?.request ?? 0) + 1 }))
+  const [logRequest, logTrick] = useLogRequest()
 
   const startMutation = useMutation({
     mutationFn: (id: string) => createPracticeSession(id, new Date().toISOString()),
@@ -429,7 +428,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [editingTimes, setEditingTimes] = useState(false)
   // A plan entry's log button asks the log form below to take up its trick.
-  const [logRequest, setLogRequest] = useState<{ trickId: string; request: number }>()
+  const [logRequest, logTrick] = useLogRequest()
 
   const noteMutation = useMutation({
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
@@ -456,7 +455,11 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
               onEdit={() => setEditingTimes(true)}
               editInMenu
               // Only an empty session can go, so no practice goes with it.
-              canDelete={() => logsQuery.data?.length === 0}
+              deleteBlockedReason={() =>
+                (logsQuery.data?.length ?? 1) > 0
+                  ? 'Only an empty session can be deleted: delete its logs first'
+                  : null
+              }
               menuItems={() => (
                 <Menu.Item
                   leftSection={<TemplateIcon size={14} />}
@@ -493,9 +496,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           sessionId={sessionId}
           live={session !== undefined && session.endedAt === null}
           constraints={session?.constraints}
-          onLogTrick={(trickId) =>
-            setLogRequest((r) => ({ trickId, request: (r?.request ?? 0) + 1 }))
-          }
+          onLogTrick={logTrick}
           constraintsControl={
             session && session.endedAt === null ? (
               <TrainingConstraints
@@ -522,7 +523,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          Log practice
+          Log
         </Text>
         {session && startedOverADayAgo(session) ? (
           <Alert color={warningColor} p="xs">

@@ -1,8 +1,8 @@
 import { ActionIcon, Button, Tooltip } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DoneIcon, UpNextIcon } from '../icons'
-import { addPlanEntry, fetchUpNext, movePlanEntry, planQueries } from '../api/plans'
-import { uuidv7 } from '../lib/uuid'
+import { fetchUpNext, planQueries, putOnUpNext } from '../api/plans'
+import { useUpNextPlan } from '../hooks/useUpNextPlan'
 import { achievedColor } from '../colors'
 
 /**
@@ -23,10 +23,7 @@ export function AddToUpNextButton({
   compact?: boolean
 }) {
   const queryClient = useQueryClient()
-  // The queue is the undated plan; reading the plans rather than asking
-  // for it (`fetchUpNext`) does not create it for someone who never queues.
-  const plansQuery = useQuery(planQueries.list())
-  const upNext = plansQuery.data?.find((p) => p.scheduledFor === null)
+  const upNext = useUpNextPlan()
   const entriesQuery = useQuery({
     ...planQueries.entries(upNext?.id ?? ''),
     enabled: upNext !== undefined,
@@ -37,14 +34,7 @@ export function AddToUpNextButton({
   const atFront = queued !== undefined && queued.id === first?.id
 
   const put = useMutation({
-    mutationFn: async () => {
-      if (queued) {
-        if (first && !atFront) await movePlanEntry(queued.id, { afterId: null, beforeId: first.id })
-        return
-      }
-      const plan = await fetchUpNext()
-      await addPlanEntry(plan.id, { id: uuidv7(), kind: 'trick', trickId })
-    },
+    mutationFn: async () => putOnUpNext(await fetchUpNext(), { kind: 'trick', trickId }),
     meta: { errorTitle: `Could not put ${trickName} on Up next` },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
   })

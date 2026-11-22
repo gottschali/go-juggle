@@ -17,6 +17,12 @@ import { dangerColor } from '../colors'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 import { errorMessage } from '../api/auth'
 
+/** A request for the log form to take up a trick; a new `request` number asks again. */
+export interface LogPrefill {
+  trickId: string
+  request: number
+}
+
 interface LogPracticeFormProps {
   /** Fixes the trick (e.g. opened from a trick's detail page). Omit to show a trick picker. */
   trickId?: string
@@ -39,7 +45,7 @@ interface LogPracticeFormProps {
    * picked, the form scrolls into view and the cursor goes in the value
    * field. A new `request` number asks again, even for the same trick.
    */
-  prefill?: { trickId: string; request: number }
+  prefill?: LogPrefill
 }
 
 /**

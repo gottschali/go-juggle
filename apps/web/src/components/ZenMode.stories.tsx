@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { http, planEntries, runningSession } from '../../.storybook/msw-handlers'
+import { http, runningSession } from '../../.storybook/msw-handlers'
 import { ZenMode } from './ZenMode'
 
 const meta = {
@@ -19,15 +19,6 @@ export const FromThePlan: Story = {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await expect(await dialog.findByText('2 of 2 in the plan')).toBeVisible()
     await expect(dialog.getByRole('button', { name: /Start$/ })).toBeVisible()
-  },
-}
-
-/** Opened on one entry, from that entry's log sheet. */
-export const OnAnEntry: Story = {
-  args: { startEntryId: planEntries[0].id },
-  play: async ({ canvasElement }) => {
-    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    await expect(await dialog.findByText('1 of 2 in the plan')).toBeVisible()
   },
 }
 

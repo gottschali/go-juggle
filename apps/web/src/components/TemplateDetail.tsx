@@ -79,6 +79,7 @@ export function TemplateDetail({
               api={api}
               emptyText="Nothing in this routine yet. Add the tricks it runs through, in order."
               constraints={template.constraints}
+              removeLabel="Remove from the routine"
               constraintsControl={
                 <TrainingConstraints
                   value={template.constraints}

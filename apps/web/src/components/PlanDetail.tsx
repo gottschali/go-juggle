@@ -145,6 +145,18 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
     },
   })
 
+  const blocked = running || !online
+  const props = {
+    // data-disabled rather than disabled: a disabled button gets no hover, so
+    // the tooltip explaining why would never show.
+    'data-disabled': blocked ? true : undefined,
+    'aria-disabled': blocked ? true : undefined,
+    onClick: () => {
+      if (!blocked) start.mutate()
+    },
+    loading: start.isPending,
+  }
+
   return (
     <Tooltip
       label={
@@ -156,29 +168,12 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
       }
     >
       {compact ? (
-        <ActionIcon
-          variant="light"
-          aria-label="Start session"
-          // data-disabled rather than disabled: a disabled button gets no
-          // hover, so the tooltip explaining why would never show.
-          data-disabled={running || !online ? true : undefined}
-          onClick={() => {
-            if (!running && online) start.mutate()
-          }}
-          loading={start.isPending}
-        >
+        // Named for its plan: a list holds one of these on every row.
+        <ActionIcon variant="light" aria-label={`Start ${planTitle(plan)}`} {...props}>
           <PlayIcon size={16} />
         </ActionIcon>
       ) : (
-        <Button
-          size="xs"
-          leftSection={<PlayIcon size={14} />}
-          data-disabled={running || !online ? true : undefined}
-          onClick={() => {
-            if (!running && online) start.mutate()
-          }}
-          loading={start.isPending}
-        >
+        <Button size="xs" leftSection={<PlayIcon size={14} />} {...props}>
           Start session
         </Button>
       )}
@@ -207,7 +202,7 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
   )
 }
 
-/** The page menu's item that drops a plan's date: it goes back to the Up next queue. */
+/** The page menu's item that drops a plan's date: the whole plan goes back to the Up next queue. */
 function UpNextInsteadItem({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const reschedule = useMutation({
@@ -218,10 +213,12 @@ function UpNextInsteadItem({ plan }: { plan: Plan }) {
   return (
     <Menu.Item
       leftSection={<UpNextIcon size={14} />}
+      // Held open while it runs, as the same action on a plan's entries is.
+      closeMenuOnClick={false}
       disabled={reschedule.isPending}
       onClick={() => reschedule.mutate()}
     >
-      Up next instead
+      {reschedule.isPending ? 'Moving...' : 'Move to Up next'}
     </Menu.Item>
   )
 }
@@ -284,6 +281,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
           <PlanDetailsEditor key={p.updatedAt} plan={p} />
           <PlanEntries
             sessionId={p.id}
+            withProgress={false}
             constraints={p.constraints}
             constraintsControl={
               <TrainingConstraints

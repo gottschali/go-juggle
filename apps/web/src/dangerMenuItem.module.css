@@ -9,9 +9,15 @@
 .item {
   color: var(--color-danger-menu-text);
 
-  &:hover,
-  &:focus,
-  &[data-menu-active] {
+  &:where(:not([data-disabled])):hover,
+  &:where(:not([data-disabled])):focus,
+  &:where(:not([data-disabled]))[data-menu-active] {
     background-color: var(--color-danger-menu-hover);
+  }
+
+  /* Blocked for now: greyed like any disabled item, not a live red. */
+  &[data-disabled] {
+    color: var(--mantine-color-dimmed);
+    cursor: not-allowed;
   }
 }

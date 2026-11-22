@@ -84,9 +84,7 @@ function EntryProgress({ entry }: { entry: PlanEntry }) {
 }
 
 /** The first trick entry still to practise, else the first one. */
-function firstOpen(entries: PlanEntry[], startEntryId?: string): number {
-  const start = entries.findIndex((e) => e.id === startEntryId)
-  if (start >= 0) return start
+function firstOpen(entries: PlanEntry[]): number {
   return Math.max(
     0,
     entries.findIndex((e) => !entryMet(e)),
@@ -95,11 +93,9 @@ function firstOpen(entries: PlanEntry[], startEntryId?: string): number {
 
 interface ZenPracticeProps {
   sessionId: string
-  /** The plan entry to start on; the first one still open by default. */
-  startEntryId?: string
 }
 
-function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
+function ZenPractice({ sessionId }: ZenPracticeProps) {
   useScreenWakeLock()
   const queryClient = useQueryClient()
   const { settings, setSetting } = useDurationTimerSettings()
@@ -112,7 +108,7 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
   // The entry being practised, by position in the plan; null until the
   // plan has loaded, so the starting point is read from it once.
   const [index, setIndex] = useState<number | null>(null)
-  const current = index ?? firstOpen(trickEntries, startEntryId)
+  const current = index ?? firstOpen(trickEntries)
   const entry = trickEntries[current] as PlanEntry | undefined
   // Without a plan, the trick is picked here instead.
   const [pickedTrickId, setPickedTrickId] = useState('')

@@ -1,8 +1,9 @@
 import { ActionIcon, Button, Group, Menu, Modal, Text, Tooltip } from '@mantine/core'
 import { useState, type ReactNode } from 'react'
 import { dangerMenuItemProps } from '../../colors'
-import { DeleteIcon, EditIcon, MoreIcon } from '../../icons'
+import { DeleteIcon, EditIcon } from '../../icons'
 import { DeleteConfirmModal } from '../DeleteConfirmModal'
+import { MoreActionsMenu } from '../MoreActionsMenu'
 import { useEntityActions, type EntityModel } from './model'
 
 /** What an edit form is given: the save's state and how to send the new fields. */
@@ -34,6 +35,11 @@ export interface EntityActionsProps<T extends { id: string }, F> {
   canEdit?: (entity: T) => boolean
   /** False hides the delete action. */
   canDelete?: (entity: T) => boolean
+  /**
+   * A reason Delete cannot run right now, e.g. "delete its logs first": the item
+   * stays in the menu, greyed out, with the reason as its tooltip. Null lets it run.
+   */
+  deleteBlockedReason?: (entity: T) => string | null
   /** Extra items for the dots menu, before Delete: `Menu.Item`s. */
   menuItems?: (entity: T) => ReactNode
   /** What the delete confirmation says will be lost. */
@@ -60,6 +66,7 @@ export function EntityActions<T extends { id: string }, F>({
   editInMenu,
   canEdit = () => true,
   canDelete = () => true,
+  deleteBlockedReason,
   menuItems,
   deleteNote,
   deleteWhat,
@@ -73,6 +80,7 @@ export function EntityActions<T extends { id: string }, F>({
   const formEdit = Boolean(editForm && model.update)
   const showEdit = canEdit(entity) && (formEdit || onEdit !== undefined)
   const showDelete = canDelete(entity) && model.remove !== undefined
+  const deleteBlocked = deleteBlockedReason?.(entity) ?? null
   const iconSize = compact ? 14 : 16
   const editLabel = `Edit ${model.noun}`
 
@@ -109,40 +117,37 @@ export function EntityActions<T extends { id: string }, F>({
           )
         ) : null}
         {menuItems || showDelete || (showEdit && editInMenu) ? (
-          <Menu position="bottom-end" withinPortal>
-            <Tooltip label="More actions">
-              <Menu.Target>
-                <ActionIcon
-                  size={compact ? 'sm' : undefined}
-                  aria-label={label ? `More actions for ${label}` : 'More actions'}
-                >
-                  <MoreIcon size={iconSize} />
-                </ActionIcon>
-              </Menu.Target>
-            </Tooltip>
-            <Menu.Dropdown>
-              {showEdit && editInMenu ? (
-                <Menu.Item
-                  leftSection={<EditIcon size={14} />}
-                  onClick={onEdit ?? (() => setEditing(true))}
-                  data-tour={`edit-${model.noun}`}
-                >
-                  {editLabel}
-                </Menu.Item>
-              ) : null}
-              {menuItems?.(entity)}
-              {(showEdit && editInMenu) || menuItems ? showDelete ? <Menu.Divider /> : null : null}
-              {showDelete ? (
+          <MoreActionsMenu label={label} compact={compact}>
+            {showEdit && editInMenu ? (
+              <Menu.Item
+                leftSection={<EditIcon size={14} />}
+                onClick={onEdit ?? (() => setEditing(true))}
+                data-tour={`edit-${model.noun}`}
+              >
+                {editLabel}
+              </Menu.Item>
+            ) : null}
+            {menuItems?.(entity)}
+            {(showEdit && editInMenu) || menuItems ? showDelete ? <Menu.Divider /> : null : null}
+            {showDelete ? (
+              <Tooltip label={deleteBlocked} disabled={deleteBlocked === null} multiline w={220}>
                 <Menu.Item
                   {...dangerMenuItemProps}
                   leftSection={<DeleteIcon size={14} />}
-                  onClick={() => setConfirming(true)}
+                  // data-disabled rather than disabled: a disabled item gets no
+                  // hover, so the tooltip saying why would never show.
+                  data-disabled={deleteBlocked !== null ? true : undefined}
+                  aria-disabled={deleteBlocked !== null ? true : undefined}
+                  closeMenuOnClick={deleteBlocked === null}
+                  onClick={() => {
+                    if (deleteBlocked === null) setConfirming(true)
+                  }}
                 >
                   Delete {model.noun}
                 </Menu.Item>
-              ) : null}
-            </Menu.Dropdown>
-          </Menu>
+              </Tooltip>
+            ) : null}
+          </MoreActionsMenu>
         ) : null}
       </Group>
       {formEdit && editForm ? (
