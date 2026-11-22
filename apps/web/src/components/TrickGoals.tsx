@@ -28,7 +28,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, goalQueries, unachieveGoal } from '../api/goals'
-import type { Goal, GoalStat, Metric } from '../api/types'
+import type { Goal, GoalStat, Metric, MetricStats, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { listHref } from '../lib/routes'
 import {
@@ -36,6 +36,7 @@ import {
   goalPresets,
   goalSummary,
   hasPreset,
+  presetReached,
   isStatGoal,
   MAX_GOAL_DESCRIPTION,
   type GoalPreset,
@@ -250,15 +251,22 @@ export function GoalRow({ goal }: { goal: Goal }) {
   )
 }
 
-/** One-click buttons for the common goals the trick doesn't have yet. */
+/**
+ * One-click buttons for the common goals the trick doesn't have yet and its
+ * logs haven't already reached.
+ */
 export function GoalPresets({
   trickId,
   props,
   goals,
+  stats,
+  rate,
 }: {
   trickId: string
   props: number | null | undefined
   goals: Goal[]
+  stats: MetricStats[]
+  rate?: TrickRate
 }) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
@@ -273,7 +281,9 @@ export function GoalPresets({
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
   })
-  const presets = goalPresets(props).filter((p) => !hasPreset(goals, p))
+  const presets = goalPresets(props).filter(
+    (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
+  )
   if (presets.length === 0) return null
   return (
     <Group gap={4}>

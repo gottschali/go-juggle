@@ -157,7 +157,13 @@ export function TrickProgress({
         {sortGoals(goalsQuery.data ?? [], 'completion').map((g) => (
           <GoalRow key={g.id} goal={g} />
         ))}
-        <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
+        <GoalPresets
+          trickId={trickId}
+          props={props}
+          goals={goalsQuery.data ?? []}
+          stats={stats}
+          rate={rateQuery.data}
+        />
         <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} />
       </Stack>
     </>

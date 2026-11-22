@@ -1,6 +1,7 @@
-import type { Goal, Metric } from '../api/types'
+import type { Goal, Metric, MetricStats, TrickRate } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
+import { estimatedCatches, estimatedSeconds } from './rate'
 
 /** How long a custom goal's text may be, as the server checks. */
 export const MAX_GOAL_DESCRIPTION = 200
@@ -103,6 +104,26 @@ export function hasPreset(
     (g) =>
       !g.side && g.metric === preset.metric && g.stat === preset.stat && g.target === preset.target,
   )
+}
+
+/**
+ * Whether the trick's own best already meets preset, so suggesting it adds
+ * only noise. A best in the other metric counts through the trick's rate, as
+ * the records show it: 250 catches at 220 a minute is over a minute.
+ */
+export function presetReached(
+  stats: Pick<MetricStats, 'metric' | 'best'>[],
+  preset: GoalPreset,
+  rate?: TrickRate,
+): boolean {
+  const best = (metric: Metric) => stats.find((s) => s.metric === metric)?.best ?? null
+  const own = best(preset.metric)
+  if (own != null && own >= preset.target) return true
+  const other = best(preset.metric === 'catches' ? 'duration' : 'catches')
+  if (other == null) return false
+  const converted =
+    preset.metric === 'duration' ? estimatedSeconds(other, rate) : estimatedCatches(other, rate)
+  return converted != null && converted >= preset.target
 }
 
 export type GoalOrder = 'progress' | 'completion' | 'name' | 'added' | 'achieved'
