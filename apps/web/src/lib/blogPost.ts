@@ -19,7 +19,9 @@
 //
 //   The post, below its title (which the page shows from the front matter).
 //
-// `updated`, `tags`, `pinned` and `termIcons` are optional; `termIcons:
+// `author` is one username, or a list of them for a post written
+// together: `author: [gottschali, someone]`, in the order the byline
+// names them. `updated`, `tags`, `pinned` and `termIcons` are optional; `termIcons:
 // true` puts each glossary word's icon before it in the text. `visibility` is private
 // (the default: a draft, shown only by the dev server), unlisted (reached
 // by its link, listed nowhere) or public.
@@ -48,8 +50,11 @@ export interface BlogPostInfo {
   published: string
   /** The day it was last changed, as YYYY-MM-DD, if it was. */
   updated?: string
-  /** The author's username: a file under src/content/blog/authors. */
-  author: string
+  /**
+   * Who wrote it, in the order the byline names them: usernames, each a
+   * file under src/content/blog/authors. At least one.
+   */
+  authors: string[]
   tags: string[]
   /** Listed before the others, on the index and the home page. */
   pinned: boolean
@@ -150,8 +155,19 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     if (updated <= published) fail('"updated" must be after "published"')
   }
 
-  const author = required('author')
-  if (!USERNAME.test(author)) fail('"author" must be a username')
+  const authorField = required('author')
+  let authors = [authorField]
+  if (authorField.startsWith('[')) {
+    try {
+      authors = parseList('author', authorField)
+    } catch (error) {
+      fail((error as Error).message)
+    }
+    if (authors.length === 0) fail('"author" is empty')
+  }
+  if (!authors.every((author) => USERNAME.test(author)))
+    fail('"author" must be a username, or a list of them')
+  if (new Set(authors).size !== authors.length) fail('"author" names an author twice')
 
   let tags: string[] = []
   const tagList = fields.get('tags')
@@ -187,7 +203,7 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     summary,
     published,
     ...(updated === undefined ? {} : { updated }),
-    author,
+    authors,
     tags,
     pinned,
     termIcons,
@@ -216,12 +232,13 @@ export function parseBlogAuthor(username: string, source: string): BlogAuthor {
   return { username, name, bio }
 }
 
-/** Throws for a post whose author has no file. */
+/** Throws for a post with an author who has no file. */
 export function checkBlog(posts: BlogPostInfo[], authors: BlogAuthor[]) {
   const known = new Set(authors.map((author) => author.username))
   for (const post of posts)
-    if (!known.has(post.author))
-      throw new Error(
-        `blog/${post.slug}.md: no author "${post.author}" (add blog/authors/${post.author}.md)`,
-      )
+    for (const author of post.authors)
+      if (!known.has(author))
+        throw new Error(
+          `blog/${post.slug}.md: no author "${author}" (add blog/authors/${author}.md)`,
+        )
 }

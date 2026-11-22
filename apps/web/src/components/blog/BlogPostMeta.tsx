@@ -1,4 +1,5 @@
-import { Anchor, Badge, Group, Text } from '@mantine/core'
+import { Anchor, Avatar, Badge, Group, Text } from '@mantine/core'
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { accentColor, draftColor } from '../../colors'
 import { DraftIcon, PinnedIcon, ReadingTimeIcon } from '../../icons'
@@ -38,9 +39,13 @@ export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
   )
 }
 
+/** Between the names of a post's authors: "Ann, Bob and Cy". */
+const nameSeparator = (index: number, count: number) =>
+  index === 0 ? '' : index === count - 1 ? ' and ' : ', '
+
 /**
- * Who wrote a post, linked to their page with their profile icon, when,
- * and how long it takes to read. `withUpdated` adds the day it last
+ * Who wrote a post, each linked to their page, behind their profile icons,
+ * when, and how long it takes to read. `withUpdated` adds the day it last
  * changed, which the post's own page shows and a card leaves out.
  */
 export function BlogByline({
@@ -50,15 +55,28 @@ export function BlogByline({
   post: BlogPostInfo
   withUpdated?: boolean
 }) {
-  const author = findAuthor(post.author)
-  const name = author?.name ?? post.author
+  const authors = post.authors.map((username) => ({
+    username,
+    name: findAuthor(username)?.name ?? username,
+  }))
   return (
     <Group gap="xs" wrap="wrap" align="center">
       <Group gap={6} wrap="nowrap">
-        <UserAvatar username={post.author} name={name} size="sm" />
-        <Anchor component={Link} to={blogAuthorHref(post.author)} size="sm" fw={500}>
-          {name}
-        </Anchor>
+        <Avatar.Group spacing="xs">
+          {authors.map(({ username, name }) => (
+            <UserAvatar key={username} username={username} name={name} size="sm" />
+          ))}
+        </Avatar.Group>
+        <Text size="sm" fw={500}>
+          {authors.map(({ username, name }, index) => (
+            <Fragment key={username}>
+              {nameSeparator(index, authors.length)}
+              <Anchor component={Link} to={blogAuthorHref(username)} inherit>
+                {name}
+              </Anchor>
+            </Fragment>
+          ))}
+        </Text>
       </Group>
       <Text size="sm" c="dimmed">
         Published {formatDay(post.published)}

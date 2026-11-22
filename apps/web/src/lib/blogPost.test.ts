@@ -19,7 +19,7 @@ describe('parseBlogPost', () => {
       summary: 'S.',
       published: '2026-11-21',
       updated: '2026-12-03',
-      author: 'gottschali',
+      authors: ['gottschali'],
       tags: ['news', 'theory'],
       pinned: true,
       termIcons: true,
@@ -27,6 +27,11 @@ describe('parseBlogPost', () => {
       readingMinutes: 1,
       body: 'Text.',
     })
+  })
+
+  it('reads several authors, in their order', () => {
+    const post = parseBlogPost('post', file(minimal.replace('gottschali', '[someone, gottschali]')))
+    expect(post.authors).toEqual(['someone', 'gottschali'])
   })
 
   it('is a private, unpinned draft without tags by default', () => {
@@ -49,6 +54,9 @@ describe('parseBlogPost', () => {
     ['post', file(minimal.replace('2026-11-21', '2026-02-30')), '"published" must be a day'],
     ['post', file(`${minimal}\nupdated: 2026-11-21`), '"updated" must be after'],
     ['post', file(minimal.replace('gottschali', 'a b')), '"author" must be a username'],
+    ['post', file(minimal.replace('gottschali', '[gottschali, a b]')), 'must be a username'],
+    ['post', file(minimal.replace('gottschali', '[]')), '"author" is empty'],
+    ['post', file(minimal.replace('gottschali', '[gottschali, gottschali]')), 'twice'],
     ['post', file(`${minimal}\ntags: news`), 'list in brackets'],
     ['post', file(`${minimal}\ntags: [News]`), 'tag "News"'],
     ['post', file(`${minimal}\ntags: [a, a]`), 'twice'],
@@ -97,5 +105,14 @@ describe('checkBlog', () => {
   })
   it('rejects a post by an unknown author', () => {
     expect(() => checkBlog([post], [])).toThrow('no author "gottschali"')
+  })
+  it('rejects a post with one unknown author among several', () => {
+    const together = parseBlogPost(
+      'post',
+      file(minimal.replace('gottschali', '[gottschali, someone]')),
+    )
+    expect(() => checkBlog([together], [{ username: 'gottschali', name: 'G', bio: 'B.' }])).toThrow(
+      'no author "someone"',
+    )
   })
 })

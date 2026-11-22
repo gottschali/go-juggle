@@ -11,7 +11,7 @@ const meta = {
       title: 'Why 441 is harder than it looks',
       summary: 'Three balls, and still a pattern most jugglers take weeks to learn.',
       published: '2026-11-21',
-      author: 'gottschali',
+      authors: ['gottschali'],
       tags: ['theory', 'async'],
       pinned: false,
       termIcons: false,
@@ -35,6 +35,18 @@ export const Default: Story = {
       'href',
       '/blog?tag=theory',
     )
+  },
+}
+
+/** A post written together: every author named in the byline, each linking to their page. */
+export const SeveralAuthors: Story = {
+  args: { post: { ...meta.args.post, authors: ['gottschali', 'storybook', 'someone'] } },
+  play: async ({ canvas }) => {
+    for (const username of ['gottschali', 'storybook', 'someone'])
+      await expect(canvas.getByRole('link', { name: username })).toHaveAttribute(
+        'href',
+        `/blog/authors/${username}`,
+      )
   },
 }
 

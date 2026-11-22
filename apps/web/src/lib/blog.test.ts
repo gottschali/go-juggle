@@ -7,7 +7,7 @@ const post = (slug: string, overrides: Partial<BlogPostInfo> = {}): BlogPostInfo
   title: slug,
   summary: 'S.',
   published: '2026-11-01',
-  author: 'gottschali',
+  authors: ['gottschali'],
   tags: [],
   pinned: false,
   termIcons: false,

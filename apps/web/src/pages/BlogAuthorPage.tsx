@@ -8,7 +8,7 @@ import NotFoundPage from './NotFoundPage'
 
 /**
  * A blog author's page: their profile icon, name and bio, then their
- * listed posts. Authors are files in the repository
+ * listed posts, those written with others too. Authors are files in the repository
  * (src/content/blog/authors), so this needs no account lookup and shows
  * nobody who has not written for the blog.
  */
@@ -16,7 +16,7 @@ export default function BlogAuthorPage() {
   const { username = '' } = useParams<{ username: string }>()
   const author = findAuthor(username)
   if (!author) return <NotFoundPage />
-  const posts = listedPosts().filter((post) => post.author === author.username)
+  const posts = listedPosts().filter((post) => post.authors.includes(author.username))
 
   return (
     <Container size="md" py="md">
