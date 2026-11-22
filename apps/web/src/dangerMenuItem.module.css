@@ -1,0 +1,17 @@
+/*
+ * A destructive Menu.Item, readable at rest and under the pointer in both
+ * color schemes (4.5:1 or more). Mantine's own text shade is 3.28:1 on white,
+ * and the red text shade that suits dark mode is 4.66:1 on white and 3.2:1 on
+ * the default hover fill. So light mode takes red 9 on a pale red 0 fill, and
+ * dark mode the text shade on the plain light shade, a step darker than the
+ * default hover fill (3.9:1).
+ */
+.item {
+  color: var(--color-danger-menu-text);
+
+  &:hover,
+  &:focus,
+  &[data-menu-active] {
+    background-color: var(--color-danger-menu-hover);
+  }
+}

@@ -9,6 +9,7 @@
 // Mantine resolves per color scheme. Canvas and three.js drawing can't
 // read CSS variables, so their palettes are literal values.
 
+import dangerMenuItemClasses from './dangerMenuItem.module.css'
 import type { ScenePalette } from '@gojuggle/animator-three'
 import {
   darken,
@@ -46,14 +47,11 @@ export function themeHex(color: MantineColor): string {
 /** Deleting, destructive actions, and errors. */
 export const dangerColor: MantineColor = 'red'
 /**
- * The props of a destructive `Menu.Item`: Mantine colors its text with shade 6
- * (3.28:1 on white), so `c` swaps in the readable text shade, which also suits
- * dark mode. `color` still gives the hover fill.
+ * The props of a destructive `Menu.Item`: the text and hover fill that stay
+ * readable in both color schemes (`dangerMenuItem.module.css` says how), in
+ * place of Mantine's own, which do not.
  */
-export const dangerMenuItemProps = {
-  color: dangerColor,
-  c: `var(--mantine-color-${dangerColor}-text)`,
-}
+export const dangerMenuItemProps = { className: dangerMenuItemClasses.item }
 /** Something to look at before going on: a large graph, a stale session. */
 export const warningColor: MantineColor = 'yellow'
 /** Neutral, secondary things: private, cancel, unset. */
@@ -341,6 +339,9 @@ export function difficultyLevelColor(level: number): string {
  */
 export const cssColorVariables: Record<string, string> = {
   '--color-danger': themeVar(dangerColor),
+  // A destructive menu item's text and hover fill (dangerMenuItem.module.css).
+  '--color-danger-menu-text': `light-dark(${themeVar(`${dangerColor}.9`)}, var(--mantine-color-${dangerColor}-text))`,
+  '--color-danger-menu-hover': `light-dark(${themeVar(`${dangerColor}.0`)}, ${themeVar(dangerColor, 'light')})`,
   '--color-warning': themeVar(warningColor),
   '--color-accent': themeVar(accentColor),
   '--color-achieved': themeVar(achievedColor),
