@@ -10,6 +10,7 @@ import {
   Stack,
   Text,
   Tooltip,
+  UnstyledButton,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
@@ -57,8 +58,11 @@ import { ZenMode } from './ZenMode'
 
 const planEntriesKey = (sessionId: string) => planQueries.entries(sessionId).queryKey
 
-/** Where the session stands against one entry's bar. */
-function EntryGate({ entry }: { entry: PlanEntry }) {
+/**
+ * Where the session stands against one entry's bar, as a bar alone: the
+ * numbers are in its tooltip. Pressing it opens the entry's bar to change.
+ */
+function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void }) {
   const label = entryProgress(entry, { compact: true })
   if (!entry.bar || label === null) return null
   const limit = isLimit(entry.bar)
@@ -72,14 +76,14 @@ function EntryGate({ entry }: { entry: PlanEntry }) {
           : `${entryProgress(entry)} towards the bar`
       }
     >
-      <Stack gap={2} w={96} aria-label="Progress against the bar">
-        <Text
-          size="xs"
-          c={entry.breached ? breachedColor : met ? achievedColor : 'dimmed'}
-          ta="right"
-        >
-          {label}
-        </Text>
+      <UnstyledButton
+        w={72}
+        py={6}
+        onClick={onEdit}
+        disabled={!onEdit}
+        aria-label={`${label} against the bar${onEdit ? ': change the bar' : ''}`}
+        style={{ cursor: onEdit ? 'pointer' : 'default' }}
+      >
         <Progress
           value={share * 100}
           size="xs"
@@ -87,7 +91,7 @@ function EntryGate({ entry }: { entry: PlanEntry }) {
             entry.breached ? breachedColor : limit ? limitColor : met ? achievedColor : undefined
           }
         />
-      </Stack>
+      </UnstyledButton>
     </Tooltip>
   )
 }
@@ -388,12 +392,12 @@ export function PlanEntries({
     remove: deletePlanEntry,
   }
 
-  const trailing = (entry: PlanEntry) => {
+  const trailing = (entry: PlanEntry, { editBar }: { editBar: () => void }) => {
     const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
     const name = trick ? trickLabel(trick) : 'this entry'
     return (
       <Group gap={4} wrap="nowrap">
-        <EntryGate entry={entry} />
+        <EntryGate entry={entry} onEdit={editable ? editBar : undefined} />
         {entry.alarm && entry.ringsAt !== null ? (
           <GateAlarm seconds={entry.remaining ?? entry.ringsAt} label={name} />
         ) : null}
