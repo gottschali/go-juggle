@@ -339,3 +339,22 @@ export const navGroups: NavGroup[] = [
     items: [{ id: 'api-docs', label: 'API Docs', href: apiDocsUrl, Icon: ApiDocsIcon }, ...devApps],
   },
 ]
+
+const linkableApps = [homeLink, siteswapToolsOverview, ...apps, ...devApps]
+
+/**
+ * Where an `app:` link in the app's Markdown leads: `app:generator` is the
+ * generator's page, `app:info?pattern=441` the info page on 441. Naming the
+ * app rather than its path keeps the link working when the path moves.
+ * Undefined for a link that names no app, or that is no `app:` link.
+ */
+export function appHref(link: string): string | undefined {
+  const match = /^app:([a-z0-9-]+)([?#].*)?$/.exec(link)
+  if (!match) return undefined
+  const app = linkableApps.find((candidate) => candidate.id === match[1])
+  return app ? app.to + (match[2] ?? '') : undefined
+}
+
+/** The app whose page a path (without its query and hash) is, or undefined. */
+export const appAt = (path: string): AppMeta | undefined =>
+  linkableApps.find((app) => app.to === path)

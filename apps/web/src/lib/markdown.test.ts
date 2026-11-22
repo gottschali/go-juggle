@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { headingId, renderMarkdown } from './markdown'
+import { headingId, renderInlineMarkdown, renderMarkdown } from './markdown'
 
 describe('headingId', () => {
   it('joins the words with hyphens', () => {
@@ -67,6 +67,49 @@ describe('renderMarkdown: math', () => {
   })
 })
 
+describe('renderMarkdown: images', () => {
+  it("shows a document's own image from its built URL, lazily", () => {
+    const html = renderMarkdown('![The ladder](images/p/a.webp "Ladder")', {
+      images: { 'images/p/a.webp': '/assets/blog/a-1234.webp' },
+    })
+    expect(html).toContain(
+      '<img src="/assets/blog/a-1234.webp" alt="The ladder" title="Ladder" loading="lazy">',
+    )
+  })
+
+  it('keeps the path of any other image', () => {
+    expect(renderMarkdown('![X](https://example.com/x.png)')).toContain(
+      '<img src="https://example.com/x.png" alt="X" loading="lazy">',
+    )
+  })
+})
+
+describe('renderMarkdown: footnotes', () => {
+  const html = renderMarkdown(
+    'A pattern[^src] about siteswap.\n\n[^src]: Boyce, [Notes](https://a.example), on prime patterns.\n',
+  )
+
+  it('numbers a reference, linking it to its note under a Notes heading', () => {
+    expect(html).toContain('<a id="footnote-ref-src" href="#footnote-src" data-footnote-ref')
+    expect(html).toContain('<h2 id="footnote-label">Notes</h2>')
+    expect(html).toMatch(/<li id="footnote-src">[\s\S]*Back to the text/)
+  })
+
+  it('leaves glossary words in a note plain', () => {
+    expect(html).toContain('<span data-term="siteswap">')
+    expect(html).toContain('on prime patterns')
+    expect(html).not.toContain('data-term="prime"')
+  })
+})
+
+describe('renderInlineMarkdown', () => {
+  it('renders a line without a paragraph, its links out opening in a new tab', () => {
+    expect(renderInlineMarkdown('*First steps* by [A. V.](https://a.example)')).toBe(
+      '<em>First steps</em> by <a target="_blank" rel="noreferrer" href="https://a.example">A. V.</a>',
+    )
+  })
+})
+
 describe('renderMarkdown: help links', () => {
   it('marks a link to a help article, its text kept', () => {
     expect(renderMarkdown('On a [**list**](/help/lists#goals) item')).toBe(
@@ -77,5 +120,32 @@ describe('renderMarkdown: help links', () => {
   it('leaves every other link alone', () => {
     for (const href of ['/help', '/help/nonsense', '/apps/lists', 'https://example.com'])
       expect(renderMarkdown(`[x](${href})`)).toBe(`<p><a href="${href}">x</a></p>\n`)
+  })
+})
+
+describe('renderMarkdown: app links', () => {
+  it('leads an app: link to the app it names, its query and hash kept', () => {
+    expect(renderMarkdown('[gen](app:generator)')).toBe(
+      '<p><a href="/apps/generator">gen</a></p>\n',
+    )
+    expect(renderMarkdown('[441](app:info?pattern=441)')).toBe(
+      '<p><a href="/apps/info?pattern=441">441</a></p>\n',
+    )
+  })
+
+  it('keeps only the text of a link to an app there is none of', () => {
+    expect(renderMarkdown('[x](app:nonsense)')).toBe('<p>x</p>\n')
+  })
+})
+
+describe('renderMarkdown: embeds', () => {
+  it('makes a fence naming an embed its placeholder', () => {
+    expect(renderMarkdown('```animation\n531\n```')).toBe(
+      '<div data-embed="animation" data-pattern="531"></div>\n',
+    )
+  })
+
+  it('leaves any other fence as code', () => {
+    expect(renderMarkdown('```js\n531\n```')).toContain('<pre><code class="language-js">531')
   })
 })

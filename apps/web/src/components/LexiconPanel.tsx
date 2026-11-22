@@ -1,4 +1,4 @@
-import { Anchor, Card, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
+import { Anchor, Card, Group, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SearchIcon } from '../icons'
@@ -30,9 +30,12 @@ export default function LexiconPanel() {
           {terms.map((term) => (
             <Card key={term.id} padding="md">
               <Stack gap={4}>
-                <Anchor component={Link} to={glossaryHref(term.id)} fw={600}>
-                  {term.title}
-                </Anchor>
+                <Group gap={6} wrap="nowrap">
+                  {term.icon ? <term.icon size={18} aria-hidden /> : null}
+                  <Anchor component={Link} to={glossaryHref(term.id)} fw={600}>
+                    {term.title}
+                  </Anchor>
+                </Group>
                 <Text size="sm">{term.short}</Text>
                 {term.hasMore ? (
                   <Text size="xs" c="dimmed">

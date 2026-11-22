@@ -29,13 +29,28 @@ export const glossaryHref = (id: string) => `/help/glossary/${id}`
 /** The Lexicon: every glossary term on a card. */
 export const lexiconHref = '/apps/lexicon'
 
+/** The blog's index, filtered to one tag's posts when tag is given. */
+export const blogHref = (tag?: string) => (tag ? `/blog?tag=${encodeURIComponent(tag)}` : '/blog')
+/** One blog post (src/content/blog/<slug>.md). */
+export const blogPostHref = (slug: string) => `/blog/${slug}`
+/** A blog author's page: their name, bio and posts. */
+export const blogAuthorHref = (username: string) => `/blog/authors/${username}`
+
 /** The static pages, linked from the sidebar's footer and the settings. */
 export const staticPages = [
   { to: '/help', label: 'Help' },
+  { to: '/blog', label: 'Blog' },
   { to: '/about', label: 'About' },
   { to: '/privacy', label: 'Privacy' },
   { to: '/changelog', label: 'Changelog' },
 ]
+
+/** The pages that are neither apps nor help: the static ones, and the JIF format's page. */
+export const documentPages = [...staticPages, { to: '/jif', label: 'JIF' }]
+
+/** The name of one of documentPages, by its path. */
+export const pageLabel = (path: string): string | undefined =>
+  documentPages.find((page) => page.to === path)?.label
 
 /**
  * The page a pre-path-scheme URL (`?trick=<id>`, `?list=<id>`, ...) now

@@ -3,3 +3,56 @@
 .content :where(h2, h3, h4)[id] {
   scroll-margin-top: calc(4rem + env(safe-area-inset-top) + var(--mantine-spacing-md));
 }
+
+/* An embed (MarkdownEmbed) is a piece of the app, not of the text: the
+   document's Typography spacing stays out of it. */
+.content [data-embed] :where(p, ul, ol, h1, h2, h3, h4, h5, h6, table) {
+  margin: 0;
+}
+
+/* An image fits the column, its shape kept, and never runs wider than it. */
+.content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--mantine-radius-md);
+}
+
+/* Footnotes (lib/markdown, marked-footnote): a document's notes and the
+   sources it cites, set apart below a rule in smaller type. A note's
+   number, and the way back to the text, stop below the fixed header
+   when jumped to, as a heading does. */
+.content section[data-footnotes] {
+  margin-top: var(--mantine-spacing-xl);
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.content section[data-footnotes] > h2 {
+  margin-top: 0;
+  font-size: var(--mantine-font-size-md);
+}
+
+.content :where([data-footnote-ref], section[data-footnotes] li) {
+  scroll-margin-top: calc(4rem + env(safe-area-inset-top) + var(--mantine-spacing-md));
+}
+
+.content [data-footnote-ref] {
+  text-decoration: none;
+}
+
+.content [data-footnote-ref]::before {
+  content: '[';
+}
+
+.content [data-footnote-ref]::after {
+  content: ']';
+}
+
+/* The arrow back as text, not an emoji, on phones too. */
+.content [data-footnote-backref] {
+  font-variant-emoji: text;
+  text-decoration: none;
+}

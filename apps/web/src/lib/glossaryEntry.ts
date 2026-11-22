@@ -9,11 +9,14 @@
 //   title: State graph
 //   aliases: [state graphs, state diagram]
 //   short: The graph with a node per state and an edge per throw ...
+//   icon: StateGraphIcon
 //   ---
 //
-//   Anything below the front matter is the term's longer article.
+//   Anything below the front matter is the term's longer article. The
+//   icon is optional: an export of src/icons.ts, shown in the tooltip, on
+//   the term's page and its Lexicon card.
 
-import { parseFrontMatter, type FrontMatter } from './frontMatter'
+import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter'
 
 /** A term as the tooltips, the search and the Lexicon need it: no article. */
 export interface GlossaryTerm {
@@ -26,6 +29,8 @@ export interface GlossaryTerm {
   short: string
   /** Whether there is an article below the front matter. */
   hasMore: boolean
+  /** The name of the term's icon, an export of src/icons.ts, if it has one. */
+  icon?: string
 }
 
 /** A term with its article, Markdown that may hold $math$. */
@@ -34,7 +39,9 @@ export interface GlossaryEntry extends GlossaryTerm {
 }
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const KEYS = ['title', 'aliases', 'short']
+const KEYS = ['title', 'aliases', 'short', 'icon']
+// A semantic icon name, as src/icons.ts exports them: PrimeIcon, ...
+const ICON = /^[A-Z][A-Za-z0-9]*Icon$/
 
 /**
  * Reads one term's file, throwing an error that names the file and what
@@ -63,17 +70,33 @@ export function parseGlossaryEntry(id: string, source: string): GlossaryEntry {
   let aliases: string[] = []
   const list = fields.get('aliases')
   if (list !== undefined) {
-    const items = /^\[(.*)\]$/.exec(list)
-    if (!items) fail('"aliases" must be a list in brackets: [one, two]')
-    aliases = items![1].split(',').map((alias) => alias.trim())
-    if (aliases.some((alias) => alias === '')) fail('"aliases" has an empty entry')
+    try {
+      aliases = parseList('aliases', list)
+    } catch (error) {
+      fail((error as Error).message)
+    }
   }
 
-  return { id, title, aliases, short, hasMore: body.trim() !== '', body: body.trim() }
+  const icon = fields.get('icon')
+  if (icon !== undefined && !ICON.test(icon))
+    fail('"icon" must name an export of src/icons.ts, such as PrimeIcon')
+
+  return {
+    id,
+    title,
+    aliases,
+    short,
+    hasMore: body.trim() !== '',
+    ...(icon === undefined ? {} : { icon }),
+    body: body.trim(),
+  }
 }
 
 /** The words a term is found by: its title and its aliases. */
-export const termWords = (term: GlossaryTerm) => [term.title, ...term.aliases]
+export const termWords = (term: Pick<GlossaryTerm, 'title' | 'aliases'>) => [
+  term.title,
+  ...term.aliases,
+]
 
 /**
  * Checks the terms against each other: a word may name only one term, or

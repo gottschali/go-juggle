@@ -347,6 +347,7 @@ export default defineConfig([
     // computed or statically hosted dataset.
     files: [
       'src/api/*.ts',
+      'src/lib/blog.ts',
       'src/lib/glossaryArticles.ts',
       'src/lib/help.ts',
       'src/lib/jugglingCardsSiteswap.ts',

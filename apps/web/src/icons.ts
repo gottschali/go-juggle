@@ -173,6 +173,15 @@ export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'
 /** Beside a field's label: its explanation, in a tooltip (FieldLabel). */
 export { InfoIcon as HintIcon } from '@phosphor-icons/react/dist/icons/Info'
 export { NewspaperIcon as ChangelogIcon } from '@phosphor-icons/react/dist/icons/Newspaper'
+
+// Blog
+export { ArticleIcon as BlogIcon } from '@phosphor-icons/react/dist/icons/Article'
+/** A post listed before the others. */
+export { PushPinIcon as PinnedIcon } from '@phosphor-icons/react/dist/icons/PushPin'
+/** How long a post takes to read. */
+export { ClockIcon as ReadingTimeIcon } from '@phosphor-icons/react/dist/icons/Clock'
+/** A post only the dev server shows: a draft, or one published on a day to come. */
+export { PencilSimpleLineIcon as DraftIcon } from '@phosphor-icons/react/dist/icons/PencilSimpleLine'
 export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/BracketsCurly'
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
 /** A life left in a hardcore game run. */
@@ -200,6 +209,20 @@ export { BirdIcon as BirdViewIcon } from '@phosphor-icons/react/dist/icons/Bird'
 export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
 export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
 
+// The glossary's concepts: a term's `icon` (src/content/glossary) names one
+// of these, shown in its tooltip, on its page and its Lexicon card
+export { HashIcon as SiteswapIcon } from '@phosphor-icons/react/dist/icons/Hash'
+export { RepeatIcon as PeriodIcon } from '@phosphor-icons/react/dist/icons/Repeat'
+export { BinaryIcon as StateIcon } from '@phosphor-icons/react/dist/icons/Binary'
+export { AnchorIcon as GroundStateIcon } from '@phosphor-icons/react/dist/icons/Anchor'
+export { LightningIcon as ExcitedIcon } from '@phosphor-icons/react/dist/icons/Lightning'
+export { DiamondIcon as PrimeIcon } from '@phosphor-icons/react/dist/icons/Diamond'
+export { PuzzlePieceIcon as CompositeIcon } from '@phosphor-icons/react/dist/icons/PuzzlePiece'
+export { StackSimpleIcon as MultiplexIcon } from '@phosphor-icons/react/dist/icons/StackSimple'
+export { HandsClappingIcon as SyncIcon } from '@phosphor-icons/react/dist/icons/HandsClapping'
+export { ArrowsDownUpIcon as AsyncIcon } from '@phosphor-icons/react/dist/icons/ArrowsDownUp'
+export { PlanetIcon as OrbitIcon } from '@phosphor-icons/react/dist/icons/Planet'
+export { UsersThreeIcon as PassingIcon } from '@phosphor-icons/react/dist/icons/UsersThree'
 // Siteswap trivia
 export { LightbulbIcon as TriviaIcon } from '@phosphor-icons/react/dist/icons/Lightbulb'
 

@@ -1,4 +1,6 @@
 import { Marked, type MarkedExtension, type Token, type TokenizerExtension } from 'marked'
+import markedFootnote from 'marked-footnote'
+import { appHref } from '../appRegistry'
 import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
 import { helpTopicOf } from './help'
@@ -53,9 +55,9 @@ const glossaryTerm: TokenizerExtension = {
   },
 }
 
-// Where a mention stays plain text: a heading, or a link's text, which
-// already goes somewhere.
-const plainInside = new Set(['heading', 'link'])
+// Where a mention stays plain text: a heading, a link's text, which
+// already goes somewhere, or a footnote, which is an aside.
+const plainInside = new Set(['heading', 'link', 'footnote'])
 
 /** Calls visit on every token, with whether it sits in a heading or link. */
 function walk(tokens: Token[], visit: (token: Token, plain: boolean) => void, plain = false) {
@@ -67,6 +69,8 @@ function walk(tokens: Token[], visit: (token: Token, plain: boolean) => void, pl
       ...('items' in token && Array.isArray(token.items) ? token.items : []),
       ...('header' in token && Array.isArray(token.header) ? token.header : []),
       ...('rows' in token && Array.isArray(token.rows) ? token.rows.flat() : []),
+      // A footnote's text (marked-footnote).
+      ...('content' in token && Array.isArray(token.content) ? token.content : []),
     ] as Token[]
     walk(children, visit, inner)
   }
@@ -101,6 +105,26 @@ const mathExtensions = (render: MathRenderer): MarkedExtension['extensions'] => 
   },
 ]
 
+/**
+ * The embeds a Markdown document can hold: a fence whose language is one
+ * of these, around a siteswap, shows it live rather than as code.
+ *
+ *   ```animation
+ *   531
+ *   ```
+ *
+ * - animation: the pattern's balls and hands, moving.
+ * - ladder: its ladder diagram, with the diagram's controls.
+ * - siteswap-info: an input starting on the pattern, and the info table
+ *   for whatever the reader types into it.
+ */
+export const embedKinds = ['animation', 'ladder', 'siteswap-info'] as const
+export type EmbedKind = (typeof embedKinds)[number]
+
+/** The embed a fence's language names, or undefined for code. */
+export const embedKind = (lang: string | undefined): EmbedKind | undefined =>
+  embedKinds.find((kind) => kind === lang?.trim())
+
 export interface MarkdownOptions {
   /**
    * The term whose own page this is: its mentions stay plain. Every other
@@ -110,6 +134,12 @@ export interface MarkdownOptions {
   ownTerm?: string
   /** Typesets $inline$ and $$block$$ math; without it, dollars are text. */
   math?: MathRenderer
+  /**
+   * The document's own images: each path its text writes, to the URL the
+   * build serves it at (a blog post's, from the `blog` plugin). Any other
+   * image keeps its path.
+   */
+  images?: Record<string, string>
 }
 
 /**
@@ -117,42 +147,90 @@ export interface MarkdownOptions {
  * glossary words and its links to help articles marked.
  */
 export function renderMarkdown(source: string, options: MarkdownOptions = {}): string {
-  const markdown = new Marked({
-    renderer: {
-      heading({ tokens, depth }) {
-        const html = this.parser.parseInline(tokens)
-        if (depth === 1) return `<h1>${html}</h1>\n`
-        return `<h${depth} id="${headingId(html)}">${html}</h${depth}>\n`
+  const markdown = new Marked(
+    // GitHub's footnotes: a [^label] in the text is a numbered link to
+    // its `[^label]: ...` note, listed under a Notes heading at the end
+    // with a link back. A post cites its sources this way.
+    markedFootnote({
+      description: 'Notes',
+      headingClass: '',
+      sectionClass: 'footnotes',
+      backRefLabel: 'Back to the text',
+    }),
+    {
+      renderer: {
+        heading({ tokens, depth }) {
+          const html = this.parser.parseInline(tokens)
+          if (depth === 1) return `<h1>${html}</h1>\n`
+          return `<h${depth} id="${headingId(html)}">${html}</h${depth}>\n`
+        },
+        // An `app:` link goes to the app it names (appHref), plain text for
+        // one that names none. A link to a help article is marked, for
+        // MarkdownContent to make it one with a preview (HelpPreview); every
+        // other link is marked's own.
+        link({ href, title, tokens }) {
+          const text = this.parser.parseInline(tokens)
+          if (href.startsWith('app:')) {
+            const to = appHref(href)
+            if (!to) {
+              if (import.meta.env.DEV) console.error(`Markdown: no app for the link "${href}"`)
+              return text
+            }
+            const titled = title ? ` title="${escapeHtml(title)}"` : ''
+            return `<a href="${escapeHtml(to)}"${titled}>${text}</a>`
+          }
+          const topic = helpTopicOf(href)
+          if (!topic) return false
+          return `<span data-help-link="${escapeHtml(href)}">${text}</span>`
+        },
+        // An image loads as it nears the screen, from its built URL where
+        // the document has one.
+        image({ href, title, text }) {
+          const src = options.images?.[href] ?? href
+          const titled = title ? ` title="${escapeHtml(title)}"` : ''
+          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${titled} loading="lazy">`
+        },
+        // A fence naming an embed is a placeholder MarkdownContent renders
+        // the embed into; any other fence is code.
+        code({ text, lang }) {
+          const kind = embedKind(lang)
+          if (!kind) return false
+          return `<div data-embed="${kind}" data-pattern="${escapeHtml(text.trim())}"></div>\n`
+        },
       },
-      // A link to a help article is marked, for MarkdownContent to make it
-      // one with a preview (HelpPreview); every other link is marked's own.
-      link({ href, tokens }) {
-        const topic = helpTopicOf(href)
-        if (!topic) return false
-        return `<span data-help-link="${escapeHtml(href)}">${this.parser.parseInline(tokens)}</span>`
+      extensions: [
+        ...(options.math ? (mathExtensions(options.math) ?? []) : []),
+        {
+          ...glossaryTerm,
+          renderer: (token) => `<span data-term="${token.id}">${escapeHtml(token.text)}</span>`,
+        },
+      ],
+      hooks: {
+        processAllTokens(tokens) {
+          const seen = new Set<string>(options.ownTerm ? [options.ownTerm] : [])
+          walk(tokens as Token[], (token, plain) => {
+            if (token.type !== 'glossaryTerm') return
+            if (plain || seen.has(token.id)) token.type = 'text'
+            else seen.add(token.id)
+          })
+          return tokens
+        },
       },
     },
-    extensions: [
-      ...(options.math ? (mathExtensions(options.math) ?? []) : []),
-      {
-        ...glossaryTerm,
-        renderer: (token) => `<span data-term="${token.id}">${escapeHtml(token.text)}</span>`,
-      },
-    ],
-    hooks: {
-      processAllTokens(tokens) {
-        const seen = new Set<string>(options.ownTerm ? [options.ownTerm] : [])
-        walk(tokens as Token[], (token, plain) => {
-          if (token.type !== 'glossaryTerm') return
-          if (plain || seen.has(token.id)) token.type = 'text'
-          else seen.add(token.id)
-        })
-        return tokens
-      },
-    },
-  })
+  )
   return markdown.parse(source, { async: false })
 }
+
+/** HTML whose links to other sites open in a new tab, leaving the app where it is. */
+export const linksOutInNewTab = (html: string) =>
+  html.replaceAll('<a href="http', '<a target="_blank" rel="noreferrer" href="http')
+
+/**
+ * One line of the app's own Markdown as HTML, without a paragraph around
+ * it: a cover's credit. Links and emphasis only; nothing is marked.
+ */
+export const renderInlineMarkdown = (source: string): string =>
+  linksOutInNewTab(new Marked().parseInline(source, { async: false }))
 
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

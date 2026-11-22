@@ -1,5 +1,6 @@
 import { Button, Container, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { Link } from 'react-router-dom'
+import { FromTheBlog } from '../components/blog/FromTheBlog'
 import { JugglingLoader } from '../components/JugglingLoader'
 import {
   ElsewhereSection,
@@ -43,6 +44,7 @@ function LandingPage() {
         <OrganizeSection withPreview />
         <PracticeSection withPreview />
         <LearnSection withPreview />
+        <FromTheBlog />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           <PhilosophySection />
           <ElsewhereSection />
@@ -64,6 +66,7 @@ function SignedInHome() {
           <PracticeSection />
           <LearnSection />
         </SimpleGrid>
+        <FromTheBlog />
       </Stack>
     </Container>
   )

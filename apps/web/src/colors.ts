@@ -57,6 +57,8 @@ export const infoColor: MantineColor = 'blue'
 export const announcementColor: MantineColor = 'grape'
 /** A highlighted value or the selected item, in the app's accent. */
 export const accentColor: MantineColor = 'blue'
+/** A blog post only the dev server shows: a draft, or one published on a day to come. */
+export const draftColor: MantineColor = 'orange'
 /** The text shade of warningColor, readable on the page (see readableTextVariables). */
 export const warningTextColor: MantineColor = 'yellow'
 

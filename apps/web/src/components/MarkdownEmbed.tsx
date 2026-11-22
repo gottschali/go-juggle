@@ -1,0 +1,73 @@
+import { Anchor, Paper, Stack, Text } from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { siteswapQueries } from '../api/siteswap'
+import type { EmbedKind } from '../lib/markdown'
+import { siteswapInfoHref } from '../lib/routes'
+import { PatternPreview } from './PatternPreview'
+import { SiteswapDiagramCard } from './SiteswapDiagramCard'
+import { SiteswapInfoTable } from './SiteswapInfoTable'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
+
+/** The link from an embed on to the pattern's full Siteswap Info page. */
+function InfoLink({ pattern }: { pattern: string }) {
+  return (
+    <Anchor component={Link} to={siteswapInfoHref(pattern)} size="sm">
+      Open {pattern} in Siteswap Info
+    </Anchor>
+  )
+}
+
+/** The pattern, moving, with the way on to everything else about it. */
+function AnimationEmbed({ pattern }: { pattern: string }) {
+  return (
+    <Stack align="center" gap="xs">
+      <PatternPreview pattern={pattern} size={220} />
+      <InfoLink pattern={pattern} />
+    </Stack>
+  )
+}
+
+/** An input starting on the pattern, and the info table for whatever is typed into it. */
+function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
+  const [pattern, setPattern] = useState(initial)
+  const [debounced] = useDebouncedValue(pattern.trim(), 350)
+  const { data: info } = useQuery({
+    ...siteswapQueries.info(debounced),
+    enabled: debounced.length > 0,
+  })
+  return (
+    <Stack gap="sm">
+      <SiteswapPatternInput value={pattern} onChange={setPattern} />
+      {info?.valid ? <SiteswapInfoTable info={info} details={false} /> : null}
+      {info && !info.valid ? (
+        <Text size="sm" c="dimmed">
+          {info.error || 'Not a valid siteswap.'}
+        </Text>
+      ) : null}
+      {debounced ? <InfoLink pattern={debounced} /> : null}
+    </Stack>
+  )
+}
+
+/**
+ * A siteswap shown live inside a Markdown document, where the document's
+ * fence asked for one (lib/markdown's embedKinds): its animation, its
+ * ladder diagram, or the info table with an input to try others. Framed,
+ * so it reads as something to look at or play with, not as text.
+ */
+export default function MarkdownEmbed({ kind, pattern }: { kind: EmbedKind; pattern: string }) {
+  return (
+    <Paper p="md" radius="md" my="md">
+      {kind === 'animation' ? (
+        <AnimationEmbed pattern={pattern} />
+      ) : kind === 'ladder' ? (
+        <SiteswapDiagramCard pattern={pattern} />
+      ) : (
+        <SiteswapInfoEmbed pattern={pattern} />
+      )}
+    </Paper>
+  )
+}

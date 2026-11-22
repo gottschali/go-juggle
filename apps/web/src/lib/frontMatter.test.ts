@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFrontMatter } from './frontMatter'
+import { parseFrontMatter, parseList } from './frontMatter'
 
 describe('parseFrontMatter', () => {
   it('reads the fields and leaves the body', () => {
@@ -29,5 +29,27 @@ describe('parseFrontMatter', () => {
     ['---\nicon: A\nicon: B\n---\n', '"icon" is given twice'],
   ])('rejects %j', (source, message) => {
     expect(() => parseFrontMatter(source, ['icon', 'summary'])).toThrow(message)
+  })
+})
+
+describe('parseList', () => {
+  it('reads the trimmed entries, and none from []', () => {
+    expect(parseList('tags', '[a,  b c ]')).toEqual(['a', 'b c'])
+    expect(parseList('tags', '[ ]')).toEqual([])
+  })
+
+  it('keeps a comma inside parentheses or brackets in its entry', () => {
+    expect(parseList('related', '[app:info?pattern=(4,2x)(2x,4), ([44],2), /help]')).toEqual([
+      'app:info?pattern=(4,2x)(2x,4)',
+      '([44],2)',
+      '/help',
+    ])
+  })
+
+  it.each([
+    ['a, b', 'list in brackets'],
+    ['[a, , b]', '"tags" has an empty entry'],
+  ])('rejects %j', (value, message) => {
+    expect(() => parseList('tags', value)).toThrow(message)
   })
 })

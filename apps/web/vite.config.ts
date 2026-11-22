@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +13,15 @@ import postcssPresetMantine from 'postcss-preset-mantine'
 import postcssSimpleVars from 'postcss-simple-vars'
 import { breakpointCssVariables } from './src/breakpoints'
 import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry'
+import {
+  checkBlog,
+  localImages,
+  MAX_IMAGE_BYTES,
+  parseBlogAuthor,
+  parseBlogPost,
+  type BlogPost,
+  type BlogPostInfo,
+} from './src/lib/blogPost'
 import { parseHelpArticle } from './src/lib/helpArticle'
 
 // https://vite.dev/config/
@@ -64,6 +73,12 @@ const jifSchema = (): Plugin => {
 // the build-time check: a malformed term or a word naming two terms
 // fails the build, and shows the dev server's error overlay.
 const GLOSSARY_MODULE = 'virtual:glossary'
+const ICONS_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/icons.ts')
+/** Throws unless src/icons.ts (its source, `icons`) exports the icon `name`. */
+const checkIcon = (icons: string, name: string, file: string) => {
+  if (!new RegExp(`^export \\{ (\\w+ as )?${name} \\}`, 'm').test(icons))
+    throw new Error(`${file}: src/icons.ts exports no ${name}`)
+}
 const glossary = (): Plugin => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/glossary')
   const resolved = `\0${GLOSSARY_MODULE}`
@@ -72,20 +87,32 @@ const glossary = (): Plugin => {
     resolveId: (source) => (source === GLOSSARY_MODULE ? resolved : undefined),
     load(id) {
       if (id !== resolved) return
+      this.addWatchFile(ICONS_FILE)
+      const icons = readFileSync(ICONS_FILE, 'utf8')
       const terms = readdirSync(dir)
         .filter((file) => file.endsWith('.md'))
         .sort()
         .map((file) => {
           this.addWatchFile(path.join(dir, file))
           // The article stays out: the term's page loads it.
-          const { id, title, aliases, short, hasMore } = parseGlossaryEntry(
+          const { id, title, aliases, short, hasMore, icon } = parseGlossaryEntry(
             file.slice(0, -'.md'.length),
             readFileSync(path.join(dir, file), 'utf8'),
           )
-          return { id, title, aliases, short, hasMore }
+          if (icon) checkIcon(icons, icon, `glossary/${file}`)
+          return { id, title, aliases, short, hasMore, icon }
         })
       checkGlossary(terms)
-      return `export default ${JSON.stringify(terms)}`
+      // Each icon is imported by name, so only the terms' icons are bundled.
+      const names = [...new Set(terms.flatMap((term) => (term.icon ? [term.icon] : [])))]
+      return [
+        names.length > 0 ? `import { ${names.join(', ')} } from ${JSON.stringify(ICONS_FILE)}` : '',
+        `export default [${terms
+          .map(
+            ({ icon, ...rest }) => `{ ...${JSON.stringify(rest)}${icon ? `, icon: ${icon}` : ''} }`,
+          )
+          .join(', ')}]`,
+      ].join('\n')
     },
     // A term added or deleted changes the list, not just one file in it.
     configureServer(server) {
@@ -111,9 +138,7 @@ const glossary = (): Plugin => {
 const HELP_MODULE = 'virtual:help-articles'
 const HELP_TOPICS_MODULE = 'virtual:help-topics'
 const help = (): Plugin => {
-  const root = path.dirname(fileURLToPath(import.meta.url))
-  const dir = path.join(root, 'src/content/help')
-  const iconsFile = path.join(root, 'src/icons.ts')
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/help')
   const resolved = `\0${HELP_MODULE}`
   const resolvedTopics = `\0${HELP_TOPICS_MODULE}`
   return {
@@ -133,8 +158,8 @@ const help = (): Plugin => {
         return `export default ${JSON.stringify(topics)}`
       }
       if (id !== resolved) return
-      this.addWatchFile(iconsFile)
-      const icons = readFileSync(iconsFile, 'utf8')
+      this.addWatchFile(ICONS_FILE)
+      const icons = readFileSync(ICONS_FILE, 'utf8')
       const articles = readdirSync(dir)
         .filter((file) => file.endsWith('.md'))
         .sort()
@@ -144,13 +169,12 @@ const help = (): Plugin => {
             file.slice(0, -'.md'.length),
             readFileSync(path.join(dir, file), 'utf8'),
           )
-          if (!new RegExp(`^export \\{ (\\w+ as )?${icon} \\}`, 'm').test(icons))
-            throw new Error(`help/${file}: src/icons.ts exports no ${icon}`)
+          checkIcon(icons, icon, `help/${file}`)
           return { topic, title, icon, summary }
         })
       const names = [...new Set(articles.map((article) => article.icon))]
       return [
-        `import { ${names.join(', ')} } from ${JSON.stringify(iconsFile)}`,
+        `import { ${names.join(', ')} } from ${JSON.stringify(ICONS_FILE)}`,
         `export default [${articles
           .map(({ icon, ...rest }) => `{ ...${JSON.stringify(rest)}, icon: ${icon} }`)
           .join(', ')}]`,
@@ -164,6 +188,157 @@ const help = (): Plugin => {
           const module = server.moduleGraph.getModuleById(id)
           if (module) server.reloadModule(module)
         }
+      }
+      server.watcher.on('add', reload)
+      server.watcher.on('unlink', reload)
+    },
+  }
+}
+
+// The blog (src/content/blog/*.md, its authors in blog/authors) as
+// `virtual:blog`: every post's front matter and reading time, the
+// authors, and a loader per post for its text below the front matter
+// (`virtual:blog-body/<slug>`), which is a chunk of its own. The dev server
+// has every post. A build leaves out drafts (private posts) and posts whose
+// published day is still to come, so their text is not in the bundle: a
+// scheduled post goes live with the first build on or after its day. Like
+// the glossary's, reading the files is the build-time check: a malformed
+// post, or one by an author without a file, fails the build. So does an
+// image a post shows (its cover, or one in its text) that is missing or
+// over MAX_IMAGE_BYTES; each one is imported, so the build bundles it
+// under assets/blog/ with a hashed name (BLOG_ASSETS) and the post gets its
+// URL. A post's images ride with it: a draft's stay out of a build.
+//
+// A build also writes BLOG_PREVIEWS, each post's title, summary and cover,
+// for the Go server to write a post's link preview tags into the page
+// (internal/web/preview.go): a chat app fetching the link runs no
+// JavaScript.
+const BLOG_MODULE = 'virtual:blog'
+const BLOG_PREVIEWS = 'blog-previews.json'
+const BLOG_IMAGES_SOURCE = 'src/content/blog/images/'
+const BLOG_ASSETS = 'assets/blog/'
+const BLOG_BODY_PREFIX = 'virtual:blog-body/'
+const blog = (): Plugin => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/blog')
+  const authorsDir = path.join(dir, 'authors')
+  const resolved = `\0${BLOG_MODULE}`
+  let everything = false
+  let base = '/'
+  // The posts the build shows, for BLOG_PREVIEWS.
+  let built: BlogPostInfo[] = []
+  const markdownFiles = (folder: string) =>
+    readdirSync(folder)
+      .filter((file) => file.endsWith('.md'))
+      .sort()
+  const readPost = (slug: string) =>
+    parseBlogPost(slug, readFileSync(path.join(dir, `${slug}.md`), 'utf8'))
+  // The file an image's path names, checked to exist and to be small enough.
+  const imageFile = (slug: string, href: string) => {
+    const file = path.join(dir, href)
+    const fail = (message: string): never => {
+      throw new Error(`blog/${slug}.md: image "${href}" ${message}`)
+    }
+    if (!existsSync(file)) fail(`does not exist (add src/content/blog/${href})`)
+    const size = statSync(file).size
+    if (size > MAX_IMAGE_BYTES)
+      fail(
+        `is ${Math.round(size / 1024)} KB, over ${MAX_IMAGE_BYTES / 1024} KB: shrink it, as WebP`,
+      )
+    return file
+  }
+  return {
+    name: 'blog',
+    configResolved(config) {
+      everything = config.command === 'serve'
+      base = config.base
+    },
+    generateBundle(_, bundle) {
+      // A cover's URL is its asset's, found by the file it was built from.
+      const assetUrl = (source: string) => {
+        for (const output of Object.values(bundle))
+          if (output.type === 'asset' && output.originalFileNames.includes(source))
+            return base + output.fileName
+        return undefined
+      }
+      const previews = built.map((post) => {
+        const image =
+          post.image && assetUrl(`${BLOG_IMAGES_SOURCE}${post.image.slice('images/'.length)}`)
+        return {
+          slug: post.slug,
+          title: post.title,
+          summary: post.summary,
+          published: post.published,
+          ...(image ? { image, imageAlt: post.imageAlt } : {}),
+        }
+      })
+      this.emitFile({ type: 'asset', fileName: BLOG_PREVIEWS, source: JSON.stringify(previews) })
+    },
+    resolveId: (source) =>
+      source === BLOG_MODULE || source.startsWith(BLOG_BODY_PREFIX) ? `\0${source}` : undefined,
+    load(id) {
+      if (id.startsWith(`\0${BLOG_BODY_PREFIX}`)) {
+        const slug = id.slice(`\0${BLOG_BODY_PREFIX}`.length)
+        this.addWatchFile(path.join(dir, `${slug}.md`))
+        const { body } = readPost(slug)
+        const images = localImages(body)
+        return [
+          ...images.map(
+            (href, i) => `import image${i} from ${JSON.stringify(imageFile(slug, href))}`,
+          ),
+          `export default { markdown: ${JSON.stringify(body)}, images: {${images
+            .map((href, i) => `${JSON.stringify(href)}: image${i}`)
+            .join(', ')}} }`,
+        ].join('\n')
+      }
+      if (id !== resolved) return
+      const authors = markdownFiles(authorsDir).map((file) => {
+        this.addWatchFile(path.join(authorsDir, file))
+        return parseBlogAuthor(
+          file.slice(0, -'.md'.length),
+          readFileSync(path.join(authorsDir, file), 'utf8'),
+        )
+      })
+      const posts: BlogPostInfo[] = markdownFiles(dir).map((file) => {
+        this.addWatchFile(path.join(dir, file))
+        // The body stays out: the post's page loads it.
+        const info: Partial<BlogPost> & BlogPostInfo = readPost(file.slice(0, -'.md'.length))
+        delete info.body
+        return info
+      })
+      checkBlog(posts, authors)
+      const today = new Date().toLocaleDateString('sv')
+      const shown = posts.filter(
+        (post) => everything || (post.visibility !== 'private' && post.published <= today),
+      )
+      built = shown
+      // A cover is imported, its URL in place of the path the post wrote.
+      const covers = shown.flatMap((post, i) =>
+        post.image
+          ? [`import cover${i} from ${JSON.stringify(imageFile(post.slug, post.image))}`]
+          : [],
+      )
+      return [
+        ...covers,
+        `export const posts = [${shown
+          .map((post, i) =>
+            post.image ? `{ ...${JSON.stringify(post)}, image: cover${i} }` : JSON.stringify(post),
+          )
+          .join(', ')}]`,
+        `export const authors = ${JSON.stringify(authors)}`,
+        `export const sources = {${shown
+          .map(
+            ({ slug }) =>
+              `${JSON.stringify(slug)}: () => import(${JSON.stringify(BLOG_BODY_PREFIX + slug)}).then((m) => m.default)`,
+          )
+          .join(', ')}}`,
+      ].join('\n')
+    },
+    // A post or author added or deleted changes the lists, not just one file.
+    configureServer(server) {
+      const reload = (file: string) => {
+        if (!file.startsWith(dir)) return
+        const module = server.moduleGraph.getModuleById(resolved)
+        if (module) server.reloadModule(module)
       }
       server.watcher.on('add', reload)
       server.watcher.on('unlink', reload)
@@ -202,6 +377,7 @@ export default defineConfig(({ mode }) => {
       jifSchema(),
       glossary(),
       help(),
+      blog(),
       VitePWA({
         registerType: 'autoUpdate',
         // Register the service worker from a registerSW.js file at the app
@@ -266,7 +442,10 @@ export default defineConfig(({ mode }) => {
           // not in here (see runtimeCaching below).
           globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
-          globIgnores: ['flags/**', 'mockServiceWorker.js'],
+          // The blog's images are a post's, not the app's: fetched when
+          // the post is read (runtimeCaching below).
+          // BLOG_PREVIEWS is the server's, not the app's.
+          globIgnores: ['flags/**', 'mockServiceWorker.js', `${BLOG_ASSETS}**`, BLOG_PREVIEWS],
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick (#224), and the periodic sync that
           // keeps the app icon's badge current (#226).
@@ -278,6 +457,16 @@ export default defineConfig(({ mode }) => {
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
           runtimeCaching: [
+            {
+              // A post's images, kept once seen so the post reads offline.
+              // Hashed names, so a cached one is never stale.
+              urlPattern: /\/assets\/blog\//,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'blog-images',
+                expiration: { maxEntries: 200 },
+              },
+            },
             {
               // Country flags (~300 small SVGs) are too many to precache;
               // cache them as they are requested.
@@ -322,6 +511,16 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: '../../static/app',
       emptyOutDir: true,
+      rolldownOptions: {
+        output: {
+          // The blog's images in a folder of their own, which the service
+          // worker leaves out of its precache.
+          assetFileNames: (asset) =>
+            asset.originalFileNames.some((file) => file.startsWith(BLOG_IMAGES_SOURCE))
+              ? `${BLOG_ASSETS}[name]-[hash][extname]`
+              : 'assets/[name]-[hash][extname]',
+        },
+      },
     },
     test: {
       projects: [

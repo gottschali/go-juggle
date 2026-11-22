@@ -17,7 +17,9 @@ declare const __APP_BUILD_TIME__: string
 
 /** The glossary's terms, read and checked by vite.config.ts's `glossary` plugin. */
 declare module 'virtual:glossary' {
-  const terms: import('./lib/glossaryEntry').GlossaryTerm[]
+  const terms: (Omit<import('./lib/glossaryEntry').GlossaryTerm, 'icon'> & {
+    icon?: import('./icons').Icon
+  })[]
   export default terms
 }
 
@@ -33,4 +35,19 @@ declare module 'virtual:help-articles' {
 declare module 'virtual:help-topics' {
   const topics: string[]
   export default topics
+}
+
+/** The blog's posts and authors, read and checked by vite.config.ts's `blog` plugin. */
+declare module 'virtual:blog' {
+  /** Every post a build shows; the dev server adds drafts and posts still to come. */
+  export const posts: import('./lib/blogPost').BlogPostInfo[]
+  export const authors: import('./lib/blogPost').BlogAuthor[]
+  /**
+   * Each post's text below its front matter, by slug: a chunk of its own.
+   * `images` maps each image path the text writes to the URL it is served at.
+   */
+  export const sources: Record<
+    string,
+    () => Promise<{ markdown: string; images: Record<string, string> }>
+  >
 }
