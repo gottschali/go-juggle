@@ -45,6 +45,15 @@ export function themeHex(color: MantineColor): string {
 // Status
 /** Deleting, destructive actions, and errors. */
 export const dangerColor: MantineColor = 'red'
+/**
+ * The props of a destructive `Menu.Item`: Mantine colors its text with shade 6
+ * (3.28:1 on white), so `c` swaps in the readable text shade, which also suits
+ * dark mode. `color` still gives the hover fill.
+ */
+export const dangerMenuItemProps = {
+  color: dangerColor,
+  c: `var(--mantine-color-${dangerColor}-text)`,
+}
 /** Something to look at before going on: a large graph, a stale session. */
 export const warningColor: MantineColor = 'yellow'
 /** Neutral, secondary things: private, cancel, unset. */

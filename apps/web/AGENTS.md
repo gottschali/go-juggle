@@ -26,7 +26,7 @@ The owner's standing design rules. Check a new or changed screen against them be
 - Link the help for more: a `HelpLink` (question mark, previews the article) beside a heading whose concept has a help article in `src/content/help`.
 - Secondary actions go behind a three-dots menu: a `Menu` whose target is an `ActionIcon` with `MoreIcon` and an `aria-label` such as "More actions for 441". Keep one or two primary actions visible; edit, delete, share and the like go in the menu.
 - Reuse the app's components rather than writing a variant: `SiteswapLink` for a pattern, `TrickPicker`/`TrickSearchModal` and `TrickTable`/`TrickFilterBar` for finding tricks, `SaveToListMenu`, `ShareButton`, `HelpLink`, `FieldLabel`, `DeleteConfirmModal`. Look one up (Storybook MCP, `src/components`) before building a new one; if it almost fits, extend it.
-- The way back from a sub-page is the page title (`MiniAppPage` links it to the app's own page), not a back arrow.
+- The way back from a sub-page is the app's name in the header ("Go Juggle / Lists", from `App.tsx`), not a back arrow; the record's own title comes first on the page.
 - Optimise for a phone first: check every visible change at the mobile viewport (375 px) before desktop. Rows of badges and actions must wrap rather than squeeze (no truncated "V..." badges), select-like inputs must stay usable with the keyboard open, and touch targets stay finger sized.
 
 ## Conventions
