@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
-import { useElementSize } from '@mantine/hooks'
+import { useElementSize, useMergedRef } from '@mantine/hooks'
 import { Link } from 'react-router-dom'
-import { ClearIcon, StateGraphIcon } from '../icons'
+import { ClearIcon, StateGraphIcon, ExitFullscreenIcon, FullscreenIcon } from '../icons'
 import {
   buildPatternOverlay,
   derivePattern,
@@ -364,7 +364,39 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     layoutRef.current = layout
     // The box's measured width; until it is known, a desktop-sized default.
     const box = useElementSize()
-    const drawHeight = box.width > 0 ? graphHeight(box.width) : 480
+    // Full screen: the box fills the window (a fixed overlay, so it works on a phone too) and
+    // asks the browser for the real thing where it can; Esc leaves either.
+    const stageRef = useRef<HTMLDivElement>(null)
+    const boxRef = useMergedRef(box.ref, stageRef)
+    const [expanded, setExpanded] = useState(false)
+    useEffect(() => {
+      if (!expanded) return
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') setExpanded(false)
+      }
+      // Leaving the browser's full screen (its own Esc) leaves ours too.
+      const onFullscreenChange = () => {
+        if (!document.fullscreenElement) setExpanded(false)
+      }
+      document.addEventListener('keydown', onKey)
+      document.addEventListener('fullscreenchange', onFullscreenChange)
+      return () => {
+        document.removeEventListener('keydown', onKey)
+        document.removeEventListener('fullscreenchange', onFullscreenChange)
+      }
+    }, [expanded])
+    const toggleFullscreen = () => {
+      if (expanded) {
+        if (document.fullscreenElement === stageRef.current) void document.exitFullscreen()
+        setExpanded(false)
+      } else {
+        setExpanded(true)
+        // Best effort: refused where full screen isn't allowed (an iPhone), the overlay stays.
+        stageRef.current?.requestFullscreen?.().catch(() => {})
+      }
+    }
+    const inlineHeight = box.width > 0 ? graphHeight(box.width) : 480
+    const drawHeight = expanded && box.height > 0 ? box.height : inlineHeight
     const sizeRef = useRef({ width: box.width || 640, height: drawHeight })
     sizeRef.current = { width: box.width || 640, height: drawHeight }
     const handleEdgeClickRef = useRef(handleEdgeClick)
@@ -464,14 +496,26 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
     return (
       <Stack gap="xs">
+        {/* The box leaves the page while it fills the window: this keeps the page from jumping. */}
+        {expanded ? <div style={{ height: inlineHeight }} /> : null}
         <Box
-          ref={box.ref}
+          ref={boxRef}
           style={{
             border: '1px solid var(--mantine-color-default-border)',
             borderRadius: 'var(--mantine-radius-md)',
             overflow: 'hidden',
             background: 'var(--mantine-color-body)',
             position: 'relative',
+            ...(expanded
+              ? {
+                  position: 'fixed',
+                  inset: 0,
+                  zIndex: 400,
+                  height: '100dvh',
+                  borderRadius: 0,
+                  border: 'none',
+                }
+              : {}),
           }}
         >
           {exploreHref && (
@@ -488,6 +532,17 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
               </ActionIcon>
             </Tooltip>
           )}
+          <Tooltip label={expanded ? 'Exit full screen' : 'Full screen'}>
+            <ActionIcon
+              color={neutralColor}
+              size="sm"
+              aria-label={expanded ? 'Exit full screen' : 'Full screen'}
+              onClick={toggleFullscreen}
+              style={{ position: 'absolute', top: 6, right: exploreHref ? 34 : 6, zIndex: 1 }}
+            >
+              {expanded ? <ExitFullscreenIcon size={14} /> : <FullscreenIcon size={14} />}
+            </ActionIcon>
+          </Tooltip>
           <svg ref={svgRef} style={{ display: 'block', width: '100%', height: drawHeight }} />
         </Box>
 
