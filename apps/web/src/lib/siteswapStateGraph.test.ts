@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest'
 import {
   buildPatternOverlay,
   derivePattern,
+  multiplexThrows,
   makeEdgeId,
   neighbourhood,
   onCycles,
   reach,
   walkPattern,
+  withoutHeights,
   type StateEdge,
 } from './siteswapStateGraph'
-import { throwToChar } from './siteswapNotation'
+import { labelHeights, throwToChar } from './siteswapNotation'
 import { fetchGraphJSON, fetchSyncGraphJSON } from '../api/siteswap'
 
 // The graph itself is enumerated by the Go WASM module; these tests exercise
@@ -324,5 +326,32 @@ describe('reach', () => {
       edges: [edge('a', 'b', 1), edge('c', 'd', 1)],
     } as never
     expect(reach(two, 'a')).toBe(1)
+  })
+})
+
+describe('multiplex height filters', () => {
+  it('lists the multiplex throws of a graph, lowest first', async () => {
+    const multiplex = await fetchGraphJSON(4, 4, 2)
+    const throws = multiplexThrows(multiplex)
+    expect(throws.length).toBeGreaterThan(0)
+    expect(throws.every((label) => label.startsWith('['))).toBe(true)
+    // The graph writes a beat's throws in its own order, so find the 4-and-3 one by its heights.
+    expect(throws.some((label) => labelHeights(label)?.sort().join() === '3,4')).toBe(true)
+    expect(multiplexThrows(await fetchGraphJSON(4, 4, 1))).toEqual([])
+  })
+
+  it('drops a multiplex throw wherever a height is thrown, not only first', async () => {
+    const multiplex = await fetchGraphJSON(4, 4, 2)
+    const without3 = withoutHeights(multiplex, [3], false)
+    expect(without3.edges.some((e) => e.label?.includes('3'))).toBe(false)
+    expect(without3.edges.length).toBeLessThan(multiplex.edges.length)
+  })
+
+  it('drops just the named multiplex throw', async () => {
+    const multiplex = await fetchGraphJSON(4, 4, 2)
+    const [named, ...rest] = multiplexThrows(multiplex)
+    const without = withoutHeights(multiplex, [], false, [named])
+    expect(without.edges.some((e) => e.label === named)).toBe(false)
+    expect(without.edges.some((e) => e.label === rest[0])).toBe(true)
   })
 })
