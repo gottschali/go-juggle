@@ -13,13 +13,14 @@ import type {
 } from '../layouts/types'
 import type { StateEdge, StateGraphData, StateNode } from '../../lib/siteswapStateGraph'
 import { buildLinks, reconcileNodes } from './reconcile'
-import { edgeColor, edgePath, NODE_RADIUS } from './edgePath'
+import { edgeColor, edgeColors, edgePath, NODE_RADIUS } from './edgePath'
 import classes from '../../components/SiteswapStateGraph.module.css'
 import { graphNodeColors, themeVar } from '../../colors'
 
 const DEFAULT_WIDTH = 640
 const DEFAULT_HEIGHT = 480
 const JITTER = 15
+let rendererCount = 0
 
 function nodeId(n: SimNode | string): string {
   return typeof n === 'string' ? n : n.id
@@ -87,6 +88,9 @@ export function mountSvgInteractive(
   svg.selectAll('*').remove()
   svg.attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%')
   const defs = svg.append('defs')
+  const gradientPrefix = `edge-gradient-${rendererCount++}-`
+  // One gradient per edge of several throws, from the throw's state to the next.
+  const gradients = new Map<string, SVGLinearGradientElement>()
   defs
     .append('marker')
     .attr('id', 'arrowhead')
@@ -134,6 +138,44 @@ export function mountSvgInteractive(
   let edgeEls: Selection<SVGGElement, SimLink, SVGGElement, unknown>
   let nodeEls: Selection<SVGGElement, SimNode, SVGGElement, unknown>
 
+  /**
+   * A sync pair or multiplex edge throws several heights, each with its
+   * color; one color would be the highest throw's alone, and nearly every
+   * edge of those graphs the same. Its stroke blends them from source to
+   * target instead (a self loop has no direction and keeps one color).
+   */
+  function syncGradients() {
+    const wanted = new Map<string, string[]>()
+    for (const link of links) {
+      const colors = edgeColors(link.heights)
+      if (colors.length > 1 && !link.isSelfLoop) wanted.set(link.edge.id, colors)
+    }
+    for (const [id, gradient] of gradients) {
+      if (!wanted.has(id)) {
+        gradient.remove()
+        gradients.delete(id)
+      }
+    }
+    for (const [id, colors] of wanted) {
+      let gradient = gradients.get(id)
+      if (!gradient) {
+        gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient')
+        gradient.id = `${gradientPrefix}${gradients.size}-${id.replace(/[^A-Za-z0-9]/g, '_')}`
+        gradient.setAttribute('gradientUnits', 'userSpaceOnUse')
+        defs.node()!.appendChild(gradient)
+        gradients.set(id, gradient)
+      }
+      gradient.replaceChildren(
+        ...colors.map((color, i) => {
+          const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop')
+          stop.setAttribute('offset', String(i / (colors.length - 1)))
+          stop.style.stopColor = color
+          return stop
+        }),
+      )
+    }
+  }
+
   function bindData() {
     edgeEls = edgesGroup
       .selectAll<SVGGElement, SimLink>('g.edge')
@@ -153,9 +195,11 @@ export function mountSvgInteractive(
         (update) => update,
         (exit) => exit.remove(),
       )
-    edgeEls
-      .select<SVGPathElement>(`.${classes.edgePath}`)
-      .attr('stroke', (d) => edgeColor(d.height))
+    syncGradients()
+    edgeEls.select<SVGPathElement>(`.${classes.edgePath}`).attr('stroke', (d) => {
+      const gradient = gradients.get(d.edge.id)
+      return gradient ? `url(#${gradient.id})` : edgeColor(d.height)
+    })
     edgeEls
       .select<SVGTextElement>(`.${classes.edgeLabel}`)
       .attr('fill', (d) => edgeColor(d.height))
@@ -198,6 +242,13 @@ export function mountSvgInteractive(
         tx = t?.x ?? 0,
         ty = t?.y ?? 0
       const { d: pd, labelX, labelY } = edgePath(sx, sy, tx, ty, d.perpOffset, d.isSelfLoop)
+      const gradient = gradients.get(d.edge.id)
+      if (gradient) {
+        gradient.setAttribute('x1', String(sx))
+        gradient.setAttribute('y1', String(sy))
+        gradient.setAttribute('x2', String(tx))
+        gradient.setAttribute('y2', String(ty))
+      }
       select(this).select(`.${classes.edgePath}`).attr('d', pd)
       select(this).select(`.${classes.hitArea}`).attr('d', pd)
       select(this).select(`.${classes.edgeLabel}`).attr('x', labelX).attr('y', labelY)

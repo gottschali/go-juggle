@@ -11,7 +11,10 @@ export interface SimNode extends SimulationNodeDatum {
 export interface SimLink {
   source: SimNode | string
   target: SimNode | string
+  /** The highest throw of the edge: what a single color is chosen by. */
   height: number
+  /** Every distinct throw of a sync pair or multiplex edge, in the label's order: the colors it blends. */
+  heights: number[]
   displayLabel: string
   isSelfLoop: boolean
   perpOffset: number

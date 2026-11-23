@@ -1,4 +1,10 @@
-import { canvasEdgeColor, edgePath, NODE_RADIUS } from '../renderers/edgePath'
+import {
+  canvasEdgeColor,
+  canvasEdgeColors,
+  edgePath,
+  LOOP_SLOT_ANGLE,
+  NODE_RADIUS,
+} from '../renderers/edgePath'
 import { buildLinks } from '../renderers/reconcile'
 import type { Positions } from '../layouts/types'
 import type { PatternWalk, StateGraphData } from '../../lib/siteswapStateGraph'
@@ -120,7 +126,14 @@ function pointAlongEdge(edge: EdgeGeometry, progress: number): { x: number; y: n
   if (edge.isSelfLoop) {
     const angle = -Math.PI / 2 + progress * Math.PI * 2
     const r = NODE_RADIUS + 18
-    return { x: edge.sx + r * Math.cos(angle), y: edge.sy - NODE_RADIUS - 10 + r * Math.sin(angle) }
+    // A node's further loops are turned around it, as selfLoopPath draws them.
+    const dx = r * Math.cos(angle)
+    const dy = -NODE_RADIUS - 10 + r * Math.sin(angle)
+    const turn = edge.perpOffset * LOOP_SLOT_ANGLE
+    return {
+      x: edge.sx + dx * Math.cos(turn) - dy * Math.sin(turn),
+      y: edge.sy + dx * Math.sin(turn) + dy * Math.cos(turn),
+    }
   }
   if (edge.perpOffset === 0) {
     return {
@@ -205,7 +218,15 @@ export function drawFrame(opts: DrawFrameOpts): void {
     const color = canvasEdgeColor(link.height)
 
     ctx.globalAlpha = isActive ? 1 : DIM_OPACITY
-    ctx.strokeStyle = color
+    const colors = canvasEdgeColors(link.heights)
+    if (colors.length > 1 && !link.isSelfLoop) {
+      // Blend the edge's throws from source to target.
+      const gradient = ctx.createLinearGradient(s.x, s.y, targetPos.x, targetPos.y)
+      colors.forEach((c, i) => gradient.addColorStop(i / (colors.length - 1), c))
+      ctx.strokeStyle = gradient
+    } else {
+      ctx.strokeStyle = color
+    }
     ctx.lineWidth = isCurrent ? 4 : isTraversed ? 3 : 1.5
     ctx.stroke(path)
 

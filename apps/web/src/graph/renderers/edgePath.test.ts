@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { curvePath, edgePath, NODE_RADIUS, selfLoopPath, straightPath } from './edgePath'
+import {
+  canvasEdgeColor,
+  canvasEdgeColors,
+  curvePath,
+  edgeColor,
+  edgeColors,
+  edgePath,
+  NODE_RADIUS,
+  selfLoopPath,
+  straightPath,
+} from './edgePath'
 
 describe('edgePath geometry', () => {
   it('selfLoopPath produces a path above the node with a matching label position', () => {
@@ -24,5 +34,13 @@ describe('edgePath geometry', () => {
     expect(edgePath(0, 0, 0, 0, 0, true).d).toBe(selfLoopPath(0, 0).d)
     expect(edgePath(0, 0, 100, 0, 0, false).d).toBe(straightPath(0, 0, 100, 0).d)
     expect(edgePath(0, 0, 100, 0, 30, false).d).toBe(curvePath(0, 0, 100, 0, 30).d)
+  })
+})
+
+describe('edgeColors', () => {
+  it('has a color per distinct throw color, in order, so a pair blends and a repeat does not', () => {
+    expect(edgeColors([4, 2])).toEqual([edgeColor(4), edgeColor(2)])
+    expect(edgeColors([4, 4])).toEqual([edgeColor(4)])
+    expect(canvasEdgeColors([4, 2])).toEqual([canvasEdgeColor(4), canvasEdgeColor(2)])
   })
 })
