@@ -309,6 +309,7 @@ export default function SiteswapGraphPanel() {
 
       {mode === 'interactive' ? (
         <SiteswapPatternInput
+          appId="graph"
           label="Highlight pattern"
           value={patternValue}
           onChange={handlePatternChange}

@@ -80,6 +80,8 @@ export { SkipForwardIcon as BeatForwardIcon } from '@phosphor-icons/react/dist/i
 // Status
 export { CheckCircleIcon as ValidIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
 export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
+export { CheckIcon as SupportedIcon } from '@phosphor-icons/react/dist/icons/Check'
+export { XIcon as UnsupportedIcon } from '@phosphor-icons/react/dist/icons/X'
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
 export { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 export { InfoIcon as NoticeIcon } from '@phosphor-icons/react/dist/icons/Info'
@@ -93,6 +95,9 @@ export { BellIcon as NotificationsIcon } from '@phosphor-icons/react/dist/icons/
 export { MegaphoneIcon as AnnouncementIcon } from '@phosphor-icons/react/dist/icons/Megaphone'
 export { ShieldCheckIcon as PrivacyIcon } from '@phosphor-icons/react/dist/icons/ShieldCheck'
 export { FlaskIcon as ExperimentalIcon } from '@phosphor-icons/react/dist/icons/Flask'
+
+// Opening a pattern in another app
+export { ArrowSquareOutIcon as OpenInIcon } from '@phosphor-icons/react/dist/icons/ArrowSquareOut'
 
 // Sharing and visibility
 export { LockIcon as PrivateIcon } from '@phosphor-icons/react/dist/icons/Lock'

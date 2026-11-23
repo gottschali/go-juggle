@@ -1,13 +1,98 @@
 import { Button, Menu, Stack, Text } from '@mantine/core'
-import { DropdownIcon } from '../icons'
+import { Link } from 'react-router-dom'
+import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
+import { patternApps, patternHref } from '../appRegistry'
+import { DropdownIcon, OpenInIcon } from '../icons'
+import {
+  ALL_FEATURES,
+  describeFeatures,
+  featuresOf,
+  unsupportedFeatures,
+} from '../lib/patternFeatures'
 import { PATTERN_SITES } from '../lib/patternSites'
 
+interface OpenPatternInProps {
+  pattern: string
+  /** An app (its registry id) to leave out of the list, the one the menu is in. */
+  without?: string
+  /**
+   * Open at this point of the page, with no button, until `onClose`: a right
+   * click on a pattern's link. Left out, the menu hangs from an "Open in" button.
+   */
+  at?: { x: number; y: number; onClose: () => void }
+}
+
 /**
- * A menu of other juggling sites to open a siteswap in (passist, Juggling
- * Lab, Juggling Records, the Juggle Wiki), each in a new tab. For the app's
- * own pages on a pattern, link to them directly instead.
+ * Where to open a siteswap: the app's own pages that take a pattern, then
+ * other juggling sites (passist, Juggling Lab, Juggling Records, the Juggle
+ * Wiki) in a new tab. A page or site that can't handle the pattern's notation
+ * (the game takes no sync pattern) is greyed out, saying why. Hangs from a
+ * button, or opens at the cursor for a right click on a `SiteswapLink`.
  */
-export function OpenPatternIn({ pattern, jugglers = 1 }: { pattern: string; jugglers?: number }) {
+export function OpenPatternIn({ pattern, without, at }: OpenPatternInProps) {
+  // The analysis is cached, so a pattern shown with its info costs nothing.
+  const { info } = useDetectedSiteswap(pattern, 0)
+  const needed = info ? featuresOf(info) : []
+  const jugglers = info?.jugglers ?? 1
+  const close = at?.onClose
+
+  // One element per entry, blocked or not: swapping a focused item for another
+  // when the analysis arrives would drop the focus and close the menu.
+  const items = (
+    <Menu.Dropdown>
+      <Menu.Label>Open {pattern} in</Menu.Label>
+      {patternApps
+        .filter((app) => app.id !== without)
+        .map((app) => {
+          const unsupported = unsupportedFeatures(needed, app.pattern?.supports ?? [])
+          return (
+            <Entry
+              key={app.id}
+              blocked={unsupported}
+              onNavigate={close}
+              item={{
+                component: Link,
+                to: patternHref(app, pattern),
+              }}
+              icon={<app.Icon size={16} />}
+              name={app.navLabel ?? app.label}
+            />
+          )
+        })}
+      <Menu.Divider />
+      <Menu.Label>Elsewhere</Menu.Label>
+      {PATTERN_SITES.map((site) => (
+        <Entry
+          key={site.id}
+          blocked={unsupportedFeatures(needed, site.supports ?? ALL_FEATURES)}
+          onNavigate={close}
+          item={{
+            component: 'a',
+            href: site.href(pattern, jugglers),
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          }}
+          external
+          name={site.name}
+          description={site.description}
+        />
+      ))}
+    </Menu.Dropdown>
+  )
+
+  if (at) {
+    return (
+      <Menu opened onClose={at.onClose} position="bottom-start" withinPortal trapFocus>
+        <Menu.Target>
+          <span
+            aria-hidden
+            style={{ position: 'fixed', left: at.x, top: at.y, width: 0, height: 0 }}
+          />
+        </Menu.Target>
+        {items}
+      </Menu>
+    )
+  }
   return (
     <Menu position="bottom-end">
       <Menu.Target>
@@ -15,24 +100,57 @@ export function OpenPatternIn({ pattern, jugglers = 1 }: { pattern: string; jugg
           Open in
         </Button>
       </Menu.Target>
-      <Menu.Dropdown>
-        {PATTERN_SITES.map((site) => (
-          <Menu.Item
-            key={site.id}
-            component="a"
-            href={site.href(pattern, jugglers)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Stack gap={0}>
-              <Text size="sm">{site.name}</Text>
-              <Text size="xs" c="dimmed">
-                {site.description}
-              </Text>
-            </Stack>
-          </Menu.Item>
-        ))}
-      </Menu.Dropdown>
+      {items}
     </Menu>
+  )
+}
+
+type EntryTarget =
+  | { component: typeof Link; to: string }
+  | { component: 'a'; href: string; target: string; rel: string }
+
+function Entry({
+  item,
+  blocked,
+  icon,
+  external,
+  name,
+  description,
+  onNavigate,
+}: {
+  item: EntryTarget
+  /** The kinds of notation the pattern has that this entry can't take. */
+  blocked: ReturnType<typeof unsupportedFeatures>
+  /** The app's icon, on the left; a site has none. */
+  icon?: React.ReactNode
+  /** A site outside the app, opened in a new tab: marked by the one external icon on the right. */
+  external?: boolean
+  name: string
+  description?: string
+  onNavigate?: () => void
+}) {
+  const disabled = blocked.length > 0
+  const note = disabled ? `No ${describeFeatures(blocked)} patterns` : description
+  return (
+    <Menu.Item
+      {...(item as object)}
+      disabled={disabled}
+      aria-disabled={disabled}
+      leftSection={icon}
+      rightSection={external && !disabled ? <OpenInIcon size={14} /> : undefined}
+      onClick={(event: React.MouseEvent) => {
+        if (disabled) event.preventDefault()
+        else onNavigate?.()
+      }}
+    >
+      <Stack gap={0}>
+        <Text size="sm">{name}</Text>
+        {note ? (
+          <Text size="xs" c="dimmed">
+            {note}
+          </Text>
+        ) : null}
+      </Stack>
+    </Menu.Item>
   )
 }

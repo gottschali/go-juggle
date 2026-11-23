@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, fireEvent, within } from 'storybook/test'
 import { SiteswapLink } from './SiteswapLink'
 
 const meta = {
@@ -23,3 +23,16 @@ export const Default: Story = {
 export const Multiplex: Story = { args: { pattern: '[43]14' } }
 
 export const WithLabel: Story = { args: { pattern: '441', children: 'the 441' } }
+
+/**
+ * A right click opens the pattern in another app; an app that cannot
+ * handle the pattern's notation is greyed out once the pattern is analysed.
+ */
+export const OpenIn: Story = {
+  args: { pattern: '[43]14' },
+  play: async ({ canvas }) => {
+    fireEvent.contextMenu(canvas.getByRole('link', { name: '[43]14' }))
+    const body = within(canvas.getByRole('link').ownerDocument.body)
+    await expect(await body.findByRole('menuitem', { name: /Cards/ })).toBeEnabled()
+  },
+}

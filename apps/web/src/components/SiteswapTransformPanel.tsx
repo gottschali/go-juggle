@@ -1,13 +1,4 @@
-import {
-  Alert,
-  Group,
-  Paper,
-  SegmentedControl,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import { Alert, Group, Paper, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -17,6 +8,7 @@ import { dangerColor } from '../colors'
 import { RHYTHMS } from '../lib/polyrhythm'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { Term } from './Term'
 
 type Tool = 'retime' | 'slide'
@@ -66,12 +58,7 @@ export default function SiteswapTransformPanel() {
 
   return (
     <Stack gap="md">
-      <TextInput
-        label="Siteswap pattern"
-        value={pattern}
-        onChange={(e) => setPattern(e.currentTarget.value)}
-        spellCheck={false}
-      />
+      <SiteswapPatternInput appId="transform" value={pattern} onChange={setPattern} />
       <Group align="flex-end" gap="md" wrap="wrap">
         <SegmentedControl
           aria-label="Transformation"

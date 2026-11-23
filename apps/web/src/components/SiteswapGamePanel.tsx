@@ -524,7 +524,7 @@ export default function SiteswapGamePanel() {
       {mode === 'pattern' && (
         <Group align="flex-end" wrap="nowrap">
           <Box style={{ flex: 1 }}>
-            <SiteswapPatternInput value={patternText} onChange={setPatternText} />
+            <SiteswapPatternInput appId="game" value={patternText} onChange={setPatternText} />
           </Box>
           <Tooltip label="Loop for ever: the pattern starts again when it ends">
             <Box mb={6}>

@@ -25,6 +25,7 @@ import {
   type Icon,
 } from './icons'
 import type { ComponentType } from 'react'
+import type { PatternFeature } from './lib/patternFeatures'
 
 /**
  * Single source of truth for the mini apps: label, route, icon, descriptions,
@@ -57,6 +58,13 @@ export interface AppMeta {
    * for a trick's own page; the page reads the parameter.
    */
   subRoutes?: string[]
+  /**
+   * Set when the app opens a siteswap given as `?pattern=`: the kinds of
+   * notation beyond plain async patterns it handles. The "Open in" menu lists
+   * these apps, and a pattern input in one says when its notation is not
+   * handled.
+   */
+  pattern?: { supports: PatternFeature[] }
 }
 
 /** The home page: the landing page signed out, your practice signed in. */
@@ -90,6 +98,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: SiteswapInfoIcon,
     description: 'Inspect siteswap properties and validation details.',
     pageDescription: 'Analyze siteswap patterns, computed locally in your browser.',
+    pattern: { supports: ['sync', 'multiplex', 'passing', 'polyrhythm'] },
     load: () => import('./components/SiteswapInfoPanel'),
   },
   {
@@ -111,6 +120,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: StateGraphIcon,
     description: 'Render a state graph for a props/height configuration.',
     pageDescription: 'Render the full state graph for a props/height configuration.',
+    pattern: { supports: ['sync'] },
     load: () => import('./components/SiteswapGraphPanel'),
   },
   {
@@ -154,6 +164,7 @@ export const siteswapTools: AppMeta[] = [
     description: 'Turn a pattern into others: onto a polyrhythm, or between async and sync.',
     pageDescription:
       "Turn a pattern into others: move its throws onto a polyrhythm's beats, or slide one hand a beat between async and sync.",
+    pattern: { supports: ['sync'] },
     load: () => import('./components/SiteswapTransformPanel'),
   },
   {
@@ -165,6 +176,7 @@ export const siteswapTools: AppMeta[] = [
     description: 'Create juggling patterns using cards.',
     pageDescription:
       'Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.',
+    pattern: { supports: ['multiplex'] },
     load: () => import('./components/JugglingCardsPanel'),
   },
   {
@@ -227,6 +239,7 @@ export const practiceApps: AppMeta[] = [
     // The game introduces itself on the page (with a glossary link), so the header says nothing.
     pageDescription: '',
     subRoutes: [':mode'],
+    pattern: { supports: [] },
     load: () => import('./components/SiteswapGamePanel'),
   },
 ]
@@ -354,6 +367,13 @@ export function appHref(link: string): string | undefined {
   const app = linkableApps.find((candidate) => candidate.id === match[1])
   return app ? app.to + (match[2] ?? '') : undefined
 }
+
+/** The apps that open a siteswap given as `?pattern=`, in navigation order. */
+export const patternApps: AppMeta[] = apps.filter((app) => app.pattern)
+
+/** Where an app opens a pattern: its page with the pattern in the address. */
+export const patternHref = (app: AppMeta, pattern: string): string =>
+  `${app.to}?pattern=${encodeURIComponent(pattern)}`
 
 /** The app whose page a path (without its query and hash) is, or undefined. */
 export const appAt = (path: string): AppMeta | undefined =>
