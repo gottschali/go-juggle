@@ -2,8 +2,11 @@
 // before asking the WASM module whether it really is one. No React/DOM
 // dependencies.
 
-/** Characters a siteswap can be written with: throws, sync/multiplex brackets, x, *, ! and commas. */
-const SITESWAP_CHARS = /^[0-9a-z()[\],*!]+$/i
+/**
+ * Characters a siteswap can be written with: throws, sync/multiplex brackets,
+ * x, *, ! and commas, a passing pattern's <3p|3p> and a polyrhythm's {4,4}.
+ */
+const SITESWAP_CHARS = /^[0-9a-z()[\]<>|{},*!]+$/i
 
 /**
  * Whether text could be a siteswap at all, a cheap syntactic check before
