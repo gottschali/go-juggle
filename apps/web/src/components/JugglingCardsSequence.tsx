@@ -22,7 +22,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { isClosedSequence, type JugglingCard } from '../lib/jugglingCards'
 import { countPatterns } from '../lib/jugglingCardsCounting'
 import { cardQueries, siteswapFromCards } from '../lib/jugglingCardsSiteswap'
-import { JugglingCardDiagram } from './JugglingCardDiagram'
+import { JugglingCardsDiagram } from './JugglingCardDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './JugglingCardsSequence.module.css'
 import { dangerColor, invalidColor, neutralColor } from '../colors'
@@ -53,6 +53,8 @@ export function JugglingCardsSequence({
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   const ids = selected.map((_, index) => String(index))
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  // The card under the pointer, in the diagram or in the list below it.
+  const [hoveredRow, setHoveredRow] = useState<number | null>(null)
   // How many distinct juggling patterns of this exact period these cards can
   // produce (Butler-Choi-Kim-Seo transfer-matrix + Mobius inversion) - a
   // "how many possibilities" companion to the count of individual cards
@@ -123,17 +125,16 @@ export function JugglingCardsSequence({
         </Text>
       )}
 
-      <Group gap={0} className={classes.strip} wrap="nowrap">
-        {selected.map((card, index) => (
-          <JugglingCardDiagram
-            key={index}
-            card={card}
-            size={80}
-            connectPrev={index > 0}
-            connectNext={index < selected.length - 1}
-          />
-        ))}
-      </Group>
+      <Paper p="xs">
+        <JugglingCardsDiagram
+          cards={selected}
+          cyclic={closed}
+          numbered
+          highlightCard={hoveredRow}
+          onHoverCard={setHoveredRow}
+          onMove={(from, to) => onReorder(arrayMove(selected, from, to))}
+        />
+      </Paper>
 
       <DndContext
         sensors={sensors}
@@ -150,6 +151,8 @@ export function JugglingCardsSequence({
                 id={String(index)}
                 index={index}
                 card={card}
+                active={hoveredRow === index}
+                onHover={setHoveredRow}
                 onRemove={() => onRemove(index)}
               />
             ))}
@@ -234,10 +237,12 @@ interface SequenceRowProps {
   id: string
   index: number
   card: JugglingCard
+  active: boolean
+  onHover: (index: number | null) => void
   onRemove: () => void
 }
 
-function SequenceRow({ id, index, card, onRemove }: SequenceRowProps) {
+function SequenceRow({ id, index, card, active, onHover, onRemove }: SequenceRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   })
@@ -247,6 +252,9 @@ function SequenceRow({ id, index, card, onRemove }: SequenceRowProps) {
       ref={setNodeRef}
       p="xs"
       className={isDragging ? `${classes.row} ${classes.dragging}` : classes.row}
+      data-active={active || undefined}
+      onPointerEnter={() => onHover(index)}
+      onPointerLeave={() => onHover(null)}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <SequenceRowContent
