@@ -52,7 +52,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 - Branch names: `<type>/<issue-number>-<short-slug>` (e.g. `feat/93-uniform-commit-format`); drop the issue number when there isn't one.
 - PRs that resolve an issue should say so in the description with a closing keyword (`Closes #93`, `Fixes #93`) so merging auto-closes it.
 - A PR description describes what the branch actually contains. Check each claim (paths, counts, features) against the diff before writing it.
-- A PR with a change users can see adds a short entry to `apps/web/src/content/changelog.md` (the /changelog page), under the current month, newest first: a bold name and a sentence or two in the user's words, not the code's. Fixes join the month's **Fixed:** line. Refactors, CI, tests and developer docs need no entry.
+- Agents do not write changelog entries (`apps/web/src/content/changelog.md`, the /changelog page). The owner writes them by hand before the final PR: generated entries read as slop, and every PR editing the same top of the file conflicts. Leave the file alone, and say in the PR description what a user would notice, so the owner can write the entry from it.
 
 ## Conventions
 
