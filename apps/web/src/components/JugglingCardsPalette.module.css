@@ -1,15 +1,8 @@
 /* apps/web/src/components/JugglingCardsPalette.module.css */
 .cell {
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
   border-radius: var(--mantine-radius-sm);
-  border: 1px solid var(--mantine-color-default-border);
-  transition: border-color 100ms ease;
-  background: var(--mantine-color-body);
-}
-
-.cell:hover:not(:disabled) {
-  border-color: var(--color-accent);
 }
 
 .cell:disabled {

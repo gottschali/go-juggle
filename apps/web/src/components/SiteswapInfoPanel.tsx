@@ -31,8 +31,7 @@ import { trickHref } from '../lib/routes'
 import { AnimatorSlot } from './AnimatorSlot'
 import { OpenPatternIn } from './OpenPatternIn'
 import { WithPatternPreview } from './PatternPreview'
-import { JugglingCardDiagram } from './JugglingCardDiagram'
-import classes from './JugglingCardsSequence.module.css'
+import { JugglingCardsDiagram } from './JugglingCardDiagram'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { ShareButton } from './ShareButton'
 import { SiteswapDiagram } from './SiteswapDiagram'
@@ -447,17 +446,7 @@ export default function SiteswapInfoPanel() {
                     Card representation is not available for this pattern ({cardsResult.error})
                   </Text>
                 ) : (
-                  <Group gap={0} className={classes.strip} wrap="nowrap">
-                    {cardsResult.cards.map((card, index) => (
-                      <JugglingCardDiagram
-                        key={index}
-                        card={card}
-                        size={72}
-                        connectPrev={index > 0}
-                        connectNext={index < cardsResult.cards.length - 1}
-                      />
-                    ))}
-                  </Group>
+                  <JugglingCardsDiagram cards={cardsResult.cards} cyclic numbered />
                 )}
               </Stack>
             </>

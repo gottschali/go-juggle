@@ -1,13 +1,10 @@
 /* apps/web/src/components/JugglingCardsSequence.module.css */
-.strip {
-  overflow-x: auto;
-  padding: 8px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
-}
-
 .row {
   touch-action: none;
+}
+
+.row[data-active] {
+  border-color: var(--color-accent);
 }
 
 .row.dragging {
