@@ -184,6 +184,22 @@ describe('buildPatternOverlay', () => {
 // walkPattern
 // ---------------------------------------------------------------------------
 
+describe('walkPattern - multiplex', () => {
+  // [43]14 juggles 4 balls, two of them thrown together; the graph needs multiplex 2.
+  it('traces a multiplex pattern in a multiplex graph, whatever order the graph writes the beat in', async () => {
+    const multiplex = await fetchGraphJSON(4, 4, 2)
+    for (const pattern of ['[43]14', '[34]14']) {
+      const walk = walkPattern(pattern, multiplex)
+      expect(walk).not.toBeNull()
+      expect(walk!.edgeIds).toHaveLength(3)
+    }
+  })
+
+  it('finds no walk in a graph without multiplex throws', async () => {
+    expect(walkPattern('[43]14', await fetchGraphJSON(4, 4, 1))).toBeNull()
+  })
+})
+
 describe('walkPattern', () => {
   it('returns the ordered state/edge sequence for a traceable pattern', () => {
     const walk = walkPattern('531', graph)

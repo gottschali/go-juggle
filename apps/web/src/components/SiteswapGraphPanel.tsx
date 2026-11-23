@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { lazy, useEffect, useId, useMemo, useState } from 'react'
+import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { siteswapQueries } from '../api/siteswap'
@@ -52,6 +52,7 @@ import { Term } from './Term'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
+import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
@@ -112,6 +113,17 @@ export default function SiteswapGraphPanel() {
       algorithm: isGraphAlgorithmId(algorithm) ? algorithm : null,
     }
   })
+  // A pattern in the address (Open in, a link) sets the graph that contains it, once.
+  const [linkedPattern] = useState(() => searchParams.get('pattern') ?? '')
+  const { info: linkedInfo } = useDetectedSiteswap(linkedPattern, 0)
+  const fitted = useRef(false)
+  useEffect(() => {
+    if (fitted.current || !linkedInfo?.props || !linkedInfo.max_height) return
+    fitted.current = true
+    setPropsValue(linkedInfo.props)
+    setHeightValue(Math.max(linkedInfo.max_height, 1))
+    setMultiplex(Math.max(linkedInfo.multiplex ?? 1, 1))
+  }, [linkedInfo])
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
   const [debouncedMultiplex] = useDebouncedValue(multiplex, 350)
@@ -284,11 +296,9 @@ export default function SiteswapGraphPanel() {
     setParam('algorithm', options.algorithm ?? '')
   }
 
-  // patternView: only for non-multiplex interactive graphs
+  // The pattern is traced in the graph as drawn: one with multiplex throws needs a multiplex setting to match.
   const patternView =
-    mode === 'interactive' && multiplexNumber <= 1 && debouncedPattern.trim()
-      ? debouncedPattern.trim()
-      : undefined
+    mode === 'interactive' && debouncedPattern.trim() ? debouncedPattern.trim() : undefined
 
   const intro = (
     <Text size="sm" c="dimmed">

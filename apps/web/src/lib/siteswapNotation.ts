@@ -48,6 +48,24 @@ export function parseSyncBeats(notation: string): string[] | null {
 }
 
 /**
+ * The beats of a solo async notation with multiplex throws, each beat's
+ * heights: [43]14 is [[4, 3], [1], [4]]. Returns null for anything else
+ * (sync, passing, throws above z).
+ */
+export function parseMultiplexBeats(notation: string): number[][] | null {
+  const trimmed = notation.replace(/\s+/g, '').toLowerCase()
+  if (!/^(?:[0-9a-z]|\[[0-9a-z]+\])+$/.test(trimmed)) return null
+  const beats = trimmed.match(/\[[0-9a-z]+\]|[0-9a-z]/g) ?? []
+  return beats.map((beat) => [...beat.replace(/[[\]]/g, '')].map((c) => parseInt(c, 36)))
+}
+
+/** The heights a state graph edge label throws, in any order: "[43]" is 4 and 3, "5" is 5. */
+export function labelHeights(label: string): number[] | null {
+  const heights = parseMultiplexBeats(label)
+  return heights?.length === 1 ? heights[0] : null
+}
+
+/**
  * A throw value as it may appear in API responses: a plain height number,
  * a pre-formatted string, or a structured object carrying the height.
  */

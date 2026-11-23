@@ -120,7 +120,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: StateGraphIcon,
     description: 'Render a state graph for a props/height configuration.',
     pageDescription: 'Render the full state graph for a props/height configuration.',
-    pattern: { supports: ['sync'] },
+    pattern: { supports: ['sync', 'multiplex'] },
     load: () => import('./components/SiteswapGraphPanel'),
   },
   {
