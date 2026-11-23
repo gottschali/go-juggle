@@ -67,6 +67,8 @@ export interface SiteswapStateGraphProps {
   exploreHref?: string
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
+  /** Multiplex throws to hide, as the graph labels them ("[43]"). */
+  excludeThrows?: string[]
   /**
    * With heights hidden, also hide the states and throws no pattern can
    * use any more (those on no cycle). Defaults to true.
@@ -122,6 +124,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       highlightEdges,
       visited,
       excludeHeights,
+      excludeThrows,
       hideDeadEnds = true,
       data,
       onPatternSelect,
@@ -153,9 +156,14 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const edges = filterSet
         ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
         : data.edges
-      const renderGraph = withoutHeights({ nodes, edges }, excludeHeights, hideDeadEnds)
+      const renderGraph = withoutHeights(
+        { nodes, edges },
+        excludeHeights,
+        hideDeadEnds,
+        excludeThrows,
+      )
       return { renderGraph, highlightEdgeIds: highlight }
-    }, [data, patternView, condensed, excludeHeights, hideDeadEnds])
+    }, [data, patternView, condensed, excludeHeights, excludeThrows, hideDeadEnds])
 
     const links = useMemo(() => buildLinks(renderGraph), [renderGraph])
     linksRef.current = links
@@ -401,7 +409,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       setSegments([])
       setActiveSegIdx(-1)
       setDerivedPattern(null)
-    }, [data, patternView, condensed, excludeHeights, layout])
+    }, [data, patternView, condensed, excludeHeights, excludeThrows, layout])
 
     // Push view (highlight or selection styling) to the renderer.
     useEffect(() => {

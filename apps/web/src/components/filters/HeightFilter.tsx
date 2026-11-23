@@ -50,6 +50,14 @@ interface HeightFilterProps {
   withMust?: boolean
   /** When provided, shows a reset button that returns every height to "include". */
   onReset?: () => void
+  /**
+   * The multiplex throws a graph has ("[43]"), filtered one by one beside the
+   * heights: excluding a height drops them wherever it is thrown, these only
+   * that throw.
+   */
+  multiplexThrows?: string[]
+  multiplexStates?: Record<string, HeightState>
+  onSetMultiplexState?: (label: string, state: HeightState) => void
 }
 
 export function HeightFilter({
@@ -59,10 +67,15 @@ export function HeightFilter({
   onSetState,
   withMust = true,
   onReset,
+  multiplexThrows = [],
+  multiplexStates = {},
+  onSetMultiplexState,
 }: HeightFilterProps) {
   const labelId = useId()
   const cycle = withMust ? FULL_CYCLE : BINARY_CYCLE
-  const canReset = Object.values(states).some((s) => s !== HEIGHT_INCLUDE)
+  const canReset = [...Object.values(states), ...Object.values(multiplexStates)].some(
+    (s) => s !== HEIGHT_INCLUDE,
+  )
 
   const heights: number[] = []
   for (let h = min; h <= max; h++) heights.push(h)
@@ -73,45 +86,36 @@ export function HeightFilter({
         Height filter
       </Text>
       <Group gap={6} mih={36} role="group" aria-labelledby={labelId}>
-        {heights.map((h) => {
-          const state = states[h] ?? HEIGHT_INCLUDE
-          const chipStyle = CHIP_STYLES[state]
-          const next = cycle[(cycle.indexOf(state) + 1) % cycle.length]
-          return (
-            <UnstyledButton
-              key={h}
-              onClick={() => onSetState(h, next)}
-              // Three states, so not aria-pressed: the label says which one,
-              // and what a click changes it to.
-              aria-label={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()}, click to ${STATE_LABELS[next].toLowerCase()}`}
-              title={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()} (click to cycle)`}
-              style={{
-                ...chipStyle,
-                minWidth: 34,
-                height: 34,
-                padding: '0 6px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 3,
-                borderRadius: 6,
-                fontSize: 14,
-                fontWeight: 600,
-                fontVariantNumeric: 'tabular-nums',
-                cursor: 'pointer',
-                userSelect: 'none',
-                transition: 'border-color 120ms, background 120ms, color 120ms',
-                textDecoration: state === HEIGHT_EXCLUDE ? 'line-through' : 'none',
-              }}
-            >
-              {throwToChar(h)}
-              {state === HEIGHT_MUST ? (
-                <DoneIcon size={13} style={{ verticalAlign: 'middle' }} />
-              ) : null}
-            </UnstyledButton>
-          )
-        })}
+        {heights.map((h) => (
+          <Chip
+            key={h}
+            name={`Height ${throwToChar(h)}`}
+            label={throwToChar(h)}
+            state={states[h] ?? HEIGHT_INCLUDE}
+            cycle={cycle}
+            onSetState={(next) => onSetState(h, next)}
+          />
+        ))}
       </Group>
+      {multiplexThrows.length > 0 && onSetMultiplexState ? (
+        <>
+          <Text size="xs" c="dimmed" mt={8} mb={4}>
+            Multiplex throws
+          </Text>
+          <Group gap={6} role="group" aria-label="Multiplex throws">
+            {multiplexThrows.map((label) => (
+              <Chip
+                key={label}
+                name={`Throw ${label}`}
+                label={label}
+                state={multiplexStates[label] ?? HEIGHT_INCLUDE}
+                cycle={cycle}
+                onSetState={(next) => onSetMultiplexState(label, next)}
+              />
+            ))}
+          </Group>
+        </>
+      ) : null}
       {/* Wraps on a phone rather than pushing the reset link off screen. */}
       <Group gap={18} mt={12}>
         <Text size="xs" c="dimmed">
@@ -165,5 +169,53 @@ function LegendItem({ styleKey }: { styleKey: HeightState }) {
         {STATE_LABELS[styleKey]}
       </Text>
     </Group>
+  )
+}
+
+/** One throw's chip: its label, and the state a click cycles it to. */
+function Chip({
+  name,
+  label,
+  state,
+  cycle,
+  onSetState,
+}: {
+  /** What a screen reader calls it: "Height 5", "Throw [43]". */
+  name: string
+  label: string
+  state: HeightState
+  cycle: HeightState[]
+  onSetState: (next: HeightState) => void
+}) {
+  const next = cycle[(cycle.indexOf(state) + 1) % cycle.length]
+  return (
+    <UnstyledButton
+      onClick={() => onSetState(next)}
+      // Three states, so not aria-pressed: the label says which one,
+      // and what a click changes it to.
+      aria-label={`${name}: ${STATE_LABELS[state].toLowerCase()}, click to ${STATE_LABELS[next].toLowerCase()}`}
+      title={`${name}: ${STATE_LABELS[state].toLowerCase()} (click to cycle)`}
+      style={{
+        ...CHIP_STYLES[state],
+        minWidth: 34,
+        height: 34,
+        padding: '0 6px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 3,
+        borderRadius: 6,
+        fontSize: 14,
+        fontWeight: 600,
+        fontVariantNumeric: 'tabular-nums',
+        cursor: 'pointer',
+        userSelect: 'none',
+        transition: 'border-color 120ms, background 120ms, color 120ms',
+        textDecoration: state === HEIGHT_EXCLUDE ? 'line-through' : 'none',
+      }}
+    >
+      {label}
+      {state === HEIGHT_MUST ? <DoneIcon size={13} style={{ verticalAlign: 'middle' }} /> : null}
+    </UnstyledButton>
   )
 }

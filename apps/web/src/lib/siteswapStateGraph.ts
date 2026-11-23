@@ -230,16 +230,37 @@ export function onCycles<N, E>(
 }
 
 /**
- * The graph without throws of the given heights and, if hideDeadEnds, without
- * the states and throws that leaves no pattern able to use.
+ * The multiplex throws a graph has, as its edges label them ("[43]"), in
+ * order: the chips the height filter offers beside the plain heights.
+ */
+export function multiplexThrows(graph: StateGraphData): string[] {
+  const labels = new Set<string>()
+  for (const e of graph.edges) if (e.label?.startsWith('[')) labels.add(e.label)
+  return [...labels].sort((a, b) => {
+    const [x, y] = [a, b].map((l) => labelHeights(l) ?? [])
+    return Math.max(...x) - Math.max(...y) || a.localeCompare(b)
+  })
+}
+
+/**
+ * The graph without throws of the given heights, wherever they are thrown
+ * (excluding 3 drops [43] too), and without the multiplex throws named in
+ * `excludeThrows` ("[43]"); and, if hideDeadEnds, without the states and
+ * throws that leaves no pattern able to use.
  */
 export function withoutHeights(
   graph: StateGraphData,
   excludeHeights: number[] | undefined,
   hideDeadEnds: boolean,
+  excludeThrows: string[] = [],
 ): StateGraphData {
-  const edges = graph.edges.filter((e) => !excludeHeights?.includes(e.meta!.height))
-  return hideDeadEnds && excludeHeights && excludeHeights.length > 0
+  const edges = graph.edges.filter((e) => {
+    if (e.label && excludeThrows.includes(e.label)) return false
+    const heights = labelHeights(e.label ?? '') ?? [e.meta!.height]
+    return !heights.some((h) => excludeHeights?.includes(h))
+  })
+  const filtered = (excludeHeights?.length ?? 0) > 0 || excludeThrows.length > 0
+  return hideDeadEnds && filtered
     ? onCycles(
         { nodes: graph.nodes, edges },
         (n) => n.id,

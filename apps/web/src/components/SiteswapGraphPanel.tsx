@@ -42,6 +42,7 @@ import {
 import {
   neighbourhood,
   reach,
+  multiplexThrows,
   withoutHeights,
   type StateGraphData,
 } from '../lib/siteswapStateGraph'
@@ -105,6 +106,7 @@ export default function SiteswapGraphPanel() {
     return Number.isInteger(d) && d >= 1 ? d : 2
   })
   const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({})
+  const [throwStates, setThrowStates] = useState<Record<string, HeightState>>({})
   const [hideDeadEnds, setHideDeadEnds] = useState(true)
   const [chosenAlgorithm, setChosenAlgorithm] = useState<GraphAlgorithmOptions>(() => {
     const algorithm = searchParams.get('algorithm')
@@ -263,11 +265,17 @@ export default function SiteswapGraphPanel() {
     [heightStates],
   )
 
+  const throwChips = useMemo(() => (shownGraph ? multiplexThrows(shownGraph) : []), [shownGraph])
+  const excludeThrows = useMemo(
+    () => throwChips.filter((label) => throwStates[label] === HEIGHT_EXCLUDE),
+    [throwChips, throwStates],
+  )
+
   // The algorithms run on the graph as drawn, and a result is for the options
   // and the graph it was run on: changing either puts it away.
   const drawnGraph = useMemo(
-    () => shownGraph && withoutHeights(shownGraph, excludeHeights, hideDeadEnds),
-    [shownGraph, excludeHeights, hideDeadEnds],
+    () => shownGraph && withoutHeights(shownGraph, excludeHeights, hideDeadEnds, excludeThrows),
+    [shownGraph, excludeHeights, hideDeadEnds, excludeThrows],
   )
   const algorithmOptions = useMemo(
     () => keepStatesIn(chosenAlgorithm, drawnGraph),
@@ -386,6 +394,7 @@ export default function SiteswapGraphPanel() {
               shownGraph ? (
                 <SiteswapStateGraph
                   excludeHeights={excludeHeights}
+                  excludeThrows={excludeThrows}
                   hideDeadEnds={hideDeadEnds}
                   data={shownGraph}
                   patternView={patternView}
@@ -472,7 +481,15 @@ export default function SiteswapGraphPanel() {
                   max={heightNumber}
                   states={heightStates}
                   onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
-                  onReset={() => setHeightStates({})}
+                  onReset={() => {
+                    setHeightStates({})
+                    setThrowStates({})
+                  }}
+                  multiplexThrows={throwChips}
+                  multiplexStates={throwStates}
+                  onSetMultiplexState={(label, s) =>
+                    setThrowStates((prev) => ({ ...prev, [label]: s }))
+                  }
                 />
               ) : null}
               <SegmentedControl
