@@ -11,7 +11,13 @@ import type {
   StateGraph as ModelStateGraph,
   StateNode as ModelStateNode,
 } from '../graph/model'
-import { parseSyncBeats, parseVanillaThrows, throwToChar } from './siteswapNotation'
+import {
+  labelHeights,
+  parseMultiplexBeats,
+  parseSyncBeats,
+  parseVanillaThrows,
+  throwToChar,
+} from './siteswapNotation'
 
 export type { GraphOverlay }
 
@@ -118,14 +124,22 @@ function traceFromNode(
  */
 export function walkPattern(notation: string, data: StateGraphData): PatternWalk | null {
   // A vanilla throw is told apart by its height; a sync pair by its label,
-  // since (4,4) and (4x,4x) have the same heights.
+  // since (4,4) and (4x,4x) have the same heights; a multiplex beat by the
+  // heights it throws, in whatever order the graph writes them.
   const syncBeats = parseSyncBeats(notation)
-  const steps = syncBeats ?? parseVanillaThrows(notation)?.map(String)
+  const vanilla = syncBeats ? null : parseVanillaThrows(notation)
+  const multiplexBeats = syncBeats || vanilla ? null : parseMultiplexBeats(notation)
+  const sorted = (heights: number[]) => [...heights].sort((a, b) => b - a).join(',')
+  const steps = syncBeats ?? vanilla?.map(String) ?? multiplexBeats?.map(sorted)
   if (!steps) return null
 
   const edgeMap = new Map<string, StateEdge>()
   for (const e of data.edges) {
-    edgeMap.set(`${e.source}:${syncBeats ? e.label : e.meta!.height}`, e)
+    let step: string
+    if (syncBeats) step = e.label ?? ''
+    else if (multiplexBeats) step = sorted(labelHeights(e.label ?? '') ?? [e.meta!.height])
+    else step = String(e.meta!.height)
+    edgeMap.set(`${e.source}:${step}`, e)
   }
 
   for (const node of data.nodes) {

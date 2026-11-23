@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  labelHeights,
+  parseMultiplexBeats,
   parseSyncBeats,
   formatThrows,
   isSameSiteswap,
@@ -111,5 +113,25 @@ describe('parseSyncBeats', () => {
     expect(parseSyncBeats('[33]3')).toBeNull()
     expect(parseSyncBeats('<(4,4)|(4,4)>')).toBeNull()
     expect(parseSyncBeats('(4,4')).toBeNull()
+  })
+})
+
+describe('parseMultiplexBeats', () => {
+  it('reads each beat as the heights it throws', () => {
+    expect(parseMultiplexBeats('[43]14')).toEqual([[4, 3], [1], [4]])
+    expect(parseMultiplexBeats('531')).toEqual([[5], [3], [1]])
+  })
+
+  it('rejects sync and passing notation', () => {
+    expect(parseMultiplexBeats('(4,2x)')).toBeNull()
+    expect(parseMultiplexBeats('<3p|3p>')).toBeNull()
+  })
+})
+
+describe('labelHeights', () => {
+  it('reads a graph edge label, bracketed or not', () => {
+    expect(labelHeights('[43]')).toEqual([4, 3])
+    expect(labelHeights('5')).toEqual([5])
+    expect(labelHeights('(4,2x)')).toBeNull()
   })
 })
