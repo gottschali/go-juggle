@@ -132,6 +132,8 @@ describe('labelHeights', () => {
   it('reads a graph edge label, bracketed or not', () => {
     expect(labelHeights('[43]')).toEqual([4, 3])
     expect(labelHeights('5')).toEqual([5])
-    expect(labelHeights('(4,2x)')).toBeNull()
+    expect(labelHeights('(4x,2)')).toEqual([4, 2])
+    expect(labelHeights('(4,[3x2])')).toEqual([4, 3, 2])
+    expect(labelHeights('<3p|3p>')).toBeNull()
   })
 })

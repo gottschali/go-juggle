@@ -59,8 +59,19 @@ export function parseMultiplexBeats(notation: string): number[][] | null {
   return beats.map((beat) => [...beat.replace(/[[\]]/g, '')].map((c) => parseInt(c, 36)))
 }
 
-/** The heights a state graph edge label throws, in any order: "[43]" is 4 and 3, "5" is 5. */
+/**
+ * The heights a state graph edge label throws, in any order: "[43]" is 4 and
+ * 3, "5" is 5, and a sync pair like "(4x,[32])" is 4, 3 and 2.
+ */
 export function labelHeights(label: string): number[] | null {
+  const pair = /^\(([^()]*),([^()]*)\)$/.exec(label.replace(/\s+/g, '').toLowerCase())
+  if (pair) {
+    // x only marks a throw as crossing; it is never a height of its own.
+    const heights = parseMultiplexBeats(
+      `${pair[1]}${pair[2]}`.replace(/x/g, '').replace(/[[\]]/g, ''),
+    )
+    return heights?.flat() ?? null
+  }
   const heights = parseMultiplexBeats(label)
   return heights?.length === 1 ? heights[0] : null
 }

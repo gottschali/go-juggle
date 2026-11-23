@@ -354,4 +354,11 @@ describe('multiplex height filters', () => {
     expect(without.edges.some((e) => e.label === named)).toBe(false)
     expect(without.edges.some((e) => e.label === rest[0])).toBe(true)
   })
+
+  it('drops a sync pair wherever the height is thrown, not only when it is the highest', async () => {
+    const sync = await fetchSyncGraphJSON(3, 4)
+    const without2 = withoutHeights(sync, [2], false)
+    expect(without2.edges.length).toBeLessThan(sync.edges.length)
+    expect(without2.edges.every((e) => !labelHeights(e.label ?? '')?.includes(2))).toBe(true)
+  })
 })
