@@ -288,7 +288,7 @@ export default function SiteswapInfoPanel() {
             </Group>
             {info.valid ? (
               <Group gap="xs" wrap="nowrap">
-                <OpenPatternIn pattern={info.notation} jugglers={info.jugglers ?? 1} />
+                <OpenPatternIn pattern={info.notation} without="info" />
                 {meQuery.data ? <TrickLibraryButton notation={info.notation} /> : null}
                 <ShareButton content={shareContent} size={22} />
               </Group>

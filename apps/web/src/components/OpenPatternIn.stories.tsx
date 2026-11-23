@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { OpenPatternIn } from './OpenPatternIn'
 
 const meta = {
@@ -25,15 +25,31 @@ export const Opened: Story = {
   },
 }
 
-/** A passing pattern: passist is opened with its number of jugglers. */
+/** A passing pattern: passist is opened with its number of jugglers, once the pattern is analysed. */
 export const Passing: Story = {
-  args: { pattern: '<3p|3p>', jugglers: 2 },
+  args: { pattern: '<3p|3p>' },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Open in' }))
     const menu = within(canvasElement.ownerDocument.body)
-    await expect(await menu.findByRole('menuitem', { name: /passist/ })).toHaveAttribute(
-      'href',
-      'https://www.passist.org/siteswap/%3C3p%7C3p%3E?jugglers=2',
+    const passist = await menu.findByRole('menuitem', { name: /passist/ })
+    await waitFor(
+      () =>
+        expect(passist).toHaveAttribute(
+          'href',
+          'https://www.passist.org/siteswap/%3C3p%7C3p%3E?jugglers=2',
+        ),
+      { timeout: 5000 },
     )
+  },
+}
+
+/** On the info page itself: the page you are on is left out of the list. */
+export const WithoutThePageItIsOn: Story = {
+  args: { without: 'info' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open in' }))
+    const menu = within(canvasElement.ownerDocument.body)
+    await expect(await menu.findByRole('menuitem', { name: /Graph/ })).toBeInTheDocument()
+    await expect(menu.queryByRole('menuitem', { name: /^Info/ })).not.toBeInTheDocument()
   },
 }
