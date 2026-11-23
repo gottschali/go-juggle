@@ -9,6 +9,7 @@ const mkLink = (s: string, t: string): SimLink => ({
   source: s,
   target: t,
   height: 1,
+  heights: [1],
   displayLabel: '1',
   isSelfLoop: false,
   perpOffset: 0,

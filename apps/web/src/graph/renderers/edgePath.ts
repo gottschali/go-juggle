@@ -7,14 +7,33 @@ export interface PathResult {
   labelY: number
 }
 
-export function selfLoopPath(x: number, y: number): PathResult {
+/**
+ * A loop on a node, drawn above it; `slot` turns it around the node, so a state
+ * with several self loops (a sync graph has them) draws each in a place of its own.
+ */
+export function selfLoopPath(x: number, y: number, slot = 0): PathResult {
   const r = 22
+  const angle = slot * LOOP_SLOT_ANGLE
+  const turn = (px: number, py: number) => {
+    const dx = px - x,
+      dy = py - y
+    return {
+      x: x + dx * Math.cos(angle) - dy * Math.sin(angle),
+      y: y + dx * Math.sin(angle) + dy * Math.cos(angle),
+    }
+  }
+  const from = turn(x - 6, y - NODE_RADIUS + 2)
+  const to = turn(x + 6, y - NODE_RADIUS + 2)
+  const label = turn(x, y - NODE_RADIUS - r * 1.8)
   return {
-    d: `M ${x - 6} ${y - NODE_RADIUS + 2} A ${r} ${r} 0 1 1 ${x + 6} ${y - NODE_RADIUS + 2}`,
-    labelX: x,
-    labelY: y - NODE_RADIUS - r * 1.8,
+    d: `M ${from.x} ${from.y} A ${r} ${r} 0 1 1 ${to.x} ${to.y}`,
+    labelX: label.x,
+    labelY: label.y,
   }
 }
+
+/** How far each further self loop of a node is turned from the last. */
+export const LOOP_SLOT_ANGLE = (2 * Math.PI) / 3
 
 // `clearance` is how far the line stops short of the target point (so it
 // doesn't run under an arrowhead or a node's own glyph). Defaults to the
@@ -72,7 +91,8 @@ export function edgePath(
   isSelfLoop: boolean,
   clearance = DEFAULT_CLEARANCE,
 ): PathResult {
-  if (isSelfLoop) return selfLoopPath(sx, sy)
+  // A self loop's `perpOffset` is which of its node's loops it is.
+  if (isSelfLoop) return selfLoopPath(sx, sy, perpOffset)
   if (perpOffset === 0) return straightPath(sx, sy, tx, ty, clearance)
   return curvePath(sx, sy, tx, ty, perpOffset, clearance)
 }
@@ -86,6 +106,11 @@ export function edgeColor(height: number): string {
   return EDGE_COLORS[Math.abs(height) % EDGE_COLORS.length]
 }
 
+/** The colors of an edge's throws, one per distinct color: more than one makes a gradient. */
+export function edgeColors(heights: number[]): string[] {
+  return [...new Set(heights.map(edgeColor))]
+}
+
 // Literal (non-CSS-variable) palette for canvas rendering, where `var(--mantine-color-*)`
 // cannot be resolved. Chosen to roughly match the Mantine "-5" shades used by the SVG
 // renderer's own edgeColor, indexed the same way (by throw height, modulo palette length).
@@ -93,4 +118,9 @@ const CANVAS_EDGE_COLORS = canvasEdgePalette
 
 export function canvasEdgeColor(height: number): string {
   return CANVAS_EDGE_COLORS[Math.abs(height) % CANVAS_EDGE_COLORS.length]
+}
+
+/** The canvas colors of an edge's throws, one per distinct color. */
+export function canvasEdgeColors(heights: number[]): string[] {
+  return [...new Set(heights.map(canvasEdgeColor))]
 }

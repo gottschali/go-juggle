@@ -1,25 +1,44 @@
 import type { StateGraphData } from '../../lib/siteswapStateGraph'
-import { throwToChar } from '../../lib/siteswapNotation'
+import { labelHeights, throwToChar } from '../../lib/siteswapNotation'
 import type { SimLink, SimNode } from '../layouts/types'
 
 const BIDIRECTIONAL_CURVE = 30
 const JITTER = 15
 
+/** How far apart parallel edges (the same two states, the same way) are drawn. */
+const PARALLEL_SPACING = 28
+
+/**
+ * One SimLink per edge. Edges that would draw on top of each other are
+ * moved apart through `perpOffset`: those running both ways between two
+ * states curve to opposite sides, several the same way (a sync graph joins
+ * two states by throws that differ only in their hands) fan out, and a
+ * state's self loops each take a slot around it.
+ */
 export function buildLinks(graph: StateGraphData): SimLink[] {
   const pairSet = new Set(graph.edges.map((e) => `${e.source}>${e.target}`))
+  const parallel = new Map<string, number>()
+  for (const e of graph.edges) {
+    const key = `${e.source}>${e.target}`
+    parallel.set(key, (parallel.get(key) ?? 0) + 1)
+  }
+  const seen = new Map<string, number>()
   return graph.edges.map((e) => {
     const height = e.meta!.height
     const isSelfLoop = e.meta!.isSelfLoop
     const displayLabel = e.label ?? throwToChar(height)
-    const perpOffset = isSelfLoop
-      ? 0
-      : pairSet.has(`${e.target}>${e.source}`)
-        ? BIDIRECTIONAL_CURVE
-        : 0
+    const key = `${e.source}>${e.target}`
+    const index = seen.get(key) ?? 0
+    seen.set(key, index + 1)
+    const base = !isSelfLoop && pairSet.has(`${e.target}>${e.source}`) ? BIDIRECTIONAL_CURVE : 0
+    const spread = (index - ((parallel.get(key) ?? 1) - 1) / 2) * PARALLEL_SPACING
+    // A loop's offset is its slot; a line's is how far it bows.
+    const perpOffset = isSelfLoop ? index : base + spread
     return {
       source: e.source,
       target: e.target,
       height,
+      heights: [...new Set(labelHeights(displayLabel) ?? [height])],
       displayLabel,
       isSelfLoop,
       perpOffset,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type StateGraphData } from '../../lib/siteswapStateGraph'
-import { fetchGraphJSON } from '../../api/siteswap'
+import { fetchGraphJSON, fetchSyncGraphJSON } from '../../api/siteswap'
 import { buildLinks, reconcileNodes } from './reconcile'
 import type { SimNode } from '../layouts/types'
 
@@ -14,6 +14,42 @@ describe('buildLinks', () => {
       expect(typeof l.displayLabel).toBe('string')
       expect(l.edge).toBeDefined()
     }
+  })
+})
+
+describe('buildLinks - the throws of an edge', () => {
+  it('has one height for a plain throw', () => {
+    for (const l of buildLinks(graph)) expect(l.heights).toEqual([l.height])
+  })
+
+  it('lists every distinct throw of a sync pair and a multiplex beat', async () => {
+    const pair = buildLinks(await fetchSyncGraphJSON(3, 4)).find((l) => l.displayLabel === '(4,2x)')
+    expect(pair?.heights).toEqual([4, 2])
+    const multiplex = buildLinks(await fetchGraphJSON(4, 4, 2)).find((l) =>
+      l.displayLabel.startsWith('['),
+    )
+    expect(multiplex!.heights.length).toBeGreaterThan(0)
+    // [44] is one throw twice: one height, so one color.
+    const same = buildLinks(await fetchGraphJSON(4, 4, 2)).find((l) => l.displayLabel === '[44]')
+    expect(same?.heights).toEqual([4])
+  })
+})
+
+describe('buildLinks - edges that would overlap', () => {
+  it('fans out edges that join the same states the same way, and gives each self loop a slot', async () => {
+    const links = buildLinks(await fetchSyncGraphJSON(3, 4))
+    const lines = new Map<string, number[]>()
+    const loops = new Map<string, number[]>()
+    for (const l of links) {
+      const key = `${l.edge.source}>${l.edge.target}`
+      const into = l.isSelfLoop ? loops : lines
+      into.set(key, [...(into.get(key) ?? []), l.perpOffset])
+    }
+    // No two edges between the same two states, the same way, share an offset or a slot.
+    for (const offsets of [...lines.values(), ...loops.values()]) {
+      expect(new Set(offsets).size).toBe(offsets.length)
+    }
+    expect([...lines.values()].some((offsets) => offsets.length > 1)).toBe(true)
   })
 })
 
