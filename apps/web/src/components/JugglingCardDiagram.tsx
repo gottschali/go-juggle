@@ -550,5 +550,5 @@ interface JugglingCardDiagramProps {
  */
 export function JugglingCardDiagram({ card }: JugglingCardDiagramProps) {
   const cards = useMemo(() => [card], [card])
-  return <JugglingCardsDiagram cards={cards} />
+  return <JugglingCardsDiagram cards={cards} label={`Card: ${describe(card)}`} />
 }
