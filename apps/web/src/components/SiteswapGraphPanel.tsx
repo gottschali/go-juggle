@@ -98,6 +98,10 @@ export default function SiteswapGraphPanel() {
     return Number.isInteger(h) && h >= 1 ? h : 5
   })
   const [multiplex, setMultiplex] = useState<number | string>(1)
+  // Null until chosen: a sync pattern in the address then opens the sync graph.
+  const [syncChoice, setSyncChoice] = useState<boolean | null>(() =>
+    searchParams.get('sync') === '1' ? true : null,
+  )
   const [patternValue, setPatternValue] = useState(() => searchParams.get('pattern') ?? '')
   // Only the states within a number of throws of one state, to keep a big graph readable.
   const [aroundState, setAroundState] = useState(() => searchParams.get('state') ?? '')
@@ -118,6 +122,7 @@ export default function SiteswapGraphPanel() {
   // A pattern in the address (Open in, a link) sets the graph that contains it, once.
   const [linkedPattern] = useState(() => searchParams.get('pattern') ?? '')
   const { info: linkedInfo } = useDetectedSiteswap(linkedPattern, 0)
+  const sync = syncChoice ?? Boolean(linkedInfo?.flags?.Sync)
   const fitted = useRef(false)
   useEffect(() => {
     if (fitted.current || !linkedInfo?.props || !linkedInfo.max_height) return
@@ -162,6 +167,18 @@ export default function SiteswapGraphPanel() {
     window.localStorage.setItem(FORCE_CONFIG_STORAGE_KEY, JSON.stringify(forceConfig))
   }, [forceConfig])
 
+  function handleSyncChange(on: boolean) {
+    setSyncChoice(on)
+    setSearchParams(
+      (prev) => {
+        if (on) prev.set('sync', '1')
+        else prev.delete('sync')
+        return prev
+      },
+      { replace: true },
+    )
+  }
+
   function handlePatternChange(v: string) {
     setPatternValue(v)
     setSearchParams(
@@ -193,10 +210,17 @@ export default function SiteswapGraphPanel() {
   const wantsGraph =
     mode === 'interactive' && Number.isInteger(propsNumber) && Number.isInteger(heightNumber)
 
-  const graphQuery = useQuery({
+  // Solo sync patterns have a graph of their own, of pairs of throws.
+  const syncGraph = sync && mode === 'interactive'
+  const asyncGraphQuery = useQuery({
     ...siteswapQueries.graph(Number(debouncedProps), Number(debouncedHeight), multiplexNumber),
-    enabled: wantsGraph,
+    enabled: wantsGraph && !syncGraph,
   })
+  const syncGraphQuery = useQuery({
+    ...siteswapQueries.syncGraph(Number(debouncedProps), Number(debouncedHeight)),
+    enabled: wantsGraph && syncGraph,
+  })
+  const graphQuery = syncGraph ? syncGraphQuery : asyncGraphQuery
 
   const graphUrl = useMemo(() => {
     const propsNum = Number(debouncedProps)
@@ -521,7 +545,16 @@ export default function SiteswapGraphPanel() {
               {mode === 'interactive' && layout === 'force' ? (
                 <ForceExpertPanel value={forceConfig} onChange={setForceConfig} />
               ) : null}
-              <MultiplexInput value={multiplex} onChange={setMultiplex} />
+              {mode === 'interactive' ? (
+                <Switch
+                  size="xs"
+                  label="Sync"
+                  description="The graph of sync patterns, where both hands throw together"
+                  checked={sync}
+                  onChange={(e) => handleSyncChange(e.currentTarget.checked)}
+                />
+              ) : null}
+              {syncGraph ? null : <MultiplexInput value={multiplex} onChange={setMultiplex} />}
             </Stack>
           </Stack>
         </Paper>
