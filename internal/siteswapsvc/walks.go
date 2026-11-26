@@ -127,14 +127,3 @@ func (s *SiteswapService) transition(patterns []string, oneWay, bounded bool) (*
 	}
 	return patternTransition(siteswap.NewFullGraph(props, height, 1), vanilla, oneWay)
 }
-
-// parseHeight reads a throw height as a number, 10, or a throw, a.
-func parseHeight(s string) (siteswap.Height, error) {
-	if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
-		if n < 0 {
-			return 0, fmt.Errorf("must not be negative: %d", n)
-		}
-		return siteswap.Height(n), nil
-	}
-	return siteswap.ParseHeight(s)
-}

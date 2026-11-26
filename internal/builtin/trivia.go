@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/gottschali/go-juggle/pkg/prelude"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -62,13 +64,6 @@ type mountainDataset struct {
 	} `json:"entries"`
 }
 
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 // BuildTrivia makes the built-in trivia from the PLZ and mountain
 // datasets: every Swiss postal code and mountain height that is a valid
 // siteswap. hasImage reports whether the web app serves a picture (a path
@@ -109,11 +104,11 @@ func BuildTrivia(plzJSON, mountainJSON []byte, hasImage func(path string) bool) 
 			Title:    fmt.Sprintf("%s is %s m high", e.Name, e.Height),
 			Description: fmt.Sprintf("%s is one of the %d mountains in Switzerland whose height in metres is a valid siteswap.",
 				name, len(mountains.Entries)),
-			LinkURL: deref(e.Article),
+			LinkURL: prelude.Deref(e.Article),
 		}
 		if e.Image != nil && hasImage(*e.Image) {
 			t.ImagePath = *e.Image
-			t.ImageSource = deref(e.ImagePage)
+			t.ImageSource = prelude.Deref(e.ImagePage)
 			switch {
 			case e.ImageArtist != nil && e.ImageLicense != nil:
 				t.ImageCredit = *e.ImageArtist + ", " + *e.ImageLicense

@@ -14,11 +14,12 @@ import (
 	"golang.org/x/term"
 
 	"github.com/gottschali/go-juggle/internal/apiwire"
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // trickLabel is how a trick is named in a line of output.
 func trickLabel(t apiwire.TrickBody) string {
-	name, ss := deref(t.Name), deref(t.Siteswap)
+	name, ss := prelude.Deref(t.Name), prelude.Deref(t.Siteswap)
 	switch {
 	case name != "" && ss != "" && name != ss:
 		return name + " (" + ss + ")"
@@ -36,14 +37,6 @@ func newID() (apiwire.NewID, error) {
 		return apiwire.NewID{}, err
 	}
 	return apiwire.NewID{Bytes: u, Valid: true}, nil
-}
-
-func deref[T any](p *T) T {
-	var zero T
-	if p == nil {
-		return zero
-	}
-	return *p
 }
 
 // accountCommands are the commands for an account's data on a server.
@@ -109,6 +102,14 @@ Examples:
 			}
 			if session == "" {
 				return fmt.Errorf("%s logged in but sent no session", c.server)
+			}
+			// The session kept for another server would be lost, and live on
+			// there until it expires: end it, as logout would.
+			if cfg.Session != "" && cfg.Server != c.server {
+				old := &client{server: cfg.Server, session: cfg.Session, http: c.http}
+				if _, err := old.do(cmd.Context(), http.MethodPost, "/auth/logout", nil, nil, nil, nil); err != nil {
+					stderr(cmd).Printf("Could not log out of %s: %v\n", cfg.Server, err)
+				}
 			}
 			cfg.Server, cfg.Email, cfg.Session = c.server, user.Email, session
 			if err := cfg.save(); err != nil {

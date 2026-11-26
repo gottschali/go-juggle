@@ -228,3 +228,14 @@ func parseNonNegative(s string) (int, error) {
 	}
 	return props, nil
 }
+
+// parseHeight reads a throw height as a number, 10, or a throw, a.
+func parseHeight(s string) (siteswap.Height, error) {
+	if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
+		if n < 0 {
+			return 0, fmt.Errorf("must not be negative: %d", n)
+		}
+		return siteswap.Height(n), nil
+	}
+	return siteswap.ParseHeight(s)
+}

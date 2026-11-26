@@ -24,3 +24,10 @@ func TestJoinStringer(t *testing.T) {
 	assert.Equal(t, "1s", JoinStringer([]time.Duration{time.Second}, ", "))
 	assert.Equal(t, "1s, 2m0s", JoinStringer([]time.Duration{time.Second, 2 * time.Minute}, ", "))
 }
+
+func TestDeref(t *testing.T) {
+	s := "x"
+	assert.Equal(t, "x", Deref(&s))
+	assert.Empty(t, Deref[string](nil))
+	assert.Zero(t, Deref[int](nil))
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/gottschali/go-juggle/internal/apiwire"
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 func newTricksCmd() *cobra.Command {
@@ -41,9 +43,16 @@ func resolveTrick(ctx context.Context, c *client, ref string) (string, error) {
 		return "", err
 	}
 	if found.Trick == nil {
-		return "", fmt.Errorf("you have no trick for %s: add one with siteswap-cli tricks add %s", ref, ref)
+		return "", noTrickError{ref: ref}
 	}
 	return found.Trick.ID.String(), nil
+}
+
+// noTrickError is a siteswap the user has no trick for.
+type noTrickError struct{ ref string }
+
+func (e noTrickError) Error() string {
+	return fmt.Sprintf("you have no trick for %s: add one with siteswap-cli tricks add %s", e.ref, e.ref)
 }
 
 func newTricksListCmd() *cobra.Command {
@@ -86,9 +95,9 @@ Examples:
 			}
 			tricks = slices.DeleteFunc(tricks, func(t apiwire.TrickBody) bool {
 				needle := strings.ToLower(search)
-				matches := strings.Contains(strings.ToLower(deref(t.Name)), needle) ||
-					strings.Contains(strings.ToLower(deref(t.Siteswap)), needle) ||
-					strings.Contains(strings.ToLower(deref(t.Description)), needle)
+				matches := strings.Contains(strings.ToLower(prelude.Deref(t.Name)), needle) ||
+					strings.Contains(strings.ToLower(prelude.Deref(t.Siteswap)), needle) ||
+					strings.Contains(strings.ToLower(prelude.Deref(t.Description)), needle)
 				return !matches || (props > 0 && (t.Props == nil || int(*t.Props) != props))
 			})
 			if len(tricks) == 0 {
@@ -103,7 +112,7 @@ Examples:
 				if t.Props != nil {
 					props = strconv.Itoa(int(*t.Props))
 				}
-				tp.Printf("%s\t%s\t%s\t%s\n", t.ID.String(), deref(t.Siteswap), deref(t.Name), props)
+				tp.Printf("%s\t%s\t%s\t%s\n", t.ID.String(), prelude.Deref(t.Siteswap), prelude.Deref(t.Name), props)
 			}
 			if tp.err != nil {
 				return tp.err
@@ -157,15 +166,15 @@ siteswap. --json prints the trick alone, as the API answers.`,
 				}
 			}
 			line("ID", t.ID.String())
-			line("Name", deref(t.Name))
-			line("Siteswap", deref(t.Siteswap))
+			line("Name", prelude.Deref(t.Name))
+			line("Siteswap", prelude.Deref(t.Siteswap))
 			if t.Props != nil {
 				line("Props", strconv.Itoa(int(*t.Props)))
 			}
 			if t.Difficulty != nil {
 				line("Difficulty", strconv.Itoa(int(*t.Difficulty)))
 			}
-			line("Description", deref(t.Description))
+			line("Description", prelude.Deref(t.Description))
 			if !t.Owned {
 				line("Owner", "someone else (read only)")
 			}
@@ -267,7 +276,7 @@ Examples:
 		Annotations: mirrors("", "update-trick"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
-			if f.NFlag() == 0 || (f.NFlag() == 1 && f.Changed("json")) {
+			if !slices.ContainsFunc([]string{"name", "siteswap", "description", "difficulty", "props"}, f.Changed) {
 				return errors.New("say what to change: --name, --siteswap, --description, --difficulty or --props")
 			}
 			c, _, err := newClient()
@@ -286,7 +295,7 @@ Examples:
 			// The API replaces the whole of a trick's details: send what it
 			// has, changed where asked.
 			in := apiwire.TrickInput{
-				Name: t.Name, Siteswap: deref(t.Siteswap), Description: t.Description,
+				Name: t.Name, Siteswap: prelude.Deref(t.Siteswap), Description: t.Description,
 				Difficulty: t.Difficulty, NumProps: t.NumProps,
 			}
 			optional := func(v string) *string {
@@ -340,10 +349,13 @@ Examples:
 }
 
 func newTricksDeleteCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:         "delete trick",
-		Short:       "Delete one of the account's tricks.",
-		Long:        `Delete one of the account's tricks, named by its id or its siteswap.`,
+	var yes bool
+	cmd := &cobra.Command{
+		Use:   "delete trick",
+		Short: "Delete one of the account's tricks.",
+		Long: `Delete one of the account's tricks, named by its id or its siteswap (which
+finds a rotation of it too). It asks first, saying which trick it found,
+unless given --yes.`,
 		Args:        cobra.ExactArgs(1),
 		Annotations: mirrors("", "delete-trick"),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -355,12 +367,26 @@ func newTricksDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if _, err := c.do(cmd.Context(), http.MethodDelete, "/tricks/"+url.PathEscape(id), nil, nil, nil, nil); err != nil {
+			path := "/tricks/" + url.PathEscape(id)
+			var t apiwire.TrickBody
+			if err := c.get(cmd.Context(), path, nil, &t, nil); err != nil {
+				return err
+			}
+			if !yes {
+				stderr(cmd).Printf("Delete %s (%s)? [y/N] ", trickLabel(t), id)
+				answer, _ := readLine(bufio.NewReader(cmd.InOrStdin()))
+				if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" {
+					return errors.New("not deleted")
+				}
+			}
+			if _, err := c.do(cmd.Context(), http.MethodDelete, path, nil, nil, nil, nil); err != nil {
 				return err
 			}
 			o := stdout(cmd)
-			o.Printf("Deleted %s\n", strings.TrimSpace(args[0]))
+			o.Printf("Deleted %s (%s)\n", trickLabel(t), id)
 			return o.err
 		},
 	}
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "Delete without asking")
+	return cmd
 }

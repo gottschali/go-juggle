@@ -88,7 +88,21 @@ func (c config) save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(b, '\n'), 0o600)
+	// A new file, renamed over the old one, so the token is never in a file
+	// someone else can read: WriteFile keeps an existing file's mode.
+	f, err := os.CreateTemp(filepath.Dir(path), ".cli-*.json")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(f.Name()) }()
+	if _, err := f.Write(append(b, '\n')); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }
 
 // client calls a go-juggle server's API.

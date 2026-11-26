@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/gottschali/go-juggle/internal/apiwire"
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // practiceCmd is the practice command's name.
@@ -31,9 +32,9 @@ A trick is named by its id or by its siteswap, as in the tricks commands.`,
 
 // describeLog is a log's run in words: "42 catches", "1m30s", "42 catches in 30s".
 func describeLog(l apiwire.PracticeLogBody) string {
-	value := deref(l.SumValue)
+	value := prelude.Deref(l.SumValue)
 	if l.Grain == "summary" {
-		value = deref(l.MaxValue)
+		value = prelude.Deref(l.MaxValue)
 	}
 	var s string
 	if l.Metric == "duration" {
@@ -149,7 +150,7 @@ Examples:
 				return err
 			}
 			trickID, err := resolveTrick(cmd.Context(), c, args[0])
-			if err != nil && add {
+			if errors.As(err, new(noTrickError)) && add {
 				trickID, err = addTrickFor(cmd, c, args[0])
 			}
 			if err != nil {
@@ -247,7 +248,7 @@ func newPracticeListCmd() *cobra.Command {
 				o.Println("No practice logged yet: log a run with siteswap-cli practice log <trick> --catches <n>")
 				return o.err
 			}
-			names, err := trickNames(cmd, c)
+			names, err := trickNames(cmd, c, logs)
 			if err != nil {
 				return err
 			}
@@ -266,15 +267,29 @@ func newPracticeListCmd() *cobra.Command {
 	return cmd
 }
 
-// trickNames is the label of each trick the user can read, by id.
-func trickNames(cmd *cobra.Command, c *client) (map[string]string, error) {
+// trickNames is the label of each trick the logs are of, by id: the user's
+// own tricks in one request, and any other (on a list of someone else's)
+// one by one, rather than every readable trick, the built-in lists' too.
+func trickNames(cmd *cobra.Command, c *client, logs []apiwire.PracticeLogBody) (map[string]string, error) {
 	var tricks []apiwire.TrickBody
-	if err := c.get(cmd.Context(), "/tricks", url.Values{"scope": {"readable"}}, &tricks, nil); err != nil {
+	if err := c.get(cmd.Context(), "/tricks", url.Values{"scope": {"owned"}}, &tricks, nil); err != nil {
 		return nil, err
 	}
 	names := make(map[string]string, len(tricks))
 	for _, t := range tricks {
 		names[t.ID.String()] = trickLabel(t)
+	}
+	for _, l := range logs {
+		id := l.TrickID.String()
+		if _, ok := names[id]; ok {
+			continue
+		}
+		var t apiwire.TrickBody
+		if err := c.get(cmd.Context(), "/tricks/"+url.PathEscape(id), nil, &t, nil); err != nil {
+			names[id] = id
+			continue
+		}
+		names[id] = trickLabel(t)
 	}
 	return names, nil
 }
