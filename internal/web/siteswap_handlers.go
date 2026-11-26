@@ -49,6 +49,10 @@ type generateOutput struct {
 	Body siteswapsvc.GenerateResult
 }
 
+type walkOutput struct {
+	Body siteswapsvc.GraphWalk
+}
+
 type transformOutput struct {
 	Body siteswapsvc.TransformResult
 }
@@ -261,6 +265,48 @@ func registerSiteswapRoutes(api huma.API) {
 		}
 		resp.Body = *res
 		return resp, nil
+	})
+
+	// The walks through the full state graph: one juggling each of some
+	// patterns, and one taking every transition.
+	huma.Register(api, huma.Operation{
+		OperationID: "get-transition",
+		Method:      http.MethodGet,
+		Path:        "/transition",
+		Summary:     "Find a shortest siteswap that juggles each of some patterns once",
+	}, func(_ context.Context, input *struct {
+		Patterns []string `query:"patterns" required:"true" minItems:"1" maxItems:"8" example:"531,441" doc:"The vanilla patterns, all with the same props"`
+		OneWay   bool     `query:"one_way" doc:"Go from the first pattern to the last instead of coming back"`
+	}) (*walkOutput, error) {
+		res, err := sss.TransitionBounded(input.Patterns, input.OneWay)
+		if err != nil {
+			return nil, graphSizeStatus(err)
+		}
+		return &walkOutput{Body: *res}, nil
+	})
+	huma.Register(api, huma.Operation{
+		OperationID: "get-edge-cover",
+		Method:      http.MethodGet,
+		Path:        "/edge-cover",
+		Summary:     "Find a shortest walk through every transition of the state graph",
+	}, func(_ context.Context, input *struct {
+		Props     int    `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
+		Height    int    `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
+		Multiplex int    `query:"multiplex" minimum:"1" maximum:"10" default:"1" example:"1" doc:"Multiplex number"`
+		Start     string `query:"start" maxLength:"64" example:"1101" doc:"State a closed walk starts at (default the ground state)"`
+		Open      bool   `query:"open" doc:"Let the walk start and end in any state"`
+	}) (*walkOutput, error) {
+		res, err := sss.EdgeCoverBounded(siteswapsvc.EdgeCoverParams{
+			Props:     fmt.Sprintf("%d", input.Props),
+			Height:    fmt.Sprintf("%d", input.Height),
+			Multiplex: fmt.Sprintf("%d", input.Multiplex),
+			Start:     input.Start,
+			Open:      input.Open,
+		})
+		if err != nil {
+			return nil, graphSizeStatus(err)
+		}
+		return &walkOutput{Body: *res}, nil
 	})
 
 	huma.Register(api, huma.Operation{

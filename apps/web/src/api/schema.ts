@@ -356,6 +356,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edge-cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a shortest walk through every transition of the state graph */
+        get: operations["get-edge-cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/export/practice-logs.csv": {
         parameters: {
             query?: never;
@@ -1579,6 +1596,23 @@ export interface paths {
         head?: never;
         /** Rename or recolor a tag */
         patch: operations["update-tag"];
+        trace?: never;
+    };
+    "/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a shortest siteswap that juggles each of some patterns once */
+        get: operations["get-transition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/tricks": {
@@ -3223,6 +3257,48 @@ export interface components {
              * @example 3
              */
             props: number;
+        };
+        GraphWalk: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/GraphWalk.json
+             */
+            readonly $schema?: string;
+            /** @description Whether the walk ends where it starts, so its throws are a siteswap */
+            closed: boolean;
+            /** @description For a transition between patterns, the patterns and the throws between them */
+            parts?: components["schemas"]["GraphWalkPart"][] | null;
+            /** @description The throws as one siteswap, for a closed walk */
+            pattern?: string;
+            /**
+             * Format: int64
+             * @description For an edge cover, the steps beyond the graph's transitions
+             */
+            repeated: number;
+            /** @description The throw of each step of the walk */
+            throws: string[] | null;
+            /** @description The states in order; a closed walk ends where it starts */
+            walk: string[] | null;
+        };
+        GraphWalkPart: {
+            /**
+             * Format: int64
+             * @description Position in the walk where the part ends
+             */
+            end: number;
+            /**
+             * @description One of the given patterns, or the throws leading to the next one
+             * @enum {string}
+             */
+            kind: "pattern" | "transition";
+            /** @description The part's throws */
+            notation: string;
+            /**
+             * Format: int64
+             * @description Position in the walk where the part starts
+             */
+            start: number;
         };
         HealthOutputBody: {
             /**
@@ -5711,6 +5787,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiagramPath"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-edge-cover": {
+        parameters: {
+            query?: {
+                /** @description Number of props */
+                props?: number;
+                /** @description Maximum height of throws */
+                height?: number;
+                /** @description Multiplex number */
+                multiplex?: number;
+                /** @description State a closed walk starts at (default the ground state) */
+                start?: string;
+                /** @description Let the walk start and end in any state */
+                open?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphWalk"];
                 };
             };
             /** @description Error */
@@ -8946,6 +9062,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-transition": {
+        parameters: {
+            query: {
+                /** @description The vanilla patterns, all with the same props */
+                patterns: string[] | null;
+                /** @description Go from the first pattern to the last instead of coming back */
+                one_way?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphWalk"];
                 };
             };
             /** @description Error */

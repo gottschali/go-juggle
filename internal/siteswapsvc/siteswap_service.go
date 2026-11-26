@@ -1247,3 +1247,16 @@ func (s *SiteswapService) allowedHeights(
 	}
 	return heights
 }
+
+// MakeSyncGraph generates the state graph of solo sync patterns, as DOT.
+func (s *SiteswapService) MakeSyncGraph(props, height string) (string, error) {
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return "", err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return "", fmt.Errorf("invalid height: %w", err)
+	}
+	return siteswap.NewSyncGraph(p, siteswap.Height(h)).Digraph(), nil
+}
