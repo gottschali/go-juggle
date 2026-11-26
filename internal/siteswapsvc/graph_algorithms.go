@@ -61,14 +61,20 @@ func (s *SiteswapService) GraphEdgeCover(links []GraphLink, open bool, start str
 	if len(links) == 0 {
 		return nil, errors.New("the graph has no transitions")
 	}
+	if !open && start == "" {
+		start = slices.Max(g.Nodes())
+	}
+	return edgeCover(g, open, start)
+}
+
+// edgeCover is a shortest walk through every transition of g: open, or
+// closed from start.
+func edgeCover(g *siteswap.StateGraph, open bool, start string) (*GraphWalk, error) {
 	var cover graph.EdgeCover[string]
 	var err error
 	if open {
 		cover, err = g.ShortestOpenEdgeCover()
 	} else {
-		if start == "" {
-			start = slices.Max(g.Nodes())
-		}
 		cover, err = g.ShortestClosedEdgeCover(start)
 	}
 	if errors.Is(err, graph.ErrNotStronglyConnected) {
@@ -110,6 +116,14 @@ func (s *SiteswapService) GraphTransition(
 		return newGraphWalk(walk, throws), nil
 	}
 
+	vanilla, err := parseVanillaPatterns(patterns)
+	if err != nil {
+		return nil, err
+	}
+	return patternTransition(g, vanilla, oneWay)
+}
+
+func parseVanillaPatterns(patterns []string) ([]*siteswap.VanillaSiteswap, error) {
 	vanilla := make([]*siteswap.VanillaSiteswap, len(patterns))
 	for i, p := range patterns {
 		v, err := siteswap.NewVanilla(p)
@@ -118,6 +132,12 @@ func (s *SiteswapService) GraphTransition(
 		}
 		vanilla[i] = v
 	}
+	return vanilla, nil
+}
+
+// patternTransition is a shortest walk through g that juggles each of the
+// patterns once: closed, or one way from the first to the last.
+func patternTransition(g *siteswap.StateGraph, vanilla []*siteswap.VanillaSiteswap, oneWay bool) (*GraphWalk, error) {
 	t, err := g.ShortestPatternTransition(vanilla, oneWay)
 	if err != nil {
 		return nil, visitError(err)

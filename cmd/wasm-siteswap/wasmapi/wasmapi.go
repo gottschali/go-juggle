@@ -60,4 +60,9 @@ var ServerOnly = map[string]string{
 	"MakeGraphSVG":             "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
 	"MakeGraph":                "DOT output backing MakeGraphSVG",
 	"MakeGraphForPattern":      "DOT output backing MakeGraphSVG",
+	"MakeSyncGraph":            "DOT output of the sync graph, for the CLI",
+	"EdgeCover":                "the edge cover of the full graph, for the CLI and the API; the browser covers the graph it draws with `graphEdgeCover`",
+	"EdgeCoverBounded":         "EdgeCover with a size cap for the HTTP API",
+	"Transition":               "a transition through the full graph, for the CLI and the API; the browser walks the graph it draws with `graphTransition`",
+	"TransitionBounded":        "Transition with caps for the HTTP API",
 }
