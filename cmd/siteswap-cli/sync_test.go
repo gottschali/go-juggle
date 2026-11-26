@@ -166,6 +166,9 @@ func TestEveryParameterHasAFlag(t *testing.T) {
 					continue
 				}
 				flag := flagFor(cmd, p.Name)
+				if flag == "-" {
+					continue
+				}
 				if p.In == "path" || flag == "args" {
 					assert.NotNil(t, cmd.Args, "%s takes %s %s as an argument", cmd.CommandPath(), id, p.Name)
 					continue

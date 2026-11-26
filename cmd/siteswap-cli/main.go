@@ -18,7 +18,8 @@ const (
 	annotationAPI = "api"
 	// annotationParams maps an operation's query parameters to the command's
 	// flags where the names differ, as param=flag pairs, comma separated.
-	// A parameter taken as the command's arguments maps to "args".
+	// A parameter taken as the command's arguments maps to "args", one the
+	// command fills in itself (a page's cursor, say) to "-".
 	annotationParams = "api-params"
 )
 
@@ -71,12 +72,17 @@ You can use it to generate siteswap patterns, create state diagrams, and analyze
 Some commands allow you to pipe in patterns for processing.
 
 The commands that mirror an API operation take --json, which prints what the
-API answers with.`,
+API answers with.
+
+login, tricks and practice work with an account on a go-juggle server
+(https://juggle.ch unless --server says otherwise): its trick library and
+practice log.`,
 		Args:          cobra.ArbitraryArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	root.AddCommand(siteswapCommands()...)
+	root.AddCommand(accountCommands()...)
 	return root
 }
 
