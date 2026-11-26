@@ -44,8 +44,10 @@ export class TempoEstimator {
 
   /** Catches per second, or null when the frames so far show no rhythm. */
   catchesPerSecond(): number | null {
-    // A rhythm has to repeat within the frames heard to be measured.
-    const maxLag = Math.min(MAX_LAG, Math.floor(this.count / 2)) - SPREAD
+    // A rhythm has to repeat within the frames heard to be measured. A peak is
+    // compared with the hump one lag further out, which has to stay within
+    // the lags kept (MAX_LAG).
+    const maxLag = Math.min(MAX_LAG - 1, Math.floor(this.count / 2)) - SPREAD
     if (maxLag <= MIN_LAG || this.sums[0] === 0) return null
     const energy = this.sums[0] / this.count
     const r = (lag: number) => Math.max(0, this.sums[lag] / (this.count - lag) / energy)

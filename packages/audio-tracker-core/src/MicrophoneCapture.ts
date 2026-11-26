@@ -9,6 +9,8 @@ type AudioContextConstructor = typeof AudioContext
 export class MicrophoneCapture {
   private stream: MediaStream | null = null
   private context: AudioContext | null = null
+  /** stop() has been called: a start() still waiting on the browser gives up. */
+  private stopped = false
 
   /** Ask for the microphone and start calling `onPcm` with 16 kHz mono samples. */
   async start(onPcm: (pcm: Float32Array) => void): Promise<void> {
@@ -18,6 +20,12 @@ export class MicrophoneCapture {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     })
+    // stop() may have run while the permission prompt was open: release the
+    // microphone it has just granted rather than start listening to it.
+    if (this.stopped) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
     this.stream = stream
     const Context: AudioContextConstructor =
       window.AudioContext ??
@@ -31,7 +39,7 @@ export class MicrophoneCapture {
       throw err
     }
     // stop() may have been called while the worklet was loading.
-    if (this.context !== context) return
+    if (this.stopped) return
 
     const resampler = new Resampler(context.sampleRate, SAMPLE_RATE)
     const node = new AudioWorkletNode(context, 'pcm-capture')
@@ -39,11 +47,15 @@ export class MicrophoneCapture {
       if (this.context === context) onPcm(resampler.push(e.data))
     }
     context.createMediaStreamSource(stream).connect(node)
+    // WebKit only runs nodes that lead to the destination. The processor
+    // writes nothing to its output, so this plays silence.
+    node.connect(context.destination)
     // A context created before the first user gesture starts suspended.
     await context.resume()
   }
 
   stop(): void {
+    this.stopped = true
     this.stream?.getTracks().forEach((track) => track.stop())
     this.stream = null
     void this.context?.close()
