@@ -230,6 +230,24 @@ siteswap-cli transition 531 441 51 --one-way
 siteswap-cli edge-cover --props 3 --height 5 --open
 ```
 
+#### Your trick library and practice log
+
+Log in to <https://juggle.ch> (or your own server with `--server`) to work with your account's tricks and practice log from the shell.
+A trick is named by its id or its siteswap.
+
+```bash
+siteswap-cli login --email me@example.com
+siteswap-cli tricks add 441 --name Backcrosses
+siteswap-cli tricks list --search mills
+siteswap-cli tricks edit 441 --difficulty 5
+siteswap-cli practice log 441 --catches 42
+siteswap-cli practice log 531 --catches 120 --seconds 45
+siteswap-cli practice list --trick 441
+siteswap-cli tricks show 441
+```
+
+The session is kept in `go-juggle/cli.json` in your config directory (`$GOJUGGLE_CONFIG` to put it elsewhere), readable by you alone, until `siteswap-cli logout`.
+
 #### JSON, as the API answers
 
 Every command that does what an API operation does takes `--json` and prints the API's response, so a script can switch between the two:
