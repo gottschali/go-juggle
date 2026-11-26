@@ -215,7 +215,8 @@ export function AudioCounterView({
                 {runs.map((run, i) => {
                   const count = catches(run)
                   return (
-                    <Table.Tr key={i}>
+                    // Runs of one recording never overlap, so where one starts names it.
+                    <Table.Tr key={`${run.source}:${run.start}`}>
                       <Table.Td>{i + 1}</Table.Td>
                       <Table.Td>{run.pattern || '-'}</Table.Td>
                       <Table.Td>{formatDuration(run.durationSec)}</Table.Td>
@@ -230,7 +231,12 @@ export function AudioCounterView({
                         <Group gap={4} wrap="nowrap" justify="flex-end">
                           {
                             // Only runs of one recording: their times compare.
-                            i > 0 && runs[i - 1].source === run.source ? (
+                            // Not while either is still being logged: its log would
+                            // land beside the merged run's and count twice.
+                            i > 0 &&
+                            runs[i - 1].source === run.source &&
+                            practice.runs.get(runs[i - 1])?.status !== 'logging' &&
+                            practice.runs.get(run)?.status !== 'logging' ? (
                               <Tooltip label="Merge with the run above: one run, cut in two">
                                 <ActionIcon
                                   color={neutralColor}
