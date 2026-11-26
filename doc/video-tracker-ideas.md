@@ -296,3 +296,30 @@ notified when it is done.
 - [x] Subtracting frames for a fixed camera so that only what moves is
       left: this is what the detector does (a median background, then
       the pixels that differ from it).
+
+## Real paths for the animator
+
+- [ ] Asked 2026-11-26, while the animator's Mills mess got its arms
+      going one over the other (branch feat/378-articulated-juggler):
+      measure how real juggling moves, to model the animator's curves on
+      it instead of guessing. The animator's presets come from Juggling
+      Lab's hand tables, which put every hand at one height and depth;
+      where the arms cross, the animator now moves the top hand up and
+      forward and the other down and back, which splits a Mills mess's
+      orbits into higher and lower ones. How much a juggler really does
+      that, and how much of it is depth rather than height, is unknown.
+- [ ] Export each ball's position frame by frame, not only the throws
+      and catches. Fit a parabola to every flight for exact release and
+      catch points and times; the stretches between flights are the
+      hands' carries, the paths the animator's choreographies describe
+      (a catch, a throw and the points between, per slot).
+- [ ] Film at 120 or 240 frames a second, and from a second phone at the
+      side for depth (which arm crosses in front, how far forward).
+- [ ] Fit the tracked carries to the animator's choreography format, so
+      a preset can come from the owner's own juggling, and the animator
+      can be checked against the real thing.
+- [ ] Balls with a motion sensor inside (accelerometer and gyroscope):
+      near zero acceleration in flight gives the throw and catch moments
+      exactly, and the gyroscope the spin; positions drift within a
+      fraction of a second, so they would add timing and spin to the
+      video's positions rather than replace them.
