@@ -1,0 +1,38 @@
+package apiwire
+
+import "time"
+
+// PracticeLogBody is a practice log as the API answers with it.
+type PracticeLogBody struct {
+	ID              ID       `json:"id"`
+	SessionID       ID       `json:"sessionId" nullable:"true"`
+	TrickID         ID       `json:"trickId"`
+	Metric          string   `json:"metric"`
+	Grain           string   `json:"grain"`
+	Attempts        int32    `json:"attempts"`
+	SumValue        *float64 `json:"sumValue"`
+	MaxValue        *float64 `json:"maxValue"`
+	MinValue        *float64 `json:"minValue"`
+	PerformedAt     Time     `json:"performedAt"`
+	Side            *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
+	DurationSeconds *float64 `json:"durationSeconds" doc:"On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only"`
+	CreatedAt       Time     `json:"createdAt"`
+	UpdatedAt       Time     `json:"updatedAt"`
+}
+
+// CreatePracticeLogRequest is a new practice log: its id, minted by the
+// client, the trick, and what the run or runs made.
+type CreatePracticeLogRequest struct {
+	ID              NewID     `json:"id"`
+	SessionID       ID        `json:"sessionId,omitzero"`
+	TrickID         ID        `json:"trickId"`
+	Metric          string    `json:"metric" enum:"catches,duration"`
+	Grain           string    `json:"grain" enum:"observation,summary"`
+	Attempts        int32     `json:"attempts" minimum:"1"`
+	SumValue        *float64  `json:"sumValue,omitempty"`
+	MaxValue        *float64  `json:"maxValue,omitempty"`
+	MinValue        *float64  `json:"minValue,omitempty"`
+	PerformedAt     time.Time `json:"performedAt"`
+	Side            string    `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
+	DurationSeconds *float64  `json:"durationSeconds,omitempty" exclusiveMinimum:"0" doc:"On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)"`
+}

@@ -1,10 +1,9 @@
 package web
 
 import (
-	"encoding/json"
 	"time"
 
-	"github.com/danielgtaylor/huma/v2"
+	"github.com/gottschali/go-juggle/internal/apiwire"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -23,7 +22,7 @@ import (
 // would only surface once something starts trusting the docs.
 //
 // pgText and the others below centralize the conversion instead. Uuids
-// and timestamps are the exception: ID (id.go) and Time are pgtype's types
+// and timestamps are the exception: ID and Time (internal/apiwire) are pgtype's types
 // documenting themselves as a uuid and a date-time string, so bodies carry
 // them as they are.
 
@@ -51,31 +50,18 @@ func pgText(t pgtype.Text) *string {
 	return &t.String
 }
 
-// Time is a timestamp in a response body: RFC 3339 in UTC to the second,
-// or null for none, a nullable column with nothing in it. A field that can
-// be none says so with a nullable:"true" tag.
-//
-// Every time the API sends has the one shape, so two of them compare as
-// strings the way they compare as times: the app sorts by them that way.
-// Fractional seconds would break that ("12:00:00.5Z" sorts before
-// "12:00:00Z"), and so would a server's local offset changing.
-type Time pgtype.Timestamptz
+// ID is apiwire.ID, the API's own wire types being shared with its Go
+// clients.
+type ID = apiwire.ID
+
+// NewID is apiwire.NewID.
+type NewID = apiwire.NewID
+
+// Time is apiwire.Time.
+type Time = apiwire.Time
 
 // timeOf is t as a Time, for a time computed rather than read from a column.
 func timeOf(t time.Time) Time { return Time{Time: t, Valid: true} }
-
-// MarshalJSON is the time as an RFC 3339 string in UTC, or null for none.
-func (t Time) MarshalJSON() ([]byte, error) {
-	if !t.Valid {
-		return []byte("null"), nil
-	}
-	return json.Marshal(t.Time.UTC().Format(time.RFC3339))
-}
-
-// Schema is a fresh schema on every call, like ID's.
-func (Time) Schema(huma.Registry) *huma.Schema {
-	return &huma.Schema{Type: huma.TypeString, Format: "date-time"}
-}
 
 // pgInt4Optional converts a nullable pgtype.Int4 to *int32
 // (goal.window_sessions).

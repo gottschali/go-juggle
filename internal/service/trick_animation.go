@@ -8,24 +8,13 @@ import (
 	"slices"
 	"time"
 
+	"github.com/gottschali/go-juggle/internal/apiwire"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// TrickAnimation is how a trick is animated (#283): the animator's settings
-// as the web app keeps them (apps/web/src/lib/animatorSettings.ts), each one
-// left out for the animator's default. A preset brings its own dwell and
-// tempo, so {"preset": "millsmess"} is a whole Mills Mess. The presets live
-// in the web app's animator-presets package, so the server checks a preset
-// is shaped like a key, not that it is one: the app reads an unknown one as
-// its default.
-type TrickAnimation struct {
-	Preset   *string  `json:"preset,omitempty" pattern:"^[a-z0-9]{1,32}$" doc:"Key of the animator's hand movement preset, e.g. millsmess"`
-	DwellPct *float64 `json:"dwellPct,omitempty" minimum:"0" maximum:"100" doc:"How long a hand holds a prop, 0-100% of what the animator supports"`
-	Tempo    *float64 `json:"tempo,omitempty" minimum:"2" maximum:"6" doc:"Juggling pace in beats per second"`
-	Speed    *float64 `json:"speed,omitempty" minimum:"0.1" maximum:"2" doc:"Playback speed, independent of the pace"`
-	Prop     *string  `json:"prop,omitempty" enum:"ball,ring,club,teapot" doc:"The props' shape"`
-}
+// TrickAnimation is how a trick is animated (apiwire.TrickAnimation).
+type TrickAnimation = apiwire.TrickAnimation
 
 var (
 	presetKey = regexp.MustCompile(`^[a-z0-9]{1,32}$`)
@@ -34,7 +23,7 @@ var (
 
 // validate checks the same bounds the API's schema does, for the settings
 // that do not come through it (the built-in tricks' data).
-func (a TrickAnimation) validate() error {
+func validateAnimation(a TrickAnimation) error {
 	inRange := func(name string, v *float64, lo, hi float64) error {
 		if v != nil && (*v < lo || *v > hi) {
 			return fmt.Errorf("%w: animation %s %v is outside %v-%v", ErrInvalidAnimation, name, *v, lo, hi)
@@ -62,7 +51,7 @@ func EncodeAnimation(a *TrickAnimation) ([]byte, error) {
 	if a == nil || *a == (TrickAnimation{}) {
 		return nil, nil
 	}
-	if err := a.validate(); err != nil {
+	if err := validateAnimation(*a); err != nil {
 		return nil, err
 	}
 	b, err := json.Marshal(a)
@@ -80,7 +69,7 @@ func DecodeAnimation(raw []byte) *TrickAnimation {
 		return nil
 	}
 	var a TrickAnimation
-	if err := json.Unmarshal(raw, &a); err != nil || a.validate() != nil {
+	if err := json.Unmarshal(raw, &a); err != nil || validateAnimation(a) != nil {
 		return nil
 	}
 	return &a

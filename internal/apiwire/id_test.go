@@ -1,4 +1,4 @@
-package web
+package apiwire
 
 import (
 	"encoding/json"

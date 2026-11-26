@@ -1,4 +1,4 @@
-package web
+package apiwire
 
 import (
 	"encoding/json"
@@ -31,6 +31,14 @@ func (id *ID) UnmarshalText(text []byte) error {
 	}
 	*id = ID(u)
 	return nil
+}
+
+// String is the uuid's canonical form, or "" for none.
+func (id ID) String() string {
+	if !id.Valid {
+		return ""
+	}
+	return pgtype.UUID(id).String()
 }
 
 // MarshalText is the uuid's canonical form, or nothing for none.

@@ -6,47 +6,13 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gottschali/go-juggle/internal/apiwire"
+
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-type trickBody struct {
-	ID          ID                      `json:"id"`
-	Name        *string                 `json:"name"`
-	Siteswap    *string                 `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
-	Description *string                 `json:"description"`
-	Difficulty  *int16                  `json:"difficulty" doc:"Published difficulty, 1-10"`
-	NumProps    *int16                  `json:"numProps"`
-	Props       *int16                  `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
-	Owned       bool                    `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
-	CreatedAt   Time                    `json:"createdAt"`
-	UpdatedAt   Time                    `json:"updatedAt"`
-	Pattern     *trickPattern           `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
-	Animation   *service.TrickAnimation `json:"animation,omitempty" doc:"How the trick is animated; absent for the animator's defaults"`
-}
-
-// trickPattern is service.SiteswapFacts on the wire.
-type trickPattern struct {
-	Props            int      `json:"props"`
-	Period           int      `json:"period"`
-	MaxHeight        int      `json:"maxHeight"`
-	Heights          []int    `json:"heights" nullable:"false" doc:"The distinct throw heights, ascending"`
-	Multiplex        int      `json:"multiplex" doc:"Most props one hand throws at once; 1 without multiplex throws"`
-	Jugglers         int      `json:"jugglers"`
-	IsExcited        bool     `json:"isExcited"`
-	IsPrime          bool     `json:"isPrime"`
-	IsMultiplex      bool     `json:"isMultiplex"`
-	IsSync           bool     `json:"isSync"`
-	IsPassing        bool     `json:"isPassing"`
-	Orbits           []string `json:"orbits" nullable:"false" doc:"The site orbits of the pattern, one notation each (531: 51, 3); several props can share an orbit"`
-	IsScramblable    bool     `json:"isScramblable" doc:"Every permutation of the throws is a valid siteswap"`
-	Difficulty       float64  `json:"difficulty" doc:"The library's difficulty heuristic, not the trick's published difficulty"`
-	CatchesPerPeriod int      `json:"catchesPerPeriod"`
-	CatchesPerMinute float64  `json:"catchesPerMinute"`
-	Composition      []string `json:"composition" nullable:"false" doc:"The prime patterns a composite one is made of; empty for a prime one"`
-}
 
 func toTrickPattern(f *service.SiteswapFacts) *trickPattern {
 	if f == nil {
@@ -109,19 +75,19 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 	}
 }
 
-// TrickInput is a trick's editable metadata, shared by create and
-// update. Omitted fields are unset. Exported because huma only flattens an
-// embedded struct (POST /tricks embeds it) into the schema when its type
-// is exported; unexported, the fields vanish from the spec.
-type TrickInput struct {
-	Name        *string `json:"name,omitempty" minLength:"1" doc:"Trick name; a trick needs a name, a siteswap, or both"`
-	Siteswap    string  `json:"siteswap,omitempty" doc:"Siteswap notation; empty for none"`
-	Description *string `json:"description,omitempty"`
-	Difficulty  *int16  `json:"difficulty,omitempty" minimum:"1" maximum:"10"`
-	NumProps    *int16  `json:"numProps,omitempty" minimum:"1"`
-}
+// The bodies of the trick routes (internal/apiwire).
+type (
+	trickBody         = apiwire.TrickBody
+	trickPattern      = apiwire.TrickPattern
+	siteswapTrickBody = apiwire.SiteswapTrickBody
+)
 
-func (b TrickInput) fields() service.TrickFields {
+// TrickInput is apiwire.TrickInput, a trick's editable metadata.
+type TrickInput = apiwire.TrickInput
+
+// trickFields is the service's view of a trick's metadata, a blank
+// description none.
+func trickFields(b TrickInput) service.TrickFields {
 	description := b.Description
 	if description != nil && strings.TrimSpace(*description) == "" {
 		description = nil
@@ -139,11 +105,6 @@ func (b TrickInput) fields() service.TrickFields {
 type trickGroupBody struct {
 	Pattern string      `json:"pattern" doc:"The canonical rotation their siteswaps share"`
 	Tricks  []trickBody `json:"tricks" nullable:"false"`
-}
-
-// siteswapTrickBody is the user's trick for a pattern, if they have one.
-type siteswapTrickBody struct {
-	Trick *trickBody `json:"trick,omitempty" doc:"Absent when the user has no trick for this pattern"`
 }
 
 // trickViews is what rendering tricks as response bodies needs of
@@ -260,13 +221,10 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Body struct {
-			ID NewID `json:"id"`
-			TrickInput
-		}
+		Body apiwire.CreateTrickRequest
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
-		trick, err := tricks.Create(ctx, user.ID, input.Body.ID.UUID(), input.Body.fields())
+		trick, err := tricks.Create(ctx, user.ID, input.Body.ID.UUID(), trickFields(input.Body.TrickInput))
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 
@@ -460,7 +418,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Body TrickInput
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
-		trick, err := tricks.Update(ctx, user.ID, input.ID.UUID(), input.Body.fields())
+		trick, err := tricks.Update(ctx, user.ID, input.ID.UUID(), trickFields(input.Body))
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 
@@ -488,7 +446,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		}
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
-		trick, err := tricks.Merge(ctx, user.ID, input.ID.UUID(), mapAll(input.Body.Sources, ID.UUID), input.Body.fields())
+		trick, err := tricks.Merge(ctx, user.ID, input.ID.UUID(), mapAll(input.Body.Sources, ID.UUID), trickFields(input.Body.TrickInput))
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 

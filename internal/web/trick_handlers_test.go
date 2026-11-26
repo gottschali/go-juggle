@@ -371,8 +371,8 @@ func TestReferenceDirections(t *testing.T) {
 // TestTrickDescriptionBlankIsNone checks a blank description is sent on
 // as none.
 func TestTrickDescriptionBlankIsNone(t *testing.T) {
-	assert.Nil(t, TrickInput{Description: new("  \n")}.fields().Description)
-	assert.Equal(t, "slow", *TrickInput{Description: new("slow")}.fields().Description)
+	assert.Nil(t, trickFields(TrickInput{Description: new("  \n")}).Description)
+	assert.Equal(t, "slow", *trickFields(TrickInput{Description: new("slow")}).Description)
 }
 
 // TestTrickAnimationOnTheWire checks a trick's stored animation reaches its

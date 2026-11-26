@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/gottschali/go-juggle/internal/apiwire"
+
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -81,22 +83,8 @@ func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 	}
 }
 
-type practiceLogBody struct {
-	ID              ID       `json:"id"`
-	SessionID       ID       `json:"sessionId" nullable:"true"`
-	TrickID         ID       `json:"trickId"`
-	Metric          string   `json:"metric"`
-	Grain           string   `json:"grain"`
-	Attempts        int32    `json:"attempts"`
-	SumValue        *float64 `json:"sumValue"`
-	MaxValue        *float64 `json:"maxValue"`
-	MinValue        *float64 `json:"minValue"`
-	PerformedAt     Time     `json:"performedAt"`
-	Side            *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
-	DurationSeconds *float64 `json:"durationSeconds" doc:"On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only"`
-	CreatedAt       Time     `json:"createdAt"`
-	UpdatedAt       Time     `json:"updatedAt"`
-}
+// practiceLogBody is a log on the wire (internal/apiwire).
+type practiceLogBody = apiwire.PracticeLogBody
 
 func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 	return practiceLogBody{
@@ -399,20 +387,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Body struct {
-			ID              NewID     `json:"id"`
-			SessionID       ID        `json:"sessionId,omitzero"`
-			TrickID         ID        `json:"trickId"`
-			Metric          string    `json:"metric" enum:"catches,duration"`
-			Grain           string    `json:"grain" enum:"observation,summary"`
-			Attempts        int32     `json:"attempts" minimum:"1"`
-			SumValue        *float64  `json:"sumValue,omitempty"`
-			MaxValue        *float64  `json:"maxValue,omitempty"`
-			MinValue        *float64  `json:"minValue,omitempty"`
-			PerformedAt     time.Time `json:"performedAt"`
-			Side            string    `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
-			DurationSeconds *float64  `json:"durationSeconds,omitempty" exclusiveMinimum:"0" doc:"On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)"`
-		}
+		Body apiwire.CreatePracticeLogRequest
 	}) (*output[practiceLogBody], error) {
 		b := input.Body
 		return respondLog(logs.Create(ctx, currentUser(ctx).ID, service.CreateLogParams{

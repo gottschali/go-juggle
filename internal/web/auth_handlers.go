@@ -7,6 +7,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/gottschali/go-juggle/internal/apiwire"
+
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -21,30 +23,16 @@ type userOutput struct {
 	Body   *userBody
 }
 
-// userBody is an alias of an unnamed struct, so huma still names its schema
-// after the field (UserOutputBody), which the frontend's User type aliases.
-type userBody = struct {
-	ID        ID     `json:"id" doc:"User id"`
-	Email     string `json:"email" doc:"User email; empty for a guest"`
-	Username  string `json:"username" doc:"Public handle"`
-	IsGuest   bool   `json:"isGuest" doc:"A visitor's account with no email or password yet; its data is kept by the session cookie alone"`
-	IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
-	CreatedAt Time   `json:"createdAt" doc:"When the account was created"`
-}
+// userBody is the session's user on the wire (internal/apiwire).
+type userBody = apiwire.UserOutputBody
 
 type loginOutput struct {
 	SetCookie http.Cookie `header:"Set-Cookie"`
-	Body      struct {
-		ID    ID     `json:"id" doc:"User id"`
-		Email string `json:"email" doc:"User email"`
-	}
+	Body      apiwire.LoginOutputBody
 }
 
 type credentialsInput struct {
-	Body struct {
-		Email    string `json:"email" format:"email" doc:"Account email"`
-		Password string `json:"password" doc:"Account password"`
-	}
+	Body apiwire.CredentialsInputBody
 }
 
 type registerInput struct {
