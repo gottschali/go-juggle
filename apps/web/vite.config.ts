@@ -11,8 +11,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import postcssPresetMantine from 'postcss-preset-mantine'
 import postcssSimpleVars from 'postcss-simple-vars'
-import { breakpointCssVariables } from './src/breakpoints'
-import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry'
+import { breakpointCssVariables } from './src/breakpoints.ts'
+import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry.ts'
 import {
   checkBlog,
   localImages,
@@ -21,8 +21,8 @@ import {
   parseBlogPost,
   type BlogPost,
   type BlogPostInfo,
-} from './src/lib/blogPost'
-import { parseHelpArticle } from './src/lib/helpArticle'
+} from './src/lib/blogPost.ts'
+import { parseHelpArticle } from './src/lib/helpArticle.ts'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {

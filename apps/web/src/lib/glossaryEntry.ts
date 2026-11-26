@@ -16,7 +16,7 @@
 //   icon is optional: an export of src/icons.ts, shown in the tooltip, on
 //   the term's page and its Lexicon card.
 
-import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter'
+import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'
 
 /** A term as the tooltips, the search and the Lexicon need it: no article. */
 export interface GlossaryTerm {
