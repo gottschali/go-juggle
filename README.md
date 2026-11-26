@@ -203,7 +203,7 @@ L    ─●┴──────●┬─────┴●┴─────┬
 Requires the graphviz installed.
 
 ```bash
-siteswap-cli states --props 3 --height 5 | dot -Tsvg -o graph_3p5h.svg
+siteswap-cli states graph --props 3 --height 5 | dot -Tsvg -o graph_3p5h.svg
 ```
 
 By replacing `dot` with `circo`, `sfdp` you get different layouts:
@@ -216,10 +216,31 @@ The graphs can get complicated for large heights.
 It's possible to show the state graph of a single pattern:
 
 ```bash
-siteswap-cli states 741 | dot -Tsvg -o graph_741.svg
+siteswap-cli states graph 741 | dot -Tsvg -o graph_741.svg
 ```
 
 ![741](./assets/graph_741.svg)
+
+#### Transitions and edge covers
+
+`transition` finds a shortest siteswap that juggles each of the given patterns once; `edge-cover` a shortest walk through every transition of a state graph.
+
+```bash
+siteswap-cli transition 531 441 51 --one-way
+siteswap-cli edge-cover --props 3 --height 5 --open
+```
+
+#### JSON, as the API answers
+
+Every command that does what an API operation does takes `--json` and prints the API's response, so a script can switch between the two:
+
+```bash
+siteswap-cli info 531 --json
+# the same as
+curl https://<server>/api/v1/info/531
+```
+
+A test (`cmd/siteswap-cli/sync_test.go`) holds the CLI to the API: every siteswap operation has a command, every query parameter a flag, and `--json` the same answer.
 
 
 ## Acknowledgements
