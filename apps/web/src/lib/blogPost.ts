@@ -56,7 +56,7 @@
 //   ---
 
 import { Lexer, type Token } from 'marked'
-import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter'
+import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'
 
 export const visibilities = ['private', 'unlisted', 'public'] as const
 export type Visibility = (typeof visibilities)[number]

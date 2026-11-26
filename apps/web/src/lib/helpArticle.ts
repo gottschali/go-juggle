@@ -15,7 +15,7 @@
 //
 //   A goal is what you are aiming for on one trick. ...
 
-import { parseFrontMatter, type FrontMatter } from './frontMatter'
+import { parseFrontMatter, type FrontMatter } from './frontMatter.ts'
 
 /** An article as a link's preview needs it: no body. */
 export interface HelpArticleInfo {
