@@ -64,7 +64,8 @@ func (s *SiteswapService) MakeDiagram(params DiagramParams) (*DiagramResult, err
 	if err != nil {
 		return nil, fmt.Errorf("invalid props: %s", params.Props)
 	}
-	height, err := strconv.Atoi(params.Height)
+	h, err := parseHeight(params.Height)
+	height := int(h)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %s", params.Height)
 	}
@@ -386,7 +387,7 @@ func (s *SiteswapService) MakeGraphJSONBounded(props, height, multiplex string) 
 	if err != nil {
 		return nil, err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
@@ -394,7 +395,7 @@ func (s *SiteswapService) MakeGraphJSONBounded(props, height, multiplex string) 
 	if err != nil {
 		return nil, fmt.Errorf("invalid multiplex: %w", err)
 	}
-	if err := checkGraphSize(p, siteswap.Height(h), m); err != nil {
+	if err := checkGraphSize(p, h, m); err != nil {
 		return nil, err
 	}
 	return s.MakeGraphJSON(props, height, multiplex)
@@ -407,11 +408,11 @@ func (s *SiteswapService) MakeSyncGraphJSONBounded(props, height string) (*sites
 	if err != nil {
 		return nil, err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	if states := siteswap.NumSyncStates(p, siteswap.Height(h)); states > maxGraphStates {
+	if states := siteswap.NumSyncStates(p, h); states > maxGraphStates {
 		return nil, fmt.Errorf("%w: %d sync props and height %d give %d states, the limit is %d",
 			ErrGraphTooLarge, p, h, states, maxGraphStates)
 	}
@@ -424,11 +425,11 @@ func (s *SiteswapService) MakeDiagramBounded(params DiagramParams) (*DiagramResu
 	if err != nil {
 		return nil, err
 	}
-	h, err := parseNonNegative(params.Height)
+	h, err := parseHeight(params.Height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	if err := checkDiagramSize(p, siteswap.Height(h)); err != nil {
+	if err := checkDiagramSize(p, h); err != nil {
 		return nil, err
 	}
 	return s.MakeDiagram(params)
@@ -441,11 +442,11 @@ func (s *SiteswapService) MakeDiagramGridBounded(props, height string) (*siteswa
 	if err != nil {
 		return nil, err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	if err := checkDiagramSize(p, siteswap.Height(h)); err != nil {
+	if err := checkDiagramSize(p, h); err != nil {
 		return nil, err
 	}
 	return s.MakeDiagramGrid(props, height)
@@ -459,11 +460,11 @@ func (s *SiteswapService) MakeDiagramPathBounded(pattern, height string) (*sites
 	if err != nil {
 		return nil, fmt.Errorf("invalid pattern: %w", err)
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	if err := checkDiagramSize(ss.Props, siteswap.Height(h)); err != nil {
+	if err := checkDiagramSize(ss.Props, h); err != nil {
 		return nil, err
 	}
 	return s.MakeDiagramPath(pattern, height)
@@ -509,7 +510,7 @@ func (s *SiteswapService) MakeGraphJSON(props, height, multiplex string) (*sites
 	if err != nil {
 		return nil, err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
@@ -517,7 +518,7 @@ func (s *SiteswapService) MakeGraphJSON(props, height, multiplex string) (*sites
 	if err != nil {
 		return nil, fmt.Errorf("invalid multiplex: %w", err)
 	}
-	graph := siteswap.NewFullGraph(p, siteswap.Height(h), m)
+	graph := siteswap.NewFullGraph(p, h, m)
 	result := graph.JSON()
 	return &result, nil
 }
@@ -529,11 +530,11 @@ func (s *SiteswapService) MakeSyncGraphJSON(props, height string) (*siteswap.Gra
 	if err != nil {
 		return nil, err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	result := siteswap.NewSyncGraph(p, siteswap.Height(h)).JSON()
+	result := siteswap.NewSyncGraph(p, h).JSON()
 	return &result, nil
 }
 
@@ -559,7 +560,7 @@ func (s *SiteswapService) MakeGraph(props, height, multiplex string) (string, er
 	if err != nil {
 		return "", err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return "", fmt.Errorf("invalid height: %w", err)
 	}
@@ -567,7 +568,7 @@ func (s *SiteswapService) MakeGraph(props, height, multiplex string) (string, er
 	if err != nil {
 		return "", fmt.Errorf("invalid multiplex: %w", err)
 	}
-	diagram := siteswap.NewFullGraph(p, siteswap.Height(h), m)
+	diagram := siteswap.NewFullGraph(p, h, m)
 	return diagram.Digraph(), nil
 }
 
@@ -1254,9 +1255,9 @@ func (s *SiteswapService) MakeSyncGraph(props, height string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	h, err := parseNonNegative(height)
+	h, err := parseHeight(height)
 	if err != nil {
 		return "", fmt.Errorf("invalid height: %w", err)
 	}
-	return siteswap.NewSyncGraph(p, siteswap.Height(h)).Digraph(), nil
+	return siteswap.NewSyncGraph(p, h).Digraph(), nil
 }

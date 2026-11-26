@@ -93,3 +93,16 @@ func TestTransition(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+// TestHeightAsAThrow: every entry point reads a height as a number or a
+// throw, 10 or a, alike.
+func TestHeightAsAThrow(t *testing.T) {
+	svc := NewSiteswapService()
+	assert.Equal(t, must.OK(svc.MakeGraph("2", "10", "1"))(t), must.OK(svc.MakeGraph("2", "a", "1"))(t))
+	assert.Equal(t, must.OK(svc.MakeGraphJSON("2", "10", "1"))(t), must.OK(svc.MakeGraphJSON("2", "a", "1"))(t))
+	assert.Equal(t, must.OK(svc.MakeSyncGraph("2", "10"))(t), must.OK(svc.MakeSyncGraph("2", "a"))(t))
+	assert.Equal(t, must.OK(svc.MakeDiagram(DiagramParams{Props: "2", Height: "10"}))(t),
+		must.OK(svc.MakeDiagram(DiagramParams{Props: "2", Height: "a"}))(t))
+	_, err := svc.MakeGraph("2", "-1", "1")
+	require.Error(t, err)
+}

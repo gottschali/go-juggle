@@ -82,6 +82,14 @@ func TestTricksAndPractice(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "Logged in to "+server+" as "+email)
 
+	t.Run("the config is the user's alone, even one there before", func(t *testing.T) {
+		require.NoError(t, os.Chmod(os.Getenv(envConfig), 0o644))
+		_, err := cli(t, password+"\n", "login", "--server", server, "--email", email, "--password-stdin")
+		require.NoError(t, err)
+		info := must.OK(os.Stat(os.Getenv(envConfig)))(t)
+		assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	})
+
 	t.Run("the config keeps the session, for the user alone", func(t *testing.T) {
 		cfg := must.OK(loadConfig())(t)
 		assert.Equal(t, server, cfg.Server)
@@ -121,6 +129,8 @@ func TestTricksAndPractice(t *testing.T) {
 		assert.NotContains(t, cliOK(t, "tricks", "show", "441"), "Description:")
 		_, err := cli(t, "", "tricks", "edit", "441")
 		require.Error(t, err)
+		_, err = cli(t, "", "tricks", "edit", "441", "--server", server, "--json")
+		require.ErrorContains(t, err, "say what to change")
 	})
 
 	t.Run("a trick by its siteswap, or a rotation of it", func(t *testing.T) {
@@ -180,7 +190,13 @@ func TestTricksAndPractice(t *testing.T) {
 	assert.Contains(t, cliOK(t, "practice", "delete", logID), "Deleted "+logID)
 	assert.Equal(t, 3, strings.Count(cliOK(t, "practice", "list"), "\n"))
 
-	assert.Contains(t, cliOK(t, "tricks", "delete", "531"), "Deleted 531")
+	t.Run("delete asks first, naming the trick", func(t *testing.T) {
+		_, err := cli(t, "n\n", "tricks", "delete", "315")
+		require.EqualError(t, err, "not deleted")
+		out, err := cli(t, "y\n", "tricks", "delete", "315")
+		require.NoError(t, err)
+		assert.Contains(t, out, "Deleted 531 (")
+	})
 	assert.NotContains(t, cliOK(t, "tricks", "list"), "531")
 
 	assert.Contains(t, cliOK(t, "logout"), "Logged out of "+server)

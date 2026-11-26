@@ -1,5 +1,5 @@
 // Package prelude holds the few generic helpers the standard library leaves
-// out, for slices of numbers and of fmt.Stringers.
+// out, for slices of numbers and of fmt.Stringers, and for pointers.
 package prelude
 
 import (
@@ -16,6 +16,15 @@ func Sum[T constraints.Integer | constraints.Float](xs []T) (sum T) {
 		sum += x
 	}
 	return
+}
+
+// Deref is what p points at, or T's zero value for nil.
+func Deref[T any](p *T) T {
+	if p == nil {
+		var zero T
+		return zero
+	}
+	return *p
 }
 
 // Map applies the function f to each element of the slice xs and returns a new slice with the results.
