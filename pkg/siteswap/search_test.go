@@ -88,6 +88,7 @@ func firstDuplicate(sorted []string) string {
 // TestPrimeSearchAlgorithmsAgree checks that the marking search, which prunes
 // branches using the minimum period, finds exactly what the plain search finds.
 func TestPrimeSearchAlgorithmsAgree(t *testing.T) {
+	requireSlowTests(t)
 	for _, tc := range smallGraphs {
 		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
 			bound := NewPrimeSearch(tc.props, tc.maxHeight)
@@ -380,6 +381,7 @@ func atoi(t *testing.T, s string) int {
 // CPUs, so that they split work between them: the counts and node counts must
 // come out exactly the same however the tree was divided.
 func TestPrimeSearchAgainstJprime(t *testing.T) {
+	requireSlowTests(t)
 	splits := make(map[int]int)
 	for _, workers := range []int{1, 2, 3, 16} {
 		t.Run(fmt.Sprintf("workers=%d", workers), func(t *testing.T) {
@@ -540,4 +542,15 @@ func TestPrimeSearchDefaultWorkers(t *testing.T) {
 	res := must.OK(NewPrimeSearch(3, 5).Run())(t, "Run()")
 	want := runtime.GOMAXPROCS(0)
 	assert.Equal(t, want, res.Workers)
+}
+
+// requireSlowTests skips t unless SLOW_TESTS is set (`make test-slow`). It
+// gates the exhaustive cross-checks of the prime search: worth running
+// while changing the search, too slow (most of this package's test time)
+// to run on every change.
+func requireSlowTests(t *testing.T) {
+	t.Helper()
+	if os.Getenv("SLOW_TESTS") == "" {
+		t.Skip("exhaustive prime search check; set SLOW_TESTS=1 (make test-slow) to run it")
+	}
 }

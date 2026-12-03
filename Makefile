@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -38,6 +38,11 @@ test: wasm
 	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 	GOARCH=386 go test ./pkg/siteswap ./pkg/graph ./pkg/flow ./internal/siteswapsvc
 	pnpm run test
+
+# The prime search's exhaustive cross-checks, which test and CI skip; run
+# them when changing the search.
+test-slow:
+	SLOW_TESTS=1 go test ./pkg/siteswap
 
 cover:
 	go test -covermode=set -coverpkg=./pkg/...,./internal/... -coverprofile=cover.out ./...
