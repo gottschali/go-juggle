@@ -314,3 +314,18 @@ jobs:
             GIT_SHA=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Dokploy's own Auto Deploy must stay off: it fires on every push,
+      # before this image exists, and so redeploys the old one. This step
+      # runs only once the image is pushed, and only for main. The URL is a
+      # secret; Dokploy shows it under the application's Deployments tab.
+      - name: Redeploy production
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DOKPLOY_DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
+        run: |
+          if [ -z "$DOKPLOY_DEPLOY_URL" ]; then
+            echo "::warning::DOKPLOY_DEPLOY_URL is not set; skipping the redeploy"
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$DOKPLOY_DEPLOY_URL" > /dev/null
