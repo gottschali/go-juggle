@@ -6,7 +6,6 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run"
   },
@@ -15,8 +14,6 @@
     "@gojuggle/jif-io": "workspace:*"
   },
   "devDependencies": {
-    "@gojuggle/eslint-config": "workspace:*",
-    "eslint": "^10.14.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.0"
   }

@@ -1,7 +1,7 @@
 // The app's colors, under names that say what they mean rather than what
 // they look like, so one meaning always gets one color: dangerColor
 // wherever something is deleted or went wrong, achievedColor wherever a
-// goal is reached, ... Components take colors from here only (an ESLint
+// goal is reached, ... Components take colors from here only (a lint
 // rule rejects color literals elsewhere, and a test does the same for the
 // CSS files); to color something new, add a semantic name below.
 //

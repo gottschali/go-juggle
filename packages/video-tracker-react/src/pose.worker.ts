@@ -18,7 +18,9 @@ export type PoseWorkerRequest =
   | { type: 'frame'; t: number; width: number; height: number; bitmap: ImageBitmap }
 
 export type PoseWorkerReply =
-  { type: 'ready' } | { type: 'failed'; error: string } | { type: 'pose'; frame: PoseFrame }
+  | { type: 'ready' }
+  | { type: 'failed'; error: string }
+  | { type: 'pose'; frame: PoseFrame }
 
 const reply = (message: PoseWorkerReply) => postMessage(message)
 

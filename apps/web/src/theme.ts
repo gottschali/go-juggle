@@ -57,7 +57,7 @@ export const theme = createTheme({
     // always underlined: color alone does not set it apart from the words
     // around it, least of all in dimmed text.
     Anchor: Anchor.extend({ classNames: { root: classes.anchor } }),
-    // Component defaults, from src/themeDefaults.json: ESLint reads the same
+    // Component defaults, from src/themeDefaults.json: the lint rules read the same
     // file (local/no-redundant-default-props) and rejects a call site that
     // repeats one. Alert's variant is Mantine's own, listed so the rule
     // knows it; its close button (a dismissible ErrorAlert) gets a name.

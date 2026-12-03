@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cssColorVariables, themeVar } from './colors'
 
-// The CSS counterpart of the no-color-literals ESLint rule: stylesheets
+// The CSS counterpart of the no-color-literals lint rule: stylesheets
 // take colors from src/colors.ts too, through the --color-* variables it
 // registers (cssColorVariables), or Mantine's own semantic ones.
 // The glob only lists the files; they're read as text, since importing a

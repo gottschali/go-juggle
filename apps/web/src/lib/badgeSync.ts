@@ -18,7 +18,8 @@ type PeriodicSyncRegistration = ServiceWorkerRegistration & { periodicSync?: Per
 async function periodicSync(): Promise<PeriodicSyncManager | null> {
   if (!('serviceWorker' in navigator)) return null
   const registration = (await navigator.serviceWorker.getRegistration()) as
-    PeriodicSyncRegistration | undefined
+    | PeriodicSyncRegistration
+    | undefined
   return registration?.periodicSync ?? null
 }
 

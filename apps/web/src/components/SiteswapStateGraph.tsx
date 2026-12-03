@@ -620,8 +620,8 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                             </Badge>
                           ) : (
                             <Group key={itemIdx} gap={2} align="center">
-                              {/* eslint-disable-next-line gojuggle/no-em-dash -- arrow glyph, not a written dash */}
                               <Text size="sm" c="dimmed">
+                                {/* eslint-disable-next-line gojuggle/no-em-dash -- arrow glyph, not a written dash */}
                                 —{item.value}→
                               </Text>
                               <Tooltip label="Erase this step">

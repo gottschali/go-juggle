@@ -76,8 +76,9 @@ jobs:
               - pnpm-lock.yaml
               - pnpm-workspace.yaml
               - tsconfig.base.json
-              - prettier.config.js
-              - .prettierignore
+              - .oxlintrc.json
+              - .oxfmtrc.json
+              - 'lint/**'
 
   go-lint:
     needs: changes
