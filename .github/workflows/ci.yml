@@ -227,10 +227,24 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # setup-go's cache is one entry per go.sum, saved by whichever job
+      # finishes first, and that is an amd64 build cache: this job compiled
+      # everything from scratch (about three of its four minutes). It keeps a
+      # 386 cache of its own instead.
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - name: Cache the 386 build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-386-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: go-386-${{ runner.os }}-${{ hashFiles('go.sum') }}-
 
       - name: Run the siteswap tests with a 32-bit int
         run: GOARCH=386 go test ./pkg/siteswap ./pkg/graph ./pkg/flow ./internal/siteswapsvc
@@ -305,8 +319,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # --no-sort: tests don't need dependency order, so the packages run
+      # side by side instead of one after another (about 100s serially).
       - name: Unit test
-        run: pnpm run test
+        run: pnpm -r --no-sort run test
 
   # Every story, and its play function, as a vitest test in headless
   # Chromium (the `storybook` project in apps/web/vite.config.ts), split
