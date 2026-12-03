@@ -2601,7 +2601,10 @@ export interface components {
             id: string;
             location?: string;
             note?: string;
-            /** @description Local day YYYY-MM-DD; omit for the Up next queue */
+            /**
+             * Format: date
+             * @description Local day YYYY-MM-DD; omit for the Up next queue
+             */
             scheduledFor?: string;
         };
         CreatePracticeSessionRequest: {
@@ -4045,7 +4048,10 @@ export interface components {
              * @example /api/v1/schemas/ReschedulePracticePlanRequest.json
              */
             readonly $schema?: string;
-            /** @description Local day YYYY-MM-DD; null moves the plan back to the Up next queue */
+            /**
+             * Format: date
+             * @description Local day YYYY-MM-DD; null moves the plan back to the Up next queue
+             */
             scheduledFor: string | null;
         };
         ResumePracticeSessionRequest: {
