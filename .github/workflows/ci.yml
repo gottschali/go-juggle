@@ -283,6 +283,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
 
@@ -292,6 +297,10 @@ jobs:
           node-version-file: .node-version
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
+
+      # siteswap-core's tests load the module.
+      - name: Build WASM artifact
+        uses: ./.github/actions/wasm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
