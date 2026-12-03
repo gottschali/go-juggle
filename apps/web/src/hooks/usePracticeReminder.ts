@@ -25,6 +25,7 @@ export function usePracticeDue(): { due: boolean; known: boolean; streak: number
   const settingsQuery = useQuery({ ...settingsQueries.current(), enabled: loggedIn })
   const enabled = loggedIn && settingsQuery.data?.practiceReminders === true
   const todayQuery = useQuery({
+    // eslint-disable-next-line react/purity -- reads the clock on purpose: the day changes while the page is open
     ...statsQueries.activity(new Date(), new Date()),
     enabled,
     // Check again now and then, so a reminder appears on a new day
@@ -49,6 +50,7 @@ export function usePracticeDue(): { due: boolean; known: boolean; streak: number
  */
 export function usePracticeReminder(): { streak: number | null; dismiss: () => void } {
   const { due, streak } = usePracticeDue()
+  // eslint-disable-next-line react/purity -- reads the clock on purpose: the day changes while the page is open
   const today = isoDate(new Date())
   const [dismissed, setDismissed] = useState(readDismissed)
 

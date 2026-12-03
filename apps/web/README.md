@@ -7,7 +7,7 @@ React 19 + Vite + [Mantine](https://mantine.dev) + [TanStack Query](https://tans
 ```bash
 pnpm run dev        # Vite dev server on :5173, proxies /api to the Go backend on :8080
 pnpm run build      # typecheck and build into ../static/app (served by the Go server)
-pnpm run lint       # eslint
+pnpm run lint       # oxfmt --check + oxlint (from the repo root)
 pnpm run test:e2e   # Playwright end-to-end tests (starts both servers if not running)
 ```
 

@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "printWidth": 100,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "*.css",
+    "*.html",
+    "*.json",
+    "*.md",
+    "apps/web/dist/",
+    "apps/web/public/wasm/",
+    "apps/web/test-results/",
+    "apps/web/playwright-report/",
+    "apps/web/storybook-static/",
+    "apps/web/src/api/schema.ts",
+    "apps/web/public/mockServiceWorker.js"
+  ]
+}

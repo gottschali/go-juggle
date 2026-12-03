@@ -27,7 +27,7 @@ export const breakpointCssVariables = Object.fromEntries(
 )
 
 /**
- * Media queries for `useMediaQuery`. ESLint rejects a literal one anywhere
+ * Media queries for `useMediaQuery`. The linter rejects a literal one anywhere
  * else (local/no-media-query-literals); add it here.
  */
 export const media = {

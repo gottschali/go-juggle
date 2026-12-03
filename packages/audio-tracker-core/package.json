@@ -6,15 +6,12 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
     "extract-features": "node scripts/extract-features.ts"
   },
   "devDependencies": {
-    "@gojuggle/eslint-config": "workspace:*",
     "@types/node": "^26.6.6",
-    "eslint": "^10.14.0",
     "node-web-audio-api": "~1.0.9",
     "typescript": "~7.0.2",
     "vitest": "^5.1.0"

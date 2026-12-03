@@ -7,7 +7,7 @@ const meta = {
   component: HeightFilter,
   tags: ['ai-generated'],
   args: { min: 0, max: 5, states: {}, onSetState: () => {}, withMust: false },
-  render: (args) => {
+  render: function Render(args) {
     const [states, setStates] = useState<Record<number, HeightState>>({})
     const [multiplex, setMultiplex] = useState<Record<string, HeightState>>({})
     return (

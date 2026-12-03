@@ -6,7 +6,7 @@ import { SiteswapPatternInput } from './SiteswapPatternInput'
 const meta = {
   component: SiteswapPatternInput,
   tags: ['ai-generated'],
-  render: (args) => {
+  render: function Render(args) {
     const [value, setValue] = useState(args.value)
     return <SiteswapPatternInput {...args} value={value} onChange={setValue} />
   },

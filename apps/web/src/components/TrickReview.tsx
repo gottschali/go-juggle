@@ -158,6 +158,7 @@ function ScheduleSummary({ review }: { review: Review }) {
       </Text>
     )
   }
+  // eslint-disable-next-line react/purity -- reads the clock on purpose: whether it is overdue now
   const overdue = new Date(schedule.dueAt) <= new Date()
   return (
     <Group gap="xs" wrap="wrap">
