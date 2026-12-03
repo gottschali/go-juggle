@@ -1,0 +1,112 @@
+name: Preview
+
+# Gives a PR its own preview at https://pr-<number>.beta.juggle.ch.
+#
+# On request: add the `preview` label. The image is built here, on a GitHub
+# runner, and pushed as `pr-<number>`; the build must never run on the
+# production server (1.9 GB, it runs out of memory). Dokploy's own preview
+# deployments need a Git-provider app, so scripts/preview-deploy.sh creates
+# a Docker-image application and a Postgres for the PR through Dokploy's API,
+# on the preview server. While the label stays on, every push updates the
+# preview; closing the PR (or removing the label) deletes it.
+#
+# Fork PRs are skipped: their token cannot push packages or read secrets.
+#
+# A workflow of its own so it does not touch ci.yml's jobs.
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, labeled, unlabeled, closed]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  preview:
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.action != 'unlabeled' &&
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: write # comment the preview link
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}
+          tags: |
+            type=ref,event=pr
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push preview image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_SHA=${{ github.event.pull_request.head.sha }}
+          cache-from: type=gha
+
+      - name: Deploy the preview
+        id: deploy
+        env:
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_ENVIRONMENT_ID: ${{ vars.DOKPLOY_PREVIEW_ENVIRONMENT_ID }}
+          DOKPLOY_PREVIEW_SERVER_ID: ${{ vars.DOKPLOY_PREVIEW_SERVER_ID }}
+          PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
+          PREVIEW_DB_PASSWORD: ${{ secrets.PREVIEW_DB_PASSWORD }}
+          GHCR_USER: ${{ vars.GHCR_PULL_USER }}
+          GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        run: scripts/preview-deploy.sh up "${{ github.event.pull_request.number }}" "pr-${{ github.event.pull_request.number }}"
+
+      - name: Comment the preview link
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: preview
+          message: "Preview: ${{ steps.deploy.outputs.url }} (commit ${{ github.event.pull_request.head.sha }})"
+
+  teardown:
+    # The PR closed, or lost its label.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'closed' &&
+        contains(github.event.pull_request.labels.*.name, 'preview')) ||
+       (github.event.action == 'unlabeled' && github.event.label.name == 'preview'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Remove the preview
+        env:
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_ENVIRONMENT_ID: ${{ vars.DOKPLOY_PREVIEW_ENVIRONMENT_ID }}
+        run: scripts/preview-deploy.sh down "${{ github.event.pull_request.number }}"
