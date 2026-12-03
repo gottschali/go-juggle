@@ -1,0 +1,27 @@
+name: Set up Go
+description: >-
+  setup-go with a build cache of the calling job's own. setup-go's built-in
+  cache is one entry per go.sum shared by every job, saved by whichever
+  finishes first, so most jobs restored a cache of another job's packages
+  (sqlc's, or the wasm build's) and compiled theirs from scratch.
+inputs:
+  go-version:
+    description: Passed to setup-go.
+    required: true
+  cache-key:
+    description: Names this job's cache, e.g. go-test.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version: ${{ inputs.go-version }}
+        cache: false
+
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ inputs.cache-key }}-${{ runner.os }}-${{ hashFiles('go.sum', 'tools/*.sum') }}
