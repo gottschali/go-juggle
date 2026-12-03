@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff mocks mocks-check
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -12,6 +12,7 @@ PORT ?= 8080
 # `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
 SQLC := go tool -modfile=tools/sqlc.mod sqlc
 TBLS := go tool -modfile=tools/tbls.mod tbls
+MOCKERY := go tool -modfile=tools/mockery.mod mockery
 
 all: generate lint build test e2e
 
@@ -173,6 +174,21 @@ ts-types-check:
 		echo "apps/web/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
 		echo "Run 'make ts-types' and commit the regenerated file." >&2; \
 		cat "$$tmp/diff.log" >&2; \
+		exit 1; \
+	fi
+
+# Regenerate the testify mocks of internal/web's service interfaces
+# (.mockery.yml). Mockery only type-checks the package, so this needs neither
+# a database nor docker. Delete a mock_*_test.go by hand when its interface
+# goes away.
+mocks:
+	$(MOCKERY)
+
+mocks-check: mocks
+	@if [ -n "$$(git status --porcelain -- internal/web)" ]; then \
+		git status --short -- internal/web >&2; \
+		echo "internal/web mocks are out of date with the interfaces." >&2; \
+		echo "Run 'make mocks' and commit the regenerated files." >&2; \
 		exit 1; \
 	fi
 

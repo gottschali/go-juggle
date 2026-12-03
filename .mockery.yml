@@ -1,0 +1,15 @@
+# Mocks for the unexported service interfaces in internal/web, generated with
+# mockery (pinned in tools/mockery.mod; run `make mocks`). They live in _test.go
+# files so they never reach the server binary. `make mocks-check` fails when
+# they are stale.
+template: testify
+template-data:
+  unroll-variadic: true
+packages:
+  github.com/gottschali/go-juggle/internal/web:
+    config:
+      all: true
+      dir: internal/web
+      pkgname: web
+      filename: "mock_{{.InterfaceName | snakecase}}_test.go"
+      structname: "mock{{.InterfaceName | firstUpper}}"
