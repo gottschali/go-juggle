@@ -274,7 +274,7 @@ func registerPlanRoutes(api huma.API, plans planService, criteria criterionServi
 	}, func(ctx context.Context, input *struct {
 		Body struct {
 			ID           NewID   `json:"id"`
-			ScheduledFor *string `json:"scheduledFor,omitempty" doc:"Local day YYYY-MM-DD; omit for the Up next queue"`
+			ScheduledFor *string `json:"scheduledFor,omitempty" format:"date" doc:"Local day YYYY-MM-DD; omit for the Up next queue"`
 			Location     *string `json:"location,omitempty"`
 			Note         *string `json:"note,omitempty"`
 		}
@@ -295,7 +295,7 @@ func registerPlanRoutes(api huma.API, plans planService, criteria criterionServi
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
-			ScheduledFor *string `json:"scheduledFor" doc:"Local day YYYY-MM-DD; null moves the plan back to the Up next queue"`
+			ScheduledFor *string `json:"scheduledFor" format:"date" doc:"Local day YYYY-MM-DD; null moves the plan back to the Up next queue"`
 		}
 	}) (*output[planBody], error) {
 		day, err := parseDay(input.Body.ScheduledFor)

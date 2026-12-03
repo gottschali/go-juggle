@@ -38,7 +38,7 @@ type credentialsInput struct {
 type registerInput struct {
 	Body struct {
 		Email    string `json:"email" format:"email" doc:"Account email"`
-		Username string `json:"username" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
+		Username string `json:"username" pattern:"^[A-Za-z0-9_.-]+$" minLength:"4" maxLength:"20" patternDescription:"letters, digits, dots, dashes, or underscores" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
 		Password string `json:"password" doc:"Account password"`
 		// Opt-in, so false unless the user ticks it.
 		NewsEmails bool `json:"newsEmails,omitempty" doc:"Email the user about news such as new features"`
@@ -164,7 +164,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Session string `cookie:"session"`
 		Body    struct {
 			Email      string `json:"email" format:"email" doc:"Account email"`
-			Username   string `json:"username" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
+			Username   string `json:"username" pattern:"^[A-Za-z0-9_.-]+$" minLength:"4" maxLength:"20" patternDescription:"letters, digits, dots, dashes, or underscores" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
 			Password   string `json:"password" doc:"Account password"`
 			NewsEmails bool   `json:"newsEmails,omitempty" doc:"Email the user about news such as new features"`
 		}
