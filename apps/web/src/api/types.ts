@@ -37,6 +37,7 @@ export interface SiteswapInfo {
   /** How fast the pattern runs, for converting between a duration and a catch count. */
   catches_per_minute?: number
   inverse?: string
+  slides?: Schemas['Siteswap']['slides']
   entry?: string
   exit?: string
   /**

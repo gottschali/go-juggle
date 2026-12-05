@@ -106,3 +106,28 @@ export const SyncPolyrhythm: Story = {
     )
   },
 }
+
+/** A synchronous pattern whose hands can be staggered in two distinct ways. */
+export const SlideToAsync: Story = {
+  args: {
+    info: {
+      notation: '(4x,2x)',
+      valid: true,
+      flags: { Multiplex: false, Sync: true, Passing: false, Polyrhythm: false },
+      props: 3,
+      period: 1,
+      slides: ['3', '51'],
+    },
+  },
+  play: async ({ canvas }) => {
+    const row = within(canvas.getByText('Slide to async').closest('div')!)
+    await expect(row.getByRole('link', { name: '3' })).toHaveAttribute(
+      'href',
+      '/apps/info?pattern=3',
+    )
+    await expect(row.getByRole('link', { name: '51' })).toHaveAttribute(
+      'href',
+      '/apps/info?pattern=51',
+    )
+  },
+}

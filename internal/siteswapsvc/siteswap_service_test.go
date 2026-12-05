@@ -975,6 +975,9 @@ func TestSiteswapService_GetSiteswapInfo(t *testing.T) {
 	ss := s.GetSiteswapInfo("531")
 	assert.True(t, ss.Valid)
 	assert.Equal(t, 3, ss.Props)
+	assert.Empty(t, ss.Slides)
+	assert.Equal(t, []string{"(4x,2x)"}, s.GetSiteswapInfo("3").Slides)
+	assert.Equal(t, []string{"3", "51"}, s.GetSiteswapInfo("(4x,2x)").Slides)
 
 	// A pattern that is not one is described, not refused: the info page
 	// shows why.
@@ -982,6 +985,7 @@ func TestSiteswapService_GetSiteswapInfo(t *testing.T) {
 	assert.False(t, bad.Valid)
 	assert.Equal(t, "52", bad.Notation)
 	assert.NotEmpty(t, bad.Error)
+	assert.Empty(t, bad.Slides)
 }
 
 func TestSiteswapService_allowedHeights(t *testing.T) {
