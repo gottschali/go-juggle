@@ -9,6 +9,7 @@ import { RHYTHMS } from '../lib/polyrhythm'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { SiteswapSlidePreview } from './SiteswapSlidePreview'
 import { Term } from './Term'
 
 type Tool = 'retime' | 'slide'
@@ -24,7 +25,8 @@ const TOOL_HELP: Record<Tool, string> = {
 /**
  * The Siteswap Transformations page: a pattern turned into others, onto a
  * polyrhythm's beats (re-time) or between async and sync (slide). Every
- * result links to Siteswap Info.
+ * result links to Siteswap Info. Sliding also shows the ladders before and
+ * after the change in hand timing.
  */
 export default function SiteswapTransformPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -65,8 +67,8 @@ export default function SiteswapTransformPanel() {
           value={tool}
           onChange={(value) => setTool(value as Tool)}
           data={[
-            { value: 'retime', label: 'Re-time onto a rhythm' },
-            { value: 'slide', label: 'Slide async and sync' },
+            { value: 'retime', label: 'Re-time' },
+            { value: 'slide', label: 'Slide async/sync' },
           ]}
         />
         {tool === 'retime' ? (
@@ -105,6 +107,14 @@ export default function SiteswapTransformPanel() {
             ))}
           </Stack>
         </Paper>
+      ) : null}
+      {tool === 'slide' && (query.isSuccess || query.isError) ? (
+        <SiteswapSlidePreview
+          key={debounced}
+          pattern={debounced}
+          failed={query.isError}
+          results={results}
+        />
       ) : null}
     </Stack>
   )

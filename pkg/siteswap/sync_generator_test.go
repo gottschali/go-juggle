@@ -184,6 +184,7 @@ func TestSlide(t *testing.T) {
 	} {
 		got := must.OK(Slide(notation))(t)
 		assert.Equal(t, want, notations(got), notation)
+		assert.Equal(t, want, must.OK(NewWithSlides(notation))(t).Slides, notation)
 		// sliding back gives the pattern again
 		for _, s := range got {
 			back := notations(must.OK(Slide(s.Notation))(t))
@@ -192,6 +193,7 @@ func TestSlide(t *testing.T) {
 	}
 	for _, notation := range []string{"531", "441", "({4,4,4},{6,6})", "<3|3>"} {
 		_, err := Slide(notation)
-		assert.Error(t, err, notation)
+		require.Error(t, err, notation)
+		assert.Empty(t, must.OK(NewWithSlides(notation))(t).Slides, notation)
 	}
 }

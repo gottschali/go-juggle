@@ -1224,8 +1224,7 @@ func mustInfeasibilityReason(
 
 // GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
 func (s *SiteswapService) GetSiteswapInfo(pattern string) *siteswap.Siteswap {
-	// Try to parse the siteswap using siteswap.New()
-	ss, err := siteswap.New(pattern)
+	ss, err := siteswap.NewWithSlides(pattern)
 	if err != nil {
 		return &siteswap.Siteswap{
 			Notation: pattern,

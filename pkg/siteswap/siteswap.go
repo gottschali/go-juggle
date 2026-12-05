@@ -40,6 +40,7 @@ type Siteswap struct {
 	Difficulty         float64     `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
 	Multiplex          int         `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
 	Inverse            string      `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
+	Slides             []string    `json:"slides,omitempty" nullable:"false" example:"[\"3\",\"51\"]" doc:"Canonical patterns made by sliding one hand a beat, between sync and async"`
 	// Beats is the pattern beat by beat, for a metronome or an animation to
 	// step through: the beats juggled, so a sync pair is followed by a rest
 	// and an asterisk is spelled out.
@@ -65,14 +66,34 @@ func (s *Siteswap) String() string {
 
 // New creates a new Siteswap instance from a string representation.
 func New(notation string) (*Siteswap, error) {
+	return newSiteswap(notation, false)
+}
+
+// NewWithSlides creates a Siteswap and includes the canonical patterns made
+// by sliding one hand a beat, when a valid slide is available.
+func NewWithSlides(notation string) (*Siteswap, error) {
+	return newSiteswap(notation, true)
+}
+
+func newSiteswap(notation string, includeSlides bool) (*Siteswap, error) {
 	v, p, err := read(notation)
 	if err != nil {
 		return nil, err
 	}
-	if v != nil {
-		return v.Dump(), nil
+	var s *Siteswap
+	if v == nil {
+		s = p.dump()
+	} else {
+		p = v.pattern()
+		s = v.dump(p, true)
 	}
-	return p.dump(), nil
+	if includeSlides {
+		patterns, _ := slidePatterns(p, notation)
+		for _, result := range patterns {
+			s.Slides = append(s.Slides, result.String())
+		}
+	}
+	return s, nil
 }
 
 // read parses and validates a notation: a VanillaSiteswap for plain
