@@ -5,7 +5,7 @@ import '@mantine/spotlight/styles.layer.css'
 import 'mantine-datatable/styles.layer.css'
 import '../src/index.css'
 import { MantineProvider, mergeThemeOverrides } from '@mantine/core'
-import { Notifications } from '@mantine/notifications'
+import { Notifications, notifications } from '@mantine/notifications'
 import type { Preview } from '@storybook/react-vite'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mswLoader } from 'msw-storybook-addon/csf3'
@@ -88,6 +88,12 @@ const preview: Preview = {
     msw.use(...mswHandlers)
     // The outbox lives in IndexedDB: a write a story left unsent must not go out in the next.
     await practiceOutbox.discardUser(signedInUser.id)
+    // The test runner reuses one page for many story files (isolate: false
+    // in vite.config.ts), so what is global to the page must not carry over:
+    // the notification queue is module state, and focus stays where the last
+    // story left it.
+    notifications.clean()
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   },
   parameters: {
     controls: {
