@@ -26,13 +26,7 @@ async function showAchievements(id: string, events: AchievementCandidate[]) {
     message: (
       <Stack gap="xs" align="flex-start">
         <Text size="sm">{achievementText(first.content)}</Text>
-        <ShareAchievement
-          candidates={events}
-          onOpen={() => {
-            toasts.notifications.update({ ...toast, autoClose: false })
-          }}
-          onClose={() => toasts.notifications.hide(toastId)}
-        />
+        <ShareAchievement candidate={first} />
       </Stack>
     ),
   }

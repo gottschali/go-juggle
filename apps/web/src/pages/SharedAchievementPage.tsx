@@ -1,8 +1,8 @@
-import { Anchor, Button, Container, Loader, Paper, Stack, Text, Title } from '@mantine/core'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Anchor, Container, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { Link, useParams } from 'react-router-dom'
-import { achievementQueries, revokeAchievementShare } from '../api/achievements'
+import { achievementQueries } from '../api/achievements'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { achievementText, achievementTitle } from '../lib/achievementText'
 import { MilestoneHighlight } from './profile/MilestoneCelebration'
@@ -10,14 +10,7 @@ import { trickHref } from '../lib/routes'
 
 export default function SharedAchievementPage() {
   const { token = '' } = useParams()
-  const queryClient = useQueryClient()
   const query = useQuery(achievementQueries.share(token))
-  const revoke = useMutation({
-    mutationFn: () => revokeAchievementShare(token),
-    meta: { showsError: true },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: achievementQueries.share(token).queryKey }),
-  })
 
   return (
     <Container size="sm">
@@ -44,14 +37,6 @@ export default function SharedAchievementPage() {
               <Anchor component={Link} to={trickHref(query.data.trickId)}>
                 Open trick
               </Anchor>
-            )}
-            {query.data.owned && (
-              <Button variant="light" loading={revoke.isPending} onClick={() => revoke.mutate()}>
-                Turn off this share link
-              </Button>
-            )}
-            {revoke.isError && (
-              <ErrorAlert error={revoke.error} title="Could not turn off this link" />
             )}
           </Stack>
         </Paper>

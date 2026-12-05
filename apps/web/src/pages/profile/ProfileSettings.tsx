@@ -24,6 +24,7 @@ import {
 } from '../../api/profile'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { requestDeviceLocationAccess } from '../../lib/deviceLocation'
 import { publicProfileHref, trickHref } from '../../lib/routes'
 
 function signatureTrickID(link: string) {
@@ -89,6 +90,10 @@ function ProfileForm({ settings }: { settings: Settings }) {
     mutationFn: preparePicture,
     meta: { showsError: true },
     onSuccess: (pictureUrl) => update({ pictureUrl }),
+  })
+  const locationAccess = useMutation({
+    mutationFn: requestDeviceLocationAccess,
+    meta: { showsError: true },
   })
   const save = useMutation({
     mutationFn: saveProfile,
@@ -216,10 +221,19 @@ function ProfileForm({ settings }: { settings: Settings }) {
           />
           <Switch
             label="Add device location to new sessions"
-            description="Your browser asks for location permission. You can remove a pin from its session."
+            description="Turn this on to ask your browser for permission to pin where you start future practice sessions. Pins stay private unless you share your map."
             checked={draft.autoLocation}
-            onChange={(event) => update({ autoLocation: event.currentTarget.checked })}
+            disabled={locationAccess.isPending}
+            onChange={(event) => {
+              const enabled = event.currentTarget.checked
+              update({ autoLocation: enabled })
+              if (enabled) locationAccess.mutate()
+              else locationAccess.reset()
+            }}
           />
+          {locationAccess.isError && (
+            <ErrorAlert error={locationAccess.error} title="Could not get location access" />
+          )}
           <Switch
             label="Share practice map on public profile"
             description="Visitors see approximate locations, rounded to a grid about 1 km high."
