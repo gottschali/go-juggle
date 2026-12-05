@@ -82,7 +82,16 @@ export function OpenPatternIn({ pattern, without, at }: OpenPatternInProps) {
 
   if (at) {
     return (
-      <Menu opened onClose={at.onClose} position="bottom-start" withinPortal trapFocus>
+      <Menu
+        opened
+        onClose={at.onClose}
+        position="bottom-start"
+        withinPortal
+        trapFocus
+        // Opened on mount, the dropdown is display:none for its first frame, when the
+        // focus trap looks for something to focus and warns. No transition, no such frame.
+        transitionProps={{ duration: 0 }}
+      >
         <Menu.Target>
           <span
             aria-hidden

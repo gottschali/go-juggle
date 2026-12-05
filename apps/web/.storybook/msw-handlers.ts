@@ -523,6 +523,14 @@ export const nothingYet = [
   http.get('/practice-logs/sessionless', ({ response }) => response(200).json([])),
   http.get('/tricks/{id}/logs', ({ response }) => response(200).json([])),
   http.get('/practice-reviews/due', ({ response }) => response(200).json([])),
+  http.get('/stats/summary', ({ response }) =>
+    response(200).json({
+      sessionsWithLogs: 12,
+      totalAttempts: 340,
+      totalLogs: 96,
+      tricksPracticed: 7,
+    }),
+  ),
   http.get('/stats/activity', ({ response }) =>
     response(200).json({
       days: [],
@@ -537,6 +545,11 @@ export const mswHandlers = [
 
   // The siteswap module is the real one, served from public/wasm.
   rawHttp.get('/wasm/*', () => passthrough()),
+  // Vite's own modules (a lazily imported virtual:glossary is /@id/__x00__virtual:glossary)
+  // are requested through the worker too, and are not the app's API.
+  rawHttp.get('/@id/*', () => passthrough()),
+  rawHttp.get('/@vite/*', () => passthrough()),
+  rawHttp.get('/@fs/*', () => passthrough()),
 
   http.get('/tags', ({ response }) => response(200).json(tags)),
   http.post('/tags', async ({ request, response }) => {
@@ -645,6 +658,14 @@ export const mswHandlers = [
   http.put('/push/subscriptions', ({ response }) => response(204).empty()),
   http.delete('/push/subscriptions', ({ response }) => response(204).empty()),
   http.post('/push/test', ({ response }) => response(200).json({ sent: 2 })),
+  http.get('/stats/summary', ({ response }) =>
+    response(200).json({
+      sessionsWithLogs: 12,
+      totalAttempts: 340,
+      totalLogs: 96,
+      tricksPracticed: 7,
+    }),
+  ),
   http.get('/stats/activity', ({ response }) => response(200).json(activity())),
   http.get('/practice-reviews/due', ({ response }) => response(200).json(dueTricks)),
   http.post('/goals/{id}/achieve', ({ response }) =>
