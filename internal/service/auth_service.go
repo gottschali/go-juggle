@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"log"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -79,10 +79,7 @@ func (s *AuthService) Register(ctx context.Context, email, username, password st
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return dbgen.User{}, "", fmt.Errorf("auth: generate user id: %w", err)
-	}
+	id := uuid.NewV7()
 	user, err := s.q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:           pgtype.UUID{Bytes: id, Valid: true},
 		Email:        pgtype.Text{String: email, Valid: true},
@@ -129,10 +126,7 @@ func guestUsername() (string, error) {
 // It is called on a visitor's first write, so one who only looks leaves no
 // row. The returned token is the only key to the guest's data.
 func (s *AuthService) CreateGuest(ctx context.Context) (dbgen.User, string, error) {
-	id, err := uuid.NewV7()
-	if err != nil {
-		return dbgen.User{}, "", fmt.Errorf("auth: generate user id: %w", err)
-	}
+	id := uuid.NewV7()
 	var user dbgen.User
 	// A name drawn twice is a 1 in 2.8 trillion chance; retry rather than fail.
 	for range 3 {
@@ -249,10 +243,7 @@ func (s *AuthService) startSession(ctx context.Context, userID pgtype.UUID, ttl 
 	if err != nil {
 		return "", err
 	}
-	sessionID, err := uuid.NewV7()
-	if err != nil {
-		return "", fmt.Errorf("auth: generate session id: %w", err)
-	}
+	sessionID := uuid.NewV7()
 	_, err = s.q.CreateSession(ctx, dbgen.CreateSessionParams{
 		ID:        pgtype.UUID{Bytes: sessionID, Valid: true},
 		UserID:    userID,

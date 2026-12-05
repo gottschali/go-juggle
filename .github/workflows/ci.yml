@@ -24,7 +24,7 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  GO_VERSION: '1.26'
+  GO_VERSION: '1.27'
 
 jobs:
   # Which jobs a PR needs, from the files it touches: a docs-only PR runs
@@ -123,7 +123,7 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12.2
+          version: v2.15.0
 
       - name: Check generated sqlc code is up to date
         run: make sqlc-check

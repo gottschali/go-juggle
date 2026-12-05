@@ -1,11 +1,10 @@
 package service
 
 import (
-	"fmt"
 	"strconv"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -84,10 +83,7 @@ func optionalInt2(i *int16) pgtype.Int2 {
 // client's behalf (a fork's copied links, ...). Client-created rows bring
 // their own id.
 func newV7() (pgtype.UUID, error) {
-	id, err := uuid.NewV7()
-	if err != nil {
-		return pgtype.UUID{}, fmt.Errorf("generate id: %w", err)
-	}
+	id := uuid.NewV7()
 	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
 
