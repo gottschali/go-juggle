@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
-import { deviceLocation } from '../lib/deviceLocation'
+import { deviceLocation, deviceLocationPermission } from '../lib/deviceLocation'
 import type { components } from './schema'
 
 export type ProfilePreferences = components['schemas']['ProfilePreferences']
@@ -69,7 +69,10 @@ export const setSessionCoordinates = async (
 export async function captureSessionLocation(id: string) {
   try {
     const settings = await fetchProfileSettings()
-    if (settings.autoLocation) await setSessionCoordinates(id, await deviceLocation(), true)
+    if (!settings.autoLocation) return
+    if ((await deviceLocationPermission()) === 'granted') {
+      await setSessionCoordinates(id, await deviceLocation(), true)
+    }
   } catch {
     // A denied or unavailable location can still be set in the session editor.
   }

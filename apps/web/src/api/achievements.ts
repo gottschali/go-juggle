@@ -22,10 +22,6 @@ export const createAchievementShare = (candidate: AchievementCandidate) =>
     })
     .json<{ token: string }>()
 
-export const revokeAchievementShare = async (token: string) => {
-  await apiClient.delete(`achievement-shares/${encodeURIComponent(token)}`)
-}
-
 const key = ['achievements'] as const
 export const achievementQueries = {
   all: () => key,

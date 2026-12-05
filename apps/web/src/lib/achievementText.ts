@@ -28,3 +28,29 @@ export function achievementText(achievement: Achievement) {
   })
   return summary ? `${achievement.trick}: ${summary}` : achievement.trick
 }
+
+export function achievementShareText(achievement: Achievement) {
+  const details = achievementText(achievement)
+  if (achievement.kind === 'record') {
+    return `I just set a new personal record on Go Juggle (juggle.ch)! ${details}.`
+  }
+  const type = achievement.kind === 'milestone' ? 'milestone' : 'goal'
+  const amount =
+    achievement.target == null
+      ? ''
+      : achievement.metric === 'duration'
+        ? formatDuration(achievement.target)
+        : `${achievement.target.toLocaleString()} ${achievement.target === 1 ? 'catch' : 'catches'}`
+  const qualifier =
+    achievement.stat === 'best'
+      ? ' in one run'
+      : achievement.stat === 'mean'
+        ? ' on average'
+        : ' total'
+  const hand = achievement.side ? ` (${achievement.side} hand)` : ''
+  const target = amount ? `${amount}${qualifier}${hand}` : ''
+  const subject = achievement.description || target || achievement.trick
+  const trick = subject === achievement.trick ? '' : ` for ${achievement.trick}`
+  const context = achievement.description && target ? ` Target: ${target}.` : ''
+  return `I just achieved my ${type} of “${subject}”${trick} on Go Juggle (juggle.ch)!${context}`
+}

@@ -46,20 +46,13 @@ Your juggler profile starts private. If you make it public, anyone can view
 your profile details, links, all-time practice statistics and enabled badges.
 Your profile picture is stored by Go Juggle. External links open their provider’s site.
 
-Device location for practice sessions is off by default. If you enable it,
-your browser can ask permission to record coordinates when you start a
-session. You can also place or remove a pin yourself on the session page.
+Device location for practice sessions is off by default. Turning it on
+requests browser permission. Go Juggle uses that permission to add pins to
+future sessions after you save the setting. You can also place or remove
+a pin yourself on the session page.
 Exact coordinates are stored with the session. If you enable map sharing
 and make your profile public, visitors see pins rounded to a fixed grid
 roughly 1 km high. Public pins omit session dates, names and notes.
 
 The practice map loads OpenStreetMap tiles. The tile provider receives your
 IP address and requests for the areas you view.
-
-## Shared achievements
-
-Creating a share link makes a snapshot of the selected record or goal
-available to anyone with that link. This can include the trick name,
-record figures or goal description. You can turn off the link from its
-page while signed in. Making your profile private does not remove links
-you created separately.

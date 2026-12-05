@@ -39,6 +39,7 @@ import {
 } from '../api/practice'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import { settingsQueries } from '../api/settings'
+import { profileQueries } from '../api/profile'
 import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { truncate } from '../lib/text'
@@ -224,6 +225,16 @@ function SessionList() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const sessionsQuery = usePracticeSessions()
+  const sessionPins = useQuery({
+    ...profileQueries.map(),
+    enabled: Boolean(sessionsQuery.data?.length),
+  })
+  const pinsBySession = new Map(sessionPins.data?.map((pin) => [pin.sessionId, pin]))
+  const sessionLocation = (session: PracticeSession) => {
+    if (session.location?.trim()) return session.location
+    const pin = pinsBySession.get(session.id)
+    return pin ? `${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}` : undefined
+  }
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
   const activeSession = running.forgotten ? null : running.session
@@ -336,7 +347,8 @@ function SessionList() {
               </Group>
               <Group gap={6} wrap="nowrap">
                 <Text size="xs" c="dimmed">
-                  {[session.location, sessionDuration(session)].filter(Boolean).join(' · ')} ·
+                  {[sessionLocation(session), sessionDuration(session)].filter(Boolean).join(' · ')}{' '}
+                  ·
                 </Text>
                 <SessionLogCount sessionId={session.id} />
               </Group>
@@ -356,7 +368,7 @@ function SessionList() {
                 </Group>
               ),
             },
-            { accessor: 'location', title: 'Location', render: (s) => s.location ?? '–' },
+            { accessor: 'location', title: 'Location', render: (s) => sessionLocation(s) ?? '–' },
             { accessor: 'duration', title: 'Duration', render: sessionDuration },
             {
               accessor: 'logs',
