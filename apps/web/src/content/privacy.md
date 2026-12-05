@@ -30,8 +30,8 @@ Push-notifications rely on your browser vendor's notification service.
 
 ## What others can see
 
-Only what you share: your username, and the lists and tricks you make public or share by link.
-Everything else is private to you.
+Others can see your username and the lists and tricks you make public or share by link.
+If you make your juggler profile public, they can also see the information described below.
 
 ## Your data
 
@@ -39,3 +39,27 @@ You can export your practice logs from your profile.
 To have your account and everything in it deleted, please reach out (see [About](/about)).
 Self-service deletion is planned.
 
+
+## Juggler profiles and practice maps
+
+Your juggler profile starts private. If you make it public, anyone can view
+your profile details, links, all-time practice statistics and enabled badges.
+Your profile picture is stored by Go Juggle. External links open their provider’s site.
+
+Device location for practice sessions is off by default. If you enable it,
+your browser can ask permission to record coordinates when you start a
+session. You can also place or remove a pin yourself on the session page.
+Exact coordinates are stored with the session. If you enable map sharing
+and make your profile public, visitors see pins rounded to a fixed grid
+roughly 1 km high. Public pins omit session dates, names and notes.
+
+The practice map loads OpenStreetMap tiles. The tile provider receives your
+IP address and requests for the areas you view.
+
+## Shared achievements
+
+Creating a share link makes a snapshot of the selected record or goal
+available to anyone with that link. This can include the trick name,
+record figures or goal description. You can turn off the link from its
+page while signed in. Making your profile private does not remove links
+you created separately.

@@ -4,6 +4,7 @@ import type { NewOutboxEntry } from '../lib/outbox/types'
 import { createdId, localLog, localSession } from '../lib/outbox/apply'
 import { practiceOutbox } from '../lib/outbox/instance'
 import { apiClient } from './client'
+import { captureSessionLocation } from './profile'
 import type {
   Comparator,
   Metric,
@@ -58,7 +59,10 @@ export const createPracticeSession = async (
     method: 'POST',
     body: { id, startedAt, location, note },
   })
-  if (result.sent) return result.body as PracticeSession
+  if (result.sent) {
+    void captureSessionLocation(id)
+    return result.body as PracticeSession
+  }
   return localSession({ id, startedAt, location, note })
 }
 
@@ -184,7 +188,12 @@ export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog>
     method: 'POST',
     body,
   })
-  if (result.sent) return result.body as PracticeLog
+  if (result.sent) {
+    void import('../lib/achievementToast')
+      .then(({ celebrateLog }) => celebrateLog(input.id))
+      .catch(() => {})
+    return result.body as PracticeLog
+  }
   return localLog(input)
 }
 

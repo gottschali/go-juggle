@@ -1,0 +1,15 @@
+.hero {
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.trophy {
+  image-rendering: pixelated;
+  display: block;
+}
+
+.result {
+  color: var(--mantine-color-text);
+  text-wrap: balance;
+}

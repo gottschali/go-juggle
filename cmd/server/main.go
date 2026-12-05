@@ -46,6 +46,21 @@ func runPushSweep(ctx context.Context, push *service.PushService) {
 	}
 }
 
+func runBadgeRecalculation(ctx context.Context, profiles *service.ProfileService) {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for {
+		if err := profiles.RecalculateBadges(ctx); err != nil {
+			log.Printf("profile badges: %v", err)
+		}
+		select {
+		case <-ticker.C:
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
 // vapidFromEnv reads the web push key (#224) from VAPID_PRIVATE_KEY and
 // its contact from VAPID_SUBJECT (a mailto: or https: URL); `go run
 // ./cmd/vapidkey` makes a key. Without them the server pushes nothing.
@@ -133,6 +148,7 @@ func main() {
 		if err := builtin.Seed(ctx, pool, deps.Queries); err != nil {
 			log.Printf("Failed to load built-in lists: %v", err)
 		}
+		go runBadgeRecalculation(ctx, service.NewProfileService(deps.Queries))
 		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 		if deps.VAPID != nil {
 			go runPushSweep(ctx, service.NewPushService(deps.Queries, deps.VAPID, &http.Client{Timeout: 10 * time.Second}))

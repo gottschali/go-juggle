@@ -192,3 +192,92 @@ SELECT DISTINCT day::date AS day FROM (
     WHERE ps.user_id = sqlc.arg(owner_id) AND ps.deleted_at IS NULL AND ps.started_at IS NOT NULL
 ) d
 ORDER BY 1 DESC;
+
+-- name: AllTimeHighlights :one
+WITH logs AS (
+    SELECT r.*, t.deleted_at AS trick_deleted_at, s.period, s.max_throw,
+           COALESCE(t.num_props, s.num_props) AS props
+    FROM practice_reading r
+    JOIN tricks t ON t.id = r.trick_id
+    LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+    WHERE r.user_id = sqlc.arg(owner_id) AND r.deleted_at IS NULL
+      AND (r.session_id IS NULL OR EXISTS (
+          SELECT 1 FROM practice_session ps WHERE ps.id = r.session_id AND ps.deleted_at IS NULL
+      ))
+), longest AS (
+    SELECT id, trick_id, session_id, max_value
+    FROM logs WHERE metric = 'duration' AND max_value IS NOT NULL
+    ORDER BY max_value DESC, performed_at, id LIMIT 1
+), period AS (
+    SELECT id, trick_id, session_id, period
+    FROM logs WHERE period IS NOT NULL AND trick_deleted_at IS NULL
+    ORDER BY period DESC, performed_at, id LIMIT 1
+), qualified AS (
+    SELECT id, trick_id, session_id, props
+    FROM logs WHERE metric = 'catches' AND props > 0 AND max_value >= 2 * props
+        AND trick_deleted_at IS NULL
+    ORDER BY props DESC, performed_at, id LIMIT 1
+), highest AS (
+    SELECT t.id AS trick_id, s.max_throw
+    FROM tricks t JOIN siteswaps s ON s.id = t.siteswap_id
+    WHERE t.owner_id = sqlc.arg(owner_id) AND t.deleted_at IS NULL
+    ORDER BY s.max_throw DESC, t.id LIMIT 1
+), totals AS (
+    SELECT COALESCE(SUM(sum_value) FILTER (WHERE metric = 'catches'), 0)::float8 AS catches,
+           COALESCE(SUM(sum_value) FILTER (WHERE metric = 'duration'), 0)::float8 AS seconds
+    FROM logs
+), sessions AS (
+    SELECT started_at FROM practice_session
+    WHERE user_id = sqlc.arg(owner_id) AND deleted_at IS NULL AND started_at IS NOT NULL
+)
+SELECT totals.catches, totals.seconds,
+    (SELECT COUNT(*) FROM tricks candidate WHERE candidate.owner_id = sqlc.arg(owner_id) AND candidate.deleted_at IS NULL)::bigint AS tricks_created,
+    (SELECT COUNT(*) FROM trick_lists catalog_list WHERE catalog_list.user_id = sqlc.arg(owner_id) AND catalog_list.deleted_at IS NULL)::bigint AS lists_created,
+    (SELECT COUNT(*) FROM goal catalog_goal WHERE catalog_goal.user_id = sqlc.arg(owner_id) AND catalog_goal.deleted_at IS NULL)::bigint AS goals_created,
+    (SELECT COUNT(*) FROM sessions)::bigint AS sessions,
+    (SELECT COUNT(*) FROM (
+        SELECT (started_at AT TIME ZONE sqlc.arg(tz)::text)::date FROM sessions
+        UNION
+        SELECT (performed_at AT TIME ZONE sqlc.arg(tz)::text)::date FROM logs
+    ) d)::bigint AS days,
+    (SELECT max_value FROM longest)::numeric AS longest_run,
+    (SELECT trick_id FROM longest)::uuid AS longest_trick,
+    (SELECT session_id FROM longest)::uuid AS longest_session,
+    (SELECT id FROM longest)::uuid AS longest_log,
+    COALESCE((SELECT period FROM period), 0)::int AS period,
+    (SELECT trick_id FROM period)::uuid AS period_trick,
+    (SELECT session_id FROM period)::uuid AS period_session,
+    (SELECT id FROM period)::uuid AS period_log,
+    COALESCE((SELECT props FROM qualified), 0)::int AS qualified,
+    (SELECT trick_id FROM qualified)::uuid AS qualified_trick,
+    (SELECT session_id FROM qualified)::uuid AS qualified_session,
+    (SELECT id FROM qualified)::uuid AS qualified_log,
+    COALESCE((SELECT max_throw FROM highest), 0)::int AS highest_throw,
+    (SELECT trick_id FROM highest)::uuid AS highest_trick
+FROM totals;
+
+-- name: PracticePropMix :many
+-- Existing prop tags identify the equipment. Untagged tricks have an
+-- unknown prop type, even when the pattern tells us the number of props.
+WITH props AS (
+    SELECT l.attempts, l.metric, l.max_value, COALESCE(t.num_props, s.num_props) AS count,
+           tag.prop
+    FROM practice_log l
+    JOIN tricks t ON t.id = l.trick_id AND t.deleted_at IS NULL
+    LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+    LEFT JOIN LATERAL (
+        SELECT MIN(lower(g.name)) AS prop
+        FROM trick_tags tt JOIN tags g ON g.id = tt.tag_id
+        WHERE tt.trick_id = t.id AND (tt.tagged_by = l.user_id OR g.is_fixed) AND g.deleted_at IS NULL
+            AND (g.owner_id = l.user_id OR g.owner_id IS NULL)
+            AND lower(g.name) IN ('balls', 'clubs', 'rings')
+        HAVING COUNT(DISTINCT lower(g.name)) = 1
+    ) tag ON true
+    WHERE l.user_id = $1 AND l.deleted_at IS NULL
+      AND (l.session_id IS NULL OR EXISTS (
+          SELECT 1 FROM practice_session ps WHERE ps.id = l.session_id AND ps.deleted_at IS NULL
+      ))
+)
+SELECT COALESCE(prop, 'unknown')::text AS prop, SUM(attempts)::bigint AS attempts,
+       COALESCE(MAX(count) FILTER (WHERE metric = 'catches' AND max_value >= 2 * count), 0)::int AS qualified
+FROM props GROUP BY 1 ORDER BY 1;

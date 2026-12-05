@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
+import { captureSessionLocation } from './profile'
 import { uuidv7 } from '../lib/uuid'
 import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
 
@@ -33,8 +34,13 @@ export const reschedulePlan = async (id: string, scheduledFor: string | null): P
   apiClient.patch(`practice-plans/${id}`, { json: { scheduledFor } }).json<Plan>()
 
 /** Runs a plan: it becomes the active session, keeping its id and its entries. */
-export const startPlan = async (id: string, startedAt: string): Promise<PracticeSession> =>
-  apiClient.post(`practice-plans/${id}/start`, { json: { startedAt } }).json<PracticeSession>()
+export const startPlan = async (id: string, startedAt: string): Promise<PracticeSession> => {
+  const session = await apiClient
+    .post(`practice-plans/${id}/start`, { json: { startedAt } })
+    .json<PracticeSession>()
+  void captureSessionLocation(session.id)
+  return session
+}
 
 export const deletePlan = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plans/${id}`)

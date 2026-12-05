@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/achievement-shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an unlisted link to your achievement */
+        post: operations["create-achievement-share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/achievement-shares/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a shared achievement */
+        get: operations["get-achievement-share"];
+        put?: never;
+        post?: never;
+        /** Turn off an achievement link */
+        delete: operations["revoke-achievement-share"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/announcements": {
         parameters: {
             query?: never;
@@ -516,6 +551,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals/{id}/achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the private celebration for your goal marked reached */
+        get: operations["get-marked-goal-achievement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/graph": {
         parameters: {
             query?: never;
@@ -935,6 +987,23 @@ export interface paths {
         patch: operations["update-practice-log"];
         trace?: never;
     };
+    "/practice-logs/{id}/achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the records and goals reached by your practice log */
+        get: operations["get-log-achievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-plan-entries/{id}": {
         parameters: {
             query?: never;
@@ -1138,6 +1207,23 @@ export interface paths {
         get?: never;
         /** Set a session's training constraints */
         put: operations["set-session-constraints"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-sessions/{id}/coordinates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear the coordinates of your practice session */
+        put: operations["put-session-coordinates"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1407,6 +1493,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get your juggler profile settings */
+        get: operations["get-profile-settings"];
+        /** Update your juggler profile settings */
+        put: operations["put-profile-settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/badges/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get new badges to announce */
+        get: operations["get-badge-announcements"];
+        put?: never;
+        /** Claim new badges to announce */
+        post: operations["claim-badge-announcements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get exact positions of your geotagged practice sessions */
+        get: operations["get-profile-map"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Publish or hide your profile */
+        put: operations["put-profile-visibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profiles/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a public juggler profile */
+        get: operations["get-public-profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push/key": {
         parameters: {
             query?: never;
@@ -1520,6 +1693,23 @@ export interface paths {
         };
         /** Get practice per day, the streak, and the goals achieved */
         get: operations["get-activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get all-time practice highlights and badges */
+        get: operations["get-profile-highlights"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2166,6 +2356,48 @@ export interface components {
             date: string;
             goal: components["schemas"]["GoalBody"];
         };
+        AchievementCandidateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AchievementCandidateBody.json
+             */
+            readonly $schema?: string;
+            content: components["schemas"]["AchievementContent"];
+            journey?: components["schemas"]["MilestoneJourney"];
+            /** Format: uuid */
+            sourceId: string;
+        };
+        AchievementContent: {
+            description?: string;
+            /** @enum {string} */
+            kind: "record" | "goal" | "milestone";
+            /** @enum {string} */
+            metric?: "catches" | "duration";
+            /** Format: double */
+            previous?: number;
+            /** @enum {string} */
+            side?: "left" | "right";
+            /** @enum {string} */
+            stat?: "best" | "total" | "mean";
+            /** Format: double */
+            target?: number;
+            trick: string;
+            /** Format: double */
+            value?: number;
+        };
+        AchievementShareBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AchievementShareBody.json
+             */
+            readonly $schema?: string;
+            content: components["schemas"]["AchievementContent"];
+            owned: boolean;
+            /** Format: uuid */
+            trickId?: string;
+        };
         ActivityBody: {
             /**
              * Format: uri
@@ -2419,6 +2651,23 @@ export interface components {
             /** @description Logs of the user's that belong to no session */
             logIds: string[] | null;
         };
+        BadgeBody: {
+            /** Format: date-time */
+            earnedAt: string;
+            /** Format: int64 */
+            holders: number;
+            id: string;
+            /** Format: int64 */
+            population: number;
+        };
+        BadgeProgress: {
+            closed?: boolean;
+            id: string;
+            /** Format: double */
+            target: number;
+            /** Format: double */
+            value: number;
+        };
         BarBody: {
             /**
              * @description gte is a target to reach, lte a limit to stay under
@@ -2466,6 +2715,15 @@ export interface components {
             /** Format: int64 */
             row: number;
         };
+        ClaimBadgeAnnouncementsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ClaimBadgeAnnouncementsRequest.json
+             */
+            readonly $schema?: string;
+            badges: string[] | null;
+        };
         Comparison: {
             /** @enum {string} */
             op: "<" | "<=" | "=" | "!=" | ">=" | ">";
@@ -2484,6 +2742,18 @@ export interface components {
              * @description Client-generated UUIDv7 for the copy
              */
             id: string;
+        };
+        CreateAchievementShareRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreateAchievementShareRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            kind: "goal" | "catches" | "duration";
+            /** Format: uuid */
+            sourceId: string;
         };
         CreateGoalInputBody: {
             /**
@@ -3316,6 +3586,31 @@ export interface components {
              */
             status: string;
         };
+        HighlightBody: {
+            /** Format: uuid */
+            logId?: string;
+            /** Format: uuid */
+            sessionId?: string;
+            /** Format: uuid */
+            trickId?: string;
+            /** Format: double */
+            value: number;
+        };
+        HighlightsBody: {
+            /** Format: double */
+            catches: number;
+            /** Format: int64 */
+            days: number;
+            highestThrow?: components["schemas"]["HighlightBody"];
+            longestRun?: components["schemas"]["HighlightBody"];
+            period?: components["schemas"]["HighlightBody"];
+            props: components["schemas"]["PropMixBody"][];
+            qualified?: components["schemas"]["HighlightBody"];
+            /** Format: double */
+            seconds: number;
+            /** Format: int64 */
+            sessions: number;
+        };
         ImportLogBody: {
             /** @description The trick already has this result logged (same metric, value, and day); ignored on import */
             duplicate?: boolean;
@@ -3645,6 +3940,25 @@ export interface components {
              */
             totalValue: number | null;
         };
+        MilestoneCheckpoint: {
+            /** Format: date-time */
+            at: string;
+            /** Format: double */
+            value: number;
+        };
+        MilestoneJourney: {
+            /** Format: int64 */
+            attempts: number;
+            /** Format: double */
+            before?: number;
+            checkpoints: components["schemas"]["MilestoneCheckpoint"][];
+            /** Format: date-time */
+            goalAddedAt: string;
+            /** Format: date-time */
+            milestoneSetAt?: string;
+            /** Format: date-time */
+            reachedAt: string;
+        };
         MoveListItemRequest: {
             /**
              * Format: uri
@@ -3837,6 +4151,12 @@ export interface components {
             /** Format: uuid */
             trickId: string | null;
         };
+        PointBody: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+        };
         Polyrhythm: {
             /**
              * Format: int64
@@ -3944,6 +4264,88 @@ export interface components {
             /** @description IANA time zone the records' dates are in; UTC by default */
             tz?: string;
         };
+        ProfileHighlightsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ProfileHighlightsBody.json
+             */
+            readonly $schema?: string;
+            badgeCatalog?: components["schemas"]["BadgeProgress"][] | null;
+            badges: components["schemas"]["BadgeBody"][];
+            badgesPending?: boolean;
+            stats: components["schemas"]["HighlightsBody"];
+        };
+        ProfilePreferences: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ProfilePreferences.json
+             */
+            readonly $schema?: string;
+            autoLocation: boolean;
+            bio: string;
+            currentProjects: string;
+            links: string[];
+            pictureUrl: string;
+            shareMap: boolean;
+            showBadges: boolean;
+            /** Format: uuid */
+            signatureTrickId: string | null;
+        };
+        "ProfileResponseStruct { Token string \"json:\\\"token\\\"\" }Body": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ProfileResponseStruct { Token string "json:\"token\"" }Body.json
+             */
+            readonly $schema?: string;
+            token: string;
+        };
+        ProfileSettingsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ProfileSettingsBody.json
+             */
+            readonly $schema?: string;
+            autoLocation: boolean;
+            bio: string;
+            currentProjects: string;
+            links: string[];
+            pictureUrl: string;
+            public: boolean;
+            shareMap: boolean;
+            showBadges: boolean;
+            /** Format: uuid */
+            signatureTrickId: string | null;
+        };
+        PropMixBody: {
+            /** Format: int64 */
+            attempts: number;
+            prop: string;
+            /** Format: int32 */
+            qualified: number;
+        };
+        PublicProfileBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PublicProfileBody.json
+             */
+            readonly $schema?: string;
+            badgeCatalog?: components["schemas"]["BadgeProgress"][] | null;
+            badges: components["schemas"]["BadgeBody"][];
+            badgesPending?: boolean;
+            bio: string;
+            currentProjects: string;
+            links: string[];
+            map: components["schemas"]["PointBody"][];
+            pictureUrl: string;
+            signatureTrick?: components["schemas"]["SignatureTrickBody"];
+            stats: components["schemas"]["HighlightsBody"];
+            username: string;
+        };
         PushKeyBody: {
             /**
              * Format: uri
@@ -3986,6 +4388,28 @@ export interface components {
              * @description How many of the user's browsers the push service took the test for
              */
             sent: number;
+        };
+        PutProfileVisibilityRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PutProfileVisibilityRequest.json
+             */
+            readonly $schema?: string;
+            public: boolean;
+        };
+        PutSessionCoordinatesRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PutSessionCoordinatesRequest.json
+             */
+            readonly $schema?: string;
+            automatic?: boolean;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
         };
         RaiseGameRecordsRequest: {
             /**
@@ -4132,6 +4556,17 @@ export interface components {
             /** @description The user took this trick out of review */
             optedOut: boolean;
         };
+        SessionPointBody: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            note?: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: date-time */
+            startedAt: string;
+        };
         SetGoalsBatchRequest: {
             /**
              * Format: uri
@@ -4276,6 +4711,11 @@ export interface components {
             timeZone: string;
             /** @description Whether the user finished or dismissed the guided tour of the app; false shows it */
             tourCompleted: boolean;
+        };
+        SignatureTrickBody: {
+            /** Format: uuid */
+            id: string;
+            label: string;
         };
         Siteswap: {
             /**
@@ -5083,6 +5523,101 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "create-achievement-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAchievementShareRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponseStruct { Token string \"json:\\\"token\\\"\" }Body"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-achievement-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementShareBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "revoke-achievement-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-admin-announcements": {
         parameters: {
             query?: {
@@ -6250,6 +6785,38 @@ export interface operations {
             };
         };
     };
+    "get-marked-goal-achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementCandidateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-state-graph": {
         parameters: {
             query?: {
@@ -7310,6 +7877,38 @@ export interface operations {
             };
         };
     };
+    "get-log-achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementCandidateBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "delete-plan-entry": {
         parameters: {
             query?: never;
@@ -7865,6 +8464,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetSessionConstraintsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-session-coordinates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutSessionCoordinatesRequest"];
             };
         };
         responses: {
@@ -8614,6 +9248,227 @@ export interface operations {
             };
         };
     };
+    "get-profile-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSettingsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-profile-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilePreferences"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSettingsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-badge-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "claim-badge-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimBadgeAnnouncementsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-profile-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionPointBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-profile-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutProfileVisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSettingsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-public-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfileBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-push-key": {
         parameters: {
             query?: never;
@@ -8884,6 +9739,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-profile-highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileHighlightsBody"];
                 };
             };
             /** @description Error */

@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { goalQueries } from '../api/goals'
 import { listQueries } from '../api/lists'
 import { planQueries } from '../api/plans'
+import { profileQueries } from '../api/profile'
 import { practiceQueries } from '../api/practice'
 import { reviewQueries } from '../api/reviews'
 import { statsQueries } from '../api/stats'
@@ -45,6 +46,7 @@ export function invalidatePracticeData(queryClient: QueryClient, trickId: string
     listQueries.all(),
     // The summary counts and the activity calendar.
     statsQueries.all(),
+    profileQueries.all(),
     practiceQueries.allLogs(),
     // A plan entry's progress against its bar is read from the session's
     // logs on every request, so a log changes every open plan.
@@ -63,6 +65,7 @@ export function invalidateSessionEnd(queryClient: QueryClient) {
   for (const queryKey of [
     practiceQueries.sessions().queryKey,
     statsQueries.allActivity(),
+    profileQueries.all(),
     planQueries.all(),
     reviewQueries.all(),
     trickQueries.allLeastRecent(),
@@ -83,6 +86,7 @@ export function invalidateQueuedPractice(queryClient: QueryClient) {
     trickQueries.all(),
     goalQueries.all(),
     statsQueries.all(),
+    profileQueries.all(),
     planQueries.all(),
   ]) {
     queryClient.invalidateQueries({ queryKey })

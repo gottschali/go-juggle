@@ -139,6 +139,7 @@ func (s *GuestMergeService) stepAside(ctx context.Context, tx pgx.Tx, guest, acc
 		   AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM practice_session
 		     WHERE user_id = $2 AND status = 'planned' AND scheduled_for IS NULL AND deleted_at IS NULL)`,
 		`DELETE FROM user_settings WHERE user_id = $1`,
+		`DELETE FROM user_profile g USING user_profile a WHERE g.user_id = $1 AND a.user_id = $2`,
 		`DELETE FROM game_records WHERE user_id = $1`,
 		`DELETE FROM announcement_dismissal WHERE user_id = $1`,
 		`DELETE FROM trick_list_follows WHERE user_id = $1
@@ -156,13 +157,14 @@ func (s *GuestMergeService) stepAside(ctx context.Context, tx pgx.Tx, guest, acc
 }
 
 // moveOwned points every foreign key to users from guest to account, but
-// the login sessions, which go with the guest.
+// login sessions and derived badges, which go with the guest. Badges are
+// recalculated for the account as its practice data moves.
 func moveOwned(ctx context.Context, tx pgx.Tx, guest, account pgtype.UUID) error {
 	rows, err := tx.Query(ctx, `
 		SELECT c.conrelid::regclass::text, a.attname
 		FROM pg_constraint c
 		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-		WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.conrelid <> 'sessions'::regclass`)
+		WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.conrelid NOT IN ('sessions'::regclass, 'badge_recalculation'::regclass, 'earned_badge'::regclass)`)
 	if err != nil {
 		return fmt.Errorf("guest merge: list owner columns: %w", err)
 	}

@@ -60,6 +60,13 @@ export function startPracticeOutbox(queryClient: QueryClient): () => void {
       if (entry.userId === currentUser()) cacheAnswer(queryClient, entry, body)
     },
     onSent: (entry) => {
+      if (entry.op === 'log.create' && entry.userId === currentUser()) {
+        const id = logIdOf(entry)
+        if (id)
+          void import('../achievementToast')
+            .then(({ celebrateLog }) => celebrateLog(id))
+            .catch(() => {})
+      }
       if (entry.op === 'session.end') invalidateSessionEnd(queryClient)
       else invalidateQueuedPractice(queryClient)
     },

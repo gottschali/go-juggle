@@ -30,6 +30,7 @@ import { AppVersionSettings } from '../../components/AppVersionSettings'
 import { resetTourProgress } from '../../lib/tour'
 import { dangerColor } from '../../colors'
 import { errorMessage } from '../../api/auth'
+import { ProfileSettings } from './ProfileSettings'
 
 /** Settings, grouped by topic. */
 export function SettingsTab() {
@@ -48,6 +49,7 @@ export function SettingsTab() {
   if (!settings) return <Loader />
   return (
     <Stack gap="md" maw={640}>
+      <ProfileSettings />
       <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Appearance</Title>

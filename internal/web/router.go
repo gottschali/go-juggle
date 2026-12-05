@@ -124,6 +124,8 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 		registerTemplateRoutes(api, service.NewTemplateService(deps.DB, deps.Queries, tricks), auth)
 		registerGoalRoutes(api, goals, tricks, lists, service.NewGoalBatchService(deps.Queries, deps.DB), auth)
 		registerStatsRoutes(api, service.NewStatsService(deps.Queries), tricks, sessions, goals, auth)
+		registerProfileRoutes(api, service.NewProfileService(deps.Queries), auth)
+		registerAchievementRoutes(api, service.NewAchievementShares(deps.Queries, tricks, goals), auth)
 		registerRateRoutes(api, service.NewRateService(deps.Queries), auth)
 		registerSettingsRoutes(api, settings, auth)
 		registerGameRoutes(api, service.NewGameService(deps.Queries), auth)

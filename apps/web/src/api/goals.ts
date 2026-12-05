@@ -52,8 +52,15 @@ export const updateGoal = async (id: string, input: UpdateGoalInput): Promise<Go
   apiClient.patch(`goals/${id}`, { json: input }).json<Goal>()
 
 /** Ticks a goal off, now or at achievedAt (an ISO date-time in the past). */
-export const achieveGoal = async (id: string, achievedAt?: string): Promise<Goal> =>
-  apiClient.post(`goals/${id}/achieve`, achievedAt ? { json: { achievedAt } } : {}).json<Goal>()
+export const achieveGoal = async (id: string, achievedAt?: string): Promise<Goal> => {
+  const goal = await apiClient
+    .post(`goals/${id}/achieve`, achievedAt ? { json: { achievedAt } } : {})
+    .json<Goal>()
+  void import('../lib/achievementToast')
+    .then(({ celebrateGoal }) => celebrateGoal(goal))
+    .catch(() => {})
+  return goal
+}
 
 /** Takes back a goal's tick. A stat goal its logs meet stays achieved. */
 export const unachieveGoal = async (id: string): Promise<Goal> =>
