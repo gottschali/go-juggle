@@ -55,6 +55,13 @@ const propStyle = (type: PropType): PropStyle => ({
 interface AnimatorSlotProps {
   /** Normalized siteswap notation to animate. */
   pattern: string
+  /** Settings to start from instead of the embed's defaults, e.g. a post's clubs. */
+  initial?: Partial<AnimatorSettings>
+  /**
+   * For a document: no "Animate" heading and no feedback link, only the
+   * stage and its controls.
+   */
+  bare?: boolean
 }
 
 /** The embed starts slower than the full animator: beside a page's text, 0.75x is hectic. */
@@ -146,19 +153,21 @@ function AnimatorSettingsMenu({
 }
 
 /**
- * The info page's animation of a pattern: our animator (in beta), with its
+ * The info page's animation of a pattern, also a blog post's ```animator
+ * fence (MarkdownEmbed): our animator (in beta), with its
  * settings in the embed (props up front, the rest behind a gear) and a link
  * to the full Pattern Animator with them, as the state graph beside it links
  * to the graph app. Other sites' animators are in the page's "Open in" menu
  * (OpenPatternIn).
  */
-export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
+export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotProps) {
   const [playing, setPlaying] = useState(true)
   const [metronome, setMetronome] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [settings, setSettings] = useState<AnimatorSettings>({
     ...ANIMATOR_DEFAULTS,
     speed: SLOT_SPEED,
+    ...initial,
   })
   const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
   const colorScheme = useComputedColorScheme('dark')
@@ -172,7 +181,7 @@ export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
   return (
     <Stack gap="xs">
       <Group justify="space-between" align="center" gap="xs">
-        <Title order={5}>Animate</Title>
+        {bare ? <span /> : <Title order={5}>Animate</Title>}
         {error ? null : (
           <Group gap="xs">
             <SegmentedControl
@@ -256,9 +265,11 @@ export function AnimatorSlot({ pattern }: AnimatorSlotProps) {
           )}
         </Box>
       </ExperimentalRibbon>
-      <Anchor href={feedbackUrl(pattern)} target="_blank" rel="noreferrer" size="xs" c="dimmed">
-        Something look wrong? Let us know
-      </Anchor>
+      {bare ? null : (
+        <Anchor href={feedbackUrl(pattern)} target="_blank" rel="noreferrer" size="xs" c="dimmed">
+          Something look wrong? Let us know
+        </Anchor>
+      )}
     </Stack>
   )
 }

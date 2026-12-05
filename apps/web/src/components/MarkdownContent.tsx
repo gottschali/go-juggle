@@ -15,6 +15,7 @@ import { helpTopicOf } from '../lib/help'
 import { embedKind, linksOutInNewTab, renderMarkdown, type MarkdownOptions } from '../lib/markdown'
 import { HelpPreview } from './HelpPreview'
 import classes from './MarkdownContent.module.css'
+import { SiteswapMention } from './SiteswapMention'
 import { Term } from './Term'
 
 // The embeds draw with the siteswap engine and the diagrams: a chunk of
@@ -28,7 +29,8 @@ const MarkdownEmbed = lazy(() => import('./MarkdownEmbed'))
  * it, except links to files the server serves (/jif/schema.json).
  * Headings carry anchors (lib/markdown), and the page scrolls to the one
  * the URL's hash names. Glossary words become a Term each, with its
- * tooltip, and links to help articles preview them (HelpPreview). A fence
+ * tooltip, and links to help articles preview them (HelpPreview). A
+ * `siteswap:` link is a pattern in the text (SiteswapMention). A fence
  * naming an embed (lib/markdown's embedKinds) shows it, live
  * (MarkdownEmbed).
  */
@@ -58,7 +60,7 @@ export function MarkdownContent({
   useLayoutEffect(() => {
     const elements = [
       ...(contentRef.current?.querySelectorAll<HTMLElement>(
-        '[data-term], [data-help-link], [data-embed]',
+        '[data-term], [data-help-link], [data-embed], [data-siteswap]',
       ) ?? []),
     ]
     setMarked(
@@ -102,13 +104,15 @@ export function MarkdownContent({
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {marked.map(({ element, text }, index) => {
-        const { term, helpLink, embed, pattern } = element.dataset
+        const { term, helpLink, embed, pattern, options, siteswap } = element.dataset
         const kind = embedKind(embed)
         return createPortal(
           kind ? (
             <Suspense fallback={null}>
-              <MarkdownEmbed kind={kind} pattern={pattern ?? ''} />
+              <MarkdownEmbed kind={kind} pattern={pattern ?? ''} options={options} />
             </Suspense>
+          ) : siteswap ? (
+            <SiteswapMention pattern={siteswap} text={text} />
           ) : term ? (
             <Term id={term} withIcon={termIcons}>
               {text}

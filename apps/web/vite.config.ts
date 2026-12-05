@@ -268,6 +268,8 @@ const blog = (): Plugin => {
           title: post.title,
           summary: post.summary,
           published: post.published,
+          ...(post.updated ? { updated: post.updated } : {}),
+          ...(post.tags.length > 0 ? { tags: post.tags } : {}),
           ...(image ? { image, imageAlt: post.imageAlt } : {}),
         }
       })
