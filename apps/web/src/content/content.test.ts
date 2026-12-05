@@ -15,7 +15,7 @@ const documents = import.meta.glob<string>('./**/*.md', {
 
 const appLinks = (source: string) => [...source.matchAll(/\]\((app:[^)\s]*)/g)].map((m) => m[1])
 const fences = (source: string) =>
-  [...source.matchAll(/^```([\w-]*)[ \t]*\n([\s\S]*?)^```/gm)].map(([, lang, text]) => ({
+  [...source.matchAll(/^```([\w-]*)[^\n]*\n([\s\S]*?)^```/gm)].map(([, lang, text]) => ({
     lang,
     text,
   }))

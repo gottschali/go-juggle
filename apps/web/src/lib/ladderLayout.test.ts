@@ -79,6 +79,27 @@ describe('layoutLadder', () => {
     const layout = layoutLadder(ladder531, 1, { heightOf: (t) => t.height + 0.5 })
     expect(layout.throws[0].to.x).toBe(xOfBeat(5.5))
   })
+
+  it('keeps the width and ruler fixed while the left hand slides', () => {
+    const model = draftLadder([0, 12])
+    const start = layoutLadder(model, 2, { slide: { hand: 1, progress: 0 } })
+    const moving = layoutLadder(model, 2, { slide: { hand: 1, progress: 2 / 750 } })
+    const end = layoutLadder(model, 2, { slide: { hand: 1, progress: 1 } })
+
+    expect(moving.width).toBe(start.width)
+    expect(end.width).toBe(start.width)
+    expect(moving.ruler).toEqual(start.ruler)
+    expect(end.ruler).toEqual(start.ruler)
+    expect(start.nodes.find((n) => n.beat === 13 && n.line === 1)?.at.x).toBe(xOfBeat(13))
+    expect(end.nodes.find((n) => n.beat === 13 && n.line === 1)?.at.x).toBe(xOfBeat(12))
+  })
+
+  it('marks distant landings without filling the intervening beats with ticks', () => {
+    const model = draftLadder([101, 0])
+    const layout = layoutLadder(model, 2, { slide: { hand: 1, progress: 1 } })
+
+    expect(layout.ruler?.map((tick) => tick.beat)).toEqual([0, 1, 100, 101])
+  })
 })
 
 describe('layoutLadder, endless', () => {

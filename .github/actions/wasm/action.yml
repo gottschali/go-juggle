@@ -1,0 +1,39 @@
+name: Build WASM
+description: >-
+  Builds the siteswap wasm module with TinyGo. The finished module is cached
+  on the files it is built from, so a change that touches none of them (most
+  web changes) skips the TinyGo build; the TinyGo install and its build cache
+  are cached separately for when it does run.
+runs:
+  using: composite
+  steps:
+    - name: Cache the wasm module
+      id: wasm
+      uses: actions/cache@v6
+      with:
+        path: apps/web/public/wasm
+        key: wasm-${{ runner.os }}-${{ hashFiles('pkg/**/*.go', 'pkg/siteswap/grammar.peg', 'cmd/wasm-siteswap/**', 'go.mod', 'go.sum', 'scripts/tinygo.sh', 'Makefile') }}
+
+    # TinyGo builds with the Go toolchain; it is set up only when the module
+    # has to be built, so a cached module costs no Go setup at all.
+    - name: Set up Go
+      if: steps.wasm.outputs.cache-hit != 'true'
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+        cache: false
+
+    # TinyGo itself and the libraries it builds on first use.
+    - name: Cache TinyGo
+      if: steps.wasm.outputs.cache-hit != 'true'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/tinygo-dist
+          ~/.cache/tinygo
+        key: tinygo-${{ runner.os }}-${{ hashFiles('scripts/tinygo.sh') }}
+
+    - name: Build WASM artifact
+      if: steps.wasm.outputs.cache-hit != 'true'
+      shell: bash
+      run: make wasm

@@ -1,7 +1,7 @@
 // The app's icons, under names that say what they mean rather than what
 // they show, so the same meaning always gets the same picture: DeleteIcon
 // everywhere something is deleted, PrivateIcon wherever something is
-// private, ... Components import icons from here only (an ESLint rule
+// private, ... Components import icons from here only (a lint rule
 // enforces it); to use a new Phosphor icon, add it below under a semantic
 // name. Each one comes from its own module so the bundle only carries
 // the icons actually used.

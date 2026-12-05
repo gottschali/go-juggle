@@ -24,17 +24,20 @@ type VanillaSiteswap struct {
 
 // Dump is the siteswap and everything known about it, as Siteswap.
 func (s *VanillaSiteswap) Dump() *Siteswap {
+	valid := s.Validate() == nil
+	return s.dump(s.pattern(), valid)
+}
+
+func (s *VanillaSiteswap) dump(pat *pattern, valid bool) *Siteswap {
 	entry := joinHeights(s.Entry())
 	exit := joinHeights(s.Exit())
 	var composition []string
 	for _, c := range s.Composition() {
 		composition = append(composition, c.String())
 	}
-	valid := s.Validate() == nil
 	var orbits []string
 	span, fullPeriod := 0, 0
 	if valid {
-		pat := s.pattern()
 		orbits, span, fullPeriod = pat.orbitNotations(), pat.span(), pat.fullPeriod()
 	}
 	sn := s.Normalize()
@@ -65,7 +68,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Difficulty:    s.Difficulty(),
 		Multiplex:     1,
 		Inverse:       s.Inverse().Normalize().String(),
-		Beats:         s.pattern().beats(),
+		Beats:         pat.beats(),
 
 		CatchesPerPeriod: s.CatchesPerPeriod(),
 		CatchesPerMinute: s.CatchesPerMinute(),

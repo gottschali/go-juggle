@@ -273,6 +273,18 @@ func Slide(notation string) ([]*Siteswap, error) {
 	if v != nil {
 		p = v.pattern()
 	}
+	patterns, err := slidePatterns(p, notation)
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*Siteswap, 0, len(patterns))
+	for _, p := range patterns {
+		res = append(res, p.dump())
+	}
+	return res, nil
+}
+
+func slidePatterns(p *pattern, notation string) ([]*pattern, error) {
 	if p.jugglers() != 1 || p.poly() {
 		return nil, fmt.Errorf("only one juggler's async or sync patterns slide")
 	}
@@ -295,19 +307,22 @@ func Slide(notation string) ([]*Siteswap, error) {
 			}
 		}
 	}
-	found := map[string]*Siteswap{}
+	found := map[string]*pattern{}
 	for _, q := range slid {
 		if q.validate() != nil {
 			continue
 		}
-		c := q.sorted().canonical()
+		c := q.canonical()
 		if key := c.String(); found[key] == nil {
-			found[key] = c.dump()
+			found[key] = c
 		}
 	}
-	res := slices.SortedFunc(maps.Values(found), byNotation)
-	if len(res) == 0 {
+	if len(found) == 0 {
 		return nil, fmt.Errorf("%s does not slide: a 1 from the hand that stays would land at once", notation)
+	}
+	res := make([]*pattern, 0, len(found))
+	for _, notation := range slices.Sorted(maps.Keys(found)) {
+		res = append(res, found[notation])
 	}
 	return res, nil
 }

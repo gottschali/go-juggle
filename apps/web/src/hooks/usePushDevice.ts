@@ -16,7 +16,11 @@ import {
  * `available` split into `off` and `on`.
  */
 export type PushStatus =
-  'checking' | 'unavailable' | Exclude<PushSupport, 'available'> | 'off' | 'on'
+  | 'checking'
+  | 'unavailable'
+  | Exclude<PushSupport, 'available'>
+  | 'off'
+  | 'on'
 
 export interface PushDevice {
   status: PushStatus

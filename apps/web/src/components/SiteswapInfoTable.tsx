@@ -77,7 +77,7 @@ function Row({
 
 /**
  * A siteswap's properties as a label/value grid, plus (with details) its
- * entry/exit, states, decomposition, orbits, and inverse. Shared by the
+ * slide results, entry/exit, states, decomposition, orbits, and inverse. Shared by the
  * Siteswap Info page and the trick page.
  */
 export function SiteswapInfoTable({
@@ -128,6 +128,15 @@ export function SiteswapInfoTable({
           {info.polyrhythm_notation ? (
             <Row label="As a polyrhythm" term="polyrhythm">
               <SiteswapLink pattern={info.polyrhythm_notation} />
+            </Row>
+          ) : null}
+          {info.slides?.length ? (
+            <Row label={info.flags?.Sync ? 'Slide to async' : 'Slide to sync'}>
+              <Group gap="xs" wrap="wrap" justify="flex-end">
+                {info.slides.map((pattern) => (
+                  <SiteswapLink key={pattern} pattern={pattern} />
+                ))}
+              </Group>
             </Row>
           ) : null}
           {info.is_excited && info.entry ? (

@@ -12,6 +12,11 @@ import type { Ladder, LadderThrow } from '../api/types'
 /** Rows per juggler: 1 is a single axis, 2 a ladder with a row for each hand. */
 export type DiagramHands = 1 | 2
 
+export interface LadderSlide {
+  hand: 0 | 1
+  progress: number
+}
+
 export const BEAT_WIDTH = 38
 export const MARGIN = 26
 
@@ -82,6 +87,8 @@ export interface DiagramLayout {
   numbersY: number
   nodes: PlacedNode[]
   throws: PlacedThrow[]
+  /** Fixed time marks for a slide, including landings beyond the throw window. */
+  ruler?: { beat: number; x: number }[]
 }
 
 /** The row a hand is on. */
@@ -99,6 +106,8 @@ function xOfBeat(beat: number): number {
 }
 
 interface LayoutOptions {
+  /** Shift one hand's throws and catches along the time axis. */
+  slide?: LadderSlide
   /** The height to draw a throw at, to animate it; its own by default. */
   heightOf?: (t: LadderThrow) => number
   /**
@@ -109,10 +118,20 @@ interface LayoutOptions {
   endless?: boolean
 }
 
+/** The chosen hand moves later from sync, and earlier from async. */
+export function slideBeatOffset(step: number): number {
+  return step === 2 ? 1 : -1
+}
+
+/** Flight time after the chosen hand moves a full beat. */
+export function slidHeight(t: LadderThrow, hand: 0 | 1, step: number): number {
+  return t.height + slideBeatOffset(step) * (Number(t.to === hand) - Number(t.hand === hand))
+}
+
 export function layoutLadder(
   model: Ladder,
   hands: DiagramHands,
-  { heightOf = (t) => t.height, endless = false }: LayoutOptions = {},
+  { heightOf = (t) => t.height, endless = false, slide }: LayoutOptions = {},
 ): DiagramLayout {
   const drawn = endless ? [...model.incoming, ...model.throws] : model.throws
   const lines = Math.max(1, model.jugglers) * hands
@@ -139,6 +158,8 @@ export function layoutLadder(
     lineY.push(y)
   }
   const numbersY = lineY[lines - 1] + below[lines - 1] + 20
+  const direction = slideBeatOffset(model.step)
+  const padding = slide?.hand === 0 && direction === -1 ? 1 : 0
   const point = (beat: number, line: number): Point => ({ x: xOfBeat(beat), y: lineY[line] })
 
   const placed: PlacedThrow[] = drawn.map((t, index) => {
@@ -218,14 +239,37 @@ export function layoutLadder(
   const last = endless
     ? model.beats - 1
     : Math.max(model.beats - 1, ...placed.map((p) => (p.to.x - MARGIN) / BEAT_WIDTH))
+  const extraBeat = slide && direction === 1 ? 1 : 0
+  let ruler: DiagramLayout['ruler']
+  if (slide) {
+    const beats = new Set(
+      Array.from({ length: model.beats + padding + extraBeat }, (_, i) => i - padding),
+    )
+    const offset = (line: number) =>
+      (padding + (line === slide.hand ? direction * slide.progress : 0)) * BEAT_WIDTH
+
+    for (const node of nodes.values()) {
+      node.at.x += offset(node.line)
+      if (node.ghost) {
+        beats.add(node.beat)
+        if (node.line === slide.hand) beats.add(node.beat + direction)
+      }
+    }
+    for (const p of placed) {
+      p.from.x += offset(lineOf(p.throw.hand, hands))
+      p.to.x += offset(lineOf(p.throw.to, hands))
+    }
+    ruler = [...beats].sort((a, b) => a - b).map((beat) => ({ beat, x: xOfBeat(beat + padding) }))
+  }
   return {
-    width: Math.max(300, MARGIN * 2 + Math.ceil(last) * BEAT_WIDTH),
+    width: Math.max(300, MARGIN * 2 + (Math.ceil(last) + padding + extraBeat) * BEAT_WIDTH),
     height: numbersY + BOTTOM - 20,
     lines,
     lineY,
     numbersY,
     nodes: [...nodes.values()].sort((a, b) => a.beat - b.beat || a.line - b.line),
     throws: placed,
+    ruler,
   }
 }
 

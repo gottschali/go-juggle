@@ -268,6 +268,8 @@ const blog = (): Plugin => {
           title: post.title,
           summary: post.summary,
           published: post.published,
+          ...(post.updated ? { updated: post.updated } : {}),
+          ...(post.tags.length > 0 ? { tags: post.tags } : {}),
           ...(image ? { image, imageAlt: post.imageAlt } : {}),
         }
       })
@@ -557,6 +559,11 @@ export default defineConfig(({ mode }) => {
           optimizeDeps: { include: ['@mantine/hooks'] },
           test: {
             name: 'storybook',
+            // One page runs many story files instead of a fresh one per
+            // file: per-file setup was about 40% of the run (56s -> 35s
+            // locally). .storybook/preview.tsx resets what is global to the
+            // page between stories.
+            isolate: false,
             browser: {
               enabled: true,
               // Mantine's transitions are instant then (.storybook/preview.tsx).

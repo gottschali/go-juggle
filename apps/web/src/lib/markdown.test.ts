@@ -145,6 +145,18 @@ describe('renderMarkdown: embeds', () => {
     )
   })
 
+  it('passes the key=value words after the name on as options', () => {
+    expect(renderMarkdown('```animator prop=club dwell=90 oops\n531\n```')).toBe(
+      '<div data-embed="animator" data-pattern="531" data-options="prop=club&amp;dwell=90"></div>\n',
+    )
+  })
+
+  it('makes a siteswap: link a marked mention', () => {
+    expect(renderMarkdown('Try [531](siteswap:531) and [the snake](siteswap:50505).')).toBe(
+      '<p>Try <span data-siteswap="531">531</span> and <span data-siteswap="50505">the snake</span>.</p>\n',
+    )
+  })
+
   it('leaves any other fence as code', () => {
     expect(renderMarkdown('```js\n531\n```')).toContain('<pre><code class="language-js">531')
   })

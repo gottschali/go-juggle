@@ -4868,6 +4868,14 @@ export interface components {
              */
             site_orbits?: string[] | null;
             /**
+             * @description Canonical patterns made by sliding one hand a beat, between sync and async
+             * @example [
+             *       "3",
+             *       "51"
+             *     ]
+             */
+            slides?: string[];
+            /**
              * Format: int64
              * @description Beats until the pattern and the hands doing it are back where they started: the period in beats, doubled when an async pattern of odd period swaps its hands every time round
              * @example 6

@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { siteswapQueries } from '../api/siteswap'
 import type { EmbedKind } from '../lib/markdown'
+import { readAnimatorSettings } from '../lib/animatorSettings'
 import { siteswapInfoHref } from '../lib/routes'
+import { AnimatorSlot } from './AnimatorSlot'
 import { PatternPreview } from './PatternPreview'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
@@ -28,6 +30,20 @@ function AnimationEmbed({ pattern }: { pattern: string }) {
       <InfoLink pattern={pattern} />
     </Stack>
   )
+}
+
+/**
+ * The 3D animator with its controls, started as the fence asks: only what
+ * it wrote (`prop=club dwell=90`) differs from the embed's defaults.
+ */
+function AnimatorEmbed({ pattern, options }: { pattern: string; options?: string }) {
+  const params = new URLSearchParams(options)
+  const initial = Object.fromEntries(
+    Object.entries(readAnimatorSettings(params)).filter(([key]) =>
+      params.has(key === 'dwellPct' ? 'dwell' : key),
+    ),
+  )
+  return <AnimatorSlot pattern={pattern} initial={initial} bare />
 }
 
 /** An input starting on the pattern, and the info table for whatever is typed into it. */
@@ -58,11 +74,22 @@ function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
  * ladder diagram, or the info table with an input to try others. Framed,
  * so it reads as something to look at or play with, not as text.
  */
-export default function MarkdownEmbed({ kind, pattern }: { kind: EmbedKind; pattern: string }) {
+export default function MarkdownEmbed({
+  kind,
+  pattern,
+  options,
+}: {
+  kind: EmbedKind
+  pattern: string
+  /** The fence's `key=value` words as a query string, for the animator. */
+  options?: string
+}) {
   return (
     <Paper p="md" radius="md" my="md">
       {kind === 'animation' ? (
         <AnimationEmbed pattern={pattern} />
+      ) : kind === 'animator' ? (
+        <AnimatorEmbed pattern={pattern} options={options} />
       ) : kind === 'ladder' ? (
         <SiteswapDiagramCard pattern={pattern} />
       ) : (

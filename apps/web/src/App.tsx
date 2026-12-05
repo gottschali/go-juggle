@@ -83,6 +83,10 @@ function NavGroupLink({ group, onNavigate }: { group: NavGroup; onNavigate: () =
     >
       {group.items.map((item) =>
         isExternalLink(item) ? (
+          // NavLink names itself by its label prop, which anchor-has-content
+          // can't see (the shared config leaves it out of the polymorphic
+          // components for that reason; oxlint maps it to <a> anyway).
+          // eslint-disable-next-line jsx-a11y/anchor-has-content
           <NavLink
             key={item.id}
             component="a"

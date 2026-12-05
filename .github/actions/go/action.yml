@@ -1,0 +1,54 @@
+name: Set up Go
+description: >-
+  setup-go with a build cache of the calling job's own. setup-go's built-in
+  cache is one entry per go.sum shared by every job, saved by whichever
+  finishes first, so most jobs restored a cache of another job's packages
+  (sqlc's, or the wasm build's) and compiled theirs from scratch.
+inputs:
+  go-version:
+    description: Passed to setup-go.
+    required: true
+  cache-key:
+    description: Names this job's cache, e.g. go-test.
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: setup
+      uses: actions/setup-go@v7
+      with:
+        go-version: ${{ inputs.go-version }}
+        cache: false
+
+    # The key names the exact Go release (a new one rebuilds everything, so
+    # a cache from the last one is worthless: Go 1.26 -> 1.27 kept the
+    # go.sum key and every job compiled from scratch while restoring 190MB
+    # of 1.26 objects) and ends with the commit. A cache is never
+    # overwritten, so without the commit the first one saved for a go.sum
+    # was restored forever and each run recompiled whatever had changed
+    # since; with it, a run restores the newest cache for its Go and
+    # dependencies and its own build is saved as a new entry.
+    #
+    # Saving costs a few seconds of upload at the end of the job, so it
+    # happens on main, which PRs restore from, and on a PR only when
+    # nothing matched at all.
+    - id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.setup.outputs.go-version }}-${{ hashFiles('go.sum', 'tools/*.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.setup.outputs.go-version }}-${{ hashFiles('go.sum', 'tools/*.sum') }}-
+          go-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.setup.outputs.go-version }}-
+
+    # actions/cache, not cache/save: its post step saves when the job ends,
+    # whatever ran after this action. Its own restore finds nothing new.
+    - if: github.event_name == 'push' || steps.restore.outputs.cache-matched-key == ''
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.setup.outputs.go-version }}-${{ hashFiles('go.sum', 'tools/*.sum') }}-${{ github.sha }}

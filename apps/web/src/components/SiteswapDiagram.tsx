@@ -8,8 +8,11 @@ import {
   BEAT_WIDTH,
   layoutCircle,
   layoutLadder,
+  slideBeatOffset,
+  slidHeight,
   stateAt,
   type DiagramHands,
+  type LadderSlide,
   type Point,
 } from '../lib/ladderLayout'
 import { formatBeats } from '../lib/polyrhythm'
@@ -78,6 +81,10 @@ export interface SiteswapDiagramProps {
   label?: string
   /** The widest a circle grows, in pixels. Default 330. */
   maxWidth?: number
+  /** Move one hand along the time axis of a solo ladder. */
+  slide?: LadderSlide
+  /** Start-aligned ladders put beat zero at the same position for comparison. */
+  align?: 'start' | 'center'
 }
 
 const NODE_FILL = 'var(--mantine-color-body)'
@@ -179,6 +186,8 @@ function LineDiagram({
   problems,
   firstBeat,
   label,
+  slide,
+  align = 'center',
 }: SiteswapDiagramProps) {
   const [hovered, setHovered] = useState<number | null>(null)
   const [hoveredBeat, setHoveredBeat] = useState<number | null>(null)
@@ -194,6 +203,7 @@ function LineDiagram({
   const animated = anim !== null && hands === 1
   const layout = layoutLadder(model, hands, {
     endless,
+    slide,
     heightOf: (t) => {
       const site = ((t.beat % period) + period) % period
       return animated ? lerp(anim.fromThrows[site], t.height, animT) : t.height
@@ -206,7 +216,10 @@ function LineDiagram({
       .map((p) => Math.round(p.throw.beat + p.height)),
   )
 
-  const colorOf = (p: { throw: LadderThrow }) => throwColor(p.throw, coloring)
+  const colorOf = (p: { throw: LadderThrow }) =>
+    slide && slidHeight(p.throw, slide.hand, model.step) === 0
+      ? danger
+      : throwColor(p.throw, coloring)
 
   // pointing at a beat's number lights up what is in the air then, and names the state
   const beatState = hoveredBeat !== null ? stateAt(model, hoveredBeat) : null
@@ -216,8 +229,9 @@ function LineDiagram({
   const ordered = [...layout.throws].sort(
     (a, b) => Number(a.throw.orbit === hovered) - Number(b.throw.orbit === hovered),
   )
-  const beatsShown = [...new Set(layout.nodes.map((n) => n.beat))]
-  const lastBeat = Math.max(...beatsShown, 0)
+  const beatsShown =
+    layout.ruler ??
+    [...new Map(layout.nodes.map((n) => [n.beat, n.at.x]))].map(([beat, x]) => ({ beat, x }))
 
   return (
     <div style={{ overflowX: 'auto' }}>
@@ -226,7 +240,11 @@ function LineDiagram({
         height={layout.height}
         role={interactive ? 'group' : 'img'}
         aria-label={label ?? `Ladder diagram of ${model.notation}`}
-        style={{ display: 'block', margin: '0 auto', userSelect: 'none' }}
+        style={{
+          display: 'block',
+          margin: align === 'center' ? '0 auto' : undefined,
+          userSelect: 'none',
+        }}
         onPointerLeave={() => setHovered(null)}
       >
         {endless ? (
@@ -261,17 +279,21 @@ function LineDiagram({
           </defs>
         ) : null}
         <g mask={endless ? `url(#${maskId})` : undefined}>
-          {layout.lineY.map((y, line) => (
-            <line
-              key={`row-${line}`}
-              x1={endless ? 0 : 20}
-              y1={y}
-              x2={endless ? layout.width : layout.width - 20}
-              y2={y}
-              stroke={AXIS}
-              strokeWidth="1.5"
-            />
-          ))}
+          {layout.lineY.map((y, line) => {
+            const travel = line === slide?.hand ? slideBeatOffset(model.step) * BEAT_WIDTH : 0
+            const offset = travel * (slide?.progress ?? 0)
+            return (
+              <line
+                key={`row-${line}`}
+                x1={endless ? 0 : Math.max(20, -travel) + offset}
+                y1={y}
+                x2={endless ? layout.width : layout.width - 20 - Math.max(0, travel) + offset}
+                y2={y}
+                stroke={AXIS}
+                strokeWidth="1.5"
+              />
+            )
+          })}
           {ordered.map((p) => {
             const t = p.throw
             const color = colorOf(p)
@@ -288,6 +310,9 @@ function LineDiagram({
               p.shape === 'cross'
                 ? crossingLabel(p.from, p.to)
                 : { x: mid.x, y: p.from.y + sign * p.rise + (sign < 0 ? -5 : 13) }
+            const height =
+              slide?.progress === 1 ? slidHeight(t, slide.hand, model.step) : Math.round(p.height)
+            const cross = slide?.progress === 1 && model.step === 1 && t.hand !== t.to
             return (
               <g
                 key={`throw-${p.index}`}
@@ -314,7 +339,7 @@ function LineDiagram({
                   strokeWidth="3"
                   paintOrder="stroke"
                 >
-                  {p.throw.label ?? throwToChar(Math.round(p.height))}
+                  {t.label ?? `${throwToChar(height)}${cross ? 'x' : ''}`}
                 </text>
               </g>
             )
@@ -395,16 +420,24 @@ function LineDiagram({
             {rowName(line, hands, model.jugglers)}
           </text>
         ))}
-        {beatsShown.map((beat) => {
-          const x = layout.nodes.find((n) => n.beat === beat)!.at.x
+        {beatsShown.map(({ beat, x }) => {
           const site = model.period > 0 ? beat % model.period : beat
-          const order = beat <= lastBeat && beat < model.beats ? selection.indexOf(site) : -1
+          const order = beat < model.beats ? selection.indexOf(site) : -1
           return (
             <g
               key={`number-${beat}`}
-              onPointerEnter={beat < model.beats ? () => setHoveredBeat(beat) : undefined}
+              onPointerEnter={!slide && beat < model.beats ? () => setHoveredBeat(beat) : undefined}
               onPointerLeave={() => setHoveredBeat(null)}
             >
+              {slide ? (
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={layout.numbersY - 19}
+                  y2={layout.numbersY - 12}
+                  stroke={AXIS}
+                />
+              ) : null}
               <rect
                 x={x - BEAT_WIDTH / 2}
                 y={layout.numbersY - 12}
