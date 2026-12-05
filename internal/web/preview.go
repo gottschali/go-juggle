@@ -123,7 +123,11 @@ type preview struct {
 	kind string
 	// The day an article was published, as YYYY-MM-DD.
 	published string
-	image     *previewImage
+	// The day an article was last changed, as YYYY-MM-DD, if it was.
+	modified string
+	// An article's tags, also its keywords for search engines.
+	tags  []string
+	image *previewImage
 }
 
 // previewImage is a preview's picture. Width and height are 0 when unknown.
@@ -144,8 +148,22 @@ func (p preview) head() string {
 	tag("property", "og:title", p.title)
 	tag("property", "og:description", p.description)
 	tag("property", "og:url", p.url)
+	if p.kind == "article" {
+		// What a search engine reads, where a chat app reads og:.
+		tag("name", "description", p.description)
+		fmt.Fprintf(&b, "    <link rel=\"canonical\" href=\"%s\" />\n", html.EscapeString(p.url))
+		if len(p.tags) > 0 {
+			tag("name", "keywords", strings.Join(p.tags, ", "))
+		}
+	}
 	if p.published != "" {
 		tag("property", "article:published_time", p.published)
+	}
+	if p.modified != "" {
+		tag("property", "article:modified_time", p.modified)
+	}
+	for _, t := range p.tags {
+		tag("property", "article:tag", t)
 	}
 	card := "summary"
 	if img := p.image; img != nil {
@@ -213,6 +231,9 @@ type blogPreview struct {
 	Title     string `json:"title"`
 	Summary   string `json:"summary"`
 	Published string `json:"published"`
+	// The day it was last changed, if it was.
+	Updated string   `json:"updated,omitempty"`
+	Tags    []string `json:"tags,omitempty"`
 	// The cover's path on this server, if the post has one.
 	Image    string `json:"image,omitempty"`
 	ImageAlt string `json:"imageAlt,omitempty"`
@@ -246,6 +267,8 @@ func blogPostPreview(r *http.Request, files http.FileSystem) *preview {
 			url:         base + blogPathPrefix + url.PathEscape(post.Slug),
 			kind:        "article",
 			published:   post.Published,
+			modified:    post.Updated,
+			tags:        post.Tags,
 		}
 		if post.Image != "" {
 			p.image = &previewImage{

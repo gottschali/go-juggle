@@ -32,3 +32,11 @@ export const SiteswapInfo: Story = {
     await expect(await canvas.findByText('Full period')).toBeVisible()
   },
 }
+
+/** An ```animator prop=club fence: the 3D animator with its controls, started on clubs. */
+export const Animator: Story = {
+  args: { kind: 'animator', pattern: '5', options: 'prop=club' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Animation settings' })).toBeVisible()
+  },
+}

@@ -113,17 +113,35 @@ const mathExtensions = (render: MathRenderer): MarkedExtension['extensions'] => 
  *   531
  *   ```
  *
- * - animation: the pattern's balls and hands, moving.
+ * - animation: the pattern's balls and hands, moving, small.
+ * - animator: the 3D animator, with its controls. The fence's first line
+ *   can set its start, as the Pattern Animator's URL does: ```animator
+ *   prop=club dwell=90 (prop, dwell, tempo, speed, preset).
  * - ladder: its ladder diagram, with the diagram's controls.
  * - siteswap-info: an input starting on the pattern, and the info table
  *   for whatever the reader types into it.
  */
-export const embedKinds = ['animation', 'ladder', 'siteswap-info'] as const
+export const embedKinds = ['animation', 'animator', 'ladder', 'siteswap-info'] as const
 export type EmbedKind = (typeof embedKinds)[number]
+
+/**
+ * The `key=value` words after an embed's name on a fence's first line, as a
+ * query string ("prop=club&dwell=90"), or "" for none. A word that is not a
+ * pair is dropped.
+ */
+export const fenceOptions = (raw: string): string => {
+  const info = /^ {0,3}(?:`{3,}|~{3,})([^\n]*)/.exec(raw)?.[1] ?? ''
+  return info
+    .trim()
+    .split(/\s+/)
+    .slice(1)
+    .filter((word) => /^\w+=[\w.-]+$/.test(word))
+    .join('&')
+}
 
 /** The embed a fence's language names, or undefined for code. */
 export const embedKind = (lang: string | undefined): EmbedKind | undefined =>
-  embedKinds.find((kind) => kind === lang?.trim())
+  embedKinds.find((kind) => kind === lang?.trim().split(/\s+/)[0])
 
 export interface MarkdownOptions {
   /**
@@ -179,6 +197,12 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
             const titled = title ? ` title="${escapeHtml(title)}"` : ''
             return `<a href="${escapeHtml(to)}"${titled}>${text}</a>`
           }
+          // A `siteswap:` link is a pattern named in the text: its link to the
+          // info page, with its animation on hover (SiteswapMention).
+          if (href.startsWith('siteswap:')) {
+            const pattern = href.slice('siteswap:'.length)
+            return `<span data-siteswap="${escapeHtml(pattern)}">${text}</span>`
+          }
           const topic = helpTopicOf(href)
           if (!topic) return false
           return `<span data-help-link="${escapeHtml(href)}">${text}</span>`
@@ -192,10 +216,12 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
         },
         // A fence naming an embed is a placeholder MarkdownContent renders
         // the embed into; any other fence is code.
-        code({ text, lang }) {
+        code({ text, lang, raw }) {
           const kind = embedKind(lang)
           if (!kind) return false
-          return `<div data-embed="${kind}" data-pattern="${escapeHtml(text.trim())}"></div>\n`
+          const options = fenceOptions(raw)
+          const withOptions = options ? ` data-options="${escapeHtml(options)}"` : ''
+          return `<div data-embed="${kind}" data-pattern="${escapeHtml(text.trim())}"${withOptions}></div>\n`
         },
       },
       extensions: [

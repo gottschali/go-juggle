@@ -70,6 +70,7 @@ func TestInfoPagePreviewTags(t *testing.T) {
 func TestBlogPostPreviewTags(t *testing.T) {
 	previews := `[
 		{"slug": "welcome", "title": "Welcome & hello", "summary": "What this blog is for.", "published": "2026-11-21",
+		 "updated": "2026-12-01", "tags": ["news", "tutorial"],
 		 "image": "/assets/blog/cover-abc.webp", "imageAlt": "A painting"},
 		{"slug": "no-cover", "title": "No cover", "summary": "Text only.", "published": "2026-11-22"}
 	]`
@@ -99,12 +100,19 @@ func TestBlogPostPreviewTags(t *testing.T) {
 		assert.Contains(t, body, `<meta property="og:image:type" content="image/webp" />`)
 		assert.Contains(t, body, `<meta property="og:image:alt" content="A painting" />`)
 		assert.NotContains(t, body, "og:image:width")
+		assert.Contains(t, body, `<meta name="description" content="What this blog is for." />`)
+		assert.Contains(t, body, `<link rel="canonical" href="https://juggle.example/blog/welcome" />`)
+		assert.Contains(t, body, `<meta name="keywords" content="news, tutorial" />`)
+		assert.Contains(t, body, `<meta property="article:tag" content="tutorial" />`)
+		assert.Contains(t, body, `<meta property="article:modified_time" content="2026-12-01" />`)
 		assert.Contains(t, body, `<meta name="twitter:card" content="summary_large_image" />`)
 	})
 
 	t.Run("a post without a cover is a small card", func(t *testing.T) {
 		body := get("/blog/no-cover")
 		assert.Contains(t, body, "<title>No cover · Go Juggle</title>")
+		assert.NotContains(t, body, "keywords")
+		assert.NotContains(t, body, "article:modified_time")
 		assert.NotContains(t, body, "og:image")
 		assert.Contains(t, body, `<meta name="twitter:card" content="summary" />`)
 	})
