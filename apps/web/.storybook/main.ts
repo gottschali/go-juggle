@@ -11,6 +11,8 @@ const config: StorybookConfig = {
     'msw-storybook-addon',
   ],
   framework: '@storybook/react-vite',
+  // No anonymous usage telemetry: its opt-out banner fills every test run's output.
+  core: { disableTelemetry: true },
   features: {
     // The components manifest behind the MCP server's docs tools (docs-list, docs-show).
     componentsManifest: true,
