@@ -651,6 +651,13 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type AchievementShare struct {
+	Token   string      `json:"token"`
+	UserID  pgtype.UUID `json:"user_id"`
+	TrickID pgtype.UUID `json:"trick_id"`
+	Content []byte      `json:"content"`
+}
+
 type Announcement struct {
 	ID        pgtype.UUID        `json:"id"`
 	Title     string             `json:"title"`
@@ -669,10 +676,22 @@ type AnnouncementDismissal struct {
 	DismissedAt    pgtype.Timestamptz `json:"dismissed_at"`
 }
 
+type BadgeRecalculation struct {
+	UserID   pgtype.UUID `json:"user_id"`
+	Revision int64       `json:"revision"`
+}
+
 type BuiltinSeed struct {
 	Name      string             `json:"name"`
 	Checksum  string             `json:"checksum"`
 	AppliedAt pgtype.Timestamptz `json:"applied_at"`
+}
+
+type EarnedBadge struct {
+	UserID      pgtype.UUID        `json:"user_id"`
+	Badge       string             `json:"badge"`
+	EarnedAt    pgtype.Timestamptz `json:"earned_at"`
+	AnnouncedAt pgtype.Timestamptz `json:"announced_at"`
 }
 
 type Feedback struct {
@@ -713,6 +732,7 @@ type Goal struct {
 	Description    pgtype.Text        `json:"description"`
 	TrickListID    pgtype.UUID        `json:"trick_list_id"`
 	Milestone      bool               `json:"milestone"`
+	MilestoneSetAt pgtype.Timestamptz `json:"milestone_set_at"`
 }
 
 type PlanItem struct {
@@ -795,24 +815,27 @@ type PracticeReading struct {
 }
 
 type PracticeSession struct {
-	ID            pgtype.UUID        `json:"id"`
-	UserID        pgtype.UUID        `json:"user_id"`
-	StartedAt     pgtype.Timestamptz `json:"started_at"`
-	EndedAt       pgtype.Timestamptz `json:"ended_at"`
-	Location      pgtype.Text        `json:"location"`
-	Note          pgtype.Text        `json:"note"`
-	CreatedAt     pgtype.Timestamptz `json:"created_at"`
-	CreatedBy     pgtype.UUID        `json:"created_by"`
-	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy     pgtype.UUID        `json:"updated_by"`
-	DeletedAt     pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy     pgtype.UUID        `json:"deleted_by"`
-	PausedAt      pgtype.Timestamptz `json:"paused_at"`
-	PausedSeconds int32              `json:"paused_seconds"`
-	Status        SessionStatus      `json:"status"`
-	ScheduledFor  pgtype.Date        `json:"scheduled_for"`
-	TemplateID    pgtype.UUID        `json:"template_id"`
-	Constraints   []byte             `json:"constraints"`
+	ID             pgtype.UUID        `json:"id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	StartedAt      pgtype.Timestamptz `json:"started_at"`
+	EndedAt        pgtype.Timestamptz `json:"ended_at"`
+	Location       pgtype.Text        `json:"location"`
+	Note           pgtype.Text        `json:"note"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      pgtype.UUID        `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      pgtype.UUID        `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy      pgtype.UUID        `json:"deleted_by"`
+	PausedAt       pgtype.Timestamptz `json:"paused_at"`
+	PausedSeconds  int32              `json:"paused_seconds"`
+	Status         SessionStatus      `json:"status"`
+	ScheduledFor   pgtype.Date        `json:"scheduled_for"`
+	TemplateID     pgtype.UUID        `json:"template_id"`
+	Constraints    []byte             `json:"constraints"`
+	Latitude       pgtype.Float8      `json:"latitude"`
+	Longitude      pgtype.Float8      `json:"longitude"`
+	PinSetManually bool               `json:"pin_set_manually"`
 }
 
 type PracticeTemplate struct {
@@ -1059,6 +1082,19 @@ type User struct {
 	BannedAt     pgtype.Timestamptz `json:"banned_at"`
 	LastSeenAt   pgtype.Timestamptz `json:"last_seen_at"`
 	IsGuest      bool               `json:"is_guest"`
+}
+
+type UserProfile struct {
+	UserID           pgtype.UUID `json:"user_id"`
+	Bio              string      `json:"bio"`
+	PictureUrl       string      `json:"picture_url"`
+	SignatureTrickID pgtype.UUID `json:"signature_trick_id"`
+	CurrentProjects  string      `json:"current_projects"`
+	Links            []string    `json:"links"`
+	Public           bool        `json:"public"`
+	ShareMap         bool        `json:"share_map"`
+	AutoLocation     bool        `json:"auto_location"`
+	ShowBadges       bool        `json:"show_badges"`
 }
 
 type UserSetting struct {

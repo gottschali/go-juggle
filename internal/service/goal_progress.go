@@ -313,6 +313,11 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 // the rollups -- here log by log, which is the stricter reading: a run
 // too short to convert is left out rather than folded into a total.
 func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64) (time.Time, bool) {
+	return replayGoal(g, logs, rate, nil)
+}
+
+// visit receives each log that contributed a reading and the resulting stat.
+func replayGoal(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64, visit func(dbgen.PracticeLog, *float64)) (time.Time, bool) {
 	if !g.Metric.Valid {
 		return time.Time{}, false
 	}
@@ -364,6 +369,9 @@ func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64) (time.T
 				n := float64(attempts)
 				current = &n
 			}
+		}
+		if visit != nil && (logSum != nil || logBest != nil || g.Stat.GoalStat == dbgen.GoalStatTotal) {
+			visit(l, current)
 		}
 		now := current != nil && *current >= target
 		if now && !met {

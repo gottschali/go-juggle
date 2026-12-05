@@ -21,7 +21,7 @@ const SECONDS = 3
  * again whenever `burst` changes, ignores the pointer and draws nothing for
  * people who prefer less motion.
  */
-export function Confetti({ burst }: { burst: number }) {
+export function Confetti({ burst, originY = 0.35 }: { burst: number; originY?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const reducedMotion = useReducedMotion()
 
@@ -34,7 +34,7 @@ export function Confetti({ burst }: { burst: number }) {
     el.height = window.innerHeight
     const pieces: Piece[] = Array.from({ length: PIECES }, (_, i) => ({
       x: el.width / 2 + (Math.random() - 0.5) * 120,
-      y: el.height * 0.35,
+      y: el.height * originY,
       vx: (Math.random() - 0.5) * 16,
       vy: -Math.random() * 14 - 4,
       size: 6 + Math.random() * 6,
@@ -66,7 +66,7 @@ export function Confetti({ burst }: { burst: number }) {
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [burst, reducedMotion])
+  }, [burst, originY, reducedMotion])
 
   return (
     <canvas

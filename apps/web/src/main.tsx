@@ -33,6 +33,8 @@ import {
   HelpPage,
   NotFoundPage,
   ProfilePage,
+  PublicProfilePage,
+  SharedAchievementPage,
   StaticPage,
 } from './pages/lazyPages'
 import { lexiconHref } from './lib/routes'
@@ -116,6 +118,8 @@ const router = createBrowserRouter(
       children: [
         { index: true, element: <HomePage /> },
         { path: 'profile', element: <ProfilePage /> },
+        { path: 'u/:username', element: <PublicProfilePage /> },
+        { path: 'achievements/:token', element: <SharedAchievementPage /> },
         { path: 'admin', element: <AdminPage /> },
         { path: 'about', element: <StaticPage name="about" /> },
         { path: 'privacy', element: <StaticPage name="privacy" /> },

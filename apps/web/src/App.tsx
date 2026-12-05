@@ -33,6 +33,8 @@ import { ActiveSessionProvider } from './context/ActiveSessionProvider'
 import { GuidedTour } from './components/GuidedTour'
 import { JugglingLoaderSuspense } from './components/JugglingLoader'
 import { useCurrentUser } from './hooks/useCurrentUser'
+import { MilestoneCelebrationHost } from './pages/profile/MilestoneCelebrationHost'
+import { useBadgeAnnouncements } from './hooks/useBadgeAnnouncements'
 import { LoginButton } from './components/LoginButton'
 import { SearchButton } from './components/SearchButton'
 import { HeaderNotifications } from './components/NotificationsMenu'
@@ -132,6 +134,7 @@ function App() {
   // Signed in, this browser's push subscription (if any) is sent again,
   // under the account now signed in.
   const userId = meQuery.data?.id
+  useBadgeAnnouncements(meQuery.data?.isGuest ? undefined : userId)
   useEffect(() => {
     if (userId) renewSubscription().catch(() => {})
   }, [userId])
@@ -146,6 +149,7 @@ function App() {
 
   return (
     <ActiveSessionProvider>
+      {userId && <MilestoneCelebrationHost key={userId} />}
       <ColorSchemeSync />
       <Suspense fallback={null}>
         <AppSpotlight

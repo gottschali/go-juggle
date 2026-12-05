@@ -8,6 +8,7 @@ import { goalQueries } from './goals'
 import { listQueries } from './lists'
 import { planQueries } from './plans'
 import { practiceQueries } from './practice'
+import { profileQueries } from './profile'
 import { reviewQueries } from './reviews'
 import { settingsQueries } from './settings'
 import { siteswapQueries } from './siteswap'
@@ -63,6 +64,14 @@ const domains = {
     practiceQueries.allLogs(),
     practiceQueries.logFeed(50),
     practiceQueries.logsBefore('2026-10-20T00:00:00Z', 50),
+  ],
+  profile: [
+    profileQueries.all(),
+    profileQueries.settings(),
+    profileQueries.highlights(),
+    profileQueries.public('juggler'),
+    profileQueries.map(),
+    profileQueries.announcements(ID),
   ],
   reviews: [reviewQueries.all(), reviewQueries.due(10), reviewQueries.forTrick(ID)],
   settings: [settingsQueries.all(), settingsQueries.current()],

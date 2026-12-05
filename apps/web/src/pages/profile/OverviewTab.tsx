@@ -10,7 +10,7 @@ import { PracticeActivity } from '../../components/PracticeActivity'
 import classes from '../ProfilePage.module.css'
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
-function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: string }) {
+export function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: string }) {
   const content = (
     <>
       <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
@@ -66,11 +66,6 @@ export function Overview() {
           label="Tricks practiced"
           value={count(summary?.tricksPracticed)}
           to="/profile?tab=logs"
-        />
-        <StatTile
-          label="Sessions"
-          value={count(summary?.sessionsWithLogs)}
-          to="/apps/practice-log"
         />
       </SimpleGrid>
     </Stack>

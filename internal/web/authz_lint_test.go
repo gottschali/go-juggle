@@ -32,6 +32,7 @@ import (
 // Adding a route here makes it reachable by anyone on the internet, so the
 // entry should say why that is intended.
 var publicRoutes = map[string]string{
+	"GET /profiles/{username}": "only profiles explicitly published by their owners",
 	// Auth itself: these are how a caller gets a session.
 	"POST /auth/register": "creating an account cannot require one",
 	"POST /auth/login":    "logging in cannot require being logged in",

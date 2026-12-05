@@ -23,6 +23,7 @@ import { Overview } from './profile/OverviewTab'
 import { ListsTab, TricksTab } from './profile/LibraryTabs'
 import { GoalsTab } from './profile/GoalsTab'
 import { SettingsTab } from './profile/SettingsTab'
+import { StatsTab } from './profile/StatsTab'
 
 /**
  * What the user has planned, beside their tricks and lists: the plans
@@ -123,7 +124,10 @@ function Profile() {
           </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
-          <Overview />
+          <Stack gap="lg">
+            <Overview />
+            <StatsTab />
+          </Stack>
         </Tabs.Panel>
         <Tabs.Panel value="logs" pt="md">
           <PracticeLogTable />

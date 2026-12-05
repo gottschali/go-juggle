@@ -21,6 +21,7 @@ import {
   SessionOngoingIcon,
   SessionPausedIcon,
   SnoozeIcon,
+  PlzIcon,
   TemplateIcon,
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -65,6 +66,7 @@ import { ReviewQueue } from './ReviewQueue'
 import { SessionControls } from './SessionControls'
 import { SessionlessLogs } from './SessionlessLogs'
 import { SessionTimesEditor } from './SessionTimesEditor'
+import { SessionLocationEditor } from '../pages/profile/SessionLocationEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
 import { TrainingConstraints, TrainingConstraintsSummary } from './TrainingConstraints'
@@ -427,6 +429,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   const noteValue = noteDraft ?? session?.note ?? ''
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [editingTimes, setEditingTimes] = useState(false)
+  const [editingLocation, setEditingLocation] = useState(false)
   // A plan entry's log button asks the log form below to take up its trick.
   const [logRequest, logTrick] = useLogRequest()
 
@@ -461,12 +464,20 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
                   : null
               }
               menuItems={() => (
-                <Menu.Item
-                  leftSection={<TemplateIcon size={14} />}
-                  onClick={() => setSavingTemplate(true)}
-                >
-                  Save as routine
-                </Menu.Item>
+                <>
+                  <Menu.Item
+                    leftSection={<PlzIcon size={14} />}
+                    onClick={() => setEditingLocation(true)}
+                  >
+                    Set map pin
+                  </Menu.Item>
+                  <Menu.Item
+                    leftSection={<TemplateIcon size={14} />}
+                    onClick={() => setSavingTemplate(true)}
+                  >
+                    Save as routine
+                  </Menu.Item>
+                </>
               )}
               deleteNote={() =>
                 `The session started ${new Date(session.startedAt).toLocaleString()}${session.location ? ` at ${session.location}` : ''}. It has no logs.`
@@ -485,6 +496,10 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           onDone={() => setEditingTimes(false)}
         />
       ) : null}
+
+      {editingLocation && (
+        <SessionLocationEditor sessionId={sessionId} onClose={() => setEditingLocation(false)} />
+      )}
 
       {/* The plan the session is practising: the same entries it was
           planned with, now reading their progress from the logs. */}

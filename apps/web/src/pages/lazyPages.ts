@@ -21,3 +21,7 @@ export const BlogPage = lazy(() => import('./BlogPage'))
 export const BlogPostPage = lazy(() => import('./BlogPostPage'))
 export const BlogAuthorPage = lazy(() => import('./BlogAuthorPage'))
 export const NotFoundPage = lazy(() => import('./NotFoundPage'))
+
+export const PublicProfilePage = lazy(() => import('./PublicProfilePage'))
+
+export const SharedAchievementPage = lazy(() => import('./SharedAchievementPage'))
