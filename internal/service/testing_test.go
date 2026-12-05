@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/must"
@@ -39,7 +39,7 @@ func named(name string) TrickFields {
 
 func newTestUUID(t *testing.T) pgtype.UUID {
 	t.Helper()
-	id := must.OK(uuid.NewRandom())(t, "uuid")
+	id := uuid.NewV4()
 	return pgtype.UUID{Bytes: id, Valid: true}
 }
 

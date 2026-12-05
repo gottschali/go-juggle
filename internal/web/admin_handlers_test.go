@@ -26,7 +26,7 @@ type fakeAdmin struct {
 
 func (f *fakeAdmin) Stats(context.Context, dbgen.User, time.Time) (service.AdminStats, error) {
 	f.record("Stats")
-	return service.AdminStats{AdminUserCountsRow: dbgen.AdminUserCountsRow{Total: 12}, SignupsPerWeek: []service.WeekCount{{Week: time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC), Signups: 3}}}, f.err
+	return service.AdminStats{Total: 12, SignupsPerWeek: []service.WeekCount{{Week: time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC), Signups: 3}}}, f.err
 }
 
 func (f *fakeAdmin) Users(_ context.Context, _ dbgen.User, search string, limit int32) ([]service.AdminUserRow, error) {
@@ -120,28 +120,28 @@ func TestAdminRoutes(t *testing.T) {
 		routeCase
 		err error
 	}{
-		{routeCase: routeCase{name: "the numbers", method: http.MethodGet, path: "/admin/stats", status: http.StatusOK, calls: []string{"Stats"}}},
-		{routeCase: routeCase{name: "the numbers for a user who is not an admin", method: http.MethodGet, path: "/admin/stats", status: http.StatusForbidden,
-			calls: []string{"Stats"}}, err: service.ErrNotAdmin},
-		{routeCase: routeCase{name: "the numbers signed out", method: http.MethodGet, path: "/admin/stats", noAuth: true, status: http.StatusUnauthorized}},
-		{routeCase: routeCase{name: "the users", method: http.MethodGet, path: "/admin/users", status: http.StatusOK, calls: []string{"Users  200"}}},
-		{routeCase: routeCase{name: "searching the users", method: http.MethodGet, path: "/admin/users?q=ali&limit=5", status: http.StatusOK, calls: []string{"Users ali 5"}}},
-		{routeCase: routeCase{name: "too many users", method: http.MethodGet, path: "/admin/users?limit=501", status: http.StatusUnprocessableEntity, problem: "query.limit"}},
-		{routeCase: routeCase{name: "banning", method: http.MethodPut, path: "/admin/users/" + testList + "/ban", status: http.StatusNoContent,
-			calls: []string{"SetBanned " + testList + " true"}}},
-		{routeCase: routeCase{name: "lifting a ban", method: http.MethodDelete, path: "/admin/users/" + testList + "/ban", status: http.StatusNoContent,
-			calls: []string{"SetBanned " + testList + " false"}}},
-		{routeCase: routeCase{name: "banning what is not there", method: http.MethodPut, path: "/admin/users/" + testList + "/ban", status: http.StatusNotFound,
-			calls: []string{"SetBanned " + testList + " true"}}, err: service.ErrNotFound},
-		{routeCase: routeCase{name: "resetting a password", method: http.MethodPost, path: "/admin/users/" + testList + "/password-reset", status: http.StatusOK,
-			calls: []string{"ResetPassword " + testList}}},
-		{routeCase: routeCase{name: "the feedback", method: http.MethodGet, path: "/admin/feedback", status: http.StatusOK, calls: []string{"Feedback false 200"}}},
-		{routeCase: routeCase{name: "the feedback, resolved too", method: http.MethodGet, path: "/admin/feedback?resolved=true&limit=10", status: http.StatusOK,
-			calls: []string{"Feedback true 10"}}},
-		{routeCase: routeCase{name: "resolving feedback", method: http.MethodPut, path: "/admin/feedback/" + testLog + "/resolved", status: http.StatusNoContent,
-			calls: []string{"SetFeedbackResolved " + testLog + " true"}}},
-		{routeCase: routeCase{name: "reopening feedback", method: http.MethodDelete, path: "/admin/feedback/" + testLog + "/resolved", status: http.StatusNoContent,
-			calls: []string{"SetFeedbackResolved " + testLog + " false"}}},
+		{name: "the numbers", method: http.MethodGet, path: "/admin/stats", status: http.StatusOK, calls: []string{"Stats"}},
+		{name: "the numbers for a user who is not an admin", method: http.MethodGet, path: "/admin/stats", status: http.StatusForbidden,
+			calls: []string{"Stats"}, err: service.ErrNotAdmin},
+		{name: "the numbers signed out", method: http.MethodGet, path: "/admin/stats", noAuth: true, status: http.StatusUnauthorized},
+		{name: "the users", method: http.MethodGet, path: "/admin/users", status: http.StatusOK, calls: []string{"Users  200"}},
+		{name: "searching the users", method: http.MethodGet, path: "/admin/users?q=ali&limit=5", status: http.StatusOK, calls: []string{"Users ali 5"}},
+		{name: "too many users", method: http.MethodGet, path: "/admin/users?limit=501", status: http.StatusUnprocessableEntity, problem: "query.limit"},
+		{name: "banning", method: http.MethodPut, path: "/admin/users/" + testList + "/ban", status: http.StatusNoContent,
+			calls: []string{"SetBanned " + testList + " true"}},
+		{name: "lifting a ban", method: http.MethodDelete, path: "/admin/users/" + testList + "/ban", status: http.StatusNoContent,
+			calls: []string{"SetBanned " + testList + " false"}},
+		{name: "banning what is not there", method: http.MethodPut, path: "/admin/users/" + testList + "/ban", status: http.StatusNotFound,
+			calls: []string{"SetBanned " + testList + " true"}, err: service.ErrNotFound},
+		{name: "resetting a password", method: http.MethodPost, path: "/admin/users/" + testList + "/password-reset", status: http.StatusOK,
+			calls: []string{"ResetPassword " + testList}},
+		{name: "the feedback", method: http.MethodGet, path: "/admin/feedback", status: http.StatusOK, calls: []string{"Feedback false 200"}},
+		{name: "the feedback, resolved too", method: http.MethodGet, path: "/admin/feedback?resolved=true&limit=10", status: http.StatusOK,
+			calls: []string{"Feedback true 10"}},
+		{name: "resolving feedback", method: http.MethodPut, path: "/admin/feedback/" + testLog + "/resolved", status: http.StatusNoContent,
+			calls: []string{"SetFeedbackResolved " + testLog + " true"}},
+		{name: "reopening feedback", method: http.MethodDelete, path: "/admin/feedback/" + testLog + "/resolved", status: http.StatusNoContent,
+			calls: []string{"SetFeedbackResolved " + testLog + " false"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeAdmin{err: tc.err}
@@ -177,22 +177,22 @@ func TestAnnouncementRoutes(t *testing.T) {
 		routeCase
 		err error
 	}{
-		{routeCase: routeCase{name: "the live announcements", method: http.MethodGet, path: "/announcements", noAuth: true, status: http.StatusOK, calls: []string{"Live"}}},
-		{routeCase: routeCase{name: "dismissing", method: http.MethodPut, path: "/announcements/" + testList + "/dismissed", status: http.StatusNoContent,
-			calls: []string{"Dismiss " + testList}}},
-		{routeCase: routeCase{name: "dismissing signed out", method: http.MethodPut, path: "/announcements/" + testList + "/dismissed", noAuth: true, status: http.StatusUnauthorized}},
-		{routeCase: routeCase{name: "every announcement", method: http.MethodGet, path: "/admin/announcements", status: http.StatusOK, calls: []string{"AllAnnouncements 100"}}},
-		{routeCase: routeCase{name: "every announcement, not as an admin", method: http.MethodGet, path: "/admin/announcements", status: http.StatusForbidden,
-			calls: []string{"AllAnnouncements 100"}}, err: service.ErrNotAdmin},
-		{routeCase: routeCase{name: "announcing now", method: http.MethodPost, path: "/admin/announcements", body: announce(fresh, "Maintenance", "soon", nil),
-			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=false"}}},
-		{routeCase: routeCase{name: "announcing for a while", method: http.MethodPost, path: "/admin/announcements",
+		{name: "the live announcements", method: http.MethodGet, path: "/announcements", noAuth: true, status: http.StatusOK, calls: []string{"Live"}},
+		{name: "dismissing", method: http.MethodPut, path: "/announcements/" + testList + "/dismissed", status: http.StatusNoContent,
+			calls: []string{"Dismiss " + testList}},
+		{name: "dismissing signed out", method: http.MethodPut, path: "/announcements/" + testList + "/dismissed", noAuth: true, status: http.StatusUnauthorized},
+		{name: "every announcement", method: http.MethodGet, path: "/admin/announcements", status: http.StatusOK, calls: []string{"AllAnnouncements 100"}},
+		{name: "every announcement, not as an admin", method: http.MethodGet, path: "/admin/announcements", status: http.StatusForbidden,
+			calls: []string{"AllAnnouncements 100"}, err: service.ErrNotAdmin},
+		{name: "announcing now", method: http.MethodPost, path: "/admin/announcements", body: announce(fresh, "Maintenance", "soon", nil),
+			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=false"}},
+		{name: "announcing for a while", method: http.MethodPost, path: "/admin/announcements",
 			body:   announce(fresh, "Maintenance", "", map[string]any{"publishAt": "2026-11-05T09:00:00Z", "expiresAt": "2026-11-06T09:00:00Z"}),
-			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=true"}}},
-		{routeCase: routeCase{name: "announcing with no title", method: http.MethodPost, path: "/admin/announcements", body: announce(fresh, "", "", nil),
-			status: http.StatusUnprocessableEntity, problem: "body.title"}},
-		{routeCase: routeCase{name: "withdrawing", method: http.MethodDelete, path: "/admin/announcements/" + testList, status: http.StatusNoContent,
-			calls: []string{"DeleteAnnouncement " + testList}}},
+			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=true"}},
+		{name: "announcing with no title", method: http.MethodPost, path: "/admin/announcements", body: announce(fresh, "", "", nil),
+			status: http.StatusUnprocessableEntity, problem: "body.title"},
+		{name: "withdrawing", method: http.MethodDelete, path: "/admin/announcements/" + testList, status: http.StatusNoContent,
+			calls: []string{"DeleteAnnouncement " + testList}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeAdmin{err: tc.err}
@@ -209,21 +209,21 @@ func TestTriviaRoutes(t *testing.T) {
 		routeCase
 		err error
 	}{
-		{routeCase: routeCase{name: "the facts about a pattern", method: http.MethodGet, path: "/trivia?siteswap=5111", noAuth: true, status: http.StatusOK,
-			calls: []string{"ListTrivia 5111"}}},
-		{routeCase: routeCase{name: "facts about no pattern", method: http.MethodGet, path: "/trivia", noAuth: true, status: http.StatusUnprocessableEntity, problem: "query.siteswap"}},
-		{routeCase: routeCase{name: "adding a fact", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": "Famous"},
-			status: http.StatusCreated, calls: []string{"CreateTrivia " + fresh + " 5111 Famous"}}},
-		{routeCase: routeCase{name: "adding a fact with no title", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": ""},
-			status: http.StatusUnprocessableEntity, problem: "body.title"}},
-		{routeCase: routeCase{name: "adding a fact the service refuses", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": "Famous"},
-			status: http.StatusUnprocessableEntity, calls: []string{"CreateTrivia " + fresh + " 5111 Famous"}}, err: service.ErrInvalidTrivia},
-		{routeCase: routeCase{name: "adding a fact, not as an admin", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": "Famous"},
-			status: http.StatusForbidden, calls: []string{"CreateTrivia " + fresh + " 5111 Famous"}}, err: service.ErrNotAdmin},
-		{routeCase: routeCase{name: "changing a fact", method: http.MethodPut, path: "/trivia/" + testList, body: map[string]any{"notation": "5111", "title": "Known"},
-			status: http.StatusOK, calls: []string{"UpdateTrivia " + testList + " Known"}}},
-		{routeCase: routeCase{name: "deleting a fact", method: http.MethodDelete, path: "/trivia/" + testList, status: http.StatusNoContent,
-			calls: []string{"DeleteTrivia " + testList}}},
+		{name: "the facts about a pattern", method: http.MethodGet, path: "/trivia?siteswap=5111", noAuth: true, status: http.StatusOK,
+			calls: []string{"ListTrivia 5111"}},
+		{name: "facts about no pattern", method: http.MethodGet, path: "/trivia", noAuth: true, status: http.StatusUnprocessableEntity, problem: "query.siteswap"},
+		{name: "adding a fact", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": "Famous"},
+			status: http.StatusCreated, calls: []string{"CreateTrivia " + fresh + " 5111 Famous"}},
+		{name: "adding a fact with no title", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": ""},
+			status: http.StatusUnprocessableEntity, problem: "body.title"},
+		{name: "adding a fact the service refuses", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": "Famous"},
+			status: http.StatusUnprocessableEntity, calls: []string{"CreateTrivia " + fresh + " 5111 Famous"}, err: service.ErrInvalidTrivia},
+		{name: "adding a fact, not as an admin", method: http.MethodPost, path: "/trivia", body: map[string]any{"id": fresh, "notation": "5111", "title": "Famous"},
+			status: http.StatusForbidden, calls: []string{"CreateTrivia " + fresh + " 5111 Famous"}, err: service.ErrNotAdmin},
+		{name: "changing a fact", method: http.MethodPut, path: "/trivia/" + testList, body: map[string]any{"notation": "5111", "title": "Known"},
+			status: http.StatusOK, calls: []string{"UpdateTrivia " + testList + " Known"}},
+		{name: "deleting a fact", method: http.MethodDelete, path: "/trivia/" + testList, status: http.StatusNoContent,
+			calls: []string{"DeleteTrivia " + testList}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeAdmin{err: tc.err}
@@ -241,17 +241,17 @@ func TestFeedbackRoute(t *testing.T) {
 		routeCase
 		err error
 	}{
-		{routeCase: routeCase{name: "signed in", method: http.MethodPost, path: "/feedback", body: send, status: http.StatusNoContent,
-			calls: []string{"Submit " + fresh + " true - /help "}}},
-		{routeCase: routeCase{name: "signed out, with an address", method: http.MethodPost, path: "/feedback", noAuth: true,
+		{name: "signed in", method: http.MethodPost, path: "/feedback", body: send, status: http.StatusNoContent,
+			calls: []string{"Submit " + fresh + " true - /help "}},
+		{name: "signed out, with an address", method: http.MethodPost, path: "/feedback", noAuth: true,
 			body:   map[string]any{"id": fresh, "message": "nice app", "page": "/help", "email": "a@example.com"},
-			status: http.StatusNoContent, calls: []string{"Submit " + fresh + " false a@example.com /help "}}},
-		{routeCase: routeCase{name: "no message", method: http.MethodPost, path: "/feedback", body: map[string]any{"id": fresh, "message": "", "page": "/help"},
-			status: http.StatusUnprocessableEntity, problem: "body.message"}},
-		{routeCase: routeCase{name: "a message too long", method: http.MethodPost, path: "/feedback", body: map[string]any{"id": fresh, "message": string(make([]byte, 5001)), "page": "/"},
-			status: http.StatusUnprocessableEntity, problem: "body.message"}},
-		{routeCase: routeCase{name: "feedback the service refuses", method: http.MethodPost, path: "/feedback", body: send, status: http.StatusUnprocessableEntity,
-			calls: []string{"Submit " + fresh + " true - /help "}}, err: service.ErrInvalidFeedback},
+			status: http.StatusNoContent, calls: []string{"Submit " + fresh + " false a@example.com /help "}},
+		{name: "no message", method: http.MethodPost, path: "/feedback", body: map[string]any{"id": fresh, "message": "", "page": "/help"},
+			status: http.StatusUnprocessableEntity, problem: "body.message"},
+		{name: "a message too long", method: http.MethodPost, path: "/feedback", body: map[string]any{"id": fresh, "message": string(make([]byte, 5001)), "page": "/"},
+			status: http.StatusUnprocessableEntity, problem: "body.message"},
+		{name: "feedback the service refuses", method: http.MethodPost, path: "/feedback", body: send, status: http.StatusUnprocessableEntity,
+			calls: []string{"Submit " + fresh + " true - /help "}, err: service.ErrInvalidFeedback},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeAdmin{err: tc.err}

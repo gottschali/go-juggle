@@ -192,7 +192,7 @@ func addTrickFor(cmd *cobra.Command, c *client, siteswap string) (string, error)
 		return "", err
 	}
 	var t apiwire.TrickBody
-	req := apiwire.CreateTrickRequest{ID: id, TrickInput: apiwire.TrickInput{Siteswap: siteswap}}
+	req := apiwire.CreateTrickRequest{ID: id, Siteswap: siteswap}
 	if _, err := c.do(cmd.Context(), http.MethodPost, "/tricks", nil, req, &t, nil); err != nil {
 		return "", fmt.Errorf("add a trick for %s: %w", siteswap, err)
 	}

@@ -124,45 +124,45 @@ func TestStatsRoutes(t *testing.T) {
 		routeCase
 		err error
 	}{
-		{routeCase: routeCase{name: "the summary", method: http.MethodGet, path: "/stats/summary", status: http.StatusOK, calls: []string{"GlobalStats"}}},
-		{routeCase: routeCase{name: "the summary signed out", method: http.MethodGet, path: "/stats/summary", noAuth: true, status: http.StatusUnauthorized}},
-		{routeCase: routeCase{name: "the summary fails", method: http.MethodGet, path: "/stats/summary", status: http.StatusInternalServerError, calls: []string{"GlobalStats"}},
+		{name: "the summary", method: http.MethodGet, path: "/stats/summary", status: http.StatusOK, calls: []string{"GlobalStats"}},
+		{name: "the summary signed out", method: http.MethodGet, path: "/stats/summary", noAuth: true, status: http.StatusUnauthorized},
+		{name: "the summary fails", method: http.MethodGet, path: "/stats/summary", status: http.StatusInternalServerError, calls: []string{"GlobalStats"},
 			err: errBoom},
 
-		{routeCase: routeCase{name: "activity", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31&tz=Europe/Zurich",
-			status: http.StatusOK, calls: []string{"Activity Europe/Zurich 2026-10-01 2026-10-31"}}},
-		{routeCase: routeCase{name: "activity in UTC by default", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31",
-			status: http.StatusOK, calls: []string{"Activity UTC 2026-10-01 2026-10-31"}}},
-		{routeCase: routeCase{name: "a time zone that is not one", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31&tz=Mars/Base",
-			status: http.StatusUnprocessableEntity}},
-		{routeCase: routeCase{name: "from after to", method: http.MethodGet, path: "/stats/activity?from=2026-10-31&to=2026-10-01",
-			status: http.StatusUnprocessableEntity}},
-		{routeCase: routeCase{name: "a range over three years", method: http.MethodGet, path: "/stats/activity?from=2020-01-01&to=2026-10-01",
-			status: http.StatusUnprocessableEntity}},
-		{routeCase: routeCase{name: "activity without a range", method: http.MethodGet, path: "/stats/activity",
-			status: http.StatusUnprocessableEntity, problem: "query.from"}},
-		{routeCase: routeCase{name: "from that is not a date", method: http.MethodGet, path: "/stats/activity?from=yesterday&to=2026-10-01",
-			status: http.StatusUnprocessableEntity, problem: "query.from"}},
-		{routeCase: routeCase{name: "activity fails", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31",
-			status: http.StatusInternalServerError, calls: []string{"Activity UTC 2026-10-01 2026-10-31"}}, err: errBoom},
+		{name: "activity", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31&tz=Europe/Zurich",
+			status: http.StatusOK, calls: []string{"Activity Europe/Zurich 2026-10-01 2026-10-31"}},
+		{name: "activity in UTC by default", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31",
+			status: http.StatusOK, calls: []string{"Activity UTC 2026-10-01 2026-10-31"}},
+		{name: "a time zone that is not one", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31&tz=Mars/Base",
+			status: http.StatusUnprocessableEntity},
+		{name: "from after to", method: http.MethodGet, path: "/stats/activity?from=2026-10-31&to=2026-10-01",
+			status: http.StatusUnprocessableEntity},
+		{name: "a range over three years", method: http.MethodGet, path: "/stats/activity?from=2020-01-01&to=2026-10-01",
+			status: http.StatusUnprocessableEntity},
+		{name: "activity without a range", method: http.MethodGet, path: "/stats/activity",
+			status: http.StatusUnprocessableEntity, problem: "query.from"},
+		{name: "from that is not a date", method: http.MethodGet, path: "/stats/activity?from=yesterday&to=2026-10-01",
+			status: http.StatusUnprocessableEntity, problem: "query.from"},
+		{name: "activity fails", method: http.MethodGet, path: "/stats/activity?from=2026-10-01&to=2026-10-31",
+			status: http.StatusInternalServerError, calls: []string{"Activity UTC 2026-10-01 2026-10-31"}, err: errBoom},
 
-		{routeCase: routeCase{name: "snoozing", method: http.MethodPut, path: trick + "/snooze", status: http.StatusOK, calls: []string{"Snooze " + testTrick}}},
-		{routeCase: routeCase{name: "snoozing what is not there", method: http.MethodPut, path: trick + "/snooze", status: http.StatusNotFound,
-			calls: []string{"Snooze " + testTrick}}, err: service.ErrNotFound},
-		{routeCase: routeCase{name: "unsnoozing", method: http.MethodDelete, path: trick + "/snooze", status: http.StatusNoContent,
-			calls: []string{"Unsnooze " + testTrick}}},
-		{routeCase: routeCase{name: "a trick's stats", method: http.MethodGet, path: trick + "/stats", status: http.StatusOK, calls: []string{"TrickStats " + testTrick}}},
-		{routeCase: routeCase{name: "a stats id that is not a uuid", method: http.MethodGet, path: "/tricks/up-next/stats", status: http.StatusUnprocessableEntity, problem: "path.id"}},
+		{name: "snoozing", method: http.MethodPut, path: trick + "/snooze", status: http.StatusOK, calls: []string{"Snooze " + testTrick}},
+		{name: "snoozing what is not there", method: http.MethodPut, path: trick + "/snooze", status: http.StatusNotFound,
+			calls: []string{"Snooze " + testTrick}, err: service.ErrNotFound},
+		{name: "unsnoozing", method: http.MethodDelete, path: trick + "/snooze", status: http.StatusNoContent,
+			calls: []string{"Unsnooze " + testTrick}},
+		{name: "a trick's stats", method: http.MethodGet, path: trick + "/stats", status: http.StatusOK, calls: []string{"TrickStats " + testTrick}},
+		{name: "a stats id that is not a uuid", method: http.MethodGet, path: "/tricks/up-next/stats", status: http.StatusUnprocessableEntity, problem: "path.id"},
 
-		{routeCase: routeCase{name: "the least recent", method: http.MethodGet, path: "/tricks/least-recent",
-			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 5 snoozed-out=false constrained=false"}}},
-		{routeCase: routeCase{name: "the least recent, snoozed left out", method: http.MethodGet, path: "/tricks/least-recent?limit=20&excludeSnoozed=true",
-			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 20 snoozed-out=true constrained=false"}}},
-		{routeCase: routeCase{name: "the least recent in a session", method: http.MethodGet, path: "/tricks/least-recent?sessionId=" + testLog,
-			status: http.StatusOK, calls: []string{"Constraints " + testLog, "LeastRecentlyPracticed 5 snoozed-out=false constrained=true"}}},
-		{routeCase: routeCase{name: "the least recent in a session that is not there", method: http.MethodGet, path: "/tricks/least-recent?sessionId=" + testLog,
-			status: http.StatusNotFound, calls: []string{"Constraints " + testLog}}, err: service.ErrNotFound},
-		{routeCase: routeCase{name: "a limit of none", method: http.MethodGet, path: "/tricks/least-recent?limit=0", status: http.StatusUnprocessableEntity, problem: "query.limit"}},
+		{name: "the least recent", method: http.MethodGet, path: "/tricks/least-recent",
+			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 5 snoozed-out=false constrained=false"}},
+		{name: "the least recent, snoozed left out", method: http.MethodGet, path: "/tricks/least-recent?limit=20&excludeSnoozed=true",
+			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 20 snoozed-out=true constrained=false"}},
+		{name: "the least recent in a session", method: http.MethodGet, path: "/tricks/least-recent?sessionId=" + testLog,
+			status: http.StatusOK, calls: []string{"Constraints " + testLog, "LeastRecentlyPracticed 5 snoozed-out=false constrained=true"}},
+		{name: "the least recent in a session that is not there", method: http.MethodGet, path: "/tricks/least-recent?sessionId=" + testLog,
+			status: http.StatusNotFound, calls: []string{"Constraints " + testLog}, err: service.ErrNotFound},
+		{name: "a limit of none", method: http.MethodGet, path: "/tricks/least-recent?limit=0", status: http.StatusUnprocessableEntity, problem: "query.limit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &statsFakes{err: tc.err}
@@ -178,7 +178,7 @@ func TestStatsRoutes(t *testing.T) {
 func TestActivityAnswer(t *testing.T) {
 	at := func(day int) time.Time { return time.Date(2026, 10, day, 23, 30, 0, 0, time.UTC) }
 	goal := func(id string) service.GoalView {
-		return service.GoalView{Goal: dbgen.Goal{ID: mustID(id), TrickID: mustID(testTrick)}}
+		return service.GoalView{ID: mustID(id), TrickID: mustID(testTrick)}
 	}
 	f := &statsFakes{achieved: []service.GoalAchievement{
 		{Goal: goal(testGoal), At: at(20)},

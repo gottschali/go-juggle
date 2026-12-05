@@ -1,6 +1,6 @@
 # Build stage - siteswap library compiled to WebAssembly
 # Not alpine: TinyGo's release binaries link against glibc.
-FROM golang:1.26 AS wasm-builder
+FROM golang:1.27 AS wasm-builder
 WORKDIR /app
 COPY go.mod go.sum Makefile ./
 COPY scripts/tinygo.sh ./scripts/tinygo.sh
@@ -33,7 +33,7 @@ WORKDIR /app/apps/web
 ENV CI=true
 RUN pnpm run build
 # Build stage - backend
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27-alpine AS builder
 RUN apk add --no-cache git
 WORKDIR /app
 COPY go.mod go.sum ./

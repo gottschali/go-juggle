@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
@@ -32,10 +32,7 @@ func trickLabel(t apiwire.TrickBody) string {
 
 // newID mints the id of a row a request creates, a UUIDv7 as the API wants.
 func newID() (apiwire.NewID, error) {
-	u, err := uuid.NewV7()
-	if err != nil {
-		return apiwire.NewID{}, err
-	}
+	u := uuid.NewV7()
 	return apiwire.NewID{Bytes: u, Valid: true}, nil
 }
 
@@ -88,8 +85,7 @@ Examples:
 			resp, err := c.do(cmd.Context(), http.MethodPost, "/auth/login", nil,
 				apiwire.CredentialsInputBody{Email: email, Password: password}, &user, nil)
 			if err != nil {
-				var notLoggedIn notLoggedInError
-				if errors.As(err, &notLoggedIn) {
+				if _, ok := errors.AsType[notLoggedInError](err); ok {
 					return errors.New("wrong email or password")
 				}
 				return err

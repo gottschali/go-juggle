@@ -17,12 +17,12 @@ import (
 	"log"
 	"strings"
 	"time"
+	"uuid"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/fracindex"
 	"github.com/gottschali/go-juggle/internal/service"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
@@ -568,10 +568,7 @@ func (s *Seeder) threeBallSiteswaps(ctx context.Context, system pgtype.UUID) err
 
 // NewUUID returns a fresh UUIDv7, the primary key format every table uses.
 func NewUUID() (pgtype.UUID, error) {
-	id, err := uuid.NewV7()
-	if err != nil {
-		return pgtype.UUID{}, fmt.Errorf("generate id: %w", err)
-	}
+	id := uuid.NewV7()
 	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
 
