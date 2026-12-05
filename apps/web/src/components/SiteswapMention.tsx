@@ -1,4 +1,4 @@
-import { HoverCard, Stack, Text } from '@mantine/core'
+import { Stack, Text, Tooltip } from '@mantine/core'
 import { PatternPreview } from './PatternPreview'
 import { SiteswapLink } from './SiteswapLink'
 
@@ -10,23 +10,23 @@ import { SiteswapLink } from './SiteswapLink'
  * text, use SiteswapLink.
  */
 export function SiteswapMention({ pattern, text }: { pattern: string; text?: string }) {
+  // A Tooltip, not a HoverCard: a HoverCard marks its target as opening a
+  // dialog, which a plain span around a link may not say.
   return (
-    <HoverCard width={160} shadow="md" withinPortal openDelay={150} position="top">
-      <HoverCard.Target>
-        <span>
-          <SiteswapLink pattern={pattern}>
-            {text && text !== pattern ? text : undefined}
-          </SiteswapLink>
-        </span>
-      </HoverCard.Target>
-      <HoverCard.Dropdown>
+    <Tooltip
+      withinPortal
+      openDelay={150}
+      position="top"
+      label={
         <Stack align="center" gap={4}>
           <PatternPreview pattern={pattern} size={128} />
-          <Text size="xs" c="dimmed">
-            {pattern}
-          </Text>
+          <Text size="xs">{pattern}</Text>
         </Stack>
-      </HoverCard.Dropdown>
-    </HoverCard>
+      }
+    >
+      <span>
+        <SiteswapLink pattern={pattern}>{text && text !== pattern ? text : undefined}</SiteswapLink>
+      </span>
+    </Tooltip>
   )
 }
