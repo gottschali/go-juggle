@@ -194,10 +194,7 @@ func (s *Seeder) User(ctx context.Context, email, password string, system bool) 
 		return user, nil
 	}
 
-	id, err := NewUUID()
-	if err != nil {
-		return dbgen.User{}, err
-	}
+	id := NewUUID()
 	username, err := service.UsernameForEmail(ctx, s.Q, email)
 	if err != nil {
 		return dbgen.User{}, err
@@ -228,10 +225,7 @@ func (s *Seeder) FixedTags(ctx context.Context, system pgtype.UUID, names []stri
 		if _, ok := result[name]; ok {
 			continue
 		}
-		id, err := NewUUID()
-		if err != nil {
-			return nil, err
-		}
+		id := NewUUID()
 		created, err := s.Q.CreateTag(ctx, dbgen.CreateTagParams{
 			ID:        id,
 			Name:      name,
@@ -253,10 +247,7 @@ func (s *Seeder) FixedTags(ctx context.Context, system pgtype.UUID, names []stri
 func (s *Seeder) Trick(
 	ctx context.Context, owner pgtype.UUID, name string, siteswapID pgtype.UUID, difficulty, numProps *int16,
 ) (dbgen.Trick, error) {
-	id, err := NewUUID()
-	if err != nil {
-		return dbgen.Trick{}, err
-	}
+	id := NewUUID()
 	var nameText pgtype.Text
 	if name != "" {
 		nameText = pgtype.Text{String: name, Valid: true}
@@ -285,10 +276,7 @@ func (s *Seeder) List(
 ) error {
 	list, err := s.Q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner, Name: name})
 	if errors.Is(err, pgx.ErrNoRows) {
-		id, err := NewUUID()
-		if err != nil {
-			return err
-		}
+		id := NewUUID()
 		list, err = s.Q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
 			ID:          id,
 			UserID:      owner,
@@ -453,10 +441,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			if !ok || have[string(kind)+to.String()] {
 				return nil
 			}
-			id, err := NewUUID()
-			if err != nil {
-				return err
-			}
+			id := NewUUID()
 			if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
 				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: system,
 			}); err != nil {
@@ -516,10 +501,7 @@ func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing
 		if have[string(l.Kind)+l.Url] {
 			continue
 		}
-		id, err := NewUUID()
-		if err != nil {
-			return added, err
-		}
+		id := NewUUID()
 		if _, err := s.Q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
 			ID: id, TrickID: trickID, Kind: l.Kind, Url: l.Url, Label: l.Label, CreatedAt: s.Now, CreatedBy: owner,
 		}); err != nil {
@@ -567,9 +549,9 @@ func (s *Seeder) threeBallSiteswaps(ctx context.Context, system pgtype.UUID) err
 }
 
 // NewUUID returns a fresh UUIDv7, the primary key format every table uses.
-func NewUUID() (pgtype.UUID, error) {
+func NewUUID() pgtype.UUID {
 	id := uuid.NewV7()
-	return pgtype.UUID{Bytes: id, Valid: true}, nil
+	return pgtype.UUID{Bytes: id, Valid: true}
 }
 
 // Text is a nullable text column: "" is NULL.

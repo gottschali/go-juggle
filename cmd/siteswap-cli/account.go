@@ -31,9 +31,9 @@ func trickLabel(t apiwire.TrickBody) string {
 }
 
 // newID mints the id of a row a request creates, a UUIDv7 as the API wants.
-func newID() (apiwire.NewID, error) {
+func newID() apiwire.NewID {
 	u := uuid.NewV7()
-	return apiwire.NewID{Bytes: u, Valid: true}, nil
+	return apiwire.NewID{Bytes: u, Valid: true}
 }
 
 // accountCommands are the commands for an account's data on a server.

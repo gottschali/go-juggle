@@ -324,10 +324,7 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 			start = today.Add(-time.Hour)
 		}
 		minutes := 10 + rng.IntN(80)
-		id, err := builtin.NewUUID()
-		if err != nil {
-			return err
-		}
+		id := builtin.NewUUID()
 		if _, err := sessions.Create(ctx, owner, id, start, nil, nil); err != nil {
 			return fmt.Errorf("create session: %w", err)
 		}
@@ -339,10 +336,7 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 			return fmt.Errorf("end session: %w", err)
 		}
 		for i := range 1 + rng.IntN(4) {
-			logID, err := builtin.NewUUID()
-			if err != nil {
-				return err
-			}
+			logID := builtin.NewUUID()
 			trickID := tricks[rng.IntN(len(tricks))]
 			catches := float64(10 + rng.IntN(60+2*(historyDays-back)))
 			// Somewhere around 200 catches a minute, so the rate read back

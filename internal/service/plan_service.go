@@ -76,10 +76,7 @@ func (s *PlanService) UpNext(ctx context.Context, owner pgtype.UUID) (dbgen.Prac
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return dbgen.PracticeSession{}, fmt.Errorf("plan: up next: %w", err)
 	}
-	id, err := newV7()
-	if err != nil {
-		return dbgen.PracticeSession{}, err
-	}
+	id := newV7()
 	plan, err = s.Create(ctx, owner, id, nil, nil, nil)
 	if err == nil {
 		return plan, nil

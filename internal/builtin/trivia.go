@@ -163,10 +163,7 @@ func (s *Seeder) trivia(ctx context.Context, system pgtype.UUID) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", t.Key, err)
 		}
-		id, err := NewUUID()
-		if err != nil {
-			return err
-		}
+		id := NewUUID()
 		n, err := s.Q.UpsertBuiltinTrivia(ctx, dbgen.UpsertBuiltinTriviaParams{
 			ID: id, Notation: notation, Pattern: pattern, Title: t.Title, Description: Text(t.Description),
 			LinkUrl: Text(t.LinkURL), ImagePath: Text(t.ImagePath), ImageCredit: Text(t.ImageCredit),

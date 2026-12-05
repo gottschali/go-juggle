@@ -159,9 +159,7 @@ Examples:
 			if err := req.TrickID.UnmarshalText([]byte(trickID)); err != nil {
 				return err
 			}
-			if req.ID, err = newID(); err != nil {
-				return err
-			}
+			req.ID = newID()
 			var logged apiwire.PracticeLogBody
 			var raw []byte
 			if _, err := c.do(cmd.Context(), http.MethodPost, "/practice-logs", nil, req, &logged, &raw); err != nil {
@@ -187,10 +185,7 @@ Examples:
 
 // addTrickFor adds a trick for a siteswap and returns its id.
 func addTrickFor(cmd *cobra.Command, c *client, siteswap string) (string, error) {
-	id, err := newID()
-	if err != nil {
-		return "", err
-	}
+	id := newID()
 	var t apiwire.TrickBody
 	req := apiwire.CreateTrickRequest{ID: id, Siteswap: siteswap}
 	if _, err := c.do(cmd.Context(), http.MethodPost, "/tricks", nil, req, &t, nil); err != nil {

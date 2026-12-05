@@ -357,10 +357,7 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 			return fmt.Errorf("trick: fork: %w", err)
 		}
 		for _, l := range links {
-			linkID, err := newV7()
-			if err != nil {
-				return err
-			}
+			linkID := newV7()
 			if _, err := q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
 				ID:        linkID,
 				TrickID:   newID,
@@ -770,10 +767,7 @@ func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 	if err != nil {
 		return dbgen.Trick{}, false, fmt.Errorf("trick: get siteswap: %w", err)
 	}
-	id, err := newV7()
-	if err != nil {
-		return dbgen.Trick{}, false, err
-	}
+	id := newV7()
 	trick, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
 		ID:         id,
 		OwnerID:    owner,
@@ -809,10 +803,7 @@ func GetOrCreateSiteswap(ctx context.Context, q *dbgen.Queries, notation string)
 	if err != nil {
 		return pgtype.UUID{}, fmt.Errorf("%w %q: %w", ErrInvalidSiteswap, notation, err)
 	}
-	id, err := newV7()
-	if err != nil {
-		return pgtype.UUID{}, err
-	}
+	id := newV7()
 	created, err := q.CreateSiteswap(ctx, dbgen.CreateSiteswapParams{
 		ID:              id,
 		Notation:        notation,

@@ -403,9 +403,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				if err != nil {
 					return fmt.Errorf("%w: %q: %w", ErrInvalidImport, name, err)
 				}
-				if trickID, err = newV7(); err != nil {
-					return err
-				}
+				trickID = newV7()
 				var numProps pgtype.Int2
 				if siteswapID.Valid {
 					if ss, err := q.GetSiteswap(ctx, siteswapID); err == nil && ss.NumProps > 0 {
@@ -434,10 +432,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				if err != nil {
 					return fmt.Errorf("import: value: %w", err)
 				}
-				logID, err := newV7()
-				if err != nil {
-					return err
-				}
+				logID := newV7()
 				if _, err := q.CreateLog(ctx, dbgen.CreateLogParams{
 					ID: logID, UserID: owner, TrickID: trickID, Metric: l.Metric, Grain: dbgen.GrainObservation,
 					Attempts: 1, SumValue: value, MaxValue: value, MinValue: value,
@@ -480,10 +475,7 @@ func importTag(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, name st
 			return t.ID, nil
 		}
 	}
-	id, err := newV7()
-	if err != nil {
-		return pgtype.UUID{}, err
-	}
+	id := newV7()
 	now := requiredTimestamptz(time.Now())
 	created, err := q.CreateTag(ctx, dbgen.CreateTagParams{
 		ID: id, OwnerID: owner, Name: name, IsFixed: false, CreatedAt: now, CreatedBy: owner,
@@ -521,10 +513,7 @@ func importVideos(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.U
 		if containsLink(links, url) {
 			continue
 		}
-		id, err := newV7()
-		if err != nil {
-			return 0, err
-		}
+		id := newV7()
 		link, err := q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
 			ID: id, TrickID: trickID, Kind: dbgen.LinkKindMedia, Url: url, Label: optionalText(&label),
 			CreatedAt: now, CreatedBy: owner,

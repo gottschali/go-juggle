@@ -233,9 +233,7 @@ Examples:
 			if err != nil {
 				return err
 			}
-			if req.ID, err = newID(); err != nil {
-				return err
-			}
+			req.ID = newID()
 			var t apiwire.TrickBody
 			var raw []byte
 			if _, err := c.do(cmd.Context(), http.MethodPost, "/tricks", nil, req, &t, &raw); err != nil {

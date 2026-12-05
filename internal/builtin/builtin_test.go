@@ -67,8 +67,7 @@ func TestSeed(t *testing.T) {
 	assert.True(t, keys["plz:1115"])
 	assert.True(t, keys["mountain:Bachtel"])
 	// A reload with changed data drops the facts it no longer has.
-	staleID, err := NewUUID()
-	require.NoError(t, err)
+	staleID := NewUUID()
 	must.OK(q.UpsertBuiltinTrivia(ctx, dbgen.UpsertBuiltinTriviaParams{
 		ID: staleID, Notation: "3", Pattern: "3", Title: "stale", BuiltinKey: Text("test:stale"),
 		CreatedAt: trivia[0].CreatedAt, CreatedBy: system.ID,
