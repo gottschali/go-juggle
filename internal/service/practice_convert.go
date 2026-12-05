@@ -82,9 +82,9 @@ func optionalInt2(i *int16) pgtype.Int2 {
 // newV7 mints a server-side UUIDv7, for rows the server creates on the
 // client's behalf (a fork's copied links, ...). Client-created rows bring
 // their own id.
-func newV7() (pgtype.UUID, error) {
+func newV7() pgtype.UUID {
 	id := uuid.NewV7()
-	return pgtype.UUID{Bytes: id, Valid: true}, nil
+	return pgtype.UUID{Bytes: id, Valid: true}
 }
 
 // optionalDate converts a day a plan is scheduled for. A plan is for a

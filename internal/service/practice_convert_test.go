@@ -73,7 +73,7 @@ func TestNumericToFloat64OfNothing(t *testing.T) {
 }
 
 func TestNewV7(t *testing.T) {
-	a, b := must.OK(newV7())(t, "newV7"), must.OK(newV7())(t, "newV7")
+	a, b := newV7(), newV7()
 	assert.True(t, a.Valid)
 	assert.NotEqual(t, a, b)
 	assert.Equal(t, byte(7), a.Bytes[6]>>4, "version 7")

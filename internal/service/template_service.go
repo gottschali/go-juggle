@@ -424,10 +424,7 @@ func (s *TemplateService) createWithEntries(
 			}
 			// Server-minted, like a stamped plan's entries: the client
 			// asked for the whole routine, not for each entry.
-			itemID, err := newV7()
-			if err != nil {
-				return err
-			}
+			itemID := newV7()
 			if _, err := s.addEntry(ctx, q, owner, created.ID, itemID, keys[i], e); err != nil {
 				return err
 			}
@@ -505,10 +502,7 @@ func (s *TemplateService) Stamp(
 		}
 		plan = created
 		for _, it := range items {
-			itemID, err := newV7()
-			if err != nil {
-				return err
-			}
+			itemID := newV7()
 			params := dbgen.CreatePlanItemParams{
 				ID:        itemID,
 				SessionID: created.ID,

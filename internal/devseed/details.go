@@ -67,10 +67,7 @@ func (s *seeder) details(ctx context.Context, owner pgtype.UUID, tricksByName ma
 		return fmt.Errorf("list references: %w", err)
 	} else if len(refs) == 0 {
 		for _, r := range seedReferences {
-			id, err := builtin.NewUUID()
-			if err != nil {
-				return err
-			}
+			id := builtin.NewUUID()
 			if _, err := s.tricks.AddReference(ctx, owner, tricksByName[r.from], id, tricksByName[r.to], r.kind); err != nil {
 				return fmt.Errorf("reference %q -> %q: %w", r.from, r.to, err)
 			}
@@ -81,10 +78,7 @@ func (s *seeder) details(ctx context.Context, owner pgtype.UUID, tricksByName ma
 		return fmt.Errorf("list links: %w", err)
 	} else if len(links) == 0 {
 		for _, l := range seedLinks {
-			id, err := builtin.NewUUID()
-			if err != nil {
-				return err
-			}
+			id := builtin.NewUUID()
 			if _, err := s.tricks.AddLink(ctx, owner, tricksByName[l.trick], id, l.kind, l.url, &l.label); err != nil {
 				return fmt.Errorf("link on %q: %w", l.trick, err)
 			}
@@ -107,10 +101,7 @@ func (s *seeder) details(ctx context.Context, owner pgtype.UUID, tricksByName ma
 		if !errors.Is(err, service.ErrNotFound) {
 			return fmt.Errorf("criterion of %q: %w", name, err)
 		}
-		id, err := builtin.NewUUID()
-		if err != nil {
-			return err
-		}
+		id := builtin.NewUUID()
 		if _, err := criteria.Set(ctx, owner, id, tricksByName[name], bar); err != nil {
 			return fmt.Errorf("criterion of %q: %w", name, err)
 		}
@@ -162,10 +153,7 @@ func (s *seeder) goals(ctx context.Context, owner pgtype.UUID, tricksByName map[
 	}
 	milestone := true
 	for _, spec := range specs {
-		id, err := builtin.NewUUID()
-		if err != nil {
-			return err
-		}
+		id := builtin.NewUUID()
 		spec.params.ID, spec.params.TrickID = id, tricksByName[spec.trick]
 		goal, err := goals.Create(ctx, owner, spec.params)
 		if err != nil {
@@ -200,10 +188,7 @@ func (s *seeder) templates(ctx context.Context, owner pgtype.UUID, tricksByName 
 	if len(existing) > 0 {
 		return nil
 	}
-	id, err := builtin.NewUUID()
-	if err != nil {
-		return err
-	}
+	id := builtin.NewUUID()
 	description, icon := "Fifteen minutes before anything new.", "Fire"
 	template, err := templates.Create(ctx, owner, id, service.TemplateFields{
 		Name: "Evening warmup", Description: &description, Icon: &icon,
@@ -223,10 +208,7 @@ func (s *seeder) templates(ctx context.Context, owner pgtype.UUID, tricksByName 
 		{Kind: dbgen.PlanItemKindReviewSlot},
 	}
 	for _, e := range entries {
-		itemID, err := builtin.NewUUID()
-		if err != nil {
-			return err
-		}
+		itemID := builtin.NewUUID()
 		if _, err := templates.AddEntry(ctx, owner, template.ID, itemID, e); err != nil {
 			return fmt.Errorf("add a %s entry: %w", e.Kind, err)
 		}

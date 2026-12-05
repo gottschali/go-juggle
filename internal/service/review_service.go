@@ -234,10 +234,7 @@ func gradeSession(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, sess
 			// ungraded until a log the bar can read turns up.
 			continue
 		}
-		eventID, err := newV7()
-		if err != nil {
-			return nil, err
-		}
+		eventID := newV7()
 		g := grading{
 			EventID:   eventID,
 			Owner:     owner,
