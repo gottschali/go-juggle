@@ -68,9 +68,41 @@ func (s *GoalService) WithProgress(ctx context.Context, owner pgtype.UUID, goals
 	}
 	views := make([]GoalView, len(goals))
 	for i, g := range goals {
-		views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side}], rates[g.TrickID].CatchesPerMinute)
+		rate := rates[g.TrickID].CatchesPerMinute
+		if !bothHands(g.Side) {
+			views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side}], rate)
+			continue
+		}
+		left := goalProgress(g, stats[statsKey{g.TrickID, dbgen.NullHandSide{HandSide: dbgen.HandSideLeft, Valid: true}}], rate)
+		right := goalProgress(g, stats[statsKey{g.TrickID, dbgen.NullHandSide{HandSide: dbgen.HandSideRight, Valid: true}}], rate)
+		views[i] = GoalView{
+			Goal: g, Current: bothHandsCurrent(left.Current, right.Current),
+			Achieved: left.Achieved && right.Achieved, Progress: min(left.Progress, right.Progress),
+			Estimated: left.Current != nil && right.Current != nil && (left.Estimated || right.Estimated),
+		}
 	}
 	return views, nil
+}
+
+func bothHands(side dbgen.NullHandSide) bool {
+	return side.Valid && side.HandSide == dbgen.HandSideBoth
+}
+
+func bothHandsCurrent(left, right *float64) *float64 {
+	if left == nil || right == nil {
+		return nil
+	}
+	if *left <= *right {
+		return left
+	}
+	return right
+}
+
+func goalReadsSide(goal, log dbgen.NullHandSide) bool {
+	if bothHands(goal) {
+		return log.Valid && (log.HandSide == dbgen.HandSideLeft || log.HandSide == dbgen.HandSideRight)
+	}
+	return !goal.Valid || goal == log
 }
 
 // statsByKey reads the per-metric stats of every trick, and (only when
@@ -325,12 +357,15 @@ func replayGoal(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64, visit func
 	if t := numericToFloat64(g.Target); t != nil {
 		target = *t
 	}
-	var attempts int64
-	var sum, best *float64
+	type reading struct {
+		attempts           int64
+		sum, best, current *float64
+	}
+	readings := map[dbgen.HandSide]reading{}
 	var since time.Time
 	met := false
 	for _, l := range logs {
-		if g.Side.Valid && l.Side != g.Side {
+		if !goalReadsSide(g.Side, l.Side) {
 			continue
 		}
 		logSum, logBest := numericToFloat64(l.SumValue), numericToFloat64(l.MaxValue)
@@ -351,24 +386,34 @@ func replayGoal(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64, visit func
 				continue
 			}
 		}
-		attempts += int64(l.Attempts)
-		sum = addOptional(sum, logSum)
-		best = pickOptional(best, logBest, math.Max)
+		key := dbgen.HandSide("")
+		if bothHands(g.Side) {
+			key = l.Side.HandSide
+		}
+		currentReading := readings[key]
+		currentReading.attempts += int64(l.Attempts)
+		currentReading.sum = addOptional(currentReading.sum, logSum)
+		currentReading.best = pickOptional(currentReading.best, logBest, math.Max)
 		var current *float64
 		switch g.Stat.GoalStat {
 		case dbgen.GoalStatBest:
-			current = best
+			current = currentReading.best
 		case dbgen.GoalStatMean:
-			if sum != nil {
-				mean := *sum / float64(attempts)
+			if currentReading.sum != nil {
+				mean := *currentReading.sum / float64(currentReading.attempts)
 				current = &mean
 			}
 		case dbgen.GoalStatTotal:
-			current = sum
+			current = currentReading.sum
 			if current == nil {
-				n := float64(attempts)
+				n := float64(currentReading.attempts)
 				current = &n
 			}
+		}
+		currentReading.current = current
+		readings[key] = currentReading
+		if bothHands(g.Side) {
+			current = bothHandsCurrent(readings[dbgen.HandSideLeft].current, readings[dbgen.HandSideRight].current)
 		}
 		if visit != nil && (logSum != nil || logBest != nil || g.Stat.GoalStat == dbgen.GoalStatTotal) {
 			visit(l, current)

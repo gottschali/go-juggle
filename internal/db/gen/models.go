@@ -230,6 +230,7 @@ type HandSide string
 const (
 	HandSideLeft  HandSide = "left"
 	HandSideRight HandSide = "right"
+	HandSideBoth  HandSide = "both"
 )
 
 func (e *HandSide) Scan(src interface{}) error {

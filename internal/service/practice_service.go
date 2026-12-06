@@ -485,6 +485,9 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 	if err := checkLogShape(p.Metric, p.Grain, p.Attempts, p.DurationSeconds); err != nil {
 		return dbgen.PracticeLog{}, err
 	}
+	if p.Side.Valid && p.Side.HandSide != dbgen.HandSideLeft && p.Side.HandSide != dbgen.HandSideRight {
+		return dbgen.PracticeLog{}, fmt.Errorf("%w: a log can name only one hand", ErrInvalidLog)
+	}
 	if _, err := readableTrick(ctx, s.q, owner, p.TrickID); err != nil {
 		return dbgen.PracticeLog{}, err
 	}

@@ -1,6 +1,7 @@
 import { parseVanillaThrows } from './siteswapNotation'
 
 export type HandSide = 'left' | 'right'
+export type HandRequirement = HandSide | 'both'
 
 /**
  * Whether a pattern can be juggled two ways round, so a log or goal may
@@ -28,4 +29,5 @@ function minimalPeriod(throws: number[]): number {
 }
 
 /** "left" as "Left", for labels. */
-export const sideLabel = (side: HandSide) => (side === 'left' ? 'Left' : 'Right')
+export const sideLabel = (side: HandRequirement) =>
+  side === 'both' ? 'Both hands' : side === 'left' ? 'Left' : 'Right'

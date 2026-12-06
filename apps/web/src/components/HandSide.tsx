@@ -1,6 +1,6 @@
-import { Badge, Group, SegmentedControl, Tooltip } from '@mantine/core'
+import { Badge, Chip, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
 import { HandSideIcon } from '../icons'
-import { sideLabel, type HandSide } from '../lib/handSide'
+import { sideLabel, type HandRequirement, type HandSide } from '../lib/handSide'
 
 /** A hand, mirrored for the left. */
 export function HandSideMark({ side, size = 12 }: { side: HandSide; size?: number }) {
@@ -72,5 +72,39 @@ export function HandSidePicker({
         },
       ]}
     />
+  )
+}
+
+/** Selects the hands that must meet a target. With neither selected, all logs count. */
+export function HandRequirementPicker({
+  value,
+  onChange,
+}: {
+  value: HandRequirement | ''
+  onChange: (side: HandRequirement | '') => void
+}) {
+  const left = value === 'both' || value === 'left'
+  const right = value === 'both' || value === 'right'
+  const set = (left: boolean, right: boolean) => {
+    onChange(left && right ? 'both' : left ? 'left' : right ? 'right' : '')
+  }
+  return (
+    <Group gap="xs" role="group" aria-label="Hands required">
+      <Chip size="xs" checked={left} onChange={(checked) => set(checked, right)}>
+        <Group gap={4} wrap="nowrap">
+          <HandSideMark side="left" />
+          Left
+        </Group>
+      </Chip>
+      <Chip size="xs" checked={right} onChange={(checked) => set(left, checked)}>
+        <Group gap={4} wrap="nowrap">
+          Right
+          <HandSideMark side="right" />
+        </Group>
+      </Chip>
+      <Text size="xs" c="dimmed" aria-live="polite">
+        {value === 'both' ? 'Each hand separately' : value === '' ? 'All logs' : 'One hand only'}
+      </Text>
+    </Group>
   )
 }

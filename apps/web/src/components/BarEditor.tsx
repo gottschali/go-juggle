@@ -13,9 +13,9 @@ import { useState } from 'react'
 import { AlarmIcon, BarIcon } from '../icons'
 import type { Bar, CriterionStat, Comparator, Metric } from '../api/types'
 import { barExact, barSummary, canRing, isLimit, statOptions, type BarPreset } from '../lib/bar'
-import { isOneSided, type HandSide } from '../lib/handSide'
+import { isOneSided, type HandRequirement } from '../lib/handSide'
 import { limitColor, neutralColor } from '../colors'
-import { HandSidePicker } from './HandSide'
+import { HandRequirementPicker } from './HandSide'
 import { ErrorAlert } from './ErrorAlert'
 import { MetricValueInput } from './MetricValueInput'
 
@@ -91,7 +91,7 @@ export function BarEditor({
   const [target, setTarget] = useState<number | ''>(start.target)
   const [stat, setStat] = useState<CriterionStat>(start.stat)
   const [comparator, setComparator] = useState<Comparator>(withLimit ? start.comparator : 'gte')
-  const [side, setSide] = useState<HandSide | ''>(start.side ?? '')
+  const [side, setSide] = useState<HandRequirement | ''>(start.side ?? '')
   const [alarm, setAlarm] = useState(savedAlarm)
 
   const draft: Bar = { metric, stat, comparator, target: Number(target), side: side || undefined }
@@ -129,9 +129,7 @@ export function BarEditor({
           siteswap={siteswap ?? null}
           asCount={stat === 'count'}
         />
-        {isOneSided(siteswap) ? (
-          <HandSidePicker value={side} onChange={setSide} anyLabel="Either" />
-        ) : null}
+        {isOneSided(siteswap) ? <HandRequirementPicker value={side} onChange={setSide} /> : null}
       </Group>
 
       <Stack gap={2}>
@@ -174,7 +172,7 @@ export function BarEditor({
           label={
             rings
               ? 'Ring when the time is up'
-              : 'Only a total duration can ring: it is the one bar the clock can predict'
+              : 'Alarms are available for total-duration bars that count all logs or one hand'
           }
         >
           <Checkbox

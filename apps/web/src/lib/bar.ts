@@ -23,8 +23,8 @@ export const isLimit = (bar: Pick<Bar, 'comparator'>) => bar.comparator === 'lte
  * crossing can be predicted from the clock rather than from the next log.
  * The server rejects the alarm flag on any other.
  */
-export const canRing = (bar: Pick<Bar, 'metric' | 'stat'>) =>
-  bar.metric === 'duration' && bar.stat === 'total'
+export const canRing = (bar: Pick<Bar, 'metric' | 'stat' | 'side'>) =>
+  bar.metric === 'duration' && bar.stat === 'total' && bar.side !== 'both'
 
 /** What each statistic reads over a session, for a picker's labels. */
 export const statOptions: { value: CriterionStat; label: string; description: string }[] = [
