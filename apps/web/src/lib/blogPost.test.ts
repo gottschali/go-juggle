@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkBlog, localImages, parseBlogAuthor, parseBlogPost, readingMinutes } from './blogPost'
+import { checkBlog, localImages, parseBlogPost, readingMinutes } from './blogPost'
 
 const file = (frontMatter: string, body = '\nText.\n') => `---\n${frontMatter}\n---\n${body}`
 const minimal = 'title: T\nsummary: S.\npublished: 2026-11-21\nauthor: gottschali'
@@ -71,8 +71,8 @@ describe('parseBlogPost', () => {
     ['post', file(minimal.replace('2026-11-21', '21.11.2026')), '"published" must be a day'],
     ['post', file(minimal.replace('2026-11-21', '2026-02-30')), '"published" must be a day'],
     ['post', file(`${minimal}\nupdated: 2026-11-21`), '"updated" must be after'],
-    ['post', file(minimal.replace('gottschali', 'a b')), '"author" must be a username'],
-    ['post', file(minimal.replace('gottschali', '[gottschali, a b]')), 'must be a username'],
+    ['post', file(minimal.replace('gottschali', 'a b')), '"author" must be an author ID'],
+    ['post', file(minimal.replace('gottschali', '[gottschali, a b]')), 'must be an author ID'],
     ['post', file(minimal.replace('gottschali', '[]')), '"author" is empty'],
     ['post', file(minimal.replace('gottschali', '[gottschali, gottschali]')), 'twice'],
     ['post', file(`${minimal}\ntags: news`), 'list in brackets'],
@@ -126,30 +126,10 @@ describe('readingMinutes', () => {
   })
 })
 
-describe('parseBlogAuthor', () => {
-  it('reads the name and bio', () => {
-    expect(parseBlogAuthor('gottschali', file('name: G\nbio: B.', ''))).toEqual({
-      username: 'gottschali',
-      name: 'G',
-      bio: 'B.',
-    })
-  })
-
-  it.each([
-    ['a b', file('name: G\nbio: B.', ''), 'file name'],
-    ['gottschali', file('name: G', ''), '"bio" is missing'],
-    ['gottschali', file('name: G\nbio: B.'), 'front matter only'],
-  ])('rejects %s with %#', (username, source, message) => {
-    expect(() => parseBlogAuthor(username, source)).toThrow(message)
-  })
-})
-
 describe('checkBlog', () => {
   const post = parseBlogPost('post', file(minimal))
-  it('accepts posts whose authors have files', () => {
-    expect(() =>
-      checkBlog([post], [{ username: 'gottschali', name: 'G', bio: 'B.' }]),
-    ).not.toThrow()
+  it('accepts posts with a registered guest author', () => {
+    expect(() => checkBlog([post], [{ id: 'gottschali', name: 'G' }])).not.toThrow()
   })
   it('rejects a post by an unknown author', () => {
     expect(() => checkBlog([post], [])).toThrow('no author "gottschali"')
@@ -159,11 +139,11 @@ describe('checkBlog', () => {
       'post',
       file(minimal.replace('gottschali', '[gottschali, someone]')),
     )
-    expect(() => checkBlog([together], [{ username: 'gottschali', name: 'G', bio: 'B.' }])).toThrow(
+    expect(() => checkBlog([together], [{ id: 'gottschali', name: 'G' }])).toThrow(
       'no author "someone"',
     )
   })
-  const author = [{ username: 'gottschali', name: 'G', bio: 'B.' }]
+  const author = [{ id: 'gottschali', name: 'G' }]
   const relating = (visibility: string, related: string) =>
     parseBlogPost('relating', file(`${minimal}\nvisibility: ${visibility}\nrelated: [${related}]`))
   it('rejects a related post there is none of', () => {

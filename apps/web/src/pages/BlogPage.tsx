@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BlogPostCard } from '../components/blog/BlogPostCard'
 import { BlogIcon, SearchIcon } from '../icons'
-import { listedPosts, matchesQuery, tagsOf } from '../lib/blog'
+import { blogIndexPosts, matchesQuery, tagsOf } from '../lib/blog'
 
 /**
  * The blog's index: every listed post, pinned first, then the newest,
@@ -14,7 +14,7 @@ export default function BlogPage() {
   const [params, setParams] = useSearchParams()
   const tag = params.get('tag')
   const [query, setQuery] = useState('')
-  const listed = useMemo(() => listedPosts(), [])
+  const listed = useMemo(() => blogIndexPosts(), [])
   const tags = useMemo(() => tagsOf(listed), [listed])
   const shown = listed.filter(
     (post) => (tag === null || post.tags.includes(tag)) && matchesQuery(post, query.trim()),

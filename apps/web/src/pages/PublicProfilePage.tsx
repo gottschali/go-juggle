@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { trickHref } from '../lib/routes'
+import { publishedPostsByProfile } from '../lib/blog'
+import { blogPostHref, trickHref } from '../lib/routes'
 import { profileQueries } from '../api/profile'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { ProfileStats } from './profile/StatsTab'
@@ -14,6 +15,7 @@ export default function PublicProfilePage() {
   const { username = '' } = useParams()
   const profile = useQuery(profileQueries.public(username))
   const data = profile.data
+  const posts = data ? publishedPostsByProfile(data.username) : []
 
   return (
     <Container size="lg">
@@ -67,6 +69,18 @@ export default function PublicProfilePage() {
                 </Anchor>
               ))}
             </Group>
+          )}
+          {posts.length > 0 && (
+            <Stack component="section" aria-labelledby="profile-blog-posts" gap={4}>
+              <Title id="profile-blog-posts" order={3}>
+                Blog posts
+              </Title>
+              {posts.map((post) => (
+                <Anchor key={post.slug} component={Link} to={blogPostHref(post.slug)}>
+                  {post.title}
+                </Anchor>
+              ))}
+            </Stack>
           )}
           <ProfileStats stats={data.stats} badges={data.badges} />
           {data.map.length > 0 && (

@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest'
-import { byPinnedThenNewest, listedPosts, matchesQuery, postsToNotify, tagsOf } from './blog'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  byPinnedThenNewest,
+  listedPosts,
+  matchesQuery,
+  postsToNotify,
+  publishedPostsByProfile,
+  tagsOf,
+} from './blog'
 import type { BlogPostInfo } from './blogPost'
 
 const post = (slug: string, overrides: Partial<BlogPostInfo> = {}): BlogPostInfo => ({
@@ -26,6 +33,50 @@ describe('listedPosts', () => {
       post('unlisted', { visibility: 'unlisted' }),
     ]
     expect(listedPosts(posts, '2026-11-21').map((p) => p.slug)).toEqual(['pinned', 'new', 'old'])
+  })
+})
+
+describe('draft visibility', () => {
+  it('lists drafts and scheduled posts in dev and previews unlisted posts on request', () => {
+    const posts = [
+      post('draft', { visibility: 'private' }),
+      post('scheduled', { published: '2026-11-22' }),
+      post('unlisted', { visibility: 'unlisted' }),
+    ]
+    try {
+      vi.stubEnv('DEV', true)
+      expect(listedPosts(posts, '2026-11-21').map(({ slug }) => slug)).toEqual([
+        'scheduled',
+        'draft',
+      ])
+      expect(listedPosts(posts, '2026-11-21', true).map(({ slug }) => slug)).toEqual([
+        'scheduled',
+        'draft',
+        'unlisted',
+      ])
+      vi.stubEnv('DEV', false)
+      expect(listedPosts(posts, '2026-11-21', true)).toEqual([])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
+
+describe('publishedPostsByProfile', () => {
+  it('includes co-authored posts and skips drafts, unlisted posts and future posts', () => {
+    const posts = [
+      post('solo', { authors: ['alig'] }),
+      post('together', { authors: ['someone', 'alig'], published: '2026-11-21' }),
+      post('guest', { authors: ['someone'] }),
+      post('draft', { authors: ['alig'], visibility: 'private' }),
+      post('unlisted', { authors: ['alig'], visibility: 'unlisted' }),
+      post('scheduled', { authors: ['alig'], published: '2026-11-22' }),
+    ]
+    expect(publishedPostsByProfile('AliG', posts, '2026-11-21').map(({ slug }) => slug)).toEqual([
+      'together',
+      'solo',
+    ])
+    expect(publishedPostsByProfile('someone', posts, '2026-11-21')).toEqual([])
   })
 })
 

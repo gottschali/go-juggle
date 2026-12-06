@@ -132,7 +132,7 @@ const router = createBrowserRouter(
         { path: 'help/glossary/:term', element: <GlossaryTermPage /> },
         { path: 'blog', element: <BlogPage /> },
         { path: 'blog/:slug', element: <BlogPostPage /> },
-        { path: 'blog/authors/:username', element: <BlogAuthorPage /> },
+        { path: 'blog/authors/:authorId', element: <BlogAuthorPage /> },
         ...appRoutes,
         { path: 'apps/trainer', element: <LegacyTrainerRedirect /> },
         { path: 'apps/projects', element: <LegacyProjectRedirect /> },

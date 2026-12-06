@@ -1,22 +1,29 @@
-import { Anchor, Breadcrumbs, Container, Group, Stack, Text, Title } from '@mantine/core'
-import { Link, useParams } from 'react-router-dom'
+import { Anchor, Breadcrumbs, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { profileQueries } from '../api/profile'
 import { BlogPostCard } from '../components/blog/BlogPostCard'
 import { UserAvatar } from '../components/UserAvatar'
 import { findAuthor, listedPosts } from '../lib/blog'
-import { blogHref } from '../lib/routes'
+import { blogHref, publicProfileHref } from '../lib/routes'
 import NotFoundPage from './NotFoundPage'
 
-/**
- * A blog author's page: their profile icon, name and bio, then their
- * listed posts, those written with others too. Authors are files in the repository
- * (src/content/blog/authors), so this needs no account lookup and shows
- * nobody who has not written for the blog.
- */
+/** Resolves a blog credit to a public profile or renders the author’s posts. */
 export default function BlogAuthorPage() {
-  const { username = '' } = useParams<{ username: string }>()
-  const author = findAuthor(username)
+  const { authorId = '' } = useParams()
+  const author = findAuthor(authorId)
+  const profileUsername = author?.profileUsername
+  const profile = useQuery({
+    ...profileQueries.public(profileUsername ?? ''),
+    enabled: Boolean(profileUsername),
+  })
   if (!author) return <NotFoundPage />
-  const posts = listedPosts().filter((post) => post.authors.includes(author.username))
+  if (profileUsername && profile.isPending && profile.fetchStatus !== 'paused')
+    return <Loader aria-label="Loading author profile" />
+  if (profileUsername && profile.data && !profile.isError)
+    return <Navigate to={publicProfileHref(profile.data.username)} replace />
+
+  const posts = listedPosts().filter((post) => post.authors.includes(author.id))
 
   return (
     <Container size="md" py="md">
@@ -27,15 +34,9 @@ export default function BlogAuthorPage() {
           </Anchor>
         </Breadcrumbs>
         <Group gap="md" wrap="nowrap" align="center">
-          <UserAvatar username={author.username} name={author.name} size={64} />
-          <Stack gap={2}>
-            <Title order={1}>{author.name}</Title>
-            <Text size="sm" c="dimmed">
-              @{author.username}
-            </Text>
-          </Stack>
+          <UserAvatar username={author.id} name={author.name} size={64} />
+          <Title order={1}>{author.name}</Title>
         </Group>
-        <Text>{author.bio}</Text>
         <Title order={2} size="h3">
           Posts
         </Title>
