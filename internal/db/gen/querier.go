@@ -335,6 +335,8 @@ type Querier interface {
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
+	// Records are all-time personal bests, even when the practice window is set.
+	MatchTricksByPractice(ctx context.Context, arg MatchTricksByPracticeParams) ([]pgtype.UUID, error)
 	MovePlanItem(ctx context.Context, arg MovePlanItemParams) (PlanItem, error)
 	MoveTemplateItem(ctx context.Context, arg MoveTemplateItemParams) (PracticeTemplateItem, error)
 	// Same rule as the schedule: at most one live criterion per (user,

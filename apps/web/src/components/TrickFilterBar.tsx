@@ -16,6 +16,7 @@ import { FilterDialog } from './filters/FilterDialog'
 import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
 import { PatternFilterFields } from './filters/PatternFilterFields'
+import { PracticeFilterFields } from './filters/PracticeFilterFields'
 
 interface TrickFilterBarProps {
   filter: TrickFilter
@@ -30,7 +31,8 @@ interface TrickFilterBarProps {
 /**
  * What a table of tricks is narrowed by: search, prop count and tag at
  * hand, and difficulty and the pattern filters (kinds, period, multiplex,
- * throw heights, custom conditions) a click away in the advanced dialog.
+ * throw heights, custom conditions) a click away in the advanced dialog,
+ * along with practice filters in the library.
  * The search and the pattern filters are the generator's, over the tricks
  * already in the library.
  */
@@ -96,8 +98,12 @@ export function TrickFilterBar({
         <Tooltip label="Clear filters">
           <ActionIcon
             aria-label="Clear filters"
-            onClick={() => onChange(emptyTrickFilter)}
-            disabled={!isFiltering(filter)}
+            onClick={() =>
+              onChange({ ...emptyTrickFilter, practice: filter.practice ? {} : undefined })
+            }
+            disabled={
+              !isFiltering(filter) && !filter.practice?.record && !filter.practice?.practiced
+            }
           >
             <ResetIcon size={16} />
           </ActionIcon>
@@ -138,9 +144,13 @@ function TrickAdvancedFilters({
           ...filter,
           difficulty: emptyTrickFilter.difficulty,
           pattern: emptyPatternFilter,
+          practice: filter.practice ? {} : undefined,
         })
       }
-      canReset={advancedFilterCount(filter) > 0}
+      canReset={
+        advancedFilterCount(filter) > 0 ||
+        Boolean(filter.practice?.record || filter.practice?.practiced)
+      }
     >
       <Stack gap="xs">
         <FilterRange
@@ -154,6 +164,12 @@ function TrickAdvancedFilters({
           A trick without a difficulty drops out while this is narrowed.
         </Text>
       </Stack>
+      {filter.practice ? (
+        <PracticeFilterFields
+          value={filter.practice}
+          onChange={(practice) => onChange({ ...filter, practice })}
+        />
+      ) : null}
       <PatternFilterFields
         value={filter.pattern}
         onChange={(pattern) => onChange({ ...filter, pattern })}

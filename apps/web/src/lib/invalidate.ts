@@ -41,6 +41,7 @@ export function invalidatePracticeData(queryClient: QueryClient, trickId: string
     // least-recently-practised order.
     trickQueries.allForTrick(trickId),
     trickQueries.allLeastRecent(),
+    trickQueries.allPracticeMatches(),
     // Goals (and the lists they sit on) measure progress from logs.
     goalQueries.all(),
     listQueries.all(),

@@ -357,6 +357,78 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 	return items, nil
 }
 
+const matchTricksByPractice = `-- name: MatchTricksByPractice :many
+SELECT t.id
+FROM tricks t
+LEFT JOIN LATERAL (
+    SELECT MAX(r.max_value)::numeric AS best
+    FROM practice_reading r
+    WHERE r.trick_id = t.id AND r.user_id = $1
+      AND r.deleted_at IS NULL AND r.metric = $2::metric
+      AND ($3::hand_side IS NULL OR r.side = $3)
+) record ON $2::metric IS NOT NULL
+WHERE t.owner_id = $1 AND t.deleted_at IS NULL
+  AND (
+    $2::metric IS NULL
+    OR (
+      record.best IS NOT NULL
+      AND ($4::numeric IS NULL OR record.best >= $4)
+      AND ($5::numeric IS NULL OR record.best <= $5)
+    )
+  )
+  AND (
+    $6::text = ''
+    OR ($6 = 'during') = EXISTS (
+      SELECT 1
+      FROM practice_log l
+      WHERE l.trick_id = t.id AND l.user_id = $1 AND l.deleted_at IS NULL
+        AND ($7::timestamptz IS NULL OR l.performed_at >= $7)
+        AND ($8::timestamptz IS NULL OR l.performed_at < $8)
+    )
+  )
+`
+
+type MatchTricksByPracticeParams struct {
+	UserID         pgtype.UUID        `json:"user_id"`
+	RecordMetric   NullMetric         `json:"record_metric"`
+	RecordSide     NullHandSide       `json:"record_side"`
+	RecordMin      pgtype.Numeric     `json:"record_min"`
+	RecordMax      pgtype.Numeric     `json:"record_max"`
+	PracticeMode   string             `json:"practice_mode"`
+	PracticedFrom  pgtype.Timestamptz `json:"practiced_from"`
+	PracticedUntil pgtype.Timestamptz `json:"practiced_until"`
+}
+
+// Records are all-time personal bests, even when the practice window is set.
+func (q *Queries) MatchTricksByPractice(ctx context.Context, arg MatchTricksByPracticeParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, matchTricksByPractice,
+		arg.UserID,
+		arg.RecordMetric,
+		arg.RecordSide,
+		arg.RecordMin,
+		arg.RecordMax,
+		arg.PracticeMode,
+		arg.PracticedFrom,
+		arg.PracticedUntil,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const practicePropMix = `-- name: PracticePropMix :many
 WITH props AS (
     SELECT l.attempts, l.metric, l.max_value, COALESCE(t.num_props, s.num_props) AS count,

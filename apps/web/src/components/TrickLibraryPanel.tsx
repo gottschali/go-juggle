@@ -238,6 +238,7 @@ function TrickLibrary() {
             />
           ) : null}
           <TrickTable
+            practiceFilters
             // A tag's link (libraryHref) opens the table filtered to it; a
             // different tag starts the filters afresh.
             key={tagParam ?? ''}

@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"time"
@@ -111,6 +112,7 @@ type statsGoals interface {
 
 // statsService is what the stats routes need of service.StatsService.
 type statsService interface {
+	MatchTricksByPractice(ctx context.Context, owner pgtype.UUID, filter service.PracticeFilter) ([]pgtype.UUID, error)
 	GlobalStats(ctx context.Context, owner pgtype.UUID) (dbgen.GlobalStatsRow, error)
 	Activity(ctx context.Context, owner pgtype.UUID, loc *time.Location, from, to time.Time) ([]service.DayActivity, error)
 	Streak(ctx context.Context, owner pgtype.UUID, loc *time.Location, now time.Time) (service.Streak, error)
@@ -223,6 +225,22 @@ func registerStatsRoutes(api huma.API, stats statsService, tricks statsTricks, s
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
 		return done(stats.Unsnooze(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "match-tricks-by-practice",
+		Method:      http.MethodPost,
+		Path:        "/stats/trick-matches",
+		Summary:     "Find the user's tricks matching personal records and practice dates",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		Body service.PracticeFilter
+	}) (*output[[]ID], error) {
+		ids, err := stats.MatchTricksByPractice(ctx, currentUser(ctx).ID, input.Body)
+		if errors.Is(err, service.ErrInvalidPracticeFilter) {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return renderAll(func(id pgtype.UUID) ID { return ID(id) })(ids, err)
 	})
 
 	huma.Register(api, huma.Operation{

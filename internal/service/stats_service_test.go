@@ -160,3 +160,68 @@ func TestStatsService_QueuedTrickIsNotSuggested(t *testing.T) {
 	}
 	assert.True(t, found, "the picker should still offer a queued trick")
 }
+
+func TestStatsService_MatchTricksByPractice(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+	tricks := NewTrickService(q, pool)
+	logs := NewPracticeLogService(q)
+	stats := NewStatsService(q)
+
+	trick := func(user pgtype.UUID, name string) pgtype.UUID {
+		t.Helper()
+		return must.OK(tricks.Create(ctx, user, newTestUUID(t), named(name)))(t).ID
+	}
+	from := time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)
+	until := from.AddDate(0, 0, 7)
+	log := func(user, trickID pgtype.UUID, at time.Time, side dbgen.HandSide, catches float64, seconds *float64) pgtype.UUID {
+		t.Helper()
+		return must.OK(logs.Create(ctx, user, CreateLogParams{
+			ID: newTestUUID(t), TrickID: trickID, PerformedAt: at,
+			Grain: dbgen.GrainObservation, Metric: dbgen.MetricCatches, Attempts: 1,
+			SumValue: &catches, MinValue: &catches, MaxValue: &catches,
+			Side: dbgen.NullHandSide{HandSide: side, Valid: true}, DurationSeconds: seconds,
+		}))(t).ID
+	}
+	matches := func(filter PracticeFilter) []pgtype.UUID {
+		t.Helper()
+		return must.OK(stats.MatchTricksByPractice(ctx, owner.ID, filter))(t)
+	}
+
+	historical := trick(owner.ID, "historical")
+	justOutside := trick(owner.ID, "just outside")
+	tooHigh := trick(owner.ID, "too high")
+	unpracticed := trick(owner.ID, "unpracticed")
+	stale := trick(owner.ID, "stale")
+	foreign := trick(other.ID, "foreign")
+	seconds := 75.0
+	log(owner.ID, historical, from, dbgen.HandSideLeft, 110, &seconds)
+	log(owner.ID, historical, until, dbgen.HandSideLeft, 250, nil)
+	log(owner.ID, historical, from, dbgen.HandSideRight, 999, nil)
+	log(owner.ID, justOutside, until, dbgen.HandSideLeft, 150, nil)
+	log(owner.ID, tooHigh, from, dbgen.HandSideLeft, 251, nil)
+	log(owner.ID, tooHigh, from, dbgen.HandSideLeft, 150, nil)
+	log(owner.ID, stale, from.Add(-time.Second), dbgen.HandSideLeft, 40, nil)
+	log(other.ID, foreign, from, dbgen.HandSideLeft, 180, nil)
+	deleted := log(owner.ID, unpracticed, from, dbgen.HandSideLeft, 150, nil)
+	require.NoError(t, logs.Delete(ctx, owner.ID, deleted))
+
+	minimum, maximum := 100.0, 250.0
+	during := &PracticedFilter{Mode: "during", From: &from, Until: &until}
+	assert.ElementsMatch(t, []pgtype.UUID{historical, tooHigh}, matches(PracticeFilter{Practiced: during}))
+	assert.Equal(t, []pgtype.UUID{historical}, matches(PracticeFilter{
+		Record:    &PracticeRecordFilter{Metric: "catches", Side: "left", Min: &minimum, Max: &maximum},
+		Practiced: during,
+	}))
+	assert.Equal(t, []pgtype.UUID{historical}, matches(PracticeFilter{
+		Record: &PracticeRecordFilter{Metric: "duration", Min: &seconds, Max: &seconds},
+	}))
+	assert.Equal(t, []pgtype.UUID{unpracticed}, matches(PracticeFilter{
+		Practiced: &PracticedFilter{Mode: "never"},
+	}))
+	assert.ElementsMatch(t, []pgtype.UUID{stale, unpracticed}, matches(PracticeFilter{
+		Practiced: &PracticedFilter{Mode: "not-since", From: &from},
+	}))
+}

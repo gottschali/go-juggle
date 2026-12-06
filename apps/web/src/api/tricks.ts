@@ -11,6 +11,7 @@ import { fetchTrickRate } from './rate'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
   LinkKind,
+  PracticeFilter,
   ReferenceKind,
   Trick,
   TrickAnimation,
@@ -160,10 +161,18 @@ export const ALL_TRICKS_LIMIT = 500
 // are about tricks, so they sit here rather than under `['practice']`,
 // even though their fetchers live in ./practice.
 const key = ['tricks'] as const
+const practiceMatchKey = [...key, 'practice-matches'] as const
 
 export const trickQueries = {
   /** Every trick read: what to invalidate when a trick is created, merged or deleted. */
   all: () => key,
+  allPracticeMatches: () => practiceMatchKey,
+  practiceMatches: (filter: PracticeFilter) =>
+    queryOptions({
+      queryKey: [...practiceMatchKey, filter],
+      queryFn: ({ signal }) =>
+        apiClient.post('stats/trick-matches', { json: filter, signal }).json<string[]>(),
+    }),
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: fetchTricks }),
   readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */

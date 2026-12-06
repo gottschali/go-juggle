@@ -29,6 +29,11 @@ type statsFakes struct {
 	achieved []service.GoalAchievement
 }
 
+func (f *statsFakes) MatchTricksByPractice(context.Context, pgtype.UUID, service.PracticeFilter) ([]pgtype.UUID, error) {
+	f.record("MatchTricksByPractice")
+	return []pgtype.UUID{mustID(testTrick)}, f.err
+}
+
 func (f *statsFakes) GlobalStats(context.Context, pgtype.UUID) (dbgen.GlobalStatsRow, error) {
 	f.record("GlobalStats")
 	return dbgen.GlobalStatsRow{TotalLogs: 4, TotalAttempts: 40}, f.err
@@ -153,6 +158,15 @@ func TestStatsRoutes(t *testing.T) {
 			calls: []string{"Unsnooze " + testTrick}},
 		{name: "a trick's stats", method: http.MethodGet, path: trick + "/stats", status: http.StatusOK, calls: []string{"TrickStats " + testTrick}},
 		{name: "a stats id that is not a uuid", method: http.MethodGet, path: "/tricks/up-next/stats", status: http.StatusUnprocessableEntity, problem: "path.id"},
+
+		{name: "tricks matching practice", method: http.MethodPost, path: "/stats/trick-matches",
+			body:   service.PracticeFilter{Practiced: &service.PracticedFilter{Mode: "never"}},
+			status: http.StatusOK, calls: []string{"MatchTricksByPractice"}},
+		{name: "practice matching signed out", method: http.MethodPost, path: "/stats/trick-matches",
+			body: service.PracticeFilter{}, noAuth: true, status: http.StatusUnauthorized},
+		{name: "an invalid practice range", method: http.MethodPost, path: "/stats/trick-matches",
+			body:   service.PracticeFilter{Practiced: &service.PracticedFilter{Mode: "during"}},
+			status: http.StatusUnprocessableEntity, calls: []string{"MatchTricksByPractice"}, err: service.ErrInvalidPracticeFilter},
 
 		{name: "the least recent", method: http.MethodGet, path: "/tricks/least-recent",
 			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 5 snoozed-out=false constrained=false"}},
