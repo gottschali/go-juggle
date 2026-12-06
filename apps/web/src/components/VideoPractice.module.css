@@ -1,0 +1,611 @@
+/* Practice mode of the Video app. Over the picture, the colors are the
+   --color-stage-* ones: the same in the light and the dark scheme. */
+
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.stageColumn {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.panel {
+  flex: 1 1 280px;
+  max-width: 320px;
+  min-width: 0;
+}
+
+@mixin smaller-than $mantine-breakpoint-sm {
+  .panel {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .stageColumn {
+    flex-basis: 100%;
+  }
+}
+
+/* Full screen: the browser's own, or on a fixed layer where it has none. */
+.rootFull {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: block;
+  background: var(--color-stage-black);
+}
+
+.rootFull .stageColumn {
+  position: absolute;
+  inset: 0;
+}
+
+.sheet {
+  position: absolute;
+  z-index: 30;
+  top: 64px;
+  right: 16px;
+  width: 360px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 80px);
+  overflow: auto;
+}
+
+.sheetPhone {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  max-width: none;
+  max-height: 72%;
+  border-radius: 16px 16px 0 0;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.clipHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-xs);
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* The stage: the picture, its badges and controls. */
+.stage {
+  position: relative;
+  width: 100%;
+  /* A high-resolution or tall video stays a size that fits the window: the picture is centred, with bars. */
+  max-height: 70vh;
+  overflow: hidden;
+  background: var(--color-stage-black);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+  touch-action: none;
+  container-type: size;
+}
+
+.stageFull {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-lg);
+  color: var(--color-stage-text);
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    var(--color-stage-idle-light),
+    var(--color-stage-idle-dark) 70%
+  );
+}
+
+/* The part of the stage the camera's picture covers: all of it, or in a
+   taller or wider screen the largest box of the picture's shape. */
+.picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw, calc(100cqh * var(--aspect)));
+  aspect-ratio: var(--aspect);
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+}
+
+.feed {
+  position: absolute;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.mirrored {
+  transform: scaleX(-1);
+}
+
+/* Black around the part kept, where the picture is zoomed to it. */
+.mask {
+  position: absolute;
+  box-shadow: 0 0 0 3000px var(--color-stage-black);
+  pointer-events: none;
+}
+
+.cropBox {
+  position: absolute;
+  border: 2px solid var(--color-stage-accent-edge);
+  box-shadow: 0 0 0 3000px var(--color-stage-dim);
+  cursor: move;
+  touch-action: none;
+}
+
+.corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: var(--color-stage-text);
+  border: 3px solid var(--color-stage-accent-edge);
+  border-radius: 50%;
+  touch-action: none;
+}
+
+/* A touch target of a finger's size around the visible dot. */
+.corner::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+.cornerTopLeft {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.cornerBottomRight {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.watermark {
+  position: absolute;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-stage-mark);
+  pointer-events: none;
+}
+
+/* The top: badges on the left, buttons on the right, on a soft shade. */
+.top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  pointer-events: none;
+  background: linear-gradient(var(--color-stage-scrim-soft), transparent);
+}
+
+/* The shades let a drag through to the crop box under them; what is on them takes it. */
+.top > *,
+.bottom > * {
+  pointer-events: auto;
+}
+
+.top > .chips {
+  pointer-events: none;
+}
+
+.chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--color-stage-text);
+  white-space: nowrap;
+  background: var(--color-stage-chip);
+  border-radius: 13px;
+}
+
+.chipStrong {
+  font-weight: 600;
+}
+
+.dotLive,
+.dotReplay {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.dotLive {
+  background: var(--color-stage-live);
+}
+
+.dotReplay {
+  background: var(--color-stage-accent-edge);
+}
+
+/* A button on the picture: dark, with light text, in either scheme. */
+.stageButton {
+  color: var(--color-stage-text);
+  background: var(--color-stage-button);
+  border-color: transparent;
+}
+
+.stageButton:hover {
+  background: var(--color-stage-chip);
+}
+
+.fullscreenLabel {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    display: none;
+  }
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--color-stage-text);
+  pointer-events: none;
+  background: var(--color-stage-dim);
+}
+
+.count {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bottom: a hint and buttons, or the replay's strip, on a shade. */
+.bottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  color: var(--color-stage-text);
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--color-stage-scrim));
+}
+
+.bottomCentre {
+  flex-direction: column;
+  padding: 16px 16px 24px;
+}
+
+.hint {
+  flex: 1;
+  pointer-events: none;
+  min-width: 140px;
+}
+
+.onVideo {
+  color: var(--color-stage-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.replayBar {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 28px 12px 10px;
+}
+
+.rootFull .replayBar {
+  padding: 40px 24px 24px;
+}
+
+@mixin smaller-than $mantine-breakpoint-sm {
+  .rootFull .replayBar {
+    padding: 40px 14px 28px;
+  }
+}
+
+.clipRow,
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@mixin smaller-than $mantine-breakpoint-sm {
+  /* The range takes a row of its own, so the buttons after it wrap together. */
+  .clipRow > :first-child {
+    flex-basis: 100%;
+  }
+}
+
+.grow {
+  flex: 1;
+}
+
+.time {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-stage-text);
+}
+
+.speed {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-stage-chip);
+  border-radius: var(--mantine-radius-default);
+}
+
+.speedOff {
+  color: var(--color-stage-text);
+}
+
+.idleText {
+  color: var(--color-stage-text);
+  opacity: 0.75;
+}
+
+/* The timeline. */
+.track {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 44px;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  background: var(--color-stage-strip);
+  border-radius: var(--mantine-radius-default);
+}
+
+.tile {
+  flex: 1;
+  background-color: var(--color-stage-tile);
+  background-position: center;
+  background-size: cover;
+}
+
+.tile:nth-child(odd) {
+  background-color: var(--color-stage-tile-alt);
+}
+
+.dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: var(--color-stage-dim-strip);
+}
+
+.frame {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  border-top: 2px solid var(--color-stage-accent-edge);
+  border-bottom: 2px solid var(--color-stage-accent-edge);
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  margin-left: -7px;
+  cursor: ew-resize;
+  background: var(--color-stage-accent-edge);
+  border-radius: var(--mantine-radius-default);
+  touch-action: none;
+}
+
+/* The handle's touch target reaches beyond the 14 px it shows. */
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 -8px;
+}
+
+.grip {
+  width: 2px;
+  height: 16px;
+  background: var(--color-stage-handle);
+  border-radius: 1px;
+}
+
+.playhead {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  pointer-events: none;
+  background: var(--color-stage-text);
+}
+
+.trackLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-stage-text);
+  opacity: 0.8;
+}
+
+/* Catches the drawing hand over the picture; the buttons on the shades stay reachable above it. */
+.paintLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.paintTools {
+  position: absolute;
+  top: 60px;
+  left: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background: var(--color-stage-chip);
+  border-radius: var(--mantine-radius-default);
+}
+
+.pen {
+  border: 2px solid transparent;
+}
+
+.penOn {
+  border: 2px solid var(--color-stage-accent-edge);
+  outline: 2px solid var(--color-stage-text);
+}
+
+/* Beside the picture (a small window) the toolbar and the controls sit outside it. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.blockFull {
+  position: absolute;
+  inset: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.paintToolsInline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cropBarInline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hintInline {
+  flex: 1;
+  min-width: 140px;
+  color: var(--mantine-color-dimmed);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.rangeText,
+.timePlain {
+  font-variant-numeric: tabular-nums;
+}
+
+.timePlain {
+  min-width: 52px;
+}
+
+.speedPlain {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+}
+
+.trackLabelsPlain {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--mantine-color-dimmed);
+}

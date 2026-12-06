@@ -243,6 +243,18 @@ export const practiceApps: AppMeta[] = [
     pattern: { supports: [] },
     load: () => import('./components/SiteswapGamePanel'),
   },
+  {
+    id: 'video',
+    label: 'Video',
+    navLabel: 'Video',
+    to: '/apps/video',
+    Icon: VideoTrackerIcon,
+    description:
+      'Watch yourself juggle a few seconds late, loop back over a drop, and measure every throw.',
+    pageDescription:
+      'Watch yourself juggle a few seconds late, loop back over a drop, and measure every throw. The video never leaves your device.',
+    load: () => import('./components/VideoPage'),
+  },
 ]
 
 /** The production mini apps, in navigation order. */
@@ -263,17 +275,6 @@ export const devApps: AppMeta[] = [
     pageDescription:
       'Times your juggling runs from the microphone. Grant mic access and start juggling: each run is timed from start to stop, with an estimate of its catches.',
     load: () => import('./components/AudioCounterPanel'),
-  },
-  {
-    id: 'video',
-    label: 'Video Tracker',
-    navLabel: 'Video Tracker',
-    to: '/apps/video',
-    Icon: VideoTrackerIcon,
-    description: 'Track the balls in a juggling video and measure every throw.',
-    pageDescription:
-      'Tracks the balls in a recorded juggling video and measures every throw: its height, its timing and which hand it came from. The video never leaves your device. Works best with a fixed camera and balls that stand out from the background.',
-    load: () => import('./components/VideoTrackerPanel'),
   },
   {
     id: 'pattern-animator',

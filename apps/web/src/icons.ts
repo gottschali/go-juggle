@@ -250,6 +250,16 @@ export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
 export { InfinityIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 export { VideoCameraIcon as VideoTrackerIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+/** Turning the camera on, in the video app's practice mode. */
+export { CameraIcon } from '@phosphor-icons/react/dist/icons/Camera'
+/** Showing a picture the other way round, as a mirror does. */
+export { FlipHorizontalIcon as MirrorIcon } from '@phosphor-icons/react/dist/icons/FlipHorizontal'
+/** Going over a stretch again and again: the replay's loop, and practice mode's tab. */
+export { RepeatIcon as LoopIcon } from '@phosphor-icons/react/dist/icons/Repeat'
+/** Handing a video to the tracker to be measured. */
+export { ChartScatterIcon as AnalyseIcon } from '@phosphor-icons/react/dist/icons/ChartScatter'
+/** Drawing on a picture, like a coach. */
+export { PaintBrushIcon as PaintIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
 /** Marking the part of a picture to keep. */
 export { CropIcon } from '@phosphor-icons/react/dist/icons/Crop'
 /** Taking a colour from a picture by pointing at it. */
