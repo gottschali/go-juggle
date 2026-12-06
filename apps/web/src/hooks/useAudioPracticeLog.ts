@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { deletePracticeLog, logPractice, practiceQueries } from '../api/practice'
 import { uuidv7 } from '../lib/uuid'
 import { invalidatePracticeData } from '../lib/invalidate'
+import { offerLoggedTrickForPlan } from '../lib/addLoggedTrickToPlan'
 
 /** What became of one completed run, practice-log-wise. */
 export type RunLog =
@@ -66,13 +67,16 @@ export function useAudioPracticeLog(enabled: boolean) {
         })
         setRun(run, { status: 'logged', logId: created.id, trickLabel: trick.label })
         invalidate(trick.id, openSession?.id)
+        if (openSession) {
+          void offerLoggedTrickForPlan(queryClient, openSession.id, trick.id, trick.label)
+        }
       } catch (err) {
         // Most likely offline: the run stays on screen, marked as not
         // recorded, with a retry.
         setRun(run, { status: 'failed', error: err instanceof Error ? err.message : String(err) })
       }
     },
-    [trick, openSession, setRun, invalidate],
+    [trick, openSession, setRun, invalidate, queryClient],
   )
 
   /** Called for every completed run: logs it unless it's below the noise floor. */

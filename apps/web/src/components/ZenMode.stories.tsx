@@ -31,6 +31,7 @@ export const LoggingARun: Story = {
     await userEvent.click(dialog.getByRole('button', { name: 'Log 36 catches' }))
     await expect(await dialog.findByText('Logged 36 catches.')).toBeVisible()
     await expect(dialog.getByRole('textbox', { name: 'Catches' })).toHaveValue('')
+    await expect(dialog.queryByRole('button', { name: 'Add to session plan' })).toBeNull()
   },
 }
 
@@ -45,13 +46,16 @@ export const Settings: Story = {
   },
 }
 
-/** A session without a plan: the trick is picked here. */
+/** A session without a plan can add its first trick after a run is logged. */
 export const WithoutAPlan: Story = {
   beforeEach: ({ msw }) => {
     msw.use(http.get('/practice-sessions/{id}/plan', ({ response }) => response(200).json([])))
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, userEvent }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    await expect(await dialog.findByRole('textbox', { name: /trick/i })).toBeVisible()
+    await userEvent.click(await dialog.findByText('531', { exact: true }))
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Catches' }), '36')
+    await userEvent.click(dialog.getByRole('button', { name: 'Log 36 catches' }))
+    await expect(await dialog.findByRole('button', { name: 'Add to session plan' })).toBeVisible()
   },
 }
