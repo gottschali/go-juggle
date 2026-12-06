@@ -5,6 +5,7 @@ import {
   patternMatcher,
   type PatternFilter,
 } from './patternFilter'
+import { practiceFilterRequest, type PracticeFilterFields } from './practiceFilter'
 import { compilePatternQuery } from './search'
 
 /** A trick as tables of tricks show it: with when it was last practiced, if ever. */
@@ -38,6 +39,8 @@ export interface TrickFilter {
   difficulty: [number, number]
   /** The advanced dialog's pattern filters, over the facts of the trick's siteswap. */
   pattern: PatternFilter
+  /** Present only on tables that offer personal practice filters. */
+  practice?: PracticeFilterFields
 }
 
 export const emptyTrickFilter: TrickFilter = {
@@ -52,27 +55,32 @@ export const emptyTrickFilter: TrickFilter = {
 const difficultyNarrows = ([lo, hi]: [number, number]) => lo > MIN_DIFFICULTY || hi < MAX_DIFFICULTY
 
 export const isFiltering = (f: TrickFilter) =>
-  f.search.trim() !== '' ||
-  f.props.length > 0 ||
-  f.tagIds.length > 0 ||
-  difficultyNarrows(f.difficulty) ||
-  patternFilterCount(f.pattern) > 0
+  f.search.trim() !== '' || f.props.length > 0 || f.tagIds.length > 0 || advancedFilterCount(f) > 0
 
-/** How many of the advanced dialog's filters (difficulty, then the pattern ones) are narrowing, for the badge on its button. */
-export const advancedFilterCount = (f: TrickFilter) =>
-  patternFilterCount(f.pattern) + (difficultyNarrows(f.difficulty) ? 1 : 0)
+/** How many advanced filters are applied, for the badge on the dialog's button. */
+export function advancedFilterCount(f: TrickFilter) {
+  const practice = practiceFilterRequest(f.practice ?? {})
+  return (
+    patternFilterCount(f.pattern) +
+    Number(difficultyNarrows(f.difficulty)) +
+    Number(Boolean(practice.record)) +
+    Number(Boolean(practice.practiced))
+  )
+}
 
 /** The rows matching filter; tagsByTrick maps a trick id to the ids of its tags. */
 export function filterTricks<R extends TrickRow>(
   rows: R[],
   filter: TrickFilter,
   tagsByTrick: Map<string, string[]>,
+  practiceMatches?: ReadonlySet<string>,
 ): R[] {
   const query = compilePatternQuery({ text: filter.search, regex: filter.regex })
   const [minDifficulty, maxDifficulty] = filter.difficulty
   const difficultyFilters = difficultyNarrows(filter.difficulty)
   const matchesPattern = patternMatcher(filter.pattern)
   return rows.filter(({ trick }) => {
+    if (practiceMatches && !practiceMatches.has(trick.id)) return false
     if (!query.matches(trick.siteswap, trick.name)) return false
     if (filter.props.length > 0 && (trick.props == null || !filter.props.includes(trick.props)))
       return false

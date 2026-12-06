@@ -4,10 +4,11 @@ import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { tagQueries } from '../api/tags'
-import { trickLabel } from '../api/tricks'
+import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
+import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { tagColor } from '../lib/tagColor'
@@ -20,6 +21,7 @@ import {
   type TrickRow,
 } from '../lib/trickFilter'
 import { trickHref } from '../lib/routes'
+import { ErrorAlert } from './ErrorAlert'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickFilterBar } from './TrickFilterBar'
@@ -117,6 +119,8 @@ interface TrickTableProps {
   onSearch?: (search: string, matching: Trick[]) => void
   /** The filters the table opens with, e.g. a tag picked on a trick's page. */
   initialFilter?: Partial<TrickFilter>
+  /** Offers practice-history filters for the user's own library. */
+  practiceFilters?: boolean
 }
 
 const pageSizes = [10, 25, 50, 100]
@@ -137,8 +141,13 @@ export function TrickTable({
   selection,
   onSearch,
   initialFilter,
+  practiceFilters,
 }: TrickTableProps) {
-  const [filter, setFilter] = useState<TrickFilter>({ ...emptyTrickFilter, ...initialFilter })
+  const [filter, setFilter] = useState<TrickFilter>({
+    ...emptyTrickFilter,
+    ...initialFilter,
+    practice: practiceFilters ? (initialFilter?.practice ?? {}) : undefined,
+  })
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
@@ -167,13 +176,23 @@ export function TrickTable({
       ),
     [rows],
   )
+  const practice = practiceFilterRequest(filter.practice ?? {})
+  const filteringPractice = Boolean(practice.record || practice.practiced)
+  const matchesQuery = useQuery({
+    ...trickQueries.practiceMatches(practice),
+    enabled: filteringPractice,
+  })
+  const practiceMatches = useMemo(
+    () => (filteringPractice ? new Set(matchesQuery.data) : undefined),
+    [filteringPractice, matchesQuery.data],
+  )
   const maxHeight = useMemo(() => maxTrickHeight(rows), [rows])
   const filtered = useMemo(() => {
     const key = sortKeys[sortStatus.columnAccessor as SortKey] ?? sortKeys.name
-    return filterTricks(rows, filter, tagsByTrick).sort((a, b) =>
+    return filterTricks(rows, filter, tagsByTrick, practiceMatches).sort((a, b) =>
       applyDirection(compareBy(a, b, key), sortStatus.direction),
     )
-  }, [rows, filter, tagsByTrick, sortStatus])
+  }, [rows, filter, tagsByTrick, practiceMatches, sortStatus])
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, lastPage)
   const shown = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
@@ -198,7 +217,7 @@ export function TrickTable({
     if (onSearch && next.search !== filter.search)
       onSearch(
         next.search,
-        filterTricks(rows, next, tagsByTrick).map((r) => r.trick),
+        filterTricks(rows, next, tagsByTrick, practiceMatches).map((r) => r.trick),
       )
   }
 
@@ -211,6 +230,7 @@ export function TrickTable({
         tags={tagsQuery.data ?? []}
         maxHeight={maxHeight}
       />
+      <ErrorAlert error={matchesQuery.error} title="Could not filter tricks by practice" />
       {selection ? (
         // Always there, so selecting a trick does not push the table down.
         <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
@@ -261,7 +281,7 @@ export function TrickTable({
         }
         idAccessor={(r) => r.trick.id}
         records={shown}
-        fetching={fetching}
+        fetching={fetching || (filteringPractice && matchesQuery.isPending)}
         sortStatus={sortStatus}
         onSortStatusChange={setSortStatus}
         totalRecords={filtered.length}
@@ -279,7 +299,7 @@ export function TrickTable({
         minHeight={filtered.length === 0 ? 150 : undefined}
         noRecordsText={noRecordsText}
         emptyState={
-          isFiltering(filter) ? (
+          !matchesQuery.error && isFiltering(filter) ? (
             <Stack gap="xs" align="center" py="md">
               <Text size="sm" c="dimmed">
                 No tricks match these filters
@@ -287,7 +307,9 @@ export function TrickTable({
               <Button
                 variant="light"
                 leftSection={<ResetIcon size={16} />}
-                onClick={() => changeFilter(emptyTrickFilter)}
+                onClick={() =>
+                  changeFilter({ ...emptyTrickFilter, practice: practiceFilters ? {} : undefined })
+                }
               >
                 Clear filters
               </Button>

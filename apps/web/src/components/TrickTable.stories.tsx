@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn } from 'storybook/test'
-import { libraryRows } from '../../.storybook/msw-handlers'
+import { expect, fn, within } from 'storybook/test'
+import { http, libraryRows, trick531 } from '../../.storybook/msw-handlers'
 import { TrickTable } from './TrickTable'
 
 const meta = {
@@ -35,4 +35,48 @@ export const Empty: Story = { args: { rows: [], noRecordsText: 'No tricks yet' }
 /** On a phone the rows become cards. */
 export const OnAPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
+}
+
+/** The library combines a personal best with an inclusive range of practice days. */
+export const FilteringByPractice: Story = {
+  args: {
+    practiceFilters: true,
+    initialFilter: {
+      practice: { practiced: { mode: 'during', from: '2026-10-12', through: '2026-10-18' } },
+    },
+  },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post('/stats/trick-matches', async ({ request, response }) => {
+        const { record, practiced } = await request.json()
+        expect(practiced).toEqual({
+          mode: 'during',
+          from: new Date('2026-10-12T00:00:00').toISOString(),
+          until: new Date('2026-10-19T00:00:00').toISOString(),
+        })
+        const matches =
+          record?.metric === 'catches' &&
+          record.side === 'left' &&
+          record.min === 100 &&
+          record.max === 250
+        return response(200).json(
+          matches ? [trick531.id] : libraryRows.map(({ trick }) => trick.id),
+        )
+      }),
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('button', { name: 'Advanced (1)' }))
+    const dialog = within(await body.findByRole('dialog', { name: 'Advanced filters' }))
+    await userEvent.click(dialog.getByText('Duration'))
+    await expect(dialog.getByLabelText('Minimum seconds')).toBeVisible()
+    await userEvent.click(dialog.getByText('Catches', { exact: true }))
+    await userEvent.click(dialog.getByText('L', { exact: true }))
+    await userEvent.type(dialog.getByLabelText('Minimum catches'), '100')
+    await userEvent.type(dialog.getByLabelText('Maximum catches'), '250')
+    await expect(await canvas.findByText('531', { selector: 'p' })).toBeVisible()
+    await expect(canvas.queryByText('Shower')).not.toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
+  },
 }

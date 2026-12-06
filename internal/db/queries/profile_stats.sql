@@ -68,6 +68,37 @@ WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]) AND user_id = sqlc.arg(user_i
   AND side IS NOT NULL AND deleted_at IS NULL
 GROUP BY trick_id, side, metric;
 
+-- name: MatchTricksByPractice :many
+-- Records are all-time personal bests, even when the practice window is set.
+SELECT t.id
+FROM tricks t
+LEFT JOIN LATERAL (
+    SELECT MAX(r.max_value)::numeric AS best
+    FROM practice_reading r
+    WHERE r.trick_id = t.id AND r.user_id = sqlc.arg(user_id)
+      AND r.deleted_at IS NULL AND r.metric = sqlc.narg(record_metric)::metric
+      AND (sqlc.narg(record_side)::hand_side IS NULL OR r.side = sqlc.narg(record_side))
+) record ON sqlc.narg(record_metric)::metric IS NOT NULL
+WHERE t.owner_id = sqlc.arg(user_id) AND t.deleted_at IS NULL
+  AND (
+    sqlc.narg(record_metric)::metric IS NULL
+    OR (
+      record.best IS NOT NULL
+      AND (sqlc.narg(record_min)::numeric IS NULL OR record.best >= sqlc.narg(record_min))
+      AND (sqlc.narg(record_max)::numeric IS NULL OR record.best <= sqlc.narg(record_max))
+    )
+  )
+  AND (
+    sqlc.arg(practice_mode)::text = ''
+    OR (sqlc.arg(practice_mode) = 'during') = EXISTS (
+      SELECT 1
+      FROM practice_log l
+      WHERE l.trick_id = t.id AND l.user_id = sqlc.arg(user_id) AND l.deleted_at IS NULL
+        AND (sqlc.narg(practiced_from)::timestamptz IS NULL OR l.performed_at >= sqlc.narg(practiced_from))
+        AND (sqlc.narg(practiced_until)::timestamptz IS NULL OR l.performed_at < sqlc.narg(practiced_until))
+    )
+  );
+
 -- name: GlobalStats :one
 SELECT
     COUNT(*)::bigint AS total_logs,

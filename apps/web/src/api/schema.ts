@@ -1735,6 +1735,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats/trick-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find the user's tricks matching personal records and practice dates */
+        post: operations["match-tricks-by-practice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tags": {
         parameters: {
             query?: never;
@@ -4180,6 +4197,16 @@ export interface components {
             readonly $schema?: string;
             position: string;
         };
+        PracticeFilter: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PracticeFilter.json
+             */
+            readonly $schema?: string;
+            practiced?: components["schemas"]["PracticedFilter"];
+            record?: components["schemas"]["PracticeRecordFilter"];
+        };
         PracticeLogBody: {
             /**
              * Format: uri
@@ -4220,6 +4247,16 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        PracticeRecordFilter: {
+            /** Format: double */
+            max?: number;
+            /** @enum {string} */
+            metric: "catches" | "duration";
+            /** Format: double */
+            min?: number;
+            /** @enum {string} */
+            side?: "left" | "right";
+        };
         PracticeSessionBody: {
             /**
              * Format: uri
@@ -4251,6 +4288,20 @@ export interface components {
             startedAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        PracticedFilter: {
+            /**
+             * Format: date-time
+             * @description Inclusive lower bound
+             */
+            from?: string;
+            /** @enum {string} */
+            mode: "during" | "not-since" | "never";
+            /**
+             * Format: date-time
+             * @description Exclusive upper bound
+             */
+            until?: string;
         };
         PreviewPracticeImportRequest: {
             /**
@@ -9806,6 +9857,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatsSummaryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "match-tricks-by-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeFilter"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[] | null;
                 };
             };
             /** @description Error */

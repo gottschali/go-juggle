@@ -44,7 +44,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
           const n = i + 1
           return (
             <div key={i}>
-              <Group gap="xs" wrap="nowrap">
+              <Group gap="xs">
                 <Select
                   aria-label={`Condition ${n}: field`}
                   data={FIELD_OPTIONS}
@@ -52,7 +52,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                   onChange={(key) => key && setField(i, key as PatternFieldKey)}
                   allowDeselect={false}
                   searchable
-                  flex={1}
+                  flex={{ base: '1 0 100%', xs: '1 1 190px' }}
                 />
                 {field.kind === 'flag' ? (
                   <Select
@@ -83,6 +83,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                   </>
                 )}
                 <ActionIcon
+                  ml="auto"
                   aria-label={`Remove condition ${n}`}
                   onClick={() => onChange(value.filter((_, j) => j !== i))}
                 >
