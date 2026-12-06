@@ -31,7 +31,11 @@ the model live.
 ## Decision
 
 Browser only, no server, nothing uploaded (the same promise as the Video
-Tracker). A new mini app in `appRegistry.ts`, so it is its own lazy chunk.
+Tracker). It is a mode of the one video app, not a second app: the Video
+Tracker mini app (`/apps/video`) gets a "Practice" entry beside "Open a
+video", and the live view, the replay and the analysis share one page. The
+practice code is its own lazy chunk inside it, so the Video Tracker's first
+load does not grow. iPhone and iPad are first-class targets (see Mobile).
 
 ### Buffer: an encoded ring, not raw frames
 
@@ -70,9 +74,10 @@ shared clip would show the wrong hand).
 
 Stop freezes the view and snapshots the ring (chunk references, so eviction
 cannot hurt it) from the last keyframe at or before `now - B'` to now. The
-snapshot is muxed to a Blob (MP4 for H.264, WebM for VP8/VP9; a small muxer
-library, lazy loaded, for example mediabunny, to be checked against
-`check-bundle-size.mjs`) and played in a normal `<video loop>` from an object
+snapshot is muxed to a Blob. The format is always MP4 with H.264: it is the
+one every iPhone and iPad plays and that the Photos and Files apps open (a
+small muxer library, lazy loaded, for example mediabunny, to be checked
+against `check-bundle-size.mjs`) and played in a normal `<video loop>` from an object
 URL. That gives, for free: scrubbing, 0.25x to 1x speed, frame stepping,
 looping, mirror. Default loop range is the last D seconds; the timeline lets
 the user widen it back into the buffer.
@@ -82,6 +87,13 @@ Video Tracker) set the range. Download re-muxes the chosen range: cut at the
 keyframe before the start and let the decoder skip, or re-encode only the
 first GOP; an edit list handles the exact start in MP4. Cheapest first
 version: cut at keyframe boundaries (1 s precision) and say so.
+
+Downloading: an anchor with `download` on desktop and Android; on iOS, where
+that saves to Files, also offer the share sheet (`navigator.share({ files })`)
+so "Save Video" can put it in the gallery. Clips are only downloaded; the app
+stores no video. Linking an external video or one from the user's own gallery
+is a separate, later idea (today's "open a video" already takes a picked file
+or a URL).
 
 ### Analysis hand-off
 
@@ -93,6 +105,14 @@ and contrast against the background, which a propped-up laptop or phone gives.
 
 ### Mobile
 
+- iOS and iPadOS 16.4 and later are the baseline: WebCodecs video, hardware
+  H.264 encoding, `requestVideoFrameCallback` and the wake lock exist there.
+  Safari is the strictest on memory (a tab is killed under pressure, without
+  warning) and on camera permission, so on iOS the buffer defaults to 480p
+  and 30 s, the meter's estimate is conservative, and the hidden camera video
+  needs `playsInline`, `muted` and `autoplay`. Trying this on a real iPhone
+  and iPad comes before desktop polish. Older iOS gets a "please update"
+  notice; the MediaRecorder path is not built.
 - HTTPS, a user gesture to start, `playsInline` and `muted` on the video.
   `getUserMedia` stops when the tab is backgrounded or the screen locks:
   request a screen wake lock, warn when the stream ends.
@@ -101,35 +121,35 @@ and contrast against the background, which a propped-up laptop or phone gives.
   Long sessions heat phones; show an elapsed-time hint.
 - A phone propped up filming you cannot be tapped from where you stand: a
   big Stop target, space bar on desktop, and a delay long enough to reach it.
-  Hands-free stop (clap or voice through the existing audio tracker, or a
-  Bluetooth clicker as a keyboard) is a later add-on.
+  Hands-free stop is not planned (owner: not important); the delay and a
+  buffer longer than the delay are what make walking to the screen work.
 - Back camera shows no screen, so the usual use is the front camera with
   mirror on, or a laptop. Orientation lock is not reliable; the layout must
   survive rotation.
-- Safari: `VideoEncoder` since 16.4, `requestVideoFrameCallback` since 15.4;
-  Firefox desktop has WebCodecs. Feature-detect; without it show a plain
-  "not supported in this browser" state in v1.
+- Chrome, Edge, Firefox desktop and Safari 16.4 and later have what is
+  needed (to be confirmed on devices); feature-detect, and without it show a
+  plain "not supported in this browser" state.
 
 ## Phasing
 
-1. Delayed view with mirror, delay slider, buffer meter.
+1. Delayed view with mirror, delay slider, buffer meter, tried on an iPhone.
 2. Stop and loop snapshot in a `<video>`, speed and scrub.
 3. Trim and download.
-4. Hand-off to the Video Tracker.
-5. Later: hands-free stop, save clips to the practice log, MediaRecorder
-   fallback for browsers without WebCodecs.
+4. Hand-off to the Video Tracker (same page).
+5. Later: links to external or gallery videos, clip storage.
+
+## Decided with the owner (2026-12-06)
+
+- iOS and iPad matter: Safari 16.4 and later is the baseline, tested on device.
+- Clips are only downloaded; the app has no video storage.
+- One video app: practice mode lives inside the Video Tracker app.
+- Hands-free stop: not needed.
 
 ## Open questions
 
-- Is a WebCodecs-only v1 acceptable, or must older Safari and iOS work from
-  day one (that needs the MediaRecorder plus MSE path)?
 - Is 1 s keyframe precision for downloads fine, or is frame-exact cutting
   worth a re-encode?
-- Should a clip be kept (IndexedDB, attached to a practice session in the
-  log) or only downloaded?
-- Audio: leave it out (default here, avoids echo and permission prompts)?
-- Where should hands-free Stop go first: clap detection, voice, or a
-  Bluetooth button?
 - Muxer dependency: which one, given the bundle-size budget?
-- Should the delayed view live inside the Video Tracker app or stay its own
-  mini app (this ADR assumes its own)?
+- Is "please update" enough for iOS below 16.4, or is a MediaRecorder
+  fallback worth building? (This ADR says no.)
+- Audio: leave it out (default here, avoids echo and permission prompts)?
