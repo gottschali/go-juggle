@@ -24,17 +24,6 @@ What you can expect here:
 Any suggestions? Or do you want to collaborate and publish a guest post?
 Please reach out through the form on the [About](/about) page.
 
-## AI Policy
-
-Generative AI is banned from this blog, with the exception of simple spelling and grammar checking.
-Admissible prompt:
-
-```text
-Check this text for typos, grammatical mistakes and for stylistic blunders.
-You might suggest small rephrasing to improve the clarity and flow of ideas.
-The author's voice must be kept at all cost.
-```
-
 ## Test Features
 
 Only a small test of the features.
