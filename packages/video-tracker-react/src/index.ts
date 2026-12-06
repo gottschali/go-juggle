@@ -6,3 +6,7 @@ export { analyzeVideo, type AnalyzeVideoOptions, type VideoAnalysis } from './an
 export { useVideoTracker, type VideoTrackerState } from './useVideoTracker'
 export { type PoseAssets } from './pose'
 export { flightAt, type Analysis, type Flight, type ThrowEvent } from '@gojuggle/video-tracker-core'
+export { PracticeRecorder, practiceSupported } from './practice/recorder'
+export type { PracticeSnapshot, RecorderOptions } from './practice/recorder'
+export { clipThumbnails, exportAnnotated, exportClip, muxSnapshot } from './practice/clip'
+export type { AnnotatedOptions, ClipCrop, ExportOptions } from './practice/clip'
