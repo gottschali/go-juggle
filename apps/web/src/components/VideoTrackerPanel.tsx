@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
+  ActionIcon,
   Alert,
+  Anchor,
   Button,
   Chip,
   FileButton,
   Group,
   List,
+  Paper,
+  Popover,
   Progress,
   ScrollArea,
   SegmentedControl,
@@ -14,29 +18,49 @@ import {
   Stack,
   Table,
   Text,
+  Title,
+  Tooltip,
 } from '@mantine/core'
 import {
-  flightAt,
+  clipThumbnails,
+  exportAnnotated,
   useVideoTracker,
+  type ClipCrop,
   type Flight,
   type VideoAnalysis,
 } from '@gojuggle/video-tracker-react'
-import { UploadIcon, WarningIcon } from '../icons'
-import { dangerColor, warningTextColor } from '../colors'
-import { propColor, propColorResolved } from '../lib/orbitColors'
+import { DownloadIcon, LayersIcon, PlayIcon, RemoveIcon, UploadIcon, WarningIcon } from '../icons'
+import { span, stamp } from '../lib/practice/format'
+import { downloadBlob, loadLogo } from '../lib/practice/save'
+import { FULL_CROP, type PracticeClip } from '../lib/practice/usePractice'
+import {
+  dangerColor,
+  neutralColor,
+  overlayHandInk,
+  warningColor,
+  warningTextColor,
+} from '../colors'
+import { propColor } from '../lib/orbitColors'
+import {
+  DEFAULT_OVERLAY,
+  drawTrackOverlay,
+  type Layer,
+  type OverlayOptions,
+} from '../lib/trackOverlay'
 import { useCatchLabels } from '../lib/catchLabels'
 import { VideoPatternCheck } from './VideoPatternCheck'
 import { VideoRhythm } from './VideoRhythm'
 import { VideoHeatmap } from './VideoHeatmap'
 import { VideoIdealLadder } from './VideoIdealLadder'
-import {
-  AssistControls,
-  AssistLayer,
-  type AssistMode,
-  type PickedColor,
-  type PictureRegion,
-  type TimeRange,
-} from './VideoAssist'
+import { BallLayer, BallPicker, type PickedColor, type PictureRegion } from './VideoAssist'
+import { VideoStage } from './VideoStage'
+import practiceClasses from './VideoPractice.module.css'
+import { isCropped } from '../lib/practice/crop'
+import { useFullscreen } from '../lib/practice/fullscreen'
+import { runReplayAction, usePracticeKeys } from '../lib/practice/keys'
+import { usePaint } from '../lib/practice/usePaint'
+import { useReplay } from '../lib/practice/useReplay'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
 import { ReferenceList, type Reference } from './ReferenceList'
 import classes from './VideoTrackerPanel.module.css'
@@ -75,20 +99,6 @@ const REFERENCES: Reference[] = [
 const QUALITY_WIDTH = { Faster: 360, Balanced: 540, Precise: 720 }
 type Quality = keyof typeof QUALITY_WIDTH
 
-type Layer = 'paths' | 'hands' | 'peaks'
-
-const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
-
-/** How the overlay draws a ball: the ring round it and the trail behind it. */
-interface OverlayOptions {
-  /** Radius of the ring round a ball, in pixels of the screen. */
-  radius: number
-  /** How long a ball's trail is drawn behind it, seconds. */
-  trailSec: number
-}
-
-const DEFAULT_OVERLAY: OverlayOptions = { radius: 7, trailSec: 0.25 }
-
 /**
  * Draws what the tracker found over the video as it plays: every ball in
  * the air with its trail, on the parabola fitted to its whole flight, the
@@ -121,62 +131,16 @@ function TrackOverlay({
         canvas.width = w
         canvas.height = h
       }
-      const scale = w / result.width
-      const t = el.currentTime
       ctx.clearRect(0, 0, w, h)
-      ctx.lineCap = 'round'
-      const valueOf = new Map(result.analysis.throws.map((thr) => [thr.flight, thr.value]))
-      for (const [index, flight] of result.analysis.flights.entries()) {
-        if (t < flight.tThrow || t > flight.tCatch) continue
-        const color = propColorResolved(flight.ball)
-        if (layers.has('peaks')) {
-          const { x, y } = flight.apex
-          ctx.fillStyle = color
-          ctx.beginPath()
-          ctx.arc(x * scale, y * scale, 4 * dpr, 0, 2 * Math.PI)
-          ctx.fill()
-          const value = valueOf.get(index)
-          if (value !== undefined) {
-            ctx.font = `${12 * dpr}px sans-serif`
-            ctx.fillText(String(value), x * scale + 7 * dpr, y * scale - 5 * dpr)
-          }
-        }
-        if (!layers.has('paths')) continue
-        const path = (from: number, to: number) => {
-          ctx.beginPath()
-          const steps = 24
-          for (let k = 0; k <= steps; k++) {
-            const p = flightAt(flight, from + ((to - from) * k) / steps)
-            if (k === 0) ctx.moveTo(p.x * scale, p.y * scale)
-            else ctx.lineTo(p.x * scale, p.y * scale)
-          }
-          ctx.stroke()
-        }
-        ctx.strokeStyle = color
-        ctx.globalAlpha = 0.35
-        ctx.lineWidth = 1.5 * dpr
-        path(flight.tThrow, flight.tCatch)
-        ctx.globalAlpha = 1
-        ctx.lineWidth = 3 * dpr
-        path(Math.max(flight.tThrow, t - options.trailSec), t)
-        const at = flightAt(flight, t)
-        ctx.beginPath()
-        ctx.arc(at.x * scale, at.y * scale, options.radius * dpr, 0, 2 * Math.PI)
-        ctx.stroke()
-      }
-      // The hands as the pose model saw them, nearest in time.
-      const pose = result.pose?.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
-      if (layers.has('hands') && pose && Math.abs(pose.t - t) < 0.1) {
-        ctx.strokeStyle = ctx.fillStyle = getComputedStyle(canvas).color
-        ctx.lineWidth = 2 * dpr
-        ctx.font = `${12 * dpr}px sans-serif`
-        for (const hand of ['left', 'right'] as const) {
-          const at = pose[hand]
-          if (!at) continue
-          ctx.strokeRect(at.x * scale - 6 * dpr, at.y * scale - 6 * dpr, 12 * dpr, 12 * dpr)
-          ctx.fillText(hand === 'left' ? 'L' : 'R', at.x * scale + 9 * dpr, at.y * scale + 4 * dpr)
-        }
-      }
+      drawTrackOverlay(ctx, {
+        result,
+        layers,
+        options,
+        t: el.currentTime,
+        scale: w / result.width,
+        dpr,
+        ink: getComputedStyle(canvas).color,
+      })
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
@@ -359,34 +323,121 @@ const DECODER =
 /**
  * Tracks the balls in a recorded juggling video, in the browser, and shows
  * what it measured: the flights drawn over the video, the throws as a
- * ladder, and each throw's height and timing. A proof of concept under the
- * Dev group.
+ * ladder, and each throw's height and timing.
+ *
+ * `clip` is a stretch of a practice replay handed over to be analysed: it
+ * is opened as the video, with its time range and the part of the picture
+ * that was cropped.
  */
-export default function VideoTrackerPanel() {
+export default function VideoTrackerPanel({
+  active = true,
+  clip,
+  onBackToReplay,
+  onRemoveClip,
+}: {
+  /** Whether the tab is showing: the keys of the video work only then. */
+  active?: boolean
+  /** The clip with an address to play it from, which its owner revokes. */
+  clip?: PracticeClip & { url: string }
+  onBackToReplay?: () => void
+  onRemoveClip?: () => void
+} = {}) {
   // ?src= opens a video served by this site straight away, for demos and tests.
   const [url, setUrl] = useState(
-    () => new URLSearchParams(window.location.search).get('src') ?? undefined,
+    () => clip?.url ?? new URLSearchParams(window.location.search).get('src') ?? undefined,
   )
-  const [file, setFile] = useState<File>()
+  const [file, setFile] = useState<File | undefined>(
+    () => clip && new File([clip.blob], 'practice.mp4', { type: 'video/mp4' }),
+  )
   const [width, setWidth] = useState<Quality>('Balanced')
   const [layers, setLayers] = useState<Layer[]>(['paths', 'hands'])
   const layerSet = useMemo(() => new Set(layers), [layers])
   const [labelling, setLabelling] = useState(LABEL_AS !== null)
   // How the user helps the tracker, if they do: the part to look at, the balls' colour.
-  const [assist, setAssist] = useState<AssistMode>()
-  const [region, setRegion] = useState<PictureRegion>()
+  const [crop, setCrop] = useState<ClipCrop>(() => clip?.crop ?? FULL_CROP)
+  const [cropEditing, setCropEditing] = useState(false)
+  const [picking, setPicking] = useState(false)
   const [ballColor, setBallColor] = useState<PickedColor>()
-  const [range, setRange] = useState<TimeRange>()
   const [overlay, setOverlay] = useState(DEFAULT_OVERLAY)
+  const [meta, setMeta] = useState<{
+    url: string
+    duration: number
+    width: number
+    height: number
+  }>()
+  const [thumbs, setThumbs] = useState<{ url: string; images: string[] }>()
+  const [fullscreenChoice, setFullscreenChoice] = useState(false)
+  const phone = useIsMobile()
+  const root = useRef<HTMLDivElement>(null)
+  const known = meta?.url === url ? meta : undefined
+  // The video plays under the same controls as a practice replay: whole, paused, at full speed.
+  const player = useReplay(known ? url : undefined, known?.duration ?? 0, Infinity, {
+    range: url === clip?.url && clip ? [clip.start, clip.end] : undefined,
+    playing: false,
+    speed: 1,
+    loop: false,
+  })
+  const video = player.videoRef
+  const paint = usePaint(known ? url : undefined)
+  const range = useMemo(() => {
+    const [start, end] = player.range
+    const whole = !known || (start < 0.05 && end > known.duration - 0.05)
+    return whole ? undefined : { start, end }
+  }, [player.range, known])
+  const region = useMemo<PictureRegion | undefined>(
+    () => (isCropped(crop) ? { x: crop.x, y: crop.y, width: crop.w, height: crop.h } : undefined),
+    [crop],
+  )
   // What the clip is called where its catches are kept: as asked, or as its file is.
   const clipName =
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
   const catchLabels = useCatchLabels(clipName)
-  const video = useRef<HTMLVideoElement>(null)
   const tracker = useVideoTracker()
   const { reset } = tracker
 
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url])
+  // The clip's own address is its owner's to revoke, not this page's.
+  useEffect(
+    () => () => (url && url !== clip?.url ? URL.revokeObjectURL(url) : undefined),
+    [url, clip?.url],
+  )
+
+  // The strip of small pictures under the video.
+  const thumbCount = phone ? 6 : 12
+  useEffect(() => {
+    if (!known || !url) return
+    let current = true
+    void (async () => {
+      try {
+        const source = file ?? (await (await fetch(url)).blob())
+        const images = await clipThumbnails(source, thumbCount)
+        if (current) setThumbs({ url, images })
+      } catch {
+        // The strip is a nicety: without it the tiles stay plain.
+      }
+    })()
+    return () => {
+      current = false
+    }
+  }, [known, url, file, thumbCount])
+
+  const fullscreen = active && !!known && fullscreenChoice
+  const leaveFullscreen = useCallback(() => setFullscreenChoice(false), [])
+  useFullscreen(root, fullscreen, leaveFullscreen)
+  const setEditing = (editing: boolean) => {
+    if (editing && !cropEditing && !isCropped(crop)) setCrop({ x: 0.15, y: 0.1, w: 0.7, h: 0.7 })
+    setCropEditing(editing)
+  }
+  usePracticeKeys('stopped', active && !phone && !!known, (action) => {
+    if (runReplayAction(action, player)) return
+    if (action === 'crop') setEditing(!cropEditing)
+    else if (action === 'draw') paint.setOn(!paint.on)
+    else if (action === 'fullscreen') setFullscreenChoice((on) => !on)
+    else if (action === 'escape') {
+      if (cropEditing) setCropEditing(false)
+      else if (paint.on) paint.setOn(false)
+      else setFullscreenChoice(false)
+    }
+  })
 
   const result = tracker.status === 'done' ? tracker.result : undefined
   // In development the last result is within reach of the console, to look
@@ -416,8 +467,77 @@ export default function VideoTrackerPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
   }, [url, run])
   const analysis = result?.analysis
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string>()
+  // The analysed stretch with what was found drawn over it and the watermark, as the user sees it.
+  const downloadAnnotated = async () => {
+    if (!result || !video.current) return
+    setExporting(true)
+    setExportError(undefined)
+    try {
+      const source = file ?? (await (await fetch(video.current.currentSrc)).blob())
+      const blob = await exportAnnotated(source, {
+        start: range?.start ?? 0,
+        end: range?.end ?? result.duration,
+        logo: await loadLogo(),
+        draw: (ctx, t, width) =>
+          drawTrackOverlay(ctx, {
+            result,
+            layers: layerSet,
+            options: overlay,
+            t,
+            scale: width / result.width,
+            // The overlay is sized for a screen: a bigger picture draws it bigger.
+            dpr: Math.max(1, width / 640),
+            ink: overlayHandInk,
+          }),
+      })
+      downloadBlob(blob, `juggling-analysis-${stamp(new Date())}.mp4`)
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setExporting(false)
+    }
+  }
   return (
     <Stack gap="md">
+      <Text maw={860}>
+        Tracks the balls in a recorded juggling video and measures every throw: its height, its
+        timing and which hand it came from. Works best with a fixed camera and balls that stand out
+        from the background.
+      </Text>
+      {clip && url === clip.url && (
+        <Paper p="sm" maw={860}>
+          <Group wrap="nowrap" gap="sm">
+            <PlayIcon aria-hidden />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Text fw={600}>Practice clip</Text>
+              <Text size="xs" c="dimmed">
+                {span(Math.round(clip.end - clip.start))}, {clip.start.toFixed(1)} s to{' '}
+                {clip.end.toFixed(1)} s{clip.crop ? ', cropped' : ''}
+              </Text>
+            </div>
+            {onBackToReplay && (
+              <Anchor component="button" type="button" size="sm" onClick={onBackToReplay}>
+                Back to replay
+              </Anchor>
+            )}
+            <ActionIcon
+              color={neutralColor}
+              aria-label="Remove the practice clip"
+              onClick={() => {
+                reset()
+                setUrl(undefined)
+                setFile(undefined)
+                setCrop(FULL_CROP)
+                onRemoveClip?.()
+              }}
+            >
+              <RemoveIcon />
+            </ActionIcon>
+          </Group>
+        </Paper>
+      )}
       <div>
         <Text fw={500}>What works best</Text>
         <List size="sm" c="dimmed">
@@ -450,16 +570,15 @@ export default function VideoTrackerPanel() {
             if (!file) return
             reset()
             // What was marked on the last video says nothing about this one.
-            setRegion(undefined)
+            setCrop(FULL_CROP)
             setBallColor(undefined)
-            setRange(undefined)
             setFile(file)
             setUrl(URL.createObjectURL(file))
           }}
         >
           {(props) => (
             <Button {...props} leftSection={<UploadIcon />} variant="default">
-              Choose a video
+              {url ? 'Choose another video' : 'Choose a video'}
             </Button>
           )}
         </FileButton>
@@ -505,47 +624,60 @@ export default function VideoTrackerPanel() {
 
       {url && (
         <div>
-          <div className={classes.stage}>
-            {}
-            <video ref={video} className={classes.video} src={url} controls playsInline muted />
-            {result && (
-              <TrackOverlay video={video} result={result} layers={layerSet} options={overlay} />
-            )}
-            {result && (
-              <div className={classes.watermark} aria-hidden>
-                <img src={faviconUrl} alt="" width={16} height={16} />
-                juggle.ch
-              </div>
-            )}
-            {labelling && <CatchClickLayer video={video} labels={catchLabels} />}
-            {!labelling && (
-              <AssistLayer
-                video={video}
-                mode={assist}
-                region={region}
-                onRegion={(marked) => {
-                  setRegion(marked)
-                  setAssist(undefined)
+          <div ref={root} className={fullscreen ? practiceClasses.rootFull : undefined}>
+            <div className={fullscreen ? practiceClasses.stageColumn : undefined}>
+              <VideoStage
+                picture="replay"
+                aspect={known ? known.width / known.height : 16 / 9}
+                size={known}
+                fullscreen={fullscreen}
+                phone={phone}
+                crop={crop}
+                onCrop={setCrop}
+                cropEditing={cropEditing}
+                onCropEditing={setEditing}
+                paint={paint}
+                onToggleFullscreen={() => setFullscreenChoice((on) => !on)}
+                replay={{
+                  player,
+                  src: url,
+                  duration: known?.duration ?? 0,
+                  thumbs: thumbs?.url === url ? thumbs.images : [],
+                  trimRow: true,
+                  onMetadata: (el) =>
+                    setMeta({
+                      url,
+                      duration: el.duration,
+                      width: el.videoWidth,
+                      height: el.videoHeight,
+                    }),
                 }}
-                onColor={(picked) => {
-                  setBallColor(picked)
-                  setAssist(undefined)
-                }}
-              />
-            )}
+              >
+                {result && (
+                  <TrackOverlay video={video} result={result} layers={layerSet} options={overlay} />
+                )}
+                {labelling && <CatchClickLayer video={video} labels={catchLabels} />}
+                {!labelling && picking && (
+                  <BallLayer
+                    video={video}
+                    onColor={(picked) => {
+                      setBallColor(picked)
+                      setPicking(false)
+                    }}
+                  />
+                )}
+              </VideoStage>
+            </div>
           </div>
           {!labelling && (
-            <AssistControls
-              video={video}
-              range={range}
-              onRange={setRange}
-              mode={assist}
-              onMode={setAssist}
-              region={region}
-              onClearRegion={() => setRegion(undefined)}
-              color={ballColor}
-              onClearColor={() => setBallColor(undefined)}
-            />
+            <Group mt="xs">
+              <BallPicker
+                picking={picking}
+                onPicking={setPicking}
+                color={ballColor}
+                onClear={() => setBallColor(undefined)}
+              />
+            </Group>
           )}
           <Switch
             mt="xs"
@@ -559,15 +691,8 @@ export default function VideoTrackerPanel() {
               video={video}
               clip={clipName}
               labels={catchLabels}
-              onSpeed={(rate) => {
-                if (video.current) video.current.playbackRate = rate
-              }}
-              onSeek={(t) => {
-                const el = video.current
-                if (!el) return
-                el.pause()
-                el.currentTime = t
-              }}
+              onSpeed={player.setSpeed}
+              onSeek={player.seek}
               saveTo={LABEL_AS ? `/__dump/${encodeURIComponent(LABEL_AS)}.labels.json` : undefined}
             />
           )}
@@ -576,6 +701,15 @@ export default function VideoTrackerPanel() {
 
       {result && analysis && (
         <>
+          {analysis.throws.length === 0 && (
+            <Alert color={warningColor} icon={<WarningIcon size={18} />} title="No juggling found">
+              The tracker found no balls in flight in this video, so there is nothing to measure.
+              Check that the juggler is in the picture, with the balls thrown through the air and
+              the camera standing still. Balls that stand out from the background are found most
+              surely. Marking the part of the picture to look at, or the colour of the balls, can
+              help.
+            </Alert>
+          )}
           <Text>
             {analysis.balls} balls, {analysis.throws.length} throws
             {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} beats a second` : ''}.{' '}
@@ -592,58 +726,102 @@ export default function VideoTrackerPanel() {
               {seconds(result.timing.look + result.timing.track)} s.
             </Text>
           </Text>
-          <Chip.Group multiple value={layers} onChange={(v) => setLayers(v as Layer[])}>
-            <Group gap="xs" role="group" aria-label="Drawn over the video">
-              <Chip value="paths">Flight paths</Chip>
-              {result.pose && <Chip value="hands">Hands</Chip>}
-              <Chip value="peaks">Peaks</Chip>
-            </Group>
-          </Chip.Group>
-          <Group gap="lg" role="group" aria-label="How the overlay is drawn">
-            <div>
-              <Text size="xs" c="dimmed">
-                Ring round a ball
-              </Text>
-              <Slider
-                w={160}
-                min={3}
-                max={20}
-                value={overlay.radius}
-                onChange={(radius) => setOverlay((o) => ({ ...o, radius }))}
-                label={(v) => `${v} px`}
-                aria-label="Radius of the ring round a ball"
-              />
-            </div>
-            <div>
-              <Text size="xs" c="dimmed">
-                Trail behind it
-              </Text>
-              <Slider
-                w={160}
-                min={0}
-                max={1}
-                step={0.05}
-                value={overlay.trailSec}
-                onChange={(trailSec) => setOverlay((o) => ({ ...o, trailSec }))}
-                label={(v) => `${v.toFixed(2)} s`}
-                aria-label="Length of the trail behind a ball"
-              />
-            </div>
-          </Group>
-          <FlightLadder video={video} result={result} />
-          <VideoIdealLadder analysis={analysis} />
-          <VideoPatternCheck analysis={analysis} />
-          <VideoRhythm analysis={analysis} />
-          <VideoHeatmap result={result} />
-          <ThrowTable
-            result={result}
-            onSeek={(t) => {
-              const el = video.current
-              if (!el) return
-              el.pause()
-              el.currentTime = t
-            }}
-          />
+          {analysis.throws.length > 0 && (
+            <>
+              <Group gap="xs">
+                <Popover width={300} position="bottom-start">
+                  <Tooltip label="Layers & view">
+                    <Popover.Target>
+                      <ActionIcon size="lg" variant="default" aria-label="Overlay settings">
+                        <LayersIcon size={18} />
+                      </ActionIcon>
+                    </Popover.Target>
+                  </Tooltip>
+                  <Popover.Dropdown>
+                    <Stack gap="sm">
+                      <Title order={5}>Layers &amp; view</Title>
+                      <Stack gap={6}>
+                        <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                          Drawn over the video
+                        </Text>
+                        <Chip.Group
+                          multiple
+                          value={layers}
+                          onChange={(v) => setLayers(v as Layer[])}
+                        >
+                          <Group gap={6}>
+                            <Chip value="paths" size="xs">
+                              Flight paths
+                            </Chip>
+                            {result.pose && (
+                              <Chip value="hands" size="xs">
+                                Hands
+                              </Chip>
+                            )}
+                            <Chip value="peaks" size="xs">
+                              Peaks
+                            </Chip>
+                          </Group>
+                        </Chip.Group>
+                      </Stack>
+                      <div>
+                        <Text size="xs" c="dimmed">
+                          Ring round a ball
+                        </Text>
+                        <Slider
+                          min={3}
+                          max={20}
+                          value={overlay.radius}
+                          onChange={(radius) => setOverlay((o) => ({ ...o, radius }))}
+                          label={(v) => `${v} px`}
+                          aria-label="Radius of the ring round a ball"
+                        />
+                      </div>
+                      <div>
+                        <Text size="xs" c="dimmed">
+                          Trail behind it
+                        </Text>
+                        <Slider
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={overlay.trailSec}
+                          onChange={(trailSec) => setOverlay((o) => ({ ...o, trailSec }))}
+                          label={(v) => `${v.toFixed(2)} s`}
+                          aria-label="Length of the trail behind a ball"
+                        />
+                      </div>
+                    </Stack>
+                  </Popover.Dropdown>
+                </Popover>
+                <Tooltip label="Save the analysed part with the overlay and the Go Juggle mark">
+                  <Button
+                    variant="default"
+                    leftSection={<DownloadIcon />}
+                    loading={exporting}
+                    onClick={() => void downloadAnnotated()}
+                  >
+                    Download video
+                  </Button>
+                </Tooltip>
+              </Group>
+              {exportError && (
+                <Alert
+                  color={dangerColor}
+                  icon={<WarningIcon />}
+                  title="The video could not be saved"
+                >
+                  {exportError}
+                </Alert>
+              )}
+              <FlightLadder video={video} result={result} />
+              <VideoIdealLadder analysis={analysis} />
+              <VideoPatternCheck analysis={analysis} />
+              <VideoRhythm analysis={analysis} />
+              <VideoHeatmap result={result} />
+              <ThrowTable result={result} onSeek={player.seek} />
+            </>
+          )}
         </>
       )}
       <ReferenceList items={REFERENCES} />

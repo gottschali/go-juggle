@@ -130,6 +130,10 @@ export const referenceColors = {
   variation: 'orange',
   related: 'gray',
 } as const satisfies Record<string, MantineColor>
+/** The hands the video tracker draws over a saved video, which has no page text color to borrow. */
+export const overlayHandInk = '#ffffff'
+/** The pens of the replay's drawing tool: bright on most pictures, and apart from each other. */
+export const paintColors = ['#fcc419', '#fa5252', '#51cf66', '#ffffff']
 /** Recording, live: the audio counter, the animator's export. */
 export const recordingColor: MantineColor = 'red'
 /** Experimental, not finished: the dev mini apps. */
@@ -352,6 +356,25 @@ export const cssColorVariables: Record<string, string> = {
   '--color-trail': themeVar(trailColor, 'light'),
   '--color-trail-text': themeVar(trailColor, 'light-color'),
   '--color-tour-backdrop': themeVar(tourBackdropColor),
+  // Over a video, whatever the color scheme (practice mode's stage).
+  '--color-stage-text': '#ffffff',
+  '--color-stage-chip': 'rgba(20, 20, 20, 0.8)',
+  '--color-stage-button': 'rgba(46, 46, 46, 0.9)',
+  '--color-stage-scrim': 'rgba(0, 0, 0, 0.75)',
+  '--color-stage-scrim-soft': 'rgba(0, 0, 0, 0.5)',
+  '--color-stage-dim': 'rgba(0, 0, 0, 0.6)',
+  '--color-stage-dim-strip': 'rgba(20, 20, 20, 0.7)',
+  '--color-stage-black': '#000000',
+  '--color-stage-strip': '#141414',
+  '--color-stage-mark': 'rgba(255, 255, 255, 0.7)',
+  '--color-stage-handle': 'rgba(255, 255, 255, 0.85)',
+  '--color-stage-accent': themeVar('blue.6'),
+  '--color-stage-accent-edge': themeVar('blue.5'),
+  '--color-stage-live': themeVar('red.5'),
+  '--color-stage-tile': '#2e2e2e',
+  '--color-stage-tile-alt': '#333333',
+  '--color-stage-idle-light': '#3b3b3b',
+  '--color-stage-idle-dark': '#1f1f1f',
 }
 
 /**
