@@ -56,6 +56,9 @@ func (b Bar) Validate() error {
 	if b.Comparator != dbgen.ComparatorGte && b.Comparator != dbgen.ComparatorLte {
 		return fmt.Errorf("%w: unknown comparator %q", ErrInvalidCriterion, b.Comparator)
 	}
+	if b.Side != nil && *b.Side != dbgen.HandSideLeft && *b.Side != dbgen.HandSideRight && !b.bothHands() {
+		return fmt.Errorf("%w: unknown hand requirement %q", ErrInvalidCriterion, *b.Side)
+	}
 	if b.Target <= 0 {
 		// A target of zero is either already met or impossible to miss,
 		// depending on the direction, so neither reading is useful.
@@ -66,6 +69,8 @@ func (b Bar) Validate() error {
 	}
 	return nil
 }
+
+func (b Bar) bothHands() bool { return b.Side != nil && *b.Side == dbgen.HandSideBoth }
 
 // Set creates or replaces owner's criterion for a trick they can read.
 func (s *CriterionService) Set(ctx context.Context, owner, id, trickID pgtype.UUID, bar Bar) (dbgen.PracticeCriterion, error) {

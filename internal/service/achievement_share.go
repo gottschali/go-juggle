@@ -115,7 +115,7 @@ func milestoneJourney(goal dbgen.Goal, reached time.Time, logs []dbgen.PracticeL
 	}
 	if !goal.Metric.Valid {
 		for _, log := range logs {
-			if !log.PerformedAt.Time.Before(start) && (!goal.Side.Valid || log.Side == goal.Side) {
+			if !log.PerformedAt.Time.Before(start) && goalReadsSide(goal.Side, log.Side) {
 				journey.Attempts += int64(log.Attempts)
 			}
 		}

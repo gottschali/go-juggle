@@ -1,6 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
-import type { HandSide } from '../lib/handSide'
 import type { Goal, GoalStat, Metric } from './types'
 
 /** All of the current user's goals, newest first. */
@@ -26,8 +25,8 @@ export type CreateGoalInput = {
   id: string
   trickId: string
   deadline?: string
-  /** Count only the logs on this hand (one-sided patterns); a custom goal just shows it. */
-  side?: HandSide
+  /** The hands that must meet the target, with each measured separately when both are required. */
+  side?: NonNullable<Goal['side']>
   /** A list of the user's the goal belongs to; its trick joins the list. */
   listId?: string
 } & (StatGoalInput | CustomGoalInput)

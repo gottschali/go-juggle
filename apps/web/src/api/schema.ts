@@ -2693,8 +2693,11 @@ export interface components {
             comparator: "gte" | "lte";
             /** @enum {string} */
             metric: "catches" | "duration";
-            /** @enum {string} */
-            side?: "left" | "right";
+            /**
+             * @description Both requires each hand separately; omit to count all logs
+             * @enum {string}
+             */
+            side?: "left" | "right" | "both";
             /**
              * @description best/mean are how well it went; total/count are how much of it there was
              * @enum {string}
@@ -2799,10 +2802,10 @@ export interface components {
              */
             metric?: "catches" | "duration";
             /**
-             * @description Count only the logs on this hand
+             * @description Both requires each hand separately; omit to count all logs
              * @enum {string}
              */
-            side?: "left" | "right";
+            side?: "left" | "right" | "both";
             /** @enum {string} */
             stat?: "best" | "mean" | "total";
             /** Format: double */
@@ -3444,10 +3447,10 @@ export interface components {
              */
             progress: number;
             /**
-             * @description The hand whose logs the goal counts, null for every log
+             * @description Both requires each hand separately; null counts all logs
              * @enum {string|null}
              */
-            side: "left" | "right" | null;
+            side: "left" | "right" | "both" | null;
             /**
              * @description A stat goal is met once the stat reaches the target; null for a custom goal
              * @enum {string|null}

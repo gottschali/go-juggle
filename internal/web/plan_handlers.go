@@ -48,7 +48,7 @@ type barBody struct {
 	Stat       string  `json:"stat" enum:"best,mean,total,count" doc:"best/mean are how well it went; total/count are how much of it there was"`
 	Comparator string  `json:"comparator" enum:"gte,lte" doc:"gte is a target to reach, lte a limit to stay under"`
 	Target     float64 `json:"target" exclusiveMinimum:"0" doc:"Catches, or seconds for a duration bar"`
-	Side       *string `json:"side,omitempty" enum:"left,right"`
+	Side       *string `json:"side,omitempty" enum:"left,right,both" doc:"Both requires each hand separately; omit to count all logs"`
 }
 
 func (b *barBody) toBar() *service.Bar {

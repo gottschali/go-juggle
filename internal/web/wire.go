@@ -35,8 +35,7 @@ func handSideOptional(s dbgen.NullHandSide) *string {
 	return &side
 }
 
-// handSide reads a request's side ("left", "right", or "" for none; huma
-// checks the enum).
+// handSide reads a validated side; an empty string means no restriction.
 func handSide(s string) dbgen.NullHandSide {
 	return dbgen.NullHandSide{HandSide: dbgen.HandSide(s), Valid: s != ""}
 }

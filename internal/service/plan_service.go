@@ -196,6 +196,9 @@ func (e PlanEntry) validate() error {
 		if e.Bar == nil || e.Bar.Metric != dbgen.MetricDuration || e.Bar.Stat != dbgen.CriterionStatTotal {
 			return fmt.Errorf("%w: only a total-duration bar can ring", ErrInvalidPlanItem)
 		}
+		if e.Bar.bothHands() {
+			return fmt.Errorf("%w: a two-hand bar cannot ring", ErrInvalidPlanItem)
+		}
 	}
 	return nil
 }
@@ -456,13 +459,16 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 	}
 	// A gate shows how far the session has got, so a trick with nothing
 	// this bar can read is simply at zero.
-	achieved, _ := sessionValue(stats, it.TrickID, *v.Bar)
+	achieved, read := sessionValue(stats, it.TrickID, *v.Bar)
 	progress := EvaluateGate(achieved, v.Bar.Target, v.Bar.Comparator)
+	if v.Bar.bothHands() && !read {
+		progress.Met = false
+	}
 	v.Progress = &progress
 	if !v.Done {
 		v.Done = progress.Done()
 	}
-	if at, ok := RingsAt(v.Bar.Metric, v.Bar.Stat, it.Alarm, v.Bar.Target); ok {
+	if at, ok := RingsAt(v.Bar.Metric, v.Bar.Stat, it.Alarm && !v.Bar.bothHands(), v.Bar.Target); ok {
 		v.RingsAt = &at
 	}
 	return v
@@ -486,6 +492,22 @@ func hasSessionLog(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID) bool
 // from "practised and got nowhere": a gate reads both as no progress,
 // while grading must not read the first as a miss.
 func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar Bar) (float64, bool) {
+	if bar.bothHands() {
+		left, leftRead := sessionValueOnSide(stats, trickID, bar, new(dbgen.HandSideLeft))
+		right, rightRead := sessionValueOnSide(stats, trickID, bar, new(dbgen.HandSideRight))
+		if bar.Comparator == dbgen.ComparatorLte {
+			// Either hand can breach a limit, even before the other is logged.
+			achieved := max(left, right)
+			return achieved, (leftRead && rightRead) || achieved > bar.Target
+		}
+		// The weaker hand controls progress. If only one was logged, the
+		// other still has zero progress, so the session misses the target.
+		return min(left, right), leftRead || rightRead
+	}
+	return sessionValueOnSide(stats, trickID, bar, bar.Side)
+}
+
+func sessionValueOnSide(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar Bar, side *dbgen.HandSide) (float64, bool) {
 	// The rows come grouped by side, so a bar that names no side has to
 	// add them up: left, right and the untagged logs are one session's
 	// work on the trick. Reading a single row would hold the bar against
@@ -497,7 +519,7 @@ func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar B
 			continue
 		}
 		// A one-sided bar reads only its own side.
-		if bar.Side != nil && (!st.Side.Valid || st.Side.HandSide != *bar.Side) {
+		if side != nil && (!st.Side.Valid || st.Side.HandSide != *side) {
 			continue
 		}
 		read = true

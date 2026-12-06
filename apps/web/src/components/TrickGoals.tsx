@@ -41,9 +41,9 @@ import {
   MAX_GOAL_DESCRIPTION,
   type GoalPreset,
 } from '../lib/goals'
-import { isOneSided, type HandSide } from '../lib/handSide'
+import { isOneSided, type HandRequirement } from '../lib/handSide'
 import { invalidateGoals } from '../lib/invalidate'
-import { HandSidePicker } from './HandSide'
+import { HandRequirementPicker } from './HandSide'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { EditGoalModal } from './EditGoalModal'
 import { EntityActions } from './entity/EntityActions'
@@ -324,7 +324,7 @@ export function CreateGoalForm({
   const [stat, setStat] = useState<GoalStat>('best')
   const [target, setTarget] = useState<number | ''>('')
   const [description, setDescription] = useState('')
-  const [side, setSide] = useState<HandSide | ''>('')
+  const [side, setSide] = useState<HandRequirement | ''>('')
 
   const mutation = useMutation({
     meta: { tourEvent: 'goal-created' },
@@ -394,7 +394,7 @@ export function CreateGoalForm({
           />
         </>
       )}
-      {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
+      {oneSided ? <HandRequirementPicker value={side} onChange={setSide} /> : null}
       <Button
         size="xs"
         variant="light"

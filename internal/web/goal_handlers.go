@@ -23,7 +23,7 @@ type goalBody struct {
 	Deadline       Time          `json:"deadline" nullable:"true"`
 	AchievedAt     Time          `json:"achievedAt" nullable:"true" doc:"When the goal was ticked off by hand, null when it never was"`
 	AchievedOn     Time          `json:"achievedOn,omitzero" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and left out while the goal is open"`
-	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
+	Side           *string       `json:"side" enum:"left,right,both" doc:"Both requires each hand separately; null counts all logs"`
 	ListID         ID            `json:"listId" nullable:"true" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Milestone      bool          `json:"milestone" doc:"A goal that matters much more than the others; a user has at most 5 open ones"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
@@ -104,7 +104,7 @@ type createGoalInput struct {
 		Description    *string    `json:"description,omitempty" maxLength:"200" doc:"Instead of a stat target: a custom goal's text, which only the user ticks off"`
 		WindowSessions *int32     `json:"windowSessions,omitempty"`
 		Deadline       *time.Time `json:"deadline,omitempty"`
-		Side           string     `json:"side,omitempty" enum:"left,right" doc:"Count only the logs on this hand"`
+		Side           string     `json:"side,omitempty" enum:"left,right,both" doc:"Both requires each hand separately; omit to count all logs"`
 		ListID         ID         `json:"listId,omitzero" doc:"A list of the user's the goal belongs to; its trick joins the list"`
 	}
 }
