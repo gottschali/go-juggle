@@ -24,5 +24,9 @@ rules:
       query.sql.contains("SELECT *")
   - name: no-unwhere-mutation
     message: "UPDATE/DELETE must have a WHERE clause"
+    # An INSERT's conflict update is already limited to the conflicting row.
     rule: |
-      (query.sql.contains("UPDATE ") || query.sql.contains("DELETE ")) && !query.sql.contains("WHERE")
+      !query.sql.matches(r"(?i)\bWHERE\b") &&
+      (query.sql.matches(r"(?i)\bDELETE\s+FROM\b") ||
+       (query.sql.matches(r"(?i)\bUPDATE\s+") &&
+        !query.sql.matches(r"(?is)^\s*INSERT\s+INTO\b.*\bON\s+CONFLICT\b.*\bDO\s+UPDATE\s+SET\b")))
