@@ -32,6 +32,7 @@ import { HandSidePicker } from './HandSide'
 import { TrickPicker } from './TrickPicker'
 import classes from './ZenMode.module.css'
 import { errorMessage } from '../api/auth'
+import { addLoggedTrickToPlan, planIncludesTrick } from '../lib/addLoggedTrickToPlan'
 
 /**
  * Keeps the screen on while mounted: a phone propped up against a wall
@@ -117,7 +118,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
 
   const [catches, setCatches] = useState<number | ''>('')
   const [side, setSide] = useState<HandSide | ''>('')
-  const [logged, setLogged] = useState<string | null>(null)
+  const [logged, setLogged] = useState<{ summary: string; trickId: string } | null>(null)
   const oneSided = isOneSided(trick?.siteswap)
   const seconds = timer.result
 
@@ -142,7 +143,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
   const log = useMutation({
     // The error shows in place of the "Logged" line.
     meta: { tourEvent: 'practice-logged', showsError: true },
-    mutationFn: () => {
+    mutationFn: (trickId: string) => {
       // A run measured both ways is one catches log carrying its time.
       const [metric, value]: [Metric, number] =
         catches !== '' ? ['catches', catches] : ['duration', seconds!]
@@ -160,13 +161,18 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
         durationSeconds: catches !== '' && seconds !== null ? seconds : undefined,
       })
     },
-    onSuccess: () => {
-      setLogged(summary)
+    onSuccess: (_, trickId) => {
+      setLogged({ summary, trickId })
       setCatches('')
       timer.reset()
       invalidatePracticeData(queryClient, trickId)
       queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(sessionId).queryKey })
     },
+  })
+
+  const addToPlan = useMutation({
+    meta: { errorTitle: 'Could not add trick to session plan' },
+    mutationFn: (trickId: string) => addLoggedTrickToPlan(queryClient, sessionId, trickId),
   })
 
   const short = timer.stopped && seconds === null
@@ -296,7 +302,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
             <Button
               size="lg"
               flex={1}
-              onClick={() => log.mutate()}
+              onClick={() => log.mutate(trickId)}
               loading={log.isPending}
               disabled={!canLog}
             >
@@ -325,8 +331,20 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
             mih={22}
             aria-live="polite"
           >
-            {log.isError ? errorMessage(log.error) : logged ? `Logged ${logged}.` : ''}
+            {log.isError ? errorMessage(log.error) : logged ? `Logged ${logged.summary}.` : ''}
           </Text>
+          {logged?.trickId === trickId &&
+          entriesQuery.data &&
+          !planIncludesTrick(entriesQuery.data, trickId) ? (
+            <Button
+              size="md"
+              variant="light"
+              loading={addToPlan.isPending}
+              onClick={() => addToPlan.mutate(trickId)}
+            >
+              Add to session plan
+            </Button>
+          ) : null}
         </Stack>
       )}
     </div>
