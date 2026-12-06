@@ -4,6 +4,12 @@ Short notes about new features, newest first.
 
 <!-- If you are to add new entries, follow the style of the existing ones. focus on conciseness. motivate why it was changed and what it now enables -->
 
+## December 2026
+
+- **Profile.** Allows you to create a public profile. You can set your favorite trick and display your stats. You can have a profile pic too.
+- **Badges.** Some gamification arrived in the form of badges you can earn.
+- **Juggling Map.** Training Logs support setting a location now (previously that was just a freetext note). This enables you to create a map of everywhere you have juggled so far.
+
 ## November 2026
 
 - **Audio Counter.** New model times your runs by detecting the starting and stopping of juggling. A small machine learning model replaces the old naive tracker. Everything runs local on the device. It needs more training data and is still quite inaccurate.
