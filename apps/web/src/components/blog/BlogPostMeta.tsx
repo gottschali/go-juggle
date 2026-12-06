@@ -17,7 +17,8 @@ import { UserAvatar } from '../UserAvatar'
 export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
   const draft = isDraft(post)
   const scheduled = isScheduled(post)
-  if (!draft && !scheduled && !post.pinned) return null
+  const unlistedPreview = import.meta.env.DEV && post.visibility === 'unlisted'
+  if (!draft && !scheduled && !post.pinned && !unlistedPreview) return null
   return (
     <Group gap={6}>
       {draft ? (
@@ -25,6 +26,7 @@ export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
           Draft (dev only)
         </Badge>
       ) : null}
+      {unlistedPreview ? <Badge color={draftColor}>Unlisted</Badge> : null}
       {scheduled ? (
         <Badge color={draftColor} variant="filled" leftSection={<DraftIcon size={12} />}>
           Scheduled for {formatDay(post.published)} (dev only)
@@ -55,23 +57,23 @@ export function BlogByline({
   post: BlogPostInfo
   withUpdated?: boolean
 }) {
-  const authors = post.authors.map((username) => ({
-    username,
-    name: findAuthor(username)?.name ?? username,
+  const authors = post.authors.map((id) => ({
+    id,
+    name: findAuthor(id)?.name ?? id,
   }))
   return (
     <Group gap="xs" wrap="wrap" align="center">
       <Group gap={6} wrap="nowrap">
         <Avatar.Group spacing="xs">
-          {authors.map(({ username, name }) => (
-            <UserAvatar key={username} username={username} name={name} size="sm" />
+          {authors.map(({ id, name }) => (
+            <UserAvatar key={id} username={id} name={name} size="sm" />
           ))}
         </Avatar.Group>
         <Text size="sm" fw={500}>
-          {authors.map(({ username, name }, index) => (
-            <Fragment key={username}>
+          {authors.map(({ id, name }, index) => (
+            <Fragment key={id}>
               {nameSeparator(index, authors.length)}
-              <Anchor component={Link} to={blogAuthorHref(username)} inherit>
+              <Anchor component={Link} to={blogAuthorHref(id)} inherit>
                 {name}
               </Anchor>
             </Fragment>

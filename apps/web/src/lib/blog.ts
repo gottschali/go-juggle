@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
-import { authors, posts, sources } from 'virtual:blog'
-import type { BlogAuthor, BlogPostInfo } from './blogPost'
+import { posts, sources } from 'virtual:blog'
+import { blogAuthors } from '../content/blog/authors'
+import type { BlogPostInfo } from './blogPost'
 
 /*
  * The blog, as the pages see it: which posts are listed, in what order,
@@ -24,7 +25,7 @@ export const isScheduled = (post: BlogPostInfo, day = today()) => post.published
 
 /** Whether the post can be read yet. The dev server shows every post it has. */
 export const isOut = (post: BlogPostInfo, day = today()) =>
-  import.meta.env.DEV || !isScheduled(post, day)
+  import.meta.env.DEV || (post.visibility !== 'private' && !isScheduled(post, day))
 
 /** Pinned first, then the newest. */
 export function byPinnedThenNewest(a: BlogPostInfo, b: BlogPostInfo): number {
@@ -37,11 +38,19 @@ export function byPinnedThenNewest(a: BlogPostInfo, b: BlogPostInfo): number {
  * The posts the index, the home page and an author's page list, in order:
  * the ones out, unlisted ones aside.
  */
-export function listedPosts(all: BlogPostInfo[] = posts, day = today()): BlogPostInfo[] {
+export function listedPosts(
+  all: BlogPostInfo[] = posts,
+  day = today(),
+  previewUnlisted = false,
+): BlogPostInfo[] {
+  const includeUnlisted = previewUnlisted && import.meta.env.DEV
   return all
-    .filter((post) => post.visibility !== 'unlisted' && isOut(post, day))
+    .filter((post) => (includeUnlisted || post.visibility !== 'unlisted') && isOut(post, day))
     .sort(byPinnedThenNewest)
 }
+
+/** The blog index also previews unlisted posts on the dev server. */
+export const blogIndexPosts = () => listedPosts(posts, today(), true)
 
 /** How many days a post with `notify` stays in the header's bell. */
 export const NOTIFY_DAYS = 14
@@ -70,8 +79,27 @@ export function findPost(slug: string, day = today()): BlogPostInfo | undefined 
   return post && isOut(post, day) ? post : undefined
 }
 
-export const findAuthor = (username: string): BlogAuthor | undefined =>
-  authors.find((author) => author.username === username)
+export const findAuthor = (id: string) => blogAuthors.find((author) => author.id === id)
+
+/** Published public posts credited to the account, including co-authored posts. */
+export function publishedPostsByProfile(
+  username: string,
+  all: BlogPostInfo[] = posts,
+  day = today(),
+): BlogPostInfo[] {
+  const profile = username.toLowerCase()
+  const ids = blogAuthors
+    .filter((author) => author.profileUsername?.toLowerCase() === profile)
+    .map(({ id }) => id)
+  return all
+    .filter(
+      (post) =>
+        post.visibility === 'public' &&
+        !isScheduled(post, day) &&
+        post.authors.some((id) => ids.includes(id)),
+    )
+    .sort(byPinnedThenNewest)
+}
 
 /** The tags the listed posts carry, the most used first. */
 export function tagsOf(listed: BlogPostInfo[]): string[] {

@@ -35,8 +35,8 @@ export const lexiconHref = '/apps/lexicon'
 export const blogHref = (tag?: string) => (tag ? `/blog?tag=${encodeURIComponent(tag)}` : '/blog')
 /** One blog post (src/content/blog/<slug>.md). */
 export const blogPostHref = (slug: string) => `/blog/${slug}`
-/** A blog author's page: their name, bio and posts. */
-export const blogAuthorHref = (username: string) => `/blog/authors/${username}`
+/** A byline destination that opens the author’s public profile when available. */
+export const blogAuthorHref = (id: string) => `/blog/authors/${id}`
 
 /** The static pages, linked from the sidebar's footer and the settings. */
 export const staticPages = [

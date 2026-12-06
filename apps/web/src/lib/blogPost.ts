@@ -36,7 +36,7 @@
 // images stay out with it. An image elsewhere (https://...) is left as
 // written.
 //
-// `author` is one username, or a list of them for a post written
+// `author` is one author ID, or a list of them for a post written
 // together: `author: [gottschali, someone]`, in the order the byline
 // names them. `updated`, `tags`, `pinned`, `image`, `termIcons`, `notify`
 // and `related` are optional. `termIcons: true` puts each glossary word's
@@ -47,13 +47,7 @@
 // (the default: a draft, shown only by the dev server), unlisted (reached
 // by its link, listed nowhere) or public.
 //
-// An author is a file under src/content/blog/authors, named after their
-// account's username:
-//
-//   ---
-//   name: Gottschali
-//   bio: One plain sentence, on the author's page.
-//   ---
+// Author IDs and credited names are registered in src/content/blog/authors.ts.
 
 import { Lexer, type Token } from 'marked'
 import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'
@@ -73,8 +67,8 @@ export interface BlogPostInfo {
   /** The day it was last changed, as YYYY-MM-DD, if it was. */
   updated?: string
   /**
-   * Who wrote it, in the order the byline names them: usernames, each a
-   * file under src/content/blog/authors. At least one.
+   * Who wrote it, in the order the byline names them: author IDs from
+   * src/content/blog/authors.ts. At least one.
    */
   authors: string[]
   tags: string[]
@@ -107,17 +101,17 @@ export interface BlogPost extends BlogPostInfo {
 }
 
 export interface BlogAuthor {
-  /** The account's username, and the author page's path segment. */
-  username: string
+  /** The path segment and the ID used in post front matter. */
+  id: string
   name: string
-  /** One plain sentence. */
-  bio: string
+  /** Optional Go Juggle account associated with this author. */
+  profileUsername?: string
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const TAG = SLUG
 // As the users table allows them (migration 00015).
-const USERNAME = /^[A-Za-z0-9_.-]{4,20}$/
+const AUTHOR_ID = /^[A-Za-z0-9_.-]{4,20}$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const POST_KEYS = [
   'title',
@@ -135,7 +129,6 @@ const POST_KEYS = [
   'notify',
   'related',
 ]
-const AUTHOR_KEYS = ['name', 'bio']
 const WORDS_PER_MINUTE = 200
 // As long as an announcement's title may be (migration 00035).
 const MAX_NOTIFY = 120
@@ -250,8 +243,8 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     }
     if (authors.length === 0) fail('"author" is empty')
   }
-  if (!authors.every((author) => USERNAME.test(author)))
-    fail('"author" must be a username, or a list of them')
+  if (!authors.every((author) => AUTHOR_ID.test(author)))
+    fail('"author" must be an author ID, or a list of them')
   if (new Set(authors).size !== authors.length) fail('"author" names an author twice')
 
   /** A list key's entries, none when it is missing; each must match valid, none twice. */
@@ -343,39 +336,20 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
 }
 
 /**
- * Reads one author's file, throwing an error that names the file and what
- * is wrong with it.
- */
-export function parseBlogAuthor(username: string, source: string): BlogAuthor {
-  const fail = (message: string): never => {
-    throw new Error(`blog/authors/${username}.md: ${message}`)
-  }
-  if (!USERNAME.test(username)) fail('the file name must be a username')
-  const { fields, body } = readFrontMatter(source, AUTHOR_KEYS, fail)
-  const name = fields.get('name') ?? fail('"name" is missing')
-  const bio = fields.get('bio') ?? fail('"bio" is missing')
-  if (name === '') fail('"name" is empty')
-  if (bio === '') fail('"bio" is empty')
-  if (!isPlain(bio)) fail('"bio" is plain text: no Markdown, HTML or math')
-  if (body.trim() !== '') fail('an author has front matter only')
-  return { username, name, bio }
-}
-
-/**
- * Throws for a post with an author who has no file, or with a related link into
+ * Throws for a post with an unregistered author, or with a related link into
  * the blog that leads nowhere: to a post or author there is none of, or
  * (from a post that is not a draft) to a draft, which a build leaves out.
  * A link to a post may name one of its headings (#anchor).
  */
 export function checkBlog(posts: BlogPostInfo[], authors: BlogAuthor[]) {
-  const known = new Set(authors.map((author) => author.username))
+  const known = new Set(authors.map((author) => author.id))
   const bySlug = new Map(posts.map((post) => [post.slug, post]))
   for (const post of posts) {
     const fail = (message: string): never => {
       throw new Error(`blog/${post.slug}.md: ${message}`)
     }
     for (const author of post.authors)
-      if (!known.has(author)) fail(`no author "${author}" (add blog/authors/${author}.md)`)
+      if (!known.has(author)) fail(`no author "${author}" (add an entry in blog/authors.ts)`)
     for (const link of post.related) {
       if (link !== '/blog' && !link.startsWith('/blog/') && !link.startsWith('/blog?')) continue
       if (/^\/blog(\?tag=[a-z0-9-]+)?$/.test(link)) continue

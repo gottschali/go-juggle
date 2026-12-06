@@ -12,12 +12,12 @@ import { VitePWA } from 'vite-plugin-pwa'
 import postcssPresetMantine from 'postcss-preset-mantine'
 import postcssSimpleVars from 'postcss-simple-vars'
 import { breakpointCssVariables } from './src/breakpoints.ts'
+import { blogAuthors } from './src/content/blog/authors.ts'
 import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry.ts'
 import {
   checkBlog,
   localImages,
   MAX_IMAGE_BYTES,
-  parseBlogAuthor,
   parseBlogPost,
   type BlogPost,
   type BlogPostInfo,
@@ -195,15 +195,14 @@ const help = (): Plugin => {
   }
 }
 
-// The blog (src/content/blog/*.md, its authors in blog/authors) as
-// `virtual:blog`: every post's front matter and reading time, the
-// authors, and a loader per post for its text below the front matter
+// The blog (src/content/blog/*.md) as `virtual:blog`: each post's front
+// matter and reading time, plus a loader for its text below the front matter
 // (`virtual:blog-body/<slug>`), which is a chunk of its own. The dev server
 // has every post. A build leaves out drafts (private posts) and posts whose
 // published day is still to come, so their text is not in the bundle: a
 // scheduled post goes live with the first build on or after its day. Like
 // the glossary's, reading the files is the build-time check: a malformed
-// post, or one by an author without a file, fails the build. So does an
+// post, or one by an unregistered author, fails the build. So does an
 // image a post shows (its cover, or one in its text) that is missing or
 // over MAX_IMAGE_BYTES; each one is imported, so the build bundles it
 // under assets/blog/ with a hashed name (BLOG_ASSETS) and the post gets its
@@ -220,7 +219,6 @@ const BLOG_ASSETS = 'assets/blog/'
 const BLOG_BODY_PREFIX = 'virtual:blog-body/'
 const blog = (): Plugin => {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/blog')
-  const authorsDir = path.join(dir, 'authors')
   const resolved = `\0${BLOG_MODULE}`
   let everything = false
   let base = '/'
@@ -293,13 +291,6 @@ const blog = (): Plugin => {
         ].join('\n')
       }
       if (id !== resolved) return
-      const authors = markdownFiles(authorsDir).map((file) => {
-        this.addWatchFile(path.join(authorsDir, file))
-        return parseBlogAuthor(
-          file.slice(0, -'.md'.length),
-          readFileSync(path.join(authorsDir, file), 'utf8'),
-        )
-      })
       const posts: BlogPostInfo[] = markdownFiles(dir).map((file) => {
         this.addWatchFile(path.join(dir, file))
         // The body stays out: the post's page loads it.
@@ -307,7 +298,7 @@ const blog = (): Plugin => {
         delete info.body
         return info
       })
-      checkBlog(posts, authors)
+      checkBlog(posts, blogAuthors)
       const today = new Date().toLocaleDateString('sv')
       const shown = posts.filter(
         (post) => everything || (post.visibility !== 'private' && post.published <= today),
@@ -326,7 +317,6 @@ const blog = (): Plugin => {
             post.image ? `{ ...${JSON.stringify(post)}, image: cover${i} }` : JSON.stringify(post),
           )
           .join(', ')}]`,
-        `export const authors = ${JSON.stringify(authors)}`,
         `export const sources = {${shown
           .map(
             ({ slug }) =>
@@ -335,7 +325,7 @@ const blog = (): Plugin => {
           .join(', ')}}`,
       ].join('\n')
     },
-    // A post or author added or deleted changes the lists, not just one file.
+    // A post added or deleted changes the lists, not just one file.
     configureServer(server) {
       const reload = (file: string) => {
         if (!file.startsWith(dir)) return
