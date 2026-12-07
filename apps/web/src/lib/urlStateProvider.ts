@@ -11,7 +11,8 @@ import { createElement, type ReactNode } from 'react'
  */
 export function UrlStateProvider({ children }: { children: ReactNode }) {
   return createElement(NuqsAdapter, {
-    defaultOptions: { limitUrlUpdates: throttle(120) },
+    // Keep the router location synchronized with the address before navigating away.
+    defaultOptions: { limitUrlUpdates: throttle(120), shallow: false },
     children,
   })
 }

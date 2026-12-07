@@ -117,6 +117,8 @@ interface TrickTableProps {
   }
   /** Told each change of the search text, with the tricks it now matches (under all filters). */
   onSearch?: (search: string, matching: Trick[]) => void
+  /** The filters an uncontrolled table opens with. */
+  initialFilter?: Partial<TrickFilter>
   /** Offers practice-history filters for the user's own library. */
   practiceFilters?: boolean
   /**
@@ -156,12 +158,17 @@ export function TrickTable({
   noRecordsText = 'No tricks',
   selection,
   onSearch,
+  initialFilter,
   practiceFilters,
   view: givenView,
   onViewChange,
 }: TrickTableProps) {
   const [ownView, setOwnView] = useState<TrickTableView>({
-    filter: practiceFilters ? { ...emptyTrickFilter, practice: {} } : emptyTrickFilter,
+    filter: {
+      ...emptyTrickFilter,
+      ...initialFilter,
+      practice: practiceFilters ? (initialFilter?.practice ?? {}) : undefined,
+    },
     sort: defaultSort,
     page: 1,
     pageSize: DEFAULT_TRICK_PAGE_SIZE,

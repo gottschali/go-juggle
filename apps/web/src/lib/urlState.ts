@@ -59,13 +59,15 @@ const TYPED: Options = { limitUrlUpdates: debounce(300) }
 const TAB: Options = { history: 'push' }
 
 /** A whole number from 1 up: a page, a page size, a prop count. */
-const parseAsCount = createParser({
-  parse: (v) => {
-    const n = Number(v)
-    return Number.isInteger(n) && n >= 1 ? n : null
-  },
-  serialize: String,
-})
+const parseAsWholeNumber = (min: number, max = Number.MAX_SAFE_INTEGER) =>
+  createParser({
+    parse: (v) => {
+      const n = v.trim() === '' ? NaN : Number(v)
+      return Number.isInteger(n) && n >= min && n <= max ? n : null
+    },
+    serialize: String,
+  })
+const parseAsCount = parseAsWholeNumber(1)
 
 /** An inclusive range of whole numbers, `3-5`. */
 const parseAsRange = createParser<[number, number]>({
@@ -109,7 +111,7 @@ const parseAsSort = createParser<SortStatus>({
   parse: (v) => {
     const desc = v.startsWith('-')
     const columnAccessor = desc ? v.slice(1) : v
-    return /^[A-Za-z_]+$/.test(columnAccessor)
+    return /^[A-Za-z_]+$/.test(columnAccessor) && !Object.hasOwn(Object.prototype, columnAccessor)
       ? { columnAccessor, direction: desc ? 'desc' : 'asc' }
       : null
   },
@@ -265,10 +267,10 @@ export const urlParams = {
   generatorHeight: param('height', parseAsRange, [0, 8] as [number, number]),
   generatorPeriod: param('period', parseAsRange, [1, 5] as [number, number]),
   generatorModes: param('filter', parseAsGeneratorModes, parseGeneratorFilterSpec(null)),
-  /** Heights left out, `0,2`; set to '' to leave none out. */
-  generatorExclude: param('exclude', parseAsString, '0,2'),
+  /** A missing exclusion list uses the generator's defaults only when `must` is also absent. */
+  generatorExclude: param('exclude', parseAsString, null),
   /** Heights every pattern must throw. */
-  generatorMust: param('must', parseAsString, ''),
+  generatorMust: param('must', parseAsString, null),
   generatorMultiplex: param('multiplex', parseAsCount, 1),
   generatorLimit: param('limit', parseAsStringLiteral(LIMIT_OPTIONS), DEFAULT_LIMIT),
   generatorSorters: param('sorters', parseAsSorters, DEFAULT_SORTERS),
@@ -296,8 +298,8 @@ export const urlParams = {
   // Tabs and modes
   profileTab: param('tab', parseAsStringLiteral(PROFILE_TABS), 'overview', TAB),
   matrixMode: param('mode', parseAsStringLiteral(MATRIX_MODES), 'pattern'),
-  matrixProps: param('props', parseAsCount, 3),
-  matrixPeriod: param('period', parseAsCount, 5),
+  matrixProps: param('props', parseAsWholeNumber(0, 35), 3),
+  matrixPeriod: param('period', parseAsWholeNumber(1, 12), 5),
 
   // Blog
   /** The one tag the blog's index is narrowed to. */

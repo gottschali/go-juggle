@@ -42,13 +42,21 @@ const modeHelp: Record<MatrixMode, string> = {
 export default function SiteswapMatrixPanel() {
   // In the address, so back and a link come back to the same matrix.
   const [ballCount, setBallCount] = useUrlState('matrixProps')
-  const [balls, setBalls] = useNumberDraft(ballCount, (n) => void setBallCount(n))
+  const [balls, setBalls] = useNumberDraft(
+    ballCount,
+    (n) => void setBallCount(n),
+    (n) => Number.isInteger(n) && n >= 0 && n <= 35,
+  )
   const [periodCount, setPeriodCount] = useUrlState('matrixPeriod')
-  const [period, setPeriod] = useNumberDraft(periodCount, (n) => void setPeriodCount(n))
+  const [period, setPeriod] = useNumberDraft(
+    periodCount,
+    (n) => void setPeriodCount(n),
+    (n) => Number.isInteger(n) && n >= 1 && n <= 12,
+  )
   const [mode, setMode] = useUrlState('matrixMode')
 
-  const safePeriod = Number(period)
-  const safeBalls = Number(balls)
+  const safePeriod = periodCount
+  const safeBalls = ballCount
 
   // The juggling pattern is always read from the real throw heights; the view
   // mode only changes how each cell is displayed, never the selected siteswap.
