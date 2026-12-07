@@ -11,7 +11,9 @@ test('a post is reached from the home page, and its author from the post', async
   await page.getByRole('link', { name: 'Welcome to the blog' }).click()
   await expect(page).toHaveURL(/\/blog\/welcome$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome to the blog' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'AI Policy' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Test Features', exact: true }),
+  ).toBeVisible()
 
   await page.getByRole('link', { name: 'alig', exact: true }).click()
   await expect(page).toHaveURL(/\/blog\/authors\/alig$/)
