@@ -17,7 +17,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { AddIcon, DropdownIcon, TrickLibraryIcon, WarningIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useUrlState } from '../lib/urlState'
 import { siteswapQueries } from '../api/siteswap'
 import { createTrick, trickLabel, trickQueries } from '../api/tricks'
 import { uuidv7 } from '../lib/uuid'
@@ -121,25 +122,23 @@ function TrickLibraryButton({ notation }: { notation: string }) {
 }
 
 export default function SiteswapInfoPanel() {
-  const [searchParams] = useSearchParams()
-  const urlPattern = searchParams.get('pattern')
-  const [pattern, setPattern] = useState(() => urlPattern ?? '531')
-  // Follow ?pattern= when it changes under a mounted page (e.g. picked from
-  // the navigation search while already here).
-  const [seenUrlPattern, setSeenUrlPattern] = useState(urlPattern)
-  if (urlPattern !== seenUrlPattern) {
-    setSeenUrlPattern(urlPattern)
-    if (urlPattern) setPattern(urlPattern)
-  }
+  // The pattern, the graph's mode and the state pointed out in it are in the
+  // address, so back, a reload and a shared link come back to the same view.
+  const [pattern, setPattern] = useUrlState('pattern', '531')
   const [debouncedPattern] = useDebouncedValue(pattern, 350)
   // Condensed (the pattern's own states) by default: the full graph grows
   // combinatorially with props and height.
-  const [graphMode, setGraphMode] = useState<'full' | 'condensed'>('condensed')
+  const [graphMode, setGraphMode] = useUrlState('infoGraph')
   // The props/height whose large full graph the user asked to see anyway.
   const [approvedLargeGraph, setApprovedLargeGraph] = useState<string | null>(null)
   const meQuery = useCurrentUser()
-  // A state picked from the States row, pointed out in the state graph.
-  const [pickedState, setPickedState] = useState<{ pattern: string; state: string } | null>(null)
+  // A state picked from the States row, pointed out in the state graph; a
+  // new pattern lets it go.
+  const [pickedState, setPickedState] = useUrlState('infoState')
+  const changePattern = (next: string) => {
+    void setPattern(next)
+    void setPickedState(null)
+  }
   const graphSectionRef = useRef<HTMLDivElement>(null)
 
   const query = useQuery({
@@ -195,17 +194,16 @@ export default function SiteswapInfoPanel() {
   })
   const graphQuery = graphMode === 'full' ? fullGraphQuery : patternGraphQuery
 
-  // Only for the pattern it was picked in.
-  const highlightState = pickedState?.pattern === patternTrimmed ? pickedState.state : null
+  const highlightState = pickedState || null
   const showStateInGraph = (state: string) => {
     if (state === highlightState) {
-      setPickedState(null)
+      void setPickedState(null)
       return
     }
-    setPickedState({ pattern: patternTrimmed, state })
+    void setPickedState(state)
     // A large full graph waiting for approval draws nothing; the condensed
     // one always has the pattern's states.
-    if (graphMode === 'full' && largeGraphPending) setGraphMode('condensed')
+    if (graphMode === 'full' && largeGraphPending) void setGraphMode('condensed')
     graphSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
@@ -254,7 +252,7 @@ export default function SiteswapInfoPanel() {
 
   return (
     <Stack gap="sm">
-      <SiteswapPatternInput value={pattern} onChange={setPattern} />
+      <SiteswapPatternInput value={pattern} onChange={changePattern} />
 
       {query.isLoading ? (
         <Group gap="xs">
@@ -352,7 +350,7 @@ export default function SiteswapInfoPanel() {
                     <SegmentedControl
                       size="xs"
                       value={graphMode}
-                      onChange={(v) => setGraphMode(v as 'full' | 'condensed')}
+                      onChange={(v) => void setGraphMode(v as 'full' | 'condensed')}
                       data={[
                         { label: 'Condensed', value: 'condensed' },
                         { label: 'Full', value: 'full' },

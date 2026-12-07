@@ -20,6 +20,7 @@ import { ChallengeBar, ChallengeStatusCell } from './SiteswapChallenge'
 import { SiteswapLink } from './SiteswapLink'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { PatternPreview } from './PatternPreview'
+import { useUrlState } from '../lib/urlState'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
@@ -45,7 +46,7 @@ function MountainName({ entry }: { entry: MountainEntry }) {
 }
 
 export default function MountainSiteswapsPanel() {
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useUrlState('search')
   const [saving, setSaving] = useState(false)
   const loggedIn = Boolean(useCurrentUser().data)
   const query = useQuery(mountainQueries.dataset())
@@ -86,7 +87,7 @@ export default function MountainSiteswapsPanel() {
           aria-label="Search"
           leftSection={<SearchIcon size={16} />}
           value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          onChange={(event) => void setSearch(event.currentTarget.value)}
           w={280}
         />
         {loggedIn ? (

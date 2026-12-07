@@ -56,10 +56,80 @@ const REQUIRED_NAME_PROPS = {
   RangeSlider: [['thumbFromLabel'], ['thumbToLabel']],
 }
 
+// The modules that own a page's URL state (local/url-state-in-pages): the
+// mini apps' pages, as src/appRegistry.ts loads them, besides src/pages.
+const APP_PAGE_MODULES = new Set(
+  [
+    ...readFileSync(new URL('./src/appRegistry.ts', import.meta.url), 'utf8').matchAll(
+      /import\('\.\/([^']+)'\)/g,
+    ),
+  ].map((m) => `src/${m[1]}`),
+)
+const isUrlStateOwner = (filename) => {
+  const path = filename.replace(/\\/g, '/').replace(/\.tsx?$/, '')
+  return (
+    /\/src\/pages\//.test(path) ||
+    /\.test$/.test(path) ||
+    [...APP_PAGE_MODULES].some((module) => path.endsWith(`/${module}`))
+  )
+}
+
 // The web app's own rules, on top of lint/gojuggle-plugin.js's shared ones.
 export default {
   meta: { name: 'local' },
   rules: {
+    'url-state-in-pages': {
+      meta: {
+        type: 'problem',
+        docs: { description: "keep a page's URL state in the page, not in a shared component" },
+        schema: [],
+      },
+      create(context) {
+        const filename = context.filename ?? context.getFilename()
+        if (isUrlStateOwner(filename)) return {}
+        const message =
+          'Only a page (src/pages, or an app page src/appRegistry.ts loads) reads or writes the URL state. Give this component its state as props (value and onChange) and let the page connect them to useUrlState; see doc/adr/0009-url-view-state.md. Types may be imported anywhere.'
+        return {
+          ImportDeclaration(node) {
+            if (!/(^|\/)urlState$/.test(node.source.value)) return
+            if (node.importKind === 'type') return
+            const values = node.specifiers.filter((s) => s.importKind !== 'type')
+            if (values.length > 0) context.report({ node, message })
+          },
+        }
+      },
+    },
+    'no-history-api': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description: 'change the URL through the router or useUrlState, not the History API',
+        },
+        schema: [],
+      },
+      create(context) {
+        const message =
+          "Don't call history.pushState/replaceState: a page's view state goes through useUrlState (src/lib/urlState.ts), a navigation through React Router's navigate. See doc/adr/0009-url-view-state.md."
+        const isHistory = (node) =>
+          (node.type === 'Identifier' && node.name === 'history') ||
+          (node.type === 'MemberExpression' &&
+            !node.computed &&
+            node.property.name === 'history' &&
+            node.object.type === 'Identifier' &&
+            node.object.name === 'window')
+        return {
+          MemberExpression(node) {
+            if (
+              !node.computed &&
+              (node.property.name === 'pushState' || node.property.name === 'replaceState') &&
+              isHistory(node.object)
+            ) {
+              context.report({ node, message })
+            }
+          },
+        }
+      },
+    },
     'mantine-accessible-name': {
       meta: {
         type: 'problem',

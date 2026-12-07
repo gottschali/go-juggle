@@ -24,6 +24,8 @@ import {
 import { throwToChar } from '../lib/siteswapNotation'
 import classes from './SiteswapMatrixPanel.module.css'
 import { DeleteIcon } from '../icons'
+import { useNumberDraft } from '../hooks/useNumberDraft'
+import { useUrlState } from '../lib/urlState'
 
 const cellDataState = (selectable: boolean, state: ReturnType<typeof cellStateAt>) => {
   if (!selectable) return 'invalid'
@@ -38,9 +40,12 @@ const modeHelp: Record<MatrixMode, string> = {
 }
 
 export default function SiteswapMatrixPanel() {
-  const [balls, setBalls] = useState<number | string>(3)
-  const [period, setPeriod] = useState<number | string>(5)
-  const [mode, setMode] = useState<MatrixMode>('pattern')
+  // In the address, so back and a link come back to the same matrix.
+  const [ballCount, setBallCount] = useUrlState('matrixProps')
+  const [balls, setBalls] = useNumberDraft(ballCount, (n) => void setBallCount(n))
+  const [periodCount, setPeriodCount] = useUrlState('matrixPeriod')
+  const [period, setPeriod] = useNumberDraft(periodCount, (n) => void setPeriodCount(n))
+  const [mode, setMode] = useUrlState('matrixMode')
 
   const safePeriod = Number(period)
   const safeBalls = Number(balls)
@@ -84,7 +89,7 @@ export default function SiteswapMatrixPanel() {
         <NumberInput label="Period" min={1} max={12} value={period} onChange={setPeriod} w={100} />
         <SegmentedControl
           value={mode}
-          onChange={(value) => setMode(value as MatrixMode)}
+          onChange={(value) => void setMode(value as MatrixMode)}
           data={[
             { label: 'Heights', value: 'pattern' },
             { label: 'Permutation test', value: 'permutation' },

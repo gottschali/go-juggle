@@ -24,7 +24,8 @@ export interface SimLink {
 // ── Layout contract ──────────────────────────────────────────────────────────
 export type Positions = Record<string, { x: number; y: number }>
 
-export type LayoutId = 'force' | 'circle' | 'concentric'
+export const LAYOUT_IDS = ['force', 'circle', 'concentric'] as const
+export type LayoutId = (typeof LAYOUT_IDS)[number]
 
 export interface LayoutCapabilities {
   interactive: boolean

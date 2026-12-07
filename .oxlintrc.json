@@ -430,6 +430,22 @@
                   "three/*"
                 ],
                 "message": "three.js belongs to @gojuggle/animator-three only; use it through @gojuggle/animator-react."
+              },
+              {
+                "group": [
+                  "nuqs",
+                  "nuqs/*"
+                ],
+                "message": "nuqs is used through src/lib/urlState.ts only: add the parameter to its registry and read it with useUrlState (doc/adr/0009-url-view-state.md)."
+              }
+            ],
+            "paths": [
+              {
+                "name": "react-router-dom",
+                "importNames": [
+                  "useSearchParams"
+                ],
+                "message": "A page's URL state goes through useUrlState (src/lib/urlState.ts), not the search params: see doc/adr/0009-url-view-state.md."
               }
             ]
           }
@@ -438,7 +454,9 @@
         "local/no-color-literals": "error",
         "local/no-query-key-literals": "error",
         "local/no-media-query-literals": "error",
-        "local/no-redundant-default-props": "error"
+        "local/no-redundant-default-props": "error",
+        "local/url-state-in-pages": "error",
+        "local/no-history-api": "error"
       },
       "plugins": [
         "react"
@@ -450,6 +468,16 @@
     {
       "files": [
         "apps/web/src/icons.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/lib/urlState.ts",
+        "apps/web/src/lib/urlStateProvider.ts",
+        "apps/web/.storybook/preview.tsx"
       ],
       "rules": {
         "no-restricted-imports": "off"

@@ -10,6 +10,7 @@ import type { Preview } from '@storybook/react-vite'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mswLoader } from 'msw-storybook-addon/csf3'
 import { useState, type ReactNode } from 'react'
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { MemoryRouter } from 'react-router-dom'
 import { cssVariablesResolver } from '../src/colors'
 import { ActiveSessionContext } from '../src/context/activeSession'
@@ -58,7 +59,13 @@ function Providers({ route, children }: { route?: string | string[]; children: R
       >
         <Notifications limit={3} />
         <MemoryRouter initialEntries={[route ?? '/'].flat()} initialIndex={Infinity}>
-          {children}
+          {/* The page's URL state (src/lib/urlState.ts) starts from the route's query. */}
+          <NuqsTestingAdapter
+            searchParams={[route ?? '/'].flat().at(-1)!.split('?')[1] ?? ''}
+            hasMemory
+          >
+            {children}
+          </NuqsTestingAdapter>
         </MemoryRouter>
       </MantineProvider>
     </QueryClientProvider>

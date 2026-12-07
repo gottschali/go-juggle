@@ -6,7 +6,6 @@
 // @gojuggle/animator-* packages; this file only owns app chrome.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { trickQueries } from '../api/tricks'
 import { TrickAnimationBar } from './TrickAnimationBar'
@@ -98,7 +97,8 @@ import {
   type SpinSpec,
 } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
-import { readAnimatorSettings, writeAnimatorSettings } from '../lib/animatorSettings'
+import { ANIMATOR_DEFAULTS } from '../lib/animatorSettings'
+import { useUrlState } from '../lib/urlState'
 import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
@@ -244,19 +244,19 @@ export default function PatternAnimatorHarness() {
   // Harness state is shareable via URL params (?ss=531&preset=factory&
   // dwell=60&tempo=4&speed=1), the format the info page's embed links here
   // with (lib/animatorSettings).
-  const [searchParams, setSearchParams] = useSearchParams()
-  const initialSs = searchParams.get('ss') ?? DEFAULT_PATTERN
-  const [initial] = useState(() => readAnimatorSettings(searchParams))
+  const [applied, setApplied] = useUrlState('animatorPattern', DEFAULT_PATTERN)
   // Opened from a trick's page (?trick=<id>): its owner can save the
   // settings back to it.
-  const trickId = searchParams.get('trick')
-  const trickQuery = useQuery({ ...trickQueries.detail(trickId ?? ''), enabled: !!trickId })
-  const [ssText, setSsText] = useState(initialSs)
-  const [applied, setApplied] = useState(initialSs)
-  const [preset, setPreset] = useState(initial.preset)
-  const [dwellPct, setDwellPct] = useState(initial.dwellPct)
-  const [tempo, setTempo] = useState(initial.tempo)
-  const [speed, setSpeed] = useState(initial.speed)
+  const [trickId] = useUrlState('animatorTrick')
+  const trickQuery = useQuery({ ...trickQueries.detail(trickId), enabled: !!trickId })
+  // The pattern as typed, applied with Enter or the button.
+  const [ssText, setSsText] = useState(applied)
+  const [chosenPreset, setPreset] = useUrlState('animatorPreset')
+  // A preset an old link names but the presets no longer have plays the default.
+  const preset = chosenPreset in PRESETS ? chosenPreset : ANIMATOR_DEFAULTS.preset
+  const [dwellPct, setDwellPct] = useUrlState('animatorDwell')
+  const [tempo, setTempo] = useUrlState('animatorTempo')
+  const [speed, setSpeed] = useUrlState('animatorSpeed')
   const [playing, setPlaying] = useState(true)
   const [metronome, setMetronome] = useState(false)
   const [layers, setLayers] = useState<Layers>({
@@ -270,10 +270,7 @@ export default function PatternAnimatorHarness() {
   // Debug overlays (scene-origin coordinate-axes gizmo + per-carry Bezier
   // control polygon and catch/throw velocity arrows). URL-persisted via
   // ?debug=1 so a debugging view can be shared/reloaded.
-  const [debug, setDebug] = useState<boolean>(() => {
-    const d = searchParams.get('debug')
-    return d === '1' || d === 'true'
-  })
+  const [debug, setDebug] = useUrlState('animatorDebug')
   // Which fixed camera preset the view button last selected; the button cycles
   // through CAM_VIEWS and drives the animator imperatively.
   const [camView, setCamView] = useState<CameraView>('front')
@@ -300,7 +297,7 @@ export default function PatternAnimatorHarness() {
   // shareable enum); spin styles and per-prop overrides stay in-memory. The
   // per-prop rows are driven by `propInfos`, which the animator reports for
   // the current pattern (so we show exactly one row per prop).
-  const [propType, setPropType] = useState<PropType>(initial.prop)
+  const [propType, setPropType] = useUrlState('animatorProp')
   const [ringSpin, setRingSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [clubSpin, setClubSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
@@ -478,22 +475,6 @@ export default function PatternAnimatorHarness() {
     pos[axis] = value
     setEditDoc(withChoreoPoint(editDoc, editSel, pos))
   }
-
-  useEffect(() => {
-    setSearchParams(
-      (prev) => {
-        const sync = (key: string, value: string, def: string) => {
-          if (value === def) prev.delete(key)
-          else prev.set(key, value)
-        }
-        sync('ss', applied, DEFAULT_PATTERN)
-        writeAnimatorSettings(prev, { preset, dwellPct, tempo, speed, prop: propType })
-        sync('debug', debug ? '1' : '', '')
-        return prev
-      },
-      { replace: true },
-    )
-  }, [applied, preset, dwellPct, tempo, speed, propType, debug, setSearchParams])
 
   const choosePreset = (key: string) => {
     resetCamView()

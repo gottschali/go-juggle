@@ -1,7 +1,8 @@
 import { Group, Stack, Text } from '@mantine/core'
 import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
-import { groupBySiteswap, type PlzEntry } from '../lib/plzData'
+import type { SortStatus } from '../lib/urlState'
+import { groupBySiteswap, PLZ_DEFAULT_SORT, type PlzEntry, type PlzViewMode } from '../lib/plzData'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import type { ChallengeStatus } from '../lib/siteswapChallenge'
 import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
@@ -11,28 +12,40 @@ import { SiteswapLink } from './SiteswapLink'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 
-export type PlzViewMode = 'plz' | 'siteswap'
+export type { PlzViewMode } from '../lib/plzData'
 
 interface PlzTableProps {
   entries: PlzEntry[]
   viewMode: PlzViewMode
   challenge: SiteswapChallenge
+  /** Sort and page, which the page keeps (in the URL). */
+  view: PlzTableView
+  onViewChange: (change: Partial<PlzTableView>) => void
+}
+
+/** What the table shows of its rows. */
+export interface PlzTableView {
+  sort: SortStatus
+  /** From 1; past the last page shows the last. */
+  page: number
+  pageSize: number
 }
 
 // Sorting by status puts the done ones first, then the partly done.
 const statusRank: Record<ChallengeStatus, number> = { done: 0, partial: 1, open: 2 }
 
 const PAGE_SIZES = [25, 50, 100, 300]
-const DEFAULT_PAGE_SIZE = 50
+/** Rows per page until one is chosen; rendering all 290 rows at once makes sorting sluggish. */
+export const DEFAULT_PLZ_PAGE_SIZE = 50
 
-/** Client-side pagination state; rendering all 290 rows at once makes sorting sluggish. */
-function usePagination(totalRecords: number) {
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
-  // filters can shrink the list below the current page, clamp instead of resetting
-  const lastPage = Math.max(1, Math.ceil(totalRecords / pageSize))
-  return { page: Math.min(page, lastPage), setPage, pageSize, setPageSize }
-}
+/** The page shown: filters can shrink the list below it, so clamp instead of resetting. */
+const clampPage = (page: number, totalRecords: number, pageSize: number) =>
+  Math.min(page, Math.max(1, Math.ceil(totalRecords / pageSize)))
+
+const sortChange = <T,>(status: DataTableSortStatus<T>): SortStatus => ({
+  columnAccessor: String(status.columnAccessor),
+  direction: status.direction,
+})
 
 /** One postal code as a card, for the phone layout of the table. */
 function PlzCard({ entry, challenge }: { entry: PlzEntry; challenge: SiteswapChallenge }) {
@@ -81,17 +94,20 @@ function SiteswapGroupCard({
 function PlzEntriesTable({
   entries,
   challenge,
-  compact = false,
+  view,
+  onViewChange,
 }: {
   entries: PlzEntry[]
   challenge: SiteswapChallenge
-  compact?: boolean
+  /** The page's sort and page; without it, the compact table of a group's places, sorted on its own. */
+  view?: PlzTableView
+  onViewChange?: (change: Partial<PlzTableView>) => void
 }) {
-  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<PlzEntry>>({
-    columnAccessor: 'plz',
-    direction: 'asc',
-  })
-  const { page, setPage, pageSize, setPageSize } = usePagination(entries.length)
+  const compact = !view
+  const [ownSort, setOwnSort] = useState<SortStatus>(PLZ_DEFAULT_SORT.plz)
+  const sortStatus = view?.sort ?? ownSort
+  const pageSize = view?.pageSize ?? DEFAULT_PLZ_PAGE_SIZE
+  const page = clampPage(view?.page ?? 1, entries.length, pageSize)
 
   const sorted = useMemo(() => {
     const keys: Record<string, (e: PlzEntry) => string | number | boolean> = {
@@ -112,9 +128,9 @@ function PlzEntriesTable({
         totalRecords: sorted.length,
         recordsPerPage: pageSize,
         page,
-        onPageChange: setPage,
+        onPageChange: (p: number) => onViewChange?.({ page: p }),
         recordsPerPageOptions: PAGE_SIZES,
-        onRecordsPerPageChange: setPageSize,
+        onRecordsPerPageChange: (size: number) => onViewChange?.({ pageSize: size, page: 1 }),
       }
 
   return (
@@ -124,7 +140,9 @@ function PlzEntriesTable({
       idAccessor="plz"
       records={records}
       sortStatus={sortStatus}
-      onSortStatusChange={setSortStatus}
+      onSortStatusChange={(status) =>
+        view ? onViewChange?.({ sort: sortChange(status) }) : setOwnSort(sortChange(status))
+      }
       withTableBorder={!compact}
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
@@ -194,14 +212,15 @@ interface SiteswapGroupRow {
 function SiteswapGroupsTable({
   entries,
   challenge,
+  view,
+  onViewChange,
 }: {
   entries: PlzEntry[]
   challenge: SiteswapChallenge
+  view: PlzTableView
+  onViewChange: (change: Partial<PlzTableView>) => void
 }) {
-  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<SiteswapGroupRow>>({
-    columnAccessor: 'siteswap',
-    direction: 'asc',
-  })
+  const sortStatus = view.sort
 
   const sorted = useMemo(() => {
     const rows: SiteswapGroupRow[] = groupBySiteswap(entries).map((group) => ({
@@ -220,7 +239,8 @@ function SiteswapGroupsTable({
     const key = keys[sortStatus.columnAccessor] ?? keys.siteswap
     return rows.sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [entries, sortStatus, challenge])
-  const { page, setPage, pageSize, setPageSize } = usePagination(sorted.length)
+  const { pageSize } = view
+  const page = clampPage(view.page, sorted.length, pageSize)
   const records = sorted.slice((page - 1) * pageSize, page * pageSize)
 
   return (
@@ -230,7 +250,7 @@ function SiteswapGroupsTable({
       idAccessor="siteswap"
       records={records}
       sortStatus={sortStatus}
-      onSortStatusChange={setSortStatus}
+      onSortStatusChange={(status) => onViewChange({ sort: sortChange(status) })}
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
@@ -238,9 +258,9 @@ function SiteswapGroupsTable({
       totalRecords={sorted.length}
       recordsPerPage={pageSize}
       page={page}
-      onPageChange={setPage}
+      onPageChange={(p) => onViewChange({ page: p })}
       recordsPerPageOptions={PAGE_SIZES}
-      onRecordsPerPageChange={setPageSize}
+      onRecordsPerPageChange={(size) => onViewChange({ pageSize: size, page: 1 })}
       columns={[
         {
           accessor: 'siteswap',
@@ -266,9 +286,7 @@ function SiteswapGroupsTable({
           : []),
       ]}
       rowExpansion={{
-        content: ({ record }) => (
-          <PlzEntriesTable entries={record.entries} challenge={challenge} compact />
-        ),
+        content: ({ record }) => <PlzEntriesTable entries={record.entries} challenge={challenge} />,
       }}
     />
   )
@@ -279,9 +297,23 @@ function SiteswapGroupsTable({
  * grouped by normalized siteswap (several PLZ can be rotations of the same
  * pattern; expanding a group lists the places that share it).
  */
-export function PlzTable({ entries, viewMode, challenge }: PlzTableProps) {
+export function PlzTable({ entries, viewMode, challenge, view, onViewChange }: PlzTableProps) {
   if (viewMode === 'siteswap') {
-    return <SiteswapGroupsTable entries={entries} challenge={challenge} />
+    return (
+      <SiteswapGroupsTable
+        entries={entries}
+        challenge={challenge}
+        view={view}
+        onViewChange={onViewChange}
+      />
+    )
   }
-  return <PlzEntriesTable entries={entries} challenge={challenge} />
+  return (
+    <PlzEntriesTable
+      entries={entries}
+      challenge={challenge}
+      view={view}
+      onViewChange={onViewChange}
+    />
+  )
 }

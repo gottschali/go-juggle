@@ -1,6 +1,5 @@
 import { Anchor, Loader, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { trickLabel, trickQueries } from '../../api/tricks'
 import { listQueries } from '../../api/lists'
@@ -13,6 +12,7 @@ import type { DataTableSortStatus } from 'mantine-datatable'
 import { ListGroup } from '../../components/TrickListsPanel'
 import { trickHref } from '../../lib/routes'
 import type { ListOrder } from '../../lib/listSort'
+import { useUrlState } from '../../lib/urlState'
 
 const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
   name: (r) => trickLabel(r.trick).toLowerCase(),
@@ -23,10 +23,8 @@ const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
 
 export function TricksTab() {
   const tricksQuery = useQuery(trickQueries.list())
-  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>({
-    columnAccessor: 'name',
-    direction: 'asc',
-  })
+  // In the address, like the library's own table.
+  const [sortStatus, setSortStatus] = useUrlState('sort')
   if (tricksQuery.isLoading) return <Loader />
   const tricks = tricksQuery.data ?? []
   if (tricks.length === 0) {
@@ -42,14 +40,22 @@ export function TricksTab() {
   }
   const rows = tricks.map((trick) => ({ trick }))
   const sorted = [...rows].sort((a, b) =>
-    applyDirection(compareBy(a, b, trickSortKeys[sortStatus.columnAccessor]), sortStatus.direction),
+    applyDirection(
+      compareBy(a, b, trickSortKeys[sortStatus.columnAccessor] ?? trickSortKeys.name),
+      sortStatus.direction,
+    ),
   )
   return (
     <ResponsiveDataTable<TrickRow>
       records={sorted}
       idAccessor={(r) => r.trick.id}
       sortStatus={sortStatus}
-      onSortStatusChange={setSortStatus}
+      onSortStatusChange={(status: DataTableSortStatus<TrickRow>) =>
+        void setSortStatus({
+          columnAccessor: String(status.columnAccessor),
+          direction: status.direction,
+        })
+      }
       highlightOnHover
       verticalSpacing={4}
       renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}
@@ -93,7 +99,7 @@ export function TricksTab() {
 }
 
 export function ListsTab() {
-  const [order, setOrder] = useState<ListOrder>('progress')
+  const [order, setOrder] = useUrlState('listOrder')
   const listsQuery = useQuery(listQueries.list())
   if (listsQuery.isLoading) return <Loader />
   const lists = listsQuery.data ?? []
@@ -104,7 +110,7 @@ export function ListsTab() {
         lists={lists.filter((l) => l.owned)}
         empty={'No lists yet. Make one in Trick Lists to collect tricks and set goals on them.'}
         order={order}
-        onOrderChange={setOrder}
+        onOrderChange={(o: ListOrder) => void setOrder(o)}
       />
       <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
     </Stack>

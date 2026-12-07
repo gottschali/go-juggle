@@ -47,6 +47,7 @@ import {
 import { timeAgo } from '../lib/relativeTime'
 import { dangerColor, dangerMenuItemProps, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
+import { useUrlState } from '../lib/urlState'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -171,14 +172,14 @@ const PAGE_SIZE = 25
 
 function Users({ selfId }: { selfId: string }) {
   const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useUrlState('search')
   const [debounced] = useDebouncedValue(search.trim(), 300)
   const usersQuery = useQuery(adminQueries.users(debounced))
   const [reset, setReset] = useState<{ user: AdminUser; password: string } | null>(null)
   const [confirming, setConfirming] = useState<{ user: AdminUser; action: 'ban' | 'reset' } | null>(
     null,
   )
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useUrlState('page')
   const users = usersQuery.data ?? []
   const lastPage = Math.max(1, Math.ceil(users.length / PAGE_SIZE))
   const currentPage = Math.min(page, lastPage)
@@ -267,8 +268,8 @@ function Users({ selfId }: { selfId: string }) {
           leftSection={<SearchIcon size={14} />}
           value={search}
           onChange={(e) => {
-            setSearch(e.currentTarget.value)
-            setPage(1)
+            void setSearch(e.currentTarget.value)
+            void setPage(null)
           }}
           w={260}
         />
@@ -305,7 +306,7 @@ function Users({ selfId }: { selfId: string }) {
         totalRecords={users.length}
         recordsPerPage={PAGE_SIZE}
         page={currentPage}
-        onPageChange={setPage}
+        onPageChange={(p) => void setPage(p)}
         noRecordsText="No matching accounts"
         columns={[
           {

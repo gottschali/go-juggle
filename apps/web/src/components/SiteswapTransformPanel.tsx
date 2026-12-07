@@ -1,11 +1,10 @@
 import { Alert, Group, Paper, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { siteswapQueries } from '../api/siteswap'
 import { dangerColor } from '../colors'
 import { RHYTHMS } from '../lib/polyrhythm'
+import { useUrlState } from '../lib/urlState'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -29,25 +28,11 @@ const TOOL_HELP: Record<Tool, string> = {
  * after the change in hand timing.
  */
 export default function SiteswapTransformPanel() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const [pattern, setPattern] = useState(
-    () => searchParams.get('pattern') ?? '(6x,2x)(4,6x)(4x,0)(6,4)',
-  )
-  const [tool, setTool] = useState<Tool>(() =>
-    searchParams.get('tool') === 'slide' ? 'slide' : 'retime',
-  )
-  const [rhythm, setRhythm] = useState(() => {
-    const r = searchParams.get('rhythm')
-    return r && RHYTHMS.includes(r) ? r : '4:3'
-  })
+  // The address bar carries the settings, so a link, back or a reload keeps them.
+  const [pattern, setPattern] = useUrlState('pattern', '(6x,2x)(4,6x)(4x,0)(6,4)')
+  const [tool, setTool] = useUrlState('transformTool')
+  const [rhythm, setRhythm] = useUrlState('rhythm', '4:3')
   const [debounced] = useDebouncedValue(pattern.trim(), 350)
-
-  // The address bar carries the settings, so a link or a reload keeps them.
-  useEffect(() => {
-    const next = new URLSearchParams({ pattern: debounced, tool })
-    if (tool === 'retime') next.set('rhythm', rhythm)
-    setSearchParams(next, { replace: true })
-  }, [debounced, tool, rhythm, setSearchParams])
 
   const query = useQuery({
     ...(tool === 'retime'
@@ -60,12 +45,16 @@ export default function SiteswapTransformPanel() {
 
   return (
     <Stack gap="md">
-      <SiteswapPatternInput appId="transform" value={pattern} onChange={setPattern} />
+      <SiteswapPatternInput
+        appId="transform"
+        value={pattern}
+        onChange={(v) => void setPattern(v)}
+      />
       <Group align="flex-end" gap="md" wrap="wrap">
         <SegmentedControl
           aria-label="Transformation"
           value={tool}
-          onChange={(value) => setTool(value as Tool)}
+          onChange={(value) => void setTool(value as Tool)}
           data={[
             { value: 'retime', label: 'Re-time' },
             { value: 'slide', label: 'Slide async/sync' },
@@ -80,7 +69,7 @@ export default function SiteswapTransformPanel() {
             }
             data={RHYTHMS}
             value={rhythm}
-            onChange={(value) => value && setRhythm(value)}
+            onChange={(value) => value && void setRhythm(value)}
             allowDeselect={false}
             w={120}
           />

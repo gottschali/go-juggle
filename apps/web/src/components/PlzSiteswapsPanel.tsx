@@ -2,22 +2,32 @@ import { Alert, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine
 import { SearchIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
-import { filterEntries, plzQueries } from '../lib/plzData'
+import { filterEntries, PLZ_DEFAULT_SORT, plzQueries } from '../lib/plzData'
 import { withinRadius } from '../lib/plzGeo'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PlzLocationFilter, type LocationFilterValue } from './PlzLocationFilter'
 import { useSiteswapChallenge } from '../hooks/useSiteswapChallenge'
 import { PLZ_CHALLENGE, plzChallengeEntry } from '../lib/plzChallenge'
 import { ChallengeBar } from './SiteswapChallenge'
-import { PlzTable, type PlzViewMode } from './PlzTable'
+import { DEFAULT_PLZ_PAGE_SIZE, PlzTable, type PlzTableView, type PlzViewMode } from './PlzTable'
+import { useUrlState } from '../lib/urlState'
 import { dangerColor } from '../colors'
 
 // leaflet is only needed here, keep it out of the main bundle
 const PlzMap = lazy(() => import('./PlzMap'))
 
 export default function PlzSiteswapsPanel() {
-  const [search, setSearch] = useState('')
-  const [viewMode, setViewMode] = useState<PlzViewMode>('plz')
+  // Search, view, sort and page are in the address (src/lib/urlState.ts).
+  const [search, setSearch] = useUrlState('search')
+  const [viewMode, setViewMode] = useUrlState('plzView')
+  const [sort, setSort] = useUrlState('sort', PLZ_DEFAULT_SORT[viewMode])
+  const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_PLZ_PAGE_SIZE)
+  const changeTableView = (change: Partial<PlzTableView>) => {
+    if (change.sort) void setSort(change.sort)
+    if (change.page !== undefined) void setPage(change.page)
+    if (change.pageSize !== undefined) void setPageSize(change.pageSize)
+  }
   const [location, setLocation] = useState<LocationFilterValue | null>(null)
   const [radiusKm, setRadiusKm] = useState(25)
 
@@ -71,7 +81,7 @@ export default function PlzSiteswapsPanel() {
           aria-label="Search"
           leftSection={<SearchIcon size={16} />}
           value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+          onChange={(event) => void setSearch(event.currentTarget.value)}
           w={260}
         />
         <PlzLocationFilter
@@ -95,7 +105,12 @@ export default function PlzSiteswapsPanel() {
       <Group justify="flex-end">
         <SegmentedControl
           value={viewMode}
-          onChange={(value) => setViewMode(value as PlzViewMode)}
+          onChange={(value) => {
+            // The other view has columns of its own: its sort and pages start afresh.
+            void setViewMode(value as PlzViewMode)
+            void setSort(null)
+            void setPage(null)
+          }}
           data={[
             { label: 'By PLZ', value: 'plz' },
             { label: 'By siteswap', value: 'siteswap' },
@@ -103,7 +118,13 @@ export default function PlzSiteswapsPanel() {
         />
       </Group>
 
-      <PlzTable entries={visibleEntries} viewMode={viewMode} challenge={challenge} />
+      <PlzTable
+        entries={visibleEntries}
+        viewMode={viewMode}
+        challenge={challenge}
+        view={{ sort, page, pageSize }}
+        onViewChange={changeTableView}
+      />
     </Stack>
   )
 }

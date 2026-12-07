@@ -77,6 +77,7 @@ import { createGoal } from '../api/goals'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
 import { invalidateGoals } from '../lib/invalidate'
 import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
+import { useUrlState } from '../lib/urlState'
 import { CompletionProgress } from './CompletionProgress'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { MetricValueInput } from './MetricValueInput'
@@ -278,10 +279,11 @@ const DISCOVER_PAGE_SIZE = 12
  * plus forks) or the newest first, filtered by name.
  */
 function DiscoverLists() {
-  const [search, setSearch] = useState('')
+  // In the address, so back from a list returns to the same page of results.
+  const [search, setSearch] = useUrlState('search')
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300)
-  const [sort, setSort] = useState<DiscoverSort>('popular')
-  const [page, setPage] = useState(1)
+  const [sort, setSort] = useUrlState('discoverSort')
+  const [page, setPage] = useUrlState('page')
   const query = useQuery({
     ...listQueries.discover({
       q: debouncedSearch,
@@ -308,16 +310,16 @@ function DiscoverLists() {
             leftSection={<SearchIcon size={14} />}
             value={search}
             onChange={(e) => {
-              setSearch(e.currentTarget.value)
-              setPage(1)
+              void setSearch(e.currentTarget.value)
+              void setPage(null)
             }}
           />
           <SegmentedControl
             size="xs"
             value={sort}
             onChange={(v) => {
-              setSort(v as DiscoverSort)
-              setPage(1)
+              void setSort(v as DiscoverSort)
+              void setPage(null)
             }}
             data={[
               { value: 'popular', label: 'Popular' },
@@ -348,7 +350,7 @@ function DiscoverLists() {
       ) : null}
       {pages > 1 ? (
         <Group justify="center">
-          <Pagination size="sm" total={pages} value={page} onChange={setPage} />
+          <Pagination size="sm" total={pages} value={page} onChange={(p) => void setPage(p)} />
         </Group>
       ) : null}
     </Stack>
@@ -357,7 +359,7 @@ function DiscoverLists() {
 
 function ListsOverview() {
   const [creating, setCreating] = useState(false)
-  const [order, setOrder] = useState<ListOrder>('progress')
+  const [order, setOrder] = useUrlState('listOrder')
   const loggedIn = Boolean(useCurrentUser().data)
   // Without an account this is just the built-in lists.
   const listsQuery = useQuery(listQueries.list())
@@ -397,7 +399,7 @@ function ListsOverview() {
               lists={lists.filter((l) => l.owned)}
               empty="No lists yet. Create one to collect tricks, order them, and set goals on them."
               order={order}
-              onOrderChange={setOrder}
+              onOrderChange={(o) => void setOrder(o)}
             />
           ) : null}
           <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
@@ -949,8 +951,9 @@ function ListsOrDetail() {
 export default function TrickListsPanel() {
   // A temporary list (#92) needs no account: it's never stored.
   const location = useLocation()
+  const [view] = useUrlState('listsView')
   const temporary = temporaryListFromState(location.state)
-  if (new URLSearchParams(location.search).get('view') === 'temporary' && temporary) {
+  if (view === 'temporary' && temporary) {
     return <TemporaryListView list={temporary} />
   }
   // Lists can be browsed without an account; only changing them needs one.

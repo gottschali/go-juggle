@@ -21,23 +21,21 @@ import {
   TableViewIcon,
 } from '../icons'
 import type { FormEvent } from 'react'
-import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
 import type { GenerateParams } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
-import { useGeneratorStream } from '../hooks/useGeneratorStream'
+import { lastGeneratorRun, useGeneratorStream } from '../hooks/useGeneratorStream'
+import { useNumberDraft } from '../hooks/useNumberDraft'
+import { useUrlState } from '../lib/urlState'
 import { throwToChar } from '../lib/siteswapNotation'
 import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
 import {
-  defaultGeneratorFilters,
   formatLimit,
   generatorFilterCount,
   generatorFilterSpec,
   generatorFilterSummary,
-  LIMIT_OPTIONS,
-  parseGeneratorFilterSpec,
   type GeneratorFilters,
 } from '../lib/generatorFilters'
 import { GeneratorFilterDialog } from './GeneratorFilterDialog'
@@ -49,39 +47,16 @@ import { ShareButton } from './ShareButton'
 import { SortOrderInput } from './SortOrderInput'
 import { GeneratorResultsTable } from './GeneratorResultsTable'
 import { GeneratorResultsPager } from './GeneratorResultsPager'
-import { DEFAULT_PAGE_SIZE, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/paging'
-import { DEFAULT_SORTERS, parseSorters, serializeSorters } from '../lib/sortOrder'
-import type { SortCriterion } from '../lib/sortOrder'
+import { PAGE_SIZES, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/paging'
+import { serializeSorters } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { RHYTHMS } from '../lib/polyrhythm'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
 
-type ViewMode = 'list' | 'table'
-
-/** The generator's filters as the address bar carries them; defaults where it doesn't. */
-function filtersFromSearchParams(params: URLSearchParams): GeneratorFilters {
-  const exclude = params.get('exclude')
-  const must = params.get('must')
-  const limit = params.get('limit')
-  return {
-    ...parseGeneratorFilterSpec(params.get('filter')),
-    heights:
-      exclude === null && must === null
-        ? defaultGeneratorFilters.heights
-        : paramsToHeightStates(exclude ?? '', must ?? ''),
-    multiplex: params.get('multiplex') ?? defaultGeneratorFilters.multiplex,
-    limit: limit !== null && LIMIT_OPTIONS.includes(limit) ? limit : defaultGeneratorFilters.limit,
-  }
-}
-
-/** Parses "3-5" style range strings from the URL; falls back on any mismatch. */
-function parseRangeParam(value: string | null, fallback: [number, number]): [number, number] {
-  if (!value) return fallback
-  const [lo, hi] = value.split('-').map(Number)
-  return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : fallback
-}
+/** The results table's sort until one is chosen. */
+const RESULTS_SORT = { columnAccessor: 'notation', direction: 'asc' } as const
 
 /**
  * The longest period the browser generates: 11 beats, or 5 when sync
@@ -95,36 +70,45 @@ const MAX_CYCLES = 3
 const EVEN = 'even'
 
 export default function SiteswapGeneratorPanel() {
-  const [searchParams, setSearchParams] = useSearchParams()
-
-  const [propsValue, setPropsValue] = useState(() => {
-    const p = Number(searchParams.get('props'))
-    return Number.isFinite(p) && p >= 1 ? p : 3
-  })
-  const [heightRange, setHeightRange] = useState<[number, number]>(() =>
-    parseRangeParam(searchParams.get('height'), [0, 8]),
+  // Every setting is in the address, so back from a pattern, a reload and
+  // Share all come back to the same search (src/lib/urlState.ts).
+  const [propsValue, setPropsValue] = useUrlState('generatorProps')
+  const [heightRange, setHeightRange] = useUrlState('generatorHeight')
+  const [periodRange, setPeriodRange] = useUrlState('generatorPeriod')
+  const [modes, setModes] = useUrlState('generatorModes')
+  const [exclude, setExclude] = useUrlState('generatorExclude')
+  const [must, setMust] = useUrlState('generatorMust')
+  const [multiplex, setMultiplex] = useUrlState('generatorMultiplex')
+  const [multiplexShown, changeMultiplex] = useNumberDraft(multiplex, (n) => void setMultiplex(n))
+  const [limit, setLimit] = useUrlState('generatorLimit')
+  const filters: GeneratorFilters = useMemo(
+    () => ({
+      ...modes,
+      heights: paramsToHeightStates(exclude, must),
+      multiplex: multiplexShown,
+      limit,
+    }),
+    [modes, exclude, must, multiplexShown, limit],
   )
-  const [periodRange, setPeriodRange] = useState<[number, number]>(() =>
-    parseRangeParam(searchParams.get('period'), [1, 5]),
-  )
-  const [filters, setFilters] = useState<GeneratorFilters>(() =>
-    filtersFromSearchParams(searchParams),
-  )
+  const setFilters = (next: GeneratorFilters) => {
+    const { prime, excited, orbit, repeated, sync } = next
+    void setModes({ prime, excited, orbit, repeated, sync })
+    const { excludeHeights, mustHeights } = heightStatesToParams(next.heights)
+    void setExclude(excludeHeights)
+    void setMust(mustHeights)
+    if (next.multiplex !== multiplexShown) changeMultiplex(next.multiplex)
+    void setLimit(next.limit)
+  }
   // A rhythm, 3:2, generates its polyrhythms; none, vanilla (and sync) patterns.
-  const [rhythm, setRhythm] = useState(() => {
-    const r = searchParams.get('rhythm')
-    return r && RHYTHMS.includes(r) ? r : ''
-  })
+  const [rhythm, setRhythm] = useUrlState('rhythm')
   const [filtersOpened, setFiltersOpened] = useState(false)
-  const [sorters, setSorters] = useState<SortCriterion[]>(() => {
-    const parsed = parseSorters(searchParams.get('sorters') ?? '')
-    return parsed.length > 0 ? parsed : DEFAULT_SORTERS
-  })
-  const [search, setSearch] = useState('')
-  const [regexMode, setRegexMode] = useState(false)
-  const [viewMode, setViewMode] = useState<ViewMode>('list')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState<string>(DEFAULT_PAGE_SIZE)
+  const [sorters, setSorters] = useUrlState('generatorSorters')
+  const [search, setSearch] = useUrlState('search')
+  const [regexMode, setRegexMode] = useUrlState('regex')
+  const [viewMode, setViewMode] = useUrlState('generatorView')
+  const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('generatorPageSize')
+  const [tableSort, setTableSort] = useUrlState('sort', RESULTS_SORT)
 
   const [heightLow, rawHeightHigh] = heightRange
   // A max height below the prop count can never be juggled (generator.go
@@ -138,7 +122,6 @@ export default function SiteswapGeneratorPanel() {
   const periodLow = Math.min(periodRange[0], periodHigh)
   // Polyrhythms are generated without multiplex throws.
   const parsedMultiplex = rhythm ? 1 : Number(filters.multiplex)
-  const { limit } = filters
   const filterCount = generatorFilterCount(filters)
   const filterSummary = generatorFilterSummary(filters)
 
@@ -182,30 +165,15 @@ export default function SiteswapGeneratorPanel() {
     sorters,
   ])
 
-  // Keep the address bar in sync with the live settings so Share (and a
-  // plain reload) carries the full generator configuration.
-  useEffect(() => {
-    if (!currentParams) return
-    const next = new URLSearchParams()
-    next.set('props', String(currentParams.props))
-    next.set('height', currentParams.height)
-    next.set('period', currentParams.period)
-    if (currentParams.excludeHeights) next.set('exclude', currentParams.excludeHeights)
-    if (currentParams.mustHeights) next.set('must', currentParams.mustHeights)
-    if (currentParams.filter) next.set('filter', currentParams.filter)
-    if (currentParams.sorters) next.set('sorters', currentParams.sorters)
-    next.set('multiplex', String(currentParams.multiplex))
-    if (currentParams.rhythm) next.set('rhythm', currentParams.rhythm)
-    next.set('limit', limit)
-    setSearchParams(next, { replace: true })
-  }, [currentParams, limit, setSearchParams])
-
-  const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
+  // Back on the generator with the settings of the last search, its results show again.
+  const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(() =>
+    lastGeneratorRun(currentParams) ? currentParams : null,
+  )
   const [copied, setCopied] = useState(false)
   const [savingToList, setSavingToList] = useState(false)
   const meQuery = useCurrentUser()
 
-  const generation = useGeneratorStream()
+  const generation = useGeneratorStream(submittedParams)
   const { siteswaps, status, truncated, reason, error, start, stop } = generation
   const running = status === 'running'
 
@@ -239,7 +207,7 @@ export default function SiteswapGeneratorPanel() {
     event.preventDefault()
     if (!currentParams) return
     setSubmittedParams(currentParams)
-    setPage(1)
+    void setPage(null)
     start(currentParams)
   }
 
@@ -303,13 +271,13 @@ export default function SiteswapGeneratorPanel() {
     <form onSubmit={handleSubmit}>
       <Stack gap="md">
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-          <PropsBallPicker value={propsValue} onChange={setPropsValue} />
+          <PropsBallPicker value={propsValue} onChange={(n) => void setPropsValue(n)} />
           <FilterRange
             label="Height range"
             min={0}
             max={20}
             value={[heightLow, heightHigh]}
-            onChange={([lo, hi]) => setHeightRange([lo, Math.max(hi, propsValue)])}
+            onChange={([lo, hi]) => void setHeightRange([lo, Math.max(hi, propsValue)])}
             format={throwToChar}
             thumbLabels={['Lowest throw height', 'Highest throw height']}
           />
@@ -320,7 +288,7 @@ export default function SiteswapGeneratorPanel() {
             max={maxPeriod}
             minRange={1}
             value={[periodLow, periodHigh]}
-            onChange={setPeriodRange}
+            onChange={(range) => void setPeriodRange(range)}
             thumbLabels={
               rhythm ? ['Fewest cycles', 'Most cycles'] : ['Shortest period', 'Longest period']
             }
@@ -344,12 +312,12 @@ export default function SiteswapGeneratorPanel() {
               ...RHYTHMS.map((r) => ({ value: r, label: r })),
             ]}
             value={rhythm || EVEN}
-            onChange={(value) => setRhythm(value && value !== EVEN ? value : '')}
+            onChange={(value) => void setRhythm(value && value !== EVEN ? value : null)}
             allowDeselect={false}
           />
         </SimpleGrid>
 
-        <SortOrderInput value={sorters} onChange={setSorters} />
+        <SortOrderInput value={sorters} onChange={(next) => void setSorters(next)} />
 
         <Group justify="space-between" align="center" wrap="wrap">
           <Group gap="xs" wrap="nowrap" miw={0}>
@@ -414,7 +382,7 @@ export default function SiteswapGeneratorPanel() {
                         aria-label={
                           viewMode === 'list' ? 'Switch to table view' : 'Switch to list view'
                         }
-                        onClick={() => setViewMode(viewMode === 'list' ? 'table' : 'list')}
+                        onClick={() => void setViewMode(viewMode === 'list' ? 'table' : 'list')}
                       >
                         {viewMode === 'list' ? (
                           <TableViewIcon size={32} />
@@ -476,9 +444,9 @@ export default function SiteswapGeneratorPanel() {
                   placeholder="Filter by notation"
                   aria-label="Filter by notation"
                   value={search}
-                  onChange={setSearch}
+                  onChange={(text) => void setSearch(text)}
                   error={regexError}
-                  regex={{ on: regexMode, onToggle: () => setRegexMode((v) => !v) }}
+                  regex={{ on: regexMode, onToggle: () => void setRegexMode(!regexMode) }}
                 />
               ) : null}
 
@@ -497,11 +465,11 @@ export default function SiteswapGeneratorPanel() {
                   <GeneratorResultsPager
                     total={filteredSiteswaps.length}
                     page={currentPage}
-                    onPageChange={setPage}
+                    onPageChange={(p) => void setPage(p)}
                     pageSize={pageSize}
                     onPageSizeChange={(value) => {
-                      setPageSize(value)
-                      setPage(1)
+                      void setPageSize(value as (typeof PAGE_SIZES)[number])
+                      void setPage(null)
                     }}
                   />
                   {viewMode === 'table' ? (
@@ -509,7 +477,11 @@ export default function SiteswapGeneratorPanel() {
                       siteswaps={filteredSiteswaps}
                       page={currentPage}
                       pageSize={pageSizeOf(pageSize)}
-                      onSortChange={() => setPage(1)}
+                      sort={tableSort}
+                      onSortChange={(sort) => {
+                        void setTableSort(sort)
+                        void setPage(null)
+                      }}
                     />
                   ) : (
                     <ScrollArea.Autosize mah="60vh" type="hover">

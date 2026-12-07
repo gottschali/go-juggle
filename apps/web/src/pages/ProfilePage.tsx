@@ -10,7 +10,8 @@ import {
   TrickLibraryIcon,
   TrickListsIcon,
 } from '../icons'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useUrlState, type PROFILE_TABS } from '../lib/urlState'
 import { apiUrl } from '../api/client'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticePlans } from '../components/PracticePlans'
@@ -54,14 +55,11 @@ function PracticeTab() {
   )
 }
 
-const tabs = ['overview', 'logs', 'tricks', 'lists', 'goals', 'practice', 'settings'] as const
-type Tab = (typeof tabs)[number]
+type ProfileTab = (typeof PROFILE_TABS)[number]
 
 function Profile() {
   const meQuery = useCurrentUser()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requested = searchParams.get('tab')
-  const tab: Tab = tabs.includes(requested as Tab) ? (requested as Tab) : 'overview'
+  const [tab, setTab] = useUrlState('profileTab')
   const me = meQuery.data
 
   return (
@@ -95,11 +93,7 @@ function Profile() {
           </Button>
         </Tooltip>
       </Group>
-      <Tabs
-        value={tab}
-        onChange={(v) => setSearchParams(v && v !== 'overview' ? { tab: v } : {})}
-        keepMounted={false}
-      >
+      <Tabs value={tab} onChange={(v) => void setTab(v as ProfileTab | null)} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
             Overview
