@@ -42,6 +42,31 @@ test('the generator shows its results again on the way back from a pattern', asy
   await expect(count).toHaveText(found!)
 })
 
+test('the fitted graph keeps its sync mode on reload', async ({ page }) => {
+  await page.goto('/apps/graph?pattern=%284%2C4%29')
+  const sync = page.getByRole('switch', { name: 'Sync' })
+  await expect(sync).toBeChecked()
+  await expect(page).toHaveURL(/[?&]height=4(?:&|$)/)
+
+  await page.reload()
+  await expect(sync).toBeChecked()
+})
+
+test('the matrix opens safely with zero balls and an invalid period', async ({ page }) => {
+  await page.goto('/apps/matrix?props=0&period=4294967296')
+  await expect(page.getByLabel('Balls', { exact: true })).toHaveValue('0')
+  await expect(page.getByLabel('Period', { exact: true })).toHaveValue('5')
+})
+
+test('a legacy generator link with must alone leaves other heights included', async ({ page }) => {
+  await page.goto('/apps/generator?must=4')
+  await page.getByRole('button', { name: /^Filters/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: /^Height 4: must include,/ })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /^Height 0: include,/ })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /^Height 2: include,/ })).toBeVisible()
+})
+
 async function scrollY(page: Page) {
   return page.evaluate<number>('window.scrollY')
 }
@@ -60,7 +85,10 @@ test('back returns to where the page was scrolled', async ({ page, isMobile }) =
   await row.locator('a').first().click()
   await expect(page).toHaveURL(/\/apps\/info\?pattern=/)
   // A new page opens at its top.
-  expect(await scrollY(page)).toBe(0)
+  await expect(page.getByRole('textbox', { name: 'Siteswap pattern' })).toBeVisible({
+    timeout: 20_000,
+  })
+  await expect.poll(() => scrollY(page)).toBe(0)
 
   await page.goBack()
   await expect(rows.nth(200)).toBeVisible()

@@ -49,6 +49,15 @@ describe('urlParams', () => {
     expect(parse('page', 'two')).toBeNull()
   })
 
+  it('accepts zero balls and bounds the matrix dimensions', () => {
+    expect(parse('matrixProps', '0')).toBe(0)
+    expect(parse('matrixProps', '')).toBeNull()
+    expect(parse('matrixProps', '36')).toBeNull()
+    expect(parse('matrixPeriod', '12')).toBe(12)
+    expect(parse('matrixPeriod', '13')).toBeNull()
+    expect(parse('matrixPeriod', '4294967296')).toBeNull()
+  })
+
   it('reads a range as written, and refuses one upside down', () => {
     expect(parse('generatorHeight', '2-7')).toEqual([2, 7])
     expect(serialize('generatorHeight', [2, 7])).toBe('2-7')
@@ -64,6 +73,8 @@ describe('urlParams', () => {
     expect(parse('sort', 'max_height')).toEqual({ columnAccessor: 'max_height', direction: 'asc' })
     expect(serialize('sort', { columnAccessor: 'name', direction: 'desc' })).toBe('-name')
     expect(parse('sort', 'name;drop')).toBeNull()
+    expect(parse('sort', '__proto__')).toBeNull()
+    expect(parse('sort', '-constructor')).toBeNull()
   })
 
   it('keeps the valid numbers of a list', () => {

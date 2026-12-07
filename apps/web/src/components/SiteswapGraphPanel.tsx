@@ -118,13 +118,11 @@ export default function SiteswapGraphPanel() {
   // A pattern in the address (Open in, a link) sets the graph that contains
   // it, once, unless the address already says which graph (back to a graph
   // whose size was changed).
-  const [linkedPattern] = useState(() => {
-    const opened = new URLSearchParams(location.search)
-    return opened.has('props') || opened.has('height') ? '' : (opened.get('pattern') ?? '')
-  })
+  const [linkedPattern] = useState(patternValue)
   const { info: linkedInfo } = useDetectedSiteswap(linkedPattern, 0)
   const sync = syncChoice ?? Boolean(linkedInfo?.flags?.Sync)
-  const fitted = useRef(false)
+  const opened = new URLSearchParams(location.search)
+  const fitted = useRef(opened.has('props') || opened.has('height'))
   useEffect(() => {
     if (fitted.current || !linkedInfo?.props || !linkedInfo.max_height) return
     fitted.current = true

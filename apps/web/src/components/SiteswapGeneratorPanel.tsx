@@ -32,6 +32,7 @@ import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
 import {
+  defaultGeneratorFilters,
   formatLimit,
   generatorFilterCount,
   generatorFilterSpec,
@@ -54,6 +55,8 @@ import { RHYTHMS } from '../lib/polyrhythm'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
+
+const DEFAULT_EXCLUDE = heightStatesToParams(defaultGeneratorFilters.heights).excludeHeights
 
 /** The results table's sort until one is chosen. */
 const RESULTS_SORT = { columnAccessor: 'notation', direction: 'asc' } as const
@@ -84,7 +87,7 @@ export default function SiteswapGeneratorPanel() {
   const filters: GeneratorFilters = useMemo(
     () => ({
       ...modes,
-      heights: paramsToHeightStates(exclude, must),
+      heights: paramsToHeightStates(exclude ?? (must === null ? DEFAULT_EXCLUDE : ''), must ?? ''),
       multiplex: multiplexShown,
       limit,
     }),
@@ -94,8 +97,9 @@ export default function SiteswapGeneratorPanel() {
     const { prime, excited, orbit, repeated, sync } = next
     void setModes({ prime, excited, orbit, repeated, sync })
     const { excludeHeights, mustHeights } = heightStatesToParams(next.heights)
-    void setExclude(excludeHeights)
-    void setMust(mustHeights)
+    const implicitExclude = mustHeights ? '' : DEFAULT_EXCLUDE
+    void setExclude(excludeHeights === implicitExclude ? null : excludeHeights)
+    void setMust(mustHeights || null)
     if (next.multiplex !== multiplexShown) changeMultiplex(next.multiplex)
     void setLimit(next.limit)
   }
