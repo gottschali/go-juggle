@@ -14,7 +14,9 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useNumberDraft } from '../hooks/useNumberDraft'
+import { useUrlState } from '../lib/urlState'
 import { apiUrl } from '../api/client'
 import { siteswapQueries } from '../api/siteswap'
 import { ForceExpertPanel } from '../graph/expert/ForceExpertPanel'
@@ -30,7 +32,6 @@ import type { HeightState } from './filters/HeightFilter'
 import { heightsForState } from '../lib/heightStates'
 import {
   DEFAULT_GRAPH_ALGORITHM_OPTIONS,
-  isGraphAlgorithmId,
   keepStatesIn,
   markedStates,
   pickState,
@@ -79,58 +80,58 @@ function loadForceConfig(): ForceConfig {
 }
 
 export default function SiteswapGraphPanel() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const [mode, setMode] = useState<Mode>(() => {
-    const m = searchParams.get('mode')
-    return m === 'static' ? 'static' : 'interactive'
-  })
-  const [layout, setLayout] = useState<LayoutId>(() => {
-    const l = searchParams.get('layout')
-    return l === 'circle' || l === 'concentric' ? l : 'force'
-  })
+  const location = useLocation()
+  // The graph's settings are in the address, so back, a reload and a link
+  // come back to the same graph (src/lib/urlState.ts).
+  const [mode, setMode] = useUrlState('graphMode')
+  const [layout, setLayout] = useUrlState('graphLayout')
   const [forceConfig, setForceConfig] = useState<ForceConfig>(loadForceConfig)
-  const [propsValue, setPropsValue] = useState<number | string>(() => {
-    const p = Number(searchParams.get('props'))
-    return Number.isInteger(p) && p >= 1 ? p : 3
-  })
-  const [heightValue, setHeightValue] = useState<number | string>(() => {
-    const h = Number(searchParams.get('height'))
-    return Number.isInteger(h) && h >= 1 ? h : 5
-  })
-  const [multiplex, setMultiplex] = useState<number | string>(1)
+  const [props, setProps] = useUrlState('graphProps')
+  const [propsValue, setPropsValue] = useNumberDraft(props, (n) => void setProps(n))
+  const [height, setHeight] = useUrlState('graphHeight')
+  const [heightValue, setHeightValue] = useNumberDraft(height, (n) => void setHeight(n))
+  const [multiplexCount, setMultiplexCount] = useUrlState('graphMultiplex')
+  const [multiplex, setMultiplex] = useNumberDraft(multiplexCount, (n) => void setMultiplexCount(n))
   // Null until chosen: a sync pattern in the address then opens the sync graph.
-  const [syncChoice, setSyncChoice] = useState<boolean | null>(() =>
-    searchParams.get('sync') === '1' ? true : null,
-  )
-  const [patternValue, setPatternValue] = useState(() => searchParams.get('pattern') ?? '')
+  const [syncChoice, setSyncChoice] = useUrlState('graphSync')
+  const [patternValue, setPatternValue] = useUrlState('pattern')
   // Only the states within a number of throws of one state, to keep a big graph readable.
-  const [aroundState, setAroundState] = useState(() => searchParams.get('state') ?? '')
-  const [distance, setDistance] = useState<number | string>(() => {
-    const d = Number(searchParams.get('distance'))
-    return Number.isInteger(d) && d >= 1 ? d : 2
-  })
+  const [aroundState, setAroundState] = useUrlState('graphState')
+  const [distanceCount, setDistanceCount] = useUrlState('graphDistance')
+  const [distance, setDistance] = useNumberDraft(distanceCount, (n) => void setDistanceCount(n))
   const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({})
   const [throwStates, setThrowStates] = useState<Record<string, HeightState>>({})
   const [hideDeadEnds, setHideDeadEnds] = useState(true)
-  const [chosenAlgorithm, setChosenAlgorithm] = useState<GraphAlgorithmOptions>(() => {
-    const algorithm = searchParams.get('algorithm')
-    return {
-      ...DEFAULT_GRAPH_ALGORITHM_OPTIONS,
-      algorithm: isGraphAlgorithmId(algorithm) ? algorithm : null,
-    }
+  // The algorithm is in the address; what it was given (start states) is not.
+  const [algorithmId, setAlgorithmId] = useUrlState('graphAlgorithm')
+  const [algorithmInputs, setAlgorithmInputs] = useState<GraphAlgorithmOptions>(
+    DEFAULT_GRAPH_ALGORITHM_OPTIONS,
+  )
+  const chosenAlgorithm = useMemo(
+    () => ({ ...algorithmInputs, algorithm: algorithmId }),
+    [algorithmInputs, algorithmId],
+  )
+  const setChosenAlgorithm = (options: GraphAlgorithmOptions) => {
+    setAlgorithmInputs(options)
+    void setAlgorithmId(options.algorithm)
+  }
+  // A pattern in the address (Open in, a link) sets the graph that contains
+  // it, once, unless the address already says which graph (back to a graph
+  // whose size was changed).
+  const [linkedPattern] = useState(() => {
+    const opened = new URLSearchParams(location.search)
+    return opened.has('props') || opened.has('height') ? '' : (opened.get('pattern') ?? '')
   })
-  // A pattern in the address (Open in, a link) sets the graph that contains it, once.
-  const [linkedPattern] = useState(() => searchParams.get('pattern') ?? '')
   const { info: linkedInfo } = useDetectedSiteswap(linkedPattern, 0)
   const sync = syncChoice ?? Boolean(linkedInfo?.flags?.Sync)
   const fitted = useRef(false)
   useEffect(() => {
     if (fitted.current || !linkedInfo?.props || !linkedInfo.max_height) return
     fitted.current = true
-    setPropsValue(linkedInfo.props)
-    setHeightValue(Math.max(linkedInfo.max_height, 1))
-    setMultiplex(Math.max(linkedInfo.multiplex ?? 1, 1))
-  }, [linkedInfo])
+    void setProps(linkedInfo.props)
+    void setHeight(Math.max(linkedInfo.max_height, 1))
+    void setMultiplexCount(Math.max(linkedInfo.multiplex ?? 1, 1))
+  }, [linkedInfo, setProps, setHeight, setMultiplexCount])
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
   const [debouncedMultiplex] = useDebouncedValue(multiplex, 350)
@@ -138,28 +139,11 @@ export default function SiteswapGraphPanel() {
   const [imageStatus, setImageStatus] = useState<Partial<Record<string, 'loaded' | 'error'>>>({})
 
   function handleModeChange(v: string) {
-    const m = v as Mode
-    setMode(m)
-    setSearchParams(
-      (prev) => {
-        prev.set('mode', m)
-        return prev
-      },
-      { replace: true },
-    )
+    void setMode(v as Mode)
   }
 
   function handleLayoutChange(v: string) {
-    const l = v as LayoutId
-    setLayout(l)
-    setSearchParams(
-      (prev) => {
-        if (l === 'force') prev.delete('layout')
-        else prev.set('layout', l)
-        return prev
-      },
-      { replace: true },
-    )
+    void setLayout(v as LayoutId)
   }
 
   useEffect(() => {
@@ -168,38 +152,11 @@ export default function SiteswapGraphPanel() {
   }, [forceConfig])
 
   function handleSyncChange(on: boolean) {
-    setSyncChoice(on)
-    setSearchParams(
-      (prev) => {
-        if (on) prev.set('sync', '1')
-        else prev.delete('sync')
-        return prev
-      },
-      { replace: true },
-    )
+    void setSyncChoice(on)
   }
 
   function handlePatternChange(v: string) {
-    setPatternValue(v)
-    setSearchParams(
-      (prev) => {
-        if (v) prev.set('pattern', v)
-        else prev.delete('pattern')
-        return prev
-      },
-      { replace: true },
-    )
-  }
-
-  function setParam(key: string, value: string) {
-    setSearchParams(
-      (prev) => {
-        if (value) prev.set(key, value)
-        else prev.delete(key)
-        return prev
-      },
-      { replace: true },
-    )
+    void setPatternValue(v)
   }
 
   const propsNumber = Number(propsValue)
@@ -325,7 +282,6 @@ export default function SiteswapGraphPanel() {
 
   function handleAlgorithmChange(options: GraphAlgorithmOptions) {
     setChosenAlgorithm(options)
-    setParam('algorithm', options.algorithm ?? '')
   }
 
   // The pattern is traced in the graph as drawn: one with multiplex throws needs a multiplex setting to match.
@@ -378,10 +334,7 @@ export default function SiteswapGraphPanel() {
               limit={12}
               value={aroundState}
               error={unknownState ? 'No such state in this graph' : undefined}
-              onChange={(value) => {
-                setAroundState(value)
-                setParam('state', value.trim())
-              }}
+              onChange={(value) => void setAroundState(value)}
             />
           </Stack>
           <Stack gap={0}>
@@ -401,10 +354,7 @@ export default function SiteswapGraphPanel() {
               max={10}
               value={distance}
               disabled={!centre}
-              onChange={(v) => {
-                setDistance(v)
-                setParam('distance', v === '' || Number(v) === 2 ? '' : String(v))
-              }}
+              onChange={setDistance}
             />
           </Stack>
         </Group>
@@ -433,9 +383,7 @@ export default function SiteswapGraphPanel() {
                       setChosenAlgorithm(pickState(algorithmOptions, id))
                       return
                     }
-                    const trimmed = id.replace(/0+$/, '')
-                    setAroundState(trimmed)
-                    setParam('state', trimmed)
+                    void setAroundState(id.replace(/0+$/, ''))
                   }}
                 />
               ) : graphQuery.isError ? (

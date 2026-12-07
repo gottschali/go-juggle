@@ -1,6 +1,7 @@
 import { Badge, Group, Stack, Text } from '@mantine/core'
+import type { SortStatus } from '../lib/urlState'
 import type { DataTableSortStatus } from 'mantine-datatable'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { GeneratedSiteswap } from '../api/types'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
@@ -16,8 +17,10 @@ interface GeneratorResultsTableProps {
   page: number
   /** Results per page; 0 shows them all. */
   pageSize: number
-  /** Called when the sort changes, since that invalidates the current page. */
-  onSortChange?: () => void
+  /** The column sorted by; the page keeps it, in the URL. */
+  sort: SortStatus
+  /** Called when the sort changes, which also invalidates the current page. */
+  onSortChange: (sort: SortStatus) => void
 }
 
 function YesNo({ value }: { value?: boolean }) {
@@ -82,13 +85,9 @@ export function GeneratorResultsTable({
   siteswaps,
   page,
   pageSize,
+  sort: sortStatus,
   onSortChange,
 }: GeneratorResultsTableProps) {
-  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<GeneratedSiteswap>>({
-    columnAccessor: 'notation',
-    direction: 'asc',
-  })
-
   const sorted = useMemo(() => {
     const keys: Record<string, (s: GeneratedSiteswap) => string | number | boolean> = {
       notation: (s) => s.notation,
@@ -114,10 +113,9 @@ export function GeneratorResultsTable({
       idAccessor="notation"
       records={records}
       sortStatus={sortStatus}
-      onSortStatusChange={(status) => {
-        setSortStatus(status)
-        onSortChange?.()
-      }}
+      onSortStatusChange={(status: DataTableSortStatus<GeneratedSiteswap>) =>
+        onSortChange({ columnAccessor: String(status.columnAccessor), direction: status.direction })
+      }
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}

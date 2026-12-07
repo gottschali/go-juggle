@@ -13,7 +13,7 @@ import {
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { AccountIcon, AdminIcon } from './icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import {
   apps,
   homeLink,
@@ -149,6 +149,8 @@ function App() {
 
   return (
     <ActiveSessionProvider>
+      {/* A new page opens at its top; back and forward return to where it was left. */}
+      <ScrollRestoration />
       {userId && <MilestoneCelebrationHost key={userId} />}
       <ColorSchemeSync />
       <Suspense fallback={null}>

@@ -22,14 +22,7 @@ import {
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import {
-  Link,
-  Navigate,
-  useLocation,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
@@ -56,9 +49,50 @@ import { SignedOutPitch } from './landing/SignedOutPitch'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
-import { TrickTable } from './TrickTable'
+import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
+import { useUrlState } from '../lib/urlState'
 import { TrickTags } from './TrickTags'
 import { dangerColor, warningColor } from '../colors'
+
+/**
+ * The library table's view, kept in the URL: every field of TrickTableView
+ * as a parameter of its own, so a link to a filtered library stays readable.
+ */
+function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) => void] {
+  const [search, setSearch] = useUrlState('search')
+  const [regex, setRegex] = useUrlState('regex')
+  const [props, setProps] = useUrlState('trickProps')
+  const [tagIds, setTagIds] = useUrlState('trickTags')
+  const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
+  const [pattern, setPattern] = useUrlState('trickPatternFilter')
+  // Practice filters contain account-specific criteria and incomplete form values.
+  const [practice, setPractice] = useState<NonNullable<TrickTableView['filter']['practice']>>({})
+  const [sort, setSort] = useUrlState('sort')
+  const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_TRICK_PAGE_SIZE)
+  const view: TrickTableView = {
+    filter: { search, regex, props, tagIds, difficulty, pattern, practice },
+    sort,
+    page,
+    pageSize,
+  }
+  const change = ({ filter, sort, page, pageSize }: Partial<TrickTableView>) => {
+    if (filter) {
+      void setSearch(filter.search)
+      void setRegex(filter.regex)
+      void setProps(filter.props)
+      void setTagIds(filter.tagIds)
+      void setDifficulty(filter.difficulty)
+      void setPattern(filter.pattern)
+      setPractice(filter.practice ?? {})
+    }
+    if (sort)
+      void setSort({ columnAccessor: String(sort.columnAccessor), direction: sort.direction })
+    if (page !== undefined) void setPage(page)
+    if (pageSize !== undefined) void setPageSize(pageSize)
+  }
+  return [view, change]
+}
 
 function TrickLibrary() {
   const queryClient = useQueryClient()
@@ -70,7 +104,7 @@ function TrickLibrary() {
   const [duplicatesOpened, setDuplicatesOpened] = useState(false)
   const [mergingSelected, setMergingSelected] = useState(false)
   const navigate = useNavigate()
-  const tagParam = useSearchParams()[0].get('tag')
+  const [view, changeView] = useLibraryView()
   // A name that is itself a siteswap ("531") is saved as one, so it is checked as it is typed.
   const detected = useDetectedSiteswap(newTrickName)
   const typedSiteswap = detected.info ? newTrickName.trim() : ''
@@ -239,10 +273,11 @@ function TrickLibrary() {
           ) : null}
           <TrickTable
             practiceFilters
-            // A tag's link (libraryHref) opens the table filtered to it; a
-            // different tag starts the filters afresh.
-            key={tagParam ?? ''}
-            initialFilter={tagParam ? { tagIds: [tagParam] } : undefined}
+            // Filters, sort and page are in the address: back from a trick
+            // returns to them, and a tag's link (libraryHref) opens the table
+            // filtered to it.
+            view={view}
+            onViewChange={changeView}
             rows={rows}
             renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
             selection={{

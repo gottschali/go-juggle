@@ -1,36 +1,26 @@
 import { Chip, Container, Group, Stack, Text, TextInput, ThemeIcon, Title } from '@mantine/core'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMemo } from 'react'
 import { BlogPostCard } from '../components/blog/BlogPostCard'
 import { BlogIcon, SearchIcon } from '../icons'
 import { blogIndexPosts, matchesQuery, tagsOf } from '../lib/blog'
+import { useUrlState } from '../lib/urlState'
 
 /**
  * The blog's index: every listed post, pinned first, then the newest,
  * found by a search of their titles, summaries and tags, or narrowed to
- * one tag (?tag=, which a post's tags link to).
+ * one tag (?tag=, which a post's tags link to); both are in the address.
  */
 export default function BlogPage() {
-  const [params, setParams] = useSearchParams()
-  const tag = params.get('tag')
-  const [query, setQuery] = useState('')
+  const [tag, setTag] = useUrlState('blogTag')
+  const [query, setQuery] = useUrlState('search')
   const listed = useMemo(() => blogIndexPosts(), [])
   const tags = useMemo(() => tagsOf(listed), [listed])
   const shown = listed.filter(
-    (post) => (tag === null || post.tags.includes(tag)) && matchesQuery(post, query.trim()),
+    (post) => (tag === '' || post.tags.includes(tag)) && matchesQuery(post, query.trim()),
   )
 
   // Choosing the chosen tag again shows every post.
-  const chooseTag = (chosen: string) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        if (chosen === tag) next.delete('tag')
-        else next.set('tag', chosen)
-        return next
-      },
-      { replace: true },
-    )
+  const chooseTag = (chosen: string) => void setTag(chosen === tag ? null : chosen)
 
   return (
     <Container size="md" py="md">
@@ -48,7 +38,7 @@ export default function BlogPage() {
             placeholder="Search posts"
             leftSection={<SearchIcon size={16} />}
             value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
+            onChange={(event) => void setQuery(event.currentTarget.value)}
           />
         ) : null}
         {tags.length > 0 ? (

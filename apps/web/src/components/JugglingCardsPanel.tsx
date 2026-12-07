@@ -1,6 +1,5 @@
 import { Group, Stack, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { enumerateCards, type JugglingCard } from '../lib/jugglingCards'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { JugglingCardsImport } from './JugglingCardsImport'
@@ -9,6 +8,7 @@ import { JugglingCardsSequence } from './JugglingCardsSequence'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsBallPicker } from './PropsBallPicker'
 import { ReferenceList, type Reference } from './ReferenceList'
+import { useUrlState } from '../lib/urlState'
 
 const REFERENCES: Reference[] = [
   {
@@ -21,7 +21,9 @@ const REFERENCES: Reference[] = [
 ]
 
 export default function JugglingCardsPanel() {
-  const [searchParams] = useSearchParams()
+  // A deep link (?pattern=, from Siteswap Info) opens with its cards; editing
+  // them doesn't write back, the cards are not a pattern until they close.
+  const [linkedPattern] = useUrlState('pattern')
   const [balls, setBalls] = useState(3)
   const [multiplex, setMultiplex] = useState(1)
   const [selected, setSelected] = useState<JugglingCard[]>([])
@@ -31,7 +33,7 @@ export default function JugglingCardsPanel() {
   // siteswap WASM module, hence async and effect-driven rather than a
   // synchronous useState initializer.
   useEffect(() => {
-    const pattern = searchParams.get('pattern')
+    const pattern = linkedPattern
     if (!pattern) return
     let cancelled = false
     cardsFromSiteswap(pattern).then((result) => {
@@ -43,7 +45,7 @@ export default function JugglingCardsPanel() {
     return () => {
       cancelled = true
     }
-    // Only the initial deep link matters; later searchParams changes (e.g.
+    // Only the initial deep link matters; later changes (e.g.
     // navigating within the app) shouldn't reset in-progress editing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

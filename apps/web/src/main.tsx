@@ -14,6 +14,7 @@ import { HTTPError } from 'ky'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { UrlStateProvider } from './lib/urlStateProvider'
 import App from './App'
 import { authQueries } from './api/auth'
 import { apps, devApps, siteswapToolsOverview } from './appRegistry'
@@ -113,7 +114,11 @@ const router = createBrowserRouter(
   [
     {
       path: '/',
-      element: <App />,
+      element: (
+        <UrlStateProvider>
+          <App />
+        </UrlStateProvider>
+      ),
       errorElement: <RouterErrorPage />,
       children: [
         { index: true, element: <HomePage /> },

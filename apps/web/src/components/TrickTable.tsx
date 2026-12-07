@@ -117,13 +117,29 @@ interface TrickTableProps {
   }
   /** Told each change of the search text, with the tricks it now matches (under all filters). */
   onSearch?: (search: string, matching: Trick[]) => void
-  /** The filters the table opens with, e.g. a tag picked on a trick's page. */
-  initialFilter?: Partial<TrickFilter>
   /** Offers practice-history filters for the user's own library. */
   practiceFilters?: boolean
+  /**
+   * What the table shows (filters, sort, page), for a page that keeps it
+   * elsewhere: the trick library keeps it in the URL (src/lib/urlState.ts).
+   * Without it the table keeps its own, as in the search dialog.
+   */
+  view?: TrickTableView
+  /** Told each change of the view, with only the fields that changed. */
+  onViewChange?: (change: Partial<TrickTableView>) => void
 }
 
-const pageSizes = [10, 25, 50, 100]
+/** What a table of tricks shows of its rows. */
+export interface TrickTableView {
+  filter: TrickFilter
+  sort: DataTableSortStatus<TrickRow>
+  /** From 1; past the last page shows the last. */
+  page: number
+  pageSize: number
+}
+
+const TRICK_PAGE_SIZES = [10, 25, 50, 100]
+export const DEFAULT_TRICK_PAGE_SIZE = 25
 
 /**
  * A searchable, filterable, sortable, paginated table of tricks: the trick
@@ -140,17 +156,21 @@ export function TrickTable({
   noRecordsText = 'No tricks',
   selection,
   onSearch,
-  initialFilter,
   practiceFilters,
+  view: givenView,
+  onViewChange,
 }: TrickTableProps) {
-  const [filter, setFilter] = useState<TrickFilter>({
-    ...emptyTrickFilter,
-    ...initialFilter,
-    practice: practiceFilters ? (initialFilter?.practice ?? {}) : undefined,
+  const [ownView, setOwnView] = useState<TrickTableView>({
+    filter: practiceFilters ? { ...emptyTrickFilter, practice: {} } : emptyTrickFilter,
+    sort: defaultSort,
+    page: 1,
+    pageSize: DEFAULT_TRICK_PAGE_SIZE,
   })
-  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(25)
+  const { filter, sort: sortStatus, page, pageSize } = givenView ?? ownView
+  const changeView = (change: Partial<TrickTableView>) => {
+    if (givenView && onViewChange) onViewChange(change)
+    else setOwnView((v) => ({ ...v, ...change }))
+  }
   const tagsQuery = useQuery(tagQueries.list())
   const assignmentsQuery = useQuery(tagQueries.assignments())
 
@@ -212,8 +232,8 @@ export function TrickTable({
     filtered.length > 0 && filtered.every((r) => selectedIds.has(r.trick.id))
 
   const changeFilter = (next: TrickFilter) => {
-    setFilter(next)
-    setPage(1)
+    // A new filter starts from its first page.
+    changeView({ filter: next, page: 1 })
     if (onSearch && next.search !== filter.search)
       onSearch(
         next.search,
@@ -283,15 +303,14 @@ export function TrickTable({
         records={shown}
         fetching={fetching || (filteringPractice && matchesQuery.isPending)}
         sortStatus={sortStatus}
-        onSortStatusChange={setSortStatus}
+        onSortStatusChange={(sort) => changeView({ sort })}
         totalRecords={filtered.length}
         recordsPerPage={pageSize}
         page={currentPage}
-        onPageChange={setPage}
-        recordsPerPageOptions={pageSizes}
+        onPageChange={(p) => changeView({ page: p })}
+        recordsPerPageOptions={TRICK_PAGE_SIZES}
         onRecordsPerPageChange={(size) => {
-          setPageSize(size)
-          setPage(1)
+          changeView({ pageSize: size, page: 1 })
         }}
         withTableBorder
         highlightOnHover

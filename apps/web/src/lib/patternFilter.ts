@@ -302,3 +302,82 @@ export function patternMatcher(
     })
   }
 }
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNumberPair = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Number.isFinite(n))
+const isFilterMode = (v: unknown): v is FilterMode =>
+  v === 'include' || v === 'exclude' || v === 'only'
+const isCompareOp = (v: unknown): v is CompareOp => COMPARE_OPS.some((o) => o.value === v)
+const isHeightState = (v: unknown): v is HeightState =>
+  v === HEIGHT_INCLUDE || v === HEIGHT_EXCLUDE || v === HEIGHT_MUST
+
+/**
+ * The fields of a pattern filter that narrow anything, the rest left out:
+ * what a link carries, so it stays short. patternFilterFromJson reads it back.
+ */
+export function patternFilterToJson(f: PatternFilter): Partial<PatternFilter> {
+  const out: Partial<PatternFilter> = {}
+  if (Object.keys(f.modes).length > 0) out.modes = f.modes
+  if (periodNarrows(f.period)) out.period = f.period
+  if (heightRangeNarrows(f.heightRange)) out.heightRange = f.heightRange
+  if (f.multiplex) out.multiplex = f.multiplex
+  if (heightsNarrow(f.heights)) out.heights = f.heights
+  if (f.custom.length > 0) out.custom = f.custom
+  return out
+}
+
+/**
+ * A pattern filter read back from a link: each field that is well formed is
+ * kept and anything else falls back to not filtering, so an edited or
+ * outdated link narrows less rather than breaking the page. Null when it is
+ * not an object at all.
+ */
+export function patternFilterFromJson(value: unknown): PatternFilter | null {
+  if (!isRecord(value)) return null
+  const f: PatternFilter = { ...emptyPatternFilter, modes: {}, heights: {}, custom: [] }
+  if (isRecord(value.modes)) {
+    for (const [key, mode] of Object.entries(value.modes)) {
+      if (fieldsByKey.get(key)?.kind === 'flag' && isFilterMode(mode)) {
+        f.modes[key as FlagFieldKey] = mode
+      }
+    }
+  }
+  const p = value.period
+  if (
+    isRecord(p) &&
+    (p.mode === 'range' || p.mode === 'values') &&
+    isNumberPair(p.range) &&
+    Array.isArray(p.values) &&
+    p.values.every((n) => typeof n === 'number') &&
+    (p.parity === 'any' || p.parity === 'even' || p.parity === 'odd')
+  ) {
+    f.period = { mode: p.mode, range: p.range, values: p.values as number[], parity: p.parity }
+  }
+  if (isNumberPair(value.heightRange)) f.heightRange = value.heightRange
+  const m = value.multiplex
+  if (isRecord(m) && isCompareOp(m.op) && typeof m.value === 'number') {
+    f.multiplex = { op: m.op, value: m.value }
+  }
+  if (isRecord(value.heights)) {
+    for (const [height, state] of Object.entries(value.heights)) {
+      if (Number.isInteger(Number(height)) && isHeightState(state))
+        f.heights[Number(height)] = state
+    }
+  }
+  if (Array.isArray(value.custom)) {
+    for (const c of value.custom) {
+      if (
+        isRecord(c) &&
+        typeof c.field === 'string' &&
+        fieldsByKey.has(c.field) &&
+        isCompareOp(c.op) &&
+        typeof c.value === 'number'
+      ) {
+        f.custom.push({ field: c.field as PatternFieldKey, op: c.op, value: c.value })
+      }
+    }
+  }
+  return f
+}

@@ -31,7 +31,7 @@ import {
   useState,
   type PointerEvent,
 } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { gameQueries, raiseGameRecords } from '../api/game'
 import { siteswapQueries } from '../api/siteswap'
 import type { BeatToken } from '../api/types'
@@ -88,6 +88,7 @@ import {
   unlockAfter,
 } from '../lib/siteswapGame/progress'
 import { describeLevel, type Achievement } from '../lib/siteswapGame/share'
+import { useUrlState } from '../lib/urlState'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { Confetti } from './Confetti'
@@ -196,14 +197,16 @@ interface Run {
  * hand's side.
  */
 export default function SiteswapGamePanel() {
-  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { mode: modeParam } = useParams()
-  const initialPattern = searchParams.get('pattern')
+  // The pattern is in the address, to share it: the link opens Pattern with it.
+  const [patternText, setPatternText] = useUrlState('pattern', '97531')
+  const linkedPattern = new URLSearchParams(location.search).has('pattern')
   // The mode is the end of the address: /apps/game/pattern. Without one, a pattern link opens Pattern.
   const mode: Mode = MODES.includes(modeParam as Mode)
     ? (modeParam as Mode)
-    : initialPattern
+    : linkedPattern
       ? 'pattern'
       : 'levels'
   const [unlocked, setUnlocked] = useState(() => loadUnlockedLevel(LEVELS.length))
@@ -248,7 +251,6 @@ export default function SiteswapGamePanel() {
   const [achievement, setAchievement] = useState<Achievement | null>(null)
   const [levelPattern, setLevelPattern] = useState(() => generateLevelPattern(LEVELS[0]))
   const [freestyleProps, setFreestyleProps] = useState(3)
-  const [patternText, setPatternText] = useState(initialPattern ?? '97531')
   const [loop, setLoop] = useState(true)
   const [beatSeconds, setBeatSeconds] = useState(0.7)
   const [assistChoice, setAssistChoice] = useState<Assist | null>(null)
@@ -267,21 +269,6 @@ export default function SiteswapGamePanel() {
   const patternThrows = parseVanillaThrows(debouncedPattern)
   const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
   const patternTooHigh = patternValid && Math.max(...patternThrows) > GRAPH_MAX_HEIGHT
-
-  // The pattern is in the address, to share it: the link opens Pattern with it.
-  useEffect(() => {
-    if (mode !== 'pattern' || !patternValid || searchParams.get('pattern') === debouncedPattern) {
-      return
-    }
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        next.set('pattern', debouncedPattern)
-        return next
-      },
-      { replace: true },
-    )
-  }, [mode, patternValid, debouncedPattern, searchParams, setSearchParams])
 
   const setup = useMemo((): Setup | null => {
     if (mode === 'levels') {
@@ -389,7 +376,7 @@ export default function SiteswapGamePanel() {
   }
 
   const changeMode = (next: Mode) => {
-    navigate({ pathname: `/apps/game/${next}`, search: searchParams.toString() })
+    navigate({ pathname: `/apps/game/${next}`, search: window.location.search })
     setAssistChoice(null)
   }
 

@@ -20,6 +20,21 @@ export interface GeneratorRun {
 const IDLE: GeneratorRun = { status: 'idle', siteswaps: [], truncated: false }
 
 /**
+ * The last search that finished in this tab, with the parameters it ran
+ * with. The settings are in the URL, the results are not: back from a
+ * pattern to the generator shows them again instead of an empty page. One
+ * run, in memory, like a query cache of size one; a reload starts afresh.
+ */
+const lastRun: { key: string; run: GeneratorRun | null } = { key: '', run: null }
+
+const keyOf = (params: GenerateParams) => JSON.stringify(params)
+
+/** The results of the last finished search, if it ran with `params`. */
+export function lastGeneratorRun(params: GenerateParams | null): GeneratorRun | null {
+  return params && lastRun.run && lastRun.key === keyOf(params) ? lastRun.run : null
+}
+
+/**
  * Batches arrive every few hundred patterns, which for a fast search is far
  * more often than a list of that size can be re-rendered. Coalescing them into
  * one state update per frame-ish keeps a running search from starving the UI
@@ -57,8 +72,10 @@ function applyOrder(
  * cache one settled response per key, whereas this is a single long call whose
  * value is the partial results along the way.
  */
-export function useGeneratorStream() {
-  const [run, setRun] = useState<GeneratorRun>(IDLE)
+export function useGeneratorStream(resume: GenerateParams | null = null) {
+  const [run, setRun] = useState<GeneratorRun>(() => lastGeneratorRun(resume) ?? IDLE)
+  // The parameters of the run going (or last gone), to file its results under.
+  const runningKey = useRef(resume ? keyOf(resume) : '')
   const stream = useRef<GoStream<GenerateSummary> | null>(null)
   const pending = useRef<GeneratedSiteswap[]>([])
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -93,10 +110,19 @@ export function useGeneratorStream() {
   // A run outlives the panel only to waste CPU in the worker, so let it go.
   useEffect(() => stop, [stop])
 
+  // Keep a finished run for the next time the generator opens with its settings.
+  useEffect(() => {
+    if (run.status === 'done' || run.status === 'stopped') {
+      lastRun.key = runningKey.current
+      lastRun.run = run
+    }
+  }, [run])
+
   const start = useCallback(
     (params: GenerateParams) => {
       stop()
       pending.current = []
+      runningKey.current = keyOf(params)
       const mine = ++token.current
       setRun({ status: 'running', siteswaps: [], truncated: false })
 
