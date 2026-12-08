@@ -187,11 +187,15 @@ takes their objects 30 days later.
   tests and CI; no MinIO container.
 - List header images (#413) are built-in only for now, committed to the
   repo with credits, and do not wait for this.
+- Client library: `aws-sdk-go-v2` (the `s3` module), the reference
+  implementation. Since early 2025 it sends CRC32 checksums by default, which
+  R2 does not accept on every operation, so the client is configured with
+  `RequestChecksumCalculation` and `ResponseChecksumValidation` set to
+  `WhenRequired`. The cost is more modules in `go.sum`, accepted for first
+  party support over `minio-go`.
 
 ## Open questions
 
-- Client library: `minio-go` (small, works with R2) or `aws-sdk-go-v2`'s
-  S3 module (the reference implementation, many more modules in `go.sum`).
 - Should profile pictures move at all (phase 2), or stay as data URLs until
   something needs larger avatars? Moving them makes them the first real user
   of this path; leaving them avoids a migration for 64 KiB images.
