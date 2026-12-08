@@ -2437,9 +2437,11 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: int64
-             * @description How many tricks were appended; patterns already on the list are skipped
+             * @description How many tricks were appended (in a dry run, would be); patterns already on the list are skipped
              */
             added: number;
+            /** @description For a request with patterns: what was done (in a dry run, would be done) with each, in order */
+            lines?: components["schemas"]["PatternLineBody"][];
             /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
         };
@@ -2450,10 +2452,14 @@ export interface components {
              * @example /api/v1/schemas/AddSiteswapsInputBody.json
              */
             readonly $schema?: string;
-            /** @description Create the list, under the path's id, and append the patterns to it in one go: if a pattern fails, no list is created */
+            /** @description With patterns: change nothing, and answer with what the request would do */
+            dryRun?: boolean;
+            /** @description Create the list, under the path's id, and append the notations to it in one go: if a pattern fails, no list is created */
             newList?: components["schemas"]["NewListStruct"];
-            /** @description Patterns to append, in order */
-            notations: string[] | null;
+            /** @description Patterns to append, in order. All or nothing: a notation that is not a siteswap fails the request. Give this or patterns */
+            notations?: string[] | null;
+            /** @description Patterns to append, in order, each with an optional name. A line that can't go in is reported in lines and skipped; the rest go in. Give this or notations */
+            patterns?: components["schemas"]["PatternBody"][] | null;
         };
         AddTrickLinkRequest: {
             /**
@@ -4049,6 +4055,12 @@ export interface components {
             /** @description The new password, shown only this once */
             password: string;
         };
+        PatternBody: {
+            /** @description The trick's name: the user's trick for the pattern by this name (ignoring case) is used, or their one unnamed trick for it is given the name, or a trick by this name is created */
+            name?: string;
+            /** @example 441 */
+            notation: string;
+        };
         PatternCondition: {
             field: string;
             /** @enum {string} */
@@ -4067,6 +4079,24 @@ export interface components {
             };
             multiplex?: components["schemas"]["Comparison"];
             period: components["schemas"]["PeriodConstraint"];
+        };
+        PatternLineBody: {
+            /** @description Why an invalid or nameTaken line is skipped */
+            error?: string;
+            name?: string;
+            notation: string;
+            /**
+             * @description reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name
+             * @enum {string}
+             */
+            outcome: "reused" | "renamed" | "created" | "onList" | "repeated" | "invalid" | "nameTaken";
+            /**
+             * Format: uuid
+             * @description The trick the line comes to; absent for an invalid line, and for one a dry run would create
+             */
+            trickId?: string;
+            /** @description That trick's name, after a rename; for nameTaken, the trick that has the name */
+            trickName?: string;
         };
         PatternStatsBody: {
             /**

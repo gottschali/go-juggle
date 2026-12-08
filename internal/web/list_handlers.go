@@ -80,27 +80,57 @@ type discoverBody struct {
 }
 
 type addSiteswapsBody struct {
-	Added  int               `json:"added" doc:"How many tricks were appended; patterns already on the list are skipped"`
+	Added  int               `json:"added" doc:"How many tricks were appended (in a dry run, would be); patterns already on the list are skipped"`
 	Reused []reusedTrickBody `json:"reused" nullable:"false" doc:"Appended patterns that went in as one of the user's named tricks for that siteswap"`
+	Lines  []patternLineBody `json:"lines,omitempty" nullable:"false" doc:"For a request with patterns: what was done (in a dry run, would be done) with each, in order"`
+}
+
+// patternBody is a pattern to put on a list, with an optional name.
+type patternBody struct {
+	Notation string `json:"notation" minLength:"1" example:"441"`
+	Name     string `json:"name,omitempty" doc:"The trick's name: the user's trick for the pattern by this name (ignoring case) is used, or their one unnamed trick for it is given the name, or a trick by this name is created"`
+}
+
+type patternLineBody struct {
+	Notation  string `json:"notation"`
+	Name      string `json:"name,omitempty"`
+	Outcome   string `json:"outcome" enum:"reused,renamed,created,onList,repeated,invalid,nameTaken" doc:"reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name"`
+	TrickID   *ID    `json:"trickId,omitempty" doc:"The trick the line comes to; absent for an invalid line, and for one a dry run would create"`
+	TrickName string `json:"trickName,omitempty" doc:"That trick's name, after a rename; for nameTaken, the trick that has the name"`
+	Error     string `json:"error,omitempty" doc:"Why an invalid or nameTaken line is skipped"`
 }
 
 type addSiteswapsInput struct {
 	ID   ID `path:"id"`
 	Body struct {
-		Notations []string `json:"notations" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order"`
+		Notations []string      `json:"notations,omitempty" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order. All or nothing: a notation that is not a siteswap fails the request. Give this or patterns"`
+		Patterns  []patternBody `json:"patterns,omitempty" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order, each with an optional name. A line that can't go in is reported in lines and skipped; the rest go in. Give this or notations"`
+		DryRun    bool          `json:"dryRun,omitempty" doc:"With patterns: change nothing, and answer with what the request would do"`
 		NewList   *struct {
 			Name        string  `json:"name" minLength:"1"`
 			Description *string `json:"description,omitempty"`
 			Icon        *string `json:"icon,omitempty"`
 			Visibility  string  `json:"visibility" enum:"private,shared,public"`
-		} `json:"newList,omitempty" doc:"Create the list, under the path's id, and append the patterns to it in one go: if a pattern fails, no list is created"`
+		} `json:"newList,omitempty" doc:"Create the list, under the path's id, and append the notations to it in one go: if a pattern fails, no list is created"`
 	}
 }
 
-// Resolve checks that the id of a list the request creates is one the
-// client minted (see NewID).
+// Resolve checks that the request gives notations or patterns, and that
+// the id of a list the request creates is one the client minted (see
+// NewID).
 func (in *addSiteswapsInput) Resolve(ctx huma.Context) []error {
-	if in.Body.NewList == nil {
+	b := in.Body
+	switch {
+	case b.Notations == nil && b.Patterns == nil:
+		return []error{&huma.ErrorDetail{Location: "body.notations", Message: "give notations or patterns"}}
+	case b.Notations != nil && b.Patterns != nil:
+		return []error{&huma.ErrorDetail{Location: "body.patterns", Message: "give notations or patterns, not both"}}
+	case b.Patterns != nil && b.NewList != nil:
+		return []error{&huma.ErrorDetail{Location: "body.newList", Message: "a new list takes notations, not patterns"}}
+	case b.DryRun && b.Patterns == nil:
+		return []error{&huma.ErrorDetail{Location: "body.dryRun", Message: "a dry run takes patterns"}}
+	}
+	if b.NewList == nil {
 		return nil
 	}
 	id := NewID(in.ID)
@@ -152,9 +182,42 @@ type listService interface {
 	AddTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, []service.ReusedTrick, error)
 	CreateWithSiteswaps(ctx context.Context, owner, id pgtype.UUID, f service.ListFields, notations []string) (int, []service.ReusedTrick, error)
+	AddPatterns(ctx context.Context, owner, listID pgtype.UUID, lines []service.PatternLine, dryRun bool) ([]service.PatternResult, error)
 	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	Move(ctx context.Context, owner, listID, trickID pgtype.UUID, after, before *string) (string, error)
 	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
+}
+
+func toReusedTrickBody(r service.ReusedTrick) reusedTrickBody {
+	return reusedTrickBody{Siteswap: r.Siteswap, TrickID: ID(r.Trick.ID), Name: r.Trick.Name.String}
+}
+
+// addPatterns answers a request to append patterns with names: what was
+// done, or a dry run would do, with each line.
+func addPatterns(
+	ctx context.Context, lists listService, owner, listID pgtype.UUID, patterns []patternBody, dryRun bool,
+) (*output[addSiteswapsBody], error) {
+	lines := mapAll(patterns, func(p patternBody) service.PatternLine {
+		return service.PatternLine{Notation: p.Notation, Name: p.Name}
+	})
+	results, err := lists.AddPatterns(ctx, owner, listID, lines, dryRun)
+	if err != nil {
+		return nil, serviceErrStatus(err)
+	}
+	added, reused := service.AddedAndReused(results)
+	body := addSiteswapsBody{Added: added, Reused: mapAll(reused, toReusedTrickBody), Lines: make([]patternLineBody, len(results))}
+	for i, r := range results {
+		line := patternLineBody{Notation: r.Line.Notation, Name: r.Line.Name, Outcome: string(r.Outcome), TrickName: r.Trick.Name.String}
+		if r.Trick.ID.Valid {
+			id := ID(r.Trick.ID)
+			line.TrickID = &id
+		}
+		if r.Err != nil {
+			line.Error = r.Err.Error()
+		}
+		body.Lines[i] = line
+	}
+	return respond(body), nil
 }
 
 func registerListRoutes(api huma.API, lists listService, tricks trickViewer, auth authenticator) {
@@ -383,6 +446,9 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *addSiteswapsInput) (*output[addSiteswapsBody], error) {
 		owner, id, notations := currentUser(ctx).ID, input.ID.UUID(), input.Body.Notations
+		if input.Body.Patterns != nil {
+			return addPatterns(ctx, lists, owner, id, input.Body.Patterns, input.Body.DryRun)
+		}
 		var added int
 		var reused []service.ReusedTrick
 		var err error
@@ -399,9 +465,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		return respond(addSiteswapsBody{Added: added, Reused: mapAll(reused, func(r service.ReusedTrick) reusedTrickBody {
-			return reusedTrickBody{Siteswap: r.Siteswap, TrickID: ID(r.Trick.ID), Name: r.Trick.Name.String}
-		})}), nil
+		return respond(addSiteswapsBody{Added: added, Reused: mapAll(reused, toReusedTrickBody)}), nil
 	})
 
 	huma.Register(api, huma.Operation{

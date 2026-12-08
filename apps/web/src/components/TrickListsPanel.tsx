@@ -46,6 +46,7 @@ import {
   ForkIcon,
   GoalIcon,
   MoreIcon,
+  PasteIcon,
   PublicIcon,
   RemoveIcon,
   SearchIcon,
@@ -88,6 +89,7 @@ import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { ListForm, NewListModal } from './ListForm'
+import { PastePatternsModal } from './PastePatternsModal'
 import { EntityPage } from './entity/EntityPage'
 import { listModel } from './entity/models'
 import { PrivateBadge } from './PrivateBadge'
@@ -814,6 +816,7 @@ function ForkButton({ list }: { list: TrickList }) {
 function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => void }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const listQuery = useQuery(listQueries.detail(listId))
+  const [pasting, { open: openPaste, close: closePaste }] = useDisclosure(false)
 
   return (
     <EntityPage
@@ -821,6 +824,15 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       query={listQuery}
       onDeleted={onDeleted}
       editInMenu
+      menuItems={
+        listQuery.data?.owned
+          ? () => (
+              <Menu.Item leftSection={<PasteIcon size={14} />} onClick={openPaste}>
+                Paste patterns
+              </Menu.Item>
+            )
+          : undefined
+      }
       title={(list) => list.name}
       icon={(list) => <ListIcon name={list.icon} size={22} />}
       badges={(list) => (
@@ -890,6 +902,9 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
     >
       {(list) => (
         <>
+          {list.owned ? (
+            <PastePatternsModal listId={list.id} opened={pasting} onClose={closePaste} />
+          ) : null}
           {list.description ? (
             <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
               {list.description}

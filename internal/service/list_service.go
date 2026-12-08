@@ -617,52 +617,45 @@ func (s *ListService) CreateWithSiteswaps(
 }
 
 // appendSiteswaps does the work of AddSiteswaps with q, inside its
-// caller's transaction.
+// caller's transaction: appendPatterns with no names, where an invalid
+// notation fails the batch before anything is written.
 func appendSiteswaps(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, notations []string) (int, []ReusedTrick, error) {
-	items, err := q.ListTrickListItems(ctx, listID)
+	lines := make([]PatternLine, len(notations))
+	for i, n := range notations {
+		lines[i] = PatternLine{Notation: n}
+	}
+	results, err := planPatterns(ctx, q, owner, listID, lines)
 	if err != nil {
-		return 0, nil, fmt.Errorf("list: items: %w", err)
+		return 0, nil, err
 	}
-	onList := make(map[pgtype.UUID]bool, len(items))
-	last := ""
-	for _, it := range items {
-		onList[it.TrickID] = true
-		last = it.Position
+	for _, r := range results {
+		if r.Err != nil {
+			return 0, nil, r.Err
+		}
 	}
+	if err := applyPatterns(ctx, q, owner, listID, results); err != nil {
+		return 0, nil, err
+	}
+	added, reused := AddedAndReused(results)
+	return added, reused, nil
+}
+
+// AddedAndReused counts the results that put a trick on the list, and
+// picks out those that went in as a named trick under a name other than
+// the line's notation, so the caller can tell the user.
+func AddedAndReused(results []PatternResult) (int, []ReusedTrick) {
 	added := 0
 	var reused []ReusedTrick
-	now := requiredTimestamptz(time.Now())
-	for _, notation := range notations {
-		trick, _, err := trickForSiteswap(ctx, q, owner, notation)
-		if err != nil {
-			return 0, nil, err
-		}
-		if onList[trick.ID] {
+	for _, r := range results {
+		if !r.Outcome.adds() {
 			continue
 		}
-		if trick.Name.Valid && trick.Name.String != strings.TrimSpace(notation) {
-			reused = append(reused, ReusedTrick{Siteswap: strings.TrimSpace(notation), Trick: trick})
-		}
-		position := fracindex.First()
-		if last != "" {
-			if position, err = fracindex.After(last); err != nil {
-				return 0, nil, fmt.Errorf("list: next position: %w", err)
-			}
-		}
-		if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-			TrickListID: listID,
-			TrickID:     trick.ID,
-			Position:    position,
-			CreatedAt:   now,
-			CreatedBy:   owner,
-		}); err != nil {
-			return 0, nil, fmt.Errorf("list: add item: %w", err)
-		}
-		onList[trick.ID] = true
-		last = position
 		added++
+		if r.Outcome == PatternReused && r.Trick.Name.Valid && r.Trick.Name.String != r.Line.Notation {
+			reused = append(reused, ReusedTrick{Siteswap: r.Line.Notation, Trick: r.Trick})
+		}
 	}
-	return added, reused, nil
+	return added, reused
 }
 
 // ReusedTrick is a named trick that a bare pattern was saved as: the
