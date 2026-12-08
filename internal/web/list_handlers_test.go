@@ -134,6 +134,11 @@ func (f *fakeLists) Move(_ context.Context, _, listID, trickID pgtype.UUID, afte
 	return "a5", f.err
 }
 
+func (f *fakeLists) SetOrder(_ context.Context, _, listID pgtype.UUID, trickIDs []pgtype.UUID) error {
+	f.record("SetOrder", listID, len(trickIDs))
+	return f.err
+}
+
 func (f *fakeLists) AddGoal(_ context.Context, _, listID, goalID pgtype.UUID) error {
 	f.record("AddGoal", listID, goalID)
 	return f.err
@@ -274,6 +279,12 @@ func TestListRoutes(t *testing.T) {
 			status: http.StatusOK, calls: []string{"Move " + testList + " " + testTrick + " - a1"}},
 		{name: "moving next to items that changed", method: post, path: list + "/items/" + testTrick + "/move", body: map[string]any{},
 			status: http.StatusConflict, calls: []string{"Move " + testList + " " + testTrick + " - -"}, err: service.ErrStaleNeighbours},
+		{name: "keeping a sort as the list's order", method: put, path: list + "/order", body: map[string]any{"trickIds": []string{testTrick}},
+			status: http.StatusNoContent, calls: []string{"SetOrder " + testList + " 1"}},
+		{name: "keeping an order of items that changed", method: put, path: list + "/order", body: map[string]any{"trickIds": []string{testTrick}},
+			status: http.StatusConflict, calls: []string{"SetOrder " + testList + " 1"}, err: service.ErrStaleNeighbours},
+		{name: "an order with no items", method: put, path: list + "/order", body: map[string]any{"trickIds": []string{}},
+			status: http.StatusUnprocessableEntity, problem: "body.trickIds"},
 
 		{name: "putting a goal on a list", method: put, path: list + "/goals/" + testGoal, status: http.StatusOK,
 			calls: []string{"AddGoal " + testList + " " + testGoal, read}},

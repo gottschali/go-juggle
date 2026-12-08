@@ -63,6 +63,15 @@ export const moveInList = async (
 }
 
 /**
+ * Keeps an order of a list's items (a sort the owner chose) as the list's
+ * own: trickIds is every item, in the new order. A 409 means the list
+ * changed since it was loaded.
+ */
+export const setListOrder = async (listId: string, trickIds: string[]): Promise<void> => {
+  await apiClient.put(`lists/${listId}/order`, { json: { trickIds }, retry: 0 })
+}
+
+/**
  * Appends patterns to a list, as the user's tricks for them (an existing
  * trick for a pattern is reused, else a siteswap-only one is created).
  * Patterns already on the list are skipped. With `newList`, the list is

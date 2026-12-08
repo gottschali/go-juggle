@@ -185,6 +185,7 @@ type listService interface {
 	AddPatterns(ctx context.Context, owner, listID pgtype.UUID, lines []service.PatternLine, dryRun bool) ([]service.PatternResult, error)
 	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	Move(ctx context.Context, owner, listID, trickID pgtype.UUID, after, before *string) (string, error)
+	SetOrder(ctx context.Context, owner, listID pgtype.UUID, trickIDs []pgtype.UUID) error
 	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
 }
 
@@ -506,6 +507,27 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			return nil, serviceErrStatus(err)
 		}
 		return respond(positionBody{Position: position}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "set-list-order",
+		Method:        http.MethodPut,
+		Path:          "/lists/{id}/order",
+		Summary:       "Put a list's items in a new order",
+		Description:   "Keeps a sort of the list as its own order. The ids must be every item on the list, once each; else the list changed since it was loaded (409).",
+		DefaultStatus: http.StatusNoContent,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			TrickIDs []ID `json:"trickIds" minItems:"1" maxItems:"5000" doc:"Every item's trick id, in the new order"`
+		}
+	}) (*struct{}, error) {
+		ids := mapAll(input.Body.TrickIDs, func(id ID) pgtype.UUID { return id.UUID() })
+		if err := lists.SetOrder(ctx, currentUser(ctx).ID, input.ID.UUID(), ids); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return nil, nil
 	})
 
 	huma.Register(api, huma.Operation{

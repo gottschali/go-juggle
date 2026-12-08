@@ -8,7 +8,9 @@ A list collects tricks in an order you choose: the tricks you are working
 on, a warmup set, a show routine, the tricks of one prop count. Lists live
 in [Trick Lists](/apps/lists).
 
-- **Order is yours.** Drag the items; the order is kept.
+- **Order is yours.** Drag the items; the order is kept. Sorting by a
+  column (name, siteswap, props, difficulty) only changes the view;
+  **Save this order** makes the sort the list's own order.
 - **[Goals](/help/goals) sit on the items.** A list of tricks with a goal
   on each item is what used to be called a project: the list shows how far
   along the whole thing is.

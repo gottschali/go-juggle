@@ -29,6 +29,7 @@ import {
   moveInList,
   removeFromList,
   removeGoalFromList,
+  setListOrder,
 } from '../api/lists'
 import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../api/tricks'
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
@@ -43,8 +44,10 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { DeleteIcon, GoalIcon, MoreIcon, RemoveIcon } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
+import { isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
 import { invalidateGoals } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
+import type { SortStatus } from '../lib/urlState'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -285,14 +288,89 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
   )
 }
 
+/** Above a list sorted other than by its own order: back to it, or (the owner) keep the sort. */
+function SortedBar({
+  list,
+  sorted,
+  onReset,
+}: {
+  list: TrickList
+  sorted: ListEntry[]
+  onReset: () => void
+}) {
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: () =>
+      setListOrder(
+        list.id,
+        sorted.map((e) => e.trick.id),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey })
+      onReset()
+    },
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey }),
+  })
+  return (
+    <Group gap="xs" justify="space-between" wrap="wrap">
+      <Text size="sm" c="dimmed">
+        {list.owned
+          ? 'Sorted for viewing. Drag to reorder works in list order.'
+          : 'Sorted for viewing.'}
+      </Text>
+      <Group gap="xs">
+        <Button size="xs" variant="subtle" onClick={onReset}>
+          List order
+        </Button>
+        {list.owned ? (
+          <Tooltip label="Make this the list's own order">
+            <Button
+              size="xs"
+              variant="light"
+              onClick={() => save.mutate()}
+              loading={save.isPending}
+            >
+              Save this order
+            </Button>
+          </Tooltip>
+        ) : null}
+      </Group>
+      {save.error ? (
+        <ErrorText
+          w="100%"
+          error={
+            save.error instanceof HTTPError && save.error.response.status === 409
+              ? new Error(
+                  'The list changed elsewhere; it has been reloaded. Save again to keep this sort.',
+                )
+              : save.error
+          }
+        />
+      ) : null}
+    </Group>
+  )
+}
+
 /**
- * The tricks on a list's own page, in the list's order: as cards with a
- * pattern preview or as a table (the user's Cards / Table choice), each
- * with the goals the list sets on it. The owner adds tricks, drags them
- * into order (in either layout), sets goals and removes tricks; anyone
- * signed in can act on all of them at once.
+ * The tricks on a list's own page: as cards with a pattern preview or as
+ * a table (the user's Cards / Table choice), each with the goals the list
+ * sets on it, in the list's order or sorted by a column (`sort`, the
+ * page's URL state). The owner adds tricks, drags them into order (in
+ * either layout, in the list's order only), keeps a sort as the list's
+ * order, sets goals and removes tricks; anyone signed in can act on all
+ * of them at once.
  */
-export function ListEntries({ list }: { list: TrickList }) {
+export function ListEntries({
+  list,
+  sort = LIST_ORDER,
+  onSortChange,
+}: {
+  list: TrickList
+  /** How the tricks are shown; the list's own order by default. */
+  sort?: SortStatus
+  onSortChange?: (sort: SortStatus) => void
+}) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const key = listQueries.entries(list.id).queryKey
@@ -329,6 +407,9 @@ export function ListEntries({ list }: { list: TrickList }) {
 
   const entries = entriesQuery.data ?? []
   const ids = entries.map((e) => e.trick.id)
+  const inListOrder = isListOrder(sort)
+  const shown = sortListEntries(entries, sort)
+  const placeOf = new Map(ids.map((id, i) => [id, i]))
 
   const handleMove = (from: number, to: number) => {
     const reordered = arrayMove(entries, from, to)
@@ -357,6 +438,9 @@ export function ListEntries({ list }: { list: TrickList }) {
           <TrickBatchActions trickIds={ids} listId={list.owned ? list.id : undefined} />
         </Group>
       ) : null}
+      {!inListOrder && entries.length > 1 ? (
+        <SortedBar list={list} sorted={shown} onReset={() => onSortChange?.(LIST_ORDER)} />
+      ) : null}
       {moveError ? (
         <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)}>
           {moveError}
@@ -373,13 +457,15 @@ export function ListEntries({ list }: { list: TrickList }) {
       {entries.length > 0 ? (
         // No pagination: the list is in the owner's order, and a drag cannot cross a page.
         <ResponsiveDataTable<ListEntry>
-          records={entries}
+          records={shown}
           idAccessor={(e) => e.trick.id}
+          // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={
-            list.owned
+            list.owned && inListOrder
               ? { onMove: handleMove, handleLabel: (e) => `Drag ${trickLabel(e.trick)} to reorder` }
               : undefined
           }
+          {...(onSortChange ? { sortStatus: sort, onSortStatusChange: onSortChange } : {})}
           renderCard={(entry) => (
             <TrickCard row={entry} linked withoutLastPracticed actions={actions(entry)} />
           )}
@@ -402,17 +488,24 @@ export function ListEntries({ list }: { list: TrickList }) {
           columns={[
             {
               accessor: 'position',
-              title: '#',
+              sortable: true,
+              title: (
+                <Tooltip label="List order">
+                  <span>#</span>
+                </Tooltip>
+              ),
               width: 40,
               textAlign: 'right',
-              render: (_, index) => (
+              // The trick's place in the list, whichever way it is sorted.
+              render: ({ trick }) => (
                 <Text size="xs" c="dimmed">
-                  {index + 1}
+                  {(placeOf.get(trick.id) ?? 0) + 1}
                 </Text>
               ),
             },
             {
               accessor: 'name',
+              sortable: true,
               title: 'Name',
               render: ({ trick }) => (
                 <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
@@ -422,6 +515,7 @@ export function ListEntries({ list }: { list: TrickList }) {
             },
             {
               accessor: 'siteswap',
+              sortable: true,
               title: 'Siteswap',
               render: ({ trick }) =>
                 trick.siteswap ? (
@@ -432,12 +526,14 @@ export function ListEntries({ list }: { list: TrickList }) {
             },
             {
               accessor: 'props',
+              sortable: true,
               title: 'Props',
               textAlign: 'right',
               render: ({ trick }) => trick.props ?? '',
             },
             {
               accessor: 'difficulty',
+              sortable: true,
               title: 'Difficulty',
               textAlign: 'right',
               render: ({ trick }) => trick.difficulty ?? '',

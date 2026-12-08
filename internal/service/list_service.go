@@ -16,7 +16,8 @@ import (
 )
 
 // ErrStaleNeighbours is returned by ListService.Move when the neighbours
-// the client saw no longer bracket a gap in the list: someone else
+// the client saw no longer bracket a gap in the list, and by SetOrder when
+// the order it was given is not of the list's items: someone else
 // reordered or edited it since. The client should refetch and retry.
 var ErrStaleNeighbours = errors.New("list: neighbours no longer adjacent")
 
@@ -778,6 +779,16 @@ func rebalance(
 		}
 	}
 
+	keys, err := writeOrder(ctx, q, owner, listID, order)
+	if err != nil {
+		return "", err
+	}
+	return keys[slices.Index(order, moved)], nil
+}
+
+// writeOrder gives the items of order, which must be every live item of
+// the list, fresh evenly spread positions in that order, and returns them.
+func writeOrder(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, order []pgtype.UUID) ([]string, error) {
 	now := requiredTimestamptz(time.Now())
 	set := func(trickID pgtype.UUID, position string) error {
 		return q.SetTrickListItemPosition(ctx, dbgen.SetTrickListItemPositionParams{
@@ -794,19 +805,47 @@ func rebalance(
 	// never appears in a real key.
 	for i, id := range order {
 		if err := set(id, fmt.Sprintf("~%08d", i)); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	var position string
-	for i, key := range fracindex.Spread(len(order)) {
-		if order[i] == moved {
-			position = key
-		}
+	keys := fracindex.Spread(len(order))
+	for i, key := range keys {
 		if err := set(order[i], key); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	return position, nil
+	return keys, nil
+}
+
+// SetOrder puts the items of a list owner owns in the given order, as a
+// sort the user chose to keep. trickIDs must name every item on the list
+// once, and nothing else: one that misses an item or names a removed one
+// was worked out from a list that has changed since, ErrStaleNeighbours.
+func (s *ListService) SetOrder(ctx context.Context, owner, listID pgtype.UUID, trickIDs []pgtype.UUID) error {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return err
+	}
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		items, err := q.ListTrickListItems(ctx, listID)
+		if err != nil {
+			return fmt.Errorf("list: items: %w", err)
+		}
+		if len(items) != len(trickIDs) {
+			return ErrStaleNeighbours
+		}
+		onList := make(map[pgtype.UUID]bool, len(items))
+		for _, it := range items {
+			onList[it.TrickID] = true
+		}
+		for _, id := range trickIDs {
+			if !onList[id] {
+				return ErrStaleNeighbours
+			}
+			delete(onList, id) // a repeated id then counts as stale too
+		}
+		_, err = writeOrder(ctx, q, owner, listID, trickIDs)
+		return err
+	})
 }
 
 // readable returns a list user may read, without the goals GetReadable

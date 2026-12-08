@@ -99,6 +99,36 @@ func TestListService_MoveByNeighbours(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
+func TestListService_SetOrder(t *testing.T) {
+	f := newListFixture(t, 3)
+	ctx := context.Background()
+	a, b, c := f.items[0].ID, f.items[1].ID, f.items[2].ID
+
+	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, []pgtype.UUID{c, a, b}), "SetOrder")
+	ids, _ := f.order(t)
+	require.True(t, equalIDs(ids, []pgtype.UUID{c, a, b}), "order = %v", ids)
+
+	// Moving still works on the new keys.
+	_, pos := f.order(t)
+	must.OK(f.lists.Move(ctx, f.owner.ID, f.list.ID, c, &pos[2], nil))(t, "Move after SetOrder")
+	ids, _ = f.order(t)
+	require.True(t, equalIDs(ids, []pgtype.UUID{a, b, c}), "order = %v", ids)
+
+	// An order of other items than the list's is from a stale copy.
+	for name, order := range map[string][]pgtype.UUID{
+		"missing one":  {a, b},
+		"repeated one": {a, b, b},
+		"unknown one":  {a, b, newTestUUID(t)},
+	} {
+		require.ErrorIs(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, order), ErrStaleNeighbours, name)
+	}
+	ids, _ = f.order(t)
+	require.True(t, equalIDs(ids, []pgtype.UUID{a, b, c}), "a refused order changes nothing")
+
+	other := createTestUser(t, f.q)
+	require.Error(t, f.lists.SetOrder(ctx, other.ID, f.list.ID, []pgtype.UUID{a, b, c}), "someone else's list")
+}
+
 func TestListService_MoveRebalancesWhenExhausted(t *testing.T) {
 	f := newListFixture(t, 3)
 	ctx := context.Background()
