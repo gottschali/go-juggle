@@ -980,6 +980,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lists/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a list's items in a new order
+         * @description Keeps a sort of the list as its own order. The ids must be every item on the list, once each; else the list changed since it was loaded (409).
+         */
+        put: operations["set-list-order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists/{id}/siteswaps": {
         parameters: {
             query?: never;
@@ -4910,6 +4930,16 @@ export interface components {
             /** @enum {string} */
             stat?: "best" | "mean" | "total";
         };
+        SetListOrderRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetListOrderRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Every item's trick id, in the new order */
+            trickIds: string[] | null;
+        };
         SetPlanEntryStateRequest: {
             /**
              * Format: uri
@@ -8062,6 +8092,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PositionBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-list-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetListOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

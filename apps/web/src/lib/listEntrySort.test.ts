@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import type { ListEntry } from '../api/types'
+import { isListOrder, LIST_ORDER, sortListEntries } from './listEntrySort'
+
+const entry = (
+  position: string,
+  trick: { name?: string; siteswap?: string; props?: number; difficulty?: number },
+) => ({ position, goals: [], trick: { id: position, ...trick } }) as unknown as ListEntry
+
+// In list order, as the API sends them.
+const entries = [
+  entry('a0', { name: 'Mills Mess', siteswap: '3', props: 3, difficulty: 5 }),
+  entry('a1', { siteswap: '531', props: 3, difficulty: 3 }),
+  entry('a2', { name: 'box', siteswap: '(4,2x)(2x,4)', props: 3 }),
+  entry('a3', { name: 'Cascade', siteswap: '3', props: 3, difficulty: 1 }),
+]
+const positions = (es: ListEntry[]) => es.map((e) => e.position)
+
+describe('sortListEntries', () => {
+  it("keeps the list's order for position, and reverses it descending", () => {
+    expect(sortListEntries(entries, LIST_ORDER)).toBe(entries)
+    expect(positions(sortListEntries(entries, { ...LIST_ORDER, direction: 'desc' }))).toEqual([
+      'a3',
+      'a2',
+      'a1',
+      'a0',
+    ])
+  })
+
+  it('sorts by name ignoring case, a nameless trick by its siteswap', () => {
+    expect(
+      positions(sortListEntries(entries, { columnAccessor: 'name', direction: 'asc' })),
+    ).toEqual(['a1', 'a2', 'a3', 'a0'])
+  })
+
+  it('puts a trick missing the value last in either direction', () => {
+    for (const direction of ['asc', 'desc'] as const) {
+      const sorted = sortListEntries(entries, { columnAccessor: 'difficulty', direction })
+      expect(sorted.at(-1)?.position).toBe('a2')
+    }
+    expect(
+      positions(sortListEntries(entries, { columnAccessor: 'difficulty', direction: 'desc' })),
+    ).toEqual(['a0', 'a1', 'a3', 'a2'])
+  })
+
+  it("breaks ties by the list's order", () => {
+    expect(
+      positions(sortListEntries(entries, { columnAccessor: 'props', direction: 'desc' })),
+    ).toEqual(['a0', 'a1', 'a2', 'a3'])
+    expect(
+      positions(sortListEntries(entries, { columnAccessor: 'siteswap', direction: 'asc' })),
+    ).toEqual(['a2', 'a0', 'a3', 'a1'])
+  })
+
+  it("treats an unknown column as the list's order", () => {
+    expect(sortListEntries(entries, { columnAccessor: 'nope', direction: 'asc' })).toBe(entries)
+  })
+})
+
+describe('isListOrder', () => {
+  it('is only position ascending', () => {
+    expect(isListOrder(LIST_ORDER)).toBe(true)
+    expect(isListOrder({ ...LIST_ORDER, direction: 'desc' })).toBe(false)
+    expect(isListOrder({ columnAccessor: 'name', direction: 'asc' })).toBe(false)
+  })
+})

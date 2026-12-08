@@ -391,6 +391,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
   const loggedIn = Boolean(useCurrentUser().data)
   const listQuery = useQuery(listQueries.detail(listId))
   const [pasting, { open: openPaste, close: closePaste }] = useDisclosure(false)
+  const [sort, setSort] = useUrlState('listItemSort')
 
   return (
     <EntityPage
@@ -512,7 +513,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
               </Text>
             ) : null}
           </Group>
-          <ListEntries list={list} />
+          <ListEntries list={list} sort={sort} onSortChange={setSort} />
         </>
       )}
     </EntityPage>

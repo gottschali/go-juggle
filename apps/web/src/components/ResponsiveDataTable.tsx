@@ -428,14 +428,17 @@ function DataCards<T>({
   const selecting = selectedIds.size > 0
   const pages =
     totalRecords !== undefined && recordsPerPage ? Math.ceil(totalRecords / recordsPerPage) : 0
-  // A title that is an element around its text (a glossary Term) still names the column.
-  const label = (c: DataTableColumn<T>) =>
-    typeof c.title === 'string'
-      ? c.title
-      : isValidElement<{ children?: unknown }>(c.title) &&
-          typeof c.title.props.children === 'string'
-        ? c.title.props.children
-        : String(c.accessor)
+  // A title that is an element around its text (a glossary Term) still names
+  // the column, and one in a tooltip (a terse "#") is named by the tooltip.
+  const label = (c: DataTableColumn<T>) => {
+    if (typeof c.title === 'string') return c.title
+    if (isValidElement<{ children?: unknown; label?: unknown }>(c.title)) {
+      const { label, children } = c.title.props
+      if (typeof label === 'string') return label
+      if (typeof children === 'string') return children
+    }
+    return String(c.accessor)
+  }
 
   const card = (record: T, index: number) => {
     const expandable = rowExpansion && (rowExpansion.expandable?.({ record, index }) ?? true)

@@ -253,6 +253,11 @@ export const urlParams = {
   trickPatternFilter: param('filter', patternFilterParser, emptyPatternFilter),
 
   // Trick lists
+  /** A list page's sort of its tricks; `position` is the list's own order. */
+  listItemSort: param('sort', parseAsSort, {
+    columnAccessor: 'position',
+    direction: 'asc',
+  } as SortStatus),
   listOrder: param(
     'order',
     parseAsStringLiteral(listOrderOptions.map((o) => o.value)),
