@@ -173,6 +173,7 @@ export { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 
 // Views
 export { TableIcon as TableViewIcon } from '@phosphor-icons/react/dist/icons/Table'
+export { SquaresFourIcon as CardsViewIcon } from '@phosphor-icons/react/dist/icons/SquaresFour'
 export { ListIcon as ListViewIcon } from '@phosphor-icons/react/dist/icons/List'
 export { ListBulletsIcon as OpenAsListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { ListBulletsIcon as DefaultListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
