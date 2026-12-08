@@ -1,6 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
-import type { ListEntry, ListVisibility, ReusedTrick, TrickList } from './types'
+import type {
+  ListEntry,
+  ListVisibility,
+  PatternInput,
+  PatternLineResult,
+  ReusedTrick,
+  TrickList,
+} from './types'
 
 /** The current user's lists plus every public and built-in one. */
 export const fetchLists = async (): Promise<TrickList[]> =>
@@ -71,6 +78,26 @@ export const addSiteswapsToList = async (
   apiClient
     .post(`lists/${listId}/siteswaps`, { json: { notations, newList } })
     .json<{ added: number; reused: ReusedTrick[] }>()
+
+/**
+ * Appends patterns with optional names to a list (the same endpoint as
+ * addSiteswapsToList). A named pattern goes in as the user's trick for it
+ * by that name, else names their one unnamed trick for it, else becomes a
+ * new trick by that name. A pattern that can't go in (not a siteswap, a
+ * name another trick has) is skipped and reported in its line rather than
+ * failing the rest. With `dryRun`, nothing changes: the lines say what
+ * would happen.
+ */
+export const addPatternsToList = async (
+  listId: string,
+  patterns: PatternInput[],
+  dryRun: boolean,
+): Promise<{ added: number; lines: PatternLineResult[] }> => {
+  const body = await apiClient
+    .post(`lists/${listId}/siteswaps`, { json: { patterns, dryRun } })
+    .json<{ added: number; lines?: PatternLineResult[] }>()
+  return { added: body.added, lines: body.lines ?? [] }
+}
 
 export type DiscoverSort = 'popular' | 'recent'
 

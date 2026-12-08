@@ -12,6 +12,12 @@ in [Trick Lists](/apps/lists).
 - **[Goals](/help/goals) sit on the items.** A list of tricks with a goal
   on each item is what used to be called a project: the list shows how far
   along the whole thing is.
+- **Paste many at once.** Paste patterns, in a list's menu, takes one
+  pattern per line: the siteswap, then a name if you like (`441 Shower`).
+  Before anything is saved it shows what each line will do: use a trick
+  of yours with that name, give your unnamed trick for the pattern the
+  name, create a trick, or skip the line (on the list already, not a
+  siteswap, or a name another of your tricks has).
 - **Private, shared or public.** Private is only you. Shared is anyone
   with the link. Public also shows up for others to find and follow.
 - **Built-in lists** ship with the app (the Library of Juggling among
