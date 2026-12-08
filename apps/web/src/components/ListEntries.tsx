@@ -106,6 +106,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
       </Group>
       <Progress
         value={goal.progress * 100}
+        aria-label={`Progress on ${goalSummary(goal)}`}
         size="xs"
         color={goal.achieved ? achievedColor : partialColor}
       />

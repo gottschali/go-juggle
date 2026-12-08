@@ -141,7 +141,13 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
       {shown ? (
         <Stack gap="sm">
           <Text size="sm">{summary(shown, done !== null)}</Text>
-          <ScrollArea.Autosize mah={360} type="auto" offsetScrollbars>
+          <ScrollArea.Autosize
+            mah={360}
+            type="auto"
+            offsetScrollbars
+            // Focusable, so the lines can be scrolled with the keyboard.
+            viewportProps={{ tabIndex: 0, role: 'region', 'aria-label': 'What each line does' }}
+          >
             <Stack component="ul" gap={0} m={0} p={0} style={{ listStyle: 'none' }}>
               {shown.map((result, i) => (
                 // A pasted line's number is unique among them.
