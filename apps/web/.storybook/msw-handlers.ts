@@ -9,6 +9,7 @@ import type {
   Criterion,
   DueTrick,
   Goal,
+  ListEntry,
   Plan,
   PlanEntry,
   PracticeLog,
@@ -241,6 +242,24 @@ export const milestoneGoal = goal({
   achievedAt: daysAgo(6),
   progress: 1,
 })
+
+/**
+ * The first list's tricks, in its order: 531 with the two goals the list
+ * sets on it (one measured, one ticked off by hand), then three without.
+ */
+export const listEntries: ListEntry[] = [
+  {
+    trick: trick531,
+    position: 'a0',
+    goals: [
+      { ...statGoal, listId: lists[0].id },
+      { ...customGoal, id: '01960000-0000-7000-8000-000000000804', listId: lists[0].id },
+    ],
+  },
+  { trick: cascade, position: 'a1', goals: [] },
+  { trick: trick441, position: 'a2', goals: [] },
+  { trick: millsMess, position: 'a3', goals: [] },
+]
 
 export const settings: Settings = {
   colorScheme: 'auto',
@@ -570,6 +589,10 @@ export const mswHandlers = [
   }),
   // The first list already holds the trick.
   http.get('/tricks/{id}/lists', ({ response }) => response(200).json([lists[0].id])),
+  http.get('/lists/{id}/items', ({ response }) => response(200).json(listEntries)),
+  http.post('/lists/{id}/items/{trickId}/move', ({ response }) =>
+    response(200).json({ position: 'a1V' }),
+  ),
   http.put('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
   http.delete('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
 

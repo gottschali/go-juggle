@@ -16,3 +16,24 @@
   border-color: var(--mantine-primary-color-filled);
   background-color: var(--mantine-primary-color-light);
 }
+
+/* The row or card being dragged rides above the others it passes. A row's
+   expansion rows get the attribute too (SortableRow). */
+.sortableTable :global(tr[data-dragging]) {
+  position: relative;
+  z-index: 1;
+  background-color: var(--mantine-color-body);
+}
+
+.sortableTable :global(tr.mantine-datatable-row[data-dragging]) {
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.sortableCard[data-dragging] {
+  position: relative;
+  z-index: 1;
+}
+
+.sortableCard[data-dragging] [data-card] {
+  box-shadow: var(--mantine-shadow-md);
+}
