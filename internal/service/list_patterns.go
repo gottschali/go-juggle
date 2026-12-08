@@ -180,7 +180,8 @@ func newPatternPlanner(ctx context.Context, q *dbgen.Queries, owner, listID pgty
 	}
 	for _, row := range withSiteswap {
 		if t, ok := byID[row.ID]; ok {
-			p.byPattern[row.Notation] = append(p.byPattern[row.Notation], t)
+			pattern := CanonicalNotation(row.Notation)
+			p.byPattern[pattern] = append(p.byPattern[pattern], t)
 		}
 	}
 	return p, nil
