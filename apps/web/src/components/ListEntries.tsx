@@ -4,6 +4,7 @@ import {
   Anchor,
   Badge,
   Button,
+  CloseButton,
   Group,
   Loader,
   Menu,
@@ -31,7 +32,13 @@ import {
   removeGoalFromList,
   setListOrder,
 } from '../api/lists'
-import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../api/tricks'
+import {
+  ALL_TRICKS_LIMIT,
+  createTrick,
+  trickFieldsFromName,
+  trickLabel,
+  trickQueries,
+} from '../api/tricks'
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
 import {
   achievedColor,
@@ -44,7 +51,8 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { DeleteIcon, GoalIcon, MoreIcon, RemoveIcon } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
-import { isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
+import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
+import { timeAgo } from '../lib/relativeTime'
 import { invalidateGoals } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import type { SortStatus } from '../lib/urlState'
@@ -288,30 +296,96 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
   )
 }
 
-/** Above a list sorted other than by its own order: back to it, or (the owner) keep the sort. */
-function SortedBar({
+/** The list's order changed elsewhere: what a 409 from a reorder means. */
+const staleListMessage = (err: Error, what: string) =>
+  err instanceof HTTPError && err.response.status === 409
+    ? new Error(`The list changed elsewhere; it has been reloaded. ${what}`)
+    : err
+
+/**
+ * Above a list sorted other than by its own order: the way back to it, and
+ * for the owner "Save as list order"; after a save, a one-time Undo (kept
+ * nowhere but here) that puts the order before it back.
+ */
+function SortBar({
   list,
   sorted,
+  entries,
+  inListOrder,
   onReset,
 }: {
   list: TrickList
+  /** The list as shown, sorted. */
   sorted: ListEntry[]
+  /** The list in its own order. */
+  entries: ListEntry[]
+  inListOrder: boolean
   onReset: () => void
 }) {
   const queryClient = useQueryClient()
+  // The order before a save, and the order saved: the undo holds while the
+  // list is still in the saved order (a drag or an added trick ends it).
+  const [saved, setSaved] = useState<{ before: string[]; after: string[] } | null>(null)
+  const refetch = () =>
+    queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey })
   const save = useMutation({
-    mutationFn: () =>
-      setListOrder(
-        list.id,
-        sorted.map((e) => e.trick.id),
-      ),
+    mutationFn: (order: string[]) => setListOrder(list.id, order),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey })
+      await refetch()
       onReset()
     },
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey }),
+    onError: refetch,
   })
+  const undo = useMutation({
+    mutationFn: (order: string[]) => setListOrder(list.id, order),
+    onSuccess: async () => {
+      setSaved(null)
+      await refetch()
+    },
+    onError: () => {
+      setSaved(null)
+      return refetch()
+    },
+  })
+  const ids = (es: ListEntry[]) => es.map((e) => e.trick.id)
+
+  if (inListOrder) {
+    const order = ids(entries)
+    const stillApplies =
+      saved !== null &&
+      saved.after.length === order.length &&
+      saved.after.every((id, i) => id === order[i])
+    if (!stillApplies && !undo.error) return null
+    return (
+      <Group gap="xs" justify="space-between" wrap="wrap">
+        {stillApplies ? (
+          <>
+            <Text size="sm" c="dimmed">
+              Saved as the list's order.
+            </Text>
+            <Group gap="xs">
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={() => saved && undo.mutate(saved.before)}
+                loading={undo.isPending}
+              >
+                Undo
+              </Button>
+              <CloseButton
+                size="sm"
+                aria-label="Keep the new order"
+                onClick={() => setSaved(null)}
+              />
+            </Group>
+          </>
+        ) : null}
+        {undo.error ? (
+          <ErrorText w="100%" error={staleListMessage(undo.error, 'Nothing was undone.')} />
+        ) : null}
+      </Group>
+    )
+  }
   return (
     <Group gap="xs" justify="space-between" wrap="wrap">
       <Text size="sm" c="dimmed">
@@ -324,29 +398,24 @@ function SortedBar({
           List order
         </Button>
         {list.owned ? (
-          <Tooltip label="Make this the list's own order">
+          <Tooltip label="Make this sort the list's own order (you can undo it once)">
             <Button
               size="xs"
               variant="light"
-              onClick={() => save.mutate()}
+              onClick={() => {
+                undo.reset()
+                setSaved({ before: ids(entries), after: ids(sorted) })
+                save.mutate(ids(sorted), { onError: () => setSaved(null) })
+              }}
               loading={save.isPending}
             >
-              Save this order
+              Save as list order
             </Button>
           </Tooltip>
         ) : null}
       </Group>
       {save.error ? (
-        <ErrorText
-          w="100%"
-          error={
-            save.error instanceof HTTPError && save.error.response.status === 409
-              ? new Error(
-                  'The list changed elsewhere; it has been reloaded. Save again to keep this sort.',
-                )
-              : save.error
-          }
-        />
+        <ErrorText w="100%" error={staleListMessage(save.error, 'Save again to keep this sort.')} />
       ) : null}
     </Group>
   )
@@ -408,7 +477,16 @@ export function ListEntries({
   const entries = entriesQuery.data ?? []
   const ids = entries.map((e) => e.trick.id)
   const inListOrder = isListOrder(sort)
-  const shown = sortListEntries(entries, sort)
+  // When the viewer last practiced each trick, for that sort and column;
+  // shares the library's cache.
+  const recencyQuery = useQuery({
+    ...trickQueries.leastRecent(ALL_TRICKS_LIMIT),
+    enabled: loggedIn,
+  })
+  const lastPracticed = new Map(
+    (recencyQuery.data ?? []).map((r) => [r.trick.id, r.lastPracticedAt]),
+  )
+  const shown = sortListEntries(entries, sort, lastPracticed)
   const placeOf = new Map(ids.map((id, i) => [id, i]))
 
   const handleMove = (from: number, to: number) => {
@@ -438,8 +516,14 @@ export function ListEntries({
           <TrickBatchActions trickIds={ids} listId={list.owned ? list.id : undefined} />
         </Group>
       ) : null}
-      {!inListOrder && entries.length > 1 ? (
-        <SortedBar list={list} sorted={shown} onReset={() => onSortChange?.(LIST_ORDER)} />
+      {entries.length > 1 ? (
+        <SortBar
+          list={list}
+          sorted={shown}
+          entries={entries}
+          inListOrder={inListOrder}
+          onReset={() => onSortChange?.(LIST_ORDER)}
+        />
       ) : null}
       {moveError ? (
         <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)}>
@@ -537,6 +621,40 @@ export function ListEntries({
               title: 'Difficulty',
               textAlign: 'right',
               render: ({ trick }) => trick.difficulty ?? '',
+            },
+            {
+              accessor: 'progress',
+              sortable: true,
+              title: 'Goals',
+              textAlign: 'right',
+              render: (entry) => {
+                const progress = goalProgress(entry)
+                return progress === undefined ? '' : `${Math.round(progress * 100)}%`
+              },
+            },
+            {
+              accessor: 'lastPracticedAt',
+              sortable: true,
+              title: 'Last practiced',
+              hidden: !loggedIn,
+              render: ({ trick }) => {
+                const at = lastPracticed.get(trick.id)
+                return (
+                  <Text size="sm" c="dimmed">
+                    {at ? timeAgo(at) : 'never'}
+                  </Text>
+                )
+              },
+            },
+            {
+              accessor: 'createdAt',
+              sortable: true,
+              title: 'Added',
+              render: ({ createdAt }) => (
+                <Text size="sm" c="dimmed">
+                  {timeAgo(createdAt)}
+                </Text>
+              ),
             },
             {
               accessor: 'actions',

@@ -4124,6 +4124,11 @@ export interface components {
             visibility: "private" | "shared" | "public";
         };
         ListEntryBody: {
+            /**
+             * Format: date-time
+             * @description When the trick was put on the list
+             */
+            createdAt: string;
             /** @description The goals the list sets on this trick, oldest first */
             goals: components["schemas"]["GoalBody"][];
             /** @description Opaque sort key; send a neighbour's key back to move an item next to it */

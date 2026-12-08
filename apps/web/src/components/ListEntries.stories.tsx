@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import { http, lists, signedIn } from '../../.storybook/msw-handlers'
 import { ListEntries } from './ListEntries'
 
@@ -55,21 +55,23 @@ export const Reordering: Story = {
 
 /**
  * The owner's list sorted by a column (from the page's URL): shown sorted,
- * without drag handles, with the way back to the list's order and the
- * button that keeps the sort as the list's own.
+ * without drag handles, with the way back to the list's order and "Save
+ * as list order", which keeps the sort and returns to the list's order.
  */
 export const Sorted: Story = {
   args: { sort: { columnAccessor: 'name', direction: 'asc' }, onSortChange: fn() },
   play: async ({ canvas, canvasElement, args, userEvent }) => {
-    await expect(await canvas.findByRole('button', { name: 'Save this order' })).toBeVisible()
+    const save = await canvas.findByRole('button', { name: 'Save as list order' })
     await expect(canvas.queryByRole('button', { name: /to reorder/ })).toBeNull()
     const rows = canvasElement.querySelectorAll<HTMLElement>('tr.mantine-datatable-row')
     await expect(within(rows[0]).getByRole('link', { name: '441' })).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'List order' }))
-    await expect(args.onSortChange).toHaveBeenCalledWith({
-      columnAccessor: 'position',
-      direction: 'asc',
-    })
+    await userEvent.click(save)
+    await waitFor(() =>
+      expect(args.onSortChange).toHaveBeenCalledWith({
+        columnAccessor: 'position',
+        direction: 'asc',
+      }),
+    )
   },
 }
 

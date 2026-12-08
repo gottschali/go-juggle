@@ -17,7 +17,7 @@ ORDER BY position;
 -- name: ListTrickListEntries :many
 -- A list's live items with their tricks, in list order. An item whose
 -- trick was deleted drops out rather than showing a dangling row.
-SELECT i.position, sqlc.embed(t)
+SELECT i.position, i.created_at, sqlc.embed(t)
 FROM trick_list_items i
 JOIN tricks t ON t.id = i.trick_id
 WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL AND t.deleted_at IS NULL

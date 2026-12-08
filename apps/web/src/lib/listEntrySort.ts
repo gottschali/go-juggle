@@ -4,22 +4,48 @@ import { applyDirection, compareBy } from './tableSort'
 import type { SortStatus } from './urlState'
 
 /** The columns a list's items sort by; `position` is the list's own order. */
-export type ListEntrySortKey = 'position' | 'name' | 'siteswap' | 'props' | 'difficulty'
+export type ListEntrySortKey =
+  | 'position'
+  | 'name'
+  | 'siteswap'
+  | 'props'
+  | 'difficulty'
+  | 'lastPracticedAt'
+  | 'progress'
+  | 'createdAt'
+
+/** When the viewer last practiced each trick, by trick id; null for never. */
+export type LastPracticed = ReadonlyMap<string, string | null>
 
 /** The list's own order, which the owner can drag into shape. */
 export const LIST_ORDER: SortStatus = { columnAccessor: 'position', direction: 'asc' }
 
+/** How far along an entry's goals are on average, 0 to 1; undefined without goals. */
+export function goalProgress(e: ListEntry): number | undefined {
+  if (e.goals.length === 0) return undefined
+  return e.goals.reduce((sum, g) => sum + g.progress, 0) / e.goals.length
+}
+
 // A missing value sorts last whichever way round, so a sort by props does
-// not open with the tricks that have none.
-const keys: Record<
+// not open with the tricks that have none. Never practiced is the longest
+// ago, as in the library (TrickTable).
+const keys = (
+  lastPracticed: LastPracticed,
+): Record<
   Exclude<ListEntrySortKey, 'position'>,
   (e: ListEntry) => string | number | undefined
-> = {
+> => ({
   name: (e) => trickLabel(e.trick).toLowerCase(),
   siteswap: (e) => e.trick.siteswap || undefined,
   props: (e) => e.trick.props ?? undefined,
   difficulty: (e) => e.trick.difficulty ?? undefined,
-}
+  lastPracticedAt: (e) => {
+    const at = lastPracticed.get(e.trick.id)
+    return at ? Date.parse(at) : 0
+  },
+  progress: goalProgress,
+  createdAt: (e) => Date.parse(e.createdAt),
+})
 
 /** Whether sort is the list's own order (the only one a drag can change). */
 export function isListOrder(sort: SortStatus): boolean {
@@ -32,8 +58,12 @@ export function isListOrder(sort: SortStatus): boolean {
  * column too. Ties keep the list's order, so a sort is the same from one
  * load to the next.
  */
-export function sortListEntries(entries: ListEntry[], sort: SortStatus): ListEntry[] {
-  const key = keys[sort.columnAccessor as Exclude<ListEntrySortKey, 'position'>]
+export function sortListEntries(
+  entries: ListEntry[],
+  sort: SortStatus,
+  lastPracticed: LastPracticed = new Map(),
+): ListEntry[] {
+  const key = keys(lastPracticed)[sort.columnAccessor as Exclude<ListEntrySortKey, 'position'>]
   if (!key) return sort.direction === 'desc' ? [...entries].reverse() : entries
   return [...entries].sort((a, b) => {
     const va = key(a)
