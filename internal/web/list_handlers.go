@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -145,9 +146,10 @@ type reusedTrickBody struct {
 }
 
 type listEntryBody struct {
-	Position string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
-	Trick    trickBody  `json:"trick"`
-	Goals    []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
+	Position  string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
+	CreatedAt time.Time  `json:"createdAt" doc:"When the trick was put on the list"`
+	Trick     trickBody  `json:"trick"`
+	Goals     []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
 // positionBody is where a moved item now sorts.
@@ -431,7 +433,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			if err != nil {
 				return nil, err
 			}
-			body[i] = listEntryBody{Position: e.Position, Trick: toTrickBody(e.Trick, user.ID), Goals: goals}
+			body[i] = listEntryBody{Position: e.Position, CreatedAt: e.CreatedAt, Trick: toTrickBody(e.Trick, user.ID), Goals: goals}
 		}
 		return respond(body), nil
 	})

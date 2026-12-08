@@ -5,7 +5,15 @@ import { isListOrder, LIST_ORDER, sortListEntries } from './listEntrySort'
 const entry = (
   position: string,
   trick: { name?: string; siteswap?: string; props?: number; difficulty?: number },
-) => ({ position, goals: [], trick: { id: position, ...trick } }) as unknown as ListEntry
+  createdAt = '2026-01-01T00:00:00Z',
+  progress: number[] = [],
+) =>
+  ({
+    position,
+    createdAt,
+    goals: progress.map((p) => ({ progress: p })),
+    trick: { id: position, ...trick },
+  }) as unknown as ListEntry
 
 // In list order, as the API sends them.
 const entries = [
@@ -50,6 +58,29 @@ describe('sortListEntries', () => {
     expect(
       positions(sortListEntries(entries, { columnAccessor: 'siteswap', direction: 'asc' })),
     ).toEqual(['a2', 'a0', 'a3', 'a1'])
+  })
+
+  it('sorts by date added, goal progress (none last) and last practiced (never first)', () => {
+    const es = [
+      entry('a0', {}, '2026-03-01T00:00:00Z', [0.5, 1]),
+      entry('a1', {}, '2026-01-01T00:00:00Z'),
+      entry('a2', {}, '2026-02-01T00:00:00Z', [0.2]),
+    ]
+    expect(
+      positions(sortListEntries(es, { columnAccessor: 'createdAt', direction: 'desc' })),
+    ).toEqual(['a0', 'a2', 'a1'])
+    expect(
+      positions(sortListEntries(es, { columnAccessor: 'progress', direction: 'asc' })),
+    ).toEqual(['a2', 'a0', 'a1'])
+    const practiced = new Map([
+      ['a0', '2026-04-02T00:00:00Z'],
+      ['a2', '2026-04-01T00:00:00Z'],
+    ])
+    expect(
+      positions(
+        sortListEntries(es, { columnAccessor: 'lastPracticedAt', direction: 'asc' }, practiced),
+      ),
+    ).toEqual(['a1', 'a2', 'a0'])
   })
 
   it("treats an unknown column as the list's order", () => {

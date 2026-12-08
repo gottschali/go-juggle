@@ -92,7 +92,7 @@ func (q *Queries) LastTrickListPosition(ctx context.Context, trickListID pgtype.
 }
 
 const listTrickListEntries = `-- name: ListTrickListEntries :many
-SELECT i.position, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation
+SELECT i.position, i.created_at, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation
 FROM trick_list_items i
 JOIN tricks t ON t.id = i.trick_id
 WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL AND t.deleted_at IS NULL
@@ -100,8 +100,9 @@ ORDER BY i.position
 `
 
 type ListTrickListEntriesRow struct {
-	Position string `json:"position"`
-	Trick    Trick  `json:"trick"`
+	Position  string             `json:"position"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	Trick     Trick              `json:"trick"`
 }
 
 // A list's live items with their tricks, in list order. An item whose
@@ -117,6 +118,7 @@ func (q *Queries) ListTrickListEntries(ctx context.Context, trickListID pgtype.U
 		var i ListTrickListEntriesRow
 		if err := rows.Scan(
 			&i.Position,
+			&i.CreatedAt,
 			&i.Trick.ID,
 			&i.Trick.OwnerID,
 			&i.Trick.Name,

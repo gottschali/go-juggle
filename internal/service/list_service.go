@@ -150,7 +150,9 @@ type ListPatch struct {
 // it.
 type ListEntry struct {
 	Position string
-	Trick    TrickView
+	// CreatedAt is when the trick was put on the list.
+	CreatedAt time.Time
+	Trick     TrickView
 	// Goals are the list owner's goals on this item's trick that belong
 	// to this list, oldest first.
 	Goals []GoalView
@@ -460,7 +462,7 @@ func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]List
 	}
 	entries := make([]ListEntry, len(rows))
 	for i, r := range rows {
-		entries[i] = ListEntry{Position: r.Position, Trick: views[i], Goals: byTrick[r.Trick.ID]}
+		entries[i] = ListEntry{Position: r.Position, CreatedAt: r.CreatedAt.Time, Trick: views[i], Goals: byTrick[r.Trick.ID]}
 	}
 	return entries, nil
 }

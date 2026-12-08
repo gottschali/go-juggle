@@ -251,14 +251,15 @@ export const listEntries: ListEntry[] = [
   {
     trick: trick531,
     position: 'a0',
+    createdAt: '2026-01-01T00:00:00Z',
     goals: [
       { ...statGoal, listId: lists[0].id },
       { ...customGoal, id: '01960000-0000-7000-8000-000000000804', listId: lists[0].id },
     ],
   },
-  { trick: cascade, position: 'a1', goals: [] },
-  { trick: trick441, position: 'a2', goals: [] },
-  { trick: millsMess, position: 'a3', goals: [] },
+  { trick: cascade, position: 'a1', createdAt: '2026-02-01T00:00:00Z', goals: [] },
+  { trick: trick441, position: 'a2', createdAt: '2026-03-01T00:00:00Z', goals: [] },
+  { trick: millsMess, position: 'a3', createdAt: '2026-04-01T00:00:00Z', goals: [] },
 ]
 
 export const settings: Settings = {
@@ -594,6 +595,7 @@ export const mswHandlers = [
     response(200).json({ position: 'a1V' }),
   ),
   http.put('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
+  http.put('/lists/{id}/order', ({ response }) => response(204).empty()),
   http.delete('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
 
   http.get('/practice-templates', ({ response }) => response(200).json(routines)),
