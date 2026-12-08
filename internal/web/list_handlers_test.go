@@ -107,6 +107,23 @@ func (f *fakeLists) CreateWithSiteswaps(
 	return 2, nil, f.err
 }
 
+func (f *fakeLists) AddPatterns(
+	_ context.Context, _, listID pgtype.UUID, lines []service.PatternLine, dryRun bool,
+) ([]service.PatternResult, error) {
+	f.record("AddPatterns", listID, len(lines), dryRun)
+	results := make([]service.PatternResult, len(lines))
+	for i, l := range lines {
+		results[i] = service.PatternResult{Line: l, Outcome: service.PatternCreated}
+		if !dryRun {
+			results[i].Trick = dbgen.Trick{ID: mustID(testTrick), Name: pgtype.Text{String: l.Name, Valid: l.Name != ""}}
+		}
+	}
+	if len(lines) > 1 {
+		results[1] = service.PatternResult{Line: lines[1], Outcome: service.PatternInvalid, Err: service.ErrInvalidSiteswap}
+	}
+	return results, f.err
+}
+
 func (f *fakeLists) RemoveTrick(_ context.Context, _, listID, trickID pgtype.UUID) error {
 	f.record("RemoveTrick", listID, trickID)
 	return f.err
@@ -222,6 +239,27 @@ func TestListRoutes(t *testing.T) {
 		{name: "adding a siteswap that is not one to a new list", method: post, path: "/lists/" + fresh + "/siteswaps",
 			body:   map[string]any{"notations": []string{"54"}, "newList": map[string]any{"name": "Flashy", "visibility": "private"}},
 			status: http.StatusUnprocessableEntity, calls: []string{"CreateWithSiteswaps " + fresh + " Flashy private - 1"}, err: service.ErrInvalidSiteswap},
+		{name: "pasting patterns", method: post, path: list + "/siteswaps",
+			body:   map[string]any{"patterns": []map[string]any{{"notation": "441", "name": "Shower"}, {"notation": "531"}}},
+			status: http.StatusOK, calls: []string{"AddPatterns " + testList + " 2 false"}},
+		{name: "a dry run of pasting patterns", method: post, path: list + "/siteswaps",
+			body:   map[string]any{"patterns": []map[string]any{{"notation": "441"}}, "dryRun": true},
+			status: http.StatusOK, calls: []string{"AddPatterns " + testList + " 1 true"}},
+		{name: "pasting patterns to a list of someone else's", method: post, path: list + "/siteswaps",
+			body:   map[string]any{"patterns": []map[string]any{{"notation": "441"}}},
+			status: http.StatusNotFound, calls: []string{"AddPatterns " + testList + " 1 false"}, err: service.ErrNotFound},
+		{name: "pasting a pattern without a notation", method: post, path: list + "/siteswaps",
+			body: map[string]any{"patterns": []map[string]any{{"notation": "", "name": "Shower"}}}, status: http.StatusUnprocessableEntity, problem: "body.patterns[0].notation"},
+		{name: "neither notations nor patterns", method: post, path: list + "/siteswaps",
+			body: map[string]any{}, status: http.StatusUnprocessableEntity, problem: "body.notations"},
+		{name: "both notations and patterns", method: post, path: list + "/siteswaps",
+			body:   map[string]any{"notations": []string{"531"}, "patterns": []map[string]any{{"notation": "441"}}},
+			status: http.StatusUnprocessableEntity, problem: "body.patterns"},
+		{name: "a dry run of notations", method: post, path: list + "/siteswaps",
+			body: map[string]any{"notations": []string{"531"}, "dryRun": true}, status: http.StatusUnprocessableEntity, problem: "body.dryRun"},
+		{name: "patterns to a new list", method: post, path: "/lists/" + fresh + "/siteswaps",
+			body:   map[string]any{"patterns": []map[string]any{{"notation": "441"}}, "newList": map[string]any{"name": "Flashy", "visibility": "private"}},
+			status: http.StatusUnprocessableEntity, problem: "body.newList"},
 		{name: "adding siteswaps to a new list under an id not minted for it", method: post, path: "/lists/01935f3b-7c4a-4def-8123-0123456789b2/siteswaps",
 			body:   map[string]any{"notations": []string{"531"}, "newList": map[string]any{"name": "Flashy", "visibility": "private"}},
 			status: http.StatusUnprocessableEntity, problem: "path.id"},
@@ -249,6 +287,34 @@ func TestListRoutes(t *testing.T) {
 			assert.Equal(t, tc.calls, f.calls)
 		})
 	}
+}
+
+// TestPastedPatternsBody checks how what became of each pasted line is
+// answered: the outcome, the trick it came to, and why a line was skipped.
+func TestPastedPatternsBody(t *testing.T) {
+	api := newListAPI(t, &fakeLists{})
+	resp := api.Post("/lists/"+testList+"/siteswaps", testSession,
+		map[string]any{"patterns": []map[string]any{{"notation": "441", "name": "Shower"}, {"notation": "54"}}})
+	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
+	body := decodeBody[map[string]any](t, resp)
+	assert.InDelta(t, 1, body["added"], 0)
+	lines, ok := body["lines"].([]any)
+	require.True(t, ok, "lines = %v", body["lines"])
+	require.Len(t, lines, 2)
+	assert.Equal(t, map[string]any{"notation": "441", "name": "Shower", "outcome": "created", "trickId": testTrick, "trickName": "Shower"}, lines[0])
+	assert.Equal(t, map[string]any{"notation": "54", "outcome": "invalid", "error": service.ErrInvalidSiteswap.Error()}, lines[1])
+
+	// A dry run has no id for the trick it would create.
+	resp = api.Post("/lists/"+testList+"/siteswaps", testSession,
+		map[string]any{"patterns": []map[string]any{{"notation": "441"}}, "dryRun": true})
+	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
+	body = decodeBody[map[string]any](t, resp)
+	assert.Equal(t, []any{map[string]any{"notation": "441", "outcome": "created"}}, body["lines"])
+
+	// Notations are answered as before, without lines.
+	resp = api.Post("/lists/"+testList+"/siteswaps", testSession, map[string]any{"notations": []string{"531"}})
+	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
+	assert.NotContains(t, decodeBody[map[string]any](t, resp), "lines")
 }
 
 // TestListBody checks what a list is answered with: the owner's flag, its
