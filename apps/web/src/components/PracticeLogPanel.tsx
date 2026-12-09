@@ -44,7 +44,12 @@ import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { truncate } from '../lib/text'
 import { invalidateConstraints } from '../lib/invalidate'
-import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
+import {
+  formatSessionDateTime,
+  isPaused,
+  practicedSeconds,
+  startedOverADayAgo,
+} from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession, useConstrainedSessionId } from '../context/activeSession'
 import { AddToUpNextButton } from './AddToUpNextButton'
@@ -52,6 +57,7 @@ import { EntityActions } from './entity/EntityActions'
 import { practiceLogModel, sessionModel } from './entity/models'
 import { HandSideBadge } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
+import { AddPastSessionButton } from './PastSessionModal'
 import { LogPracticeForm } from './LogPracticeForm'
 import { useLogRequest } from '../hooks/useLogRequest'
 import { LogTrickButton } from './LogTrickButton'
@@ -215,7 +221,7 @@ function SessionStatus({ session }: { session: PracticeSession }) {
 
 const sessionStarted = (session: PracticeSession) => (
   <Anchor component={Link} to={sessionHref(session.id)} size="sm">
-    {new Date(session.startedAt).toLocaleString()}
+    {formatSessionDateTime(session.startedAt)}
   </Anchor>
 )
 const sessionDuration = (session: PracticeSession) =>
@@ -262,12 +268,8 @@ function SessionList() {
           <Alert color={warningColor} title="A session was never ended">
             <Group justify="space-between" gap="xs">
               <Text size="sm">
-                Your session from{' '}
-                {new Date(running.session.startedAt).toLocaleString([], {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}{' '}
-                is still running. Starting a new one asks when it ended.
+                Your session from {formatSessionDateTime(running.session.startedAt)} is still
+                running. Starting a new one asks when it ended.
               </Text>
               <Button
                 size="xs"
@@ -296,7 +298,7 @@ function SessionList() {
       ) : null}
 
       {/* The session itself comes first: starting one, or the running one's controls. */}
-      <Group gap="xs" wrap="nowrap">
+      <Group gap="xs">
         {activeSession ? (
           <SessionControls session={activeSession} />
         ) : (
@@ -310,6 +312,7 @@ function SessionList() {
             Start session
           </Button>
         )}
+        <AddPastSessionButton />
       </Group>
 
       <ReviewQueue onLog={logTrick} />
@@ -431,6 +434,12 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
   const queryClient = useQueryClient()
   const sessionsQuery = usePracticeSessions()
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
+  const sessionPin = useQuery({
+    ...profileQueries.map(),
+    enabled: Boolean(session),
+    select: (points) => points.find((point) => point.sessionId === sessionId),
+  }).data
+  const location = session?.location?.trim()
   const logsQuery = useSessionLogs(sessionId)
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
@@ -455,9 +464,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
     <Stack gap="sm">
       <Group gap="xs" justify="space-between">
         <Group gap="xs">
-          <Title order={4}>
-            {session ? new Date(session.startedAt).toLocaleString() : 'Session'}
-          </Title>
+          <Title order={4}>{session ? formatSessionDateTime(session.startedAt) : 'Session'}</Title>
         </Group>
         {session ? (
           <Group gap="xs" wrap="nowrap">
@@ -481,7 +488,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
                     leftSection={<PlzIcon size={14} />}
                     onClick={() => setEditingLocation(true)}
                   >
-                    Set map pin
+                    {sessionPin ? 'Edit map pin' : 'Set map pin'}
                   </Menu.Item>
                   <Menu.Item
                     leftSection={<TemplateIcon size={14} />}
@@ -492,7 +499,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
                 </>
               )}
               deleteNote={() =>
-                `The session started ${new Date(session.startedAt).toLocaleString()}${session.location ? ` at ${session.location}` : ''}. It has no logs.`
+                `The session started ${formatSessionDateTime(session.startedAt)}${session.location ? ` at ${session.location}` : ''}. It has no logs.`
               }
               onDeleted={onDeleted}
             />
@@ -501,12 +508,34 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
       </Group>
 
       {session ? (
-        <SessionTimesEditor
-          key={session.updatedAt}
-          session={session}
-          editing={editingTimes}
-          onDone={() => setEditingTimes(false)}
-        />
+        <Stack gap={4}>
+          <SessionTimesEditor
+            key={session.updatedAt}
+            session={session}
+            editing={editingTimes}
+            onDone={() => setEditingTimes(false)}
+          />
+          {!editingTimes && (sessionPin || location || session.mapTag) && (
+            <Group gap="xs">
+              {sessionPin ? (
+                <Button
+                  size="compact-sm"
+                  variant="subtle"
+                  leftSection={<PlzIcon size={14} />}
+                  aria-label={location ? `View map pin for ${location}` : 'View session map pin'}
+                  onClick={() => setEditingLocation(true)}
+                >
+                  {location || 'Map pin'}
+                </Button>
+              ) : location ? (
+                <Text size="sm" c="dimmed">
+                  {location}
+                </Text>
+              ) : null}
+              {session.mapTag && <Badge>{session.mapTag}</Badge>}
+            </Group>
+          )}
+        </Stack>
       ) : null}
 
       {editingLocation && (
@@ -555,13 +584,9 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
         {session && startedOverADayAgo(session) ? (
           <Alert color={warningColor} p="xs">
             <Text size="xs">
-              This session started{' '}
-              {new Date(session.startedAt).toLocaleString([], {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-              , over a day ago. Logs added here go into it
-              {session.endedAt ? ', dated to when it ended' : ''}.
+              {session.endedAt
+                ? `New logs added here will be dated ${formatSessionDateTime(session.endedAt)}, when this session ended.`
+                : 'This session has been open for over a day. New logs added here will go into it.'}
             </Text>
           </Alert>
         ) : null}

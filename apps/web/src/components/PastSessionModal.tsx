@@ -1,0 +1,156 @@
+import { Button, Group, Loader, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { lazy, Suspense, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { createPastPracticeSession } from '../api/practice'
+import type { PracticeMapPoint } from '../api/profile'
+import { AddIcon } from '../icons'
+import { invalidateSessionEnd } from '../lib/invalidate'
+import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
+import { sessionHref } from '../lib/routes'
+import { uuidv7 } from '../lib/uuid'
+import { ErrorAlert } from './ErrorAlert'
+
+const PracticeMap = lazy(() => import('../pages/profile/PracticeMap'))
+
+/** Records a completed practice session, including visits without individual trick logs. */
+export function PastSessionModal({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [id] = useState(uuidv7)
+  const [openedAt] = useState(() => new Date())
+  const latest = toLocalInput(openedAt.toISOString())
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const [location, setLocation] = useState('')
+  const [note, setNote] = useState('')
+  const [mapTag, setMapTag] = useState('')
+  const [showMap, setShowMap] = useState(false)
+  const [pin, setPin] = useState<PracticeMapPoint>()
+  const startedAt = fromLocalInput(start)
+  const endedAt = fromLocalInput(end)
+  const problem = start && end ? sessionTimesProblem(startedAt, endedAt, openedAt) : null
+
+  const save = useMutation({
+    mutationFn: () =>
+      createPastPracticeSession({
+        id,
+        startedAt: startedAt.toISOString(),
+        endedAt: endedAt.toISOString(),
+        location: location.trim() || undefined,
+        note: note.trim() || undefined,
+        mapTag: mapTag.trim() || undefined,
+        ...pin,
+      }),
+    onSuccess: (session) => {
+      invalidateSessionEnd(queryClient)
+      onClose()
+      navigate(sessionHref(session.id))
+    },
+    meta: { showsError: true },
+  })
+
+  return (
+    <Modal opened onClose={onClose} title="Add a past session" size="lg">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (start && end && !problem && !save.isPending) save.mutate()
+        }}
+      >
+        <Stack gap="sm">
+          <Group grow align="flex-start">
+            <TextInput
+              type="datetime-local"
+              label="Started"
+              required
+              max={latest}
+              value={start}
+              onChange={(event) => setStart(event.currentTarget.value)}
+            />
+            <TextInput
+              type="datetime-local"
+              label="Ended"
+              required
+              max={latest}
+              value={end}
+              onChange={(event) => setEnd(event.currentTarget.value)}
+              error={problem}
+            />
+          </Group>
+          <TextInput
+            label="Location"
+            value={location}
+            onChange={(e) => setLocation(e.currentTarget.value)}
+          />
+          <Textarea
+            label="Notes"
+            value={note}
+            onChange={(e) => setNote(e.currentTarget.value)}
+            autosize
+            minRows={2}
+          />
+          <TextInput
+            label="Map tag"
+            placeholder="Conventions"
+            maxLength={80}
+            value={mapTag}
+            onChange={(e) => setMapTag(e.currentTarget.value)}
+          />
+          {showMap ? (
+            <Stack gap="xs">
+              <Text size="sm">Select where the session took place.</Text>
+              <Suspense fallback={<Loader aria-label="Loading pin picker" />}>
+                <PracticeMap points={pin ? [pin] : []} onPick={setPin} />
+              </Suspense>
+              {pin && (
+                <Group gap="xs">
+                  <Text size="sm">
+                    {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)}
+                  </Text>
+                  <Button size="xs" variant="subtle" onClick={() => setPin(undefined)}>
+                    Remove pin
+                  </Button>
+                </Group>
+              )}
+            </Stack>
+          ) : (
+            <Button variant="light" onClick={() => setShowMap(true)} w="fit-content">
+              Add map pin
+            </Button>
+          )}
+          <ErrorAlert error={save.error} title="Could not save the session" />
+          <Group justify="flex-end">
+            <Button variant="subtle" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              loading={save.isPending}
+              disabled={!start || !end || Boolean(problem)}
+            >
+              Save session
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
+  )
+}
+
+export function AddPastSessionButton() {
+  const [opened, setOpened] = useState(false)
+  return (
+    <>
+      <Button
+        size="xs"
+        variant="light"
+        leftSection={<AddIcon size={14} />}
+        onClick={() => setOpened(true)}
+      >
+        Add a past session
+      </Button>
+      {opened && <PastSessionModal onClose={() => setOpened(false)} />}
+    </>
+  )
+}

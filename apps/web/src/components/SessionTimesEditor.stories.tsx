@@ -17,9 +17,12 @@ export const Ended: Story = {}
 
 /** After the session's Edit action: the start and end as a form, for a session ended late. */
 export const Editing: Story = {
-  args: { editing: true },
+  args: { editing: true, session: { ...endedSession, linkUrl: 'https://example.com/convention' } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('button', { name: 'Save' })).toBeEnabled()
+    await expect(canvas.getByRole('textbox', { name: 'Photo or video link' })).toHaveValue(
+      'https://example.com/convention',
+    )
   },
 }
 

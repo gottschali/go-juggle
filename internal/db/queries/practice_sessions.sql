@@ -1,9 +1,17 @@
 -- name: CreatePracticeSession :one
--- A session that starts now: status 'active'. A session planned for
--- later goes through CreatePlannedSession instead. A replay of a create
--- (the id is there) returns no row, and the service reads the stored one.
-INSERT INTO practice_session (id, user_id, status, started_at, location, note, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, 'active', $3, $4, $5, $6, $7, $6, $7)
+-- Starts live practice or records a completed session and its pin in one write.
+-- A replay returns no row, and the service reads the stored session.
+INSERT INTO practice_session (
+    id, user_id, status, started_at, ended_at, location, note, latitude, longitude,
+    pin_set_manually, map_tag, created_at, created_by, updated_at, updated_by
+)
+VALUES (
+    sqlc.arg(id), sqlc.arg(user_id),
+    CASE WHEN sqlc.narg(ended_at)::timestamptz IS NULL THEN 'active'::session_status ELSE 'done'::session_status END,
+    sqlc.arg(started_at), sqlc.narg(ended_at), sqlc.narg(location), sqlc.narg(note),
+    sqlc.narg(latitude), sqlc.narg(longitude), sqlc.narg(latitude)::float8 IS NOT NULL,
+    sqlc.narg(map_tag), sqlc.arg(created_at), sqlc.arg(created_by), sqlc.arg(created_at), sqlc.arg(created_by)
+)
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
@@ -83,8 +91,12 @@ RETURNING *;
 UPDATE practice_session SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
 
 -- name: UpdatePracticeSessionTimes :one
-UPDATE practice_session SET started_at = $2, ended_at = $3, updated_at = $4, updated_by = $5
-WHERE id = $1 AND deleted_at IS NULL
+UPDATE practice_session SET started_at = sqlc.arg(started_at), ended_at = sqlc.narg(ended_at),
+    link_url = CASE WHEN sqlc.narg(link_url)::text IS NULL THEN link_url ELSE NULLIF(sqlc.narg(link_url), '') END,
+    map_tag = CASE WHEN sqlc.narg(map_tag)::text IS NULL THEN map_tag ELSE NULLIF(sqlc.narg(map_tag), '') END,
+    updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+    AND (ended_at IS NULL) = (sqlc.narg(ended_at)::timestamptz IS NULL)
 RETURNING *;
 
 -- name: SetPracticeSessionConstraints :one

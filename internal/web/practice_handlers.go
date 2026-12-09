@@ -28,6 +28,8 @@ type practiceSessionBody struct {
 	EndedAt   Time    `json:"endedAt" nullable:"true"`
 	Location  *string `json:"location"`
 	Note      *string `json:"note"`
+	MapTag    *string `json:"mapTag,omitempty"`
+	LinkURL   *string `json:"linkUrl,omitempty"`
 	PausedAt  Time    `json:"pausedAt" nullable:"true" doc:"Set while the session is paused"`
 	// Pauses already over; practiced time is endedAt - startedAt - pausedSeconds.
 	PausedSeconds int32                     `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
@@ -75,6 +77,8 @@ func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 		EndedAt:       Time(s.EndedAt),
 		Location:      pgText(s.Location),
 		Note:          pgText(s.Note),
+		MapTag:        pgText(s.MapTag),
+		LinkURL:       pgText(s.LinkUrl),
 		PausedAt:      Time(s.PausedAt),
 		PausedSeconds: s.PausedSeconds,
 		CreatedAt:     Time(s.CreatedAt),
@@ -116,12 +120,13 @@ var (
 type practiceSessions interface {
 	sessionConstrainer
 	Create(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, location, note *string) (dbgen.PracticeSession, error)
+	CreatePast(ctx context.Context, owner, id pgtype.UUID, startedAt, endedAt time.Time, location, note, mapTag *string, latitude, longitude *float64) (dbgen.PracticeSession, error)
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.PracticeSession, error)
 	Get(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error)
 	End(ctx context.Context, owner, id pgtype.UUID, endedAt time.Time) (dbgen.PracticeSession, error)
 	Pause(ctx context.Context, owner, id pgtype.UUID, pausedAt time.Time) (dbgen.PracticeSession, error)
 	Resume(ctx context.Context, owner, id pgtype.UUID, resumedAt time.Time) (dbgen.PracticeSession, error)
-	UpdateTimes(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, endedAt *time.Time) (dbgen.PracticeSession, error)
+	Edit(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, endedAt *time.Time, linkURL, mapTag *string) (dbgen.PracticeSession, error)
 	UpdateDetails(ctx context.Context, owner, id pgtype.UUID, location, note *string) (dbgen.PracticeSession, error)
 	SetConstraints(ctx context.Context, owner, id pgtype.UUID, c *service.TrickConstraints) (dbgen.PracticeSession, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
@@ -216,17 +221,31 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		OperationID:   "create-practice-session",
 		Method:        http.MethodPost,
 		Path:          "/practice-sessions",
-		Summary:       "Start a practice session",
+		Summary:       "Start or record a practice session",
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
 		Body struct {
-			ID        NewID     `json:"id"`
-			StartedAt time.Time `json:"startedAt"`
-			Location  *string   `json:"location,omitempty"`
-			Note      *string   `json:"note,omitempty"`
+			ID        NewID      `json:"id"`
+			StartedAt time.Time  `json:"startedAt"`
+			EndedAt   *time.Time `json:"endedAt,omitempty" doc:"Set to record a completed session"`
+			Latitude  *float64   `json:"latitude,omitempty" minimum:"-90" maximum:"90"`
+			Longitude *float64   `json:"longitude,omitempty" minimum:"-180" maximum:"180"`
+			MapTag    *string    `json:"mapTag,omitempty" maxLength:"80"`
+			Location  *string    `json:"location,omitempty"`
+			Note      *string    `json:"note,omitempty"`
 		}
 	}) (*output[practiceSessionBody], error) {
+		body := input.Body
+		if (body.Latitude == nil) != (body.Longitude == nil) {
+			return nil, huma.Error422UnprocessableEntity("Provide both latitude and longitude.")
+		}
+		if body.EndedAt != nil {
+			return respondSession(sessions.CreatePast(ctx, currentUser(ctx).ID, body.ID.UUID(), body.StartedAt, *body.EndedAt, body.Location, body.Note, body.MapTag, body.Latitude, body.Longitude))
+		}
+		if body.Latitude != nil || body.MapTag != nil {
+			return nil, huma.Error422UnprocessableEntity("Provide an end time when recording a session with a pin or map tag.")
+		}
 		return respondSession(sessions.Create(ctx, currentUser(ctx).ID, input.Body.ID.UUID(), input.Body.StartedAt, input.Body.Location, input.Body.Note))
 	})
 
@@ -319,16 +338,18 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		OperationID: "update-session-times",
 		Method:      http.MethodPatch,
 		Path:        "/practice-sessions/{id}/times",
-		Summary:     "Correct when a session started and ended",
+		Summary:     "Edit a session's times, map tag, or link",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
 			StartedAt time.Time  `json:"startedAt"`
 			EndedAt   *time.Time `json:"endedAt,omitempty" doc:"Required for an ended session, absent for a running one"`
+			LinkURL   *string    `json:"linkUrl,omitempty" maxLength:"2048" doc:"A private photo or video link; empty clears it"`
+			MapTag    *string    `json:"mapTag,omitempty" maxLength:"80" doc:"A private map tag; empty clears it"`
 		}
 	}) (*output[practiceSessionBody], error) {
-		return respondSession(sessions.UpdateTimes(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.StartedAt, input.Body.EndedAt))
+		return respondSession(sessions.Edit(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.StartedAt, input.Body.EndedAt, input.Body.LinkURL, input.Body.MapTag))
 	})
 
 	// Where and what a session is: the two fields it carries from the

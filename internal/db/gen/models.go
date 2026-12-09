@@ -837,6 +837,8 @@ type PracticeSession struct {
 	Latitude       pgtype.Float8      `json:"latitude"`
 	Longitude      pgtype.Float8      `json:"longitude"`
 	PinSetManually bool               `json:"pin_set_manually"`
+	MapTag         pgtype.Text        `json:"map_tag"`
+	LinkUrl        pgtype.Text        `json:"link_url"`
 }
 
 type PracticeTemplate struct {

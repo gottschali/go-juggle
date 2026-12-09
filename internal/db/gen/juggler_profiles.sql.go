@@ -382,7 +382,7 @@ WHERE id = $5 AND user_id = $4 AND deleted_at IS NULL
             FOR SHARE
         )
     ))
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints, latitude, longitude, pin_set_manually
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints, latitude, longitude, pin_set_manually, map_tag, link_url
 `
 
 type SetSessionCoordinatesParams struct {
@@ -424,6 +424,8 @@ func (q *Queries) SetSessionCoordinates(ctx context.Context, arg SetSessionCoord
 		&i.Latitude,
 		&i.Longitude,
 		&i.PinSetManually,
+		&i.MapTag,
+		&i.LinkUrl,
 	)
 	return i, err
 }
@@ -458,7 +460,7 @@ func (q *Queries) UserBadges(ctx context.Context, userID pgtype.UUID) ([]UserBad
 }
 
 const userSessionCoordinates = `-- name: UserSessionCoordinates :many
-SELECT id, latitude::float8, longitude::float8, started_at, note
+SELECT id, latitude::float8, longitude::float8, started_at, note, map_tag, link_url
 FROM practice_session
 WHERE user_id = $1 AND deleted_at IS NULL AND status <> 'planned' AND latitude IS NOT NULL
 ORDER BY started_at DESC, id
@@ -470,6 +472,8 @@ type UserSessionCoordinatesRow struct {
 	Longitude float64            `json:"longitude"`
 	StartedAt pgtype.Timestamptz `json:"started_at"`
 	Note      pgtype.Text        `json:"note"`
+	MapTag    pgtype.Text        `json:"map_tag"`
+	LinkUrl   pgtype.Text        `json:"link_url"`
 }
 
 func (q *Queries) UserSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]UserSessionCoordinatesRow, error) {
@@ -487,6 +491,8 @@ func (q *Queries) UserSessionCoordinates(ctx context.Context, userID pgtype.UUID
 			&i.Longitude,
 			&i.StartedAt,
 			&i.Note,
+			&i.MapTag,
+			&i.LinkUrl,
 		); err != nil {
 			return nil, err
 		}

@@ -1170,7 +1170,7 @@ export interface paths {
         /** List the user's practice sessions */
         get: operations["list-practice-sessions"];
         put?: never;
-        /** Start a practice session */
+        /** Start or record a practice session */
         post: operations["create-practice-session"];
         delete?: never;
         options?: never;
@@ -1365,7 +1365,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Correct when a session started and ended */
+        /** Edit a session's times, map tag, or link */
         patch: operations["update-session-times"];
         trace?: never;
     };
@@ -2905,11 +2905,21 @@ export interface components {
              */
             readonly $schema?: string;
             /**
+             * Format: date-time
+             * @description Set to record a completed session
+             */
+            endedAt?: string;
+            /**
              * Format: uuid
              * @description Client-generated UUIDv7
              */
             id: string;
+            /** Format: double */
+            latitude?: number;
             location?: string;
+            /** Format: double */
+            longitude?: number;
+            mapTag?: string;
             note?: string;
             /** Format: date-time */
             startedAt: string;
@@ -4275,7 +4285,9 @@ export interface components {
             endedAt: string | null;
             /** Format: uuid */
             id: string;
+            linkUrl?: string;
             location: string | null;
+            mapTag?: string;
             note: string | null;
             /**
              * Format: date-time
@@ -4613,8 +4625,10 @@ export interface components {
         SessionPointBody: {
             /** Format: double */
             latitude: number;
+            linkUrl?: string;
             /** Format: double */
             longitude: number;
+            mapTag?: string;
             note?: string;
             /** Format: uuid */
             sessionId: string;
@@ -5487,6 +5501,10 @@ export interface components {
              * @description Required for an ended session, absent for a running one
              */
             endedAt?: string;
+            /** @description A private photo or video link; empty clears it */
+            linkUrl?: string;
+            /** @description A private map tag; empty clears it */
+            mapTag?: string;
             /** Format: date-time */
             startedAt: string;
         };
