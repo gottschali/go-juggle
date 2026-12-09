@@ -42,7 +42,7 @@ WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND deleted_at IS NULL
 RETURNING *;
 
 -- name: UserSessionCoordinates :many
-SELECT id, latitude::float8, longitude::float8, started_at, note
+SELECT id, latitude::float8, longitude::float8, started_at, note, map_tag, link_url
 FROM practice_session
 WHERE user_id = $1 AND deleted_at IS NULL AND status <> 'planned' AND latitude IS NOT NULL
 ORDER BY started_at DESC, id;

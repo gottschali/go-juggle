@@ -13,10 +13,17 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet'
+import { formatSessionDateTime } from '../../lib/practiceSession'
 import type { PracticeMapPoint } from '../../api/profile'
 import { sessionHref } from '../../lib/routes'
 
-type Point = PracticeMapPoint & { sessionId?: string; startedAt?: string; note?: string }
+type Point = PracticeMapPoint & {
+  sessionId?: string
+  startedAt?: string
+  note?: string
+  mapTag?: string
+  linkUrl?: string
+}
 
 function PinPicker({ onPick }: { onPick: (point: PracticeMapPoint) => void }) {
   useMapEvents({
@@ -71,8 +78,18 @@ function PracticePins({ points, editing }: { points: Point[]; editing: boolean }
               {sessions.map((session) => (
                 <Stack key={session.sessionId} gap={4}>
                   <Anchor component={Link} to={sessionHref(session.sessionId!)}>
-                    {new Date(session.startedAt!).toLocaleString()}
+                    {formatSessionDateTime(session.startedAt!)}
                   </Anchor>
+                  {session.mapTag && (
+                    <Text size="sm" fw={500}>
+                      {session.mapTag}
+                    </Text>
+                  )}
+                  {session.linkUrl && (
+                    <Anchor href={session.linkUrl} target="_blank" rel="noreferrer" size="sm">
+                      View photo or video
+                    </Anchor>
+                  )}
                   {session.note && (
                     <Text size="sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                       {session.note}

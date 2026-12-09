@@ -1,12 +1,14 @@
-import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ErrorAlert } from './ErrorAlert'
+import { profileQueries } from '../api/profile'
 import { statsQueries } from '../api/stats'
 import { practiceQueries, updatePracticeSessionTimes } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { formatDuration } from '../lib/duration'
 import {
+  formatSessionDateTime,
   fromLocalInput,
   practicedSeconds,
   sessionTimesProblem,
@@ -14,25 +16,34 @@ import {
 } from '../lib/practiceSession'
 import { warningColor } from '../colors'
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-
 function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () => void }) {
   const queryClient = useQueryClient()
-  const [start, setStart] = useState(toLocalInput(session.startedAt))
-  const [end, setEnd] = useState(session.endedAt ? toLocalInput(session.endedAt) : '')
+  const initialStart = toLocalInput(session.startedAt)
+  const initialEnd = session.endedAt ? toLocalInput(session.endedAt) : ''
+  const [start, setStart] = useState(initialStart)
+  const [end, setEnd] = useState(initialEnd)
+  const [linkUrl, setLinkUrl] = useState(session.linkUrl ?? '')
+  const [mapTag, setMapTag] = useState(session.mapTag ?? '')
   const ended = Boolean(session.endedAt)
-  const problem = sessionTimesProblem(fromLocalInput(start), ended ? fromLocalInput(end) : null)
+  const startedAt = fromLocalInput(start === initialStart ? session.startedAt : start)
+  const endedAt = fromLocalInput(end === initialEnd && session.endedAt ? session.endedAt : end)
+  const problem = sessionTimesProblem(startedAt, ended ? endedAt : null)
 
   const save = useMutation({
     mutationFn: () =>
       updatePracticeSessionTimes(session.id, {
-        startedAt: fromLocalInput(start).toISOString(),
-        endedAt: ended ? fromLocalInput(end).toISOString() : undefined,
+        startedAt: start === initialStart ? session.startedAt : startedAt.toISOString(),
+        endedAt:
+          session.endedAt && end !== initialEnd
+            ? endedAt.toISOString()
+            : (session.endedAt ?? undefined),
+        linkUrl: linkUrl !== (session.linkUrl ?? '') ? linkUrl : undefined,
+        mapTag: mapTag !== (session.mapTag ?? '') ? mapTag : undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
       queryClient.invalidateQueries({ queryKey: statsQueries.allActivity() })
+      queryClient.invalidateQueries({ queryKey: profileQueries.all() })
       onDone()
     },
     meta: { showsError: true },
@@ -58,6 +69,20 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           />
         ) : null}
       </Group>
+      <TextInput
+        label="Map tag"
+        maxLength={80}
+        value={mapTag}
+        onChange={(e) => setMapTag(e.currentTarget.value)}
+      />
+      <TextInput
+        label="Photo or video link"
+        description="Only you can see this link."
+        type="url"
+        maxLength={2048}
+        value={linkUrl}
+        onChange={(e) => setLinkUrl(e.currentTarget.value)}
+      />
       {problem ? (
         <Alert color={warningColor} p="xs">
           <Text size="xs">{problem}</Text>
@@ -85,8 +110,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
  * When an ended session ended and how long was practiced (the page's heading
  * has the start), turning into a form to correct the times afterwards (a
  * session forgotten running, started late, ...) while `editing`; the
- * session's Edit action starts it. Times are checked as the server checks
- * them, with a warning before saving.
+ * session's Edit action starts it. The same form holds the private link and map tag.
  */
 export function SessionTimesEditor({
   session,
@@ -99,11 +123,19 @@ export function SessionTimesEditor({
 }) {
   if (editing) return <TimesForm session={session} onDone={onDone} />
 
-  // The page's heading is the start, and a running session has no more to say.
-  if (!session.endedAt) return null
   return (
-    <Text size="sm" c="dimmed">
-      Ended {when(session.endedAt)}, {formatDuration(practicedSeconds(session))} practiced
-    </Text>
+    <Stack gap={4}>
+      {session.endedAt && (
+        <Text size="sm" c="dimmed">
+          Ended {formatSessionDateTime(session.endedAt)},{' '}
+          {formatDuration(practicedSeconds(session))} practiced
+        </Text>
+      )}
+      {session.linkUrl && (
+        <Anchor href={session.linkUrl} target="_blank" rel="noreferrer" size="sm">
+          View photo or video
+        </Anchor>
+      )}
+    </Stack>
   )
 }

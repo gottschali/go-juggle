@@ -1,9 +1,9 @@
 import {
-  ActionIcon,
   Anchor,
   Button,
   Group,
   Loader,
+  Menu,
   Stack,
   Text,
   Tooltip,
@@ -16,14 +16,17 @@ import { Link } from 'react-router-dom'
 import { deletePracticeLog, practiceQueries } from '../api/practice'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
-import { dangerColor } from '../colors'
+import { dangerMenuItemProps } from '../colors'
 import { AddIcon, CatchesIcon, DeleteIcon, DurationIcon, EditIcon, RateIcon } from '../icons'
 import { formatLogValue, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { ErrorAlert } from './ErrorAlert'
 import { EditLogModal } from './EditLogModal'
 import { HandSideBadge } from './HandSide'
+import { AddPastSessionButton } from './PastSessionModal'
+import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 
@@ -101,33 +104,34 @@ function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
     invalidatePracticeData(queryClient, log.trickId)
   }
   return (
-    <Group gap={0} wrap="nowrap">
-      <Tooltip label="Correct this log">
-        <ActionIcon size="sm" aria-label={`Edit ${which}`} onClick={() => setEditing(true)}>
-          <EditIcon size={14} />
-        </ActionIcon>
-      </Tooltip>
-      {editing ? <EditLogModal log={log} opened onClose={() => setEditing(false)} /> : null}
-      <ActionIcon
-        size="sm"
-        color={dangerColor}
-        aria-label={`Delete ${which}`}
-        onClick={() => setConfirming(true)}
-      >
-        <DeleteIcon size={14} />
-      </ActionIcon>
-      <DeleteConfirmModal
-        opened={confirming}
-        onClose={() => setConfirming(false)}
-        what="this log"
-        onConfirm={remove}
-      >
-        <Text size="sm">
-          {name ? `${name}: ` : ''}
-          {formatLogValue(log)}, logged {logWhen(log)}.
-        </Text>
-      </DeleteConfirmModal>
-    </Group>
+    <>
+      <MoreActionsMenu label={which} compact>
+        <Menu.Item leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
+          Edit
+        </Menu.Item>
+        <Menu.Item
+          {...dangerMenuItemProps}
+          leftSection={<DeleteIcon size={14} />}
+          onClick={() => setConfirming(true)}
+        >
+          Delete
+        </Menu.Item>
+      </MoreActionsMenu>
+      {editing && <EditLogModal log={log} opened onClose={() => setEditing(false)} />}
+      {confirming && (
+        <DeleteConfirmModal
+          opened
+          onClose={() => setConfirming(false)}
+          what="this log"
+          onConfirm={remove}
+        >
+          <Text size="sm">
+            {name ? `${name}: ` : ''}
+            {formatLogValue(log)}, logged {logWhen(log)}.
+          </Text>
+        </DeleteConfirmModal>
+      )}
+    </>
   )
 }
 
@@ -200,7 +204,7 @@ export function LogsTable({
     {
       accessor: 'actions',
       title: <VisuallyHidden>Actions</VisuallyHidden>,
-      width: 76,
+      width: 44,
       render: (log) => <LogActions log={log} name={trickName?.(log)} />,
     },
   ]
@@ -247,14 +251,34 @@ export function PracticeLogTable() {
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
-  const logs = logsQuery.data?.pages.flat() ?? []
+  const [page, setPage] = useState(0)
+  const pages = logsQuery.data?.pages ?? []
+  const currentPage = Math.min(page, Math.max(0, pages.length - 1))
+  const logs = pages[currentPage]?.slice(0, PAGE_SIZE) ?? []
   const nameOf = (l: PracticeLog) => trickNames.get(l.trickId) ?? 'Trick'
+  const hasOlder = currentPage < pages.length - 1 || logsQuery.hasNextPage
+  const older = async () => {
+    if (currentPage < pages.length - 1) {
+      setPage(currentPage + 1)
+      return
+    }
+    const next = await logsQuery.fetchNextPage()
+    if (!next.isError && (next.data?.pages.length ?? 0) > currentPage + 1) {
+      setPage(currentPage + 1)
+    }
+  }
 
   if (logsQuery.isLoading) return <Loader />
-  if (logs.length === 0) {
-    return (
-      <Stack gap="xs" align="flex-start">
+  return (
+    <Stack gap="xs">
+      <Group justify="flex-end">
+        <AddPastSessionButton />
         <AddPastLogButton />
+      </Group>
+      <ErrorAlert error={logsQuery.error} title="Could not load practice logs" />
+      {logs.length > 0 ? (
+        <LogsTable logs={logs} trickName={nameOf} />
+      ) : !logsQuery.isError ? (
         <Text size="sm" c="dimmed">
           No logs yet. Log practice on a trick&apos;s page or in the{' '}
           <Anchor component={Link} to="/apps/practice-log" inherit>
@@ -262,27 +286,26 @@ export function PracticeLogTable() {
           </Anchor>
           .
         </Text>
-      </Stack>
-    )
-  }
-  return (
-    <>
-      <Group justify="flex-end" mb="xs">
-        <AddPastLogButton />
-      </Group>
-      <LogsTable logs={logs} trickName={nameOf} />
-      {logsQuery.hasNextPage ? (
-        <Group justify="center" mt="sm">
-          <Button
-            size="xs"
-            variant="light"
-            onClick={() => logsQuery.fetchNextPage()}
-            loading={logsQuery.isFetchingNextPage}
-          >
-            Show older logs
-          </Button>
-        </Group>
       ) : null}
-    </>
+      {(currentPage > 0 || hasOlder) && (
+        <Group justify="center">
+          {currentPage > 0 && (
+            <Button size="xs" variant="light" onClick={() => setPage(currentPage - 1)}>
+              Show newer logs
+            </Button>
+          )}
+          {hasOlder && (
+            <Button
+              size="xs"
+              variant="light"
+              onClick={older}
+              loading={logsQuery.isFetchingNextPage}
+            >
+              Show older logs
+            </Button>
+          )}
+        </Group>
+      )}
+    </Stack>
   )
 }

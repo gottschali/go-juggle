@@ -4,6 +4,18 @@ type SessionTimes = Pick<PracticeSession, 'startedAt' | 'endedAt' | 'pausedAt' |
 
 const ms = (iso: string) => new Date(iso).getTime()
 
+const sessionDateTime = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+/** A readable session timestamp in the viewer's local time. */
+export const formatSessionDateTime = (iso: string) => sessionDateTime.format(new Date(iso))
+
 /**
  * Seconds actually practiced in a session: from its start to its end (or
  * now, or the start of the pause it's in), less the time spent paused.

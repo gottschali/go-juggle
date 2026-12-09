@@ -435,3 +435,45 @@ func TestPracticeLogService_CreateIsIdempotent(t *testing.T) {
 	_, err := logs.Create(ctx, other.ID, params)
 	require.Error(t, err, "someone else's id")
 }
+
+func TestPracticeSessionService_RecordPastSession(t *testing.T) {
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	id := newTestUUID(t)
+	start := time.Now().Add(-48 * time.Hour).Truncate(time.Second)
+	end := start.Add(time.Hour)
+	location, note, tag := "Convention hall", "First visit", "Conventions"
+	lat, lon := 47.4, 8.5
+
+	session := must.OK(sessions.CreatePast(ctx, owner.ID, id, start, end, &location, &note, &tag, &lat, &lon))(t)
+	assert.Equal(t, dbgen.SessionStatusDone, session.Status)
+	assert.True(t, end.Equal(session.EndedAt.Time))
+	assert.Equal(t, location, session.Location.String)
+	assert.Equal(t, note, session.Note.String)
+	assert.Equal(t, tag, session.MapTag.String)
+	assert.InDelta(t, lat, session.Latitude.Float64, 0.000001)
+	assert.InDelta(t, lon, session.Longitude.Float64, 0.000001)
+	assert.True(t, session.PinSetManually)
+	assert.Empty(t, must.OK(q.ListLogsBySession(ctx, id))(t))
+
+	replay := must.OK(sessions.CreatePast(ctx, owner.ID, id, start, end, nil, nil, nil, nil, nil))(t)
+	assert.Equal(t, session, replay)
+
+	badLink := "javascript:alert(1)"
+	_, err := sessions.Edit(ctx, owner.ID, id, start, &end, &badLink, nil)
+	require.ErrorIs(t, err, ErrInvalidLinkURL)
+
+	link := "https://example.com/convention"
+	session = must.OK(sessions.Edit(ctx, owner.ID, id, start, &end, &link, nil))(t)
+	assert.Equal(t, link, session.LinkUrl.String)
+	assert.Equal(t, tag, session.MapTag.String)
+	publicPins := must.OK(q.PublicSessionCoordinates(ctx, owner.ID))(t)
+	require.Len(t, publicPins, 1)
+	assert.InDelta(t, lat, publicPins[0].Latitude, 0.000001)
+
+	empty := ""
+	session = must.OK(sessions.Edit(ctx, owner.ID, id, start, &end, &empty, nil))(t)
+	assert.False(t, session.LinkUrl.Valid)
+}

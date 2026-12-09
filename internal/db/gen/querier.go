@@ -85,9 +85,8 @@ type Querier interface {
 	// queue is the one with no scheduled_for, which practice_session_up_next_idx
 	// keeps unique per user.
 	CreatePlannedSession(ctx context.Context, arg CreatePlannedSessionParams) (PracticeSession, error)
-	// A session that starts now: status 'active'. A session planned for
-	// later goes through CreatePlannedSession instead. A replay of a create
-	// (the id is there) returns no row, and the service reads the stored one.
+	// Starts live practice or records a completed session and its pin in one write.
+	// A replay returns no row, and the service reads the stored session.
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreatePracticeTemplate(ctx context.Context, arg CreatePracticeTemplateParams) (PracticeTemplate, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)

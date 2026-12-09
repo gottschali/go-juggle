@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -26,11 +27,20 @@ func NewPracticeSessionService(db TxBeginner, q *dbgen.Queries) *PracticeSession
 
 // Create starts a new practice session owned by owner.
 func (s *PracticeSessionService) Create(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, location, note *string) (dbgen.PracticeSession, error) {
-	if err := checkSessionTimes(startedAt, nil, time.Now()); err != nil {
+	return s.create(ctx, owner, id, startedAt, nil, location, note, nil, nil, nil)
+}
+
+// CreatePast records a completed session, with an optional pin, in one write.
+func (s *PracticeSessionService) CreatePast(ctx context.Context, owner, id pgtype.UUID, startedAt, endedAt time.Time, location, note, mapTag *string, latitude, longitude *float64) (dbgen.PracticeSession, error) {
+	return s.create(ctx, owner, id, startedAt, &endedAt, location, note, mapTag, latitude, longitude)
+}
+
+func (s *PracticeSessionService) create(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, endedAt *time.Time, location, note, mapTag *string, latitude, longitude *float64) (dbgen.PracticeSession, error) {
+	if err := checkSessionTimes(startedAt, endedAt, time.Now()); err != nil {
 		return dbgen.PracticeSession{}, err
 	}
 	now := requiredTimestamptz(time.Now())
-	session, err := s.q.CreatePracticeSession(ctx, dbgen.CreatePracticeSessionParams{
+	params := dbgen.CreatePracticeSessionParams{
 		ID:        id,
 		UserID:    owner,
 		StartedAt: requiredTimestamptz(startedAt),
@@ -38,7 +48,19 @@ func (s *PracticeSessionService) Create(ctx context.Context, owner, id pgtype.UU
 		Note:      optionalText(note),
 		CreatedAt: now,
 		CreatedBy: owner,
-	})
+	}
+	if endedAt != nil {
+		params.EndedAt = requiredTimestamptz(*endedAt)
+	}
+	if latitude != nil && longitude != nil {
+		params.Latitude = pgtype.Float8{Float64: *latitude, Valid: true}
+		params.Longitude = pgtype.Float8{Float64: *longitude, Valid: true}
+	}
+	if mapTag != nil {
+		tag := strings.TrimSpace(*mapTag)
+		params.MapTag = nonEmptyText(&tag)
+	}
+	session, err := s.q.CreatePracticeSession(ctx, params)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The id is taken: a replay of this create if it is the owner's
 		// session, which is answered with the stored row.
@@ -195,6 +217,11 @@ var ErrInvalidSessionTimes = errors.New("invalid session times")
 // it ended. endedAt must be given exactly when the session has ended: a
 // running session is ended through End.
 func (s *PracticeSessionService) UpdateTimes(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, endedAt *time.Time) (dbgen.PracticeSession, error) {
+	return s.Edit(ctx, owner, id, startedAt, endedAt, nil, nil)
+}
+
+// Edit corrects a session's times and optionally replaces its link and map tag.
+func (s *PracticeSessionService) Edit(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, endedAt *time.Time, linkURL, mapTag *string) (dbgen.PracticeSession, error) {
 	current, err := s.getOwned(ctx, owner, id)
 	if err != nil {
 		return dbgen.PracticeSession{}, err
@@ -212,13 +239,33 @@ func (s *PracticeSessionService) UpdateTimes(ctx context.Context, owner, id pgty
 	if endedAt != nil {
 		ended = requiredTimestamptz(*endedAt)
 	}
+	link := pgtype.Text{}
+	if linkURL != nil {
+		link = pgtype.Text{String: strings.TrimSpace(*linkURL), Valid: true}
+		if link.String != "" {
+			validated, err := ValidateLinkURL(link.String)
+			if err != nil {
+				return dbgen.PracticeSession{}, err
+			}
+			link.String = validated
+		}
+	}
+	tag := pgtype.Text{}
+	if mapTag != nil {
+		tag = pgtype.Text{String: strings.TrimSpace(*mapTag), Valid: true}
+	}
 	updated, err := s.q.UpdatePracticeSessionTimes(ctx, dbgen.UpdatePracticeSessionTimesParams{
 		ID:        id,
 		StartedAt: requiredTimestamptz(startedAt),
 		EndedAt:   ended,
+		LinkUrl:   link,
+		MapTag:    tag,
 		UpdatedAt: requiredTimestamptz(time.Now()),
 		UpdatedBy: owner,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.PracticeSession{}, fmt.Errorf("%w: the session changed while editing", ErrInvalidSessionTimes)
+	}
 	if err != nil {
 		return dbgen.PracticeSession{}, fmt.Errorf("practice session: update times: %w", err)
 	}

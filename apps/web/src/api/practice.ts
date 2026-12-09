@@ -66,6 +66,14 @@ export const createPracticeSession = async (
   return localSession({ id, startedAt, location, note })
 }
 
+/** Records a completed session directly, including any pin, without starting live practice. */
+export const createPastPracticeSession = async (
+  fields: NonNullable<
+    import('./schema').operations['create-practice-session']['requestBody']
+  >['content']['application/json'],
+): Promise<PracticeSession> =>
+  apiClient.post('practice-sessions', { json: fields }).json<PracticeSession>()
+
 const sessionWrite = async (
   op: 'session.end' | 'session.pause' | 'session.resume',
   id: string,
@@ -93,7 +101,7 @@ export const resumePracticeSession = (id: string, at: string): Promise<void> =>
 /** Corrects a session's start, and for an ended session its end. */
 export const updatePracticeSessionTimes = async (
   id: string,
-  times: { startedAt: string; endedAt?: string },
+  times: { startedAt: string; endedAt?: string; linkUrl?: string; mapTag?: string },
 ): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}/times`, { json: times }).json<PracticeSession>()
 
@@ -135,9 +143,13 @@ export const fetchSessionLogs = async (sessionId: string): Promise<PracticeLog[]
   apiClient.get(`practice-sessions/${sessionId}/logs`).json<PracticeLog[]>()
 
 /** A page of every one of the user's logs, newest first, performed before before (an ISO time) if given. */
-export const fetchLogs = async (before?: string, limit = 100): Promise<PracticeLog[]> =>
+export const fetchLogs = async (
+  before?: string,
+  limit = 100,
+  beforeId?: string,
+): Promise<PracticeLog[]> =>
   apiClient
-    .get('practice-logs', { searchParams: before ? { before, limit } : { limit } })
+    .get('practice-logs', { searchParams: before ? { before, beforeId, limit } : { limit } })
     .json<PracticeLog[]>()
 
 /** The user's logs that belong to no session, performed in [after, before), oldest first. */
@@ -286,10 +298,14 @@ export const practiceQueries = {
   logFeed: (pageSize: number) =>
     infiniteQueryOptions({
       queryKey: [...key, 'logs', 'feed', pageSize],
-      queryFn: ({ pageParam }: { pageParam: string | undefined }) => fetchLogs(pageParam, pageSize),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: (last: PracticeLog[]) =>
-        last.length < pageSize ? undefined : last[last.length - 1].performedAt,
+      queryFn: ({ pageParam }: { pageParam: Pick<PracticeLog, 'performedAt' | 'id'> | null }) =>
+        fetchLogs(pageParam?.performedAt, pageSize + 1, pageParam?.id),
+      initialPageParam: null,
+      getNextPageParam: (last: PracticeLog[]) => {
+        if (last.length <= pageSize) return undefined
+        const { performedAt, id } = last[pageSize - 1]
+        return { performedAt, id }
+      },
     }),
   /** The logs in a time window that belong to no session. */
   sessionlessLogs: (after: string, before: string) =>

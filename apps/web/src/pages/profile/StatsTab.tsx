@@ -2,6 +2,7 @@ import { Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { profileQueries, type Highlights } from '../../api/profile'
+import { AddPastSessionButton } from '../../components/PastSessionModal'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { formatDuration } from '../../lib/duration'
 import { sessionHref, trickHref } from '../../lib/routes'
@@ -87,11 +88,23 @@ export function StatsTab() {
   return (
     <Stack gap="md">
       <ProfileStats {...stats.data} own />
-      {points.data && points.data.length > 0 && (
-        <Suspense fallback={<Loader aria-label="Loading practice map" />}>
-          <PracticeMap points={points.data} />
-        </Suspense>
-      )}
+      {points.data &&
+        (points.data.length > 0 ? (
+          <Suspense fallback={<Loader aria-label="Loading practice map" />}>
+            <PracticeMap points={points.data} />
+          </Suspense>
+        ) : (
+          <Paper p="sm">
+            <Stack gap="xs" align="flex-start">
+              <Title order={4}>Practice map</Title>
+              <Text size="sm" c="dimmed">
+                See where you&apos;ve juggled. Set a map pin from a session&apos;s menu, or add a
+                past session with a pin.
+              </Text>
+              <AddPastSessionButton />
+            </Stack>
+          </Paper>
+        ))}
       {points.isError && (
         <ErrorAlert error={points.error} title="Could not load practice locations" />
       )}

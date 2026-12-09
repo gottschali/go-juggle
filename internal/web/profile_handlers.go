@@ -117,6 +117,8 @@ type sessionPointBody struct {
 	SessionID ID      `json:"sessionId"`
 	StartedAt Time    `json:"startedAt"`
 	Note      *string `json:"note,omitempty"`
+	MapTag    *string `json:"mapTag,omitempty"`
+	LinkURL   *string `json:"linkUrl,omitempty"`
 }
 
 type badgeBody struct {
@@ -355,7 +357,11 @@ func registerProfileRoutes(api huma.API, profiles *service.ProfileService, auth 
 			return nil, serviceErrStatus(err)
 		}
 		return profileResponseOf(mapAll(points, func(p dbgen.UserSessionCoordinatesRow) sessionPointBody {
-			return sessionPointBody{PointBody{p.Latitude, p.Longitude}, ID(p.ID), Time(p.StartedAt), pgText(p.Note)}
+			return sessionPointBody{
+				PointBody: PointBody{p.Latitude, p.Longitude}, SessionID: ID(p.ID),
+				StartedAt: Time(p.StartedAt), Note: pgText(p.Note),
+				MapTag: pgText(p.MapTag), LinkURL: pgText(p.LinkUrl),
+			}
 		})), nil
 	})
 	huma.Register(api, huma.Operation{

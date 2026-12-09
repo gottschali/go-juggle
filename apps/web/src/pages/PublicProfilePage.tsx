@@ -1,4 +1,4 @@
-import { Anchor, Avatar, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Avatar, Container, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { lazy, Suspense } from 'react'
@@ -7,6 +7,7 @@ import { publishedPostsByProfile } from '../lib/blog'
 import { blogPostHref, trickHref } from '../lib/routes'
 import { profileQueries } from '../api/profile'
 import { ErrorAlert } from '../components/ErrorAlert'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 
 const PracticeMap = lazy(() => import('./profile/PracticeMap'))
@@ -15,6 +16,13 @@ export default function PublicProfilePage() {
   const { username = '' } = useParams()
   const profile = useQuery(profileQueries.public(username))
   const data = profile.data
+  const me = useCurrentUser().data
+  const settings = useQuery({
+    ...profileQueries.settings(),
+    enabled: Boolean(me && me.username === data?.username),
+  })
+  const showMapSharingNote =
+    me && me.username === data?.username && settings.data?.shareMap === false
   const posts = data ? publishedPostsByProfile(data.username) : []
 
   return (
@@ -83,11 +91,25 @@ export default function PublicProfilePage() {
             </Stack>
           )}
           <ProfileStats stats={data.stats} badges={data.badges} />
-          {data.map.length > 0 && (
+          {data.map.length > 0 ? (
             <Suspense fallback={<Loader aria-label="Loading practice map" />}>
               <PracticeMap points={data.map} />
             </Suspense>
-          )}
+          ) : showMapSharingNote ? (
+            <Paper p="sm">
+              <Stack gap="xs" align="flex-start">
+                <Title order={4}>Practice map</Title>
+                <Text size="sm" c="dimmed">
+                  Only you can see this note. Turn on{' '}
+                  <strong>Share practice map on public profile</strong> in settings to show
+                  approximate locations to visitors.
+                </Text>
+                <Anchor component={Link} to="/profile?tab=settings" size="sm">
+                  Open profile settings
+                </Anchor>
+              </Stack>
+            </Paper>
+          ) : null}
         </Stack>
       )}
     </Container>
