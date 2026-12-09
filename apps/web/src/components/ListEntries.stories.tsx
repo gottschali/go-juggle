@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { http, lists, signedIn } from '../../.storybook/msw-handlers'
+import { http, listEntries, lists, signedIn } from '../../.storybook/msw-handlers'
 import { ListEntries } from './ListEntries'
 
 /** Each story starts from the device's default layout, and leaves it so. */
@@ -53,18 +53,52 @@ export const OwnedOnAPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 }
 
-/** Dragging a trick into a new place (here with the keyboard) shows the new order at once. */
+const moveRequests = fn()
+
+/** A second keyboard drag uses the positions fetched after the first move rebalances the list. */
 export const Reordering: Story = {
+  beforeEach: ({ msw }) => {
+    moveRequests.mockClear()
+    let entries = listEntries
+    msw.use(
+      http.get('/lists/{id}/items', ({ response }) => response(200).json(entries)),
+      http.post('/lists/{id}/items/{itemId}/move', async ({ request, response }) => {
+        moveRequests(await request.json())
+        if (entries === listEntries) {
+          const [note, first, second, ...rest] = entries
+          entries = [note, second, first, ...rest].map((entry, i) => ({
+            ...entry,
+            position: `b0${i}`,
+          }))
+        } else {
+          const [note, first, second, third, ...rest] = entries
+          entries = [note, first, third, second, ...rest]
+        }
+        return response(200).json({ position: 'b02' })
+      }),
+    )
+  },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const handle = await canvas.findByRole('button', { name: 'Drag 531 to reorder' })
-    handle.focus()
-    await userEvent.keyboard(' ')
-    await userEvent.keyboard('{ArrowDown}')
-    await userEvent.keyboard(' ')
+    const drag531Down = async () => {
+      const handle = await canvas.findByRole('button', { name: 'Drag 531 to reorder' })
+      await waitFor(() => expect(handle).toHaveAttribute('aria-disabled', 'false'))
+      handle.focus()
+      await userEvent.keyboard(' ')
+      await userEvent.keyboard('{ArrowDown}')
+      await userEvent.keyboard(' ')
+    }
+
+    await drag531Down()
     // The first row is the note the list opens with.
-    const rows = canvasElement.querySelectorAll<HTMLElement>('tr.mantine-datatable-row')
-    await expect(within(rows[1]).getByRole('link', { name: 'Cascade' })).toBeVisible()
-    await expect(within(rows[2]).getByRole('link', { name: '531' })).toBeVisible()
+    await waitFor(() => {
+      const rows = canvasElement.querySelectorAll<HTMLElement>('tr.mantine-datatable-row')
+      expect(within(rows[1]).getByRole('link', { name: 'Cascade' })).toBeVisible()
+      expect(within(rows[2]).getByRole('link', { name: '531' })).toBeVisible()
+    })
+    await drag531Down()
+    await waitFor(() =>
+      expect(moveRequests).toHaveBeenNthCalledWith(2, { after: 'b03', before: 'b04' }),
+    )
   },
 }
 
@@ -90,6 +124,24 @@ export const Sorted: Story = {
   },
 }
 
+/** Sort a list using the viewer's latest practice dates for its entries. */
+export const RecentlyPracticed: Story = {
+  args: { sort: { columnAccessor: 'lastPracticedAt', direction: 'desc' }, onSortChange: fn() },
+  beforeEach: ({ msw }) => {
+    const entries = listEntries.map((entry, i) =>
+      i === 2 ? { ...entry, lastPracticedAt: '2026-04-01T12:00:00Z' } : entry,
+    )
+    msw.use(http.get('/lists/{id}/items', ({ response }) => response(200).json(entries)))
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole('table')
+    await waitFor(() => {
+      const [, firstEntry] = within(table).getAllByRole('row')
+      expect(within(firstEntry).getByRole('link', { name: 'Cascade' })).toBeVisible()
+    })
+  },
+}
+
 /** Someone else's list: in its order, but with no handles or actions to change it. */
 export const NotOwned: Story = {
   args: { list: lists[3] },
@@ -105,6 +157,6 @@ export const Empty: Story = {
     msw.use(http.get('/lists/{id}/items', ({ response }) => response(200).json([])))
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/No tricks yet/)).toBeVisible()
+    await expect(await canvas.findByText(/Nothing on the list yet/)).toBeVisible()
   },
 }

@@ -238,6 +238,8 @@ type Querier interface {
 	// trick was deleted drops out, like the list item for it does.
 	ListGoalsByTrickList(ctx context.Context, trickListID pgtype.UUID) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
+	// Only the requesting viewer's live logs for tricks on this list.
+	ListItemLastPracticed(ctx context.Context, arg ListItemLastPracticedParams) ([]ListItemLastPracticedRow, error)
 	// A user's library: their own lists, the public lists they follow, and the
 	// built-in ones, own first. is_built_in marks the system account's lists.
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
@@ -265,6 +267,8 @@ type Querier interface {
 	ListMilestonesByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	// Attended ids the index lacks: what cmd/edgesync fill fetches.
 	ListMissingEdgeEventIDs(ctx context.Context) ([]int32, error)
+	// Includes hidden items so order edits can avoid their positions.
+	ListOrderedTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]ListOrderedTrickListItemsRow, error)
 	// The owner's live tricks that have a siteswap, with its notation, in
 	// GetOwnedTrickForSiteswap's order of preference: finding the tricks that
 	// share a pattern (rotations included) needs every notation at hand.
@@ -357,6 +361,8 @@ type Querier interface {
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
 	LockFeedbackSender(ctx context.Context, id pgtype.UUID) error
+	// Serializes writes to a list's membership and order.
+	LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)

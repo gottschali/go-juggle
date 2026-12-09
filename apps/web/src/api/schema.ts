@@ -1013,7 +1013,7 @@ export interface paths {
         get?: never;
         /**
          * Put a list's items in a new order
-         * @description Keeps a sort of the list as its own order. The ids must be every item the list shows, notes included, once each; else the list changed since it was loaded (409).
+         * @description Keeps a sort of the list as its own order. Give the items' current order and the new order, notes included. The API returns 409 if the current order changed or the new order is not a permutation of it.
          */
         put: operations["set-list-order"];
         post?: never;
@@ -4214,6 +4214,11 @@ export interface components {
              * @enum {string}
              */
             kind: "trick" | "note";
+            /**
+             * Format: date-time
+             * @description When the viewer last practiced this trick
+             */
+            lastPracticedAt?: string;
             /** @description A note item's text, or what the list says about its trick */
             note?: string;
             /** @description Opaque sort key; send a neighbour's key back to move an item next to it */
@@ -4429,13 +4434,13 @@ export interface components {
             name?: string;
             notation: string;
             /**
-             * @description reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name
+             * @description reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name
              * @enum {string}
              */
-            outcome: "reused" | "renamed" | "created" | "onList" | "repeated" | "invalid" | "nameTaken";
+            outcome: "reused" | "renamed" | "renamedOnList" | "created" | "onList" | "repeated" | "invalid" | "nameTaken";
             /**
              * Format: uuid
-             * @description The trick the line comes to; absent for an invalid line, and for one a dry run would create
+             * @description The trick the line comes to; absent for an invalid line and when the trick would be created by this dry run
              */
             trickId?: string;
             /** @description That trick's name, after a rename; for nameTaken, the trick that has the name */
@@ -5037,7 +5042,9 @@ export interface components {
              * @example /api/v1/schemas/SetListOrderRequest.json
              */
             readonly $schema?: string;
-            /** @description Every item's id, in the new order */
+            /** @description Every visible item's id in the list's current order */
+            expectedItemIds: string[] | null;
+            /** @description Every visible item's id in the new order */
             itemIds: string[] | null;
         };
         SetPlanEntryStateRequest: {

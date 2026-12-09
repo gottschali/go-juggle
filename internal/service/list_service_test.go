@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -107,7 +108,9 @@ func TestListService_SetOrder(t *testing.T) {
 	ctx := context.Background()
 	a, b, c := f.itemIDs[0], f.itemIDs[1], f.itemIDs[2]
 
-	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, []pgtype.UUID{c, a, b}), "SetOrder")
+	original := []pgtype.UUID{a, b, c}
+	saved := []pgtype.UUID{c, a, b}
+	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, original, saved), "SetOrder")
 	ids, _ := f.order(t)
 	require.True(t, equalIDs(ids, []pgtype.UUID{c, a, b}), "order = %v", ids)
 
@@ -117,19 +120,53 @@ func TestListService_SetOrder(t *testing.T) {
 	ids, _ = f.order(t)
 	require.True(t, equalIDs(ids, []pgtype.UUID{a, b, c}), "order = %v", ids)
 
+	// An undo from a tab that has yet to see the move must not overwrite it.
+	require.ErrorIs(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, saved, []pgtype.UUID{b, a, c}), ErrStaleNeighbours)
+
 	// An order of other items than the list's is from a stale copy.
 	for name, order := range map[string][]pgtype.UUID{
 		"missing one":  {a, b},
 		"repeated one": {a, b, b},
 		"unknown one":  {a, b, newTestUUID(t)},
 	} {
-		require.ErrorIs(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, order), ErrStaleNeighbours, name)
+		require.ErrorIs(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, original, order), ErrStaleNeighbours, name)
 	}
 	ids, _ = f.order(t)
 	require.True(t, equalIDs(ids, []pgtype.UUID{a, b, c}), "a refused order changes nothing")
 
 	other := createTestUser(t, f.q)
-	require.Error(t, f.lists.SetOrder(ctx, other.ID, f.list.ID, []pgtype.UUID{a, b, c}), "someone else's list")
+	require.Error(t, f.lists.SetOrder(ctx, other.ID, f.list.ID, original, saved), "someone else's list")
+}
+
+func TestListService_ConcurrentSetOrder(t *testing.T) {
+	f := newListFixture(t, 3)
+	ctx := t.Context()
+	original := f.itemIDs
+	type result struct {
+		order []pgtype.UUID
+		err   error
+	}
+	start := make(chan struct{})
+	results := make(chan result, 2)
+	for _, order := range [][]pgtype.UUID{
+		{original[1], original[0], original[2]},
+		{original[0], original[2], original[1]},
+	} {
+		go func() {
+			<-start
+			err := f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, original, order)
+			results <- result{order, err}
+		}()
+	}
+	close(start)
+	first, second := <-results, <-results
+	if first.err != nil {
+		first, second = second, first
+	}
+	require.NoError(t, first.err)
+	require.ErrorIs(t, second.err, ErrStaleNeighbours)
+	ids, _ := f.order(t)
+	assert.Equal(t, first.order, ids)
 }
 
 func TestListService_MoveRebalancesWhenExhausted(t *testing.T) {
@@ -188,6 +225,40 @@ func TestListService_VisibilityAndOwnership(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 	// ... but a readable one (from the public list) can be saved.
 	require.NoError(t, f.lists.AddTrick(ctx, other.ID, mine.ID, f.items[0].ID), "AddTrick of a readable trick")
+}
+
+func TestListService_LastPracticedIsScopedToViewer(t *testing.T) {
+	f := newListFixture(t, 2)
+	ctx := context.Background()
+	viewer := createTestUser(t, f.q)
+	public := dbgen.ListVisibilityPublic
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}))(t)
+	logs := NewPracticeLogService(f.q)
+	start := time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)
+	log := func(user pgtype.UUID, at time.Time) dbgen.PracticeLog {
+		t.Helper()
+		catches := 20.0
+		return must.OK(logs.Create(ctx, user, CreateLogParams{
+			ID: newTestUUID(t), TrickID: f.items[0].ID, PerformedAt: at,
+			Grain: dbgen.GrainObservation, Metric: dbgen.MetricCatches, Attempts: 1,
+			SumValue: &catches, MinValue: &catches, MaxValue: &catches,
+		}))(t)
+	}
+	log(f.owner.ID, start.Add(3*time.Hour))
+	log(viewer.ID, start)
+	log(viewer.ID, start.Add(time.Hour))
+	deleted := log(viewer.ID, start.Add(2*time.Hour))
+	require.NoError(t, logs.Delete(ctx, viewer.ID, deleted.ID))
+
+	entries := must.OK(f.lists.Entries(ctx, viewer.ID, f.list.ID))(t)
+	require.Len(t, entries, 2)
+	require.True(t, entries[0].LastPracticedAt.Valid)
+	assert.True(t, entries[0].LastPracticedAt.Time.Equal(start.Add(time.Hour)))
+	assert.False(t, entries[1].LastPracticedAt.Valid)
+
+	anonymous := must.OK(f.lists.Entries(ctx, pgtype.UUID{}, f.list.ID))(t)
+	require.Len(t, anonymous, 2)
+	assert.False(t, anonymous[0].LastPracticedAt.Valid)
 }
 
 func TestListService_PatchKeepsUnsetFields(t *testing.T) {
@@ -473,9 +544,15 @@ func TestListService_NotesAndItems(t *testing.T) {
 
 	// A deleted trick's item is not shown, and an order leaves it out.
 	require.NoError(t, f.tricks.Delete(ctx, f.owner.ID, f.items[0].ID), "delete trick")
-	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, []pgtype.UUID{b, noteID}), "SetOrder of the shown items")
+	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, []pgtype.UUID{noteID, b}, []pgtype.UUID{b, noteID}), "SetOrder of the shown items")
 	ids, _ := f.order(t)
 	assert.True(t, equalIDs(ids, []pgtype.UUID{b, noteID}), "order = %v", ids)
+
+	// A hidden item after the last visible one cannot block a move to the end.
+	_, pos = f.order(t)
+	must.OK(f.lists.Move(ctx, f.owner.ID, f.list.ID, b, &pos[1], nil))(t, "move after visible note")
+	ids, _ = f.order(t)
+	assert.Equal(t, []pgtype.UUID{noteID, b}, ids)
 
 	// Removing an item, a note here, by id.
 	require.NoError(t, f.lists.RemoveItem(ctx, f.owner.ID, f.list.ID, noteID), "RemoveItem")

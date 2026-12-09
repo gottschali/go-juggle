@@ -103,6 +103,8 @@ export interface SortableRecords<T> {
   onMove: (from: number, to: number) => void
   /** Names a record's drag handle for a screen reader, as in "Drag 531 to reorder". */
   handleLabel?: (record: T) => string
+  /** Temporarily disables drag while a move is being saved. */
+  disabled?: boolean
 }
 
 export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
@@ -195,6 +197,7 @@ export function ResponsiveDataTable<T>({
     <SortableArea
       ids={records.map((r) => String(getRecordId(r, idAccessor)))}
       onMove={sortable.onMove}
+      disabled={sortable.disabled}
       layout={cards ? 'cards' : 'table'}
     >
       {content}
@@ -236,11 +239,13 @@ function LayoutToggle({
 function SortableArea({
   ids,
   onMove,
+  disabled,
   layout,
   children,
 }: {
   ids: string[]
   onMove: (from: number, to: number) => void
+  disabled?: boolean
   layout: TableLayout
   children: ReactNode
 }) {
@@ -249,8 +254,10 @@ function SortableArea({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return
-    onMove(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)))
+    if (disabled || !over || active.id === over.id) return
+    const from = ids.indexOf(String(active.id))
+    const to = ids.indexOf(String(over.id))
+    if (from >= 0 && to >= 0) onMove(from, to)
   }
   return (
     <DndContext
@@ -261,6 +268,7 @@ function SortableArea({
     >
       <SortableContext
         items={ids}
+        disabled={disabled}
         // Cards sit in a grid on a wide screen; rows are one column.
         strategy={layout === 'cards' ? rectSortingStrategy : verticalListSortingStrategy}
       >

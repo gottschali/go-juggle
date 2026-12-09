@@ -78,14 +78,15 @@ export function invalidateSessionEnd(queryClient: QueryClient) {
 /**
  * Refreshes what a practice write may have changed, for one sent after the
  * user's action (a queued write that went out on reconnect), when the trick
- * it touched is not at hand: the sessions and logs, tricks, goals, stats
- * and plans. Prefer `invalidatePracticeData` where the trick is known.
+ * it touched is not at hand: the sessions and logs, tricks, goals, lists,
+ * stats and plans. Prefer `invalidatePracticeData` where the trick is known.
  */
 export function invalidateQueuedPractice(queryClient: QueryClient) {
   for (const queryKey of [
     practiceQueries.all(),
     trickQueries.all(),
     goalQueries.all(),
+    listQueries.all(),
     statsQueries.all(),
     profileQueries.all(),
     planQueries.all(),

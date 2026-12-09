@@ -177,6 +177,94 @@ func (q *Queries) LastTrickListPosition(ctx context.Context, trickListID pgtype.
 	return position, err
 }
 
+const listItemLastPracticed = `-- name: ListItemLastPracticed :many
+SELECT i.trick_id, MAX(pl.performed_at)::timestamptz AS last_practiced_at
+FROM trick_list_items i
+JOIN practice_log pl ON pl.trick_id = i.trick_id
+WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL
+  AND pl.user_id = $2 AND pl.deleted_at IS NULL
+GROUP BY i.trick_id
+`
+
+type ListItemLastPracticedParams struct {
+	ListID pgtype.UUID `json:"list_id"`
+	UserID pgtype.UUID `json:"user_id"`
+}
+
+type ListItemLastPracticedRow struct {
+	TrickID         pgtype.UUID        `json:"trick_id"`
+	LastPracticedAt pgtype.Timestamptz `json:"last_practiced_at"`
+}
+
+// Only the requesting viewer's live logs for tricks on this list.
+func (q *Queries) ListItemLastPracticed(ctx context.Context, arg ListItemLastPracticedParams) ([]ListItemLastPracticedRow, error) {
+	rows, err := q.db.Query(ctx, listItemLastPracticed, arg.ListID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListItemLastPracticedRow{}
+	for rows.Next() {
+		var i ListItemLastPracticedRow
+		if err := rows.Scan(&i.TrickID, &i.LastPracticedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrderedTrickListItems = `-- name: ListOrderedTrickListItems :many
+SELECT i.trick_list_id, i.trick_id, i.position, i.created_at, i.created_by, i.updated_at, i.updated_by, i.deleted_at, i.deleted_by, i.id, i.kind, i.note, (i.kind = 'note' OR t.id IS NOT NULL)::boolean AS visible
+FROM trick_list_items i
+LEFT JOIN tricks t ON t.id = i.trick_id AND t.deleted_at IS NULL
+WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL
+ORDER BY i.position
+`
+
+type ListOrderedTrickListItemsRow struct {
+	TrickListItem TrickListItem `json:"trick_list_item"`
+	Visible       bool          `json:"visible"`
+}
+
+// Includes hidden items so order edits can avoid their positions.
+func (q *Queries) ListOrderedTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]ListOrderedTrickListItemsRow, error) {
+	rows, err := q.db.Query(ctx, listOrderedTrickListItems, trickListID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrderedTrickListItemsRow{}
+	for rows.Next() {
+		var i ListOrderedTrickListItemsRow
+		if err := rows.Scan(
+			&i.TrickListItem.TrickListID,
+			&i.TrickListItem.TrickID,
+			&i.TrickListItem.Position,
+			&i.TrickListItem.CreatedAt,
+			&i.TrickListItem.CreatedBy,
+			&i.TrickListItem.UpdatedAt,
+			&i.TrickListItem.UpdatedBy,
+			&i.TrickListItem.DeletedAt,
+			&i.TrickListItem.DeletedBy,
+			&i.TrickListItem.ID,
+			&i.TrickListItem.Kind,
+			&i.TrickListItem.Note,
+			&i.Visible,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickListEntries = `-- name: ListTrickListEntries :many
 SELECT i.id, i.position, i.note, i.created_at, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation
 FROM trick_list_items i

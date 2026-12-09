@@ -29,6 +29,9 @@ const (
 	// PatternRenamed gives the user's one trick for the pattern, which had
 	// no name, the line's name, and puts it on the list.
 	PatternRenamed PatternOutcome = "renamed"
+	// PatternRenamedOnList gives an unnamed trick the line's name while
+	// keeping its existing list item in place.
+	PatternRenamedOnList PatternOutcome = "renamedOnList"
 	// PatternCreated creates a trick for the line and puts it on the list.
 	PatternCreated PatternOutcome = "created"
 	// PatternOnList is a trick that was on the list before: skipped.
@@ -73,8 +76,9 @@ type PatternResult struct {
 //     for the pattern is a siteswap-only one, it is given the name. Else a
 //     new trick with the name and the pattern is created.
 //
-// Tricks already on the list, and lines that come to a trick an earlier
-// line put there, are skipped. Unlike AddSiteswaps, a line that can't go
+// Tricks already on the list keep their positions, including ones an earlier
+// line put there. A named line can still name an unnamed trick in place.
+// Unlike AddSiteswaps, a line that can't go
 // in (a notation that isn't a siteswap, a name taken by another trick) is
 // reported in its result and does not stop the others. With dryRun
 // nothing is written: the results say what the same call would do.
@@ -87,15 +91,20 @@ func (s *ListService) AddPatterns(ctx context.Context, owner, listID pgtype.UUID
 		if err != nil {
 			return nil, err
 		}
+		createdIDs := make(map[pgtype.UUID]bool)
 		for i := range results {
+			id := results[i].Trick.ID
 			if results[i].Outcome == PatternCreated {
+				createdIDs[id] = true
+			}
+			if createdIDs[id] {
 				results[i].Trick.ID = pgtype.UUID{}
 			}
 		}
 		return results, nil
 	}
 	var results []PatternResult
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) (err error) {
+	err := s.inListWrite(ctx, listID, func(q *dbgen.Queries) (err error) {
 		results, err = appendPatterns(ctx, q, owner, listID, lines)
 		return err
 	})
@@ -218,13 +227,16 @@ func (p *patternPlanner) plan(line PatternLine) PatternResult {
 		outcome = PatternCreated
 	}
 
-	switch {
-	case trick != nil && p.onList[trick.ID]:
-		result.Outcome, result.Trick = PatternOnList, *trick
-		return result
-	case trick != nil && p.added[trick.ID]:
-		result.Outcome, result.Trick = PatternRepeated, *trick
-		return result
+	if trick != nil && (p.onList[trick.ID] || p.added[trick.ID]) {
+		if outcome == PatternRenamed {
+			outcome = PatternRenamedOnList
+		} else {
+			result.Outcome, result.Trick = PatternRepeated, *trick
+			if p.onList[trick.ID] {
+				result.Outcome = PatternOnList
+			}
+			return result
+		}
 	}
 	if outcome != PatternReused && line.Name != "" {
 		if other, taken := p.byName[line.Name]; taken {
@@ -235,7 +247,7 @@ func (p *patternPlanner) plan(line PatternLine) PatternResult {
 	}
 
 	switch outcome {
-	case PatternRenamed:
+	case PatternRenamed, PatternRenamedOnList:
 		trick.Name = pgtype.Text{String: line.Name, Valid: true}
 		p.byName[line.Name] = trick
 	case PatternCreated:
@@ -252,7 +264,9 @@ func (p *patternPlanner) plan(line PatternLine) PatternResult {
 			p.byName[line.Name] = trick
 		}
 	}
-	p.added[trick.ID] = true
+	if outcome.adds() {
+		p.added[trick.ID] = true
+	}
 	result.Outcome, result.Trick = outcome, *trick
 	return result
 }
@@ -321,7 +335,7 @@ func applyPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.U
 				return dbError("list: create trick", err)
 			}
 			r.Trick = created
-		case PatternRenamed:
+		case PatternRenamed, PatternRenamedOnList:
 			renamed, err := q.UpdateTrickName(ctx, dbgen.UpdateTrickNameParams{
 				ID: r.Trick.ID, Name: r.Trick.Name, UpdatedAt: now, UpdatedBy: owner,
 			})
