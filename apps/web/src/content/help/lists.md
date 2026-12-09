@@ -15,6 +15,9 @@ in [Trick Lists](/apps/lists).
 - **[Goals](/help/goals) sit on the items.** A list of tricks with a goal
   on each item is what used to be called a project: the list shows how far
   along the whole thing is.
+- **Notes between the tricks.** Add a note to say what to watch for or
+  why the next trick comes next, and put a note on any trick from its
+  menu ("keep the throws at eye height"). Notes move like tricks.
 - **Paste many at once.** Paste patterns, in a list's menu, takes one
   pattern per line: the siteswap, then a name if you like (`441 Shower`).
   Before anything is saved it shows what each line will do: use a trick

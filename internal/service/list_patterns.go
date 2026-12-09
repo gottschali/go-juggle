@@ -340,6 +340,7 @@ func applyPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.U
 			}
 		}
 		if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+			ID:          newV7(),
 			TrickListID: listID,
 			TrickID:     r.Trick.ID,
 			Position:    position,

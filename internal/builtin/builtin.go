@@ -331,7 +331,7 @@ func (s *Seeder) List(
 	}
 	for i, id := range missing {
 		if _, err := s.Q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-			TrickListID: list.ID, TrickID: id, Position: positions[i], CreatedAt: s.Now, CreatedBy: owner,
+			ID: NewUUID(), TrickListID: list.ID, TrickID: id, Position: positions[i], CreatedAt: s.Now, CreatedBy: owner,
 		}); err != nil {
 			return fmt.Errorf("add item: %w", err)
 		}

@@ -9,11 +9,23 @@ const entry = (
   progress: number[] = [],
 ) =>
   ({
+    id: position,
+    kind: 'trick',
     position,
     createdAt,
     goals: progress.map((p) => ({ progress: p })),
     trick: { id: position, ...trick },
   }) as unknown as ListEntry
+
+const note = (position: string) =>
+  ({
+    id: position,
+    kind: 'note',
+    position,
+    note: 'a note',
+    createdAt: '2026-01-01T00:00:00Z',
+    goals: [],
+  }) as ListEntry
 
 // In list order, as the API sends them.
 const entries = [
@@ -81,6 +93,16 @@ describe('sortListEntries', () => {
         sortListEntries(es, { columnAccessor: 'lastPracticedAt', direction: 'asc' }, practiced),
       ),
     ).toEqual(['a1', 'a2', 'a0'])
+  })
+
+  it('puts notes after the tricks in every sort but the list order', () => {
+    const es = [note('Z0'), ...entries]
+    for (const columnAccessor of ['name', 'props', 'createdAt', 'progress', 'lastPracticedAt']) {
+      for (const direction of ['asc', 'desc'] as const) {
+        expect(sortListEntries(es, { columnAccessor, direction }).at(-1)?.position).toBe('Z0')
+      }
+    }
+    expect(sortListEntries(es, LIST_ORDER)[0].position).toBe('Z0')
   })
 
   it("treats an unknown column as the list's order", () => {

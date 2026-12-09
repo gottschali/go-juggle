@@ -31,6 +31,7 @@ const (
 	testLog     = "01935f3b-7c4a-7def-8123-0123456789ac"
 	testList    = "01935f3b-7c4a-7def-8123-0123456789ad"
 	testGoal    = "01935f3b-7c4a-7def-8123-0123456789ae"
+	testItem    = "01935f3b-7c4a-7def-8123-0123456789af"
 	// A v4 id, which a create request may not mint.
 	testV4 = "7f3a9c12-5e8d-4b1a-9c30-1f2e4d6a8b90"
 )

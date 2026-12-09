@@ -146,9 +146,12 @@ type reusedTrickBody struct {
 }
 
 type listEntryBody struct {
+	ID        ID         `json:"id" doc:"The item's id, which the item routes take"`
+	Kind      string     `json:"kind" enum:"trick,note" doc:"trick: a trick on the list; note: text between the tricks"`
 	Position  string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
-	CreatedAt time.Time  `json:"createdAt" doc:"When the trick was put on the list"`
-	Trick     trickBody  `json:"trick"`
+	Note      string     `json:"note,omitempty" doc:"A note item's text, or what the list says about its trick"`
+	CreatedAt time.Time  `json:"createdAt" doc:"When the item was put on the list"`
+	Trick     *trickBody `json:"trick,omitempty" doc:"A trick item's trick; absent for a note"`
 	Goals     []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
@@ -158,9 +161,16 @@ type positionBody struct {
 }
 
 // listItemPath names an item of a list by its trick.
-type listItemPath struct {
+// listTrickPath is a trick's membership of a list, for Save to list.
+type listTrickPath struct {
 	ID      ID `path:"id"`
 	TrickID ID `path:"trickId"`
+}
+
+// listItemPath is one item of a list.
+type listItemPath struct {
+	ID     ID `path:"id"`
+	ItemID ID `path:"itemId"`
 }
 
 type listGoalPath struct {
@@ -182,13 +192,32 @@ type listService interface {
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
 	Entries(ctx context.Context, user, id pgtype.UUID) ([]service.ListEntry, error)
 	AddTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
+	AddItem(ctx context.Context, owner, listID pgtype.UUID, item service.NewListItem) (service.ListEntry, error)
+	SetNote(ctx context.Context, owner, listID, itemID pgtype.UUID, note string) error
+	RemoveItem(ctx context.Context, owner, listID, itemID pgtype.UUID) error
 	AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, []service.ReusedTrick, error)
 	CreateWithSiteswaps(ctx context.Context, owner, id pgtype.UUID, f service.ListFields, notations []string) (int, []service.ReusedTrick, error)
 	AddPatterns(ctx context.Context, owner, listID pgtype.UUID, lines []service.PatternLine, dryRun bool) ([]service.PatternResult, error)
 	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
-	Move(ctx context.Context, owner, listID, trickID pgtype.UUID, after, before *string) (string, error)
-	SetOrder(ctx context.Context, owner, listID pgtype.UUID, trickIDs []pgtype.UUID) error
+	Move(ctx context.Context, owner, listID, itemID pgtype.UUID, after, before *string) (string, error)
+	SetOrder(ctx context.Context, owner, listID pgtype.UUID, itemIDs []pgtype.UUID) error
 	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
+}
+
+// toListEntryBody is an entry as the API sends it, with its goals' bodies.
+func toListEntryBody(e service.ListEntry, user pgtype.UUID, goals []goalBody) listEntryBody {
+	body := listEntryBody{
+		ID: ID(e.ID), Kind: string(e.Kind), Position: e.Position, Note: e.Note, CreatedAt: e.CreatedAt,
+		Goals: goals,
+	}
+	if e.Trick.ID.Valid {
+		trick := toTrickBody(e.Trick, user)
+		body.Trick = &trick
+	}
+	if body.Goals == nil {
+		body.Goals = []goalBody{}
+	}
+	return body
 }
 
 func toReusedTrickBody(r service.ReusedTrick) reusedTrickBody {
@@ -433,19 +462,64 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			if err != nil {
 				return nil, err
 			}
-			body[i] = listEntryBody{Position: e.Position, CreatedAt: e.CreatedAt, Trick: toTrickBody(e.Trick, user.ID), Goals: goals}
+			body[i] = toListEntryBody(e, user.ID, goals)
 		}
 		return respond(body), nil
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "add-list-item",
+		OperationID: "add-list-trick",
 		Method:      http.MethodPut,
-		Path:        "/lists/{id}/items/{trickId}",
+		Path:        "/lists/{id}/tricks/{trickId}",
 		Summary:     "Put a trick on a list",
+		Description: "Appends the trick unless it is on the list already (Save to list). The list page adds items, tricks or notes, with add-list-item.",
 		Middlewares: requireAuth(api, auth),
-	}, func(ctx context.Context, input *listItemPath) (*struct{}, error) {
+	}, func(ctx context.Context, input *listTrickPath) (*struct{}, error) {
 		return done(lists.AddTrick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "add-list-item",
+		Method:      http.MethodPost,
+		Path:        "/lists/{id}/items",
+		Summary:     "Append a trick or a note to a list",
+		Description: "With trickId, the trick (with an optional note on it); a trick on the list already comes back as its item, where it is. Without, a note, whose text is required.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			ID      NewID  `json:"id" doc:"Client-generated UUIDv7 for the item"`
+			TrickID *ID    `json:"trickId,omitempty" doc:"The trick to put on the list; omit for a note"`
+			Note    string `json:"note,omitempty" maxLength:"2000" doc:"A note's text, or a note on the trick"`
+		}
+	}) (*output[listEntryBody], error) {
+		user := currentUser(ctx)
+		item := service.NewListItem{ID: input.Body.ID.UUID(), Note: input.Body.Note}
+		if input.Body.TrickID != nil {
+			item.TrickID = input.Body.TrickID.UUID()
+		}
+		entry, err := lists.AddItem(ctx, user.ID, input.ID.UUID(), item)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(toListEntryBody(entry, user.ID, nil)), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-list-item-note",
+		Method:      http.MethodPut,
+		Path:        "/lists/{id}/items/{itemId}/note",
+		Summary:     "Change an item's note",
+		Description: "A note item's text, which can't be empty, or the note on a trick item, which empty text clears.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID     ID `path:"id"`
+		ItemID ID `path:"itemId"`
+		Body   struct {
+			Note string `json:"note" maxLength:"2000"`
+		}
+	}) (*struct{}, error) {
+		return done(lists.SetNote(ctx, currentUser(ctx).ID, input.ID.UUID(), input.ItemID.UUID(), input.Body.Note))
 	})
 
 	huma.Register(api, huma.Operation{
@@ -479,32 +553,43 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "remove-list-trick",
+		Method:      http.MethodDelete,
+		Path:        "/lists/{id}/tricks/{trickId}",
+		Summary:     "Take a trick off a list",
+		Description: "Whatever its item (Save to list). The list page removes items with remove-list-item.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *listTrickPath) (*struct{}, error) {
+		return done(lists.RemoveTrick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "remove-list-item",
 		Method:      http.MethodDelete,
-		Path:        "/lists/{id}/items/{trickId}",
-		Summary:     "Take a trick off a list",
+		Path:        "/lists/{id}/items/{itemId}",
+		Summary:     "Take an item, a trick or a note, off a list",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *listItemPath) (*struct{}, error) {
-		return done(lists.RemoveTrick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID()))
+		return done(lists.RemoveItem(ctx, currentUser(ctx).ID, input.ID.UUID(), input.ItemID.UUID()))
 	})
 
 	huma.Register(api, huma.Operation{
 		OperationID: "move-list-item",
 		Method:      http.MethodPost,
-		Path:        "/lists/{id}/items/{trickId}/move",
+		Path:        "/lists/{id}/items/{itemId}/move",
 		Summary:     "Move an item between two others",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
 		// Not the embedded listItemPath: huma skips the parameters of an
 		// embedded struct whose type is unexported.
-		ID      ID `path:"id"`
-		TrickID ID `path:"trickId"`
-		Body    struct {
+		ID     ID `path:"id"`
+		ItemID ID `path:"itemId"`
+		Body   struct {
 			After  *string `json:"after,omitempty" doc:"Position of the item it should follow; omit to move to the start"`
 			Before *string `json:"before,omitempty" doc:"Position of the item it should precede; omit to move to the end"`
 		}
 	}) (*output[positionBody], error) {
-		position, err := lists.Move(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID(), input.Body.After, input.Body.Before)
+		position, err := lists.Move(ctx, currentUser(ctx).ID, input.ID.UUID(), input.ItemID.UUID(), input.Body.After, input.Body.Before)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
@@ -516,16 +601,16 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Method:        http.MethodPut,
 		Path:          "/lists/{id}/order",
 		Summary:       "Put a list's items in a new order",
-		Description:   "Keeps a sort of the list as its own order. The ids must be every item on the list, once each; else the list changed since it was loaded (409).",
+		Description:   "Keeps a sort of the list as its own order. The ids must be every item the list shows, notes included, once each; else the list changed since it was loaded (409).",
 		DefaultStatus: http.StatusNoContent,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
-			TrickIDs []ID `json:"trickIds" minItems:"1" maxItems:"5000" doc:"Every item's trick id, in the new order"`
+			ItemIDs []ID `json:"itemIds" minItems:"1" maxItems:"5000" doc:"Every item's id, in the new order"`
 		}
 	}) (*struct{}, error) {
-		ids := mapAll(input.Body.TrickIDs, func(id ID) pgtype.UUID { return id.UUID() })
+		ids := mapAll(input.Body.ItemIDs, func(id ID) pgtype.UUID { return id.UUID() })
 		if err := lists.SetOrder(ctx, currentUser(ctx).ID, input.ID.UUID(), ids); err != nil {
 			return nil, serviceErrStatus(err)
 		}

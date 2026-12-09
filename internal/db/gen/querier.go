@@ -16,7 +16,10 @@ type Querier interface {
 	// first: what streaks are counted from. Planned sessions have no
 	// started_at and must not count: a plan is not practice.
 	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
+	// Puts a trick on a list. A trick removed from it before gets its old
+	// item back (id, creation time, note) at the new position.
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
+	AddTrickListNote(ctx context.Context, arg AddTrickListNoteParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
 	// Every announcement, the latest to publish first, with its author and
 	// how many readers have dismissed it.
@@ -186,7 +189,9 @@ type Querier interface {
 	GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, error)
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetTrickListByOwnerName(ctx context.Context, arg GetTrickListByOwnerNameParams) (TrickList, error)
+	// The live item of a trick on a list.
 	GetTrickListItem(ctx context.Context, arg GetTrickListItemParams) (TrickListItem, error)
+	GetTrickListItemByID(ctx context.Context, arg GetTrickListItemByIDParams) (TrickListItem, error)
 	GetTrickListWithOwner(ctx context.Context, arg GetTrickListWithOwnerParams) (GetTrickListWithOwnerRow, error)
 	GetTrickNote(ctx context.Context, arg GetTrickNoteParams) (TrickNote, error)
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
@@ -317,13 +322,16 @@ type Querier interface {
 	ListTagsForTrick(ctx context.Context, arg ListTagsForTrickParams) ([]Tag, error)
 	ListTemplateItems(ctx context.Context, templateID pgtype.UUID) ([]PracticeTemplateItem, error)
 	ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error)
-	// A list's live items with their tricks, in list order. An item whose
-	// trick was deleted drops out rather than showing a dangling row.
+	// A list's live trick items with their tricks, in list order. An item
+	// whose trick was deleted drops out rather than showing a dangling row.
+	// The notes between them are ListTrickListNotes.
 	ListTrickListEntries(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEntriesRow, error)
 	// Every goal of a user's that sits on one of their lists, oldest first:
 	// one query for the whole lists page.
 	ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
+	// A list's live note items, in list order.
+	ListTrickListNotes(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error)
 	// Which of a user's own lists hold a trick: backs the trick page's save
 	// control.
@@ -410,7 +418,10 @@ type Querier interface {
 	// them became due since the last reminder, and whether they practised
 	// today. Due as DueTricksForReview counts it.
 	RemindersDue(ctx context.Context, now pgtype.Timestamptz) ([]RemindersDueRow, error)
-	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
+	// Takes a trick off a list, whatever its item's id (Save to list's toggle).
+	RemoveTrickFromList(ctx context.Context, arg RemoveTrickFromListParams) error
+	// Takes an item, a trick or a note, off a list.
+	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) (int64, error)
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Moves a row to its pattern's canonical notation, while no row has it.
 	RenameSiteswap(ctx context.Context, arg RenameSiteswapParams) error
@@ -457,6 +468,7 @@ type Querier interface {
 	SetSessionCoordinates(ctx context.Context, arg SetSessionCoordinatesParams) (PracticeSession, error)
 	// Sets how a trick is animated; NULL goes back to the defaults.
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
+	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
 	// Brings a built-in trick's siteswap in line with its data.

@@ -37,38 +37,62 @@ export const deleteList = async (id: string): Promise<void> => {
 export const fetchListEntries = async (id: string): Promise<ListEntry[]> =>
   apiClient.get(`lists/${id}/items`).json<ListEntry[]>()
 
-/** Appends a trick to the list; a no-op if it's already there. */
+/**
+ * Puts a trick on a list, a no-op if it's already there: for Save to list,
+ * which knows the trick, not its item. The list page uses addListItem.
+ */
 export const addToList = async (listId: string, trickId: string): Promise<void> => {
-  await apiClient.put(`lists/${listId}/items/${trickId}`)
+  await apiClient.put(`lists/${listId}/tricks/${trickId}`)
 }
 
+/** Takes a trick off a list, whatever its item (Save to list). */
 export const removeFromList = async (listId: string, trickId: string): Promise<void> => {
-  await apiClient.delete(`lists/${listId}/items/${trickId}`)
+  await apiClient.delete(`lists/${listId}/tricks/${trickId}`)
 }
 
 /**
- * Moves a trick between two neighbours, named by their positions. Omit
+ * Appends an item to a list: a trick (with an optional note on it) or,
+ * without `trickId`, a note. A trick on the list already comes back as its
+ * own item, where it is.
+ */
+export const addListItem = async (
+  listId: string,
+  item: { id: string; trickId?: string; note?: string },
+): Promise<ListEntry> => apiClient.post(`lists/${listId}/items`, { json: item }).json<ListEntry>()
+
+/** Takes an item, a trick or a note, off a list. */
+export const removeListItem = async (listId: string, itemId: string): Promise<void> => {
+  await apiClient.delete(`lists/${listId}/items/${itemId}`)
+}
+
+/** A note item's text (not empty), or the note on a trick item ('' clears it). */
+export const setListItemNote = async (listId: string, itemId: string, note: string) => {
+  await apiClient.put(`lists/${listId}/items/${itemId}/note`, { json: { note } })
+}
+
+/**
+ * Moves an item between two neighbours, named by their positions. Omit
  * `after` to move to the start and `before` to move to the end. The server
  * answers 409 when the neighbours are stale, so callers should refetch.
  */
 export const moveInList = async (
   listId: string,
-  trickId: string,
+  itemId: string,
   neighbours: { after?: string; before?: string },
 ): Promise<string> => {
   const body = await apiClient
-    .post(`lists/${listId}/items/${trickId}/move`, { json: neighbours, retry: 0 })
+    .post(`lists/${listId}/items/${itemId}/move`, { json: neighbours, retry: 0 })
     .json<{ position: string }>()
   return body.position
 }
 
 /**
  * Keeps an order of a list's items (a sort the owner chose) as the list's
- * own: trickIds is every item, in the new order. A 409 means the list
- * changed since it was loaded.
+ * own: itemIds is every item, notes included, in the new order. A 409
+ * means the list changed since it was loaded.
  */
-export const setListOrder = async (listId: string, trickIds: string[]): Promise<void> => {
-  await apiClient.put(`lists/${listId}/order`, { json: { trickIds }, retry: 0 })
+export const setListOrder = async (listId: string, itemIds: string[]): Promise<void> => {
+  await apiClient.put(`lists/${listId}/order`, { json: { itemIds }, retry: 0 })
 }
 
 /**

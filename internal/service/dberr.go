@@ -24,6 +24,7 @@ var constraintErrors = map[string]error{
 	"practice_template_user_name_idx":           ErrTemplateNameTaken,
 	"practice_session_up_next_idx":              ErrUpNextTaken,
 	"practice_log_summary_unique_idx":           ErrLogConflict,
+	"trick_list_items_pkey":                     ErrIDTaken,
 	// Raised by practice_log_guard (migration 00034).
 	"practice_log_grain_conflict": ErrLogConflict,
 }

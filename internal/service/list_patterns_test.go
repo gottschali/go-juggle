@@ -127,5 +127,5 @@ func TestListService_AddPatternsWithinABatch(t *testing.T) {
 	assert.Equal(t, results[2].Trick.ID, results[3].Trick.ID)
 	added, reused := AddedAndReused(results)
 	assert.Equal(t, 2, added)
-	assert.Len(t, reused, 0)
+	assert.Empty(t, reused)
 }
