@@ -8,11 +8,13 @@ import {
   Group,
   Loader,
   Menu,
+  Modal,
   Popover,
   Progress,
   Select,
   Stack,
   Text,
+  Textarea,
   Tooltip,
   VisuallyHidden,
 } from '@mantine/core'
@@ -25,11 +27,12 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { createGoal } from '../api/goals'
 import {
-  addToList,
+  addListItem,
   listQueries,
   moveInList,
-  removeFromList,
   removeGoalFromList,
+  removeListItem,
+  setListItemNote,
   setListOrder,
 } from '../api/lists'
 import {
@@ -49,7 +52,15 @@ import {
 } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { DeleteIcon, GoalIcon, MoreIcon, RemoveIcon } from '../icons'
+import {
+  AddIcon,
+  DeleteIcon,
+  EditIcon,
+  GoalIcon,
+  ListNoteIcon,
+  MoreIcon,
+  RemoveIcon,
+} from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
 import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
 import { timeAgo } from '../lib/relativeTime'
@@ -66,6 +77,17 @@ import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickCard } from './TrickTable'
+
+/** A list entry that is a trick, not a note. */
+type TrickEntry = ListEntry & { trick: NonNullable<ListEntry['trick']> }
+
+const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
+
+/** What an entry is called: its trick's label, or a note's opening words. */
+const entryLabel = (e: ListEntry) =>
+  e.trick
+    ? trickLabel(e.trick)
+    : `note "${e.note.length > 30 ? `${e.note.slice(0, 30)}...` : e.note}"`
 
 /** An icon button's size: finger sized on a phone, compact beside a mouse. */
 function useActionSize() {
@@ -138,7 +160,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
 }
 
 /** Sets a goal on one item of the list: what to reach on that trick. */
-function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
+function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
   const queryClient = useQueryClient()
   const size = useActionSize()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
@@ -221,7 +243,63 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
   )
 }
 
-/** What the owner can do with one item: set a goal on it, and the rest behind the dots. */
+/** Writes a note: a note item's text, or the note on a trick of the list. */
+function NoteModal({
+  opened,
+  onClose,
+  title,
+  initial,
+  required,
+  onSave,
+}: {
+  opened: boolean
+  onClose: () => void
+  title: string
+  initial: string
+  /** A note item's text can't be empty; a trick's note can, which clears it. */
+  required: boolean
+  onSave: (note: string) => Promise<unknown>
+}) {
+  const [note, setNote] = useState(initial)
+  const save = useMutation({
+    mutationFn: () => onSave(note.trim()),
+    onSuccess: onClose,
+  })
+  return (
+    <Modal opened={opened} onClose={onClose} title={title}>
+      <Stack gap="sm">
+        <Textarea
+          label="Note"
+          value={note}
+          onChange={(e) => setNote(e.currentTarget.value)}
+          autosize
+          minRows={2}
+          maxRows={8}
+          maxLength={2000}
+          data-autofocus
+        />
+        <ErrorText error={save.error} />
+        <Group justify="flex-end" gap="xs">
+          <Button variant="subtle" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => save.mutate()}
+            loading={save.isPending}
+            disabled={required && note.trim() === ''}
+          >
+            Save
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
+
+/**
+ * What the owner can do with one item: set a goal on a trick, and the rest
+ * (its note, taking it off) behind the dots.
+ */
 function EntryActions({
   list,
   entry,
@@ -232,18 +310,24 @@ function EntryActions({
   onRemove: () => void
 }) {
   const size = useActionSize()
+  const queryClient = useQueryClient()
+  const [editing, { open: edit, close: stopEditing }] = useDisclosure(false)
+  const isNote = !isTrickEntry(entry)
   return (
     <Group gap={4} wrap="nowrap" justify="flex-end">
-      <AddEntryGoal list={list} entry={entry} />
+      {isTrickEntry(entry) ? <AddEntryGoal list={list} entry={entry} /> : null}
       <Menu position="bottom-end" withinPortal>
         <Tooltip label="More actions">
           <Menu.Target>
-            <ActionIcon size={size} aria-label={`More actions for ${trickLabel(entry.trick)}`}>
+            <ActionIcon size={size} aria-label={`More actions for ${entryLabel(entry)}`}>
               <MoreIcon size={14} />
             </ActionIcon>
           </Menu.Target>
         </Tooltip>
         <Menu.Dropdown>
+          <Menu.Item leftSection={<EditIcon size={14} />} onClick={edit}>
+            {isNote ? 'Edit note' : entry.note ? 'Edit the note' : 'Add a note'}
+          </Menu.Item>
           <Menu.Item
             {...dangerMenuItemProps}
             leftSection={<DeleteIcon size={14} />}
@@ -253,46 +337,132 @@ function EntryActions({
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      {editing ? (
+        <NoteModal
+          opened
+          onClose={stopEditing}
+          title={isNote ? 'Edit note' : `Note on ${entryLabel(entry)}`}
+          initial={entry.note ?? ''}
+          required={isNote}
+          onSave={async (note) => {
+            await setListItemNote(list.id, entry.id, note)
+            await queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey })
+          }}
+        />
+      ) : null}
     </Group>
   )
 }
 
-/** Picks any readable trick (or creates a new one by name) and appends it to the list. */
-function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntry[] }) {
+/**
+ * Appends to the list: any readable trick (or a new one by name), or a
+ * note between the tricks ("Get the 2-ball column steady first").
+ */
+function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[] }) {
   const queryClient = useQueryClient()
   const tricksQuery = useQuery(trickQueries.readable())
-  const onList = new Set(entries.map((e) => e.trick.id))
+  const [writing, { toggle: toggleNote, close: closeNote }] = useDisclosure(false)
+  const [note, setNote] = useState('')
+  const onList = new Set(entries.filter(isTrickEntry).map((e) => e.trick.id))
   const options = (tricksQuery.data ?? [])
     .filter((t) => !onList.has(t.id))
     .map((t) => ({ value: t.id, label: trickLabel(t) }))
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: listQueries.all() })
   const add = useMutation({
-    mutationFn: (trickId: string) => addToList(listId, trickId),
+    mutationFn: (trickId: string) => addListItem(listId, { id: uuidv7(), trickId }),
     onSuccess: invalidate,
   })
   const createAndAdd = useMutation({
     mutationFn: async (name: string) => {
       const trick = await createTrick(uuidv7(), await trickFieldsFromName(name))
-      await addToList(listId, trick.id)
+      await addListItem(listId, { id: uuidv7(), trickId: trick.id })
     },
     onSuccess: () => {
       invalidate()
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
+  const addNote = useMutation({
+    mutationFn: () => addListItem(listId, { id: uuidv7(), note: note.trim() }),
+    onSuccess: () => {
+      setNote('')
+      closeNote()
+      return invalidate()
+    },
+  })
 
   return (
-    <CreatableSelect
-      placeholder="Add a trick..."
-      aria-label="Add a trick"
-      size="sm"
-      data={options}
-      value={null}
-      onSelect={(id) => add.mutate(id)}
-      onCreate={(name) => createAndAdd.mutate(name)}
-      creating={add.isPending || createAndAdd.isPending}
-    />
+    <Stack gap={6}>
+      <Group gap="xs" wrap="nowrap" align="flex-start">
+        <CreatableSelect
+          placeholder="Add a trick..."
+          aria-label="Add a trick"
+          size="sm"
+          data={options}
+          value={null}
+          onSelect={(id) => add.mutate(id)}
+          onCreate={(name) => createAndAdd.mutate(name)}
+          creating={add.isPending || createAndAdd.isPending}
+          style={{ flex: 1 }}
+        />
+        <Tooltip label="Add a note between the tricks: what to watch for, why this order">
+          <Button
+            variant={writing ? 'light' : 'default'}
+            leftSection={<ListNoteIcon size={14} />}
+            onClick={toggleNote}
+          >
+            Note
+          </Button>
+        </Tooltip>
+      </Group>
+      {writing ? (
+        <Group gap="xs" align="flex-end" wrap="nowrap">
+          <Textarea
+            aria-label="Note"
+            placeholder="Get the 2-ball column steady before the shower"
+            value={note}
+            onChange={(e) => setNote(e.currentTarget.value)}
+            autosize
+            minRows={1}
+            maxRows={6}
+            maxLength={2000}
+            style={{ flex: 1 }}
+            data-autofocus
+          />
+          <Button
+            leftSection={<AddIcon size={14} />}
+            onClick={() => addNote.mutate()}
+            disabled={note.trim() === ''}
+            loading={addNote.isPending}
+          >
+            Add
+          </Button>
+        </Group>
+      ) : null}
+      <ErrorText error={add.error ?? createAndAdd.error ?? addNote.error} />
+    </Stack>
+  )
+}
+
+/** A note item, as a row's name cell or a card's body. */
+function NoteText({ note }: { note: string }) {
+  return (
+    <Group gap={6} wrap="nowrap" align="flex-start">
+      <ListNoteIcon size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
+      <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+        {note}
+      </Text>
+    </Group>
+  )
+}
+
+/** The note on a trick of the list, under its name. */
+function TrickNote({ note }: { note: string }) {
+  return (
+    <Text size="xs" c="dimmed" style={{ whiteSpace: 'pre-wrap' }}>
+      {note}
+    </Text>
   )
 }
 
@@ -347,7 +517,7 @@ function SortBar({
       return refetch()
     },
   })
-  const ids = (es: ListEntry[]) => es.map((e) => e.trick.id)
+  const ids = (es: ListEntry[]) => es.map((e) => e.id)
 
   if (inListOrder) {
     const order = ids(entries)
@@ -422,13 +592,14 @@ function SortBar({
 }
 
 /**
- * The tricks on a list's own page: as cards with a pattern preview or as
- * a table (the user's Cards / Table choice), each with the goals the list
- * sets on it, in the list's order or sorted by a column (`sort`, the
- * page's URL state). The owner adds tricks, drags them into order (in
- * either layout, in the list's order only), keeps a sort as the list's
- * order, sets goals and removes tricks; anyone signed in can act on all
- * of them at once.
+ * The items on a list's own page, tricks and the notes between them: as
+ * cards with a pattern preview or as a table (the user's Cards / Table
+ * choice), each trick with its note and the goals the list sets on it, in
+ * the list's order or sorted by a column (`sort`, the page's URL state;
+ * notes then go last). The owner adds tricks and notes, drags them into
+ * order (in either layout, in the list's order only), keeps a sort as the
+ * list's order, writes notes, sets goals and removes items; anyone signed
+ * in can act on all the tricks at once.
  */
 export function ListEntries({
   list,
@@ -447,12 +618,12 @@ export function ListEntries({
   const [moveError, setMoveError] = useState<string | null>(null)
 
   const move = useMutation({
-    mutationFn: (args: { trickId: string; after?: string; before?: string }) =>
-      moveInList(list.id, args.trickId, { after: args.after, before: args.before }),
-    onSuccess: (position, { trickId }) => {
+    mutationFn: (args: { itemId: string; after?: string; before?: string }) =>
+      moveInList(list.id, args.itemId, { after: args.after, before: args.before }),
+    onSuccess: (position, { itemId }) => {
       setMoveError(null)
       queryClient.setQueryData<ListEntry[]>(key, (old) =>
-        old?.map((e) => (e.trick.id === trickId ? { ...e, position } : e)),
+        old?.map((e) => (e.id === itemId ? { ...e, position } : e)),
       )
     },
     onError: (err) => {
@@ -467,7 +638,7 @@ export function ListEntries({
     },
   })
   const remove = useMutation({
-    mutationFn: (trickId: string) => removeFromList(list.id, trickId),
+    mutationFn: (itemId: string) => removeListItem(list.id, itemId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: key })
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
@@ -475,7 +646,8 @@ export function ListEntries({
   })
 
   const entries = entriesQuery.data ?? []
-  const ids = entries.map((e) => e.trick.id)
+  const tricks = entries.filter(isTrickEntry)
+  const trickIds = tricks.map((e) => e.trick.id)
   const inListOrder = isListOrder(sort)
   // When the viewer last practiced each trick, for that sort and column;
   // shares the library's cache.
@@ -487,7 +659,8 @@ export function ListEntries({
     (recencyQuery.data ?? []).map((r) => [r.trick.id, r.lastPracticedAt]),
   )
   const shown = sortListEntries(entries, sort, lastPracticed)
-  const placeOf = new Map(ids.map((id, i) => [id, i]))
+  // A trick's number in the list, notes not counted, whichever way it is sorted.
+  const numberOf = new Map(tricks.map((e, i) => [e.id, i + 1]))
 
   const handleMove = (from: number, to: number) => {
     const reordered = arrayMove(entries, from, to)
@@ -495,25 +668,25 @@ export function ListEntries({
     // (unchanged) positions so the server can key the moved item between them.
     queryClient.setQueryData<ListEntry[]>(key, reordered)
     move.mutate({
-      trickId: entries[from].trick.id,
+      itemId: entries[from].id,
       after: reordered[to - 1]?.position,
       before: reordered[to + 1]?.position,
     })
   }
   const actions = (entry: ListEntry) =>
     list.owned ? (
-      <EntryActions list={list} entry={entry} onRemove={() => remove.mutate(entry.trick.id)} />
+      <EntryActions list={list} entry={entry} onRemove={() => remove.mutate(entry.id)} />
     ) : null
 
   return (
     <Stack gap="xs">
-      {list.owned ? <AddTrickPicker listId={list.id} entries={entries} /> : null}
-      {loggedIn && entries.length > 0 ? (
+      {list.owned ? <AddListItem listId={list.id} entries={entries} /> : null}
+      {loggedIn && tricks.length > 0 ? (
         <Group gap="xs" data-testid="list-batch-actions">
           <Text size="sm" c="dimmed">
-            All {entries.length} {entries.length === 1 ? 'trick' : 'tricks'}:
+            All {tricks.length} {tricks.length === 1 ? 'trick' : 'tricks'}:
           </Text>
-          <TrickBatchActions trickIds={ids} listId={list.owned ? list.id : undefined} />
+          <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
         </Group>
       ) : null}
       {entries.length > 1 ? (
@@ -534,7 +707,7 @@ export function ListEntries({
       {entriesQuery.data && entries.length === 0 ? (
         <Text size="sm" c="dimmed">
           {list.owned
-            ? 'No tricks yet. Add one above, or use "Save to list" on a trick page.'
+            ? 'Nothing on the list yet. Add a trick or a note above, or use "Save to list" on a trick page.'
             : 'This list is empty.'}
         </Text>
       ) : null}
@@ -542,19 +715,29 @@ export function ListEntries({
         // No pagination: the list is in the owner's order, and a drag cannot cross a page.
         <ResponsiveDataTable<ListEntry>
           records={shown}
-          idAccessor={(e) => e.trick.id}
+          idAccessor={(e) => e.id}
           // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={
             list.owned && inListOrder
-              ? { onMove: handleMove, handleLabel: (e) => `Drag ${trickLabel(e.trick)} to reorder` }
+              ? { onMove: handleMove, handleLabel: (e) => `Drag ${entryLabel(e)} to reorder` }
               : undefined
           }
           {...(onSortChange ? { sortStatus: sort, onSortStatusChange: onSortChange } : {})}
-          renderCard={(entry) => (
-            <TrickCard row={entry} linked withoutLastPracticed actions={actions(entry)} />
-          )}
+          renderCard={(entry) =>
+            isTrickEntry(entry) ? (
+              <Stack gap={4}>
+                <TrickCard row={entry} linked withoutLastPracticed actions={actions(entry)} />
+                {entry.note ? <TrickNote note={entry.note} /> : null}
+              </Stack>
+            ) : (
+              <Group justify="space-between" wrap="nowrap" align="flex-start">
+                <NoteText note={entry.note ?? ''} />
+                {actions(entry)}
+              </Group>
+            )
+          }
           renderCardAside={({ trick }) =>
-            trick.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
+            trick?.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
           }
           rowExpansion={{
             trigger: 'always',
@@ -580,29 +763,35 @@ export function ListEntries({
               ),
               width: 40,
               textAlign: 'right',
-              // The trick's place in the list, whichever way it is sorted.
-              render: ({ trick }) => (
-                <Text size="xs" c="dimmed">
-                  {(placeOf.get(trick.id) ?? 0) + 1}
-                </Text>
-              ),
+              render: (entry) =>
+                isTrickEntry(entry) ? (
+                  <Text size="xs" c="dimmed">
+                    {numberOf.get(entry.id)}
+                  </Text>
+                ) : null,
             },
             {
               accessor: 'name',
               sortable: true,
               title: 'Name',
-              render: ({ trick }) => (
-                <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
-                  {trickLabel(trick)}
-                </Anchor>
-              ),
+              render: (entry) =>
+                isTrickEntry(entry) ? (
+                  <Stack gap={2}>
+                    <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" fw={500}>
+                      {trickLabel(entry.trick)}
+                    </Anchor>
+                    {entry.note ? <TrickNote note={entry.note} /> : null}
+                  </Stack>
+                ) : (
+                  <NoteText note={entry.note ?? ''} />
+                ),
             },
             {
               accessor: 'siteswap',
               sortable: true,
               title: 'Siteswap',
               render: ({ trick }) =>
-                trick.siteswap ? (
+                trick?.siteswap ? (
                   <Badge variant="outline" size="sm" tt="none">
                     {trick.siteswap}
                   </Badge>
@@ -613,14 +802,14 @@ export function ListEntries({
               sortable: true,
               title: 'Props',
               textAlign: 'right',
-              render: ({ trick }) => trick.props ?? '',
+              render: ({ trick }) => trick?.props ?? '',
             },
             {
               accessor: 'difficulty',
               sortable: true,
               title: 'Difficulty',
               textAlign: 'right',
-              render: ({ trick }) => trick.difficulty ?? '',
+              render: ({ trick }) => trick?.difficulty ?? '',
             },
             {
               accessor: 'progress',
@@ -638,6 +827,7 @@ export function ListEntries({
               title: 'Last practiced',
               hidden: !loggedIn,
               render: ({ trick }) => {
+                if (!trick) return null
                 const at = lastPracticed.get(trick.id)
                 return (
                   <Text size="sm" c="dimmed">
@@ -650,11 +840,12 @@ export function ListEntries({
               accessor: 'createdAt',
               sortable: true,
               title: 'Added',
-              render: ({ createdAt }) => (
-                <Text size="sm" c="dimmed">
-                  {timeAgo(createdAt)}
-                </Text>
-              ),
+              render: ({ trick, createdAt }) =>
+                trick ? (
+                  <Text size="sm" c="dimmed">
+                    {timeAgo(createdAt)}
+                  </Text>
+                ) : null,
             },
             {
               accessor: 'actions',

@@ -27,25 +27,33 @@ export function goalProgress(e: ListEntry): number | undefined {
 }
 
 // A missing value sorts last whichever way round, so a sort by props does
-// not open with the tricks that have none. Never practiced is the longest
-// ago, as in the library (TrickTable).
+// not open with the tricks that have none, and a note (no trick, nothing to
+// sort it by) goes after the tricks. Never practiced is the longest ago, as
+// in the library (TrickTable).
 const keys = (
   lastPracticed: LastPracticed,
-): Record<
-  Exclude<ListEntrySortKey, 'position'>,
-  (e: ListEntry) => string | number | undefined
-> => ({
-  name: (e) => trickLabel(e.trick).toLowerCase(),
-  siteswap: (e) => e.trick.siteswap || undefined,
-  props: (e) => e.trick.props ?? undefined,
-  difficulty: (e) => e.trick.difficulty ?? undefined,
-  lastPracticedAt: (e) => {
-    const at = lastPracticed.get(e.trick.id)
-    return at ? Date.parse(at) : 0
-  },
-  progress: goalProgress,
-  createdAt: (e) => Date.parse(e.createdAt),
-})
+): Record<Exclude<ListEntrySortKey, 'position'>, (e: ListEntry) => string | number | undefined> => {
+  const ofTrick =
+    (
+      key: (
+        e: ListEntry & { trick: NonNullable<ListEntry['trick']> },
+      ) => string | number | undefined,
+    ) =>
+    (e: ListEntry) =>
+      e.trick ? key({ ...e, trick: e.trick }) : undefined
+  return {
+    name: ofTrick((e) => trickLabel(e.trick).toLowerCase()),
+    siteswap: ofTrick((e) => e.trick.siteswap || undefined),
+    props: ofTrick((e) => e.trick.props ?? undefined),
+    difficulty: ofTrick((e) => e.trick.difficulty ?? undefined),
+    lastPracticedAt: ofTrick((e) => {
+      const at = lastPracticed.get(e.trick.id)
+      return at ? Date.parse(at) : 0
+    }),
+    progress: goalProgress,
+    createdAt: ofTrick((e) => Date.parse(e.createdAt)),
+  }
+}
 
 /** Whether sort is the list's own order (the only one a drag can change). */
 export function isListOrder(sort: SortStatus): boolean {
@@ -70,12 +78,12 @@ export function sortListEntries(
     const vb = key(b)
     if (va === undefined || vb === undefined) {
       if (va !== vb) return va === undefined ? 1 : -1
-    } else {
-      return applyDirection(
-        compareBy(va, vb, (v) => v),
-        sort.direction,
-      )
+      // Neither has one: a trick without goals still goes before a note.
+      return Number(!a.trick) - Number(!b.trick)
     }
-    return 0
+    return applyDirection(
+      compareBy(va, vb, (v) => v),
+      sort.direction,
+    )
   })
 }

@@ -13,14 +13,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// listFixture is a user with a list holding n named tricks, in order.
+// listFixture is a user with a list holding n named tricks, in order:
+// items are the tricks, itemIDs their items on the list.
 type listFixture struct {
-	q      *dbgen.Queries
-	lists  *ListService
-	tricks *TrickService
-	owner  dbgen.User
-	list   dbgen.TrickList
-	items  []dbgen.Trick
+	q       *dbgen.Queries
+	lists   *ListService
+	tricks  *TrickService
+	owner   dbgen.User
+	list    dbgen.TrickList
+	items   []dbgen.Trick
+	itemIDs []pgtype.UUID
 }
 
 func newListFixture(t *testing.T, n int) listFixture {
@@ -36,17 +38,18 @@ func newListFixture(t *testing.T, n int) listFixture {
 		require.NoError(t, f.lists.AddTrick(ctx, f.owner.ID, f.list.ID, trick.ID), "AddTrick")
 		f.items = append(f.items, trick)
 	}
+	f.itemIDs, _ = f.order(t)
 	return f
 }
 
-// order returns the list's trick ids and positions, in list order.
+// order returns the list's item ids and positions, in list order.
 func (f listFixture) order(t *testing.T) ([]pgtype.UUID, []string) {
 	t.Helper()
 	entries := must.OK(f.lists.Entries(context.Background(), f.owner.ID, f.list.ID))(t, "Entries")
 	ids := make([]pgtype.UUID, len(entries))
 	positions := make([]string, len(entries))
 	for i, e := range entries {
-		ids[i], positions[i] = e.Trick.ID, e.Position
+		ids[i], positions[i] = e.ID, e.Position
 	}
 	return ids, positions
 }
@@ -58,21 +61,21 @@ func TestListService_AddIsIdempotentAndAppends(t *testing.T) {
 	err := f.lists.AddTrick(ctx, f.owner.ID, f.list.ID, f.items[0].ID)
 	require.NoError(t, err, "re-adding a member")
 	ids, _ := f.order(t)
-	want := []pgtype.UUID{f.items[0].ID, f.items[1].ID, f.items[2].ID}
+	want := []pgtype.UUID{f.itemIDs[0], f.itemIDs[1], f.itemIDs[2]}
 	require.True(t, equalIDs(ids, want))
 
-	// Removing and re-adding puts it at the end.
+	// Removing and re-adding puts it at the end, as the same item.
 	require.NoError(t, f.lists.RemoveTrick(ctx, f.owner.ID, f.list.ID, f.items[0].ID), "RemoveTrick")
 	require.NoError(t, f.lists.AddTrick(ctx, f.owner.ID, f.list.ID, f.items[0].ID), "AddTrick after remove")
 	ids, _ = f.order(t)
-	want = []pgtype.UUID{f.items[1].ID, f.items[2].ID, f.items[0].ID}
+	want = []pgtype.UUID{f.itemIDs[1], f.itemIDs[2], f.itemIDs[0]}
 	require.True(t, equalIDs(ids, want))
 }
 
 func TestListService_MoveByNeighbours(t *testing.T) {
 	f := newListFixture(t, 4)
 	ctx := context.Background()
-	a, b, c, d := f.items[0].ID, f.items[1].ID, f.items[2].ID, f.items[3].ID
+	a, b, c, d := f.itemIDs[0], f.itemIDs[1], f.itemIDs[2], f.itemIDs[3]
 	_, pos := f.order(t)
 
 	// Move d between a and b.
@@ -102,7 +105,7 @@ func TestListService_MoveByNeighbours(t *testing.T) {
 func TestListService_SetOrder(t *testing.T) {
 	f := newListFixture(t, 3)
 	ctx := context.Background()
-	a, b, c := f.items[0].ID, f.items[1].ID, f.items[2].ID
+	a, b, c := f.itemIDs[0], f.itemIDs[1], f.itemIDs[2]
 
 	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, []pgtype.UUID{c, a, b}), "SetOrder")
 	ids, _ := f.order(t)
@@ -172,7 +175,7 @@ func TestListService_VisibilityAndOwnership(t *testing.T) {
 	require.ErrorIs(t, err, ErrForbidden)
 	err = f.lists.AddTrick(ctx, other.ID, f.list.ID, f.items[0].ID)
 	require.ErrorIs(t, err, ErrForbidden)
-	_, err = f.lists.Move(ctx, other.ID, f.list.ID, f.items[0].ID, nil, nil)
+	_, err = f.lists.Move(ctx, other.ID, f.list.ID, f.itemIDs[0], nil, nil)
 	require.ErrorIs(t, err, ErrForbidden)
 
 	// Adding someone else's unreadable trick to your own list doesn't
@@ -221,7 +224,7 @@ func TestListService_ContainingAndDeletedTricks(t *testing.T) {
 	// A deleted trick drops off its lists.
 	require.NoError(t, f.tricks.Delete(ctx, f.owner.ID, f.items[0].ID), "delete trick")
 	ids, _ := f.order(t)
-	assert.True(t, equalIDs(ids, []pgtype.UUID{f.items[1].ID}))
+	assert.True(t, equalIDs(ids, []pgtype.UUID{f.itemIDs[1]}))
 	view := must.OK(f.lists.GetReadable(ctx, f.owner.ID, f.list.ID))(t, "GetReadable")
 	assert.EqualValues(t, 1, view.ItemCount)
 }
@@ -424,4 +427,59 @@ func TestListService_FollowForkDiscover(t *testing.T) {
 	forkView, _ = f.lists.GetReadable(ctx, reader.ID, fork.ID)
 	assert.Empty(t, forkView.ForkedFromName)
 	require.NoError(t, f.lists.Unfollow(ctx, reader.ID, f.list.ID), "Unfollow")
+}
+
+func TestListService_NotesAndItems(t *testing.T) {
+	f := newListFixture(t, 2)
+	ctx := context.Background()
+	a, b := f.itemIDs[0], f.itemIDs[1]
+
+	// A note goes in after the tricks, under the client's id.
+	noteID := newTestUUID(t)
+	note := must.OK(f.lists.AddItem(ctx, f.owner.ID, f.list.ID, NewListItem{ID: noteID, Note: "  Warm up first  "}))(t, "AddItem note")
+	assert.Equal(t, noteID, note.ID)
+	assert.Equal(t, dbgen.ListItemKindNote, note.Kind)
+	assert.Equal(t, "Warm up first", note.Note, "the note is trimmed")
+	_, err := f.lists.AddItem(ctx, f.owner.ID, f.list.ID, NewListItem{ID: newTestUUID(t), Note: "  "})
+	require.ErrorIs(t, err, ErrInvalidListItem, "an empty note")
+	_, err = f.lists.AddItem(ctx, f.owner.ID, f.list.ID, NewListItem{ID: noteID, Note: "again"})
+	require.ErrorIs(t, err, ErrIDTaken, "a note under an id in use")
+
+	// Entries interleave notes and tricks in list order; a note can move.
+	_, pos := f.order(t)
+	must.OK(f.lists.Move(ctx, f.owner.ID, f.list.ID, noteID, nil, &pos[0]))(t, "move the note first")
+	entries := must.OK(f.lists.Entries(ctx, f.owner.ID, f.list.ID))(t, "Entries")
+	require.Len(t, entries, 3)
+	assert.Equal(t, noteID, entries[0].ID)
+	assert.False(t, entries[0].Trick.ID.Valid, "a note has no trick")
+	assert.Equal(t, a, entries[1].ID)
+
+	// A trick on the list comes back as its item, and takes a note.
+	again := must.OK(f.lists.AddItem(ctx, f.owner.ID, f.list.ID, NewListItem{ID: newTestUUID(t), TrickID: f.items[1].ID, Note: "eye height"}))(t, "AddItem trick on the list")
+	assert.Equal(t, b, again.ID)
+	assert.Equal(t, "eye height", again.Note)
+	require.NoError(t, f.lists.SetNote(ctx, f.owner.ID, f.list.ID, b, ""), "clear a trick's note")
+	require.ErrorIs(t, f.lists.SetNote(ctx, f.owner.ID, f.list.ID, noteID, ""), ErrInvalidListItem, "empty a note")
+	require.NoError(t, f.lists.SetNote(ctx, f.owner.ID, f.list.ID, noteID, "Stretch"), "edit a note")
+	require.ErrorIs(t, f.lists.SetNote(ctx, f.owner.ID, f.list.ID, newTestUUID(t), "x"), ErrNotFound)
+
+	// A fork copies the notes, in place.
+	fork := must.OK(f.lists.Fork(ctx, f.owner.ID, f.list.ID, newTestUUID(t)))(t, "Fork")
+	copied := must.OK(f.lists.Entries(ctx, f.owner.ID, fork.ID))(t, "fork Entries")
+	require.Len(t, copied, 3)
+	assert.Equal(t, dbgen.ListItemKindNote, copied[0].Kind)
+	assert.Equal(t, "Stretch", copied[0].Note)
+	assert.NotEqual(t, noteID, copied[0].ID, "a fork's items are its own")
+
+	// A deleted trick's item is not shown, and an order leaves it out.
+	require.NoError(t, f.tricks.Delete(ctx, f.owner.ID, f.items[0].ID), "delete trick")
+	require.NoError(t, f.lists.SetOrder(ctx, f.owner.ID, f.list.ID, []pgtype.UUID{b, noteID}), "SetOrder of the shown items")
+	ids, _ := f.order(t)
+	assert.True(t, equalIDs(ids, []pgtype.UUID{b, noteID}), "order = %v", ids)
+
+	// Removing an item, a note here, by id.
+	require.NoError(t, f.lists.RemoveItem(ctx, f.owner.ID, f.list.ID, noteID), "RemoveItem")
+	require.ErrorIs(t, f.lists.RemoveItem(ctx, f.owner.ID, f.list.ID, noteID), ErrNotFound, "removed twice")
+	ids, _ = f.order(t)
+	assert.True(t, equalIDs(ids, []pgtype.UUID{b}))
 }

@@ -85,9 +85,31 @@ func (f *fakeLists) Delete(_ context.Context, _, id pgtype.UUID) error {
 func (f *fakeLists) Entries(_ context.Context, _, id pgtype.UUID) ([]service.ListEntry, error) {
 	f.record("Entries", id)
 	return []service.ListEntry{{
-		Position: "a0", Trick: service.TrickView{Trick: dbgen.Trick{ID: mustID(testTrick)}},
+		ID: mustID(testItem), Kind: dbgen.ListItemKindTrick, Position: "a0",
+		Trick: service.TrickView{Trick: dbgen.Trick{ID: mustID(testTrick)}},
 		Goals: []service.GoalView{{ID: mustID(testGoal), TrickID: mustID(testTrick)}},
+	}, {
+		ID: mustID("01935f3b-7c4a-7def-8123-0123456789b0"), Kind: dbgen.ListItemKindNote, Position: "a1", Note: "Warm up",
 	}}, f.err
+}
+
+func (f *fakeLists) AddItem(_ context.Context, _, listID pgtype.UUID, item service.NewListItem) (service.ListEntry, error) {
+	f.record("AddItem", listID, item.ID, item.TrickID.Valid, item.Note)
+	entry := service.ListEntry{ID: item.ID, Kind: dbgen.ListItemKindNote, Note: item.Note}
+	if item.TrickID.Valid {
+		entry.Kind, entry.Trick = dbgen.ListItemKindTrick, service.TrickView{Trick: dbgen.Trick{ID: item.TrickID}}
+	}
+	return entry, f.err
+}
+
+func (f *fakeLists) SetNote(_ context.Context, _, listID, itemID pgtype.UUID, note string) error {
+	f.record("SetNote", listID, itemID, note)
+	return f.err
+}
+
+func (f *fakeLists) RemoveItem(_ context.Context, _, listID, itemID pgtype.UUID) error {
+	f.record("RemoveItem", listID, itemID)
+	return f.err
 }
 
 func (f *fakeLists) AddTrick(_ context.Context, _, listID, trickID pgtype.UUID) error {
@@ -129,13 +151,13 @@ func (f *fakeLists) RemoveTrick(_ context.Context, _, listID, trickID pgtype.UUI
 	return f.err
 }
 
-func (f *fakeLists) Move(_ context.Context, _, listID, trickID pgtype.UUID, after, before *string) (string, error) {
-	f.record("Move", listID, trickID, text(after), text(before))
+func (f *fakeLists) Move(_ context.Context, _, listID, itemID pgtype.UUID, after, before *string) (string, error) {
+	f.record("Move", listID, itemID, text(after), text(before))
 	return "a5", f.err
 }
 
-func (f *fakeLists) SetOrder(_ context.Context, _, listID pgtype.UUID, trickIDs []pgtype.UUID) error {
-	f.record("SetOrder", listID, len(trickIDs))
+func (f *fakeLists) SetOrder(_ context.Context, _, listID pgtype.UUID, itemIDs []pgtype.UUID) error {
+	f.record("SetOrder", listID, len(itemIDs))
 	return f.err
 }
 
@@ -230,8 +252,21 @@ func TestListRoutes(t *testing.T) {
 		{name: "the items", method: get, path: list + "/items", status: http.StatusOK, calls: []string{"Entries " + testList}},
 		{name: "the items of a list that is not there", method: get, path: list + "/items", status: http.StatusNotFound,
 			calls: []string{"Entries " + testList}, err: service.ErrNotFound},
-		{name: "adding an item", method: put, path: list + "/items/" + testTrick, status: http.StatusNoContent,
+		{name: "putting a trick on a list", method: put, path: list + "/tricks/" + testTrick, status: http.StatusNoContent,
 			calls: []string{"AddTrick " + testList + " " + testTrick}},
+		{name: "adding a trick item with a note", method: post, path: list + "/items",
+			body:   map[string]any{"id": fresh, "trickId": testTrick, "note": "eye height"},
+			status: http.StatusOK, calls: []string{"AddItem " + testList + " " + fresh + " true eye height"}},
+		{name: "adding a note", method: post, path: list + "/items", body: map[string]any{"id": fresh, "note": "Warm up"},
+			status: http.StatusOK, calls: []string{"AddItem " + testList + " " + fresh + " false Warm up"}},
+		{name: "adding an empty note", method: post, path: list + "/items", body: map[string]any{"id": fresh},
+			status: http.StatusUnprocessableEntity, calls: []string{"AddItem " + testList + " " + fresh + " false "}, err: service.ErrInvalidListItem},
+		{name: "adding an item under an id the client may not mint", method: post, path: list + "/items", body: map[string]any{"id": testV4, "note": "x"},
+			status: http.StatusUnprocessableEntity, problem: "body.id"},
+		{name: "adding an item under an id in use", method: post, path: list + "/items", body: map[string]any{"id": fresh, "note": "x"},
+			status: http.StatusConflict, calls: []string{"AddItem " + testList + " " + fresh + " false x"}, err: service.ErrIDTaken},
+		{name: "changing an item's note", method: put, path: list + "/items/" + testItem + "/note", body: map[string]any{"note": "Stretch"},
+			status: http.StatusNoContent, calls: []string{"SetNote " + testList + " " + testItem + " Stretch"}},
 		{name: "adding siteswaps", method: post, path: list + "/siteswaps", body: map[string]any{"notations": []string{"531", "441"}},
 			status: http.StatusOK, calls: []string{"AddSiteswaps " + testList + " 2"}},
 		{name: "adding no siteswaps", method: post, path: list + "/siteswaps", body: map[string]any{"notations": []string{}},
@@ -271,20 +306,24 @@ func TestListRoutes(t *testing.T) {
 		{name: "adding siteswaps to a new list with no name", method: post, path: "/lists/" + fresh + "/siteswaps",
 			body:   map[string]any{"notations": []string{"531"}, "newList": map[string]any{"name": "", "visibility": "private"}},
 			status: http.StatusUnprocessableEntity, problem: "body.newList.name"},
-		{name: "removing an item", method: del, path: list + "/items/" + testTrick, status: http.StatusNoContent,
+		{name: "taking a trick off a list", method: del, path: list + "/tricks/" + testTrick, status: http.StatusNoContent,
 			calls: []string{"RemoveTrick " + testList + " " + testTrick}},
-		{name: "moving an item", method: post, path: list + "/items/" + testTrick + "/move", body: map[string]any{"after": "a0", "before": "a1"},
-			status: http.StatusOK, calls: []string{"Move " + testList + " " + testTrick + " a0 a1"}},
-		{name: "moving an item to the start", method: post, path: list + "/items/" + testTrick + "/move", body: map[string]any{"before": "a1"},
-			status: http.StatusOK, calls: []string{"Move " + testList + " " + testTrick + " - a1"}},
-		{name: "moving next to items that changed", method: post, path: list + "/items/" + testTrick + "/move", body: map[string]any{},
-			status: http.StatusConflict, calls: []string{"Move " + testList + " " + testTrick + " - -"}, err: service.ErrStaleNeighbours},
-		{name: "keeping a sort as the list's order", method: put, path: list + "/order", body: map[string]any{"trickIds": []string{testTrick}},
+		{name: "removing an item", method: del, path: list + "/items/" + testItem, status: http.StatusNoContent,
+			calls: []string{"RemoveItem " + testList + " " + testItem}},
+		{name: "removing an item that is not there", method: del, path: list + "/items/" + testItem, status: http.StatusNotFound,
+			calls: []string{"RemoveItem " + testList + " " + testItem}, err: service.ErrNotFound},
+		{name: "moving an item", method: post, path: list + "/items/" + testItem + "/move", body: map[string]any{"after": "a0", "before": "a1"},
+			status: http.StatusOK, calls: []string{"Move " + testList + " " + testItem + " a0 a1"}},
+		{name: "moving an item to the start", method: post, path: list + "/items/" + testItem + "/move", body: map[string]any{"before": "a1"},
+			status: http.StatusOK, calls: []string{"Move " + testList + " " + testItem + " - a1"}},
+		{name: "moving next to items that changed", method: post, path: list + "/items/" + testItem + "/move", body: map[string]any{},
+			status: http.StatusConflict, calls: []string{"Move " + testList + " " + testItem + " - -"}, err: service.ErrStaleNeighbours},
+		{name: "keeping a sort as the list's order", method: put, path: list + "/order", body: map[string]any{"itemIds": []string{testItem}},
 			status: http.StatusNoContent, calls: []string{"SetOrder " + testList + " 1"}},
-		{name: "keeping an order of items that changed", method: put, path: list + "/order", body: map[string]any{"trickIds": []string{testTrick}},
+		{name: "keeping an order of items that changed", method: put, path: list + "/order", body: map[string]any{"itemIds": []string{testItem}},
 			status: http.StatusConflict, calls: []string{"SetOrder " + testList + " 1"}, err: service.ErrStaleNeighbours},
-		{name: "an order with no items", method: put, path: list + "/order", body: map[string]any{"trickIds": []string{}},
-			status: http.StatusUnprocessableEntity, problem: "body.trickIds"},
+		{name: "an order with no items", method: put, path: list + "/order", body: map[string]any{"itemIds": []string{}},
+			status: http.StatusUnprocessableEntity, problem: "body.itemIds"},
 
 		{name: "putting a goal on a list", method: put, path: list + "/goals/" + testGoal, status: http.StatusOK,
 			calls: []string{"AddGoal " + testList + " " + testGoal, read}},

@@ -310,6 +310,48 @@ func (ns NullLinkKind) Value() (driver.Value, error) {
 	return string(ns.LinkKind), nil
 }
 
+type ListItemKind string
+
+const (
+	ListItemKindTrick ListItemKind = "trick"
+	ListItemKindNote  ListItemKind = "note"
+)
+
+func (e *ListItemKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ListItemKind(s)
+	case string:
+		*e = ListItemKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ListItemKind: %T", src)
+	}
+	return nil
+}
+
+type NullListItemKind struct {
+	ListItemKind ListItemKind `json:"list_item_kind"`
+	Valid        bool         `json:"valid"` // Valid is true if ListItemKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullListItemKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.ListItemKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ListItemKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullListItemKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ListItemKind), nil
+}
+
 type ListVisibility string
 
 const (
@@ -1026,6 +1068,9 @@ type TrickListItem struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+	ID          pgtype.UUID        `json:"id"`
+	Kind        ListItemKind       `json:"kind"`
+	Note        pgtype.Text        `json:"note"`
 }
 
 type TrickNote struct {

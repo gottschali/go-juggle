@@ -23,14 +23,28 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * The owner's list on a wide screen: a table in the list's order, a handle
- * on each row to drag it elsewhere, and the goals the list sets on a trick
- * under its row.
+ * The owner's list on a wide screen: a table in the list's order, opening
+ * with a note, a handle on each row to drag it elsewhere, a trick's note
+ * under its name, and the goals the list sets on a trick under its row.
  */
 export const Owned: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('button', { name: 'Drag 531 to reorder' })).toBeVisible()
+    await expect(canvas.getByText(/Start here: every pattern/)).toBeVisible()
+    await expect(canvas.getByText('Keep the 5 at eye height.')).toBeVisible()
     await expect(canvas.getByText('Qualify 531 in front of the club')).toBeVisible()
+  },
+}
+
+/** Writing a note between the tricks: the Note button opens a field, Add appends it. */
+export const AddingANote: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Note' }))
+    const add = canvas.getByRole('button', { name: 'Add' })
+    await expect(add).toBeDisabled()
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Note' }), 'Warm up first')
+    await userEvent.click(add)
+    await waitFor(() => expect(canvas.queryByRole('textbox', { name: 'Note' })).toBeNull())
   },
 }
 
@@ -47,15 +61,16 @@ export const Reordering: Story = {
     await userEvent.keyboard(' ')
     await userEvent.keyboard('{ArrowDown}')
     await userEvent.keyboard(' ')
+    // The first row is the note the list opens with.
     const rows = canvasElement.querySelectorAll<HTMLElement>('tr.mantine-datatable-row')
-    await expect(within(rows[0]).getByRole('link', { name: 'Cascade' })).toBeVisible()
-    await expect(within(rows[1]).getByRole('link', { name: '531' })).toBeVisible()
+    await expect(within(rows[1]).getByRole('link', { name: 'Cascade' })).toBeVisible()
+    await expect(within(rows[2]).getByRole('link', { name: '531' })).toBeVisible()
   },
 }
 
 /**
  * The owner's list sorted by a column (from the page's URL): shown sorted,
- * without drag handles, with the way back to the list's order and "Save
+ * notes last, without drag handles, with the way back to the list's order and "Save
  * as list order", which keeps the sort and returns to the list's order.
  */
 export const Sorted: Story = {
