@@ -88,11 +88,15 @@ export const moveInList = async (
 
 /**
  * Keeps an order of a list's items (a sort the owner chose) as the list's
- * own: itemIds is every item, notes included, in the new order. A 409
- * means the list changed since it was loaded.
+ * own. Send the current IDs as well as the new order, notes included.
+ * A 409 means the list changed since it was loaded.
  */
-export const setListOrder = async (listId: string, itemIds: string[]): Promise<void> => {
-  await apiClient.put(`lists/${listId}/order`, { json: { itemIds }, retry: 0 })
+export const setListOrder = async (
+  listId: string,
+  expectedItemIds: string[],
+  itemIds: string[],
+): Promise<void> => {
+  await apiClient.put(`lists/${listId}/order`, { json: { expectedItemIds, itemIds }, retry: 0 })
 }
 
 /**

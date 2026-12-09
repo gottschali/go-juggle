@@ -97,7 +97,8 @@ func (f *fakeLists) AddItem(_ context.Context, _, listID pgtype.UUID, item servi
 	f.record("AddItem", listID, item.ID, item.TrickID.Valid, item.Note)
 	entry := service.ListEntry{ID: item.ID, Kind: dbgen.ListItemKindNote, Note: item.Note}
 	if item.TrickID.Valid {
-		entry.Kind, entry.Trick = dbgen.ListItemKindTrick, service.TrickView{Trick: dbgen.Trick{ID: item.TrickID}}
+		entry.Kind = dbgen.ListItemKindTrick
+		entry.Trick.ID = item.TrickID
 	}
 	return entry, f.err
 }
@@ -156,8 +157,8 @@ func (f *fakeLists) Move(_ context.Context, _, listID, itemID pgtype.UUID, after
 	return "a5", f.err
 }
 
-func (f *fakeLists) SetOrder(_ context.Context, _, listID pgtype.UUID, itemIDs []pgtype.UUID) error {
-	f.record("SetOrder", listID, len(itemIDs))
+func (f *fakeLists) SetOrder(_ context.Context, _, listID pgtype.UUID, expectedIDs, itemIDs []pgtype.UUID) error {
+	f.record("SetOrder", listID, len(expectedIDs), len(itemIDs))
 	return f.err
 }
 
@@ -318,11 +319,11 @@ func TestListRoutes(t *testing.T) {
 			status: http.StatusOK, calls: []string{"Move " + testList + " " + testItem + " - a1"}},
 		{name: "moving next to items that changed", method: post, path: list + "/items/" + testItem + "/move", body: map[string]any{},
 			status: http.StatusConflict, calls: []string{"Move " + testList + " " + testItem + " - -"}, err: service.ErrStaleNeighbours},
-		{name: "keeping a sort as the list's order", method: put, path: list + "/order", body: map[string]any{"itemIds": []string{testItem}},
-			status: http.StatusNoContent, calls: []string{"SetOrder " + testList + " 1"}},
-		{name: "keeping an order of items that changed", method: put, path: list + "/order", body: map[string]any{"itemIds": []string{testItem}},
-			status: http.StatusConflict, calls: []string{"SetOrder " + testList + " 1"}, err: service.ErrStaleNeighbours},
-		{name: "an order with no items", method: put, path: list + "/order", body: map[string]any{"itemIds": []string{}},
+		{name: "keeping a sort as the list's order", method: put, path: list + "/order", body: map[string]any{"expectedItemIds": []string{testItem}, "itemIds": []string{testItem}},
+			status: http.StatusNoContent, calls: []string{"SetOrder " + testList + " 1 1"}},
+		{name: "keeping an order of items that changed", method: put, path: list + "/order", body: map[string]any{"expectedItemIds": []string{testItem}, "itemIds": []string{testItem}},
+			status: http.StatusConflict, calls: []string{"SetOrder " + testList + " 1 1"}, err: service.ErrStaleNeighbours},
+		{name: "an order with no items", method: put, path: list + "/order", body: map[string]any{"expectedItemIds": []string{testItem}, "itemIds": []string{}},
 			status: http.StatusUnprocessableEntity, problem: "body.itemIds"},
 
 		{name: "putting a goal on a list", method: put, path: list + "/goals/" + testGoal, status: http.StatusOK,

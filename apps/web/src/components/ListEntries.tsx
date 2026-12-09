@@ -35,13 +35,7 @@ import {
   setListItemNote,
   setListOrder,
 } from '../api/lists'
-import {
-  ALL_TRICKS_LIMIT,
-  createTrick,
-  trickFieldsFromName,
-  trickLabel,
-  trickQueries,
-} from '../api/tricks'
+import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../api/tricks'
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
 import {
   achievedColor,
@@ -84,10 +78,11 @@ type TrickEntry = ListEntry & { trick: NonNullable<ListEntry['trick']> }
 const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
 
 /** What an entry is called: its trick's label, or a note's opening words. */
-const entryLabel = (e: ListEntry) =>
-  e.trick
-    ? trickLabel(e.trick)
-    : `note "${e.note.length > 30 ? `${e.note.slice(0, 30)}...` : e.note}"`
+function entryLabel(e: ListEntry) {
+  if (e.trick) return trickLabel(e.trick)
+  const note = e.note ?? ''
+  return note ? `note "${note.length > 30 ? `${note.slice(0, 30)}...` : note}"` : 'note'
+}
 
 /** An icon button's size: finger sized on a phone, compact beside a mouse. */
 function useActionSize() {
@@ -483,6 +478,8 @@ function SortBar({
   entries,
   inListOrder,
   onReset,
+  orderPending,
+  sortError,
 }: {
   list: TrickList
   /** The list as shown, sorted. */
@@ -491,6 +488,8 @@ function SortBar({
   entries: ListEntry[]
   inListOrder: boolean
   onReset: () => void
+  orderPending?: boolean
+  sortError?: Error | null
 }) {
   const queryClient = useQueryClient()
   // The order before a save, and the order saved: the undo holds while the
@@ -499,15 +498,18 @@ function SortBar({
   const refetch = () =>
     queryClient.invalidateQueries({ queryKey: listQueries.entries(list.id).queryKey })
   const save = useMutation({
-    mutationFn: (order: string[]) => setListOrder(list.id, order),
-    onSuccess: async () => {
+    mutationFn: ({ before, after }: { before: string[]; after: string[] }) =>
+      setListOrder(list.id, before, after),
+    onSuccess: async (_, order) => {
       await refetch()
+      setSaved(order)
       onReset()
     },
     onError: refetch,
   })
   const undo = useMutation({
-    mutationFn: (order: string[]) => setListOrder(list.id, order),
+    mutationFn: ({ before, after }: { before: string[]; after: string[] }) =>
+      setListOrder(list.id, after, before),
     onSuccess: async () => {
       setSaved(null)
       await refetch()
@@ -519,12 +521,17 @@ function SortBar({
   })
   const ids = (es: ListEntry[]) => es.map((e) => e.id)
 
+  const stillApplies =
+    saved !== null &&
+    saved.after.length === entries.length &&
+    saved.after.every((id, i) => id === entries[i].id)
+  // Once a confirmed change invalidates Undo, keep it dismissed if the list
+  // eventually comes back to the same order.
+  if (saved && !stillApplies && !orderPending && !save.isPending && !undo.isPending) {
+    setSaved(null)
+  }
+
   if (inListOrder) {
-    const order = ids(entries)
-    const stillApplies =
-      saved !== null &&
-      saved.after.length === order.length &&
-      saved.after.every((id, i) => id === order[i])
     if (!stillApplies && !undo.error) return null
     return (
       <Group gap="xs" justify="space-between" wrap="wrap">
@@ -537,7 +544,8 @@ function SortBar({
               <Button
                 size="xs"
                 variant="subtle"
-                onClick={() => saved && undo.mutate(saved.before)}
+                onClick={() => saved && undo.mutate(saved)}
+                disabled={orderPending || save.isPending}
                 loading={undo.isPending}
               >
                 Undo
@@ -574,9 +582,9 @@ function SortBar({
               variant="light"
               onClick={() => {
                 undo.reset()
-                setSaved({ before: ids(entries), after: ids(sorted) })
-                save.mutate(ids(sorted), { onError: () => setSaved(null) })
+                save.mutate({ before: ids(entries), after: ids(sorted) })
               }}
+              disabled={orderPending || Boolean(sortError) || undo.isPending}
               loading={save.isPending}
             >
               Save as list order
@@ -584,6 +592,7 @@ function SortBar({
           </Tooltip>
         ) : null}
       </Group>
+      <ErrorText w="100%" error={sortError} />
       {save.error ? (
         <ErrorText w="100%" error={staleListMessage(save.error, 'Save again to keep this sort.')} />
       ) : null}
@@ -618,24 +627,30 @@ export function ListEntries({
   const [moveError, setMoveError] = useState<string | null>(null)
 
   const move = useMutation({
-    mutationFn: (args: { itemId: string; after?: string; before?: string }) =>
-      moveInList(list.id, args.itemId, { after: args.after, before: args.before }),
-    onSuccess: (position, { itemId }) => {
+    mutationFn: (args: {
+      itemId: string
+      after?: string
+      before?: string
+      reordered: ListEntry[]
+    }) => moveInList(list.id, args.itemId, { after: args.after, before: args.before }),
+    onMutate: async ({ reordered }) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const previous = queryClient.getQueryData<ListEntry[]>(key)
+      queryClient.setQueryData(key, reordered)
       setMoveError(null)
-      queryClient.setQueryData<ListEntry[]>(key, (old) =>
-        old?.map((e) => (e.id === itemId ? { ...e, position } : e)),
-      )
+      return previous
     },
-    onError: (err) => {
-      // A 409 means someone (another tab) reordered the list meanwhile; the
-      // refetch below shows the current order to drag from.
+    onError: (err, _, previous) => {
+      queryClient.setQueryData(key, previous)
       setMoveError(
         err instanceof HTTPError && err.response.status === 409
-          ? 'The list changed elsewhere; it has been reloaded.'
+          ? 'The list changed elsewhere. Check the current order before dragging again.'
           : errorMessage(err),
       )
-      queryClient.invalidateQueries({ queryKey: key })
     },
+    // A move can rebalance every position, including the other neighbours.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    meta: { showsError: true },
   })
   const remove = useMutation({
     mutationFn: (itemId: string) => removeListItem(list.id, itemId),
@@ -649,26 +664,23 @@ export function ListEntries({
   const tricks = entries.filter(isTrickEntry)
   const trickIds = tricks.map((e) => e.trick.id)
   const inListOrder = isListOrder(sort)
-  // When the viewer last practiced each trick, for that sort and column;
-  // shares the library's cache.
-  const recencyQuery = useQuery({
-    ...trickQueries.leastRecent(ALL_TRICKS_LIMIT),
-    enabled: loggedIn,
-  })
-  const lastPracticed = new Map(
-    (recencyQuery.data ?? []).map((r) => [r.trick.id, r.lastPracticedAt]),
-  )
-  const shown = sortListEntries(entries, sort, lastPracticed)
+  const sortError =
+    sort.columnAccessor === 'lastPracticedAt' && !loggedIn
+      ? new Error('Sign in to sort by last practiced.')
+      : null
+  const lastPracticed = new Map(tricks.map((e) => [e.trick.id, e.lastPracticedAt ?? null]))
+  const shown = sortError ? entries : sortListEntries(entries, sort, lastPracticed)
+  const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
   // A trick's number in the list, notes not counted, whichever way it is sorted.
   const numberOf = new Map(tricks.map((e, i) => [e.id, i + 1]))
 
   const handleMove = (from: number, to: number) => {
+    if (orderPending) return
     const reordered = arrayMove(entries, from, to)
-    // Optimistic: show the new order now, then send the neighbours'
-    // (unchanged) positions so the server can key the moved item between them.
-    queryClient.setQueryData<ListEntry[]>(key, reordered)
+    // Send the neighbours' positions so the server can key the moved item between them.
     move.mutate({
       itemId: entries[from].id,
+      reordered,
       after: reordered[to - 1]?.position,
       before: reordered[to + 1]?.position,
     })
@@ -695,6 +707,8 @@ export function ListEntries({
           sorted={shown}
           entries={entries}
           inListOrder={inListOrder}
+          sortError={sortError}
+          orderPending={orderPending}
           onReset={() => onSortChange?.(LIST_ORDER)}
         />
       ) : null}
@@ -704,6 +718,9 @@ export function ListEntries({
         </Alert>
       ) : null}
       {entriesQuery.isLoading ? <Loader /> : null}
+      {entriesQuery.isError ? (
+        <ErrorText error={new Error('Could not load the current list order.')} />
+      ) : null}
       {entriesQuery.data && entries.length === 0 ? (
         <Text size="sm" c="dimmed">
           {list.owned
@@ -719,7 +736,11 @@ export function ListEntries({
           // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={
             list.owned && inListOrder
-              ? { onMove: handleMove, handleLabel: (e) => `Drag ${entryLabel(e)} to reorder` }
+              ? {
+                  onMove: handleMove,
+                  handleLabel: (e) => `Drag ${entryLabel(e)} to reorder`,
+                  disabled: orderPending,
+                }
               : undefined
           }
           {...(onSortChange ? { sortStatus: sort, onSortStatusChange: onSortChange } : {})}

@@ -40,7 +40,7 @@ func TestListService_AddPatternsMatchesByName(t *testing.T) {
 	bare3 := f.patternTrick(t, "3", "")             // unnamed, but not the only one: left alone
 	cascade := f.patternTrick(t, "3", "Cascade")    // another name for 3
 	box := f.patternTrick(t, "(4,2x)(2x,4)", "Box") // a name another pattern's line takes
-	onList := f.patternTrick(t, "51", "")           // on the list already: not renamed
+	onList := f.patternTrick(t, "51", "")           // on the list already: named in place
 	require.NoError(t, f.lists.AddTrick(ctx, f.owner.ID, f.list.ID, onList.ID), "AddTrick")
 
 	lines := []PatternLine{
@@ -59,7 +59,7 @@ func TestListService_AddPatternsMatchesByName(t *testing.T) {
 
 	plan := must.OK(f.lists.AddPatterns(ctx, f.owner.ID, f.list.ID, lines, true))(t, "dry run")
 	want := []PatternOutcome{
-		PatternReused, PatternRenamed, PatternCreated, PatternReused, PatternOnList,
+		PatternReused, PatternRenamed, PatternCreated, PatternReused, PatternRenamedOnList,
 		PatternInvalid, PatternNameTaken, PatternNameTaken, PatternCreated, PatternRepeated, PatternCreated,
 	}
 	assert.Equal(t, want, outcomes(plan))
@@ -75,7 +75,8 @@ func TestListService_AddPatternsMatchesByName(t *testing.T) {
 
 	// The dry run changed nothing.
 	entries := must.OK(f.lists.Entries(ctx, f.owner.ID, f.list.ID))(t, "Entries")
-	assert.Len(t, entries, 1)
+	require.Len(t, entries, 1)
+	assert.False(t, entries[0].Trick.Name.Valid, "dry run keeps the list trick unnamed")
 	still := must.OK(f.tricks.Get(ctx, f.owner.ID, bare531.ID))(t, "Get")
 	assert.False(t, still.Name.Valid, "not renamed by the dry run")
 
@@ -87,13 +88,14 @@ func TestListService_AddPatternsMatchesByName(t *testing.T) {
 	for _, e := range entries {
 		got = append(got, e.Trick.Siteswap+" "+e.Trick.Name.String)
 	}
-	assert.Equal(t, []string{"51 ", "441 Shower", "531 Flash fountain", "3 Reverse cascade", "3 ", "423 Half shower", "71 "}, got)
+	require.Equal(t, []string{"51 Snake", "441 Shower", "531 Flash fountain", "3 Reverse cascade", "3 ", "423 Half shower", "71 "}, got)
 	assert.Equal(t, bare531.ID, entries[2].Trick.ID, "renamed, not replaced")
 	assert.Equal(t, results[2].Trick.ID, entries[3].Trick.ID)
 	assert.EqualValues(t, 3, entries[3].Trick.NumProps.Int16, "a created trick gets the pattern's prop count")
 	assert.NotEqual(t, cascade.ID, entries[3].Trick.ID)
-	unchanged := must.OK(f.tricks.Get(ctx, f.owner.ID, onList.ID))(t, "Get")
-	assert.False(t, unchanged.Name.Valid, "a trick on the list already keeps its name")
+	assert.Equal(t, onList.ID, entries[0].Trick.ID, "the named trick stays in place")
+	added, _ := AddedAndReused(results)
+	assert.Equal(t, 6, added, "a trick named in place is not appended")
 
 	// A second paste of the same lines adds nothing.
 	again := must.OK(f.lists.AddPatterns(ctx, f.owner.ID, f.list.ID, lines[:5], false))(t, "AddPatterns again")
@@ -110,7 +112,7 @@ func TestListService_AddPatternsWithinABatch(t *testing.T) {
 	ctx := context.Background()
 
 	// A bare line creates the unnamed trick a named line then comes to
-	// but doesn't rename, as an earlier line put it on the list; a named
+	// and names in place, as an earlier line put it on the list; a named
 	// line creates a trick a later bare line comes to; a name one line
 	// gives is taken for the next.
 	lines := []PatternLine{
@@ -120,12 +122,21 @@ func TestListService_AddPatternsWithinABatch(t *testing.T) {
 		{Notation: "531"},
 		{Notation: "71", Name: "Fountain"},
 	}
+	want := []PatternOutcome{PatternCreated, PatternRenamedOnList, PatternCreated, PatternRepeated, PatternNameTaken}
+	plan := must.OK(f.lists.AddPatterns(ctx, f.owner.ID, f.list.ID, lines, true))(t, "dry run")
+	assert.Equal(t, want, outcomes(plan))
+	assert.False(t, plan[1].Trick.ID.Valid, "the planned trick still has no real id")
+	assert.Equal(t, "Shower", plan[1].Trick.Name.String)
 	results := must.OK(f.lists.AddPatterns(ctx, f.owner.ID, f.list.ID, lines, false))(t, "AddPatterns")
-	assert.Equal(t, []PatternOutcome{PatternCreated, PatternRepeated, PatternCreated, PatternRepeated, PatternNameTaken}, outcomes(results))
+	assert.Equal(t, want, outcomes(results))
 	assert.Equal(t, results[0].Trick.ID, results[1].Trick.ID)
-	assert.False(t, results[1].Trick.Name.Valid)
+	assert.Equal(t, "Shower", results[1].Trick.Name.String)
 	assert.Equal(t, results[2].Trick.ID, results[3].Trick.ID)
 	added, reused := AddedAndReused(results)
 	assert.Equal(t, 2, added)
 	assert.Empty(t, reused)
+	entries := must.OK(f.lists.Entries(ctx, f.owner.ID, f.list.ID))(t, "Entries")
+	require.Len(t, entries, 2)
+	assert.Equal(t, "Shower", entries[0].Trick.Name.String)
+	assert.Equal(t, results[0].Trick.ID, entries[0].Trick.ID)
 }

@@ -6,6 +6,10 @@ RETURNING *;
 -- name: GetTrickList :one
 SELECT * FROM trick_lists WHERE id = $1 AND deleted_at IS NULL;
 
+-- name: LockTrickList :one
+-- Serializes writes to a list's membership and order.
+SELECT * FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE;
+
 -- name: GetTrickListByOwnerName :one
 SELECT * FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL;
 

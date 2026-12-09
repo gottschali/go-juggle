@@ -453,6 +453,32 @@ func (q *Queries) ListTrickListsContaining(ctx context.Context, arg ListTrickLis
 	return items, nil
 }
 
+const lockTrickList = `-- name: LockTrickList :one
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
+`
+
+// Serializes writes to a list's membership and order.
+func (q *Queries) LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error) {
+	row := q.db.QueryRow(ctx, lockTrickList, id)
+	var i TrickList
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Description,
+		&i.Icon,
+		&i.Visibility,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.ForkedFromID,
+	)
+	return i, err
+}
+
 const softDeleteTrickList = `-- name: SoftDeleteTrickList :exec
 UPDATE trick_lists SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1
 `

@@ -37,6 +37,11 @@ const outcomes: Record<string, Omit<PatternLineResult, 'notation' | 'name'>> = {
   },
   '3 Reverse cascade': { outcome: 'created', trickName: 'Reverse cascade' },
   '51 ': { outcome: 'onList', trickId: '01960000-0000-7000-8000-000000000109' },
+  '51 Snake': {
+    outcome: 'renamedOnList',
+    trickId: '01960000-0000-7000-8000-000000000109',
+    trickName: 'Snake',
+  },
   '423 Half shower': { outcome: 'created', trickName: 'Half shower' },
   '423 half shower': { outcome: 'repeated', trickName: 'Half shower' },
   '54 Broken': {
@@ -112,6 +117,22 @@ export const Added: Story = {
     await userEvent.click(await dialog.findByRole('button', { name: 'Add 2 patterns' }))
     await expect(await dialog.findByText('Added 2 of 2 patterns.')).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Done' })).toBeVisible()
+  },
+}
+
+/** A pasted name can be saved for a trick that already has a spot on the list. */
+export const NamesATrickInPlace: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(answersByLine)
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await dialogOf(canvasElement)
+    await userEvent.click(dialog.getByRole('textbox', { name: /Patterns/ }))
+    await userEvent.paste('51 Snake')
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }))
+    await expect(await dialog.findByText('Will name 1 trick in place.')).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: 'Apply changes' }))
+    await expect(await dialog.findByText('Named 1 trick in place.')).toBeVisible()
   },
 }
 

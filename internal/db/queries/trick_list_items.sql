@@ -32,6 +32,14 @@ SELECT * FROM trick_list_items
 WHERE trick_list_id = $1 AND deleted_at IS NULL
 ORDER BY position;
 
+-- name: ListOrderedTrickListItems :many
+-- Includes hidden items so order edits can avoid their positions.
+SELECT sqlc.embed(i), (i.kind = 'note' OR t.id IS NOT NULL)::boolean AS visible
+FROM trick_list_items i
+LEFT JOIN tricks t ON t.id = i.trick_id AND t.deleted_at IS NULL
+WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL
+ORDER BY i.position;
+
 -- name: ListTrickListEntries :many
 -- A list's live trick items with their tricks, in list order. An item
 -- whose trick was deleted drops out rather than showing a dangling row.
@@ -67,3 +75,12 @@ WHERE trick_list_id = $1 AND id = $2 AND deleted_at IS NULL;
 -- Takes a trick off a list, whatever its item's id (Save to list's toggle).
 UPDATE trick_list_items SET deleted_at = $3, deleted_by = $4, updated_at = $3, updated_by = $4
 WHERE trick_list_id = $1 AND trick_id = $2 AND deleted_at IS NULL;
+
+-- name: ListItemLastPracticed :many
+-- Only the requesting viewer's live logs for tricks on this list.
+SELECT i.trick_id, MAX(pl.performed_at)::timestamptz AS last_practiced_at
+FROM trick_list_items i
+JOIN practice_log pl ON pl.trick_id = i.trick_id
+WHERE i.trick_list_id = sqlc.arg(list_id) AND i.deleted_at IS NULL
+  AND pl.user_id = sqlc.arg(user_id) AND pl.deleted_at IS NULL
+GROUP BY i.trick_id;

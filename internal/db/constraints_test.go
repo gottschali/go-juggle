@@ -184,23 +184,23 @@ func TestTrickListItemConstraints(t *testing.T) {
 	trickB := createTestTrick(t, db, owner, "b")
 
 	insertItem := `
-		INSERT INTO trick_list_items (trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, $3, $4, $5, $4, $5)`
+		INSERT INTO trick_list_items (id, trick_list_id, kind, trick_id, position, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, 'trick', $3, $4, $5, $6, $5, $6)`
 
 	t.Run("duplicate (list, trick) rejected", func(t *testing.T) {
 		now := time.Now()
-		_, err := db.Exec(insertItem, list, trickA, "m", now, owner)
+		_, err := db.Exec(insertItem, newUUID(t), list, trickA, "m", now, owner)
 		require.NoError(t, err, "create item")
-		_, err = db.Exec(insertItem, list, trickA, "n", now, owner)
+		_, err = db.Exec(insertItem, newUUID(t), list, trickA, "n", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 
 	t.Run("duplicate (list, position) among live items rejected", func(t *testing.T) {
 		now := time.Now()
-		_, err := db.Exec(insertItem, list, trickB, "shared-pos", now, owner)
+		_, err := db.Exec(insertItem, newUUID(t), list, trickB, "shared-pos", now, owner)
 		require.NoError(t, err, "create item")
 		trickC := createTestTrick(t, db, owner, "c")
-		_, err = db.Exec(insertItem, list, trickC, "shared-pos", now, owner)
+		_, err = db.Exec(insertItem, newUUID(t), list, trickC, "shared-pos", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 }

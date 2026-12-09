@@ -95,8 +95,8 @@ type patternBody struct {
 type patternLineBody struct {
 	Notation  string `json:"notation"`
 	Name      string `json:"name,omitempty"`
-	Outcome   string `json:"outcome" enum:"reused,renamed,created,onList,repeated,invalid,nameTaken" doc:"reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name"`
-	TrickID   *ID    `json:"trickId,omitempty" doc:"The trick the line comes to; absent for an invalid line, and for one a dry run would create"`
+	Outcome   string `json:"outcome" enum:"reused,renamed,renamedOnList,created,onList,repeated,invalid,nameTaken" doc:"reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name"`
+	TrickID   *ID    `json:"trickId,omitempty" doc:"The trick the line comes to; absent for an invalid line and when the trick would be created by this dry run"`
 	TrickName string `json:"trickName,omitempty" doc:"That trick's name, after a rename; for nameTaken, the trick that has the name"`
 	Error     string `json:"error,omitempty" doc:"Why an invalid or nameTaken line is skipped"`
 }
@@ -146,13 +146,14 @@ type reusedTrickBody struct {
 }
 
 type listEntryBody struct {
-	ID        ID         `json:"id" doc:"The item's id, which the item routes take"`
-	Kind      string     `json:"kind" enum:"trick,note" doc:"trick: a trick on the list; note: text between the tricks"`
-	Position  string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
-	Note      string     `json:"note,omitempty" doc:"A note item's text, or what the list says about its trick"`
-	CreatedAt time.Time  `json:"createdAt" doc:"When the item was put on the list"`
-	Trick     *trickBody `json:"trick,omitempty" doc:"A trick item's trick; absent for a note"`
-	Goals     []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
+	ID              ID         `json:"id" doc:"The item's id, which the item routes take"`
+	Kind            string     `json:"kind" enum:"trick,note" doc:"trick: a trick on the list; note: text between the tricks"`
+	Position        string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
+	Note            string     `json:"note,omitempty" doc:"A note item's text, or what the list says about its trick"`
+	CreatedAt       time.Time  `json:"createdAt" doc:"When the item was put on the list"`
+	LastPracticedAt *time.Time `json:"lastPracticedAt,omitempty" doc:"When the viewer last practiced this trick"`
+	Trick           *trickBody `json:"trick,omitempty" doc:"A trick item's trick; absent for a note"`
+	Goals           []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
 // positionBody is where a moved item now sorts.
@@ -200,7 +201,7 @@ type listService interface {
 	AddPatterns(ctx context.Context, owner, listID pgtype.UUID, lines []service.PatternLine, dryRun bool) ([]service.PatternResult, error)
 	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	Move(ctx context.Context, owner, listID, itemID pgtype.UUID, after, before *string) (string, error)
-	SetOrder(ctx context.Context, owner, listID pgtype.UUID, itemIDs []pgtype.UUID) error
+	SetOrder(ctx context.Context, owner, listID pgtype.UUID, expectedIDs, itemIDs []pgtype.UUID) error
 	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
 }
 
@@ -209,6 +210,9 @@ func toListEntryBody(e service.ListEntry, user pgtype.UUID, goals []goalBody) li
 	body := listEntryBody{
 		ID: ID(e.ID), Kind: string(e.Kind), Position: e.Position, Note: e.Note, CreatedAt: e.CreatedAt,
 		Goals: goals,
+	}
+	if e.LastPracticedAt.Valid {
+		body.LastPracticedAt = &e.LastPracticedAt.Time
 	}
 	if e.Trick.ID.Valid {
 		trick := toTrickBody(e.Trick, user)
@@ -601,17 +605,19 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Method:        http.MethodPut,
 		Path:          "/lists/{id}/order",
 		Summary:       "Put a list's items in a new order",
-		Description:   "Keeps a sort of the list as its own order. The ids must be every item the list shows, notes included, once each; else the list changed since it was loaded (409).",
+		Description:   "Keeps a sort of the list as its own order. Give the items' current order and the new order, notes included. The API returns 409 if the current order changed or the new order is not a permutation of it.",
 		DefaultStatus: http.StatusNoContent,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
-			ItemIDs []ID `json:"itemIds" minItems:"1" maxItems:"5000" doc:"Every item's id, in the new order"`
+			ExpectedItemIDs []ID `json:"expectedItemIds" minItems:"1" maxItems:"5000" doc:"Every visible item's id in the list's current order"`
+			ItemIDs         []ID `json:"itemIds" minItems:"1" maxItems:"5000" doc:"Every visible item's id in the new order"`
 		}
 	}) (*struct{}, error) {
-		ids := mapAll(input.Body.ItemIDs, func(id ID) pgtype.UUID { return id.UUID() })
-		if err := lists.SetOrder(ctx, currentUser(ctx).ID, input.ID.UUID(), ids); err != nil {
+		expectedIDs := mapAll(input.Body.ExpectedItemIDs, ID.UUID)
+		ids := mapAll(input.Body.ItemIDs, ID.UUID)
+		if err := lists.SetOrder(ctx, currentUser(ctx).ID, input.ID.UUID(), expectedIDs, ids); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		return nil, nil

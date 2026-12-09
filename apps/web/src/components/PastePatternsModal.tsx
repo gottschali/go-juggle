@@ -13,6 +13,7 @@ import { MAX_SAVED_SITESWAPS } from './SaveSiteswapsToListModal'
 const outcomes: Record<PatternOutcome, { label: string; color: MantineColor }> = {
   reused: { label: 'Existing', color: infoColor },
   renamed: { label: 'Gets name', color: infoColor },
+  renamedOnList: { label: 'Gets name', color: infoColor },
   created: { label: 'New', color: validColor },
   onList: { label: 'On list', color: neutralColor },
   repeated: { label: 'Repeat', color: neutralColor },
@@ -32,6 +33,8 @@ function detail(l: PatternLineResult, line: number): string {
         : 'Your trick for this pattern'
     case 'renamed':
       return 'Your unnamed trick for this pattern gets the name'
+    case 'renamedOnList':
+      return 'Gets the name and keeps its place on the list'
     case 'created':
       return l.name ? 'A new trick' : 'A new trick with just the siteswap'
     case 'onList':
@@ -69,9 +72,13 @@ function PatternLineRow({ result, line }: { result: PatternLineResult; line: num
 
 function summary(lines: PatternLineResult[], committed: boolean): string {
   const added = lines.filter(adds).length
-  const skipped = lines.length - added
+  const renamedOnList = lines.filter((l) => l.outcome === 'renamedOnList').length
+  const skipped = lines.length - added - renamedOnList
   const what = `${added} of ${lines.length} ${lines.length === 1 ? 'pattern' : 'patterns'}`
-  return `${committed ? 'Added' : 'Will add'} ${what}${skipped > 0 ? `, skipping ${skipped}` : ''}.`
+  const additions = `${committed ? 'Added' : 'Will add'} ${what}`
+  const names = `${committed ? 'Named' : 'Will name'} ${renamedOnList} ${renamedOnList === 1 ? 'trick' : 'tricks'} in place`
+  const changes = renamedOnList === 0 ? additions : added === 0 ? names : `${additions}. ${names}`
+  return `${changes}${skipped > 0 ? `, skipping ${skipped}` : ''}.`
 }
 
 interface PastePatternsModalProps {
@@ -106,9 +113,9 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
     )
 
   const check = useMutation({
-    mutationFn: () => send(parsed, true),
-    onSuccess: ({ lines }) => {
-      setPatterns(parsed)
+    mutationFn: (patterns: PastedPattern[]) => send(patterns, true),
+    onSuccess: ({ lines }, checkedPatterns) => {
+      setPatterns(checkedPatterns)
       setPreview(lines)
     },
     meta: { showsError: true },
@@ -135,6 +142,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
 
   const shown = done ?? preview
   const toAdd = preview?.filter(adds).length ?? 0
+  const hasNamesToSave = preview?.some((l) => l.outcome === 'renamedOnList') ?? false
 
   return (
     <Modal opened={opened} onClose={close} title="Paste patterns">
@@ -177,9 +185,11 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
                 <Button
                   onClick={() => save.mutate()}
                   loading={save.isPending}
-                  disabled={toAdd === 0}
+                  disabled={toAdd === 0 && !hasNamesToSave}
                 >
-                  {`Add ${toAdd} ${toAdd === 1 ? 'pattern' : 'patterns'}`}
+                  {hasNamesToSave
+                    ? 'Apply changes'
+                    : `Add ${toAdd} ${toAdd === 1 ? 'pattern' : 'patterns'}`}
                 </Button>
               </>
             )}
@@ -219,7 +229,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
                 Cancel
               </Button>
               <Button
-                onClick={() => check.mutate()}
+                onClick={() => check.mutate(parsed)}
                 loading={check.isPending}
                 disabled={parsed.length === 0 || tooMany}
               >
