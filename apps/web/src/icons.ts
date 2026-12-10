@@ -59,6 +59,7 @@ export { ShareNetworkIcon as ShareIcon } from '@phosphor-icons/react/dist/icons/
 export { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
 export { DownloadSimpleIcon as DownloadIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
 export { UploadSimpleIcon as UploadIcon } from '@phosphor-icons/react/dist/icons/UploadSimple'
+export { ImageSquareIcon as ListHeaderImageIcon } from '@phosphor-icons/react/dist/icons/ImageSquare'
 export { PrinterIcon as PrintIcon } from '@phosphor-icons/react/dist/icons/Printer'
 export { GearSixIcon as SettingsIcon } from '@phosphor-icons/react/dist/icons/GearSix'
 export { DotsSixVerticalIcon as DragHandleIcon } from '@phosphor-icons/react/dist/icons/DotsSixVertical'

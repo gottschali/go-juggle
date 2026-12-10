@@ -2,6 +2,7 @@ import {
   Alert,
   Anchor,
   Badge,
+  Box,
   Button,
   Card,
   Group,
@@ -23,6 +24,7 @@ import {
   CompletedIcon,
   FollowersIcon,
   ForkIcon,
+  ListHeaderImageIcon,
   PasteIcon,
   PublicIcon,
   SearchIcon,
@@ -58,6 +60,16 @@ import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref } from '../lib/routes'
 import { achievedColor, dangerColor, neutralColor, sharedColor } from '../colors'
+import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-art.jpg'
+
+const libraryHeader = {
+  src: earlyEgyptianJugglingArt,
+  title: 'Early Egyptian juggling art',
+  alt: 'Ancient Egyptian line drawing of four figures tossing and catching balls.',
+  credit: 'Oxymoron (English Wikipedia), uploaded to Commons by Shizhao on 19 May 2006',
+  license: 'Public domain',
+  source: 'https://commons.wikimedia.org/wiki/File:Early_Egyptian_juggling_art.jpg',
+}
 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge>Built-in</Badge>
@@ -412,14 +424,44 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
                   Paste patterns
                 </Menu.Item>
                 {canSetHeader || listQuery.data?.headerImageUrl ? (
-                  <Menu.Item onClick={openHeader}>Header image</Menu.Item>
+                  <Menu.Item leftSection={<ListHeaderImageIcon size={14} />} onClick={openHeader}>
+                    Header image
+                  </Menu.Item>
                 ) : null}
               </>
             )
           : undefined
       }
-      banner={(list) =>
-        list.headerImageUrl ? (
+      banner={(list) => {
+        if (list.builtIn && list.name === 'Library of Juggling') {
+          return (
+            <Box component="figure" m={0}>
+              <Image src={libraryHeader.src} alt={libraryHeader.alt} mah={340} fit="contain" />
+              <Box component="figcaption" mt={4}>
+                <details>
+                  <Text component="summary" size="xs" c="dimmed" style={{ cursor: 'pointer' }}>
+                    Image credit
+                  </Text>
+                  <Text size="xs" c="dimmed" mt={4}>
+                    <Anchor
+                      href={libraryHeader.source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      size="xs"
+                    >
+                      {libraryHeader.title}
+                    </Anchor>
+                    {' · '}
+                    {libraryHeader.credit}
+                    {' · '}
+                    {libraryHeader.license}
+                  </Text>
+                </details>
+              </Box>
+            </Box>
+          )
+        }
+        return list.headerImageUrl ? (
           <Image
             src={list.headerImageUrl}
             alt=""
@@ -428,7 +470,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             radius="md"
           />
         ) : null
-      }
+      }}
       title={(list) => list.name}
       icon={(list) => <ListIcon name={list.icon} size={22} />}
       badges={(list) => (
