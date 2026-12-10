@@ -1198,3 +1198,43 @@ func TestCollectorSampleIsUniform(t *testing.T) {
 		assert.InDelta(t, trials/n, got, trials/n/10, "match %d was picked %d of %d times", i, got, trials)
 	}
 }
+
+// A request far too big to list is still answered at once: the pick is
+// drawn, not searched for.
+func TestGenerateRandomIsFastOnHugeSearches(t *testing.T) {
+	start := time.Now()
+	res := must.OK(NewSiteswapService().GeneratePatterns(
+		GenerateParams{Props: "7", Period: "10-16", Height: "0-20", Random: true},
+	))(t)
+	require.Len(t, res.Siteswaps, 1)
+	assert.Equal(t, 7, res.Siteswaps[0].Props)
+	assert.Less(t, time.Since(start), 2*time.Second)
+}
+
+// The drawn pick obeys the filters and height constraints.
+func TestGenerateRandomObeysConstraints(t *testing.T) {
+	svc := NewSiteswapService()
+	for range 20 {
+		res := must.OK(svc.GeneratePatterns(GenerateParams{
+			Props: "4", Period: "4-8", Height: "0-9", ExcludeHeights: "1,2", MustHeights: "9",
+			Filters: "prime=only,excited=exclude", Random: true,
+		}))(t)
+		require.Len(t, res.Siteswaps, 1)
+		ss := res.Siteswaps[0]
+		assert.True(t, ss.IsPrime, ss.Notation)
+		assert.False(t, ss.IsExcited, ss.Notation)
+		assert.Contains(t, ss.Notation, "9")
+		assert.NotContains(t, ss.Notation, "1")
+		assert.NotContains(t, ss.Notation, "2")
+	}
+}
+
+// Where no draw can fit, the budget runs out and the search has the last
+// word: here that there is no such pattern.
+func TestGenerateRandomFallsBackToSearch(t *testing.T) {
+	res := must.OK(NewSiteswapService().GeneratePatterns(
+		GenerateParams{Props: "3", Period: "2-4", Height: "0-5", Filters: "prime=only,repeated=only", Random: true},
+	))(t)
+	assert.Zero(t, res.Count)
+	assert.Empty(t, res.Siteswaps)
+}

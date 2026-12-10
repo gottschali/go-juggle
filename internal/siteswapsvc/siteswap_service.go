@@ -717,11 +717,13 @@ type GenerateParams struct {
 	// Limit caps how many patterns are produced; generation stops once it is
 	// reached and the result is marked Truncated. 0 means no limit.
 	Limit int `json:"limit"`
-	// Random returns one pattern chosen uniformly from all that match,
-	// instead of the list. The search still visits every match (a sample
-	// of the matches needs all of them to be fair), so Limit is ignored:
-	// a cut-off would favour the patterns found first. Only the winner is
-	// kept, so memory stays flat however many match.
+	// Random returns one matching pattern instead of the list. Plain vanilla
+	// requests draw random patterns in time linear in the period until one
+	// fits (siteswap.RandomVanilla): quick, but not uniform over the
+	// matches. When that finds nothing, and for sync, multiplex, start
+	// states and polyrhythms, every match is visited and one is chosen
+	// uniformly (only the winner is kept, so memory stays flat). Limit is
+	// ignored, since a cut-off would favour the patterns found first.
 	Random bool `json:"random"`
 }
 
@@ -860,6 +862,14 @@ func (s *SiteswapService) generate(
 	out := newCollector(ctx, keep, limit, collectEmit)
 	if params.Random {
 		out.sample = rand.Intn
+		// Most requests need no search at all: draw a pattern and see
+		// whether it fits. Only when none does within the budget (tight
+		// constraints, or nothing matching) does the full search decide.
+		if syncFilter == FilterExclude && params.Rhythm == "" && multiplex <= 1 && startState == nil &&
+			passing == nil &&
+			sampleVanilla(out, props, minPeriod, maxPeriod, maxHeight, allowed, mustHeights) {
+			return finishRandom(out, sorters, emit), nil
+		}
 	} else if emit == nil && params.Limit > 0 && len(sorters) > 0 {
 		out.rankBeforeLimit(sorters)
 	}
@@ -912,20 +922,63 @@ func (s *SiteswapService) generate(
 
 	// always add a tiebreaker
 	sorters = append(sorters, sortByNotation)
-	res := out.result(sorters)
-	if params.Random && emit != nil {
-		// Hand the pick over the way a stream does: in a batch, with the
-		// summary only naming its order.
-		if len(res.Siteswaps) > 0 && !emit(res.Siteswaps) {
-			return res, nil
-		}
-		res.Order = make([]string, len(res.Siteswaps))
-		for i, ss := range res.Siteswaps {
-			res.Order[i] = ss.Notation
-		}
-		res.Siteswaps = nil
+	if params.Random {
+		return finishRandom(out, sorters, emit), nil
 	}
-	return res, nil
+	return out.result(sorters), nil
+}
+
+// randomDraws is how many random patterns sampleVanilla tries before it
+// gives the search up to the exhaustive one. A draw costs about as much as
+// one pattern of the search, so this stays cheap next to even a small
+// search, while loose constraints are met within a few draws.
+const randomDraws = 2000
+
+// sampleVanilla draws random vanilla patterns (siteswap.RandomVanilla)
+// until one passes everything the collector and the height constraints ask
+// of it, and puts it into out. It reports whether one did. The period is
+// drawn evenly from the range, and each draw costs time linear in it.
+func sampleVanilla(
+	out *collector, props, minPeriod, maxPeriod int, maxHeight siteswap.Height,
+	allowed, mustHeights []siteswap.Height,
+) bool {
+	fits := func(ss *siteswap.Siteswap) bool {
+		return allowedHeightsFunc(allowed)(ss) && mustHeightsFunc(mustHeights)(ss)
+	}
+	for range randomDraws {
+		if out.halted() {
+			return false
+		}
+		period := minPeriod + rand.Intn(maxPeriod-minPeriod+1)
+		v, ok := siteswap.RandomVanilla(props, period, maxHeight, rand.Intn)
+		if !ok {
+			continue
+		}
+		ss := v.Dump()
+		if fits(ss) && out.keep(ss) {
+			out.add(ss)
+			return !out.canceled
+		}
+	}
+	return false
+}
+
+// finishRandom packages the pick the collector holds. A stream gets it as
+// one batch with the summary only naming its order, as a stream does.
+func finishRandom(out *collector, sorters []compare, emit func([]*siteswap.Siteswap) bool) *GenerateResult {
+	res := out.result(sorters)
+	if emit == nil {
+		return res
+	}
+	if len(res.Siteswaps) > 0 && !emit(res.Siteswaps) {
+		return res
+	}
+	res.Order = make([]string, len(res.Siteswaps))
+	for i, ss := range res.Siteswaps {
+		res.Order[i] = ss.Notation
+	}
+	res.Siteswaps = nil
+	return res
 }
 
 // generateVanilla hands the vanilla patterns, multiplex ones included, to

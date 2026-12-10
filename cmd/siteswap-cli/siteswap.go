@@ -370,7 +370,7 @@ Examples:
 	f.BoolVar(&showEntry, "entry", false, "Show a minimal entry throw for the siteswap, e.g., 561 -> (5)561")
 	f.IntVarP(&limit, "limit", "l", 0, "Stop after this many siteswaps (0 for no limit)")
 	f.BoolVar(&random, "random", false,
-		"Print one pattern, chosen uniformly at random from those found (--limit is ignored)")
+		"Print one random pattern that fits (--limit is ignored); drawn directly where it can be, so not always uniform")
 	f.BoolVar(&stream, "stream", false, "Print siteswaps as they are found instead of sorted at the end")
 	f.StringVar(&syncMode, "sync", "",
 		"Sync patterns: include, exclude or only; --sync alone is only (short for --filter sync=only)")
