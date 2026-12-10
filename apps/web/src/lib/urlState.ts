@@ -302,6 +302,8 @@ export const urlParams = {
   /** Only the patterns compatible with this four-handed passing interface (`pss`). */
   generatorPassing: param('passing', parseAsPassingInterface, ''),
   generatorSorters: param('sorters', parseAsSorters, DEFAULT_SORTERS),
+  /** Pick one matching pattern at random instead of listing them all. */
+  generatorRandom: param('random', parseAsBoolean, false),
   generatorView: param('view', parseAsStringLiteral(GENERATOR_VIEWS), 'list'),
   generatorPageSize: param('size', parseAsStringLiteral(PAGE_SIZES), DEFAULT_PAGE_SIZE),
   /** Polyrhythms of a rhythm (`3:2`); none for vanilla and sync patterns. */

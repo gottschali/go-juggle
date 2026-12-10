@@ -91,6 +91,26 @@ describe('siteswap API (WASM-backed)', () => {
     expect(result.truncated).toBe(true)
   })
 
+  it('picks one matching pattern at random, ignoring the limit', async () => {
+    const params = { props: 3, height: '1-7', period: '1-6' }
+    const all = await fetchGeneratedSiteswaps(params)
+    const picked = await fetchGeneratedSiteswaps({ ...params, random: true, limit: 1 })
+    expect(picked.count).toBe(1)
+    expect(picked.truncated).toBeFalsy()
+    expect(all.siteswaps.map((s) => s.notation)).toContain(picked.siteswaps[0].notation)
+  })
+
+  it('streams the random pick as one batch', async () => {
+    const batches: GeneratedSiteswap[][] = []
+    const summary = await streamGeneratedSiteswaps(
+      { props: 3, height: '1-7', period: '1-6', random: true },
+      (batch) => batches.push(batch),
+    ).result
+    expect(batches).toHaveLength(1)
+    expect(batches[0]).toHaveLength(1)
+    expect(summary.order).toEqual([batches[0][0].notation])
+  })
+
   it('cancels a stream in progress', async () => {
     const stream = streamGeneratedSiteswaps({ props: 3, height: '1-9', period: '1-8' }, () => {})
     stream.cancel()

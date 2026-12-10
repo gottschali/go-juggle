@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
 	"slices"
 	"strconv"
 	"strings"
@@ -716,6 +717,12 @@ type GenerateParams struct {
 	// Limit caps how many patterns are produced; generation stops once it is
 	// reached and the result is marked Truncated. 0 means no limit.
 	Limit int `json:"limit"`
+	// Random returns one pattern chosen uniformly from all that match,
+	// instead of the list. The search still visits every match (a sample
+	// of the matches needs all of them to be fair), so Limit is ignored:
+	// a cut-off would favour the patterns found first. Only the winner is
+	// kept, so memory stays flat however many match.
+	Random bool `json:"random"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
@@ -844,8 +851,16 @@ func (s *SiteswapService) generate(
 	if err != nil {
 		return nil, err
 	}
-	out := newCollector(ctx, keep, params.Limit, emit)
-	if emit == nil && params.Limit > 0 && len(sorters) > 0 {
+	// A random pick is made over the whole search, so nothing is streamed
+	// while it runs; the one pattern goes out at the end.
+	collectEmit, limit := emit, params.Limit
+	if params.Random {
+		collectEmit, limit = nil, 0
+	}
+	out := newCollector(ctx, keep, limit, collectEmit)
+	if params.Random {
+		out.sample = rand.Intn
+	} else if emit == nil && params.Limit > 0 && len(sorters) > 0 {
 		out.rankBeforeLimit(sorters)
 	}
 
@@ -897,7 +912,20 @@ func (s *SiteswapService) generate(
 
 	// always add a tiebreaker
 	sorters = append(sorters, sortByNotation)
-	return out.result(sorters), nil
+	res := out.result(sorters)
+	if params.Random && emit != nil {
+		// Hand the pick over the way a stream does: in a batch, with the
+		// summary only naming its order.
+		if len(res.Siteswaps) > 0 && !emit(res.Siteswaps) {
+			return res, nil
+		}
+		res.Order = make([]string, len(res.Siteswaps))
+		for i, ss := range res.Siteswaps {
+			res.Order[i] = ss.Notation
+		}
+		res.Siteswaps = nil
+	}
+	return res, nil
 }
 
 // generateVanilla hands the vanilla patterns, multiplex ones included, to
@@ -994,8 +1022,13 @@ type collector struct {
 	seen int
 	// rank, when set, makes the limit apply after sorting: the collector
 	// keeps the best `limit` patterns by these sorters rather than the first
-	// `limit` it finds. matched counts the patterns that passed the filters.
-	rank    []compare
+	// `limit` it finds.
+	rank []compare
+	// sample, when set, keeps one uniformly random pattern of those that
+	// pass keep (reservoir sampling) instead of all of them. It returns a
+	// number in [0, n).
+	sample func(n int) int
+	// matched counts the patterns that passed keep while ranking or sampling.
 	matched int
 }
 
@@ -1092,6 +1125,15 @@ func (c *collector) add(ss *siteswap.Siteswap) bool {
 		return false
 	}
 	if !c.keep(ss) {
+		return true
+	}
+	if c.sample != nil {
+		// The nth match replaces the pick with probability 1/n, which leaves
+		// every match equally likely to be the one kept.
+		c.matched++
+		if c.sample(c.matched) == 0 {
+			c.all = append(c.all[:0], ss)
+		}
 		return true
 	}
 	if c.emit != nil {

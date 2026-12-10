@@ -16,6 +16,7 @@ import {
   FilterIcon,
   ListViewIcon,
   PrintIcon,
+  RandomIcon,
   SaveToListIcon,
   TableViewIcon,
 } from '../icons'
@@ -106,6 +107,8 @@ export default function SiteswapGeneratorPanel() {
     void setPassing(next.passing)
     void setRhythm(next.rhythm)
   }
+  // Pick one pattern at random from those that match, instead of listing them.
+  const [random, setRandom] = useUrlState('generatorRandom')
   const [filtersOpened, setFiltersOpened] = useState(false)
   const [sorters, setSorters] = useUrlState('generatorSorters')
   const [search, setSearch] = useUrlState('search')
@@ -160,10 +163,12 @@ export default function SiteswapGeneratorPanel() {
       rhythm: rhythm || undefined,
       limit: Number(limit),
       passingInterface: passingInterface || undefined,
+      random,
     } satisfies GenerateParams
   }, [
     hasValidInputs,
     passingInterface,
+    random,
     rhythm,
     filters,
     heightHigh,
@@ -278,14 +283,16 @@ export default function SiteswapGeneratorPanel() {
   }
 
   // The count line doubles as the live progress readout while a search runs.
-  const countLabel = search
-    ? t('generator.foundLength', {
-        length: filteredSiteswaps.length,
-        siteswaps: siteswaps.length,
-      })
-    : t('generator.foundLengthSiteswaps', {
-        length: siteswaps.length,
-      })
+  const countLabel = submittedParams?.random
+    ? t('generator.oneRandomSiteswap')
+    : search
+      ? t('generator.foundLength', {
+          length: filteredSiteswaps.length,
+          siteswaps: siteswaps.length,
+        })
+      : t('generator.foundLengthSiteswaps', {
+          length: siteswaps.length,
+        })
 
   return (
     <form onSubmit={handleSubmit}>
@@ -350,8 +357,19 @@ export default function SiteswapGeneratorPanel() {
                 {t('common.stop')}
               </Button>
             ) : null}
+            <Tooltip label={random ? t('generator.randomPickOn') : t('generator.pickOneAtRandom')}>
+              <ActionIcon
+                variant={random ? 'filled' : 'default'}
+                size="lg"
+                aria-label={t('generator.pickOneAtRandom')}
+                aria-pressed={random}
+                onClick={() => setRandom((on) => !on)}
+              >
+                <RandomIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
             <Button type="submit" disabled={!currentParams || running}>
-              {t('generator.generatePatterns')}
+              {random ? t('generator.pickPattern') : t('generator.generatePatterns')}
             </Button>
           </Group>
         </Group>
@@ -367,9 +385,13 @@ export default function SiteswapGeneratorPanel() {
 
         {running ? (
           <JugglingLoader
-            message={t('generator.generatingPatternsLength', {
-              length: siteswaps.length.toLocaleString('en-US'),
-            })}
+            message={
+              random
+                ? t('generator.pickingPattern')
+                : t('generator.generatingPatternsLength', {
+                    length: siteswaps.length.toLocaleString('en-US'),
+                  })
+            }
           />
         ) : null}
 
@@ -387,7 +409,9 @@ export default function SiteswapGeneratorPanel() {
             <Stack gap="xs">
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="sm" c="dimmed">
-                  {running ? t('generator.countLabelFar', { countLabel }) : countLabel}
+                  {running && !submittedParams?.random
+                    ? t('generator.countLabelFar', { countLabel })
+                    : countLabel}
                 </Text>
                 {siteswaps.length > 0 ? (
                   <Group gap="xs" wrap="nowrap">
