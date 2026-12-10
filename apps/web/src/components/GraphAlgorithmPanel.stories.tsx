@@ -59,6 +59,15 @@ export const RandomWalk: Story = {
   args: { options: { ...defaults, algorithm: 'random-walk' } },
 }
 
+/** With no length, a closed walk takes random throws until chance brings it back to the start. */
+export const RandomWalkUntilBack: Story = {
+  args: { options: { ...defaults, algorithm: 'random-walk', untilBack: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText('Until it gets back to the start')).toBeChecked()
+    await expect(canvas.queryByLabelText('Throws')).toBeNull()
+  },
+}
+
 /** Running a random walk again gives another one; a closed walk is a siteswap to open. */
 export const RandomWalkResult: Story = {
   args: {

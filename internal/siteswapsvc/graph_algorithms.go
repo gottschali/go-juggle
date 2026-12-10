@@ -102,21 +102,30 @@ const maxRandomWalkSteps = 200
 // with the most props landing soonest, the ground state when the graph has
 // it) and comes back to it, so its throws are a random siteswap; every closed
 // walk of that length is equally likely. An open walk starts at start and
-// takes a random throw each step.
+// takes a random throw each step. A closed walk of 0 steps has no length of
+// its own: it takes random throws until it is back at start, as chance has it
+// (and gives up after maxRandomWalkSteps).
 func (s *SiteswapService) GraphRandomWalk(links []GraphLink, steps int, open bool, start string) (*GraphWalk, error) {
 	if len(links) == 0 {
 		return nil, errors.New("the graph has no transitions")
 	}
-	if steps < 1 || steps > maxRandomWalkSteps {
+	untilBack := steps == 0 && !open
+	if !untilBack && (steps < 1 || steps > maxRandomWalkSteps) {
 		return nil, fmt.Errorf("a random walk takes between 1 and %d steps, not %d", maxRandomWalkSteps, steps)
 	}
 	g := stateGraphOfLinks(links)
 	if start == "" {
 		start = slices.Max(g.Nodes())
 	}
-	walk, err := g.RandomWalk(start, steps, !open, rand.Float64)
+	var walk []string
+	var err error
+	if untilBack {
+		walk, err = g.RandomExcursion(start, maxRandomWalkSteps, rand.Float64)
+	} else {
+		walk, err = g.RandomWalk(start, steps, !open, rand.Float64)
+	}
 	if errors.Is(err, graph.ErrNoWalk) {
-		return nil, fmt.Errorf("%w; try another length or start", err)
+		return nil, fmt.Errorf("%w; run it again, or try another length or start", err)
 	}
 	if err != nil {
 		return nil, err

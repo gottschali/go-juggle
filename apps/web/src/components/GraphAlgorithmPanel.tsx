@@ -11,6 +11,7 @@ import {
   SegmentedControl,
   Select,
   Slider,
+  Switch,
   Stack,
   TagsInput,
   Text,
@@ -231,22 +232,31 @@ export function GraphAlgorithmPanel({
                 { label: t('graph.algorithm.openEndsAnywhere'), value: 'open' },
               ]}
             />
-            <NumberInput
-              label={t('graph.algorithm.throwsLabel')}
-              description={
-                options.open
-                  ? t('graph.algorithm.howManySteps')
-                  : t('graph.algorithm.howManyThrows')
-              }
-              min={1}
-              max={MAX_RANDOM_WALK_STEPS}
-              allowDecimal={false}
-              clampBehavior="strict"
-              value={options.steps}
-              onChange={(value) =>
-                onChange({ ...options, steps: typeof value === 'number' ? value : 0 })
-              }
-            />
+            {options.open ? null : (
+              <Switch
+                label={t('graph.algorithm.untilBack')}
+                checked={options.untilBack}
+                onChange={(e) => onChange({ ...options, untilBack: e.currentTarget.checked })}
+              />
+            )}
+            {options.untilBack && !options.open ? null : (
+              <NumberInput
+                label={t('graph.algorithm.throwsLabel')}
+                description={
+                  options.open
+                    ? t('graph.algorithm.howManySteps')
+                    : t('graph.algorithm.howManyThrows')
+                }
+                min={1}
+                max={MAX_RANDOM_WALK_STEPS}
+                allowDecimal={false}
+                clampBehavior="strict"
+                value={options.steps}
+                onChange={(value) =>
+                  onChange({ ...options, steps: typeof value === 'number' ? value : 0 })
+                }
+              />
+            )}
             <Select
               label={
                 <Trans

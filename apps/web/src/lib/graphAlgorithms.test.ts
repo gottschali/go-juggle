@@ -79,6 +79,10 @@ describe('random walk', () => {
     expect(canRun({ ...walkOptions, steps: 2.5 })).toBe(false)
     expect(canRun({ ...walkOptions, steps: MAX_RANDOM_WALK_STEPS + 1 })).toBe(false)
   })
+  it('needs no length for a closed walk that goes on until it is back', () => {
+    expect(canRun({ ...walkOptions, steps: 0, untilBack: true })).toBe(true)
+    expect(canRun({ ...walkOptions, steps: 0, untilBack: true, open: true })).toBe(false)
+  })
   it('picks its start state by clicking, open or closed', () => {
     expect(picksStates(walkOptions)).toBe(true)
     expect(picksStates({ ...walkOptions, open: true })).toBe(true)

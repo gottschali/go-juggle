@@ -58,3 +58,10 @@ func WalkThrows(walk []string) ([]string, error) {
 func (g *StateGraph) RandomWalk(start string, steps int, closed bool, rnd func() float64) ([]string, error) {
 	return g.g.RandomWalk(start, steps, closed, rnd)
 }
+
+// RandomExcursion takes random throws through the state graph from start
+// until it is back there, giving up after maxSteps. See
+// graph.Graph.RandomExcursion.
+func (g *StateGraph) RandomExcursion(start string, maxSteps int, rnd func() float64) ([]string, error) {
+	return g.g.RandomExcursion(start, maxSteps, rnd)
+}

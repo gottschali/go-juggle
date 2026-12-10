@@ -1103,6 +1103,7 @@
       "throughStates": "Through states",
       "throwsLabel": "Throws",
       "transitionsTakesOnce": "The transitions it takes more than once stand out in the graph.",
+      "untilBack": "Until it gets back to the start",
       "walkCountThrows_one": "A walk of {{count}} throw, from {{val}} to {{walk}}",
       "walkCountThrows_other": "A walk of {{count}} throws, from {{val}} to {{walk}}",
       "walkStandsGraph": "The walk stands out in the graph.",

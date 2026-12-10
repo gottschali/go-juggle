@@ -50,6 +50,8 @@ export interface GraphAlgorithmOptions {
   start: string
   /** Random walk: how many throws it takes. */
   steps: number
+  /** Closed random walk: no length, it goes on until it is back at the start. */
+  untilBack: boolean
   /** Transition: what it joins. */
   source: 'states' | 'patterns'
   states: string[]
@@ -61,6 +63,7 @@ export const DEFAULT_GRAPH_ALGORITHM_OPTIONS: GraphAlgorithmOptions = {
   open: false,
   start: '',
   steps: 8,
+  untilBack: false,
   source: 'states',
   states: [],
   patterns: [],
@@ -73,9 +76,10 @@ export function canRun(options: GraphAlgorithmOptions): boolean {
       return true
     case 'random-walk':
       return (
-        Number.isInteger(options.steps) &&
-        options.steps >= 1 &&
-        options.steps <= MAX_RANDOM_WALK_STEPS
+        (options.untilBack && !options.open) ||
+        (Number.isInteger(options.steps) &&
+          options.steps >= 1 &&
+          options.steps <= MAX_RANDOM_WALK_STEPS)
       )
     case 'transition':
       return options.source === 'states' ? options.states.length > 0 : options.patterns.length > 0
@@ -93,7 +97,12 @@ export function runGraphAlgorithm(
     case 'edge-cover':
       return fetchGraphEdgeCover(graph, options.open, options.open ? '' : options.start)
     case 'random-walk':
-      return fetchGraphRandomWalk(graph, options.steps, options.open, options.start)
+      return fetchGraphRandomWalk(
+        graph,
+        options.untilBack && !options.open ? 0 : options.steps,
+        options.open,
+        options.start,
+      )
     case 'transition':
       return options.source === 'states'
         ? fetchGraphTransition(graph, options.states, [], options.open)
