@@ -1,5 +1,5 @@
 import { Badge, Box, Group, Text, UnstyledButton } from '@mantine/core'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ListEntry } from '../api/types'
 import { trickLabel } from '../api/tricks'
@@ -68,6 +68,17 @@ export function ListPathwayGraph({
   onRemoveEdge?: (from: string, to: string) => void
 }) {
   const [picked, setPicked] = useState<string | null>(null)
+  // Where the pointer is over the graph, so the connection being made follows it.
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
+  const canvas = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (picked === null) return
+    const cancel = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPicked(null)
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [picked])
   const layout = useMemo(() => layoutPathway(entries, edges), [entries, edges])
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries])
   const widest = Math.max(1, ...layout.layers.map((l) => l.length))
@@ -103,11 +114,22 @@ export function ListPathwayGraph({
       {editable ? (
         <Text size="xs" c="dimmed" mb={4} aria-live="polite">
           {picked
-            ? `Choose what comes after ${label(picked)}, or choose it again to cancel.`
+            ? `Choose what comes after ${label(picked)}, or choose it again (or press Escape) to cancel.`
             : 'Choose an item, then the one that comes after it. Click a line to take it away.'}
         </Text>
       ) : null}
-      <Box pos="relative" w={width} h={height}>
+      <Box
+        ref={canvas}
+        pos="relative"
+        w={width}
+        h={height}
+        onPointerMove={(e) => {
+          if (picked === null || !canvas.current) return
+          const box = canvas.current.getBoundingClientRect()
+          setPointer({ x: e.clientX - box.left, y: e.clientY - box.top })
+        }}
+        onPointerLeave={() => setPointer(null)}
+      >
         <svg
           width={width}
           height={height}
@@ -157,6 +179,17 @@ export function ListPathwayGraph({
               ) : null}
             </g>
           ))}
+          {editable && picked !== null && pointer && layout.place.has(picked) ? (
+            <path
+              d={curve(pos(picked).x + NODE_W / 2, pos(picked).y + NODE_H, pointer.x, pointer.y)}
+              fill="none"
+              stroke={themeVar(accentColor)}
+              strokeWidth={2}
+              markerEnd="url(#pathway-arrow)"
+              style={{ pointerEvents: 'none' }}
+              data-testid="pathway-pending-edge"
+            />
+          ) : null}
           {editable
             ? drawn(suggestions).map((e) => (
                 <g key={`s:${e.from}>${e.to}`}>
