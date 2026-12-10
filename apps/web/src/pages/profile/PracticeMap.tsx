@@ -1,7 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import '../../components/PlzMap.css'
 import { Anchor, Stack, Text, Title } from '@mantine/core'
-import { latLngBounds } from 'leaflet'
+import { latLng, latLngBounds } from 'leaflet'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -108,18 +108,27 @@ function PracticePins({ points, editing }: { points: Point[]; editing: boolean }
 export default function PracticeMap({
   points,
   onPick,
+  nearby,
 }: {
   points: Point[]
   onPick?: (point: PracticeMapPoint) => void
+  nearby?: PracticeMapPoint
 }) {
   const first = points[0]
+  // Leaflet reads the initial view once. Keep the user's view as they add or remove a pin.
+  const [initialBounds] = useState(() =>
+    onPick && !first && nearby
+      ? latLng(nearby.latitude, nearby.longitude).toBounds(500_000)
+      : undefined,
+  )
   return (
     <Stack gap="xs">
       <Title order={4}>{onPick ? 'Place a pin' : 'Practice map'}</Title>
       <div className="plz-map-wrapper">
         <MapContainer
-          center={first ? [first.latitude, first.longitude] : [20, 0]}
-          zoom={first ? 8 : 2}
+          bounds={initialBounds}
+          center={initialBounds ? undefined : first ? [first.latitude, first.longitude] : [20, 0]}
+          zoom={initialBounds ? undefined : first ? 8 : 2}
           style={{ height: 'min(50vh, 400px)', width: '100%' }}
         >
           <TileLayer

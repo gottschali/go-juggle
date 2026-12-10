@@ -28,13 +28,21 @@ test('records an empty past session with a pin and edits its private link', asyn
   await page.getByRole('button', { name: 'Add a past session' }).click()
   const modal = page.getByRole('dialog', { name: 'Add a past session' })
   await modal.getByLabel('Started').fill('2026-10-18T11:27')
+  await expect(modal.getByLabel('Ended')).toHaveValue('2026-10-18T13:27')
   await modal.getByLabel('Ended').fill('2026-10-18T12:00')
+  await modal.getByLabel('Started').fill('2026-10-18T11:26')
+  await expect(modal.getByLabel('Ended')).toHaveValue('2026-10-18T12:00')
+  await modal.getByLabel('Started').fill('2026-10-18T11:27')
   await modal.getByLabel('Location').fill('Convention hall')
   await modal.getByLabel('Notes').fill('First visit')
   await modal.getByLabel('Map tag').fill('Conventions')
   await modal.getByRole('button', { name: 'Add map pin' }).click()
   await modal.locator('.leaflet-container').click()
-  await expect(modal.getByRole('button', { name: 'Remove pin' })).toBeVisible()
+  const removePin = modal.getByRole('button', { name: 'Remove pin' })
+  await removePin.click()
+  await expect(removePin).toHaveCount(0)
+  await modal.locator('.leaflet-container').click()
+  await expect(removePin).toBeVisible()
   await modal.getByRole('button', { name: 'Save session' }).click()
 
   await expect(page).toHaveURL(/\/apps\/practice-log\/sessions\//)
@@ -67,6 +75,13 @@ test('records an empty past session with a pin and edits its private link', asyn
   await page.goto('/profile')
   await page.locator('.leaflet-interactive').click()
   await expect(page.getByRole('link', { name: 'View photo or video' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Logs', exact: true }).click()
+  await page.getByRole('button', { name: 'Add a past session' }).click()
+  await modal.getByRole('button', { name: 'Add map pin' }).click()
+  const regionalTile = modal.locator('img.leaflet-tile').first()
+  await expect(regionalTile).toHaveAttribute('src', /tile\.openstreetmap\.org\/[5-9]\//)
+  await modal.getByRole('button', { name: 'Cancel' }).click()
 
   const published = await context.request.put('/api/v1/profile/visibility', {
     data: { public: true },
