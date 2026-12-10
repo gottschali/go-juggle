@@ -2,6 +2,8 @@ import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type {
   ListEntry,
+  ListMode,
+  ListPathway,
   ListVisibility,
   PatternInput,
   PatternLineResult,
@@ -38,6 +40,37 @@ export const deleteList = async (id: string): Promise<void> => {
 
 export const fetchListEntries = async (id: string): Promise<ListEntry[]> =>
   apiClient.get(`lists/${id}/items`).json<ListEntry[]>()
+
+/** What comes after what on a list, the viewer's ticks, and (to the owner) suggested edges. */
+export const fetchListPathway = async (id: string): Promise<ListPathway> =>
+  apiClient.get(`lists/${id}/pathway`).json<ListPathway>()
+
+/**
+ * Switches a list between a sequence and a pathway. The first switch to a
+ * pathway turns the list's order into a chain of edges.
+ */
+export const setListMode = async (id: string, mode: ListMode): Promise<TrickList> =>
+  apiClient.put(`lists/${id}/mode`, { json: { mode } }).json<TrickList>()
+
+/** Makes `to` come after `from`; the server answers 422 for an edge that would close a cycle. */
+export const addListEdge = async (listId: string, from: string, to: string): Promise<void> => {
+  await apiClient.put(`lists/${listId}/edges/${from}/${to}`)
+}
+
+export const removeListEdge = async (listId: string, from: string, to: string): Promise<void> => {
+  await apiClient.delete(`lists/${listId}/edges/${from}/${to}`)
+}
+
+/** "I can do this" on an item, the viewer's own; `false` takes it back. */
+export const tickListItem = async (
+  listId: string,
+  itemId: string,
+  ticked: boolean,
+): Promise<void> => {
+  await (ticked
+    ? apiClient.put(`lists/${listId}/items/${itemId}/tick`)
+    : apiClient.delete(`lists/${listId}/items/${itemId}/tick`))
+}
 
 /**
  * Puts a trick on a list, a no-op if it's already there: for Save to list,
@@ -188,6 +221,8 @@ export const listQueries = {
   detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchList(id) }),
   entries: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'entries'], queryFn: () => fetchListEntries(id) }),
+  pathway: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'pathway'], queryFn: () => fetchListPathway(id) }),
   discover: (params: { q?: string; sort: DiscoverSort; limit: number; offset: number }) =>
     queryOptions({
       queryKey: [...key, 'discover', params.q ?? '', params.sort, params.limit, params.offset],

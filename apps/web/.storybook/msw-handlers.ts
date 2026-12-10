@@ -10,6 +10,7 @@ import type {
   DueTrick,
   Goal,
   ListEntry,
+  ListPathway,
   Plan,
   PlanEntry,
   PracticeLog,
@@ -76,6 +77,7 @@ const list = (n: number, name: string, fields: Partial<TrickList> = {}): TrickLi
   description: null,
   icon: null,
   visibility: 'private',
+  mode: 'sequence',
   owned: true,
   owner: signedInUser.username,
   builtIn: false,
@@ -294,6 +296,24 @@ export const listEntries: ListEntry[] = [
     goals: [],
   },
 ]
+
+/**
+ * The entries above as a learning path: the opening note, then the cascade,
+ * after which 531 and 441 can be learned in either order, and Mills Mess
+ * once both are known. 441 is ticked, and the 441 -> 531 edge is suggested
+ * from the tricks' prerequisites.
+ */
+export const listPathway: ListPathway = {
+  edges: [
+    { from: listEntries[0].id, to: listEntries[2].id },
+    { from: listEntries[2].id, to: listEntries[1].id },
+    { from: listEntries[2].id, to: listEntries[3].id },
+    { from: listEntries[1].id, to: listEntries[4].id },
+    { from: listEntries[3].id, to: listEntries[4].id },
+  ],
+  ticked: [listEntries[0].id, listEntries[2].id, listEntries[3].id],
+  suggestions: [{ from: listEntries[3].id, to: listEntries[1].id }],
+}
 
 export const settings: Settings = {
   colorScheme: 'auto',
@@ -637,6 +657,15 @@ export const mswHandlers = [
       goals: [],
     })
   }),
+  http.get('/lists/{id}/pathway', ({ response }) => response(200).json(listPathway)),
+  http.put('/lists/{id}/mode', async ({ params, request, response }) => {
+    const { mode } = await request.json()
+    return response(200).json({ ...lists[0], id: params.id, mode })
+  }),
+  http.put('/lists/{id}/edges/{from}/{to}', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/edges/{from}/{to}', ({ response }) => response(204).empty()),
+  http.put('/lists/{id}/items/{itemId}/tick', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/items/{itemId}/tick', ({ response }) => response(204).empty()),
   http.put('/lists/{id}/items/{itemId}/note', ({ response }) => response(204).empty()),
   http.delete('/lists/{id}/items/{itemId}', ({ response }) => response(204).empty()),
   http.post('/lists/{id}/items/{itemId}/move', ({ response }) =>

@@ -5,6 +5,7 @@ import {
   Badge,
   Box,
   Button,
+  Checkbox,
   CloseButton,
   Group,
   Loader,
@@ -12,8 +13,10 @@ import {
   Modal,
   Popover,
   Progress,
+  SegmentedControl,
   Select,
   Stack,
+  Switch,
   Text,
   Textarea,
   Tooltip,
@@ -28,17 +31,22 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { createGoal } from '../api/goals'
 import {
+  addListEdge,
   addListItem,
   listQueries,
   moveInList,
   removeGoalFromList,
+  removeListEdge,
   removeListItem,
   setListItemNote,
+  setListMode,
   setListOrder,
+  tickListItem,
 } from '../api/lists'
 import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../api/tricks'
-import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
+import type { Goal, GoalStat, ListEntry, ListMode, Metric, TrickList } from '../api/types'
 import {
+  accentColor,
   achievedColor,
   dangerMenuItemProps,
   neutralColor,
@@ -58,6 +66,13 @@ import {
 } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
 import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
+import {
+  edgesAmong,
+  pathwayStatus,
+  predecessors,
+  topologicalOrder,
+  type PathwayStatus,
+} from '../lib/pathway'
 import { timeAgo } from '../lib/relativeTime'
 import { invalidateGoals } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
@@ -67,6 +82,7 @@ import { CreatableSelect } from './CreatableSelect'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ErrorText } from './ErrorAlert'
 import { GoalAchieveButton } from './GoalAchieveButton'
+import { ListPathwayGraph } from './ListPathwayGraph'
 import { MetricValueInput } from './MetricValueInput'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
@@ -463,6 +479,51 @@ function TrickNote({ note }: { note: string }) {
   )
 }
 
+/**
+ * Under an item of a pathway list: where the viewer stands on it (next up,
+ * done), what it comes after, and for an item without goals the viewer's own
+ * "I can do this" tick.
+ */
+function PathwayHints({
+  state,
+  after,
+  ticked,
+  onTick,
+}: {
+  state: PathwayStatus
+  after: string[]
+  /** Whether the viewer ticked it; undefined where they can't (signed out, or it has goals). */
+  ticked?: boolean
+  onTick: (ticked: boolean) => void
+}) {
+  return (
+    <Group gap="xs" wrap="wrap">
+      {state === 'next' ? (
+        <Badge size="xs" color={accentColor}>
+          Next up
+        </Badge>
+      ) : state === 'done' ? (
+        <Badge size="xs" color={achievedColor}>
+          Done
+        </Badge>
+      ) : null}
+      {after.length > 0 ? (
+        <Text size="xs" c="dimmed">
+          After {after.join(', ')}
+        </Text>
+      ) : null}
+      {ticked !== undefined ? (
+        <Checkbox
+          size="xs"
+          label="I can do this"
+          checked={ticked}
+          onChange={(e) => onTick(e.currentTarget.checked)}
+        />
+      ) : null}
+    </Group>
+  )
+}
+
 /** The list's order changed elsewhere: what a 409 from a reorder means. */
 const staleListMessage = (err: Error, what: string) =>
   err instanceof HTTPError && err.response.status === 409
@@ -616,11 +677,16 @@ export function ListEntries({
   list,
   sort = LIST_ORDER,
   onSortChange,
+  view = null,
+  onViewChange,
 }: {
   list: TrickList
   /** How the tricks are shown; the list's own order by default. */
   sort?: SortStatus
   onSortChange?: (sort: SortStatus) => void
+  /** A pathway list's graph, or null for the list; the page's URL state. */
+  view?: 'graph' | null
+  onViewChange?: (view: 'graph' | null) => void
 }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
@@ -654,6 +720,25 @@ export function ListEntries({
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
     meta: { showsError: true },
   })
+  const isPathway = list.mode === 'pathway'
+  const pathwayQuery = useQuery({ ...listQueries.pathway(list.id), enabled: isPathway })
+  const refreshPathway = () =>
+    queryClient.invalidateQueries({ queryKey: listQueries.pathway(list.id).queryKey })
+  const changeMode = useMutation({
+    mutationFn: (mode: ListMode) => setListMode(list.id, mode),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: listQueries.all() }),
+  })
+  const changeEdge = useMutation({
+    mutationFn: ({ from, to, add }: { from: string; to: string; add: boolean }) =>
+      add ? addListEdge(list.id, from, to) : removeListEdge(list.id, from, to),
+    onSettled: refreshPathway,
+  })
+  const tick = useMutation({
+    mutationFn: ({ itemId, ticked }: { itemId: string; ticked: boolean }) =>
+      tickListItem(list.id, itemId, ticked),
+    onSettled: refreshPathway,
+  })
+  const [editingEdges, setEditingEdges] = useState(false)
   const remove = useMutation({
     mutationFn: (itemId: string) => removeListItem(list.id, itemId),
     onSuccess: () => {
@@ -671,10 +756,37 @@ export function ListEntries({
       ? new Error('Sign in to sort by last practiced.')
       : null
   const lastPracticed = new Map(tricks.map((e) => [e.trick.id, e.lastPracticedAt ?? null]))
-  const shown = sortError ? entries : sortListEntries(entries, sort, lastPracticed)
+  const edges = isPathway ? (pathwayQuery.data?.edges ?? []) : []
+  // A pathway in its own order is shown in a valid learning order, not by position.
+  const shown = sortError
+    ? entries
+    : isPathway && inListOrder
+      ? topologicalOrder(entries, edges)
+      : sortListEntries(entries, sort, lastPracticed)
   const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
   // A trick's number in the list, notes not counted, whichever way it is sorted.
-  const numberOf = new Map(tricks.map((e, i) => [e.id, i + 1]))
+  const numberOf = new Map(
+    (isPathway && inListOrder ? shown : entries).filter(isTrickEntry).map((e, i) => [e.id, i + 1]),
+  )
+  const ticked = new Set(pathwayQuery.data?.ticked ?? [])
+  const status = pathwayStatus(entries, edges, ticked)
+  const labels = new Map(entries.map((e) => [e.id, entryLabel(e)]))
+  const before = predecessors(
+    edgesAmong(
+      edges,
+      entries.map((e) => e.id),
+    ),
+  )
+  const showGraph = isPathway && view === 'graph'
+  const hints = (entry: ListEntry) =>
+    isPathway && pathwayQuery.data ? (
+      <PathwayHints
+        state={status.get(entry.id) ?? 'later'}
+        after={(before.get(entry.id) ?? []).map((id) => labels.get(id) ?? '')}
+        ticked={loggedIn && entry.goals.length === 0 ? ticked.has(entry.id) : undefined}
+        onTick={(value) => tick.mutate({ itemId: entry.id, ticked: value })}
+      />
+    ) : null
 
   const handleMove = (from: number, to: number) => {
     if (orderPending) return
@@ -703,7 +815,51 @@ export function ListEntries({
           <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
         </Group>
       ) : null}
-      {entries.length > 1 ? (
+      {entries.length > 1 && (list.owned || isPathway) ? (
+        <Group gap="md" justify="space-between" wrap="wrap">
+          {list.owned ? (
+            <Tooltip
+              multiline
+              w={260}
+              label="Order the list by what comes after what, as a path to follow, instead of only top to bottom. Switching on turns the current order into a chain you can then rearrange."
+            >
+              <Switch
+                size="sm"
+                label="Learning path"
+                checked={isPathway}
+                disabled={changeMode.isPending}
+                onChange={(e) =>
+                  changeMode.mutate(e.currentTarget.checked ? 'pathway' : 'sequence')
+                }
+              />
+            </Tooltip>
+          ) : null}
+          {isPathway ? (
+            <Group gap="sm" wrap="wrap">
+              {showGraph && list.owned ? (
+                <Switch
+                  size="sm"
+                  label="Edit connections"
+                  checked={editingEdges}
+                  onChange={(e) => setEditingEdges(e.currentTarget.checked)}
+                />
+              ) : null}
+              <SegmentedControl
+                size="xs"
+                aria-label="Show the path as"
+                value={showGraph ? 'graph' : 'list'}
+                onChange={(v) => onViewChange?.(v === 'graph' ? 'graph' : null)}
+                data={[
+                  { value: 'list', label: 'List' },
+                  { value: 'graph', label: 'Graph' },
+                ]}
+              />
+            </Group>
+          ) : null}
+        </Group>
+      ) : null}
+      <ErrorText error={changeMode.error ?? changeEdge.error} />
+      {showGraph ? null : entries.length > 1 ? (
         <SortBar
           list={list}
           sorted={shown}
@@ -730,14 +886,29 @@ export function ListEntries({
             : 'This list is empty.'}
         </Text>
       ) : null}
-      {entries.length > 0 ? (
+      {showGraph && entriesQuery.data ? (
+        pathwayQuery.data ? (
+          <ListPathwayGraph
+            entries={entries}
+            edges={edges}
+            suggestions={pathwayQuery.data.suggestions}
+            status={status}
+            editable={list.owned && editingEdges}
+            onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
+            onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
+          />
+        ) : (
+          <Loader />
+        )
+      ) : null}
+      {!showGraph && entries.length > 0 ? (
         // No pagination: the list is in the owner's order, and a drag cannot cross a page.
         <ResponsiveDataTable<ListEntry>
           records={shown}
           idAccessor={(e) => e.id}
           // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={
-            list.owned && inListOrder
+            list.owned && inListOrder && !isPathway
               ? {
                   onMove: handleMove,
                   handleLabel: (e) => `Drag ${entryLabel(e)} to reorder`,
@@ -753,12 +924,16 @@ export function ListEntries({
               <Stack gap={4}>
                 <TrickCard row={entry} linked withoutLastPracticed actions={actions(entry)} />
                 {entry.note ? <TrickNote note={entry.note} /> : null}
+                {hints(entry)}
               </Stack>
             ) : (
-              <Group justify="space-between" wrap="nowrap" align="flex-start">
-                <NoteText note={entry.note ?? ''} />
-                {actions(entry)}
-              </Group>
+              <Stack gap={4}>
+                <Group justify="space-between" wrap="nowrap" align="flex-start">
+                  <NoteText note={entry.note ?? ''} />
+                  {actions(entry)}
+                </Group>
+                {hints(entry)}
+              </Stack>
             )
           }
           renderCardAside={({ trick }) =>
@@ -806,9 +981,13 @@ export function ListEntries({
                       {trickLabel(entry.trick)}
                     </Anchor>
                     {entry.note ? <TrickNote note={entry.note} /> : null}
+                    {hints(entry)}
                   </Stack>
                 ) : (
-                  <NoteText note={entry.note ?? ''} />
+                  <Stack gap={2}>
+                    <NoteText note={entry.note ?? ''} />
+                    {hints(entry)}
+                  </Stack>
                 ),
             },
             {

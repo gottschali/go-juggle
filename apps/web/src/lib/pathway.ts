@@ -96,7 +96,12 @@ export function pathwayStatus(
   ticked: ReadonlySet<string>,
 ): Map<string, PathwayStatus> {
   const done = new Set(items.filter((i) => isDone(i, ticked)).map((i) => i.id))
-  const before = predecessors(edgesAmong(edges, items.map((i) => i.id)))
+  const before = predecessors(
+    edgesAmong(
+      edges,
+      items.map((i) => i.id),
+    ),
+  )
   return new Map(
     items.map((i) => [
       i.id,
@@ -154,7 +159,10 @@ export function layoutPathway(items: PathwayItem[], edges: PathwayEdge[]): Pathw
 
   const depth = new Map<string, number>()
   for (const item of ordered) {
-    depth.set(item.id, Math.max(-1, ...(before.get(item.id) ?? []).map((p) => depth.get(p) ?? -1)) + 1)
+    depth.set(
+      item.id,
+      Math.max(-1, ...(before.get(item.id) ?? []).map((p) => depth.get(p) ?? -1)) + 1,
+    )
   }
   const layers: string[][] = []
   for (const item of ordered) {

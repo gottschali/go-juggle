@@ -408,6 +408,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
   const [pasting, { open: openPaste, close: closePaste }] = useDisclosure(false)
   const [editingHeader, { open: openHeader, close: closeHeader }] = useDisclosure()
   const [sort, setSort] = useUrlState('listItemSort')
+  const [pathView, setPathView] = useUrlState('listPathView')
   const canSetHeader = listQuery.data?.visibility === 'private' || user?.isAdmin
 
   return (
@@ -583,7 +584,13 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
               </Text>
             ) : null}
           </Group>
-          <ListEntries list={list} sort={sort} onSortChange={setSort} />
+          <ListEntries
+            list={list}
+            sort={sort}
+            onSortChange={setSort}
+            view={pathView}
+            onViewChange={(v) => void setPathView(v)}
+          />
         </>
       )}
     </EntityPage>
