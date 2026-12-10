@@ -46,6 +46,8 @@ var Functions = map[string]string{
 	// the edges of the graph as drawn.
 	"graphEdgeCover":  "GraphEdgeCover",
 	"graphTransition": "GraphTransition",
+	// graphRandomWalk is a random walk on the graph as drawn.
+	"graphRandomWalk": "GraphRandomWalk",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to

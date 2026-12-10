@@ -144,6 +144,18 @@ export const fetchGraphEdgeCover = async (
 ): Promise<GraphWalk> => callGo((api) => api.graphEdgeCover(graphEdgesJson(graph), open, start))
 
 /**
+ * A random walk of some steps through the graph, closed (back at start, every
+ * such walk equally likely) or open.
+ */
+export const fetchGraphRandomWalk = async (
+  graph: StateGraphData,
+  steps: number,
+  open: boolean,
+  start: string,
+): Promise<GraphWalk> =>
+  callGo((api) => api.graphRandomWalk(graphEdgesJson(graph), steps, open, start))
+
+/**
  * A shortest walk through the graph, through the states or juggling the patterns:
  * closed, or one way from the first to the last.
  */

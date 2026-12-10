@@ -54,6 +54,29 @@ export const OpenWalkResult: Story = {
   },
 }
 
+/** A random closed walk: how many throws, and where it starts (the ground state if left empty). */
+export const RandomWalk: Story = {
+  args: { options: { ...defaults, algorithm: 'random-walk' } },
+}
+
+/** Running a random walk again gives another one; a closed walk is a siteswap to open. */
+export const RandomWalkResult: Story = {
+  args: {
+    options: { ...defaults, algorithm: 'random-walk', steps: 3 },
+    walk: {
+      walk: ['111', '1101', '1011', '111'],
+      throws: ['4', '3', '2'],
+      closed: true,
+      pattern: '432',
+      repeated: 0,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: '432' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Run again' })).toBeVisible()
+  },
+}
+
 /** States picked for a transition, by clicking them in the graph or from this list. */
 export const TransitionThroughStates: Story = {
   args: {

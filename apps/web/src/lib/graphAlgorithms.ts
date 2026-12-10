@@ -3,7 +3,12 @@
 // GRAPH_ALGORITHMS, its case in runGraphAlgorithm and canRun, and its options
 // in GraphAlgorithmPanel.
 
-import { fetchGraphEdgeCover, fetchGraphTransition, type GraphWalk } from '../api/siteswap'
+import {
+  fetchGraphEdgeCover,
+  fetchGraphRandomWalk,
+  fetchGraphTransition,
+  type GraphWalk,
+} from '../api/siteswap'
 import type { StateGraphData } from './siteswapStateGraph'
 
 export const GRAPH_ALGORITHMS = [
@@ -17,7 +22,16 @@ export const GRAPH_ALGORITHMS = [
     label: 'Shortest transition',
     description: 'Joins states or patterns into one siteswap with the fewest throws between them.',
   },
+  {
+    value: 'random-walk',
+    label: 'Random walk',
+    description:
+      'Takes a random throw at every step. A closed walk comes back to its start and is a random siteswap, any such walk as likely as any other.',
+  },
 ] as const
+
+/** The most steps a random walk takes. */
+export const MAX_RANDOM_WALK_STEPS = 200
 
 export type GraphAlgorithmId = (typeof GRAPH_ALGORITHMS)[number]['value']
 
@@ -32,8 +46,10 @@ export interface GraphAlgorithmOptions {
    * transition goes one way, from the first state or pattern to the last.
    */
   open: boolean
-  /** Edge cover: where a closed walk starts; empty for the ground state. */
+  /** Edge cover: where a closed walk starts; random walk: where it starts; empty for the ground state. */
   start: string
+  /** Random walk: how many throws it takes. */
+  steps: number
   /** Transition: what it joins. */
   source: 'states' | 'patterns'
   states: string[]
@@ -44,6 +60,7 @@ export const DEFAULT_GRAPH_ALGORITHM_OPTIONS: GraphAlgorithmOptions = {
   algorithm: null,
   open: false,
   start: '',
+  steps: 8,
   source: 'states',
   states: [],
   patterns: [],
@@ -54,6 +71,12 @@ export function canRun(options: GraphAlgorithmOptions): boolean {
   switch (options.algorithm) {
     case 'edge-cover':
       return true
+    case 'random-walk':
+      return (
+        Number.isInteger(options.steps) &&
+        options.steps >= 1 &&
+        options.steps <= MAX_RANDOM_WALK_STEPS
+      )
     case 'transition':
       return options.source === 'states' ? options.states.length > 0 : options.patterns.length > 0
     default:
@@ -69,6 +92,8 @@ export function runGraphAlgorithm(
   switch (options.algorithm) {
     case 'edge-cover':
       return fetchGraphEdgeCover(graph, options.open, options.open ? '' : options.start)
+    case 'random-walk':
+      return fetchGraphRandomWalk(graph, options.steps, options.open, options.start)
     case 'transition':
       return options.source === 'states'
         ? fetchGraphTransition(graph, options.states, [], options.open)
@@ -82,12 +107,13 @@ export function runGraphAlgorithm(
 export function picksStates(options: GraphAlgorithmOptions): boolean {
   return options.algorithm === 'edge-cover'
     ? !options.open
-    : options.algorithm === 'transition' && options.source === 'states'
+    : options.algorithm === 'random-walk' ||
+        (options.algorithm === 'transition' && options.source === 'states')
 }
 
 /** The options after clicking a state in the graph: picks it, or drops it again. */
 export function pickState(options: GraphAlgorithmOptions, id: string): GraphAlgorithmOptions {
-  if (options.algorithm === 'edge-cover') {
+  if (options.algorithm === 'edge-cover' || options.algorithm === 'random-walk') {
     return { ...options, start: options.start === id ? '' : id }
   }
   return {
@@ -146,6 +172,9 @@ export function markedStates(options: GraphAlgorithmOptions, walk?: GraphWalk): 
   if (options.algorithm === 'edge-cover') {
     if (walk && !options.open) return [walk.walk[0]]
     return options.start && !options.open ? [options.start] : []
+  }
+  if (options.algorithm === 'random-walk') {
+    return walk ? [walk.walk[0]] : options.start ? [options.start] : []
   }
   if (options.algorithm !== 'transition') return []
   if (options.source === 'states') return options.states

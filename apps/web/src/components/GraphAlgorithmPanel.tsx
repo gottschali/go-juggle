@@ -5,6 +5,7 @@ import {
   Code,
   Group,
   MultiSelect,
+  NumberInput,
   Paper,
   SegmentedControl,
   Select,
@@ -18,6 +19,7 @@ import {
   canRun,
   GRAPH_ALGORITHMS,
   isGraphAlgorithmId,
+  MAX_RANDOM_WALK_STEPS,
   type GraphAlgorithmOptions,
 } from '../lib/graphAlgorithms'
 import { SiteswapLink } from './SiteswapLink'
@@ -176,6 +178,53 @@ export function GraphAlgorithmPanel({
           </>
         ) : null}
 
+        {options.algorithm === 'random-walk' ? (
+          <>
+            <SegmentedControl
+              size="xs"
+              aria-label={t('graph.algorithm.kindWalk')}
+              value={options.open ? 'open' : 'closed'}
+              onChange={(v) => onChange({ ...options, open: v === 'open' })}
+              data={[
+                { label: t('graph.algorithm.closedSiteswap'), value: 'closed' },
+                { label: t('graph.algorithm.openEndsAnywhere'), value: 'open' },
+              ]}
+            />
+            <NumberInput
+              label={t('graph.algorithm.throwsLabel')}
+              description={
+                options.open
+                  ? t('graph.algorithm.howManySteps')
+                  : t('graph.algorithm.howManyThrows')
+              }
+              min={1}
+              max={MAX_RANDOM_WALK_STEPS}
+              allowDecimal={false}
+              clampBehavior="strict"
+              value={options.steps}
+              onChange={(value) =>
+                onChange({ ...options, steps: typeof value === 'number' ? value : 0 })
+              }
+            />
+            <Select
+              label={
+                <Trans
+                  i18nKey="graph.algorithm.startState"
+                  components={{ term: <Term id="state" /> }}
+                />
+              }
+              description={HINT}
+              placeholder={capitalizeFirst(t('common.groundState'))}
+              searchable
+              clearable
+              limit={12}
+              data={states}
+              value={options.start || null}
+              onChange={(value) => onChange({ ...options, start: value ?? '' })}
+            />
+          </>
+        ) : null}
+
         {options.algorithm === 'transition' ? (
           <>
             <SegmentedControl
@@ -246,7 +295,7 @@ export function GraphAlgorithmPanel({
         {options.algorithm ? (
           <Group>
             <Button size="xs" onClick={onRun} loading={running} disabled={!canRun(options)}>
-              {t('common.run')}
+              {options.algorithm === 'random-walk' && walk ? t('graph.algorithm.runAgain') : t('common.run')}
             </Button>
           </Group>
         ) : null}

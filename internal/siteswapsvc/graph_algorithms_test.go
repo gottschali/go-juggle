@@ -118,3 +118,47 @@ func TestGraphTransition(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestGraphRandomWalk(t *testing.T) {
+	svc := NewSiteswapService()
+	links := fullGraphLinks(t, "3", "5", "1")
+	edges := map[GraphLink]bool{}
+	for _, l := range links {
+		edges[l] = true
+	}
+
+	t.Run("a closed walk is a siteswap of that many throws", func(t *testing.T) {
+		for range 30 {
+			walk := must.OK(svc.GraphRandomWalk(links, 7, false, ""))(t)
+			assert.True(t, walk.Closed)
+			assert.Equal(t, "111", walk.Walk[0], "starts on the ground state by default")
+			assert.Len(t, walk.Throws, 7)
+			for i := 1; i < len(walk.Walk); i++ {
+				assert.True(t, edges[GraphLink{Source: walk.Walk[i-1], Target: walk.Walk[i]}])
+			}
+			v := must.OK(siteswap.NewVanilla(walk.Pattern))(t)
+			assert.Equal(t, 3, v.Props(), walk.Pattern)
+			assert.Equal(t, 7, v.Period(), walk.Pattern)
+		}
+	})
+
+	t.Run("an open walk goes where the throws take it", func(t *testing.T) {
+		walk := must.OK(svc.GraphRandomWalk(links, 5, true, "1101"))(t)
+		assert.Equal(t, "1101", walk.Walk[0])
+		assert.Len(t, walk.Throws, 5)
+		assert.Empty(t, walk.Pattern)
+	})
+
+	t.Run("it says when no walk of that length comes back", func(t *testing.T) {
+		// the ground state of one prop with throws of 1 and 2 only: 2 1 and 1 1 ...
+		// but nothing in zero steps, and a start the graph lacks
+		_, err := svc.GraphRandomWalk(links, 3, false, "nowhere")
+		require.Error(t, err)
+		_, err = svc.GraphRandomWalk(links, 0, false, "")
+		require.Error(t, err)
+		_, err = svc.GraphRandomWalk(links, maxRandomWalkSteps+1, false, "")
+		require.Error(t, err)
+		_, err = svc.GraphRandomWalk(nil, 3, false, "")
+		require.Error(t, err)
+	})
+}
