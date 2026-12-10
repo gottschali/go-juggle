@@ -26,14 +26,14 @@ The live interactive version is [here](https://juggle.ch/u/alig).
    - To add an old entry it is easiest to use the button "Add a past session" on [logs](/profile?tab=logs).
 3. The map is now on your [profile](/profile).
 
-For any session you log at [practice log](app:practice-log) you can set the location tag.
+For any session you log at [practice log](app:practice-log) you can set the map tag.
 If you want you can even link to an image or video as a memory.
 
 ## Privacy
 
 Location information is sensitive. Be mindful what you share.
-The map on your profile is only visible if you set your profile to public and also share the map explicitly.
-We randomize the data by approximately a kilometer.
+Other people can see your map only if you make your profile public and explicitly share the map.
+The public map rounds pins to a fixed grid approximately one kilometer high.
 If you really want there is a feature to automatically tag your training session using the GPS of your device.
 This is off by default.
 
@@ -46,7 +46,7 @@ Our contribution is to make this available for everyone.
 
 On Go Juggle I have experimented with some more maps:
 - [PLZ Siteswaps map](/apps/plz) which I use to track my challenge to juggle all swiss postal codes that are valid siteswaps.
-- [Mountain siteswaps](/apps/plz)
+- [Mountain siteswaps](/apps/mountains)
 
 Do you have ideas for another silly map? Reach out!
 
