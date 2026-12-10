@@ -77,6 +77,18 @@ export const RandomWalkResult: Story = {
   },
 }
 
+/** A walk can be played in the graph or stepped through by hand; here it is half way. */
+export const WalkBeingPlayed: Story = {
+  args: {
+    ...RandomWalkResult.args,
+    playback: { position: 1, length: 3, playing: true, toggle: fn(), seek: fn() },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Pause the walk' })).toBeVisible()
+    await expect(canvas.getByText('1 / 3')).toBeVisible()
+  },
+}
+
 /** States picked for a transition, by clicking them in the graph or from this list. */
 export const TransitionThroughStates: Story = {
   args: {

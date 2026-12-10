@@ -149,21 +149,46 @@ export interface GraphWalkOverlay {
  * How a walk is drawn. It passes through all of an edge cover's graph, so
  * there the point is the transitions it has to take more than once; any other
  * walk is pointed out whole.
+ *
+ * With `steps` fewer than the walk has, only that much of it has been taken
+ * (see useWalkPlayback): the way so far is drawn dimly and the last throw
+ * stands out.
  */
-export function walkOverlay(walk: GraphWalk, graph: StateGraphData): GraphWalkOverlay {
-  const steps = new Map<string, number>()
-  for (let i = 1; i < walk.walk.length; i++) {
-    const key = `${walk.walk[i - 1]}\n${walk.walk[i]}`
-    steps.set(key, (steps.get(key) ?? 0) + 1)
-  }
-  const walked = graph.edges.filter((e) => steps.has(`${e.source}\n${e.target}`))
+export function walkOverlay(
+  walk: GraphWalk,
+  graph: StateGraphData,
+  steps = walk.walk.length - 1,
+): GraphWalkOverlay {
+  if (steps < walk.walk.length - 1) return partialOverlay(walk, graph, steps)
+  const taken = stepCounts(walk.walk)
+  const walked = graph.edges.filter((e) => taken.has(`${e.source}\n${e.target}`))
   const repeatsAreTheNews = walk.repeated > 0 && walked.length === graph.edges.length
   const highlighted = repeatsAreTheNews
-    ? walked.filter((e) => (steps.get(`${e.source}\n${e.target}`) ?? 0) > 1)
+    ? walked.filter((e) => (taken.get(`${e.source}\n${e.target}`) ?? 0) > 1)
     : walked
   return {
     highlightEdges: highlighted.map((e) => e.id),
     visited: { states: [...new Set(walk.walk)], edges: walked.map((e) => e.id) },
+  }
+}
+
+function stepCounts(states: string[]): Map<string, number> {
+  const steps = new Map<string, number>()
+  for (let i = 1; i < states.length; i++) {
+    const key = `${states[i - 1]}\n${states[i]}`
+    steps.set(key, (steps.get(key) ?? 0) + 1)
+  }
+  return steps
+}
+
+function partialOverlay(walk: GraphWalk, graph: StateGraphData, steps: number): GraphWalkOverlay {
+  const soFar = walk.walk.slice(0, Math.max(steps, 0) + 1)
+  const taken = stepCounts(soFar)
+  const last = steps > 0 ? `${soFar[steps - 1]}\n${soFar[steps]}` : ''
+  const walked = graph.edges.filter((e) => taken.has(`${e.source}\n${e.target}`))
+  return {
+    highlightEdges: walked.filter((e) => `${e.source}\n${e.target}` === last).map((e) => e.id),
+    visited: { states: [...new Set(soFar)], edges: walked.map((e) => e.id) },
   }
 }
 

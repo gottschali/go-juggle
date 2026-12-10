@@ -53,6 +53,24 @@ describe('canRun', () => {
   })
 })
 
+describe('walkOverlay of part of a walk', () => {
+  const walked = walkOf(['a', 'b', 'a', 'b', 'c', 'a'])
+  it('shows nothing taken yet at the start', () => {
+    const overlay = walkOverlay(walked, graph, 0)
+    expect(overlay.highlightEdges).toEqual([])
+    expect(overlay.visited).toEqual({ states: ['a'], edges: [] })
+  })
+  it('points out the last throw and dims the way so far', () => {
+    const overlay = walkOverlay(walked, graph, 2)
+    expect(overlay.highlightEdges).toEqual([makeEdgeId('b', 'a', '2')])
+    expect(overlay.visited.states).toEqual(['a', 'b'])
+    expect(overlay.visited.edges).toEqual([makeEdgeId('a', 'b', '1'), makeEdgeId('b', 'a', '2')])
+  })
+  it('is the whole walk once it is over', () => {
+    expect(walkOverlay(walked, graph, 5)).toEqual(walkOverlay(walked, graph))
+  })
+})
+
 describe('random walk', () => {
   const walkOptions: GraphAlgorithmOptions = { ...defaults, algorithm: 'random-walk' }
   it('needs a sensible number of steps', () => {
