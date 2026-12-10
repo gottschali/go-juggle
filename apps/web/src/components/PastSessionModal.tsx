@@ -1,10 +1,21 @@
-import { Button, Group, Loader, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  Button,
+  CloseButton,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPastPracticeSession } from '../api/practice'
-import type { PracticeMapPoint } from '../api/profile'
-import { AddIcon } from '../icons'
+import { profileQueries, type PracticeMapPoint } from '../api/profile'
+import { AddIcon, PlzIcon } from '../icons'
 import { invalidateSessionEnd } from '../lib/invalidate'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
 import { sessionHref } from '../lib/routes'
@@ -27,9 +38,19 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
   const [mapTag, setMapTag] = useState('')
   const [showMap, setShowMap] = useState(false)
   const [pin, setPin] = useState<PracticeMapPoint>()
+  const locations = useQuery({ ...profileQueries.map(), enabled: showMap })
   const startedAt = fromLocalInput(start)
   const endedAt = fromLocalInput(end)
   const problem = start && end ? sessionTimesProblem(startedAt, endedAt, openedAt) : null
+
+  const changeStart = (value: string) => {
+    setStart(value)
+    const time = fromLocalInput(value).getTime()
+    if (!end && time < openedAt.getTime()) {
+      const defaultEnd = new Date(Math.min(time + 2 * 60 * 60 * 1000, openedAt.getTime()))
+      setEnd(toLocalInput(defaultEnd.toISOString()))
+    }
+  }
 
   const save = useMutation({
     mutationFn: () =>
@@ -66,7 +87,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
               required
               max={latest}
               value={start}
-              onChange={(event) => setStart(event.currentTarget.value)}
+              onChange={(event) => changeStart(event.currentTarget.value)}
             />
             <TextInput
               type="datetime-local"
@@ -100,22 +121,35 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
           {showMap ? (
             <Stack gap="xs">
               <Text size="sm">Select where the session took place.</Text>
-              <Suspense fallback={<Loader aria-label="Loading pin picker" />}>
-                <PracticeMap points={pin ? [pin] : []} onPick={setPin} />
-              </Suspense>
+              {locations.isLoading ? (
+                <Loader aria-label="Loading pin picker" />
+              ) : (
+                <Suspense fallback={<Loader aria-label="Loading pin picker" />}>
+                  <PracticeMap
+                    points={pin ? [pin] : []}
+                    onPick={setPin}
+                    nearby={locations.data?.[0]}
+                  />
+                </Suspense>
+              )}
               {pin && (
                 <Group gap="xs">
                   <Text size="sm">
                     {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)}
                   </Text>
-                  <Button size="xs" variant="subtle" onClick={() => setPin(undefined)}>
-                    Remove pin
-                  </Button>
+                  <Tooltip label="Remove pin">
+                    <CloseButton aria-label="Remove pin" onClick={() => setPin(undefined)} />
+                  </Tooltip>
                 </Group>
               )}
             </Stack>
           ) : (
-            <Button variant="light" onClick={() => setShowMap(true)} w="fit-content">
+            <Button
+              variant="light"
+              leftSection={<PlzIcon size={16} />}
+              onClick={() => setShowMap(true)}
+              w="fit-content"
+            >
               Add map pin
             </Button>
           )}

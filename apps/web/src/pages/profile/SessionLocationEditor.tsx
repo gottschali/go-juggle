@@ -1,4 +1,13 @@
-import { Button, Group, Loader, Modal, NumberInput, Stack } from '@mantine/core'
+import {
+  Button,
+  CloseButton,
+  Group,
+  Loader,
+  Modal,
+  NumberInput,
+  Stack,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { profileQueries, setSessionCoordinates, type PracticeMapPoint } from '../../api/profile'
@@ -10,10 +19,12 @@ const PracticeMap = lazy(() => import('./PracticeMap'))
 function LocationForm({
   sessionId,
   point,
+  nearby,
   onClose,
 }: {
   sessionId: string
   point?: PracticeMapPoint
+  nearby?: PracticeMapPoint
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
@@ -47,7 +58,7 @@ function LocationForm({
   return (
     <Stack>
       <Suspense fallback={<Loader aria-label="Loading pin picker" />}>
-        <PracticeMap points={draft ? [draft] : []} onPick={select} />
+        <PracticeMap points={draft ? [draft] : []} onPick={select} nearby={nearby} />
       </Suspense>
       <Group grow>
         <NumberInput label="Latitude" value={latitude} onChange={setLatitude} min={-90} max={90} />
@@ -67,9 +78,13 @@ function LocationForm({
           Save pin
         </Button>
         {point && (
-          <Button variant="subtle" disabled={save.isPending} onClick={() => save.mutate(null)}>
-            Remove pin
-          </Button>
+          <Tooltip label="Remove pin">
+            <CloseButton
+              aria-label="Remove pin"
+              disabled={save.isPending}
+              onClick={() => save.mutate(null)}
+            />
+          </Tooltip>
         )}
       </Group>
       {locate.isError && <ErrorAlert error={locate.error} title="Could not get device location" />}
@@ -94,6 +109,7 @@ export function SessionLocationEditor({
         <LocationForm
           sessionId={sessionId}
           point={points.data.find((p) => p.sessionId === sessionId)}
+          nearby={points.data[0]}
           onClose={onClose}
         />
       ) : (
