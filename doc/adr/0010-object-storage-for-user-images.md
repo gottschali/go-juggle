@@ -7,7 +7,7 @@
 ## Context
 
 The app stores no uploaded files. The one user image it has, the profile
-picture (`juggler_profiles.picture_url`, migration 00040), is a base64
+picture (`user_profile.picture_url`, migration 00040), is a base64
 `data:image/jpeg` URL in a text column, capped at 64 KiB and 256 by 256
 pixels (`validProfilePicture` in `internal/web/profile_handlers.go`). That
 works for a small avatar, but:
@@ -97,7 +97,7 @@ CREATE TABLE media (
 );
 ```
 
-- The record that shows the image points at it (`juggler_profiles.picture_media_id`,
+- The record that shows the image points at it (`user_profile.picture_media_id`,
   later `trick_lists.header_media_id`). Who may see an image follows from
   that record: a profile picture is visible when the profile is public or
   the viewer owns it; a list header when the viewer can read the list.
@@ -136,11 +136,11 @@ API):
   when the viewer may not see it, so a private image's existence does not
   leak;
 - streams the object from the store;
-- sends `Cache-Control: public, max-age=31536000, immutable` for images
-  anyone may see, and `private, max-age=86400` for the rest. The URL changes
-  whenever the image does, so nothing ever needs invalidating.
+- sends an ETag and `Cache-Control: public, max-age=0, must-revalidate` for
+  public images. Visibility can change independently of the URL, so each
+  reuse checks access. Private images and missing responses use `no-store`.
 - The `.webp` extension is there for Cloudflare, which caches by extension
-  by default. The private ones carry `private` and stay out of its cache.
+  by default. Private responses stay out of its cache.
 
 The CSP keeps `img-src 'self'`: images come from the app's own origin.
 
@@ -158,8 +158,8 @@ takes their objects 30 days later.
   backup policy. Losing it loses pictures, not data: every record still
   loads, with a placeholder where its image was.
 - Image bytes leave Postgres, its backups and the JSON responses.
-- The server streams every image it serves. Public ones are mostly served
-  from Cloudflare's cache; private ones are small and seen by few people.
+- The server streams image bodies on cache misses. A conditional request
+  for an unchanged public image checks access without fetching the bytes.
 - The privacy policy needs a sentence on where uploaded images are stored
   and how long they stay after deletion.
 
@@ -199,4 +199,19 @@ takes their objects 30 days later.
 - Should profile pictures move at all (phase 2), or stay as data URLs until
   something needs larger avatars? Moving them makes them the first real user
   of this path; leaving them avoids a migration for 64 KiB images.
-- The exact per-user limits.
+
+## Initial implementation
+
+The API accepts a multipart form with `id`, `purpose=profile_picture`, and
+`file`. Save the returned URL as `pictureUrl` in the existing profile API
+to attach the upload. The profile form still uses data URLs. A user can
+have up to 10 live uploads totaling 8 MiB. Unattached uploads expire after
+24 hours and then enter the same 30-day retention window.
+
+`make run` uses `./local/media` by default. Production requires a private
+R2 bucket and the four `MEDIA_S3_*` variables above. Any cache rule for
+`/media/*` must honor the origin's cache headers.
+
+The implementation uses conditional caching in place of the original
+immutable cache lifetime so that unpublishing a profile revokes access
+on the next image request.

@@ -44,7 +44,7 @@ Self-service deletion is planned.
 
 Your juggler profile starts private. If you make it public, anyone can view
 your profile details, links, all-time practice statistics and enabled badges.
-Your profile picture is stored by Go Juggle. External links open their provider’s site.
+Uploaded profile images can be stored in Cloudflare R2. Image files are kept for 30 days after the last reference is removed so database backups can be restored. External links open their provider’s site.
 
 Device location for practice sessions is off by default. Turning it on
 requests browser permission. Go Juggle uses that permission to add pins to

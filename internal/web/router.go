@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/gottschali/go-juggle/internal/blobstore"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/siteswapsvc"
@@ -38,7 +39,8 @@ type Deps struct {
 	DB service.TxBeginner
 	// VAPID is the key web push is sent with (#224); nil without one, and
 	// then the server pushes nothing.
-	VAPID *webpush.VAPID
+	VAPID      *webpush.VAPID
+	MediaStore blobstore.Store
 }
 
 type healthOutput struct {
@@ -71,6 +73,8 @@ func NewHandler(deps Deps) http.Handler {
 	hideServerErrorDetails()
 
 	newAPI(mux, deps)
+	mux.HandleFunc("GET "+mediaPath, serveMedia(service.NewMediaService(deps.Queries, deps.DB, deps.MediaStore),
+		deps.MediaStore, service.NewAuthService(deps.Queries)))
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, apiBase+"/docs", http.StatusFound)
@@ -102,6 +106,7 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 	})
 
 	registerSiteswapRoutes(api)
+	registerMediaUpload(api, service.NewMediaService(deps.Queries, deps.DB, deps.MediaStore), service.NewAuthService(deps.Queries))
 
 	// DB-backed route groups (auth, tricks, tags, lists, ...) only make
 	// sense with a database configured.

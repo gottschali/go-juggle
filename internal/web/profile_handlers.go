@@ -40,7 +40,11 @@ type profileSettingsBody struct {
 }
 
 func toProfileFields(p dbgen.UserProfile) ProfileFields {
-	return ProfileFields{p.Bio, p.PictureUrl, p.CurrentProjects, p.Links}
+	picture := p.PictureUrl
+	if p.PictureMediaID.Valid {
+		picture = mediaURL(p.PictureMediaID)
+	}
+	return ProfileFields{p.Bio, picture, p.CurrentProjects, p.Links}
 }
 
 var respondProfileSettings = render(func(p dbgen.UserProfile) profileSettingsBody {
@@ -267,6 +271,10 @@ func registerProfileRoutes(api huma.API, profiles *service.ProfileService, auth 
 	}, func(ctx context.Context, in *struct{ Body ProfilePreferences }) (*output[profileSettingsBody], error) {
 		b := in.Body
 		user := currentUser(ctx)
+		pictureID, uploaded := mediaURLID(b.PictureURL)
+		if uploaded {
+			b.PictureURL = ""
+		}
 		if !validProfilePicture(b.PictureURL) {
 			return nil, huma.Error422UnprocessableEntity("Choose a profile picture up to 256 by 256 pixels.")
 		}
@@ -283,11 +291,15 @@ func registerProfileRoutes(api huma.API, profiles *service.ProfileService, auth 
 				return nil, serviceErrStatus(err)
 			}
 		}
-		return respondProfileSettings(profiles.Save(ctx, dbgen.PutUserProfileParams{
-			UserID: user.ID, Bio: b.Bio, PictureUrl: b.PictureURL, SignatureTrickID: b.SignatureTrickID.UUID(),
+		profile, err := profiles.Save(ctx, dbgen.PutUserProfileParams{
+			UserID: user.ID, Bio: b.Bio, PictureUrl: b.PictureURL, PictureMediaID: pictureID, SignatureTrickID: b.SignatureTrickID.UUID(),
 			CurrentProjects: b.CurrentProjects, Links: b.Links,
 			ShareMap: b.ShareMap, AutoLocation: b.AutoLocation, ShowBadges: b.ShowBadges,
-		}))
+		})
+		if errors.Is(err, service.ErrInvalidProfilePicture) {
+			return nil, huma.Error422UnprocessableEntity("Choose one of your active profile picture uploads.")
+		}
+		return respondProfileSettings(profile, err)
 	})
 	huma.Register(api, huma.Operation{
 		OperationID: "put-profile-visibility", Method: http.MethodPut, Path: "/profile/visibility",

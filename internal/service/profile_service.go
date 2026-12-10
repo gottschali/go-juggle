@@ -38,7 +38,11 @@ func (s *ProfileService) Settings(ctx context.Context, id pgtype.UUID) (dbgen.Us
 
 // Save stores the owner settings and profile fields together.
 func (s *ProfileService) Save(ctx context.Context, profile dbgen.PutUserProfileParams) (dbgen.UserProfile, error) {
-	return s.q.PutUserProfile(ctx, profile)
+	saved, err := s.q.PutUserProfile(ctx, profile)
+	if err != nil {
+		return saved, dbError("save profile", err)
+	}
+	return saved, nil
 }
 
 // SetVisibility changes publication independently of the profile editor.

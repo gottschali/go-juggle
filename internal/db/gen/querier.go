@@ -147,6 +147,8 @@ type Querier interface {
 	// Ending a paused session closes its pause first. A session that has ended
 	// is left alone (no row), so the first end wins even between two requests.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	ExpireUnattachedMedia(ctx context.Context, createdAt pgtype.Timestamptz) error
+	ExpiredMediaObjects(ctx context.Context, unreferencedSince pgtype.Timestamptz) ([]string, error)
 	// A guest's session slides: each use pushes its end out again.
 	ExtendSession(ctx context.Context, arg ExtendSessionParams) error
 	// FindEqualGoal for a custom goal: the same text on the same trick.
@@ -160,6 +162,7 @@ type Querier interface {
 	GetGameRecords(ctx context.Context, userID pgtype.UUID) (GameRecord, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
+	GetOwnedMedia(ctx context.Context, arg GetOwnedMediaParams) (GetOwnedMediaRow, error)
 	// The owner's trick for a siteswap, preferring the siteswap-only one (the
 	// one saving a bare pattern creates) over a named trick that happens to
 	// use the same pattern. Backs saving patterns to lists without
@@ -170,6 +173,7 @@ type Querier interface {
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (PracticeTemplate, error)
 	GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error)
+	GetReadableMedia(ctx context.Context, arg GetReadableMediaParams) (GetReadableMediaRow, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (GetSiteswapByNotationRow, error)
@@ -195,6 +199,7 @@ type Querier interface {
 	// Which tricks a session has already produced grades for, so grading it
 	// twice is a no-op instead of a second push of every interval.
 	GradedTricksForSession(ctx context.Context, arg GradedTricksForSessionParams) ([]pgtype.UUID, error)
+	InsertMedia(ctx context.Context, arg InsertMediaParams) error
 	// Whether Postgres knows the time zone: the sweep computes each user's
 	// local day with it, and an unknown one would fail the whole sweep.
 	IsTimeZone(ctx context.Context, name string) (bool, error)
@@ -332,11 +337,16 @@ type Querier interface {
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
+	LockExpiredMediaObject(ctx context.Context, arg LockExpiredMediaObjectParams) (string, error)
+	LockMediaObject(ctx context.Context, objectKey string) (string, error)
+	LockMediaOwner(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
 	// Records are all-time personal bests, even when the practice window is set.
 	MatchTricksByPractice(ctx context.Context, arg MatchTricksByPracticeParams) ([]pgtype.UUID, error)
+	MediaObjectHasLiveReferences(ctx context.Context, objectKey string) (bool, error)
+	MediaUsage(ctx context.Context, ownerID pgtype.UUID) (MediaUsageRow, error)
 	MovePlanItem(ctx context.Context, arg MovePlanItemParams) (PlanItem, error)
 	MoveTemplateItem(ctx context.Context, arg MoveTemplateItemParams) (PracticeTemplateItem, error)
 	// Same rule as the schedule: at most one live criterion per (user,
@@ -382,6 +392,7 @@ type Querier interface {
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	RegisterMediaObject(ctx context.Context, objectKey string) error
 	// The users to remind now: push reminders on, their local time in the
 	// reminder hour or the one after (a sweep missed while the server was
 	// down still sends), not reminded yet this local day, and a browser to
@@ -389,6 +400,7 @@ type Querier interface {
 	// them became due since the last reminder, and whether they practised
 	// today. Due as DueTricksForReview counts it.
 	RemindersDue(ctx context.Context, now pgtype.Timestamptz) ([]RemindersDueRow, error)
+	RemoveMediaObject(ctx context.Context, objectKey string) error
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Moves a row to its pattern's canonical notation, while no row has it.
