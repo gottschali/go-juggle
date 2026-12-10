@@ -85,7 +85,7 @@ WITH logs AS (
            COALESCE(SUM(sum_value) FILTER (WHERE metric = 'duration'), 0)::float8 AS seconds
     FROM logs
 ), sessions AS (
-    SELECT started_at FROM practice_session
+    SELECT started_at, latitude FROM practice_session
     WHERE user_id = $1 AND deleted_at IS NULL AND started_at IS NOT NULL
 )
 SELECT totals.catches, totals.seconds,
@@ -93,6 +93,7 @@ SELECT totals.catches, totals.seconds,
     (SELECT COUNT(*) FROM trick_lists catalog_list WHERE catalog_list.user_id = $1 AND catalog_list.deleted_at IS NULL)::bigint AS lists_created,
     (SELECT COUNT(*) FROM goal catalog_goal WHERE catalog_goal.user_id = $1 AND catalog_goal.deleted_at IS NULL)::bigint AS goals_created,
     (SELECT COUNT(*) FROM sessions)::bigint AS sessions,
+    (EXISTS (SELECT 1 FROM sessions WHERE latitude IS NOT NULL))::int AS has_map_pin,
     (SELECT COUNT(*) FROM (
         SELECT (started_at AT TIME ZONE $2::text)::date FROM sessions
         UNION
@@ -127,6 +128,7 @@ type AllTimeHighlightsRow struct {
 	ListsCreated     int64          `json:"lists_created"`
 	GoalsCreated     int64          `json:"goals_created"`
 	Sessions         int64          `json:"sessions"`
+	HasMapPin        int32          `json:"has_map_pin"`
 	Days             int64          `json:"days"`
 	LongestRun       pgtype.Numeric `json:"longest_run"`
 	LongestTrick     pgtype.UUID    `json:"longest_trick"`
@@ -154,6 +156,7 @@ func (q *Queries) AllTimeHighlights(ctx context.Context, arg AllTimeHighlightsPa
 		&i.ListsCreated,
 		&i.GoalsCreated,
 		&i.Sessions,
+		&i.HasMapPin,
 		&i.Days,
 		&i.LongestRun,
 		&i.LongestTrick,

@@ -258,7 +258,7 @@ WITH logs AS (
            COALESCE(SUM(sum_value) FILTER (WHERE metric = 'duration'), 0)::float8 AS seconds
     FROM logs
 ), sessions AS (
-    SELECT started_at FROM practice_session
+    SELECT started_at, latitude FROM practice_session
     WHERE user_id = sqlc.arg(owner_id) AND deleted_at IS NULL AND started_at IS NOT NULL
 )
 SELECT totals.catches, totals.seconds,
@@ -266,6 +266,7 @@ SELECT totals.catches, totals.seconds,
     (SELECT COUNT(*) FROM trick_lists catalog_list WHERE catalog_list.user_id = sqlc.arg(owner_id) AND catalog_list.deleted_at IS NULL)::bigint AS lists_created,
     (SELECT COUNT(*) FROM goal catalog_goal WHERE catalog_goal.user_id = sqlc.arg(owner_id) AND catalog_goal.deleted_at IS NULL)::bigint AS goals_created,
     (SELECT COUNT(*) FROM sessions)::bigint AS sessions,
+    (EXISTS (SELECT 1 FROM sessions WHERE latitude IS NOT NULL))::int AS has_map_pin,
     (SELECT COUNT(*) FROM (
         SELECT (started_at AT TIME ZONE sqlc.arg(tz)::text)::date FROM sessions
         UNION

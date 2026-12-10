@@ -190,6 +190,7 @@ func BadgeCatalog(stats dbgen.AllTimeHighlightsRow, registeredAt time.Time) ([]B
 		{ID: "first-trick", Value: float64(stats.TricksCreated), Target: 1},
 		{ID: "first-list", Value: float64(stats.ListsCreated), Target: 1},
 		{ID: "first-goal", Value: float64(stats.GoalsCreated), Target: 1},
+		{ID: "first-map-pin", Value: float64(stats.HasMapPin), Target: 1},
 	}, nil
 }
 

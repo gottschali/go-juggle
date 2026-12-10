@@ -1,4 +1,4 @@
-/** Order matches the cells in the profile badge sprite. */
+/** Sprite-backed badges appear in sprite order, followed by badges with their own art. */
 export const practiceBadges = [
   ['first-catches', 'First catches', 'Log your first catches.'],
   ['hundred-catches', 'Century', 'Log 100 catches.'],
@@ -13,4 +13,5 @@ export const practiceBadges = [
   ['first-trick', 'Trick collector', 'Add a trick to your library.'],
   ['first-list', 'List maker', 'Create a trick list.'],
   ['first-goal', 'Goal setter', 'Set a practice goal.'],
+  ['first-map-pin', 'On the map', 'Save your first pin on the practice map.'],
 ] as const
