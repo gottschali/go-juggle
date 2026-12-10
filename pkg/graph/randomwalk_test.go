@@ -98,3 +98,33 @@ func TestRandomWalkClosedLong(t *testing.T) {
 	assert.Len(t, walk, 401)
 	assert.Equal(t, 0, walk[400])
 }
+
+func TestRandomExcursion(t *testing.T) {
+	g := NewGraph[string]()
+	g.AddEdge("a", "a", "b")
+	g.AddEdge("b", "a", "c")
+	g.AddEdge("c", "b")
+	lengths := map[int]bool{}
+	for range 300 {
+		walk := must.OK(g.RandomExcursion("a", 500, rand.Float64))(t)
+		assert.Equal(t, "a", walk[0])
+		assert.Equal(t, "a", walk[len(walk)-1])
+		assert.NotContains(t, walk[1:len(walk)-1], "a", "stops the first time it is back")
+		lengths[len(walk)-1] = true
+	}
+	assert.Greater(t, len(lengths), 2, "how long it takes is up to chance")
+}
+
+func TestRandomExcursionGivesUp(t *testing.T) {
+	g := NewGraph[string]()
+	g.AddEdge("a", "b")
+	g.AddEdge("b", "b")
+	_, err := g.RandomExcursion("a", 20, rand.Float64) // never gets back
+	require.ErrorIs(t, err, ErrNoWalk)
+	_, err = g.RandomExcursion("zz", 20, rand.Float64)
+	require.ErrorIs(t, err, ErrNoWalk)
+	dead := NewGraph[string]()
+	dead.AddEdge("a", "b")
+	_, err = dead.RandomExcursion("a", 20, rand.Float64)
+	require.ErrorIs(t, err, ErrNoWalk)
+}

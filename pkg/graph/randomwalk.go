@@ -109,3 +109,29 @@ func pickWeighted[T any](options []T, u float64, weight func(T) float64) T {
 	}
 	return last // rounding left a sliver of target over
 }
+
+// RandomExcursion takes a random edge out of every node, from start, until
+// the walk is back at start, and returns it (start first and last). The walk
+// is as long as chance makes it, so it gives up with ErrNoWalk after maxSteps
+// steps: how long a return takes depends on the graph, and on a big one it
+// can take very long. rnd returns a number in [0, 1).
+func (g *Graph[T]) RandomExcursion(start T, maxSteps int, rnd func() float64) ([]T, error) {
+	at, ok := g.labels[start]
+	if !ok {
+		return nil, fmt.Errorf("%w: the graph has no node %v", ErrNoWalk, start)
+	}
+	home := at
+	walk := []T{start}
+	for len(walk) <= maxSteps {
+		out := g.edges[at]
+		if len(out) == 0 {
+			return nil, fmt.Errorf("%w: %v has no edge out after %d steps", ErrNoWalk, g.inverseLabels[at], len(walk)-1)
+		}
+		next := out[int(rnd()*float64(len(out)))%len(out)]
+		walk = append(walk, next)
+		if at = g.labels[next]; at == home {
+			return walk, nil
+		}
+	}
+	return nil, fmt.Errorf("%w: not back at %v after %d steps", ErrNoWalk, start, maxSteps)
+}
