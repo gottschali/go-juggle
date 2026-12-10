@@ -5,7 +5,7 @@ published: 2026-12-10
 author: alig
 tags: [news]
 pinned: false
-visibility: unlisted
+visibility: public
 image: images/map.webp
 imageAlt: A mid-15th century Florentine map of the world based on Jacobus Angelus's 1406 Latin translation of Maximus Planudes's late-13th century copies of rediscovered Greek manuscripts of Ptolemy's 2nd-century Geography. Ptolemy's 1st (modified conic) projection.
 imageCredit: By Credited to Francesco di Antonio del Chierico - Ptolemy's Geography (Harleian MS 7182, ff 58–59), Public Domain, https://commons.wikimedia.org/wiki/Special:Redirect/page/193697.
