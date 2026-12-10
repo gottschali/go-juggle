@@ -13,7 +13,6 @@ import {
   Modal,
   Popover,
   Progress,
-  SegmentedControl,
   Select,
   Stack,
   Switch,
@@ -55,6 +54,7 @@ import {
 } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
+import { useTableLayout } from '../hooks/useTableLayout'
 import {
   AddIcon,
   DeleteIcon,
@@ -85,7 +85,7 @@ import { GoalAchieveButton } from './GoalAchieveButton'
 import { ListPathwayGraph } from './ListPathwayGraph'
 import { MetricValueInput } from './MetricValueInput'
 import { PatternPreview } from './PatternPreview'
-import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickCard } from './TrickTable'
 
@@ -739,6 +739,7 @@ export function ListEntries({
     onSettled: refreshPathway,
   })
   const [editingEdges, setEditingEdges] = useState(false)
+  const [layout, setLayout] = useTableLayout()
   const remove = useMutation({
     mutationFn: (itemId: string) => removeListItem(list.id, itemId),
     onSuccess: () => {
@@ -834,27 +835,13 @@ export function ListEntries({
               />
             </Tooltip>
           ) : null}
-          {isPathway ? (
-            <Group gap="sm" wrap="wrap">
-              {showGraph && list.owned ? (
-                <Switch
-                  size="sm"
-                  label="Edit connections"
-                  checked={editingEdges}
-                  onChange={(e) => setEditingEdges(e.currentTarget.checked)}
-                />
-              ) : null}
-              <SegmentedControl
-                size="xs"
-                aria-label="Show the path as"
-                value={showGraph ? 'graph' : 'list'}
-                onChange={(v) => onViewChange?.(v === 'graph' ? 'graph' : null)}
-                data={[
-                  { value: 'list', label: 'List' },
-                  { value: 'graph', label: 'Graph' },
-                ]}
-              />
-            </Group>
+          {showGraph && list.owned ? (
+            <Switch
+              size="sm"
+              label="Edit connections"
+              checked={editingEdges}
+              onChange={(e) => setEditingEdges(e.currentTarget.checked)}
+            />
           ) : null}
         </Group>
       ) : null}
@@ -888,15 +875,28 @@ export function ListEntries({
       ) : null}
       {showGraph && entriesQuery.data ? (
         pathwayQuery.data ? (
-          <ListPathwayGraph
-            entries={entries}
-            edges={edges}
-            suggestions={pathwayQuery.data.suggestions}
-            status={status}
-            editable={list.owned && editingEdges}
-            onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
-            onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
-          />
+          <Stack gap="xs">
+            <Group justify="flex-end">
+              <LayoutToggle
+                layout={layout}
+                graphShown
+                onShowGraph={() => undefined}
+                onChange={(next) => {
+                  setLayout(next)
+                  onViewChange?.(null)
+                }}
+              />
+            </Group>
+            <ListPathwayGraph
+              entries={entries}
+              edges={edges}
+              suggestions={pathwayQuery.data.suggestions}
+              status={status}
+              editable={list.owned && editingEdges}
+              onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
+              onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
+            />
+          </Stack>
         ) : (
           <Loader />
         )
@@ -905,6 +905,7 @@ export function ListEntries({
         // No pagination: the list is in the owner's order, and a drag cannot cross a page.
         <ResponsiveDataTable<ListEntry>
           records={shown}
+          onShowGraph={isPathway ? () => onViewChange?.('graph') : undefined}
           idAccessor={(e) => e.id}
           // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={

@@ -61,6 +61,7 @@ import { useTableLayout, type TableLayout } from '../hooks/useTableLayout'
 import {
   CardsViewIcon,
   DragHandleIcon,
+  GraphViewIcon,
   SortAscendingIcon,
   SortDescendingIcon,
   TableViewIcon,
@@ -128,6 +129,12 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
    * leave pagination out.
    */
   sortable?: SortableRecords<T>
+  /**
+   * Adds a third, Graph option to the layout toggle, for records that
+   * also draw as a graph (a learning path). The caller shows the graph
+   * itself when it is chosen; this table is only told it was.
+   */
+  onShowGraph?: () => void
 }
 
 /**
@@ -144,11 +151,14 @@ export function ResponsiveDataTable<T>({
   renderCard,
   renderCardAside,
   sortable,
+  onShowGraph,
   ...props
 }: ResponsiveDataTableProps<T>) {
   const [layout, setLayout] = useTableLayout()
   const cards = renderCard !== undefined && layout === 'cards'
-  const toggle = renderCard ? <LayoutToggle layout={layout} onChange={setLayout} /> : null
+  const toggle = renderCard ? (
+    <LayoutToggle layout={layout} onChange={setLayout} onShowGraph={onShowGraph} />
+  ) : null
   const idAccessor = props.idAccessor ?? 'id'
   const records = props.records ?? []
   const handleLabel = (record: T) => sortable?.handleLabel?.(record) ?? 'Drag to reorder'
@@ -206,32 +216,45 @@ export function ResponsiveDataTable<T>({
   )
 }
 
-/** The Cards / Table switch, for every table on the device. */
-function LayoutToggle({
+/**
+ * The Cards / Table switch, for every table on the device. With `onShowGraph`
+ * a Graph option joins them; `graphShown` says the graph is what is on
+ * screen, so neither Cards nor Table is pressed.
+ */
+export function LayoutToggle({
   layout,
   onChange,
+  onShowGraph,
+  graphShown = false,
 }: {
   layout: TableLayout
   onChange: (layout: TableLayout) => void
+  onShowGraph?: () => void
+  graphShown?: boolean
 }) {
   const isMobile = useIsMobile()
-  const option = (value: TableLayout, label: string, icon: ReactNode) => (
+  const button = (pressed: boolean, label: string, icon: ReactNode, onClick: () => void) => (
     <Tooltip label={label}>
       <ActionIcon
-        variant={layout === value ? 'light' : 'default'}
+        variant={pressed ? 'light' : 'default'}
         size={isMobile ? 'input-sm' : 'input-xs'}
         aria-label={label}
-        aria-pressed={layout === value}
-        onClick={() => onChange(value)}
+        aria-pressed={pressed}
+        onClick={onClick}
       >
         {icon}
       </ActionIcon>
     </Tooltip>
   )
+  const option = (value: TableLayout, label: string, icon: ReactNode) =>
+    button(!graphShown && layout === value, label, icon, () => onChange(value))
   return (
     <ActionIcon.Group role="group" aria-label="Layout">
       {option('cards', 'Show as cards', <CardsViewIcon size={16} />)}
       {option('table', 'Show as table', <TableViewIcon size={16} />)}
+      {onShowGraph
+        ? button(graphShown, 'Show as a graph', <GraphViewIcon size={16} />, onShowGraph)
+        : null}
     </ActionIcon.Group>
   )
 }

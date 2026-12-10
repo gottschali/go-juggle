@@ -43,6 +43,9 @@ export const Editing: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: /441.*Done/ }))
     await expect(canvas.getByText(/Choose what comes after/)).toBeVisible()
+    // An arrow from the picked item follows the pointer until the other end is chosen.
+    await userEvent.hover(canvas.getByRole('button', { name: /Mills' Mess.*Later/ }))
+    await expect(canvas.getByTestId('pathway-pending-edge')).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: /Mills' Mess.*Later/ }))
     await expect(args.onAddEdge).toHaveBeenCalled()
     await userEvent.click(

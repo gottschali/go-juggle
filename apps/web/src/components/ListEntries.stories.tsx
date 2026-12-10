@@ -172,14 +172,26 @@ export const LearningPath: Story = {
     await expect(await canvas.findAllByText('Next up')).not.toHaveLength(0)
     await expect(canvas.getByRole('switch', { name: 'Learning path' })).toBeChecked()
     await expect(canvas.queryByRole('button', { name: 'Drag 531 to reorder' })).toBeNull()
+    await expect(canvas.getByRole('button', { name: 'Show as a graph' })).toBeVisible()
   },
 }
 
-/** The same path as a graph, from `?view=graph`; the owner can switch connection editing on. */
+/**
+ * The same path as a graph, the third option of the Cards / Table toggle
+ * (`?view=graph`); the owner can switch connection editing on.
+ */
 export const LearningPathGraph: Story = {
   args: { list: { ...lists[0], mode: 'pathway' }, view: 'graph' },
   play: async ({ canvas }) => {
     await expect(await canvas.findByTestId('list-pathway-graph')).toBeVisible()
     await expect(canvas.getByRole('switch', { name: 'Edit connections' })).not.toBeChecked()
+    await expect(canvas.getByRole('button', { name: 'Show as a graph' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(canvas.getByRole('button', { name: 'Show as table' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
   },
 }
