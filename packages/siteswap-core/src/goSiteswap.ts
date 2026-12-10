@@ -69,6 +69,13 @@ export interface GoSiteswapApi {
   fillPatternGraph(root: string, presentJson: string): RawResult | Promise<RawResult>
   /** A shortest walk through every edge of a graph; edgesJson is its {source, target} edges. */
   graphEdgeCover(edgesJson: string, open: boolean, start: string): RawResult | Promise<RawResult>
+  /** A random walk of some steps through a graph; a closed one ends where it starts. */
+  graphRandomWalk(
+    edgesJson: string,
+    steps: number,
+    open: boolean,
+    start: string,
+  ): RawResult | Promise<RawResult>
   /** A shortest walk through some states, or juggling some patterns (JSON arrays): closed, or one way. */
   graphTransition(
     edgesJson: string,
@@ -104,6 +111,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   repeatPattern: true,
   fillPatternGraph: true,
   graphEdgeCover: true,
+  graphRandomWalk: true,
   graphTransition: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
 

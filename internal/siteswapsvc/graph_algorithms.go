@@ -3,6 +3,7 @@ package siteswapsvc
 import (
 	"errors"
 	"fmt"
+	"math/rand"
 	"slices"
 	"strings"
 
@@ -90,6 +91,41 @@ func edgeCover(g *siteswap.StateGraph, open bool, start string) (*GraphWalk, err
 	res := newGraphWalk(cover.Walk, throws)
 	res.Repeated = cover.Repeated()
 	return res, nil
+}
+
+// maxRandomWalkSteps bounds a random walk. A closed one counts the walks
+// that remain at every step, which takes memory for each step and node.
+const maxRandomWalkSteps = 200
+
+// GraphRandomWalk makes a random walk of the given number of steps through
+// the graph. A closed one starts at start (or, with no start, at the state
+// with the most props landing soonest, the ground state when the graph has
+// it) and comes back to it, so its throws are a random siteswap; every closed
+// walk of that length is equally likely. An open walk starts at start and
+// takes a random throw each step.
+func (s *SiteswapService) GraphRandomWalk(links []GraphLink, steps int, open bool, start string) (*GraphWalk, error) {
+	if len(links) == 0 {
+		return nil, errors.New("the graph has no transitions")
+	}
+	if steps < 1 || steps > maxRandomWalkSteps {
+		return nil, fmt.Errorf("a random walk takes between 1 and %d steps, not %d", maxRandomWalkSteps, steps)
+	}
+	g := stateGraphOfLinks(links)
+	if start == "" {
+		start = slices.Max(g.Nodes())
+	}
+	walk, err := g.RandomWalk(start, steps, !open, rand.Float64)
+	if errors.Is(err, graph.ErrNoWalk) {
+		return nil, fmt.Errorf("%w; try another length or start", err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	throws, err := siteswap.WalkThrows(walk)
+	if err != nil {
+		return nil, err
+	}
+	return newGraphWalk(walk, throws), nil
 }
 
 // GraphTransition finds a shortest closed walk through the graph that visits

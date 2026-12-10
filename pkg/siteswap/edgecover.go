@@ -51,3 +51,10 @@ func WalkThrows(walk []string) ([]string, error) {
 	}
 	return throws, nil
 }
+
+// RandomWalk makes a random walk of the given number of steps through the
+// state graph from start; a closed one ends there again, and every closed
+// walk of that length is equally likely. See graph.Graph.RandomWalk.
+func (g *StateGraph) RandomWalk(start string, steps int, closed bool, rnd func() float64) ([]string, error) {
+	return g.g.RandomWalk(start, steps, closed, rnd)
+}

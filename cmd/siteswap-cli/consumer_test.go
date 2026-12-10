@@ -29,6 +29,7 @@ var notInCLI = map[string]string{
 	"MakeDiagramPathBounded":   "MakeDiagramPath with the API's cap",
 	"MakeGraphSVG":             "graphviz's layout of the DOT that states graph prints, left to dot -Tsvg",
 	"GraphEdgeCover":           "walks the graph the browser draws; edge-cover walks the full graph with EdgeCover",
+	"GraphRandomWalk":          "walks the graph the browser draws; generate --random picks patterns from the command line",
 	"GraphTransition":          "walks the graph the browser draws; transition walks the full graph with Transition",
 	"DeriveSteps":              "the Siteswap Explorer's steps, interactive in the web app; no command yet",
 	"FillPatternGraph":         "the Siteswap Explorer's graph; no command yet",

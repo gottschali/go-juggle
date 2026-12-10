@@ -6,6 +6,7 @@ import {
   isGraphAlgorithmId,
   keepStatesIn,
   markedStates,
+  MAX_RANDOM_WALK_STEPS,
   pickState,
   picksStates,
   walkOverlay,
@@ -49,6 +50,27 @@ describe('canRun', () => {
     expect(canRun({ ...transition, states: ['a'] })).toBe(true)
     expect(canRun({ ...transition, source: 'patterns', states: ['a'] })).toBe(false)
     expect(canRun({ ...transition, source: 'patterns', patterns: ['3'] })).toBe(true)
+  })
+})
+
+describe('random walk', () => {
+  const walkOptions: GraphAlgorithmOptions = { ...defaults, algorithm: 'random-walk' }
+  it('needs a sensible number of steps', () => {
+    expect(canRun(walkOptions)).toBe(true)
+    expect(canRun({ ...walkOptions, steps: 0 })).toBe(false)
+    expect(canRun({ ...walkOptions, steps: 2.5 })).toBe(false)
+    expect(canRun({ ...walkOptions, steps: MAX_RANDOM_WALK_STEPS + 1 })).toBe(false)
+  })
+  it('picks its start state by clicking, open or closed', () => {
+    expect(picksStates(walkOptions)).toBe(true)
+    expect(picksStates({ ...walkOptions, open: true })).toBe(true)
+    expect(pickState(walkOptions, 'a').start).toBe('a')
+    expect(pickState({ ...walkOptions, start: 'a' }, 'a').start).toBe('')
+  })
+  it('marks where the walk starts', () => {
+    expect(markedStates({ ...walkOptions, start: 'a' })).toEqual(['a'])
+    expect(markedStates(walkOptions)).toEqual([])
+    expect(markedStates(walkOptions, walkOf(['x', 'y', 'x']))).toEqual(['x'])
   })
 })
 

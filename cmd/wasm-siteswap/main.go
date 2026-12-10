@@ -211,6 +211,17 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// graphRandomWalk(edgesJson, steps, open, start) is a random walk of that
+	// many steps; a closed one ends where it starts.
+	"graphRandomWalk": func(args []js.Value) any {
+		var edges []siteswapsvc.GraphLink
+		if err := json.Unmarshal([]byte(args[0].String()), &edges); err != nil {
+			return result(nil, fmt.Errorf("invalid edges: %w", err))
+		}
+		res, err := svc.GraphRandomWalk(edges, args[1].Int(), args[2].Bool(), args[3].String())
+		return result(res, err)
+	},
+
 	// graphTransition(edgesJson, statesJson, patternsJson, oneWay) is a shortest
 	// walk through the given states, or juggling the given patterns: closed, or
 	// one way from the first to the last.
