@@ -14,7 +14,7 @@ import (
 const createTrickList = `-- name: CreateTrickList :one
 INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, forked_from_id, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $9, $7, $8, $7, $8)
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode
 `
 
 type CreateTrickListParams struct {
@@ -57,6 +57,7 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		&i.DeletedBy,
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
+		&i.Mode,
 	)
 	return i, err
 }
@@ -79,7 +80,7 @@ func (q *Queries) FollowTrickList(ctx context.Context, arg FollowTrickListParams
 }
 
 const getTrickList = `-- name: GetTrickList :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error) {
@@ -100,12 +101,13 @@ func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, 
 		&i.DeletedBy,
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
+		&i.Mode,
 	)
 	return i, err
 }
 
 const getTrickListByOwnerName = `-- name: GetTrickListByOwnerName :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
 `
 
 type GetTrickListByOwnerNameParams struct {
@@ -131,13 +133,14 @@ func (q *Queries) GetTrickListByOwnerName(ctx context.Context, arg GetTrickListB
 		&i.DeletedBy,
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
+		&i.Mode,
 	)
 	return i, err
 }
 
 const getTrickListWithOwner = `-- name: GetTrickListWithOwner :one
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode,
     u.is_system AS is_built_in,
     u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
@@ -189,6 +192,7 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWit
 		&i.TrickList.DeletedBy,
 		&i.TrickList.ForkedFromID,
 		&i.TrickList.HeaderMediaID,
+		&i.TrickList.Mode,
 		&i.IsBuiltIn,
 		&i.OwnerUsername,
 		&i.ItemCount,
@@ -202,7 +206,7 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWit
 
 const listLibraryTrickLists = `-- name: ListLibraryTrickLists :many
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode,
     u.is_system AS is_built_in,
     u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
@@ -265,6 +269,7 @@ func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID)
 			&i.TrickList.DeletedBy,
 			&i.TrickList.ForkedFromID,
 			&i.TrickList.HeaderMediaID,
+			&i.TrickList.Mode,
 			&i.IsBuiltIn,
 			&i.OwnerUsername,
 			&i.ItemCount,
@@ -285,7 +290,7 @@ func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID)
 
 const listPublicTrickLists = `-- name: ListPublicTrickLists :many
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode,
     u.is_system AS is_built_in,
     u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
@@ -369,6 +374,7 @@ func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickL
 			&i.TrickList.DeletedBy,
 			&i.TrickList.ForkedFromID,
 			&i.TrickList.HeaderMediaID,
+			&i.TrickList.Mode,
 			&i.IsBuiltIn,
 			&i.OwnerUsername,
 			&i.ItemCount,
@@ -389,7 +395,7 @@ func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickL
 }
 
 const listTrickListsByUser = `-- name: ListTrickListsByUser :many
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error) {
@@ -416,6 +422,7 @@ func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) 
 			&i.DeletedBy,
 			&i.ForkedFromID,
 			&i.HeaderMediaID,
+			&i.Mode,
 		); err != nil {
 			return nil, err
 		}
@@ -461,7 +468,7 @@ func (q *Queries) ListTrickListsContaining(ctx context.Context, arg ListTrickLis
 }
 
 const lockTrickList = `-- name: LockTrickList :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
 // Serializes writes to a list's membership and order.
@@ -483,6 +490,7 @@ func (q *Queries) LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList,
 		&i.DeletedBy,
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
+		&i.Mode,
 	)
 	return i, err
 }
@@ -521,7 +529,7 @@ UPDATE trick_lists
 SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7,
     header_media_id = CASE WHEN $8::boolean THEN $9::uuid ELSE header_media_id END
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode
 `
 
 type UpdateTrickListParams struct {
@@ -564,6 +572,7 @@ func (q *Queries) UpdateTrickList(ctx context.Context, arg UpdateTrickListParams
 		&i.DeletedBy,
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
+		&i.Mode,
 	)
 	return i, err
 }

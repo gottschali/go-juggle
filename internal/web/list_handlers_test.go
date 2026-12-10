@@ -162,6 +162,34 @@ func (f *fakeLists) SetOrder(_ context.Context, _, listID pgtype.UUID, expectedI
 	return f.err
 }
 
+func (f *fakeLists) Pathway(_ context.Context, _, listID pgtype.UUID) (service.Pathway, error) {
+	f.record("Pathway", listID)
+	return service.Pathway{
+		Edges:       []service.ListEdge{{From: mustID(testItem), To: mustID(testTrick)}},
+		Suggestions: []service.ListEdge{},
+	}, f.err
+}
+
+func (f *fakeLists) AddEdge(_ context.Context, _, listID, from, to pgtype.UUID) error {
+	f.record("AddEdge", listID, from, to)
+	return f.err
+}
+
+func (f *fakeLists) RemoveEdge(_ context.Context, _, listID, from, to pgtype.UUID) error {
+	f.record("RemoveEdge", listID, from, to)
+	return f.err
+}
+
+func (f *fakeLists) SetMode(_ context.Context, _, listID pgtype.UUID, mode dbgen.ListMode) (dbgen.TrickList, error) {
+	f.record("SetMode", listID, mode)
+	return dbgen.TrickList{ID: listID, Mode: mode}, f.err
+}
+
+func (f *fakeLists) Tick(_ context.Context, _, listID, itemID pgtype.UUID, ticked bool) error {
+	f.record("Tick", listID, itemID, ticked)
+	return f.err
+}
+
 func (f *fakeLists) AddGoal(_ context.Context, _, listID, goalID pgtype.UUID) error {
 	f.record("AddGoal", listID, goalID)
 	return f.err
@@ -309,6 +337,25 @@ func TestListRoutes(t *testing.T) {
 			status: http.StatusUnprocessableEntity, problem: "body.newList.name"},
 		{name: "taking a trick off a list", method: del, path: list + "/tricks/" + testTrick, status: http.StatusNoContent,
 			calls: []string{"RemoveTrick " + testList + " " + testTrick}},
+		{name: "the pathway", method: get, path: list + "/pathway", status: http.StatusOK, calls: []string{"Pathway " + testList}},
+		{name: "the pathway of a list that is not there", method: get, path: list + "/pathway", status: http.StatusNotFound,
+			calls: []string{"Pathway " + testList}, err: service.ErrNotFound},
+		{name: "making a list a pathway", method: put, path: list + "/mode", body: map[string]any{"mode": "pathway"},
+			status: http.StatusOK, calls: []string{"SetMode " + testList + " pathway", read}},
+		{name: "a mode that is not one", method: put, path: list + "/mode", body: map[string]any{"mode": "tree"},
+			status: http.StatusUnprocessableEntity, problem: "body.mode"},
+		{name: "adding an edge", method: put, path: list + "/edges/" + testItem + "/" + testTrick, status: http.StatusNoContent,
+			calls: []string{"AddEdge " + testList + " " + testItem + " " + testTrick}},
+		{name: "adding an edge that closes a cycle", method: put, path: list + "/edges/" + testItem + "/" + testTrick,
+			status: http.StatusUnprocessableEntity, calls: []string{"AddEdge " + testList + " " + testItem + " " + testTrick}, err: service.ErrEdgeCycle},
+		{name: "adding an edge signed out", method: put, path: list + "/edges/" + testItem + "/" + testTrick, noAuth: true,
+			status: http.StatusUnauthorized},
+		{name: "removing an edge", method: del, path: list + "/edges/" + testItem + "/" + testTrick, status: http.StatusNoContent,
+			calls: []string{"RemoveEdge " + testList + " " + testItem + " " + testTrick}},
+		{name: "ticking an item", method: put, path: list + "/items/" + testItem + "/tick", status: http.StatusNoContent,
+			calls: []string{"Tick " + testList + " " + testItem + " true"}},
+		{name: "unticking an item", method: del, path: list + "/items/" + testItem + "/tick", status: http.StatusNoContent,
+			calls: []string{"Tick " + testList + " " + testItem + " false"}},
 		{name: "removing an item", method: del, path: list + "/items/" + testItem, status: http.StatusNoContent,
 			calls: []string{"RemoveItem " + testList + " " + testItem}},
 		{name: "removing an item that is not there", method: del, path: list + "/items/" + testItem, status: http.StatusNotFound,

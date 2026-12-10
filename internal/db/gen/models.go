@@ -352,6 +352,48 @@ func (ns NullListItemKind) Value() (driver.Value, error) {
 	return string(ns.ListItemKind), nil
 }
 
+type ListMode string
+
+const (
+	ListModeSequence ListMode = "sequence"
+	ListModePathway  ListMode = "pathway"
+)
+
+func (e *ListMode) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ListMode(s)
+	case string:
+		*e = ListMode(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ListMode: %T", src)
+	}
+	return nil
+}
+
+type NullListMode struct {
+	ListMode ListMode `json:"list_mode"`
+	Valid    bool     `json:"valid"` // Valid is true if ListMode is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullListMode) Scan(value interface{}) error {
+	if value == nil {
+		ns.ListMode, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ListMode.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullListMode) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ListMode), nil
+}
+
 type ListVisibility string
 
 const (
@@ -1112,6 +1154,15 @@ type TrickList struct {
 	DeletedBy     pgtype.UUID        `json:"deleted_by"`
 	ForkedFromID  pgtype.UUID        `json:"forked_from_id"`
 	HeaderMediaID pgtype.UUID        `json:"header_media_id"`
+	Mode          ListMode           `json:"mode"`
+}
+
+type TrickListEdge struct {
+	TrickListID pgtype.UUID        `json:"trick_list_id"`
+	FromItemID  pgtype.UUID        `json:"from_item_id"`
+	ToItemID    pgtype.UUID        `json:"to_item_id"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
 }
 
 type TrickListFollow struct {
@@ -1133,6 +1184,12 @@ type TrickListItem struct {
 	ID          pgtype.UUID        `json:"id"`
 	Kind        ListItemKind       `json:"kind"`
 	Note        pgtype.Text        `json:"note"`
+}
+
+type TrickListItemTick struct {
+	UserID   pgtype.UUID        `json:"user_id"`
+	ItemID   pgtype.UUID        `json:"item_id"`
+	TickedAt pgtype.Timestamptz `json:"ticked_at"`
 }
 
 type TrickNote struct {
