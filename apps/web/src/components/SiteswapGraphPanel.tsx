@@ -16,6 +16,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useNumberDraft } from '../hooks/useNumberDraft'
+import { useWalkPlayback } from '../hooks/useWalkPlayback'
 import { useUrlState } from '../lib/urlState'
 import { apiUrl } from '../api/client'
 import { siteswapQueries } from '../api/siteswap'
@@ -272,14 +273,19 @@ export default function SiteswapGraphPanel() {
     algorithmRun.variables?.options === algorithmOptions &&
     algorithmRun.variables.graph === drawnGraph
   const walk = runIsCurrent ? algorithmRun.data : undefined
+  // A random walk plays out in the graph as it is made; any other can be played.
+  const playback = useWalkPlayback(walk, algorithmOptions.algorithm === 'random-walk')
   const overlay = useMemo(
-    () => (walk && drawnGraph ? walkOverlay(walk, drawnGraph) : undefined),
-    [walk, drawnGraph],
+    () => (walk && drawnGraph ? walkOverlay(walk, drawnGraph, playback.position) : undefined),
+    [walk, drawnGraph, playback.position],
   )
-  const marked = useMemo(
-    () => (algorithmOptions.algorithm ? markedStates(algorithmOptions, walk) : undefined),
-    [algorithmOptions, walk],
-  )
+  const marked = useMemo(() => {
+    if (!algorithmOptions.algorithm) return undefined
+    // Part way through, the state the walk is in; otherwise what the options picked.
+    return walk && playback.position < playback.length
+      ? [walk.walk[playback.position]]
+      : markedStates(algorithmOptions, walk)
+  }, [algorithmOptions, walk, playback.position, playback.length])
   const drawnStates = useMemo(() => (drawnGraph?.nodes ?? []).map((n) => n.id), [drawnGraph])
 
   function handleAlgorithmChange(options: GraphAlgorithmOptions) {
@@ -449,6 +455,7 @@ export default function SiteswapGraphPanel() {
               runIsCurrent && algorithmRun.error ? errorMessage(algorithmRun.error) : undefined
             }
             walk={walk}
+            playback={playback}
           />
         ) : null}
         <Paper p="sm">

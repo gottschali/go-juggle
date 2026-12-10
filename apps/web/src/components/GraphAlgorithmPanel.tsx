@@ -1,5 +1,6 @@
 import { capitalizeFirst } from '../lib/translationText'
 import {
+  ActionIcon,
   Alert,
   Button,
   Code,
@@ -9,12 +10,16 @@ import {
   Paper,
   SegmentedControl,
   Select,
+  Slider,
   Stack,
   TagsInput,
   Text,
+  Tooltip,
 } from '@mantine/core'
 import type { GraphWalk } from '../api/siteswap'
 import { dangerColor } from '../colors'
+import type { WalkPlayback } from '../hooks/useWalkPlayback'
+import { PauseIcon, PlayIcon } from '../icons'
 import {
   canRun,
   GRAPH_ALGORITHMS,
@@ -97,6 +102,39 @@ function WalkResult({ walk }: { walk: GraphWalk }) {
   )
 }
 
+/** Plays the walk in the graph step by step, or steps through it by hand. */
+function WalkPlayer({ playback }: { playback: WalkPlayback }) {
+  const { position, length, playing, toggle, seek } = playback
+  const label = playing
+    ? 'Pause the walk'
+    : position >= length
+      ? 'Play the walk again'
+      : 'Play the walk'
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <Tooltip label={label}>
+        <ActionIcon variant="light" aria-label={label} onClick={toggle}>
+          {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+        </ActionIcon>
+      </Tooltip>
+      <Slider
+        flex={1}
+        size="sm"
+        min={0}
+        max={length}
+        step={1}
+        value={position}
+        onChange={seek}
+        label={null}
+        aria-label="Step of the walk"
+      />
+      <Text size="xs" c="dimmed" miw={48} ta="right">
+        {position} / {length}
+      </Text>
+    </Group>
+  )
+}
+
 export interface GraphAlgorithmPanelProps {
   /** What is chosen; the page keeps it, because clicks in the graph change it too. */
   options: GraphAlgorithmOptions
@@ -110,6 +148,8 @@ export interface GraphAlgorithmPanelProps {
   error?: string
   /** The result of the current options, once run. */
   walk?: GraphWalk
+  /** Where the walk is being played in the graph; without it the walk is only listed. */
+  playback?: WalkPlayback
 }
 
 /**
@@ -124,6 +164,7 @@ export function GraphAlgorithmPanel({
   running,
   error,
   walk,
+  playback,
 }: GraphAlgorithmPanelProps) {
   const { t } = useTranslation()
   const chosen = GRAPH_ALGORITHMS.find((a) => a.value === options.algorithm)
@@ -306,6 +347,9 @@ export function GraphAlgorithmPanel({
           </Alert>
         ) : null}
         {walk && !error ? <WalkResult walk={walk} /> : null}
+        {walk && !error && playback && playback.length > 1 ? (
+          <WalkPlayer playback={playback} />
+        ) : null}
       </Stack>
     </Paper>
   )
