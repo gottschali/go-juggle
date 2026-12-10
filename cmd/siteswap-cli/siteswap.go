@@ -201,7 +201,7 @@ Examples:
 func newGenerateCmd() *cobra.Command {
 	var props, height, period, multiplex, start, filter, sorters, exclude, must, syncMode, rhythm, passing string
 	var limit int
-	var showEntry, stream, asJSON bool
+	var showEntry, stream, random, asJSON bool
 	cmd := &cobra.Command{
 		Use:   "generate",
 		Short: "Generate vanilla or sync siteswap patterns.",
@@ -273,7 +273,8 @@ Examples:
   generate -n 3 -p 1-2 -H -4 --sync=include  # vanilla and sync patterns
   generate -n 4 -p 1 -H -6 --rhythm 3:2      # 4 ball 3:2 polyrhythms of one cycle
   generate -n 7 -H 2-9 --passing-interface pss  # 7 club patterns compatible with the 3-count
-  generate -n 7 -H 2-a --passing-interface p?s?s  # period 5, open beats`,
+  generate -n 7 -H 2-a --passing-interface p?s?s  # period 5, open beats
+  generate -n 5 -p 3-5 -H -9 --random   # one random pattern of those`,
 		Args:        cobra.NoArgs,
 		Annotations: mirrors("exclude_heights=exclude,must_heights=must,sorters=sort", "generate-siteswaps"),
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -286,6 +287,9 @@ Examples:
 			}
 			if stream && asJSON {
 				return errors.New("--stream and --json do not go together")
+			}
+			if stream && random {
+				return errors.New("--stream and --random do not go together: the pick needs the whole search")
 			}
 			// The interface fixes the period, unless one is asked for.
 			if passing != "" && !cmd.Flags().Changed("period") {
@@ -305,6 +309,7 @@ Examples:
 				Rhythm:           rhythm,
 				DisableEntries:   !showEntry,
 				Limit:            limit,
+				Random:           random,
 			}
 			o := stdout(cmd)
 
@@ -364,6 +369,8 @@ Examples:
 		"Heights every pattern must have (comma-separated, a repeat asks for that many): 5,7")
 	f.BoolVar(&showEntry, "entry", false, "Show a minimal entry throw for the siteswap, e.g., 561 -> (5)561")
 	f.IntVarP(&limit, "limit", "l", 0, "Stop after this many siteswaps (0 for no limit)")
+	f.BoolVar(&random, "random", false,
+		"Print one pattern, chosen uniformly at random from those found (--limit is ignored)")
 	f.BoolVar(&stream, "stream", false, "Print siteswaps as they are found instead of sorted at the end")
 	f.StringVar(&syncMode, "sync", "",
 		"Sync patterns: include, exclude or only; --sync alone is only (short for --filter sync=only)")

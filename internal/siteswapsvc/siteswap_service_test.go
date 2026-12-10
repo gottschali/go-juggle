@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -1115,5 +1117,84 @@ func TestGenerateLimitAppliesAfterSorting(t *testing.T) {
 	assert.True(t, res.Truncated)
 	for _, ss := range res.Siteswaps {
 		assert.Equal(t, 5, ss.Period, "the shortest periods come first, not the first found: %s", ss.Notation)
+	}
+}
+
+func TestGenerateRandom(t *testing.T) {
+	tests := []struct {
+		name   string
+		params GenerateParams
+	}{
+		{"generator", GenerateParams{Props: "3", Period: "1-5", Height: "0-6"}},
+		{"prime search", GenerateParams{Props: "3", Period: "5-7", Height: "0-5", Filters: "prime=only"}},
+		{"multiplex", GenerateParams{Props: "3", Period: "2-3", Height: "0-5", Multiplex: "2"}},
+		{"sync", GenerateParams{Props: "3", Period: "1-2", Height: "0-5", Filters: "sync=only"}},
+	}
+	svc := NewSiteswapService()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			all := must.OK(svc.GeneratePatterns(tt.params))(t)
+			want := make(map[string]bool, all.Count)
+			for _, ss := range all.Siteswaps {
+				want[ss.Notation] = true
+			}
+
+			random := tt.params
+			random.Random = true
+			// The limit would bias the pick towards what is found first.
+			random.Limit = 1
+			seen := map[string]bool{}
+			for range 60 {
+				res := must.OK(svc.GeneratePatterns(random))(t)
+				require.Len(t, res.Siteswaps, 1)
+				assert.Equal(t, 1, res.Count)
+				assert.False(t, res.Truncated)
+				assert.True(t, want[res.Siteswaps[0].Notation], "%s is not a match", res.Siteswaps[0].Notation)
+				seen[res.Siteswaps[0].Notation] = true
+			}
+			assert.Greater(t, len(seen), 1, "60 random picks out of %d were all the same", all.Count)
+		})
+	}
+}
+
+func TestGenerateRandomNoMatch(t *testing.T) {
+	res := must.OK(NewSiteswapService().GeneratePatterns(
+		GenerateParams{Props: "3", Period: "2", Height: "0-5", MustHeights: "9", Random: true},
+	))(t)
+	assert.Zero(t, res.Count)
+	assert.Empty(t, res.Siteswaps)
+}
+
+func TestGenerateRandomStream(t *testing.T) {
+	var got []*siteswap.Siteswap
+	res := must.OK(NewSiteswapService().GeneratePatternsStream(
+		GenerateParams{Props: "3", Period: "1-5", Height: "0-6", Random: true},
+		func(batch []*siteswap.Siteswap) bool {
+			got = append(got, batch...)
+			return true
+		},
+	))(t)
+	require.Len(t, got, 1)
+	assert.Equal(t, 1, res.Count)
+	assert.Equal(t, []string{got[0].Notation}, res.Order)
+	assert.Empty(t, res.Siteswaps)
+}
+
+// A uniform sample: each of the n matches is the pick about equally often.
+func TestCollectorSampleIsUniform(t *testing.T) {
+	const n, trials = 5, 20000
+	counts := make([]int, n)
+	for range trials {
+		c := newCollector(context.Background(), func(*siteswap.Siteswap) bool { return true }, 0, nil)
+		c.sample = rand.Intn
+		for i := range n {
+			c.add(&siteswap.Siteswap{Notation: strconv.Itoa(i)})
+		}
+		require.Len(t, c.all, 1)
+		i, _ := strconv.Atoi(c.all[0].Notation)
+		counts[i]++
+	}
+	for i, got := range counts {
+		assert.InDelta(t, trials/n, got, trials/n/10, "match %d was picked %d of %d times", i, got, trials)
 	}
 }
