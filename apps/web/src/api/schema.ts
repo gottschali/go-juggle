@@ -872,6 +872,27 @@ export interface paths {
         patch: operations["update-list"];
         trace?: never;
     };
+    "/lists/{id}/edges/{from}/{to}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make one item come after another
+         * @description A no-op if the list has the edge. 422 if it would make an item come after itself, directly or through other items.
+         */
+        put: operations["add-list-edge"];
+        post?: never;
+        /** Take away an edge between two items */
+        delete: operations["remove-list-edge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists/{id}/follow": {
         parameters: {
             query?: never;
@@ -1003,6 +1024,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lists/{id}/items/{itemId}/tick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark that the current user can do an item
+         * @description For lists a user can read, owned or not; the tick is the user's own.
+         */
+        put: operations["tick-list-item"];
+        post?: never;
+        /** Take back "I can do this" on an item */
+        delete: operations["untick-list-item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a list between a sequence and a pathway
+         * @description Switching a list with no edges to a pathway turns its order into a chain of edges. Edges are kept when it goes back to a sequence.
+         */
+        put: operations["set-list-mode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists/{id}/order": {
         parameters: {
             query?: never;
@@ -1016,6 +1078,26 @@ export interface paths {
          * @description Keeps a sort of the list as its own order. Give the items' current order and the new order, notes included. The API returns 409 if the current order changed or the new order is not a permutation of it.
          */
         put: operations["set-list-order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/pathway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read what comes after what on a list
+         * @description The list's edges, the current user's "I can do this" ticks, and, for the owner, suggested edges from the tricks' prerequisites.
+         */
+        get: operations["get-list-pathway"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4185,6 +4267,11 @@ export interface components {
             id: string;
             /** Format: int64 */
             itemCount: number;
+            /**
+             * @description sequence: the order is the path; pathway: the order is only for display, and the edges say what comes after what
+             * @enum {string}
+             */
+            mode: "sequence" | "pathway";
             name: string;
             /** @description Whether the current user owns, and so can edit, this list */
             owned: boolean;
@@ -4207,6 +4294,18 @@ export interface components {
              * @enum {string}
              */
             visibility: "private" | "shared" | "public";
+        };
+        ListEdgeBody: {
+            /**
+             * Format: uuid
+             * @description The item that comes first
+             */
+            from: string;
+            /**
+             * Format: uuid
+             * @description The item that comes after it
+             */
+            to: string;
         };
         ListEntryBody: {
             /**
@@ -4420,6 +4519,20 @@ export interface components {
             readonly $schema?: string;
             /** @description The new password, shown only this once */
             password: string;
+        };
+        PathwayBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PathwayBody.json
+             */
+            readonly $schema?: string;
+            /** @description What comes after what, between the list's items */
+            edges: components["schemas"]["ListEdgeBody"][];
+            /** @description For the list's owner: edges the tricks' prerequisites imply that the list does not have. Never added on their own */
+            suggestions: components["schemas"]["ListEdgeBody"][];
+            /** @description The items the current user ticked "I can do this" */
+            ticked: string[];
         };
         PatternBody: {
             /** @description The trick's name: the user's trick for the pattern by this name (ignoring case) is used, or their one unnamed trick for it is given the name, or a trick by this name is created */
@@ -5052,6 +5165,16 @@ export interface components {
              */
             readonly $schema?: string;
             note: string;
+        };
+        SetListModeRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetListModeRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            mode: "sequence" | "pathway";
         };
         SetListOrderRequest: {
             /**
@@ -7956,6 +8079,68 @@ export interface operations {
             };
         };
     };
+    "add-list-edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                from: string;
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-list-edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                from: string;
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "follow-list": {
         parameters: {
             query?: never;
@@ -8281,6 +8466,101 @@ export interface operations {
             };
         };
     };
+    "tick-list-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "untick-list-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-list-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetListModeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "set-list-order": {
         parameters: {
             query?: never;
@@ -8302,6 +8582,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-list-pathway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathwayBody"];
+                };
             };
             /** @description Error */
             default: {

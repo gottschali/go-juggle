@@ -363,33 +363,49 @@ func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (db
 			return fmt.Errorf("list: fork: %w", err)
 		}
 		type copied struct {
+			id       pgtype.UUID
 			position string
 			trick    pgtype.UUID
 			note     pgtype.Text
 		}
 		items := make([]copied, 0, len(rows)+len(notes))
 		for _, r := range rows {
-			items = append(items, copied{r.Position, r.Trick.ID, r.Note})
+			items = append(items, copied{r.ID, r.Position, r.Trick.ID, r.Note})
 		}
 		for _, n := range notes {
-			items = append(items, copied{n.Position, pgtype.UUID{}, n.Note})
+			items = append(items, copied{n.ID, n.Position, pgtype.UUID{}, n.Note})
 		}
 		slices.SortFunc(items, func(a, b copied) int { return strings.Compare(a.position, b.position) })
+		copies := make(map[pgtype.UUID]pgtype.UUID, len(items))
 		for i, key := range fracindex.Spread(len(items)) {
 			it := items[i]
+			copyID := newV7()
+			copies[it.id] = copyID
 			if it.trick.Valid {
 				_, err = q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-					ID: newV7(), TrickListID: newID, TrickID: it.trick, Note: it.note,
+					ID: copyID, TrickListID: newID, TrickID: it.trick, Note: it.note,
 					Position: key, CreatedAt: now, CreatedBy: user,
 				})
 			} else {
 				_, err = q.AddTrickListNote(ctx, dbgen.AddTrickListNoteParams{
-					ID: newV7(), TrickListID: newID, Note: it.note,
+					ID: copyID, TrickListID: newID, Note: it.note,
 					Position: key, CreatedAt: now, CreatedBy: user,
 				})
 			}
 			if err != nil {
 				return fmt.Errorf("list: fork: copy item: %w", err)
+			}
+		}
+		// A pathway forks as a pathway, edges and all.
+		if err := copyEdges(ctx, q, user, src.ID, newID, copies); err != nil {
+			return fmt.Errorf("list: fork: %w", err)
+		}
+		if src.Mode == dbgen.ListModePathway {
+			fork, err = q.SetTrickListMode(ctx, dbgen.SetTrickListModeParams{
+				ID: newID, Mode: src.Mode, UpdatedAt: now, UpdatedBy: user,
+			})
+			if err != nil {
+				return fmt.Errorf("list: fork: mode: %w", err)
 			}
 		}
 		return nil
@@ -872,6 +888,13 @@ func (s *ListService) RemoveTrick(ctx context.Context, owner, listID, trickID pg
 		return err
 	}
 	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		if item, err := q.GetTrickListItem(ctx, dbgen.GetTrickListItemParams{TrickListID: listID, TrickID: trickID}); err == nil {
+			if err := dropItemEdges(ctx, q, owner, listID, item.ID); err != nil {
+				return err
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("list: remove trick: %w", err)
+		}
 		if err := q.RemoveTrickFromList(ctx, dbgen.RemoveTrickFromListParams{
 			TrickListID: listID,
 			TrickID:     trickID,
@@ -890,6 +913,9 @@ func (s *ListService) RemoveItem(ctx context.Context, owner, listID, itemID pgty
 		return err
 	}
 	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		if err := dropItemEdges(ctx, q, owner, listID, itemID); err != nil {
+			return err
+		}
 		n, err := q.RemoveTrickListItem(ctx, dbgen.RemoveTrickListItemParams{
 			TrickListID: listID,
 			ID:          itemID,

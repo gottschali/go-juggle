@@ -16,6 +16,7 @@ type Querier interface {
 	// first: what streaks are counted from. Planned sessions have no
 	// started_at and must not count: a plan is not practice.
 	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
+	AddTrickListEdge(ctx context.Context, arg AddTrickListEdgeParams) error
 	// Puts a trick on a list. A trick removed from it before gets its old
 	// item back (id, creation time, note) at the new position.
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
@@ -74,6 +75,7 @@ type Querier interface {
 	// number on the app icon's badge (#104).
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
 	CountEdgeAttendance(ctx context.Context, userID pgtype.UUID) (CountEdgeAttendanceRow, error)
+	CountTrickListEdges(ctx context.Context, trickListID pgtype.UUID) (int64, error)
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
 	CreateAchievementShare(ctx context.Context, arg CreateAchievementShareParams) (AchievementShare, error)
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
@@ -296,6 +298,10 @@ type Querier interface {
 	// started_at to sort by and belong to ListPlannedSessions.
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	ListPracticeTemplatesByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeTemplate, error)
+	// Prerequisite references between two tricks of a list: the trick pages'
+	// own opinion of what comes before what, offered to the owner as edges
+	// (never added on their own). The prerequisite is the referenced trick.
+	ListPrerequisiteSuggestions(ctx context.Context, listID pgtype.UUID) ([]ListPrerequisiteSuggestionsRow, error)
 	// One page of other users' public lists (built-in ones are listed in every
 	// library already), filtered by a name search and ordered by popularity
 	// (followers plus forks) or recency. total_count is the unpaged count.
@@ -330,7 +336,11 @@ type Querier interface {
 	// each user's tags on it stay their own.
 	ListTagsForTrick(ctx context.Context, arg ListTagsForTrickParams) ([]Tag, error)
 	ListTemplateItems(ctx context.Context, templateID pgtype.UUID) ([]PracticeTemplateItem, error)
+	// The items of a list the user ticked "I can do this".
+	ListTickedItems(ctx context.Context, arg ListTickedItemsParams) ([]pgtype.UUID, error)
 	ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error)
+	// A list's edges between live items.
+	ListTrickListEdges(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEdgesRow, error)
 	// A list's live trick items with their tricks, in list order. An item
 	// whose trick was deleted drops out rather than showing a dangling row.
 	// The notes between them are ListTrickListNotes.
@@ -438,6 +448,9 @@ type Querier interface {
 	RemoveMediaObject(ctx context.Context, objectKey string) error
 	// Takes a trick off a list, whatever its item's id (Save to list's toggle).
 	RemoveTrickFromList(ctx context.Context, arg RemoveTrickFromListParams) error
+	RemoveTrickListEdge(ctx context.Context, arg RemoveTrickListEdgeParams) (int64, error)
+	// Drops every edge into or out of an item that left the list.
+	RemoveTrickListEdgesOfItem(ctx context.Context, arg RemoveTrickListEdgesOfItemParams) error
 	// Takes an item, a trick or a note, off a list.
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) (int64, error)
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
@@ -488,6 +501,7 @@ type Querier interface {
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
 	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
+	SetTrickListMode(ctx context.Context, arg SetTrickListModeParams) (TrickList, error)
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
 	// Brings a built-in trick's siteswap in line with its data.
 	SetTrickSiteswap(ctx context.Context, arg SetTrickSiteswapParams) error
@@ -518,6 +532,7 @@ type Querier interface {
 	SoftDeleteTrickReferencesOf(ctx context.Context, arg SoftDeleteTrickReferencesOfParams) error
 	// Turns a plan into the running session.
 	StartPlannedSession(ctx context.Context, arg StartPlannedSessionParams) (PracticeSession, error)
+	TickListItem(ctx context.Context, arg TickListItemParams) error
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
 	// best_at is when the best was first set. recent_median is the typical
@@ -570,6 +585,7 @@ type Querier interface {
 	// Undoing a snooze on a trick with no schedule removes the row; a graded
 	// trick falls back to the due date its last grade set.
 	UnsnoozeTrick(ctx context.Context, arg UnsnoozeTrickParams) error
+	UntickListItem(ctx context.Context, arg UntickListItemParams) error
 	UpdateCustomGoal(ctx context.Context, arg UpdateCustomGoalParams) (Goal, error)
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)

@@ -18,6 +18,7 @@ type listBody struct {
 	Description    *string `json:"description"`
 	Icon           *string `json:"icon" doc:"A Phosphor icon name, or a single emoji shown as it is"`
 	Visibility     string  `json:"visibility" enum:"private,shared,public" doc:"shared: anyone with the link can read it, but it is listed nowhere"`
+	Mode           string  `json:"mode" enum:"sequence,pathway" doc:"sequence: the order is the path; pathway: the order is only for display, and the edges say what comes after what"`
 	Owned          bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
 	Owner          string  `json:"owner" doc:"The owner's username"`
 	BuiltIn        bool    `json:"builtIn" doc:"One of the app's built-in lists"`
@@ -57,6 +58,7 @@ func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBo
 		Description:        pgText(l.Description),
 		Icon:               pgText(l.Icon),
 		Visibility:         string(l.Visibility),
+		Mode:               string(l.Mode),
 		Owned:              l.UserID == viewer,
 		Owner:              l.OwnerName,
 		BuiltIn:            l.BuiltIn,
@@ -162,6 +164,19 @@ type listEntryBody struct {
 	Goals           []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
+type listEdgeBody struct {
+	From ID `json:"from" doc:"The item that comes first"`
+	To   ID `json:"to" doc:"The item that comes after it"`
+}
+
+type pathwayBody struct {
+	Edges       []listEdgeBody `json:"edges" nullable:"false" doc:"What comes after what, between the list's items"`
+	Ticked      []ID           `json:"ticked" nullable:"false" doc:"The items the current user ticked \"I can do this\""`
+	Suggestions []listEdgeBody `json:"suggestions" nullable:"false" doc:"For the list's owner: edges the tricks' prerequisites imply that the list does not have. Never added on their own"`
+}
+
+func toEdgeBody(e service.ListEdge) listEdgeBody { return listEdgeBody{From: ID(e.From), To: ID(e.To)} }
+
 // positionBody is where a moved item now sorts.
 type positionBody struct {
 	Position string `json:"position"`
@@ -178,6 +193,13 @@ type listTrickPath struct {
 type listItemPath struct {
 	ID     ID `path:"id"`
 	ItemID ID `path:"itemId"`
+}
+
+// listEdgePath is one edge of a list, named by its two items.
+type listEdgePath struct {
+	ID   ID `path:"id"`
+	From ID `path:"from"`
+	To   ID `path:"to"`
 }
 
 type listGoalPath struct {
@@ -208,6 +230,11 @@ type listService interface {
 	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
 	Move(ctx context.Context, owner, listID, itemID pgtype.UUID, after, before *string) (string, error)
 	SetOrder(ctx context.Context, owner, listID pgtype.UUID, expectedIDs, itemIDs []pgtype.UUID) error
+	Pathway(ctx context.Context, user, listID pgtype.UUID) (service.Pathway, error)
+	AddEdge(ctx context.Context, owner, listID, from, to pgtype.UUID) error
+	RemoveEdge(ctx context.Context, owner, listID, from, to pgtype.UUID) error
+	SetMode(ctx context.Context, owner, listID pgtype.UUID, mode dbgen.ListMode) (dbgen.TrickList, error)
+	Tick(ctx context.Context, user, listID, itemID pgtype.UUID, ticked bool) error
 	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
 }
 
@@ -639,6 +666,90 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			return nil, serviceErrStatus(err)
 		}
 		return nil, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-list-pathway",
+		Method:      http.MethodGet,
+		Path:        "/lists/{id}/pathway",
+		Summary:     "Read what comes after what on a list",
+		Description: "The list's edges, the current user's \"I can do this\" ticks, and, for the owner, suggested edges from the tricks' prerequisites.",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *idPath) (*output[pathwayBody], error) {
+		user, _ := UserFromContext(ctx)
+		p, err := lists.Pathway(ctx, user.ID, input.ID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(pathwayBody{
+			Edges:       mapAll(p.Edges, toEdgeBody),
+			Ticked:      mapAll(p.Ticked, func(id pgtype.UUID) ID { return ID(id) }),
+			Suggestions: mapAll(p.Suggestions, toEdgeBody),
+		}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-list-mode",
+		Method:      http.MethodPut,
+		Path:        "/lists/{id}/mode",
+		Summary:     "Switch a list between a sequence and a pathway",
+		Description: "Switching a list with no edges to a pathway turns its order into a chain of edges. Edges are kept when it goes back to a sequence.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			Mode string `json:"mode" enum:"sequence,pathway"`
+		}
+	}) (*output[listBody], error) {
+		user := currentUser(ctx)
+		_, err := lists.SetMode(ctx, user.ID, input.ID.UUID(), dbgen.ListMode(input.Body.Mode))
+		return respondList(ctx, user.ID, input.ID.UUID(), err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "add-list-edge",
+		Method:        http.MethodPut,
+		Path:          "/lists/{id}/edges/{from}/{to}",
+		Summary:       "Make one item come after another",
+		Description:   "A no-op if the list has the edge. 422 if it would make an item come after itself, directly or through other items.",
+		DefaultStatus: http.StatusNoContent,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *listEdgePath) (*struct{}, error) {
+		return done(lists.AddEdge(ctx, currentUser(ctx).ID, input.ID.UUID(), input.From.UUID(), input.To.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "remove-list-edge",
+		Method:        http.MethodDelete,
+		Path:          "/lists/{id}/edges/{from}/{to}",
+		Summary:       "Take away an edge between two items",
+		DefaultStatus: http.StatusNoContent,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *listEdgePath) (*struct{}, error) {
+		return done(lists.RemoveEdge(ctx, currentUser(ctx).ID, input.ID.UUID(), input.From.UUID(), input.To.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "tick-list-item",
+		Method:        http.MethodPut,
+		Path:          "/lists/{id}/items/{itemId}/tick",
+		Summary:       "Mark that the current user can do an item",
+		Description:   "For lists a user can read, owned or not; the tick is the user's own.",
+		DefaultStatus: http.StatusNoContent,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *listItemPath) (*struct{}, error) {
+		return done(lists.Tick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.ItemID.UUID(), true))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "untick-list-item",
+		Method:        http.MethodDelete,
+		Path:          "/lists/{id}/items/{itemId}/tick",
+		Summary:       "Take back \"I can do this\" on an item",
+		DefaultStatus: http.StatusNoContent,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *listItemPath) (*struct{}, error) {
+		return done(lists.Tick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.ItemID.UUID(), false))
 	})
 
 	huma.Register(api, huma.Operation{
