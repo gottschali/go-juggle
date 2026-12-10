@@ -1,10 +1,23 @@
-import { Badge, Button, Code, Container, Group, Paper, Stack, Text, Title } from '@mantine/core'
+import {
+  Badge,
+  Button,
+  Code,
+  Container,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { siteswapToolsOverview } from '../appRegistry'
 import { neutralColor } from '../colors'
 import { DroppedBalls } from '../components/DroppedBalls'
 import { ErrorReport } from '../components/ErrorReport'
 import { BackIcon, DashboardIcon } from '../icons'
+import { updateForMissingPage } from '../lib/appUpdate'
 
 /**
  * A URL no route matches, inside the app's header and navigation so the
@@ -15,6 +28,29 @@ export default function NotFoundPage() {
   const { pathname, search, hash, key } = useLocation()
   const navigate = useNavigate()
   const path = `${pathname}${search}${hash}`
+  // The page may be newer than this version of the app: switch to a newer one if there is one.
+  const [updating, setUpdating] = useState(false)
+  useEffect(() => {
+    let active = true
+    void updateForMissingPage(pathname).then((switching) => {
+      if (active && switching) setUpdating(true)
+    })
+    return () => {
+      active = false
+    }
+  }, [pathname])
+  if (updating) {
+    return (
+      <Container size="sm" py="xl">
+        <Stack align="center" gap="md">
+          <Loader />
+          <Text c="dimmed" ta="center">
+            Loading the newest version of Go Juggle...
+          </Text>
+        </Stack>
+      </Container>
+    )
+  }
   return (
     <Container size="sm" py="xl">
       <Stack align="center" gap="lg">

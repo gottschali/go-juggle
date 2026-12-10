@@ -101,6 +101,34 @@ export function watchForUpdates(onAvailable: () => void): () => void {
   }
 }
 
+/** sessionStorage key prefix: the paths updateForMissingPage has already tried. */
+const missingPageKey = 'update-for-missing-page:'
+
+/**
+ * For a URL the running version has no page for. An installed app keeps
+ * serving the version it has until the user switches, and that version does
+ * not know the pages a newer one added, so a fresh link to a new page lands
+ * on "not found". If a newer version is waiting, or there is one to fetch,
+ * this switches to it (reloading the page) and resolves true; otherwise
+ * false. Nothing is lost by the reload: the page found nothing to show.
+ *
+ * Tried once per path in a tab, so a URL the newest version does not know
+ * either shows its "not found" rather than reloading for ever.
+ */
+export async function updateForMissingPage(path: string): Promise<boolean> {
+  const key = `${missingPageKey}${path}`
+  try {
+    if (sessionStorage.getItem(key)) return false
+    if ((await checkForUpdate()) !== 'available') return false
+    sessionStorage.setItem(key, '1')
+  } catch {
+    // Offline, or storage blocked: the "not found" stands.
+    return false
+  }
+  await applyUpdate()
+  return true
+}
+
 /** How often an open app looks for a newer version on its own. */
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
