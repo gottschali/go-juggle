@@ -11,6 +11,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/gottschali/go-juggle/internal/blobstore"
 	"github.com/gottschali/go-juggle/internal/builtin"
 	"github.com/gottschali/go-juggle/internal/db"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -100,8 +101,34 @@ func runSessionCleanup(ctx context.Context, auth *service.AuthService) {
 	}
 }
 
+func runMediaSweep(ctx context.Context, media *service.MediaService) {
+	ticker := time.NewTicker(time.Hour)
+	defer ticker.Stop()
+	for {
+		sweepCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		err := media.Sweep(sweepCtx, time.Now())
+		cancel()
+		if err != nil {
+			log.Printf("media sweep: %v", err)
+		}
+		select {
+		case <-ticker.C:
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
 func main() {
 	deps := web.Deps{VAPID: vapidFromEnv()}
+	store, err := blobstore.FromEnv()
+	if err != nil {
+		log.Fatalf("Failed to configure media storage: %v", err)
+	}
+	deps.MediaStore = store
+	if local, ok := store.(*blobstore.Local); ok {
+		defer func() { _ = local.Close() }()
+	}
 
 	// DATABASE_URL is optional: without it, the server still serves the
 	// siteswap-only endpoints, just none of the DB-backed routes. Local dev
@@ -128,6 +155,9 @@ func main() {
 
 		deps.Queries = dbgen.New(pool)
 		deps.DB = pool
+		if media := service.NewMediaService(deps.Queries, pool, store); media != nil {
+			go runMediaSweep(ctx, media)
+		}
 		// Catalog rows an older analysis filled; stale facts only make the
 		// trick filters a little off, so this doesn't stop the server either.
 		// It runs before the built-in lists, so they find rows already in

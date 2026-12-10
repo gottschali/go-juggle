@@ -395,6 +395,47 @@ func (ns NullListVisibility) Value() (driver.Value, error) {
 	return string(ns.ListVisibility), nil
 }
 
+type MediaPurpose string
+
+const (
+	MediaPurposeProfilePicture MediaPurpose = "profile_picture"
+)
+
+func (e *MediaPurpose) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MediaPurpose(s)
+	case string:
+		*e = MediaPurpose(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MediaPurpose: %T", src)
+	}
+	return nil
+}
+
+type NullMediaPurpose struct {
+	MediaPurpose MediaPurpose `json:"media_purpose"`
+	Valid        bool         `json:"valid"` // Valid is true if MediaPurpose is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMediaPurpose) Scan(value interface{}) error {
+	if value == nil {
+		ns.MediaPurpose, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MediaPurpose.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMediaPurpose) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MediaPurpose), nil
+}
+
 type Metric string
 
 const (
@@ -815,6 +856,25 @@ type Goal struct {
 	MilestoneSetAt pgtype.Timestamptz `json:"milestone_set_at"`
 }
 
+type Media struct {
+	ID          pgtype.UUID        `json:"id"`
+	OwnerID     pgtype.UUID        `json:"owner_id"`
+	Purpose     MediaPurpose       `json:"purpose"`
+	ObjectKey   string             `json:"object_key"`
+	ContentType string             `json:"content_type"`
+	Width       int32              `json:"width"`
+	Height      int32              `json:"height"`
+	Bytes       int32              `json:"bytes"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	AttachedAt  pgtype.Timestamptz `json:"attached_at"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type MediaObject struct {
+	ObjectKey         string             `json:"object_key"`
+	UnreferencedSince pgtype.Timestamptz `json:"unreferenced_since"`
+}
+
 type PlanItem struct {
 	ID          pgtype.UUID        `json:"id"`
 	SessionID   pgtype.UUID        `json:"session_id"`
@@ -1180,6 +1240,7 @@ type UserProfile struct {
 	ShareMap         bool        `json:"share_map"`
 	AutoLocation     bool        `json:"auto_location"`
 	ShowBadges       bool        `json:"show_badges"`
+	PictureMediaID   pgtype.UUID `json:"picture_media_id"`
 }
 
 type UserSetting struct {

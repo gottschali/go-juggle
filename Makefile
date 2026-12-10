@@ -4,6 +4,7 @@ WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
 PORT ?= 8080
+MEDIA_DIR ?= ./local/media
 # sqlc and tbls are Go tools, each pinned in its own modfile under tools/
 # rather than in go.mod: their dependency trees (sqlc's SQL parsers, tbls'
 # drivers for every database it supports) are heavy and would drag the
@@ -69,7 +70,7 @@ e2e: wasm db-up
 run: $(if $(DATABASE_URL),db-up)
 	mkdir -p bin
 	go build -o bin/server ./cmd/server
-	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" exec bin/server
+	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" exec bin/server
 
 # The app as it is deployed: the frontend built fresh, served by the Go
 # server. For checking a change in the browser without the Vite dev server.
