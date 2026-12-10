@@ -124,11 +124,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
           {current != null ? ` (now ${current})` : ''}
         </Text>
         <Group gap={4} wrap="nowrap">
-          {goal.achieved ? (
-            <Badge size="xs" color={achievedColor}>
-              Achieved
-            </Badge>
-          ) : isStatGoal(goal) ? (
+          {goal.achieved ? null : isStatGoal(goal) ? (
             <Text size="xs" c="dimmed">
               {Math.round(goal.progress * 100)}%
             </Text>
@@ -765,10 +761,6 @@ export function ListEntries({
       ? topologicalOrder(entries, edges)
       : sortListEntries(entries, sort, lastPracticed)
   const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
-  // A trick's number in the list, notes not counted, whichever way it is sorted.
-  const numberOf = new Map(
-    (isPathway && inListOrder ? shown : entries).filter(isTrickEntry).map((e, i) => [e.id, i + 1]),
-  )
   const ticked = new Set(pathwayQuery.data?.ticked ?? [])
   const status = pathwayStatus(entries, edges, ticked)
   const labels = new Map(entries.map((e) => [e.id, entryLabel(e)]))
@@ -954,23 +946,6 @@ export function ListEntries({
           withTableBorder
           verticalSpacing="xs"
           columns={[
-            {
-              accessor: 'position',
-              sortable: true,
-              title: (
-                <Tooltip label="List order">
-                  <span>#</span>
-                </Tooltip>
-              ),
-              width: 40,
-              textAlign: 'right',
-              render: (entry) =>
-                isTrickEntry(entry) ? (
-                  <Text size="xs" c="dimmed">
-                    {numberOf.get(entry.id)}
-                  </Text>
-                ) : null,
-            },
             {
               accessor: 'name',
               sortable: true,
