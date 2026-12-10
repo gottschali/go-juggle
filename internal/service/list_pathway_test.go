@@ -53,16 +53,16 @@ func TestListService_AddEdgeRejectsCyclesAndStrangers(t *testing.T) {
 	require.NoError(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, b, c))
 	assert.Len(t, edgesOf(t, f), 2)
 
-	assert.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, c, a), ErrEdgeCycle)
-	assert.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, b, a), ErrEdgeCycle)
-	assert.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, a, a), ErrEdgeSelf)
-	assert.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, a, newTestUUID(t)), ErrNotFound)
+	require.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, c, a), ErrEdgeCycle)
+	require.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, b, a), ErrEdgeCycle)
+	require.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, a, a), ErrEdgeSelf)
+	require.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, a, newTestUUID(t)), ErrNotFound)
 	// A diamond is not a cycle.
 	require.NoError(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, a, c))
 
 	other := createTestUser(t, f.q)
-	assert.ErrorIs(t, f.lists.AddEdge(ctx, other.ID, f.list.ID, a, b), ErrNotFound, "a private list is not there for others")
-	assert.ErrorIs(t, f.lists.RemoveEdge(ctx, f.owner.ID, f.list.ID, c, b), ErrNotFound, "no such edge")
+	require.ErrorIs(t, f.lists.AddEdge(ctx, other.ID, f.list.ID, a, b), ErrNotFound, "a private list is not there for others")
+	require.ErrorIs(t, f.lists.RemoveEdge(ctx, f.owner.ID, f.list.ID, c, b), ErrNotFound, "no such edge")
 }
 
 func TestListService_EdgesCannotCrossLists(t *testing.T) {
@@ -72,7 +72,7 @@ func TestListService_EdgesCannotCrossLists(t *testing.T) {
 	require.NoError(t, f.lists.AddTrick(ctx, f.owner.ID, other.ID, f.items[0].ID))
 	entries := must.OK(f.lists.Entries(ctx, f.owner.ID, other.ID))(t, "entries")
 
-	assert.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, f.itemIDs[0], entries[0].ID), ErrNotFound)
+	require.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, f.itemIDs[0], entries[0].ID), ErrNotFound)
 }
 
 func TestListService_RemovingAnItemJoinsItsNeighbours(t *testing.T) {
@@ -104,7 +104,7 @@ func TestListService_PathwayTicksAreTheViewersOwn(t *testing.T) {
 
 	require.NoError(t, f.lists.Tick(ctx, viewer.ID, f.list.ID, f.itemIDs[0], false))
 	assert.Empty(t, must.OK(f.lists.Pathway(ctx, viewer.ID, f.list.ID))(t, "after untick").Ticked)
-	assert.ErrorIs(t, f.lists.Tick(ctx, viewer.ID, f.list.ID, newTestUUID(t), true), ErrNotFound)
+	require.ErrorIs(t, f.lists.Tick(ctx, viewer.ID, f.list.ID, newTestUUID(t), true), ErrNotFound)
 }
 
 func TestListService_SuggestionsFromPrerequisitesAreOwnerOnlyAndNotAdded(t *testing.T) {

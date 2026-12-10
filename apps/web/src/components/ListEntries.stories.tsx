@@ -160,3 +160,26 @@ export const Empty: Story = {
     await expect(await canvas.findByText(/Nothing on the list yet/)).toBeVisible()
   },
 }
+
+/**
+ * A learning-path list in the list view: items in a valid learning order,
+ * each with what it comes after and where the viewer stands. The owner can
+ * switch the path off, and an item without goals has "I can do this".
+ */
+export const LearningPath: Story = {
+  args: { list: { ...lists[0], mode: 'pathway' } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findAllByText('Next up')).not.toHaveLength(0)
+    await expect(canvas.getByRole('switch', { name: 'Learning path' })).toBeChecked()
+    await expect(canvas.queryByRole('button', { name: 'Drag 531 to reorder' })).toBeNull()
+  },
+}
+
+/** The same path as a graph, from `?view=graph`; the owner can switch connection editing on. */
+export const LearningPathGraph: Story = {
+  args: { list: { ...lists[0], mode: 'pathway' }, view: 'graph' },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByTestId('list-pathway-graph')).toBeVisible()
+    await expect(canvas.getByRole('switch', { name: 'Edit connections' })).not.toBeChecked()
+  },
+}

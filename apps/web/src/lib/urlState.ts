@@ -263,6 +263,8 @@ export const urlParams = {
     parseAsStringLiteral(listOrderOptions.map((o) => o.value)),
     'progress' as ListOrder,
   ),
+  /** A pathway list shown as its graph (`?view=graph`) rather than the list. */
+  listPathView: param('view', parseAsStringLiteral(['graph'] as const), null),
   discoverSort: param('sort', parseAsStringLiteral(DISCOVER_SORTS), 'popular'),
   /** Other apps show results as an unsaved list (?view=temporary). */
   listsView: param('view', parseAsStringLiteral(['temporary'] as const), null),

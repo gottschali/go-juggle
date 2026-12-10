@@ -172,6 +172,8 @@ export type TrickNote = Schemas['NoteBody']
 export type TrickList = Schemas['ListBody']
 export type ListVisibility = TrickList['visibility']
 export type ListEntry = Schemas['ListEntryBody']
+export type ListMode = TrickList['mode']
+export type ListPathway = Schemas['PathwayBody']
 export type ReusedTrick = Schemas['ReusedTrickBody']
 /** A pattern to put on a list, with the name of the trick it should go in as. */
 export type PatternInput = Schemas['PatternBody']

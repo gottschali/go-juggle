@@ -37,3 +37,25 @@ same id, so its links still work.
 
 Give a list an icon (one of the app's, or any emoji) to tell it apart at a
 glance.
+
+## Learning paths
+
+Not every list is a straight line. Turn on **Learning path** on your list
+and each item can say what it comes after: 531 and 441 can both follow the
+cascade, and Mills' Mess waits for both. Turning it on starts from the
+list's current order, as a chain you can then rearrange.
+
+- The list shows the items in a valid learning order, each with what it
+  comes after. The first items you have not done yet are marked **Next up**.
+  Nothing is locked: it only says where to look.
+- An item counts as done when the goals on it are achieved. Without goals,
+  tick **I can do this**. The tick is yours alone, also on someone else's
+  list.
+- The **Graph** view draws the path from top to bottom. As the owner, switch
+  on **Edit connections**, pick an item, then the one that comes after it.
+  Click a line to take it away. A dashed line is a prerequisite from the
+  tricks' own pages: click it to add it. Nothing is added unless you do.
+- A step that would make an item depend on itself is refused.
+- Taking an item off the list joins what came before it to what came after,
+  so the path stays in one piece. Turning the path off keeps the
+  connections for later.

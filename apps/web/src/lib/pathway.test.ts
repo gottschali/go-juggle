@@ -48,8 +48,12 @@ describe('isDone', () => {
   it('is done by a tick, or by every goal achieved', () => {
     expect(isDone(item('a'), new Set())).toBe(false)
     expect(isDone(item('a'), new Set(['a']))).toBe(true)
-    expect(isDone({ id: 'a', goals: [{ achieved: true }, { achieved: true }] }, new Set())).toBe(true)
-    expect(isDone({ id: 'a', goals: [{ achieved: true }, { achieved: false }] }, new Set())).toBe(false)
+    expect(isDone({ id: 'a', goals: [{ achieved: true }, { achieved: true }] }, new Set())).toBe(
+      true,
+    )
+    expect(isDone({ id: 'a', goals: [{ achieved: true }, { achieved: false }] }, new Set())).toBe(
+      false,
+    )
   })
 })
 
