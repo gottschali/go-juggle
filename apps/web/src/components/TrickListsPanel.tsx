@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Group,
+  Image,
   Loader,
   Menu,
   Pagination,
@@ -46,6 +47,7 @@ import { ListIcon } from './ListIcon'
 import { ListEntries } from './ListEntries'
 import { uuidv7 } from '../lib/uuid'
 import { ListForm, NewListModal } from './ListForm'
+import { ListHeaderImageModal } from './ListHeaderImageModal'
 import { PastePatternsModal } from './PastePatternsModal'
 import { EntityPage } from './entity/EntityPage'
 import { listModel } from './entity/models'
@@ -388,10 +390,13 @@ function ForkButton({ list }: { list: TrickList }) {
 }
 
 function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => void }) {
-  const loggedIn = Boolean(useCurrentUser().data)
+  const user = useCurrentUser().data
+  const loggedIn = Boolean(user)
   const listQuery = useQuery(listQueries.detail(listId))
   const [pasting, { open: openPaste, close: closePaste }] = useDisclosure(false)
+  const [editingHeader, { open: openHeader, close: closeHeader }] = useDisclosure()
   const [sort, setSort] = useUrlState('listItemSort')
+  const canSetHeader = listQuery.data?.visibility === 'private' || user?.isAdmin
 
   return (
     <EntityPage
@@ -402,11 +407,27 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       menuItems={
         listQuery.data?.owned
           ? () => (
-              <Menu.Item leftSection={<PasteIcon size={14} />} onClick={openPaste}>
-                Paste patterns
-              </Menu.Item>
+              <>
+                <Menu.Item leftSection={<PasteIcon size={14} />} onClick={openPaste}>
+                  Paste patterns
+                </Menu.Item>
+                {canSetHeader || listQuery.data?.headerImageUrl ? (
+                  <Menu.Item onClick={openHeader}>Header image</Menu.Item>
+                ) : null}
+              </>
             )
           : undefined
+      }
+      banner={(list) =>
+        list.headerImageUrl ? (
+          <Image
+            src={list.headerImageUrl}
+            alt=""
+            h={{ base: 120, sm: 190 }}
+            fit="cover"
+            radius="md"
+          />
+        ) : null
       }
       title={(list) => list.name}
       icon={(list) => <ListIcon name={list.icon} size={22} />}
@@ -477,6 +498,13 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
     >
       {(list) => (
         <>
+          {list.owned && editingHeader ? (
+            <ListHeaderImageModal
+              list={list}
+              onClose={closeHeader}
+              canReplace={Boolean(canSetHeader)}
+            />
+          ) : null}
           {list.owned ? (
             <PastePatternsModal listId={list.id} opened={pasting} onClose={closePaste} />
           ) : null}

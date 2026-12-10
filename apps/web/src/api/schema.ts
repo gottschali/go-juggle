@@ -4178,6 +4178,7 @@ export interface components {
             /** @description The list this one was forked from, if the current user can still read it */
             forkedFrom?: components["schemas"]["ListRefBody"];
             goals: components["schemas"]["GoalBody"][];
+            headerImageUrl?: string;
             /** @description A Phosphor icon name, or a single emoji shown as it is */
             icon: string | null;
             /** Format: uuid */
@@ -5843,6 +5844,8 @@ export interface components {
             readonly $schema?: string;
             /** @description Empty clears it */
             description?: string;
+            /** @description Upload URL. Empty removes the header image */
+            headerImageUrl?: string;
             /** @description Empty clears it */
             icon?: string;
             name?: string;

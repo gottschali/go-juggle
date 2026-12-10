@@ -3,6 +3,7 @@ import {
   Alert,
   Anchor,
   Badge,
+  Box,
   Button,
   CloseButton,
   Group,
@@ -390,17 +391,18 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
   return (
     <Stack gap={6}>
       <Group gap="xs" wrap="nowrap" align="flex-start">
-        <CreatableSelect
-          placeholder="Add a trick..."
-          aria-label="Add a trick"
-          size="sm"
-          data={options}
-          value={null}
-          onSelect={(id) => add.mutate(id)}
-          onCreate={(name) => createAndAdd.mutate(name)}
-          creating={add.isPending || createAndAdd.isPending}
-          style={{ flex: 1 }}
-        />
+        <Box flex={1} miw={0}>
+          <CreatableSelect
+            placeholder="Add a trick..."
+            aria-label="Add a trick"
+            size="sm"
+            data={options}
+            value={null}
+            onSelect={(id) => add.mutate(id)}
+            onCreate={(name) => createAndAdd.mutate(name)}
+            creating={add.isPending || createAndAdd.isPending}
+          />
+        </Box>
         <Tooltip label="Add a note between the tricks: what to watch for, why this order">
           <Button
             variant={writing ? 'light' : 'default'}
@@ -743,7 +745,9 @@ export function ListEntries({
                 }
               : undefined
           }
-          {...(onSortChange ? { sortStatus: sort, onSortStatusChange: onSortChange } : {})}
+          {...(onSortChange
+            ? { sortStatus: sort, onSortStatusChange: onSortChange }
+            : { sortStatus: undefined, onSortStatusChange: undefined })}
           renderCard={(entry) =>
             isTrickEntry(entry) ? (
               <Stack gap={4}>

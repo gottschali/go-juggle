@@ -28,6 +28,8 @@ var (
 	ErrInvalidMedia          = errors.New("invalid image")
 	ErrInvalidProfilePicture = errors.New("profile picture must be an active upload owned by the user")
 	ErrMediaQuota            = errors.New("media quota exceeded")
+	ErrInvalidListHeader     = errors.New("choose an unused header image you uploaded")
+	ErrListHeaderPrivate     = errors.New("remove the header image before sharing this list")
 	ErrMediaIDUsed           = errors.New("media ID is already in use")
 )
 
@@ -49,10 +51,19 @@ func NewMediaService(q *dbgen.Queries, db TxBeginner, store blobstore.Store) *Me
 // Upload stages a sanitized image. It becomes readable when its owner attaches it.
 func (s *MediaService) Upload(ctx context.Context, owner, id pgtype.UUID, purpose dbgen.MediaPurpose, data []byte) error {
 	if !id.Valid || id.Bytes[6]>>4 != 7 || id.Bytes[8]>>6 != 2 ||
-		purpose != dbgen.MediaPurposeProfilePicture || len(data) > MaxMediaBody {
+		len(data) > MaxMediaBody {
 		return ErrInvalidMedia
 	}
-	clean, width, height, err := cleanWebP(data, 256)
+	var limit int
+	switch purpose {
+	case dbgen.MediaPurposeProfilePicture:
+		limit = 256
+	case dbgen.MediaPurposeListHeader:
+		limit = 1600
+	default:
+		return ErrInvalidMedia
+	}
+	clean, width, height, err := cleanWebP(data, limit)
 	if err != nil {
 		return err
 	}

@@ -27,8 +27,10 @@ export const createList = async (id: string, fields: ListFields): Promise<TrickL
   apiClient.post('lists', { json: { id, ...fields } }).json<TrickList>()
 
 /** Omitted fields are kept; an empty description or icon clears it. */
-export const updateList = async (id: string, patch: Partial<ListFields>): Promise<TrickList> =>
-  apiClient.patch(`lists/${id}`, { json: patch }).json<TrickList>()
+export const updateList = async (
+  id: string,
+  patch: Partial<ListFields> & { headerImageUrl?: string },
+): Promise<TrickList> => apiClient.patch(`lists/${id}`, { json: patch }).json<TrickList>()
 
 export const deleteList = async (id: string): Promise<void> => {
   await apiClient.delete(`lists/${id}`)
