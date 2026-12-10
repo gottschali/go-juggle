@@ -215,3 +215,16 @@ R2 bucket and the four `MEDIA_S3_*` variables above. Any cache rule for
 The implementation uses conditional caching in place of the original
 immutable cache lifetime so that unpublishing a profile revokes access
 on the next image request.
+
+
+### List headers
+
+List headers use the `list_header` upload purpose and accept still WebP images
+up to 1600 pixels on the longest side. The list detail menu opens the picker
+and previews the selected file before upload.
+
+Regular owners can attach headers to private lists. They must remove the
+image to publish the list or share it by link. Admins can attach headers to
+their own public or shared lists. If the account loses admin privileges,
+the image stops being readable by other viewers. Removing a header or
+deleting the list retires its media row.

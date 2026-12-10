@@ -12,16 +12,17 @@ import (
 )
 
 type listBody struct {
-	ID          ID      `json:"id"`
-	Name        string  `json:"name"`
-	Description *string `json:"description"`
-	Icon        *string `json:"icon" doc:"A Phosphor icon name, or a single emoji shown as it is"`
-	Visibility  string  `json:"visibility" enum:"private,shared,public" doc:"shared: anyone with the link can read it, but it is listed nowhere"`
-	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
-	Owner       string  `json:"owner" doc:"The owner's username"`
-	BuiltIn     bool    `json:"builtIn" doc:"One of the app's built-in lists"`
-	ItemCount   int64   `json:"itemCount"`
-	Following   bool    `json:"following" doc:"Whether the current user follows this list"`
+	HeaderImageURL string  `json:"headerImageUrl,omitempty"`
+	ID             ID      `json:"id"`
+	Name           string  `json:"name"`
+	Description    *string `json:"description"`
+	Icon           *string `json:"icon" doc:"A Phosphor icon name, or a single emoji shown as it is"`
+	Visibility     string  `json:"visibility" enum:"private,shared,public" doc:"shared: anyone with the link can read it, but it is listed nowhere"`
+	Owned          bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
+	Owner          string  `json:"owner" doc:"The owner's username"`
+	BuiltIn        bool    `json:"builtIn" doc:"One of the app's built-in lists"`
+	ItemCount      int64   `json:"itemCount"`
+	Following      bool    `json:"following" doc:"Whether the current user follows this list"`
 	// Followers plus forks rank public lists by popularity.
 	FollowerCount int64        `json:"followerCount"`
 	ForkCount     int64        `json:"forkCount"`
@@ -45,7 +46,12 @@ type listRefBody struct {
 }
 
 func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBody {
+	var header string
+	if l.HeaderMediaID.Valid {
+		header = mediaURL(l.HeaderMediaID)
+	}
 	return listBody{
+		HeaderImageURL:     header,
 		ID:                 ID(l.ID),
 		Name:               l.Name,
 		Description:        pgText(l.Description),
@@ -420,10 +426,11 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
-			Name        *string `json:"name,omitempty" minLength:"1"`
-			Description *string `json:"description,omitempty" doc:"Empty clears it"`
-			Icon        *string `json:"icon,omitempty" doc:"Empty clears it"`
-			Visibility  *string `json:"visibility,omitempty" enum:"private,shared,public"`
+			Name           *string `json:"name,omitempty" minLength:"1"`
+			Description    *string `json:"description,omitempty" doc:"Empty clears it"`
+			Icon           *string `json:"icon,omitempty" doc:"Empty clears it"`
+			Visibility     *string `json:"visibility,omitempty" enum:"private,shared,public"`
+			HeaderImageURL *string `json:"headerImageUrl,omitempty" doc:"Upload URL. Empty removes the header image"`
 		}
 	}) (*output[listBody], error) {
 		user := currentUser(ctx)
@@ -431,6 +438,17 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		if input.Body.Visibility != nil {
 			v := dbgen.ListVisibility(*input.Body.Visibility)
 			patch.Visibility = &v
+		}
+		if input.Body.HeaderImageURL != nil {
+			var imageID pgtype.UUID
+			if *input.Body.HeaderImageURL != "" {
+				var ok bool
+				imageID, ok = mediaURLID(*input.Body.HeaderImageURL)
+				if !ok {
+					return nil, serviceErrStatus(service.ErrInvalidListHeader)
+				}
+			}
+			patch.HeaderMediaID = &imageID
 		}
 		_, err := lists.Update(ctx, user.ID, input.ID.UUID(), patch)
 		return respondList(ctx, user.ID, input.ID.UUID(), err)

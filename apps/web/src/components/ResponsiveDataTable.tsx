@@ -164,10 +164,11 @@ export function ResponsiveDataTable<T>({
   ) : (
     <Stack gap="xs">
       {toggle ? <Group justify="flex-end">{toggle}</Group> : null}
-      {sortable ? (
+      {sortable && props.columns ? (
         <DataTable<T>
           {...(props as DataTableProps<T>)}
           className={[props.className, classes.sortableTable].filter(Boolean).join(' ')}
+          groups={undefined}
           columns={[
             {
               accessor: 'drag-handle',

@@ -93,3 +93,46 @@ func TestMediaLifecycle(t *testing.T) {
 	_, _, err = files.Get(ctx, private.Media.ObjectKey)
 	require.ErrorIs(t, err, blobstore.ErrNotFound)
 }
+
+func TestListHeaderVisibility(t *testing.T) {
+	f := newListFixture(t, 1)
+	ctx := t.Context()
+	other := createTestUser(t, f.q)
+	files := must.OK(blobstore.NewLocal(t.TempDir()))(t)
+	t.Cleanup(func() { assert.NoError(t, files.Close()) })
+	media := NewMediaService(f.q, f.lists.db, files)
+	imageID := newTestUUID(t)
+	imageID.Bytes[6] = imageID.Bytes[6]&0x0f | 0x70
+	imageID.Bytes[8] = imageID.Bytes[8]&0x3f | 0x80
+	data := must.OK(base64.StdEncoding.DecodeString(redWebP))(t)
+	require.NoError(t, media.Upload(ctx, f.owner.ID, imageID, dbgen.MediaPurposeListHeader, data))
+
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{HeaderMediaID: &imageID}))(t)
+	assert.False(t, must.OK(media.Readable(ctx, imageID, f.owner.ID))(t).Public)
+	_, err := media.Readable(ctx, imageID, other.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	for _, visibility := range []dbgen.ListVisibility{dbgen.ListVisibilityPublic, dbgen.ListVisibilityShared} {
+		_, err := f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &visibility})
+		require.ErrorIs(t, err, ErrListHeaderPrivate)
+	}
+	public := dbgen.ListVisibilityPublic
+	empty := pgtype.UUID{}
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public, HeaderMediaID: &empty}))(t)
+	_, err = media.Readable(ctx, imageID, f.owner.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+
+	second := newTestUUID(t)
+	second.Bytes[6] = second.Bytes[6]&0x0f | 0x70
+	second.Bytes[8] = second.Bytes[8]&0x3f | 0x80
+	require.NoError(t, media.Upload(ctx, f.owner.ID, second, dbgen.MediaPurposeListHeader, data))
+	_, err = f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{HeaderMediaID: &second})
+	require.ErrorIs(t, err, ErrListHeaderPrivate)
+
+	must.OK(f.q.SetUserRoleByEmail(ctx, dbgen.SetUserRoleByEmailParams{Email: f.owner.Email, Role: dbgen.UserRoleAdmin}))(t)
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{HeaderMediaID: &second}))(t)
+	assert.True(t, must.OK(media.Readable(ctx, second, other.ID))(t).Public)
+
+	must.OK(f.q.SetUserRoleByEmail(ctx, dbgen.SetUserRoleByEmailParams{Email: f.owner.Email, Role: f.owner.Role}))(t)
+	_, err = media.Readable(ctx, second, other.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+}

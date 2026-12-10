@@ -77,7 +77,7 @@ func registerMediaUpload(api huma.API, media *service.MediaService, auth authent
 		err = media.Upload(ctx, currentUser(ctx).ID, id, dbgen.MediaPurpose(form.Purpose), data)
 		switch {
 		case errors.Is(err, service.ErrInvalidMedia):
-			return nil, huma.Error422UnprocessableEntity("Provide a UUIDv7, purpose profile_picture and a still WebP image up to 256 by 256 pixels.")
+			return nil, huma.Error422UnprocessableEntity("Provide a UUIDv7 and a still WebP image up to 256 pixels for profile_picture or 1600 pixels for list_header.")
 		case errors.Is(err, service.ErrMediaIDUsed):
 			return nil, huma.Error409Conflict("That upload ID is already in use.")
 		case errors.Is(err, service.ErrMediaQuota):

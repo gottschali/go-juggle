@@ -140,10 +140,11 @@ type ListFields struct {
 // ListPatch edits a list: nil leaves a field as it is, and an empty
 // Description or Icon clears it.
 type ListPatch struct {
-	Name        *string
-	Description *string
-	Icon        *string
-	Visibility  *dbgen.ListVisibility
+	Name          *string
+	Description   *string
+	Icon          *string
+	Visibility    *dbgen.ListVisibility
+	HeaderMediaID *pgtype.UUID
 }
 
 // ListEntry is one item of a list, in list order, with the goals set on
@@ -436,9 +437,13 @@ func (s *ListService) Update(ctx context.Context, owner, id pgtype.UUID, p ListP
 		}
 		params.Visibility = *p.Visibility
 	}
+	if p.HeaderMediaID != nil {
+		params.SetHeaderMedia = true
+		params.HeaderMediaID = *p.HeaderMediaID
+	}
 	updated, err := s.q.UpdateTrickList(ctx, params)
 	if err != nil {
-		return dbgen.TrickList{}, fmt.Errorf("list: update: %w", err)
+		return dbgen.TrickList{}, dbError("list: update", err)
 	}
 	return updated, nil
 }
