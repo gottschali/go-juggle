@@ -1,8 +1,17 @@
+import { PlzIcon } from '../../icons'
 import { practiceBadges } from '../../lib/practiceBadges'
 import badgeArt from './badge-art.png'
 import classes from './ProfileBadges.module.css'
 
 export function BadgeArt({ index }: { index: number }) {
+  if (practiceBadges[index]?.[0] === 'first-map-pin') {
+    return (
+      <div className={`${classes.art} ${classes.mapArt}`} aria-hidden="true">
+        <PlzIcon size={32} weight="duotone" />
+      </div>
+    )
+  }
+
   return (
     <div
       className={classes.art}
@@ -10,7 +19,7 @@ export function BadgeArt({ index }: { index: number }) {
       style={{
         backgroundImage: `url(${badgeArt})`,
         backgroundPositionX: -48 * index,
-        backgroundSize: `${practiceBadges.length * 48}px 48px`,
+        backgroundSize: 'auto 48px',
       }}
     />
   )

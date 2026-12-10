@@ -5,3 +5,8 @@
   height: 48px;
   flex: 0 0 48px;
 }
+
+.mapArt {
+  display: grid;
+  place-items: center;
+}

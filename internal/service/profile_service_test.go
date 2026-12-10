@@ -6,6 +6,7 @@ import (
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/must"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -168,4 +169,28 @@ func TestExplorationBadgesProgressAndAnnouncementClaims(t *testing.T) {
 	assert.ElementsMatch(t, pending, must.OK(profiles.ClaimBadgeAnnouncements(ctx, user.ID, pending))(t))
 	assert.Empty(t, must.OK(profiles.ClaimBadgeAnnouncements(ctx, user.ID, pending))(t))
 	assert.Empty(t, must.OK(profiles.PendingBadgeAnnouncements(ctx, user.ID))(t))
+}
+
+func TestMapBadgeForNewAndExistingSessions(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := t.Context()
+	profiles := NewProfileService(q)
+	sessions := NewPracticeSessionService(pool, q)
+	owner := createTestUser(t, q)
+	pastOwner := createTestUser(t, q)
+	now := time.Now()
+	lat, lon := 47.37, 8.54
+
+	session := must.OK(sessions.Create(ctx, owner.ID, newTestUUID(t), now, new("Zurich"), nil))(t)
+	require.NoError(t, profiles.RecalculateBadges(ctx))
+	assert.NotContains(t, must.OK(profiles.PendingBadgeAnnouncements(ctx, owner.ID))(t), "first-map-pin")
+
+	must.OK(profiles.SetCoordinates(ctx, owner.ID, session.ID, &lat, &lon, false))(t)
+	assert.True(t, must.OK(profiles.BadgesPending(ctx, owner.ID))(t))
+	must.OK(sessions.CreatePast(ctx, pastOwner.ID, newTestUUID(t), now.Add(-time.Hour), now, nil, nil, nil, &lat, &lon))(t)
+	require.NoError(t, profiles.RecalculateBadges(ctx))
+
+	for _, user := range []pgtype.UUID{owner.ID, pastOwner.ID} {
+		assert.Contains(t, must.OK(profiles.PendingBadgeAnnouncements(ctx, user))(t), "first-map-pin")
+	}
 }
