@@ -43,7 +43,7 @@ func newReviewFixture(t *testing.T) reviewFixture {
 		reviews:  NewReviewService(pool, q, tricks),
 		plans:    NewPlanService(pool, q, tricks),
 		criteria: NewCriterionService(q, tricks),
-		logs:     NewPracticeLogService(q),
+		logs:     NewPracticeLogService(q, pool),
 		sessions: NewPracticeSessionService(pool, q),
 		stats:    NewStatsService(q),
 		tricks:   tricks,

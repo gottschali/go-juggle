@@ -6,13 +6,14 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/gottschali/go-juggle/internal/limits"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestErrorDetails checks what an error response says about itself. A 500
@@ -30,8 +31,17 @@ func TestErrorDetails(t *testing.T) {
 		status int
 		says   []string
 		hides  []string
+		retry  string
 	}{
 		{
+			name:   "storage limit",
+			err:    serviceErrStatus(fmt.Errorf("import: %w", limits.StorageError{Resource: "tricks", Capacity: limits.PersonalTricks})),
+			status: http.StatusConflict, says: []string{"10,000 tricks", "Delete some tricks"},
+		}, {
+			name:   "rate limit",
+			err:    serviceErrStatus(limits.RateError{Action: "sending feedback", Scope: "for your account", Window: time.Hour, Capacity: 10, RetryAfter: 1500 * time.Millisecond}),
+			status: http.StatusTooManyRequests, says: []string{"sending feedback", "Try again in 1 minute"}, retry: "2",
+		}, {
 			name:   "server error",
 			err:    huma.Error500InternalServerError("failed to register", fmt.Errorf("auth: create user: %w", dbErr)),
 			status: http.StatusInternalServerError,
@@ -72,6 +82,7 @@ func TestErrorDetails(t *testing.T) {
 			}
 			resp := api.Post("/echo", body)
 			require.Equal(t, tc.status, resp.Code, "status = %d, want %d: %s", resp.Code, tc.status, resp.Body.String())
+			assert.Equal(t, tc.retry, resp.Header().Get("Retry-After"))
 			for _, s := range tc.says {
 				assert.Contains(t, resp.Body.String(), s)
 			}

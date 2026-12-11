@@ -50,7 +50,7 @@ func TestGoalService_SideCountsItsLogsOnly(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
 	goals := NewGoalService(q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)

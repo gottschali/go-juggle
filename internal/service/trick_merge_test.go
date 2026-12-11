@@ -19,7 +19,7 @@ func TestTrickService_Merge(t *testing.T) {
 	ctx := context.Background()
 	tricks := NewTrickService(q, pool)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	goals := NewGoalService(q)
 	tags := NewTagService(q)
 	lists := NewListService(q, pool)

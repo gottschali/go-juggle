@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+
 	"slices"
 	"strings"
 
@@ -20,14 +20,13 @@ var ErrGuestMergeSelf = errors.New("a guest cannot be merged into itself")
 // signs into (ADR 0004): everything the guest owns moves to the account in
 // one transaction, then the guest is gone.
 type GuestMergeService struct {
-	q      *dbgen.Queries
-	db     TxBeginner
-	tricks *TrickService
+	q  *dbgen.Queries
+	db TxBeginner
 }
 
 // NewGuestMergeService constructs a GuestMergeService.
-func NewGuestMergeService(q *dbgen.Queries, db TxBeginner, tricks *TrickService) *GuestMergeService {
-	return &GuestMergeService{q: q, db: db, tricks: tricks}
+func NewGuestMergeService(q *dbgen.Queries, db TxBeginner) *GuestMergeService {
+	return &GuestMergeService{q: q, db: db}
 }
 
 // trickPair is a guest's trick and the account's trick it is the same as.
@@ -70,7 +69,23 @@ func (s *GuestMergeService) Adopt(ctx context.Context, guest, account pgtype.UUI
 	if pairs, err = s.stepAside(ctx, tx, guest, account); err != nil {
 		return err
 	}
+	q := s.q.WithTx(tx)
+	moved, err := q.AccountUsage(ctx, guest)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("guest merge: read usage: %w", err)
+	}
 	if err := moveOwned(ctx, tx, guest, account); err != nil {
+		return err
+	}
+	// Fold duplicates before checking capacity: a trick both accounts had
+	// consumes only one slot. A failed merge rolls back both accounts.
+	tricks := NewTrickService(q, tx)
+	for _, pair := range pairs {
+		if err := foldTrick(ctx, tricks, account, pair); err != nil {
+			return err
+		}
+	}
+	if err := checkUsage(ctx, q, account, moved.Tricks > int64(len(pairs)), moved.Logs > 0); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM users WHERE id = $1 AND is_guest`, guest); err != nil {
@@ -80,13 +95,6 @@ func (s *GuestMergeService) Adopt(ctx context.Context, guest, account pgtype.UUI
 		return fmt.Errorf("guest merge: commit: %w", err)
 	}
 
-	// The data is the account's now; folding the same tricks together is
-	// the tidying that follows, and one that fails leaves two tricks.
-	for _, p := range pairs {
-		if err := s.foldTrick(ctx, account, p); err != nil {
-			log.Printf("guest merge: fold trick %x into %x: %v", p.guest.Bytes, p.account.Bytes, err)
-		}
-	}
 	return nil
 }
 
@@ -164,7 +172,7 @@ func moveOwned(ctx context.Context, tx pgx.Tx, guest, account pgtype.UUID) error
 		SELECT c.conrelid::regclass::text, a.attname
 		FROM pg_constraint c
 		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-		WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.conrelid NOT IN ('sessions'::regclass, 'badge_recalculation'::regclass, 'earned_badge'::regclass)`)
+		WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.conrelid NOT IN ('sessions'::regclass, 'badge_recalculation'::regclass, 'earned_badge'::regclass, 'account_usage'::regclass)`)
 	if err != nil {
 		return fmt.Errorf("guest merge: list owner columns: %w", err)
 	}
@@ -205,16 +213,16 @@ func moveOwned(ctx context.Context, tx pgx.Tx, guest, account pgtype.UUID) error
 
 // foldTrick merges the guest's trick into the account's: the account's own
 // fields stay, a description it lacks is the guest's.
-func (s *GuestMergeService) foldTrick(ctx context.Context, account pgtype.UUID, p trickPair) error {
-	target, err := s.tricks.Get(ctx, account, p.account)
+func foldTrick(ctx context.Context, tricks *TrickService, account pgtype.UUID, p trickPair) error {
+	target, err := tricks.Get(ctx, account, p.account)
 	if err != nil {
 		return err
 	}
-	source, err := s.tricks.Get(ctx, account, p.guest)
+	source, err := tricks.Get(ctx, account, p.guest)
 	if err != nil {
 		return err
 	}
-	view, err := s.tricks.View(ctx, target)
+	view, err := tricks.View(ctx, target)
 	if err != nil {
 		return err
 	}
@@ -230,7 +238,7 @@ func (s *GuestMergeService) foldTrick(ctx context.Context, account pgtype.UUID, 
 	if f.Description == nil {
 		f.Description = pgTextPtr(source.Description)
 	}
-	_, err = s.tricks.Merge(ctx, account, p.account, []pgtype.UUID{p.guest}, f)
+	_, err = tricks.Merge(ctx, account, p.account, []pgtype.UUID{p.guest}, f)
 	return err
 }
 

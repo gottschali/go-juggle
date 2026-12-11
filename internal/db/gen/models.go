@@ -652,6 +652,12 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type AccountUsage struct {
+	UserID pgtype.UUID `json:"user_id"`
+	Tricks int64       `json:"tricks"`
+	Logs   int64       `json:"logs"`
+}
+
 type AchievementShare struct {
 	Token   string      `json:"token"`
 	UserID  pgtype.UUID `json:"user_id"`

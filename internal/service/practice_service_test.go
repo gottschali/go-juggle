@@ -42,7 +42,7 @@ func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
 func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
 	q, pool := newTestDB(t)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
@@ -70,7 +70,7 @@ func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
 func TestPracticeLogService_AccessEnforced(t *testing.T) {
 	q, pool := newTestDB(t)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
@@ -145,7 +145,7 @@ func TestPracticeSessionService_PauseResume(t *testing.T) {
 func TestPracticeLogService_OwnershipEnforced(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
@@ -248,7 +248,7 @@ func TestPracticeSessionService_UpdateTimes(t *testing.T) {
 func TestPracticeLogService_ListByUserPages(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
@@ -302,7 +302,7 @@ func TestPracticeSessionService_AttachLogs(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
@@ -412,7 +412,7 @@ func TestPracticeSessionService_FirstEndWins(t *testing.T) {
 func TestPracticeLogService_CreateIsIdempotent(t *testing.T) {
 	q, pool := newTestDB(t)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
 	owner := createTestUser(t, q)

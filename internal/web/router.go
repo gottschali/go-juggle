@@ -114,11 +114,11 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 		plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
 		settings := service.NewSettingsService(deps.Queries)
 
-		registerAuthRoutes(api, auth, settings, service.NewGuestMergeService(deps.Queries, deps.DB, tricks))
+		registerAuthRoutes(api, auth, settings, service.NewGuestMergeService(deps.Queries, deps.DB))
 		registerTrickRoutes(api, tricks, lists, auth)
 		registerListRoutes(api, lists, tricks, auth)
 		registerTagRoutes(api, service.NewTagService(deps.Queries), auth)
-		registerPracticeRoutes(api, sessions, service.NewPracticeLogService(deps.Queries), auth)
+		registerPracticeRoutes(api, sessions, service.NewPracticeLogService(deps.Queries, deps.DB), auth)
 		registerPlanRoutes(api, plans, service.NewCriterionService(deps.Queries, tricks), auth)
 		registerReviewRoutes(api, service.NewReviewService(deps.DB, deps.Queries, tricks), tricks, plans, sessions, auth)
 		registerTemplateRoutes(api, service.NewTemplateService(deps.DB, deps.Queries, tricks), auth)
@@ -132,7 +132,7 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 		registerImportRoutes(api, service.NewImportService(deps.Queries, deps.DB), auth)
 		registerAdminRoutes(api, service.NewAdminService(deps.Queries, deps.DB), auth)
 		registerTriviaRoutes(api, service.NewTriviaService(deps.Queries), auth)
-		registerFeedbackRoutes(api, service.NewFeedbackService(deps.Queries), auth)
+		registerFeedbackRoutes(api, service.NewFeedbackService(deps.Queries, deps.DB), auth)
 		registerAnnouncementRoutes(api, service.NewAnnouncementService(deps.Queries), auth)
 		registerPushRoutes(api, deps, auth)
 	}

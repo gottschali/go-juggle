@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/limits"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -26,12 +28,13 @@ const (
 // FeedbackService takes feedback from anyone using the app (#98). Reading
 // it is an admin's job: AdminService.Feedback.
 type FeedbackService struct {
-	q *dbgen.Queries
+	db TxBeginner
+	q  *dbgen.Queries
 }
 
 // NewFeedbackService constructs a FeedbackService.
-func NewFeedbackService(q *dbgen.Queries) *FeedbackService {
-	return &FeedbackService{q: q}
+func NewFeedbackService(q *dbgen.Queries, db TxBeginner) *FeedbackService {
+	return &FeedbackService{q: q, db: db}
 }
 
 // FeedbackFields are what a sender writes, and where from.
@@ -85,9 +88,35 @@ func (s *FeedbackService) Submit(ctx context.Context, user dbgen.User, id pgtype
 	if err != nil {
 		return dbgen.Feedback{}, err
 	}
-	row, err := s.q.CreateFeedback(ctx, dbgen.CreateFeedbackParams{
-		ID: id, UserID: user.ID, Email: optionalText(f.Email), Message: f.Message,
-		Page: f.Page, UserAgent: f.UserAgent, CreatedAt: requiredTimestamptz(time.Now()),
+	var row dbgen.Feedback
+	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if user.ID.Valid {
+			if err := q.LockFeedbackSender(ctx, user.ID); err != nil {
+				return err
+			}
+		}
+		now := time.Now()
+		if user.ID.Valid {
+			boundary, err := q.FeedbackWindowBoundary(ctx, dbgen.FeedbackWindowBoundaryParams{
+				UserID: user.ID, Since: requiredTimestamptz(now.Add(-limits.FeedbackWindow)),
+				SkipRows: limits.FeedbackPerAccount - 1,
+			})
+			if err == nil {
+				return limits.RateError{
+					Action: "sending feedback", Scope: "for your account", Capacity: limits.FeedbackPerAccount,
+					Window: limits.FeedbackWindow, RetryAfter: boundary.Time.Add(limits.FeedbackWindow).Sub(now),
+				}
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
+		var err error
+		row, err = q.CreateFeedback(ctx, dbgen.CreateFeedbackParams{
+			ID: id, UserID: user.ID, Email: optionalText(f.Email), Message: f.Message,
+			Page: f.Page, UserAgent: f.UserAgent, CreatedAt: requiredTimestamptz(now),
+		})
+		return err
 	})
 	if err != nil {
 		return dbgen.Feedback{}, fmt.Errorf("feedback: create: %w", err)

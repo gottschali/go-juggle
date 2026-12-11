@@ -167,7 +167,7 @@ func TestStatsService_MatchTricksByPractice(t *testing.T) {
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	stats := NewStatsService(q)
 
 	trick := func(user pgtype.UUID, name string) pgtype.UUID {

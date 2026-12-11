@@ -7,10 +7,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/gottschali/go-juggle/internal/apiwire"
-
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/gottschali/go-juggle/internal/apiwire"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/limits"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -132,14 +132,14 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 	// A visitor's first write: a user with no email or password, signed in by
 	// the cookie alone. Called with a session already, it answers with that
 	// user, so a retried or doubled call makes one guest.
-	guestLimit, guestLimitAll := newIPLimiter(20, time.Hour), newIPLimiter(500, time.Hour)
+
 	huma.Register(api, huma.Operation{
 		OperationID: "create-guest",
 		Method:      http.MethodPost,
 		Path:        "/auth/guest",
 		Summary:     "Start as a guest",
 		Description: "Creates a guest account for the first write of a visitor and signs it in. A guest has no email or password until it is upgraded (`/auth/upgrade`); its data is kept by the session cookie alone.",
-		Middlewares: append(optionalAuth(auth), rateLimited(api, guestLimit, guestLimitAll)...),
+		Middlewares: append(optionalAuth(auth), networkRateLimit(api, limits.GuestCreation)...),
 	}, func(ctx context.Context, input *struct {
 		Session string `cookie:"session"`
 	}) (*loginOutput, error) {
@@ -215,7 +215,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 			// A double submit: the first request already took the guest.
 			return nil, huma.Error409Conflict("this account is not a guest")
 		case err != nil:
-			return nil, huma.Error500InternalServerError("failed to merge the guest", err)
+			return nil, serviceErrStatus(err)
 		}
 		return loginResponse(user, token), nil
 	})

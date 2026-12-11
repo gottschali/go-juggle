@@ -478,15 +478,16 @@ func (s *PracticeSessionService) getOwnedIncludingPlans(ctx context.Context, own
 // (TrickService.GetReadable), and that a log goes only into a session its
 // owner owns.
 type PracticeLogService struct {
+	db       TxBeginner
 	q        *dbgen.Queries
 	sessions *PracticeSessionService
 }
 
 // NewPracticeLogService constructs a PracticeLogService.
-func NewPracticeLogService(q *dbgen.Queries) *PracticeLogService {
+func NewPracticeLogService(q *dbgen.Queries, db TxBeginner) *PracticeLogService {
 	// The log service only checks session ownership, which needs no
 	// transaction.
-	return &PracticeLogService{q: q, sessions: &PracticeSessionService{q: q}}
+	return &PracticeLogService{db: db, q: q, sessions: &PracticeSessionService{q: q}}
 }
 
 // CreateLogParams mirrors practice_log's hybrid-grain columns. SessionID
@@ -562,22 +563,30 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: duration_seconds: %w", err)
 	}
 	now := requiredTimestamptz(time.Now())
-	log, err := s.q.CreateLog(ctx, dbgen.CreateLogParams{
-		ID:              p.ID,
-		UserID:          owner,
-		SessionID:       p.SessionID,
-		TrickID:         p.TrickID,
-		Metric:          p.Metric,
-		Grain:           p.Grain,
-		Attempts:        p.Attempts,
-		SumValue:        sumValue,
-		MaxValue:        maxValue,
-		MinValue:        minValue,
-		PerformedAt:     requiredTimestamptz(p.PerformedAt),
-		CreatedAt:       now,
-		CreatedBy:       owner,
-		Side:            p.Side,
-		DurationSeconds: durationSeconds,
+	var log dbgen.PracticeLog
+	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		var err error
+		log, err = q.CreateLog(ctx, dbgen.CreateLogParams{
+			ID:              p.ID,
+			UserID:          owner,
+			SessionID:       p.SessionID,
+			TrickID:         p.TrickID,
+			Metric:          p.Metric,
+			Grain:           p.Grain,
+			Attempts:        p.Attempts,
+			SumValue:        sumValue,
+			MaxValue:        maxValue,
+			MinValue:        minValue,
+			PerformedAt:     requiredTimestamptz(p.PerformedAt),
+			CreatedAt:       now,
+			CreatedBy:       owner,
+			Side:            p.Side,
+			DurationSeconds: durationSeconds,
+		})
+		if err != nil {
+			return err
+		}
+		return checkUsage(ctx, q, owner, false, true)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The id is taken: a replay of this create if it is the owner's

@@ -95,7 +95,7 @@ func TestConstraintErrors(t *testing.T) {
 func TestPracticeLogErrors(t *testing.T) {
 	q, pool := newTestDB(t)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
 	owner := createTestUser(t, q)

@@ -34,7 +34,7 @@ func newPlanFixture(t *testing.T) planFixture {
 	return planFixture{
 		plans:    NewPlanService(pool, q, tricks),
 		criteria: NewCriterionService(q, tricks),
-		logs:     NewPracticeLogService(q),
+		logs:     NewPracticeLogService(q, pool),
 		owner:    user.ID,
 		trick:    trick.ID,
 		ctx:      ctx,

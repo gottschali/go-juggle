@@ -15,7 +15,7 @@ func TestAchievementShareFromPractice(t *testing.T) {
 	ctx := t.Context()
 	owner, visitor := createTestUser(t, q), createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	goals := NewGoalService(q)
 	shares := NewAchievementShares(q, tricks, goals)
 	trick := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("Private trick")))(t)

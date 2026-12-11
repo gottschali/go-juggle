@@ -35,7 +35,7 @@ func logRun(t *testing.T, logs *PracticeLogService, owner, trickID pgtype.UUID, 
 func TestRateService_SourcesOverrideInOrder(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	rates := NewRateService(q)
 	ctx := context.Background()
 
@@ -93,7 +93,7 @@ func TestRateService_SourcesOverrideInOrder(t *testing.T) {
 func TestRateService_NoPatternAndPerUser(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	rates := NewRateService(q)
 	ctx := context.Background()
 
@@ -123,7 +123,7 @@ func TestRateService_NoPatternAndPerUser(t *testing.T) {
 func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	goals := NewGoalService(q)
 	rates := NewRateService(q)
 	ctx := context.Background()
@@ -173,7 +173,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	goals := NewGoalService(q)
 	rates := NewRateService(q)
 	ctx := context.Background()

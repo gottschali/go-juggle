@@ -452,7 +452,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				return err
 			}
 		}
-		return nil
+		return checkUsage(ctx, q, owner, result.TricksCreated > 0, result.LogsAdded > 0)
 	})
 	if err != nil {
 		return ImportResult{}, err

@@ -74,8 +74,7 @@ type TrickService struct {
 	db TxBeginner
 }
 
-// NewTrickService constructs a TrickService. db is only used by Fork, to
-// copy a trick and its links atomically.
+// NewTrickService constructs a TrickService.
 func NewTrickService(q *dbgen.Queries, db TxBeginner) *TrickService {
 	return &TrickService{q: q, db: db}
 }
@@ -110,25 +109,42 @@ func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f Tric
 	if f.unidentified() {
 		return dbgen.Trick{}, ErrUnidentifiedTrick
 	}
-	siteswapID, err := GetOrCreateSiteswap(ctx, s.q, f.Siteswap)
+	var trick dbgen.Trick
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		siteswapID, err := GetOrCreateSiteswap(ctx, q, f.Siteswap)
+		if err != nil {
+			return err
+		}
+		trick, err = createPersonalTrick(ctx, q, dbgen.CreateTrickParams{
+			ID:          id,
+			OwnerID:     owner,
+			Name:        optionalText(f.Name),
+			SiteswapID:  siteswapID,
+			Description: optionalText(f.Description),
+			Difficulty:  optionalInt2(f.Difficulty),
+			NumProps:    optionalInt2(f.NumProps),
+			CreatedAt:   requiredTimestamptz(time.Now()),
+			CreatedBy:   owner,
+		})
+		return err
+	})
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
-	trick, err := s.q.CreateTrick(ctx, dbgen.CreateTrickParams{
-		ID:          id,
-		OwnerID:     owner,
-		Name:        optionalText(f.Name),
-		SiteswapID:  siteswapID,
-		Description: optionalText(f.Description),
-		Difficulty:  optionalInt2(f.Difficulty),
-		NumProps:    optionalInt2(f.NumProps),
-		CreatedAt:   requiredTimestamptz(time.Now()),
-		CreatedBy:   owner,
-	})
+	return trick, nil
+}
+
+// createPersonalTrick runs inside its caller's transaction. Imports check
+// their net additions together at the end of the batch.
+func createPersonalTrick(ctx context.Context, q *dbgen.Queries, params dbgen.CreateTrickParams) (dbgen.Trick, error) {
+	row, err := q.CreateTrick(ctx, params)
 	if err != nil {
 		return dbgen.Trick{}, dbError("trick: create", err)
 	}
-	return trick, nil
+	if err := checkUsage(ctx, q, params.OwnerID, true, false); err != nil {
+		return dbgen.Trick{}, err
+	}
+	return row, nil
 }
 
 // List lists a user's live tricks.
@@ -341,7 +357,7 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 			return err
 		}
 		now := requiredTimestamptz(time.Now())
-		fork, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
+		fork, err = createPersonalTrick(ctx, q, dbgen.CreateTrickParams{
 			ID:          newID,
 			OwnerID:     user,
 			Name:        name,
@@ -708,7 +724,15 @@ func (s *TrickService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbg
 // siteswap-only one (with the pattern's prop count) when they have none.
 // created reports which happened.
 func (s *TrickService) ForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (trick dbgen.Trick, created bool, err error) {
-	return trickForSiteswap(ctx, s.q, owner, notation)
+	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		var err error
+		trick, created, err = trickForSiteswap(ctx, q, owner, notation)
+		return err
+	})
+	if err != nil {
+		return dbgen.Trick{}, false, err
+	}
+	return trick, created, nil
 }
 
 // FindForSiteswap is ForSiteswap without the create: ErrNotFound when
@@ -768,7 +792,7 @@ func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 		return dbgen.Trick{}, false, fmt.Errorf("trick: get siteswap: %w", err)
 	}
 	id := newV7()
-	trick, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
+	trick, err = createPersonalTrick(ctx, q, dbgen.CreateTrickParams{
 		ID:         id,
 		OwnerID:    owner,
 		SiteswapID: siteswapID,

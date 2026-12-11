@@ -176,7 +176,7 @@ func (s *AchievementShares) ForMarkedGoal(ctx context.Context, owner, id pgtype.
 
 // ForLog finds the records and goals reached by a particular run.
 func (s *AchievementShares) ForLog(ctx context.Context, owner, id pgtype.UUID) ([]AchievementCandidate, error) {
-	log, err := NewPracticeLogService(s.q).getOwned(ctx, owner, id)
+	log, err := NewPracticeLogService(s.q, nil).getOwned(ctx, owner, id)
 	if err != nil {
 		return nil, err
 	}

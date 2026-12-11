@@ -17,9 +17,9 @@ func TestGuestMergeService_AdoptMovesWhatTheGuestMade(t *testing.T) {
 	auth := NewAuthService(q)
 	tricks := NewTrickService(q, pool)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	lists := NewListService(q, pool)
-	merge := NewGuestMergeService(q, pool, tricks)
+	merge := NewGuestMergeService(q, pool)
 	ctx := context.Background()
 
 	account := createTestUser(t, q)
@@ -76,7 +76,7 @@ func TestGuestMergeService_AdoptKeepsTheAccountsOwnWhereOnlyOneCanStay(t *testin
 	q, pool := newTestDB(t)
 	auth := NewAuthService(q)
 	settings := NewSettingsService(q)
-	merge := NewGuestMergeService(q, pool, NewTrickService(q, pool))
+	merge := NewGuestMergeService(q, pool)
 	ctx := context.Background()
 
 	account := createTestUser(t, q)
@@ -99,7 +99,7 @@ func TestGuestMergeService_AdoptWhenBothKeepRowsOnATrickNeitherOwns(t *testing.T
 	auth := NewAuthService(q)
 	tricks := NewTrickService(q, pool)
 	tags := NewTagService(q)
-	merge := NewGuestMergeService(q, pool, tricks)
+	merge := NewGuestMergeService(q, pool)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
