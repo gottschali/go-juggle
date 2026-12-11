@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	AccountUsage(ctx context.Context, userID pgtype.UUID) (AccountUsageRow, error)
 	// Every local day (in time zone tz) with a log or a session, newest
 	// first: what streaks are counted from. Planned sessions have no
 	// started_at and must not count: a plan is not practice.
@@ -148,6 +149,8 @@ type Querier interface {
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
 	// A guest's session slides: each use pushes its end out again.
 	ExtendSession(ctx context.Context, arg ExtendSessionParams) error
+	// The Nth most recent submission expires when a full window has passed.
+	FeedbackWindowBoundary(ctx context.Context, arg FeedbackWindowBoundaryParams) (pgtype.Timestamptz, error)
 	// FindEqualGoal for a custom goal: the same text on the same trick.
 	FindEqualCustomGoal(ctx context.Context, arg FindEqualCustomGoalParams) (Goal, error)
 	// A live goal of the user's on a trick that asks for exactly this, so
@@ -331,6 +334,7 @@ type Querier interface {
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
+	LockFeedbackSender(ctx context.Context, id pgtype.UUID) error
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)

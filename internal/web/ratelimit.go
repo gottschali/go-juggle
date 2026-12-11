@@ -1,13 +1,16 @@
 package web
 
 import (
+	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/gottschali/go-juggle/internal/limits"
 )
 
 // ipLimiter allows each client address a number of events per window, kept
@@ -31,8 +34,8 @@ func newIPLimiter(limit int, window time.Duration) *ipLimiter {
 // under a flood of made-up addresses.
 const maxTracked = 10_000
 
-// allow records an event for ip and reports whether it is within the limit.
-func (l *ipLimiter) allow(ip string) bool {
+// retryAfter records an allowed attempt, or returns the wait if refused.
+func (l *ipLimiter) retryAfter(ip string) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -43,7 +46,7 @@ func (l *ipLimiter) allow(ip string) bool {
 			}
 		}
 		if len(l.seen) >= maxTracked {
-			return false
+			return l.window
 		}
 	}
 	recent := l.seen[ip][:0]
@@ -54,10 +57,10 @@ func (l *ipLimiter) allow(ip string) bool {
 	}
 	if len(recent) >= l.limit {
 		l.seen[ip] = recent
-		return false
+		return recent[0].Add(l.window).Sub(now)
 	}
 	l.seen[ip] = append(recent, now)
-	return true
+	return 0
 }
 
 // clientIP is the address a request came from: the last entry of
@@ -75,15 +78,32 @@ func clientIP(ctx huma.Context) string {
 	return host
 }
 
-// rateLimited is an operation middleware answering 429 beyond the limit.
-// Besides each address's own limit, `all` caps the whole server, since an
-// address can be made up when no proxy sets it.
-func rateLimited(api huma.API, l, all *ipLimiter) huma.Middlewares {
+// networkRateLimit applies the policy for callers without a regular account.
+// Each action has its own budgets. A signed-in guest needs no new guest account.
+func networkRateLimit(api huma.API, rule limits.NetworkRule) huma.Middlewares {
+	perIP, all := newIPLimiter(rule.PerIP, rule.Window), newIPLimiter(rule.PerServer, rule.Window)
 	return huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
-		if !l.allow(clientIP(ctx)) || !all.allow("*") {
-			_ = huma.WriteErr(api, ctx, http.StatusTooManyRequests, "too many requests, try again later")
+		if user, ok := UserFromContext(ctx.Context()); ok && (!rule.IncludeGuests || !user.IsGuest) {
+			next(ctx)
+			return
+		}
+		wait := perIP.retryAfter(clientIP(ctx))
+		capacity, scope := rule.PerIP, "from this network"
+		if wait == 0 {
+			wait = all.retryAfter("*")
+			capacity, scope = rule.PerServer, "across the server"
+		}
+		if wait > 0 {
+			err := limits.RateError{Action: rule.Action, Scope: scope, Capacity: capacity, Window: rule.Window, RetryAfter: wait}
+			log.Printf("rate limit reached: %s (%s)", rule.Action, scope)
+			ctx.SetHeader("Retry-After", retrySeconds(wait))
+			_ = huma.WriteErr(api, ctx, http.StatusTooManyRequests, err.Error())
 			return
 		}
 		next(ctx)
 	}}
+}
+
+func retrySeconds(wait time.Duration) string {
+	return strconv.FormatInt(int64((wait+time.Second-1)/time.Second), 10)
 }

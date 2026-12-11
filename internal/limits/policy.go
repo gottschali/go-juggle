@@ -1,0 +1,27 @@
+// Package limits defines the account quotas and request allowances for Go Juggle.
+package limits
+
+import "time"
+
+// Per-account allowances. Storage counts live rows, and feedback counts
+// successful submissions in the rolling window, including resolved ones.
+const (
+	PersonalTricks     = 10_000
+	PracticeLogs       = 1_000_000
+	FeedbackPerAccount = 50
+	FeedbackWindow     = 24 * time.Hour
+)
+
+// NetworkRule limits attempts from one address and across a server process.
+type NetworkRule struct {
+	Action           string
+	PerIP, PerServer int
+	Window           time.Duration
+	IncludeGuests    bool
+}
+
+// Network allowances for unauthenticated requests and, for feedback, guests.
+var (
+	GuestCreation   = NetworkRule{Action: "starting guest accounts", PerIP: 20, PerServer: 500, Window: time.Hour}
+	VisitorFeedback = NetworkRule{Action: "sending feedback", PerIP: 50, PerServer: 1000, Window: FeedbackWindow, IncludeGuests: true}
+)

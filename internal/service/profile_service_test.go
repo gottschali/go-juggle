@@ -19,7 +19,7 @@ func TestProfileHighlightsAndPublication(t *testing.T) {
 	profiles := NewProfileService(q)
 	tricks := NewTrickService(q, pool)
 	sessions := NewPracticeSessionService(pool, q)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	practicedAt := time.Date(2026, time.November, 28, 14, 0, 0, 0, time.UTC)
 
 	empty := must.OK(profiles.Stats(ctx, owner.ID))(t)
@@ -110,7 +110,7 @@ func TestBadgeWorkerEvaluatesEditedLogsAndNewSessions(t *testing.T) {
 	user := createTestUser(t, q)
 	profiles := NewProfileService(q)
 	tricks := NewTrickService(q, pool)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	sessions := NewPracticeSessionService(pool, q)
 	trick := must.OK(tricks.Create(ctx, user.ID, newTestUUID(t), TrickFields{Siteswap: "3"}))(t)
 	now := time.Now()

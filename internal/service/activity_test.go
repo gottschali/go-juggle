@@ -56,7 +56,7 @@ func TestStatsService_ActivityTimeZones(t *testing.T) {
 	owner := createTestUser(t, q)
 	trick, _, err := NewTrickService(q, pool).ForSiteswap(ctx, owner.ID, "3")
 	require.NoError(t, err)
-	logs := NewPracticeLogService(q)
+	logs := NewPracticeLogService(q, pool)
 	sessions := NewPracticeSessionService(pool, q)
 	log := func(at time.Time, metric dbgen.Metric, value float64) {
 		t.Helper()

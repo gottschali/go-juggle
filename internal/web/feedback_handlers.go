@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/limits"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -33,7 +34,7 @@ func registerFeedbackRoutes(api huma.API, feedback feedbackService, auth authent
 		Method:      http.MethodPost,
 		Path:        "/feedback",
 		Summary:     "Send feedback",
-		Middlewares: optionalAuth(auth),
+		Middlewares: append(optionalAuth(auth), networkRateLimit(api, limits.VisitorFeedback)...),
 	}, func(ctx context.Context, input *struct {
 		UserAgent string `header:"User-Agent"`
 		Body      feedbackCreateBody

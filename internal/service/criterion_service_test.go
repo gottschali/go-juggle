@@ -69,7 +69,7 @@ func newCriterionFixture(t *testing.T) criterionFixture {
 	tricks := NewTrickService(q, pool)
 	owner := createTestUser(t, q)
 	trick := must.OK(tricks.Create(context.Background(), owner.ID, newTestUUID(t), named("criterion")))(t, "create trick")
-	return criterionFixture{q, NewCriterionService(q, tricks), tricks, NewPracticeLogService(q), owner.ID, trick.ID}
+	return criterionFixture{q, NewCriterionService(q, tricks), tricks, NewPracticeLogService(q, pool), owner.ID, trick.ID}
 }
 
 func TestCriterionService_SetReplacesTheBar(t *testing.T) {

@@ -41,7 +41,7 @@ func TestFeedbackFieldsValidated(t *testing.T) {
 func TestFeedbackService_SubmitAndResolve(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()
-	feedback := NewFeedbackService(q)
+	feedback := NewFeedbackService(q, pool)
 	admins := NewAdminService(q, pool)
 	user := createTestUser(t, q)
 	admin := makeAdmin(t, q, createTestUser(t, q))
@@ -82,12 +82,12 @@ func TestFeedbackService_SubmitAndResolve(t *testing.T) {
 }
 
 func TestFeedbackService_AGuestIsAnsweredAtTheAddressItGives(t *testing.T) {
-	q := newTestQueries(t)
+	q, pool := newTestDB(t)
 	ctx := context.Background()
 	guest, _, err := NewAuthService(q).CreateGuest(ctx)
 	require.NoError(t, err, "CreateGuest")
 
-	row, err := NewFeedbackService(q).Submit(ctx, guest, newTestUUID(t), FeedbackFields{Message: "from a guest", Email: new("g@example.com")})
+	row, err := NewFeedbackService(q, pool).Submit(ctx, guest, newTestUUID(t), FeedbackFields{Message: "from a guest", Email: new("g@example.com")})
 	require.NoError(t, err, "Submit")
 	assert.True(t, row.UserID.Valid, "the guest is the sender")
 	assert.Equal(t, "g@example.com", row.Email.String, "a guest has no account address, so the one it gave is kept")

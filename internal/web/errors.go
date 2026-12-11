@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/gottschali/go-juggle/internal/limits"
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
@@ -14,6 +15,14 @@ import (
 // status, so handlers don't each hand-roll this. Any other error is the
 // server's fault: a 500 that does not quote it.
 func serviceErrStatus(err error) error {
+	if quota, ok := errors.AsType[limits.StorageError](err); ok {
+		log.Printf("storage limit reached: %s", quota.Resource)
+		return huma.Error409Conflict(quota.Error())
+	}
+	if rate, ok := errors.AsType[limits.RateError](err); ok {
+		log.Printf("rate limit reached: %s (%s)", rate.Action, rate.Scope)
+		return huma.ErrorWithHeaders(huma.Error429TooManyRequests(rate.Error()), http.Header{"Retry-After": {retrySeconds(rate.RetryAfter)}})
+	}
 	switch {
 	case errors.Is(err, service.ErrNotFound):
 		return huma.Error404NotFound("not found")
