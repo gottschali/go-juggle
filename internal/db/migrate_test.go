@@ -52,7 +52,7 @@ func TestMigrate(t *testing.T) {
 
 	wantTables := []string{
 		"users", "sessions",
-		"tricks", "trick_lists", "trick_list_items",
+		"tricks", "trick_library", "trick_lists", "trick_list_items",
 		"siteswaps",
 		"tags", "trick_tags", "trick_references",
 		"builtin_seed",
@@ -63,6 +63,50 @@ func TestMigrate(t *testing.T) {
 		require.NoError(t, sqlDB.QueryRow(q, table).Scan(&count), "verify %s exists", table)
 		assert.Equal(t, 1, count, "expected table %s to exist after migration, got count=%d", table, count)
 	}
+}
+
+func TestMigrateTrickLibraryBackfill(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	sqlDB := scratchDatabase(t, dsn)
+	provider := must.OK(db.NewMigrationProvider(sqlDB))(t)
+	must.OK(provider.UpTo(ctx, 48))(t)
+
+	const owner = "00000000-0000-4000-8000-000000000001"
+	const reader = "00000000-0000-4000-8000-000000000002"
+	const live = "00000000-0000-4000-8000-000000000003"
+	const deleted = "00000000-0000-4000-8000-000000000004"
+	created := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	must.OK(sqlDB.ExecContext(ctx, `
+		INSERT INTO users (id, email, username)
+		VALUES ($1, 'owner@example.test', 'owner'), ($2, 'reader@example.test', 'reader')`, owner, reader))(t)
+	must.OK(sqlDB.ExecContext(ctx, `
+		INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by)
+		VALUES ($2, $1, 'live', $4, $1, $4, $1, NULL, NULL),
+		       ($3, $1, 'deleted', $4, $1, $4, $1, $4, $1)`, owner, live, deleted, created))(t)
+	must.OK(sqlDB.ExecContext(ctx, `
+		INSERT INTO trick_notes (user_id, trick_id, note, created_at, updated_at)
+		VALUES ($1, $3, 'owner note', $4, $4), ($2, $3, 'reader note', $4, $4)`,
+		owner, reader, live, created.Add(time.Hour)))(t)
+
+	must.OK(provider.UpByOne(ctx))(t)
+	var member, trick, visibility string
+	var added time.Time
+	rows := must.OK(sqlDB.QueryContext(ctx, `
+		SELECT l.user_id, l.trick_id, l.added_at, t.visibility
+		FROM trick_library l JOIN tricks t ON t.id = l.trick_id`))(t)
+	defer rows.Close()
+	require.True(t, rows.Next())
+	require.NoError(t, rows.Scan(&member, &trick, &added, &visibility))
+	assert.Equal(t, owner, member)
+	assert.Equal(t, live, trick)
+	assert.True(t, created.Equal(added))
+	assert.Equal(t, "private", visibility)
+	assert.False(t, rows.Next())
+	require.NoError(t, rows.Err())
 }
 
 // TestMigrationsReverse checks that every migration's Down undoes its Up:

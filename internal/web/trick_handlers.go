@@ -59,19 +59,28 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		n := int16(t.SiteswapProps)
 		props = &n
 	}
+	community := t.Visibility == dbgen.TrickVisibilityPublic
+	var publishedAt *Time
+	if community && t.PublishedAt.Valid {
+		publishedAt = new(Time(t.PublishedAt))
+	}
 	return trickBody{
-		Props:       props,
-		ID:          ID(t.ID),
-		Name:        pgText(t.Name),
-		Siteswap:    siteswap,
-		Description: pgText(t.Description),
-		Difficulty:  pgInt2Optional(t.Difficulty),
-		NumProps:    pgInt2Optional(t.NumProps),
-		Owned:       t.OwnerID == viewer,
-		CreatedAt:   Time(t.CreatedAt),
-		UpdatedAt:   Time(t.UpdatedAt),
-		Pattern:     toTrickPattern(t.Pattern),
-		Animation:   service.DecodeAnimation(t.Animation),
+		Community:         community,
+		ViewerIsPublisher: community && t.PublishedBy.Valid && t.PublishedBy == viewer,
+		PublishedBy:       t.Publisher,
+		PublishedAt:       publishedAt,
+		Props:             props,
+		ID:                ID(t.ID),
+		Name:              pgText(t.Name),
+		Siteswap:          siteswap,
+		Description:       pgText(t.Description),
+		Difficulty:        pgInt2Optional(t.Difficulty),
+		NumProps:          pgInt2Optional(t.NumProps),
+		Owned:             t.OwnerID == viewer,
+		CreatedAt:         Time(t.CreatedAt),
+		UpdatedAt:         Time(t.UpdatedAt),
+		Pattern:           toTrickPattern(t.Pattern),
+		Animation:         service.DecodeAnimation(t.Animation),
 	}
 }
 
@@ -101,6 +110,18 @@ func trickFields(b TrickInput) service.TrickFields {
 	}
 }
 
+type publicationMatchBody struct {
+	ID     ID      `json:"id"`
+	Name   *string `json:"name"`
+	Props  *int16  `json:"props"`
+	CanUse bool    `json:"canUse,omitempty" doc:"Whether this entry can replace the private trick"`
+}
+
+type publicationPreviewBody struct {
+	Name    string                 `json:"name" doc:"Suggested public name"`
+	Matches []publicationMatchBody `json:"matches" nullable:"false" doc:"Public tricks with the same siteswap or a similar name"`
+}
+
 // trickGroupBody is tricks that share a pattern.
 type trickGroupBody struct {
 	Pattern string      `json:"pattern" doc:"The canonical rotation their siteswaps share"`
@@ -117,8 +138,14 @@ type trickViews interface {
 type trickService interface {
 	trickViews
 	View(ctx context.Context, trick dbgen.Trick) (service.TrickView, error)
+	PreviewPublication(ctx context.Context, author dbgen.User, id pgtype.UUID) (service.PublicationPreview, error)
+	UseCommunity(ctx context.Context, owner, source, target pgtype.UUID) (dbgen.Trick, error)
+	GetDetail(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
+	Publish(ctx context.Context, author dbgen.User, id pgtype.UUID, name, description string) (dbgen.Trick, error)
+	WithdrawPublication(ctx context.Context, author, id pgtype.UUID) (dbgen.Trick, error)
 	Create(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
+	Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error)
 	SamePattern(ctx context.Context, owner pgtype.UUID, notation string) ([]dbgen.Trick, error)
@@ -232,15 +259,18 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		OperationID: "list-tricks",
 		Method:      http.MethodGet,
 		Path:        "/tricks",
-		Summary:     "List the tricks the user owns or can read",
-		Description: "Requires Bearer authentication. Lists the signed-in user's tricks (or all tricks readable via public/shared lists when scope=readable).",
+		Summary:     "List owned, library, or readable tricks",
+		Description: "Requires Bearer authentication. Defaults to the signed-in user's own tricks.",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Scope string `query:"scope" enum:"owned,readable" default:"owned" doc:"owned: the user's own tricks; readable: also those on public lists and the user's lists"`
+		Scope string `query:"scope" enum:"owned,library,readable" default:"owned" doc:"owned: the user's own tricks. library: the user's active library. readable: all readable tricks"`
 	}) (*output[[]trickBody], error) {
 		user := currentUser(ctx)
 		load := tricks.List
-		if input.Scope == "readable" {
+		switch input.Scope {
+		case "library":
+			load = tricks.Library
+		case "readable":
 			load = tricks.ListReadable
 		}
 		list, err := load(ctx, user.ID)
@@ -358,12 +388,80 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks/{id}",
 		Summary:     "Get a trick",
-		Description: "Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.",
+		Description: "Returns a readable trick by UUID. A merged trick resolves to the surviving trick if the caller can read it.",
 		Middlewares: optionalAuth(auth),
 		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
 		user, _ := UserFromContext(ctx)
-		trick, err := tricks.GetReadable(ctx, user.ID, input.ID.UUID())
+		trick, err := tricks.GetDetail(ctx, user.ID, input.ID.UUID())
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "preview-trick-publication",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/publication",
+		Summary:     "Preview publication and find community matches",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[publicationPreviewBody], error) {
+		preview, err := tricks.PreviewPublication(ctx, currentUser(ctx), input.ID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(publicationPreviewBody{
+			Name: preview.Name,
+			Matches: mapAll(preview.Matches, func(match service.PublicationMatch) publicationMatchBody {
+				return publicationMatchBody{ID: ID(match.ID), Name: pgText(match.Name), Props: pgInt2Optional(match.NumProps), CanUse: match.CanUse}
+			}),
+		}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "publish-trick",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/publication",
+		Summary:     "Publish a trick to the community catalog",
+		Errors:      []int{http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusTooManyRequests},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			Name        string `json:"name" maxLength:"256" doc:"Proposed community name. Can be empty for a siteswap-only trick"`
+			Description string `json:"description" maxLength:"500" doc:"Public description. Required for a variation"`
+		}
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.Publish(ctx, user, input.ID.UUID(), input.Body.Name, input.Body.Description)
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "unpublish-trick",
+		Method:      http.MethodDelete,
+		Path:        "/tricks/{id}/publication",
+		Summary:     "Return a published trick to its private owner",
+		Errors:      []int{http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.WithdrawPublication(ctx, user.ID, input.ID.UUID())
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "use-community-trick",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/use-community",
+		Summary:     "Replace a private trick with its community version",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			TargetID ID `json:"targetId" doc:"The community trick to keep"`
+		}
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.UseCommunity(ctx, user.ID, input.ID.UUID(), input.Body.TargetID.UUID())
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 

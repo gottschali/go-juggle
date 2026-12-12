@@ -100,7 +100,8 @@ type TrickView struct {
 	Siteswap      string
 	SiteswapProps int32
 	// Pattern is the siteswap's facts from the catalog; nil without one.
-	Pattern *SiteswapFacts
+	Pattern   *SiteswapFacts
+	Publisher string
 }
 
 // Create adds a new trick owned by owner. Its siteswap is stored as the
@@ -137,17 +138,30 @@ func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f Tric
 	return trick, nil
 }
 
-// List lists a user's live tricks.
+// List lists the user's own live tricks.
 func (s *TrickService) List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error) {
 	tricks, err := s.q.ListTricksByOwner(ctx, owner)
 	if err != nil {
-		return nil, fmt.Errorf("trick: list: %w", err)
+		return nil, fmt.Errorf("trick: list owned tricks: %w", err)
 	}
 	return tricks, nil
 }
 
-// ListReadable returns every trick the user can read: their own plus
-// those on public lists and on their own lists.
+// Library returns the active tricks in the user's library.
+func (s *TrickService) Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
+	rows, err := s.q.ListLibraryTricks(ctx, user)
+	if err != nil {
+		return nil, fmt.Errorf("trick: list library: %w", err)
+	}
+	tricks := make([]dbgen.Trick, len(rows))
+	for i, row := range rows {
+		tricks[i] = row.Trick
+	}
+	return tricks, nil
+}
+
+// ListReadable returns the user's own tricks, public tricks, and tricks
+// on public lists or lists they own.
 func (s *TrickService) ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
 	tricks, err := s.q.ListReadableTricks(ctx, user)
 	if err != nil {
@@ -159,7 +173,13 @@ func (s *TrickService) ListReadable(ctx context.Context, user pgtype.UUID) ([]db
 // Views attaches each trick's siteswap and its facts, in one query for the lot.
 func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]TrickView, error) {
 	var ids []pgtype.UUID
+	var publisherIDs []pgtype.UUID
+	seenPublishers := make(map[pgtype.UUID]bool)
 	for _, t := range tricks {
+		if t.PublishedBy.Valid && !seenPublishers[t.PublishedBy] {
+			seenPublishers[t.PublishedBy] = true
+			publisherIDs = append(publisherIDs, t.PublishedBy)
+		}
 		if t.SiteswapID.Valid {
 			ids = append(ids, t.SiteswapID)
 		}
@@ -174,9 +194,19 @@ func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]Trick
 			siteswaps[r.ID] = r
 		}
 	}
+	publishers := make(map[pgtype.UUID]string, len(publisherIDs))
+	if len(publisherIDs) > 0 {
+		rows, err := s.q.GetPublicationCredits(ctx, publisherIDs)
+		if err != nil {
+			return nil, fmt.Errorf("trick: publication credits: %w", err)
+		}
+		for _, row := range rows {
+			publishers[row.ID] = row.Username
+		}
+	}
 	views := make([]TrickView, len(tricks))
 	for i, t := range tricks {
-		views[i] = TrickView{Trick: t}
+		views[i] = TrickView{Trick: t, Publisher: publishers[t.PublishedBy]}
 		if ss, ok := siteswaps[t.SiteswapID]; ok {
 			facts := siteswapFacts(ss)
 			views[i].Siteswap = ss.Notation
@@ -219,11 +249,27 @@ func (s *TrickService) Get(ctx context.Context, owner, id pgtype.UUID) (dbgen.Tr
 	return s.getOwned(ctx, owner, id)
 }
 
-// GetReadable fetches a trick user may read: one they own, or one on a
-// public list or a list of theirs. Anything else is ErrNotFound, so a
-// private trick's existence doesn't leak.
+// GetReadable fetches public tricks, tricks the user owns, and tricks on
+// public lists or lists they own. It returns ErrNotFound for inaccessible tricks.
 func (s *TrickService) GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error) {
 	return readableTrick(ctx, s.q, user, id)
+}
+
+// GetDetail resolves links to a merged trick after checking whether the
+// current user can read the surviving trick.
+func (s *TrickService) GetDetail(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error) {
+	trick, err := s.GetReadable(ctx, user, id)
+	if !errors.Is(err, ErrNotFound) {
+		return trick, err
+	}
+	target, err := s.q.ResolveMergedTrick(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.Trick{}, ErrNotFound
+	}
+	if err != nil {
+		return dbgen.Trick{}, fmt.Errorf("trick: resolve merged link: %w", err)
+	}
+	return s.GetReadable(ctx, user, target)
 }
 
 // readableTrick is GetReadable for the services that keep data hanging
@@ -252,56 +298,57 @@ func readableTrick(ctx context.Context, q *dbgen.Queries, user, id pgtype.UUID) 
 
 // Rename renames a trick owner owns.
 func (s *TrickService) Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Trick, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
-		return dbgen.Trick{}, err
-	}
-	updated, err := s.q.UpdateTrickName(ctx, dbgen.UpdateTrickNameParams{
-		ID:        id,
-		Name:      pgtype.Text{String: name, Valid: true},
-		UpdatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
-		UpdatedBy: owner,
+	return writeOwnedTrick(ctx, s, owner, id, func(q *dbgen.Queries) (dbgen.Trick, error) {
+		updated, err := q.UpdateTrickName(ctx, dbgen.UpdateTrickNameParams{
+			ID:        id,
+			Name:      pgtype.Text{String: name, Valid: true},
+			UpdatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+			UpdatedBy: owner,
+		})
+		if err != nil {
+			return dbgen.Trick{}, dbError("trick: rename", err)
+		}
+		return updated, nil
 	})
-	if err != nil {
-		return dbgen.Trick{}, dbError("trick: rename", err)
-	}
-	return updated, nil
 }
 
 // Update replaces the metadata of a trick owner owns.
 func (s *TrickService) Update(ctx context.Context, owner, id pgtype.UUID, f TrickFields) (dbgen.Trick, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
-		return dbgen.Trick{}, err
-	}
-	if f.unidentified() {
-		return dbgen.Trick{}, ErrUnidentifiedTrick
-	}
-	siteswapID, err := GetOrCreateSiteswap(ctx, s.q, f.Siteswap)
-	if err != nil {
-		return dbgen.Trick{}, err
-	}
-	updated, err := s.q.UpdateTrick(ctx, dbgen.UpdateTrickParams{
-		ID:          id,
-		Name:        optionalText(f.Name),
-		SiteswapID:  siteswapID,
-		Description: optionalText(f.Description),
-		Difficulty:  optionalInt2(f.Difficulty),
-		NumProps:    optionalInt2(f.NumProps),
-		UpdatedAt:   requiredTimestamptz(time.Now()),
-		UpdatedBy:   owner,
+	return writeOwnedTrick(ctx, s, owner, id, func(q *dbgen.Queries) (dbgen.Trick, error) {
+		if f.unidentified() {
+			return dbgen.Trick{}, ErrUnidentifiedTrick
+		}
+		siteswapID, err := GetOrCreateSiteswap(ctx, q, f.Siteswap)
+		if err != nil {
+			return dbgen.Trick{}, err
+		}
+		updated, err := q.UpdateTrick(ctx, dbgen.UpdateTrickParams{
+			ID:          id,
+			Name:        optionalText(f.Name),
+			SiteswapID:  siteswapID,
+			Description: optionalText(f.Description),
+			Difficulty:  optionalInt2(f.Difficulty),
+			NumProps:    optionalInt2(f.NumProps),
+			UpdatedAt:   requiredTimestamptz(time.Now()),
+			UpdatedBy:   owner,
+		})
+		if err != nil {
+			return dbgen.Trick{}, dbError("trick: update", err)
+		}
+		return updated, nil
 	})
-	if err != nil {
-		return dbgen.Trick{}, dbError("trick: update", err)
-	}
-	return updated, nil
 }
 
 // Delete soft-deletes a trick owner owns.
 func (s *TrickService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
-		return err
-	}
-	now := pgtype.Timestamptz{Time: time.Now(), Valid: true}
 	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if _, err := q.LockAccountUsage(ctx, owner); err != nil {
+			return fmt.Errorf("trick: lock account: %w", err)
+		}
+		if _, err := lockOwnedTrick(ctx, q, owner, id); err != nil {
+			return err
+		}
+		now := requiredTimestamptz(time.Now())
 		if err := q.SoftDeleteTrick(ctx, dbgen.SoftDeleteTrickParams{
 			ID:        id,
 			DeletedAt: now,
@@ -441,47 +488,48 @@ func (s *TrickService) ListLinks(ctx context.Context, user, trickID pgtype.UUID)
 
 // AddLink attaches a link to a trick owner owns.
 func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error) {
-	url, err := ValidateLinkURL(url)
-	if err != nil {
-		return dbgen.TrickLink{}, err
-	}
-	if _, err := s.getOwned(ctx, owner, trickID); err != nil {
-		return dbgen.TrickLink{}, err
-	}
-	link, err := s.q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
-		ID:        id,
-		TrickID:   trickID,
-		Kind:      kind,
-		Url:       url,
-		Label:     optionalText(label),
-		CreatedAt: requiredTimestamptz(time.Now()),
-		CreatedBy: owner,
+	return writeOwnedTrick(ctx, s, owner, trickID, func(q *dbgen.Queries) (dbgen.TrickLink, error) {
+		url, err := ValidateLinkURL(url)
+		if err != nil {
+			return dbgen.TrickLink{}, err
+		}
+		link, err := q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
+			ID:        id,
+			TrickID:   trickID,
+			Kind:      kind,
+			Url:       url,
+			Label:     optionalText(label),
+			CreatedAt: requiredTimestamptz(time.Now()),
+			CreatedBy: owner,
+		})
+		if err != nil {
+			return dbgen.TrickLink{}, dbError("trick: add link", err)
+		}
+		return link, nil
 	})
-	if err != nil {
-		return dbgen.TrickLink{}, dbError("trick: add link", err)
-	}
-	return link, nil
 }
 
 // RemoveLink deletes a link from a trick owner owns.
 func (s *TrickService) RemoveLink(ctx context.Context, owner, trickID, linkID pgtype.UUID) error {
-	if _, err := s.getOwned(ctx, owner, trickID); err != nil {
-		return err
-	}
-	link, err := s.q.GetTrickLink(ctx, linkID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if _, err := lockOwnedTrick(ctx, q, owner, trickID); err != nil {
+			return err
+		}
+		link, err := q.GetTrickLink(ctx, linkID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return fmt.Errorf("trick: get link: %w", err)
+		}
+		if link.TrickID != trickID {
 			return ErrNotFound
 		}
-		return fmt.Errorf("trick: get link: %w", err)
-	}
-	if link.TrickID != trickID {
-		return ErrNotFound
-	}
-	if err := s.q.DeleteTrickLink(ctx, linkID); err != nil {
-		return fmt.Errorf("trick: remove link: %w", err)
-	}
-	return nil
+		if err := q.DeleteTrickLink(ctx, linkID); err != nil {
+			return fmt.Errorf("trick: remove link: %w", err)
+		}
+		return nil
+	})
 }
 
 // Reference is a reference between two tricks, seen from one of them:
@@ -603,52 +651,53 @@ func (s *TrickService) Graph(ctx context.Context, user pgtype.UUID, everyReadabl
 // AddReference records that a trick owner owns relates to another trick
 // owner can read.
 func (s *TrickService) AddReference(ctx context.Context, owner, fromID, id, toID pgtype.UUID, kind dbgen.RefKind) (dbgen.TrickReference, error) {
-	if fromID == toID {
-		return dbgen.TrickReference{}, ErrSelfReference
-	}
-	if _, err := s.getOwned(ctx, owner, fromID); err != nil {
-		return dbgen.TrickReference{}, err
-	}
-	if _, err := s.GetReadable(ctx, owner, toID); err != nil {
-		return dbgen.TrickReference{}, err
-	}
-	ref, err := s.q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
-		ID:          id,
-		FromTrickID: fromID,
-		ToTrickID:   toID,
-		Kind:        kind,
-		CreatedAt:   requiredTimestamptz(time.Now()),
-		CreatedBy:   owner,
+	return writeOwnedTrick(ctx, s, owner, fromID, func(q *dbgen.Queries) (dbgen.TrickReference, error) {
+		if fromID == toID {
+			return dbgen.TrickReference{}, ErrSelfReference
+		}
+		if _, err := readableTrick(ctx, q, owner, toID); err != nil {
+			return dbgen.TrickReference{}, err
+		}
+		ref, err := q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
+			ID:          id,
+			FromTrickID: fromID,
+			ToTrickID:   toID,
+			Kind:        kind,
+			CreatedAt:   requiredTimestamptz(time.Now()),
+			CreatedBy:   owner,
+		})
+		if err != nil {
+			return dbgen.TrickReference{}, dbError("trick: add reference", err)
+		}
+		return ref, nil
 	})
-	if err != nil {
-		return dbgen.TrickReference{}, dbError("trick: add reference", err)
-	}
-	return ref, nil
 }
 
 // RemoveReference soft-deletes a reference from a trick owner owns.
 func (s *TrickService) RemoveReference(ctx context.Context, owner, fromID, refID pgtype.UUID) error {
-	if _, err := s.getOwned(ctx, owner, fromID); err != nil {
-		return err
-	}
-	ref, err := s.q.GetTrickReference(ctx, refID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if _, err := lockOwnedTrick(ctx, q, owner, fromID); err != nil {
+			return err
+		}
+		ref, err := q.GetTrickReference(ctx, refID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return fmt.Errorf("trick: get reference: %w", err)
+		}
+		if ref.FromTrickID != fromID {
 			return ErrNotFound
 		}
-		return fmt.Errorf("trick: get reference: %w", err)
-	}
-	if ref.FromTrickID != fromID {
-		return ErrNotFound
-	}
-	if err := s.q.SoftDeleteTrickReference(ctx, dbgen.SoftDeleteTrickReferenceParams{
-		ID:        refID,
-		DeletedAt: requiredTimestamptz(time.Now()),
-		DeletedBy: owner,
-	}); err != nil {
-		return fmt.Errorf("trick: remove reference: %w", err)
-	}
-	return nil
+		if err := q.SoftDeleteTrickReference(ctx, dbgen.SoftDeleteTrickReferenceParams{
+			ID:        refID,
+			DeletedAt: requiredTimestamptz(time.Now()),
+			DeletedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("trick: remove reference: %w", err)
+		}
+		return nil
+	})
 }
 
 // GetNote returns user's private note on a trick they can read; the zero
@@ -690,7 +739,7 @@ func (s *TrickService) SetNote(ctx context.Context, user, trickID pgtype.UUID, n
 		CreatedAt:  requiredTimestamptz(time.Now()),
 	})
 	if err != nil {
-		return dbgen.TrickNote{}, fmt.Errorf("trick: save note: %w", err)
+		return dbgen.TrickNote{}, dbError("trick: save note", err)
 	}
 	return saved, nil
 }

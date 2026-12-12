@@ -31,7 +31,7 @@ import (
 // SystemEmail is the account that owns the built-in lists (and dev's fixed
 // tags). It has no password, so nobody can log in as it. .invalid is
 // reserved (RFC 2606), so it can never collide with a real address.
-const SystemEmail = "system@gojuggle.invalid"
+const SystemEmail = service.SystemAccountEmail
 
 // SystemUsername is the system account's username: its public profile, Go
 // Juggle's own, is found under it, and the built-in lists credit it. A

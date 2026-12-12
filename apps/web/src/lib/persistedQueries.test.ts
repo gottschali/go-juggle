@@ -19,6 +19,7 @@ describe('isPersistedQuery', () => {
       trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
       tagQueries.assignments().queryKey,
       trickQueries.list().queryKey,
+      trickQueries.library().queryKey,
       trickQueries.readable().queryKey,
       tagQueries.list().queryKey,
       listQueries.list().queryKey,

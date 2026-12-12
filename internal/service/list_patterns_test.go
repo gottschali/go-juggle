@@ -140,3 +140,85 @@ func TestListService_AddPatternsWithinABatch(t *testing.T) {
 	assert.Equal(t, "Shower", entries[0].Trick.Name.String)
 	assert.Equal(t, results[0].Trick.ID, entries[0].Trick.ID)
 }
+
+func TestListService_AddPatternsPrefersUnambiguousCommunityTricks(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	f := listFixture{
+		q: q, lists: NewListService(q, pool), tricks: NewTrickService(q, pool),
+		owner: createTestUser(t, q),
+	}
+	f.list = must.OK(f.lists.Create(ctx, f.owner.ID, newTestUUID(t), ListFields{Name: "practice", Visibility: dbgen.ListVisibilityPrivate}))(t)
+	catalog := createTestUser(t, q)
+	communityTrick := func(notation, name string) dbgen.Trick {
+		fields := TrickFields{Siteswap: notation}
+		if name != "" {
+			fields.Name = &name
+		}
+		trick := must.OK(f.tricks.Create(ctx, catalog.ID, newTestUUID(t), fields))(t)
+		_, err := pool.Exec(ctx, "UPDATE tricks SET visibility = 'public' WHERE id = $1", trick.ID)
+		require.NoError(t, err)
+		return trick
+	}
+	shower := communityTrick("441", "Shower")
+	communityTrick("441", "High shower")
+	cascade := communityTrick("3", "Cascade")
+	communityTrick("531", "High shower 531")
+	nameless := communityTrick("51", "")
+	deleted := communityTrick("71", "High")
+	require.NoError(t, f.tricks.Delete(ctx, catalog.ID, deleted.ID))
+
+	privateShower := f.patternTrick(t, "441", "Shower")
+	privateFountain := f.patternTrick(t, "531", "Fountain")
+	require.NoError(t, f.lists.AddTrick(ctx, f.owner.ID, f.list.ID, privateShower.ID))
+	itemIDs, positions := f.order(t)
+
+	lines := []PatternLine{
+		{Notation: "144144", Name: " shower "}, // rotation and repeat of 441
+		{Notation: "3"},                        // unique community match without a name
+		{Notation: "3"},                        // already picked by the preceding line
+		{Notation: "531", Name: "Fountain"},    // no matching community name, use the personal trick
+		{Notation: "441"},                      // multiple community choices, keeps personal entry
+		{Notation: "51", Name: "Snake"},        // a name cannot rename a community trick
+		{Notation: "71"},                       // deleted public tricks do not match
+	}
+	want := []PatternOutcome{
+		PatternReused, PatternReused, PatternRepeated, PatternReused,
+		PatternOnList, PatternCreated, PatternCreated,
+	}
+
+	preview := must.OK(f.lists.AddPatterns(ctx, f.owner.ID, f.list.ID, lines, true))(t)
+	assert.Equal(t, want, outcomes(preview))
+	assert.Equal(t, shower.ID, preview[0].Trick.ID)
+	assert.Equal(t, "Shower", preview[0].Trick.Name.String)
+	assert.Equal(t, dbgen.TrickVisibilityPublic, preview[0].Trick.Visibility)
+	assert.Equal(t, cascade.ID, preview[1].Trick.ID)
+	assert.Equal(t, privateFountain.ID, preview[3].Trick.ID)
+	assert.Equal(t, privateShower.ID, preview[4].Trick.ID)
+	assert.False(t, preview[5].Trick.ID.Valid)
+	before := must.OK(f.lists.Entries(ctx, f.owner.ID, f.list.ID))(t)
+	require.Len(t, before, 1)
+
+	const inLibrary = "SELECT EXISTS (SELECT 1 FROM trick_library WHERE user_id = $1 AND trick_id = $2)"
+	var saved bool
+	require.NoError(t, pool.QueryRow(ctx, inLibrary, f.owner.ID, shower.ID).Scan(&saved))
+	assert.False(t, saved, "preview does not add library membership")
+
+	results := must.OK(f.lists.AddPatterns(ctx, f.owner.ID, f.list.ID, lines, false))(t)
+	assert.Equal(t, want, outcomes(results))
+	for i := range 5 {
+		assert.Equal(t, preview[i].Trick, results[i].Trick)
+	}
+	assert.Equal(t, f.owner.ID, results[5].Trick.OwnerID)
+	assert.Equal(t, dbgen.TrickVisibilityPrivate, results[5].Trick.Visibility)
+	assert.False(t, must.OK(f.tricks.Get(ctx, catalog.ID, nameless.ID))(t).Name.Valid)
+	require.NoError(t, pool.QueryRow(ctx, inLibrary, f.owner.ID, shower.ID).Scan(&saved))
+	assert.True(t, saved, "saving the match adds it to the user's library")
+
+	after := must.OK(f.lists.Entries(ctx, f.owner.ID, f.list.ID))(t)
+	require.Len(t, after, 6)
+	assert.Equal(t, itemIDs[0], after[0].ID)
+	assert.Equal(t, positions[0], after[0].Position)
+	assert.Equal(t, shower.ID, after[1].Trick.ID)
+	assert.Equal(t, cascade.ID, after[2].Trick.ID)
+}

@@ -401,7 +401,7 @@ func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (db
 				})
 			}
 			if err != nil {
-				return fmt.Errorf("list: fork: copy item: %w", err)
+				return dbError("list: fork: copy item", err)
 			}
 		}
 		// A pathway forks as a pathway, edges and all.
@@ -672,8 +672,10 @@ func (s *ListService) SetNote(ctx context.Context, owner, listID, itemID pgtype.
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return err
 	}
-	_, err := setListItemNote(ctx, s.q, owner, listID, itemID, strings.TrimSpace(note))
-	return err
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		_, err := setListItemNote(ctx, q, owner, listID, itemID, strings.TrimSpace(note))
+		return err
+	})
 }
 
 func setListItemNote(ctx context.Context, q *dbgen.Queries, owner, listID, itemID pgtype.UUID, note string) (dbgen.TrickListItem, error) {
@@ -843,7 +845,7 @@ func appendSiteswaps(ctx context.Context, q *dbgen.Queries, owner, listID pgtype
 	for i, n := range notations {
 		lines[i] = PatternLine{Notation: n}
 	}
-	results, err := planPatterns(ctx, q, owner, listID, lines)
+	results, err := planPatterns(ctx, q, owner, listID, lines, false)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -877,8 +879,7 @@ func AddedAndReused(results []PatternResult) (int, []ReusedTrick) {
 	return added, reused
 }
 
-// ReusedTrick is a named trick that a bare pattern was saved as: the
-// user's trick for that siteswap, under a name of its own.
+// ReusedTrick is an existing named trick a pattern was saved as.
 type ReusedTrick struct {
 	Siteswap string
 	Trick    dbgen.Trick
