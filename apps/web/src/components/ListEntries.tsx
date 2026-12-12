@@ -19,13 +19,12 @@ import {
   Text,
   Textarea,
   Tooltip,
-  VisuallyHidden,
 } from '@mantine/core'
 import { arrayMove } from '@dnd-kit/sortable'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { createGoal } from '../api/goals'
@@ -65,7 +64,7 @@ import {
   ResetIcon,
   SortIcon,
   SortDescendingIcon,
-  TableViewIcon,
+  SettingsIcon,
 } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
 import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
@@ -108,16 +107,8 @@ function useActionSize() {
   return useIsMobile() ? 'lg' : 'sm'
 }
 
-/** One goal of a list item: what it asks for, where it stands, and the way off the list. */
-function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
-  const queryClient = useQueryClient()
-  const size = useActionSize()
-  const [achieving, achievement] = useDisclosure(false)
-  const [confirming, { open: confirm, close: cancel }] = useDisclosure(false)
-  const remove = useMutation({
-    mutationFn: () => removeGoalFromList(list.id, goal.id),
-    onSuccess: () => invalidateGoals(queryClient),
-  })
+/** Goal progress is visible even when the viewer cannot change the list. */
+function EntryGoalRow({ goal }: { goal: Goal }) {
   const current = goalCurrent(goal)
   return (
     <Stack gap={2}>
@@ -126,35 +117,11 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
           {goalSummary(goal)}
           {current != null ? ` (now ${current})` : ''}
         </Text>
-        <Group gap={4} wrap="nowrap">
-          {goal.achieved ? null : isStatGoal(goal) ? (
-            <Text size="xs" c="dimmed">
-              {Math.round(goal.progress * 100)}%
-            </Text>
-          ) : null}
-          {list.owned && (
-            <Menu position="bottom-end">
-              <Tooltip label="Goal actions">
-                <Menu.Target>
-                  <ActionIcon size={size} aria-label={`Actions for ${goalSummary(goal)}`}>
-                    <MoreIcon size={16} />
-                  </ActionIcon>
-                </Menu.Target>
-              </Tooltip>
-              <Menu.Dropdown>
-                {!goal.achieved && !isStatGoal(goal) && (
-                  <Menu.Item leftSection={<AchievedIcon size={16} />} onClick={achievement.open}>
-                    Mark achieved
-                  </Menu.Item>
-                )}
-                <Menu.Item leftSection={<DeleteIcon size={16} />} onClick={confirm}>
-                  Remove from list
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          )}
-          {achieving && <GoalAchieveModal goal={goal} onClose={achievement.close} />}
-        </Group>
+        {!goal.achieved && isStatGoal(goal) && (
+          <Text size="xs" c="dimmed">
+            {Math.round(goal.progress * 100)}%
+          </Text>
+        )}
       </Group>
       <Progress
         value={goal.progress * 100}
@@ -162,18 +129,6 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
         size="xs"
         color={goal.achieved ? achievedColor : partialColor}
       />
-      <DeleteConfirmModal
-        opened={confirming}
-        onClose={cancel}
-        what="this goal from the list"
-        verb="Remove"
-        reversible
-        onConfirm={() => remove.mutateAsync()}
-      >
-        <Text size="sm">
-          {goalSummary(goal)}. It stays on the trick; only this list stops showing it.
-        </Text>
-      </DeleteConfirmModal>
     </Stack>
   )
 }
@@ -331,6 +286,12 @@ function EntryActions({
   const size = useActionSize()
   const queryClient = useQueryClient()
   const [editing, { open: edit, close: stopEditing }] = useDisclosure(false)
+  const [achieving, setAchieving] = useState<Goal | null>(null)
+  const [removing, setRemoving] = useState<Goal | null>(null)
+  const removeGoal = useMutation({
+    mutationFn: (goal: Goal) => removeGoalFromList(list.id, goal.id),
+    onSuccess: () => invalidateGoals(queryClient),
+  })
   const isNote = !isTrickEntry(entry)
   return (
     <Group gap={4} wrap="nowrap" justify="flex-end">
@@ -352,10 +313,45 @@ function EntryActions({
             leftSection={<DeleteIcon size={14} />}
             onClick={onRemove}
           >
-            Remove from list
+            {isNote ? 'Remove note from list' : 'Remove trick from list'}
           </Menu.Item>
+          {entry.goals.map((goal) => (
+            <Fragment key={goal.id}>
+              <Menu.Divider />
+              <Menu.Label>{goalSummary(goal)}</Menu.Label>
+              {!goal.achieved && !isStatGoal(goal) && (
+                <Menu.Item
+                  leftSection={<AchievedIcon size={14} />}
+                  aria-label={`Mark achieved: ${goalSummary(goal)}`}
+                  onClick={() => setAchieving(goal)}
+                >
+                  Mark achieved
+                </Menu.Item>
+              )}
+              <Menu.Item
+                leftSection={<DeleteIcon size={14} />}
+                aria-label={`Remove goal from list: ${goalSummary(goal)}`}
+                onClick={() => setRemoving(goal)}
+              >
+                Remove goal from list
+              </Menu.Item>
+            </Fragment>
+          ))}
         </Menu.Dropdown>
       </Menu>
+      {achieving && <GoalAchieveModal goal={achieving} onClose={() => setAchieving(null)} />}
+      {removing && (
+        <DeleteConfirmModal
+          opened
+          onClose={() => setRemoving(null)}
+          what="this goal from the list"
+          verb="Remove"
+          reversible
+          onConfirm={() => removeGoal.mutateAsync(removing)}
+        >
+          <Text size="sm">{goalSummary(removing)}. The goal stays on the trick.</Text>
+        </DeleteConfirmModal>
+      )}
       {editing ? (
         <NoteModal
           opened
@@ -897,34 +893,6 @@ export function ListEntries({
             </Group>
           )}
           <Group gap={4} ml="auto">
-            {!showGraph && layout === 'table' && (
-              <Menu closeOnItemClick={false} position="bottom-end">
-                <Tooltip label="Choose columns">
-                  <Menu.Target>
-                    <ActionIcon variant="default" aria-label="Choose columns">
-                      <TableViewIcon size={16} />
-                    </ActionIcon>
-                  </Menu.Target>
-                </Tooltip>
-                <Menu.Dropdown>
-                  {columns
-                    .filter(([key]) => key !== 'name')
-                    .map(([key, label]) => (
-                      <Menu.CheckboxItem
-                        key={key}
-                        checked={!hiddenColumns.includes(key)}
-                        onChange={(visible) =>
-                          setHiddenColumns((prev) =>
-                            visible ? prev.filter((c) => c !== key) : [...prev, key],
-                          )
-                        }
-                      >
-                        {label}
-                      </Menu.CheckboxItem>
-                    ))}
-                </Menu.Dropdown>
-              </Menu>
-            )}
             <LayoutToggle
               layout={layout}
               graphShown={showGraph}
@@ -1017,7 +985,7 @@ export function ListEntries({
             content: ({ record }) => (
               <Stack gap={4} px="sm" py={6}>
                 {record.goals.map((g) => (
-                  <EntryGoalRow key={g.id} list={list} goal={g} />
+                  <EntryGoalRow key={g.id} goal={g} />
                 ))}
               </Stack>
             ),
@@ -1113,9 +1081,36 @@ export function ListEntries({
             },
             {
               accessor: 'actions',
-              title: <VisuallyHidden>Actions</VisuallyHidden>,
+              title: (
+                <Menu closeOnItemClick={false} position="bottom-end">
+                  <Tooltip label="Table settings">
+                    <Menu.Target>
+                      <ActionIcon variant="default" aria-label="Table settings">
+                        <SettingsIcon size={16} />
+                      </ActionIcon>
+                    </Menu.Target>
+                  </Tooltip>
+                  <Menu.Dropdown>
+                    <Menu.Label>Visible columns</Menu.Label>
+                    {columns
+                      .filter(([key]) => key !== 'name')
+                      .map(([key, label]) => (
+                        <Menu.CheckboxItem
+                          key={key}
+                          checked={!hiddenColumns.includes(key)}
+                          onChange={(visible) =>
+                            setHiddenColumns((prev) =>
+                              visible ? prev.filter((c) => c !== key) : [...prev, key],
+                            )
+                          }
+                        >
+                          {label}
+                        </Menu.CheckboxItem>
+                      ))}
+                  </Menu.Dropdown>
+                </Menu>
+              ),
               textAlign: 'right',
-              hidden: !list.owned,
               render: (entry) => actions(entry),
             },
           ]}

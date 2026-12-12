@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 import { listEntries, listPathway } from '../../.storybook/msw-handlers'
 import { pathwayStatus } from '../lib/pathway'
 import { ListPathwayGraph } from './ListPathwayGraph'
@@ -55,7 +55,12 @@ export const Editing: Story = {
   },
 }
 
-/** A list with no connections yet is one layer of unconnected items. */
+/** Independent steps wrap inside the phone viewport in list order. */
 export const NoConnections: Story = {
   args: { edges: [], status: pathwayStatus(listEntries, [], new Set()) },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvas }) => {
+    const graph = canvas.getByTestId('list-pathway-graph')
+    await waitFor(() => expect(graph.scrollWidth).toBeLessThanOrEqual(graph.clientWidth))
+  },
 }

@@ -11,7 +11,7 @@ in [Trick Lists](/apps/lists).
 - **Order is yours.** Drag the items; the order is kept. Sorting by a
   column (name, siteswap, props, difficulty, goals, last practiced, date
   added) only changes the view; **Save** makes the sort the
-  list's own order, with an Undo right after. Use **Choose columns** in table view to hide or restore details on this device.
+  list's own order, with an Undo right after. Use the **Table settings** gear in the table header to hide or restore details on this device.
 - **[Goals](/help/goals) sit on the items.** A list of tricks with a goal
   on each item is what used to be called a project: the list shows how far
   along the whole thing is.
@@ -44,12 +44,13 @@ Not every list is a straight line. Select the **learning path** layout on your l
 and each item can say what it comes after: 531 and 441 can both follow the
 cascade, and Mills' Mess waits for both. A plain list previews its current order as a chain. Switch on **Edit connections** to save it as a path and rearrange it.
 
-- The list shows the items in a valid learning order, each with what it
-  comes after. The first items you have not done yet are marked **Next up**.
-  Nothing is locked: it only says where to look.
-- An item counts as done when the goals on it are achieved. Without goals,
-  tick **I can do this**. The tick is yours alone, also on someone else's
-  list.
+- **Next up** means a step is unfinished and every direct prerequisite is done.
+  Independent steps can all be next at once. Completing one gives it a checkmark.
+  If both Cascade and 441 lead to 531, 531 becomes next when both are done.
+- For a step with goals, complete every goal. Practice logs count toward measured
+  goals. For a custom goal, choose **Mark achieved** in the trick's menu. For a
+  step without goals on a saved path, sign in and tick **I can do this** in cards
+  or table view. This tick belongs to you. Opening a trick leaves progress alone.
 - The **Graph** view draws the path from top to bottom. As the owner, switch
   on **Edit connections**, pick an item, then the one that comes after it.
   Click a line to take it away. A dashed line is a prerequisite from the
