@@ -37,7 +37,7 @@ func serviceErrStatus(err error) error {
 		return huma.Error403Forbidden(err.Error())
 	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick), errors.Is(err, service.ErrInvalidSessionTimes),
 		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon), errors.Is(err, service.ErrInvalidListItem), errors.Is(err, service.ErrInvalidGoal),
-		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidLinkURL),
+		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidPublication), errors.Is(err, service.ErrInvalidLinkURL),
 		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem),
 		errors.Is(err, service.ErrInvalidGrade), errors.Is(err, service.ErrInvalidTemplate),
 		errors.Is(err, service.ErrInvalidConstraints), errors.Is(err, service.ErrInvalidLog),
@@ -56,6 +56,8 @@ func serviceErrStatus(err error) error {
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty), errors.Is(err, service.ErrLogInOtherSession),
 		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict), errors.Is(err, service.ErrIDTaken),
 		errors.Is(err, service.ErrTrickNameTaken), errors.Is(err, service.ErrTrickSiteswapTaken),
+		errors.Is(err, service.ErrCommunityNameTaken), errors.Is(err, service.ErrCommunityPatternTaken),
+		errors.Is(err, service.ErrCommunityInUse), errors.Is(err, service.ErrCommunityWithdrawn),
 		errors.Is(err, service.ErrLinkExists), errors.Is(err, service.ErrReferenceExists),
 		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken), errors.Is(err, service.ErrUpNextTaken):
 		return huma.Error409Conflict(err.Error())

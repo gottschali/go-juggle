@@ -15,6 +15,9 @@ const adds = (l: PatternLineResult) =>
 function detail(l: PatternLineResult, line: number): string {
   switch (l.outcome) {
     case 'reused':
+      if (l.community) {
+        return l.trickName ? `Community trick “${l.trickName}”` : 'Community trick for this pattern'
+      }
       return l.trickName && l.trickName !== l.name
         ? `As your trick "${l.trickName}"`
         : 'Your trick for this pattern'
@@ -75,7 +78,7 @@ interface PastePatternsModalProps {
 
 /**
  * Adds pasted lines of `<siteswap> [name]` to a list the user owns, after
- * a preview of what each line will do: go in as one of the user's tricks,
+ * a preview of what each line will do: reuse a community or personal trick,
  * give their unnamed trick for the pattern the name, create a trick, or
  * be skipped (on the list already, not a siteswap, a name another trick
  * has). For picking one trick, the list's "Add a trick" field; for a batch

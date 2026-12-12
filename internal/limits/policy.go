@@ -6,10 +6,12 @@ import "time"
 // Per-account allowances. Storage counts live rows, and feedback counts
 // successful submissions in the rolling window, including resolved ones.
 const (
-	PersonalTricks     = 10_000
-	PracticeLogs       = 1_000_000
-	FeedbackPerAccount = 50
-	FeedbackWindow     = 24 * time.Hour
+	PersonalTricks         = 10_000
+	PracticeLogs           = 1_000_000
+	FeedbackPerAccount     = 50
+	FeedbackWindow         = 24 * time.Hour
+	PublicationsPerAccount = 10
+	PublicationWindow      = 24 * time.Hour
 )
 
 // NetworkRule limits attempts from one address and across a server process.

@@ -15,11 +15,11 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { AnimatorIcon, CopyIcon, MergeIcon, ShareIcon } from '../icons'
+import { AnimatorIcon, CopyIcon, MergeIcon, PrivateIcon, PublicIcon, ShareIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
@@ -52,6 +52,8 @@ import { SectionTitle } from './TrickSectionTitle'
 import { TrickLinks } from './TrickLinks'
 import { SamePatternTricks, TrickReferences } from './TrickReferences'
 import { TrickNoteSection } from './TrickNoteSection'
+import { PublishTrickModal } from './PublishTrickModal'
+import { UnpublishTrickModal } from './UnpublishTrickModal'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -235,11 +237,14 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
         {trick.difficulty != null ? (
           <Badge color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge>
         ) : null}
-        {trick.owned ? null : (
+        {trick.community ? (
+          <Badge leftSection={<PublicIcon size={14} />}>Community</Badge>
+        ) : trick.owned ? null : (
           <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
             <Badge color={neutralColor}>Shared</Badge>
           </Tooltip>
         )}
+        {trick.publishedBy && <Text size="sm">Published by @{trick.publishedBy}</Text>}
         {/* The user's own tags, right after what the trick is. */}
         {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
@@ -375,13 +380,20 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
   const trickQuery = useQuery(trickQueries.detail(trickId))
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
-  const loggedIn = Boolean(useCurrentUser().data)
+  const user = useCurrentUser().data
+  const loggedIn = Boolean(user)
   // A fresh copy opens in edit mode: it was made to be changed.
   const location = useLocation()
   const [editing, setEditing] = useState(() =>
     Boolean((location.state as { editing?: boolean } | null)?.editing),
   )
   const [merging, setMerging] = useState(false)
+  const [communityAction, setCommunityAction] = useState<'publish' | 'use' | 'unpublish' | null>(
+    null,
+  )
+  if (trickQuery.data && trickQuery.data.id !== trickId) {
+    return <Navigate to={trickHref(trickQuery.data.id)} replace />
+  }
 
   return (
     <EntityPage
@@ -420,6 +432,30 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               Open in the animator
             </Menu.Item>
           ) : null}
+          {trick.owned && !editing && user?.isGuest === false && (
+            <>
+              <Menu.Item
+                leftSection={<PublicIcon size={14} />}
+                onClick={() => setCommunityAction('publish')}
+              >
+                Publish to community
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<MergeIcon size={14} />}
+                onClick={() => setCommunityAction('use')}
+              >
+                Use community version
+              </Menu.Item>
+            </>
+          )}
+          {trick.viewerIsPublisher && (
+            <Menu.Item
+              leftSection={<PrivateIcon size={14} />}
+              onClick={() => setCommunityAction('unpublish')}
+            >
+              Unpublish
+            </Menu.Item>
+          )}
           {trick.owned ? <CopyTrickMenuItem trick={trick} /> : null}
           {trick.owned ? (
             <MergeTrickMenuItem trick={trick} onMerge={() => setMerging(true)} />
@@ -472,6 +508,15 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
             </>
           ) : null}
           <TrickSiteswap trick={trick} />
+          {communityAction === 'unpublish' ? (
+            <UnpublishTrickModal trick={trick} onClose={() => setCommunityAction(null)} />
+          ) : communityAction ? (
+            <PublishTrickModal
+              trick={trick}
+              mode={communityAction}
+              onClose={() => setCommunityAction(null)}
+            />
+          ) : null}
           {merging ? (
             <MergeWithTricksModal trick={trick} onClose={() => setMerging(false)} />
           ) : null}

@@ -7,6 +7,7 @@ import { PastePatternsModal } from './PastePatternsModal'
 const meta = {
   component: PastePatternsModal,
   tags: ['ai-generated'],
+  parameters: { layout: 'fullscreen' },
   args: {
     listId: '01960000-0000-7000-8000-000000000301',
     opened: true,
@@ -34,6 +35,12 @@ const outcomes: Record<string, Omit<PatternLineResult, 'notation' | 'name'>> = {
     outcome: 'renamed',
     trickId: '01960000-0000-7000-8000-000000000101',
     trickName: 'Flash fountain',
+  },
+  '3 ': {
+    outcome: 'reused',
+    community: true,
+    trickId: '01960000-0000-7000-8000-000000000102',
+    trickName: 'Cascade',
   },
   '3 Reverse cascade': { outcome: 'created', trickName: 'Reverse cascade' },
   '51 ': { outcome: 'onList', trickId: '01960000-0000-7000-8000-000000000109' },
@@ -116,6 +123,23 @@ export const Added: Story = {
     await userEvent.click(await dialog.findByRole('button', { name: 'Add 2 patterns' }))
     await expect(await dialog.findByText('Added 2 of 2 patterns.')).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Done' })).toBeVisible()
+  },
+}
+
+/** An unambiguous catalog match is reused under its community name. */
+export const ReusesCommunityTrick: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(answersByLine)
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = await dialogOf(canvasElement)
+    await userEvent.click(dialog.getByRole('textbox', { name: /Patterns/ }))
+    await userEvent.paste('3')
+    await userEvent.click(dialog.getByRole('button', { name: 'Preview' }))
+    await expect(await dialog.findByText('Community trick “Cascade”')).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: 'Add 1 pattern' }))
+    await expect(await dialog.findByText('Added 1 of 1 pattern.')).toBeVisible()
+    await expect(dialog.getByText('Community trick “Cascade”')).toBeVisible()
   },
 }
 

@@ -22,7 +22,7 @@ const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
 }
 
 export function TricksTab() {
-  const tricksQuery = useQuery(trickQueries.list())
+  const tricksQuery = useQuery(trickQueries.library())
   // In the address, like the library's own table.
   const [sortStatus, setSortStatus] = useUrlState('sort')
   if (tricksQuery.isLoading) return <Loader />

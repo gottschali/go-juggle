@@ -44,6 +44,7 @@ type Querier interface {
 	// own list wins when it has one. A milestone stays one, whichever of the
 	// two it was.
 	AdoptGoalTrickList(ctx context.Context, arg AdoptGoalTrickListParams) error
+	AdoptTrickLibrary(ctx context.Context, arg AdoptTrickLibraryParams) error
 	AllTimeHighlights(ctx context.Context, arg AllTimeHighlightsParams) (AllTimeHighlightsRow, error)
 	// Every browser whose user wants announcements pushed (the default).
 	AnnouncementPushSubscriptions(ctx context.Context) ([]PushSubscription, error)
@@ -133,6 +134,7 @@ type Querier interface {
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteTrickNotesOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickRate(ctx context.Context, arg DeleteTrickRateParams) error
+	DeleteTrickRatesOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickReviewsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickTagsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
@@ -141,6 +143,7 @@ type Querier interface {
 	// Dismissing one already dismissed, or gone, is not an error: either way
 	// the reader no longer sees it.
 	DismissAnnouncement(ctx context.Context, arg DismissAnnouncementParams) error
+	DropCommunityOwnershipMembership(ctx context.Context, arg DropCommunityOwnershipMembershipParams) error
 	// The target's deleted items in the lists the source is live in, which
 	// would otherwise block moving the source's item there (the key is
 	// (list, trick), tombstones included).
@@ -167,12 +170,14 @@ type Querier interface {
 	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetAchievementShare(ctx context.Context, token string) (AchievementShare, error)
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
+	GetCommunityAccount(ctx context.Context, email pgtype.Text) (pgtype.UUID, error)
 	GetEdgeEvent(ctx context.Context, edgeEventID int32) (EdgeEvent, error)
 	GetEdgeGeocode(ctx context.Context, addressHash string) (GetEdgeGeocodeRow, error)
 	GetGameRecords(ctx context.Context, userID pgtype.UUID) (GameRecord, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
 	GetOwnedMedia(ctx context.Context, arg GetOwnedMediaParams) (GetOwnedMediaRow, error)
+	GetOwnedMergeTarget(ctx context.Context, arg GetOwnedMergeTargetParams) (pgtype.UUID, error)
 	// The owner's trick for a siteswap, preferring the siteswap-only one (the
 	// one saving a bare pattern creates) over a named trick that happens to
 	// use the same pattern. Backs saving patterns to lists without
@@ -184,6 +189,8 @@ type Querier interface {
 	GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (PracticeTemplate, error)
 	// The system account's profile is Go Juggle's own, the built-in lists' owner.
 	GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error)
+	GetPublicationBoundary(ctx context.Context, arg GetPublicationBoundaryParams) (pgtype.Timestamptz, error)
+	GetPublicationCredits(ctx context.Context, ids []pgtype.UUID) ([]GetPublicationCreditsRow, error)
 	GetReadableMedia(ctx context.Context, arg GetReadableMediaParams) (GetReadableMediaRow, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error)
@@ -212,13 +219,15 @@ type Querier interface {
 	// Which tricks a session has already produced grades for, so grading it
 	// twice is a no-op instead of a second push of every interval.
 	GradedTricksForSession(ctx context.Context, arg GradedTricksForSessionParams) ([]pgtype.UUID, error)
+	HasCommunityPattern(ctx context.Context, siteswapID pgtype.UUID) (bool, error)
+	// Archived membership still represents past use of the community trick.
+	HasOtherTrickLibraryMembers(ctx context.Context, arg HasOtherTrickLibraryMembersParams) (bool, error)
 	InsertMedia(ctx context.Context, arg InsertMediaParams) error
 	// Whether Postgres knows the time zone: the sweep computes each user's
 	// local day with it, and an unknown one would fail the whole sweep.
 	IsTimeZone(ctx context.Context, name string) (bool, error)
-	// A user can read a trick they own, or any trick on a live list that is
-	// public or theirs. Writing stays owner-only; this only gates reads (and
-	// the per-user data hanging off a trick: notes, logs, goals, tags).
+	// A user can read their own tricks, public tricks, and tricks on their
+	// own or public lists. Ownership and per-user data are checked separately.
 	IsTrickReadable(ctx context.Context, arg IsTrickReadableParams) (bool, error)
 	// The last live position in a session's plan, for appending.
 	LastPlanItemPosition(ctx context.Context, sessionID pgtype.UUID) (string, error)
@@ -250,12 +259,13 @@ type Querier interface {
 	// A user's library: their own lists, the public lists they follow, and the
 	// built-in ones, own first. is_built_in marks the system account's lists.
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
+	ListLibraryTricks(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTricksRow, error)
 	// The announcements published by now and not yet expired, newest first,
 	// leaving out those the user dismissed (none for a visitor: a null user).
 	ListLiveAnnouncements(ctx context.Context, arg ListLiveAnnouncementsParams) ([]Announcement, error)
 	// Every user's live goals on a trick, achieved ones first, so merging
 	// keeps an achieved goal over an equal open one.
-	ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID) ([]Goal, error)
+	ListLiveGoalsOfTrick(ctx context.Context, arg ListLiveGoalsOfTrickParams) ([]Goal, error)
 	ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UUID) ([]PracticeLog, error)
 	// The siteswap-only tricks on a siteswap row, at most one per owner.
 	ListLiveNamelessTricksForSiteswap(ctx context.Context, siteswapID pgtype.UUID) ([]ListLiveNamelessTricksForSiteswapRow, error)
@@ -269,6 +279,8 @@ type Querier interface {
 	// Every live log of a user with its trick and session, oldest first: the
 	// rows of the practice CSV export.
 	ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]ListLogsForExportRow, error)
+	// Only target histories that share a merge group need to be read.
+	ListLogsForTrickMerge(ctx context.Context, arg ListLogsForTrickMergeParams) ([]PracticeLog, error)
 	// A user's live milestones, achieved or not: the service reads which are
 	// still open, since a stat goal's logs can meet it without a tick.
 	ListMilestonesByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
@@ -308,9 +320,12 @@ type Querier interface {
 	// the unpaged count. With an owner (a username), only that user's public
 	// lists, the user's own included: what their profile shows.
 	ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error)
-	// Every trick the user can read (see IsTrickReadable): their own plus
-	// those on public lists and their own lists. Pickers use it to offer
-	// built-in tricks alongside the user's.
+	// The catalog uses canonical siteswap rows. Fetch only the patterns in
+	// the paste so preview cost does not grow with the whole catalog.
+	ListPublicTricksForPatterns(ctx context.Context, patterns []string) ([]ListPublicTricksForPatternsRow, error)
+	ListPublicationMatches(ctx context.Context, arg ListPublicationMatchesParams) ([]ListPublicationMatchesRow, error)
+	// Every trick the user can read without a list link. Pickers use it to
+	// offer built-in and public tricks alongside the user's.
 	ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([]Trick, error)
 	// A trick's incoming references (the backlinks) with the trick each one
 	// comes from. Sources that were deleted drop out.
@@ -342,7 +357,7 @@ type Querier interface {
 	ListTickedItems(ctx context.Context, arg ListTickedItemsParams) ([]pgtype.UUID, error)
 	ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error)
 	// A list's edges between live items.
-	ListTrickListEdges(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEdgesRow, error)
+	ListTrickListEdges(ctx context.Context, trickListID pgtype.UUID) ([]TrickListEdge, error)
 	// A list's live trick items with their tricks, in list order. An item
 	// whose trick was deleted drops out rather than showing a dangling row.
 	// The notes between them are ListTrickListNotes.
@@ -357,7 +372,7 @@ type Querier interface {
 	// Which of a user's own lists hold a trick: backs the trick page's save
 	// control.
 	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
-	ListTrickNotesOf(ctx context.Context, trickIds []pgtype.UUID) ([]TrickNote, error)
+	ListTrickNotesOf(ctx context.Context, arg ListTrickNotesOfParams) ([]TrickNote, error)
 	// The rates the user set by hand, for a set of tricks: one query for a
 	// page of goals rather than one per trick.
 	ListTrickRates(ctx context.Context, arg ListTrickRatesParams) ([]TrickRate, error)
@@ -370,6 +385,7 @@ type Querier interface {
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
 	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
 	ListUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) ([]PushSubscription, error)
+	ListUsersWithMergedGoals(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
 	// Creates the counters of an account that has stored nothing yet, then holds
 	// them until commit so concurrent writers of one account queue up.
 	LockAccountUsage(ctx context.Context, userID pgtype.UUID) (LockAccountUsageRow, error)
@@ -377,10 +393,16 @@ type Querier interface {
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
+	// Serialize merges that might fold the same reader's data into this entry.
+	LockCommunityTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	LockExpiredMediaObject(ctx context.Context, arg LockExpiredMediaObjectParams) (string, error)
 	LockFeedbackSender(ctx context.Context, id pgtype.UUID) error
+	// Serialize with list edits, taking the list locks in a consistent order.
+	LockListsForTrickMerge(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
 	LockMediaObject(ctx context.Context, objectKey string) (string, error)
 	LockMediaOwner(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
+	LockOwnedTrick(ctx context.Context, arg LockOwnedTrickParams) (Trick, error)
+	LockTrickForWithdrawal(ctx context.Context, id pgtype.UUID) (Trick, error)
 	// Serializes writes to a list's membership and order.
 	LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
@@ -390,6 +412,11 @@ type Querier interface {
 	MatchTricksByPractice(ctx context.Context, arg MatchTricksByPracticeParams) ([]pgtype.UUID, error)
 	MediaObjectHasLiveReferences(ctx context.Context, objectKey string) (bool, error)
 	MediaUsage(ctx context.Context, ownerID pgtype.UUID) (MediaUsageRow, error)
+	// Keep the target's item and fold in the source note. Return the item
+	// IDs so the caller can also merge their completion and prerequisites.
+	MergeDuplicateTrickListNotes(ctx context.Context, arg MergeDuplicateTrickListNotesParams) ([]MergeDuplicateTrickListNotesRow, error)
+	MergeTrickLibrary(ctx context.Context, arg MergeTrickLibraryParams) error
+	MoveListItemTicks(ctx context.Context, arg MoveListItemTicksParams) error
 	MovePlanItem(ctx context.Context, arg MovePlanItemParams) (PlanItem, error)
 	MoveTemplateItem(ctx context.Context, arg MoveTemplateItemParams) (PracticeTemplateItem, error)
 	// Same rule as the schedule: at most one live criterion per (user,
@@ -407,6 +434,7 @@ type Querier interface {
 	// defend: the same trick may appear twice in one plan, as a warmup entry
 	// and a focused one with different bars. So every entry just moves.
 	MoveTrickPlanItems(ctx context.Context, arg MoveTrickPlanItemsParams) error
+	MoveTrickRates(ctx context.Context, arg MoveTrickRatesParams) error
 	// Points the source's live references (both ways) at the target, unless
 	// that would make one refer to itself or repeat one the target has.
 	MoveTrickReferences(ctx context.Context, arg MoveTrickReferencesParams) error
@@ -435,11 +463,16 @@ type Querier interface {
 	// A fixed grid roughly 1 km high. Publish each cell only once and omit
 	// session IDs, dates, free-text names, and exact coordinates.
 	PublicSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]PublicSessionCoordinatesRow, error)
+	PublishTrick(ctx context.Context, arg PublishTrickParams) (Trick, error)
 	PutEdgeGeocode(ctx context.Context, arg PutEdgeGeocodeParams) error
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	RecordTrickPublication(ctx context.Context, arg RecordTrickPublicationParams) error
 	RegisterMediaObject(ctx context.Context, objectKey string) error
+	// Existing practice and lists that previously used a shared private trick
+	// now qualify for community library membership.
+	RememberPublishedTrickUse(ctx context.Context, arg RememberPublishedTrickUseParams) error
 	// The users to remind now: push reminders on, their local time in the
 	// reminder hour or the one after (a sweep missed while the server was
 	// down still sends), not reminded yet this local day, and a browser to
@@ -458,6 +491,9 @@ type Querier interface {
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Moves a row to its pattern's canonical notation, while no row has it.
 	RenameSiteswap(ctx context.Context, arg RenameSiteswapParams) error
+	// Keep every previous alias pointed directly at the surviving trick.
+	RepointMergeRedirects(ctx context.Context, arg RepointMergeRedirectsParams) error
+	ResolveMergedTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	// Fills a review slot with the trick the scheduler chose. The entry
 	// becomes an ordinary trick entry, which is what plan_item_trick_kind
 	// asks for and what lets the filled slot be edited like any other.
@@ -466,6 +502,7 @@ type Querier interface {
 	ResolveReviewSlot(ctx context.Context, arg ResolveReviewSlotParams) (PlanItem, error)
 	RestoreTrickReviewDue(ctx context.Context, arg RestoreTrickReviewDueParams) error
 	ResumePracticeSession(ctx context.Context, arg ResumePracticeSessionParams) (PracticeSession, error)
+	RetireMergedTrick(ctx context.Context, arg RetireMergedTrickParams) error
 	RevokeAchievementShare(ctx context.Context, arg RevokeAchievementShareParams) (int64, error)
 	// Writes the schedule a grade produced. Creates the row on first grade.
 	ScheduleTrickReview(ctx context.Context, arg ScheduleTrickReviewParams) (TrickReview, error)
@@ -503,9 +540,11 @@ type Querier interface {
 	SetSystemUsername(ctx context.Context, arg SetSystemUsernameParams) error
 	// Sets how a trick is animated; NULL goes back to the defaults.
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
+	SetTrickLinkCreator(ctx context.Context, arg SetTrickLinkCreatorParams) error
 	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickListMode(ctx context.Context, arg SetTrickListModeParams) (TrickList, error)
+	SetTrickReferenceCreator(ctx context.Context, arg SetTrickReferenceCreatorParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
 	// Brings a built-in trick's siteswap in line with its data.
 	SetTrickSiteswap(ctx context.Context, arg SetTrickSiteswapParams) error
@@ -641,6 +680,9 @@ type Querier interface {
 	UserBadges(ctx context.Context, userID pgtype.UUID) ([]UserBadgesRow, error)
 	UserSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]UserSessionCoordinatesRow, error)
 	UsernameTaken(ctx context.Context, username string) (bool, error)
+	// Keep the last publication time internally so a write based on stale
+	// public state cannot attach someone else's data to the private trick.
+	WithdrawTrickPublication(ctx context.Context, arg WithdrawTrickPublicationParams) (Trick, error)
 }
 
 var _ Querier = (*Queries)(nil)

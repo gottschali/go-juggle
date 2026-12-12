@@ -12,6 +12,7 @@ import { fetchSiteswapInfo } from './siteswap'
 import type {
   LinkKind,
   PracticeFilter,
+  PublicationPreview,
   ReferenceKind,
   Trick,
   TrickAnimation,
@@ -26,6 +27,9 @@ import { signedInRead } from '../lib/session'
 
 /** The current user's own tricks. */
 export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
+
+const fetchTrickLibrary = async (): Promise<Trick[]> =>
+  apiClient.get('tricks', { searchParams: { scope: 'library' } }).json<Trick[]>()
 
 /** The current user's tricks plus those on public lists and their own lists. */
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
@@ -63,6 +67,20 @@ export const mergeTricks = async (
   apiClient
     .post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 })
     .json<Trick>()
+
+const fetchPublicationPreview = (id: string): Promise<PublicationPreview> =>
+  apiClient.get(`tricks/${id}/publication`).json<PublicationPreview>()
+
+export const publishTrick = (
+  id: string,
+  fields: { name: string; description: string },
+): Promise<Trick> => apiClient.post(`tricks/${id}/publication`, { json: fields }).json<Trick>()
+
+export const unpublishTrick = (id: string): Promise<Trick> =>
+  apiClient.delete(`tricks/${id}/publication`).json<Trick>()
+
+export const mergeIntoCommunityTrick = (id: string, targetId: string): Promise<Trick> =>
+  apiClient.post(`tricks/${id}/use-community`, { json: { targetId } }).json<Trick>()
 
 export const renameTrick = async (id: string, name: string): Promise<Trick> =>
   apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
@@ -176,10 +194,16 @@ export const trickQueries = {
       ),
     }),
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
+  library: () => queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
   readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
   allForTrick: (id: string) => [...key, id],
   detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchTrick(id) }),
+  publication: (id: string) =>
+    queryOptions({
+      queryKey: [...key, id, 'publication'],
+      queryFn: () => fetchPublicationPreview(id),
+    }),
   links: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'links'], queryFn: () => fetchTrickLinks(id) }),
   references: (id: string) =>

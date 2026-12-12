@@ -73,6 +73,15 @@ func (q *Queries) DeleteTrickNotesOf(ctx context.Context, trickID pgtype.UUID) e
 	return err
 }
 
+const deleteTrickRatesOf = `-- name: DeleteTrickRatesOf :exec
+DELETE FROM trick_rate WHERE trick_id = $1
+`
+
+func (q *Queries) DeleteTrickRatesOf(ctx context.Context, trickID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTrickRatesOf, trickID)
+	return err
+}
+
 const deleteTrickReviewsOf = `-- name: DeleteTrickReviewsOf :exec
 DELETE FROM trick_review WHERE trick_id = $1
 `
@@ -113,16 +122,38 @@ func (q *Queries) DropTrickListTombstones(ctx context.Context, arg DropTrickList
 	return err
 }
 
+const getOwnedMergeTarget = `-- name: GetOwnedMergeTarget :one
+SELECT merged_into_id FROM tricks
+WHERE id = $1 AND owner_id = $2 AND deleted_at IS NOT NULL AND merged_into_id IS NOT NULL
+`
+
+type GetOwnedMergeTargetParams struct {
+	ID      pgtype.UUID `json:"id"`
+	OwnerID pgtype.UUID `json:"owner_id"`
+}
+
+func (q *Queries) GetOwnedMergeTarget(ctx context.Context, arg GetOwnedMergeTargetParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getOwnedMergeTarget, arg.ID, arg.OwnerID)
+	var merged_into_id pgtype.UUID
+	err := row.Scan(&merged_into_id)
+	return merged_into_id, err
+}
+
 const listLiveGoalsOfTrick = `-- name: ListLiveGoalsOfTrick :many
 SELECT id, user_id, trick_id, metric, stat, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id, milestone, milestone_set_at FROM goal
-WHERE trick_id = $1 AND deleted_at IS NULL
+WHERE trick_id = $1 AND user_id = ANY($2::uuid[]) AND deleted_at IS NULL
 ORDER BY achieved_at NULLS LAST, created_at
 `
 
+type ListLiveGoalsOfTrickParams struct {
+	TrickID pgtype.UUID   `json:"trick_id"`
+	Users   []pgtype.UUID `json:"users"`
+}
+
 // Every user's live goals on a trick, achieved ones first, so merging
 // keeps an achieved goal over an equal open one.
-func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID) ([]Goal, error) {
-	rows, err := q.db.Query(ctx, listLiveGoalsOfTrick, trickID)
+func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, arg ListLiveGoalsOfTrickParams) ([]Goal, error) {
+	rows, err := q.db.Query(ctx, listLiveGoalsOfTrick, arg.TrickID, arg.Users)
 	if err != nil {
 		return nil, err
 	}
@@ -208,14 +239,81 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 	return items, nil
 }
 
-const listTrickNotesOf = `-- name: ListTrickNotesOf :many
-SELECT user_id, trick_id, note, difficulty, created_at, updated_at
-FROM trick_notes
-WHERE trick_id = ANY ($1::uuid[])
+const listLogsForTrickMerge = `-- name: ListLogsForTrickMerge :many
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds FROM practice_log l
+WHERE l.deleted_at IS NULL AND (
+    l.trick_id = ANY ($1::uuid[])
+    OR (l.trick_id = $2::uuid AND EXISTS (
+        SELECT 1 FROM practice_log s
+        WHERE s.trick_id = ANY ($1::uuid[]) AND s.deleted_at IS NULL
+          AND s.user_id = l.user_id AND s.metric = l.metric AND s.session_id IS NOT DISTINCT FROM l.session_id
+    ))
+)
+ORDER BY l.performed_at, l.id
 `
 
-func (q *Queries) ListTrickNotesOf(ctx context.Context, trickIds []pgtype.UUID) ([]TrickNote, error) {
-	rows, err := q.db.Query(ctx, listTrickNotesOf, trickIds)
+type ListLogsForTrickMergeParams struct {
+	Sources []pgtype.UUID `json:"sources"`
+	Target  pgtype.UUID   `json:"target"`
+}
+
+// Only target histories that share a merge group need to be read.
+func (q *Queries) ListLogsForTrickMerge(ctx context.Context, arg ListLogsForTrickMergeParams) ([]PracticeLog, error) {
+	rows, err := q.db.Query(ctx, listLogsForTrickMerge, arg.Sources, arg.Target)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PracticeLog{}
+	for rows.Next() {
+		var i PracticeLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SessionID,
+			&i.TrickID,
+			&i.Metric,
+			&i.Grain,
+			&i.Attempts,
+			&i.SumValue,
+			&i.MaxValue,
+			&i.MinValue,
+			&i.PerformedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Side,
+			&i.DurationSeconds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickNotesOf = `-- name: ListTrickNotesOf :many
+SELECT user_id, trick_id, note, difficulty, created_at, updated_at
+FROM trick_notes n
+WHERE n.trick_id = ANY ($1::uuid[])
+   OR (n.trick_id = $2::uuid AND EXISTS (
+       SELECT 1 FROM trick_notes s WHERE s.trick_id = ANY ($1::uuid[]) AND s.user_id = n.user_id
+   ))
+`
+
+type ListTrickNotesOfParams struct {
+	Sources []pgtype.UUID `json:"sources"`
+	Target  pgtype.UUID   `json:"target"`
+}
+
+func (q *Queries) ListTrickNotesOf(ctx context.Context, arg ListTrickNotesOfParams) ([]TrickNote, error) {
+	rows, err := q.db.Query(ctx, listTrickNotesOf, arg.Sources, arg.Target)
 	if err != nil {
 		return nil, err
 	}
@@ -239,6 +337,169 @@ func (q *Queries) ListTrickNotesOf(ctx context.Context, trickIds []pgtype.UUID) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const listUsersWithMergedGoals = `-- name: ListUsersWithMergedGoals :many
+SELECT DISTINCT user_id FROM goal
+WHERE trick_id = ANY($1::uuid[]) AND deleted_at IS NULL
+`
+
+func (q *Queries) ListUsersWithMergedGoals(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listUsersWithMergedGoals, sources)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var user_id pgtype.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockCommunityTrick = `-- name: LockCommunityTrick :one
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR NO KEY UPDATE
+`
+
+// Serialize merges that might fold the same reader's data into this entry.
+func (q *Queries) LockCommunityTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
+	row := q.db.QueryRow(ctx, lockCommunityTrick, id)
+	var i Trick
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.SiteswapID,
+		&i.Description,
+		&i.Difficulty,
+		&i.NumProps,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
+	)
+	return i, err
+}
+
+const lockListsForTrickMerge = `-- name: LockListsForTrickMerge :many
+SELECT l.id
+FROM trick_lists l
+WHERE EXISTS (
+    SELECT 1 FROM trick_list_items i
+    WHERE i.trick_list_id = l.id AND i.trick_id = ANY ($1::uuid[])
+      AND i.deleted_at IS NULL
+)
+ORDER BY l.id
+FOR UPDATE OF l
+`
+
+// Serialize with list edits, taking the list locks in a consistent order.
+func (q *Queries) LockListsForTrickMerge(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, lockListsForTrickMerge, sources)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mergeDuplicateTrickListNotes = `-- name: MergeDuplicateTrickListNotes :many
+UPDATE trick_list_items t
+SET note = CASE
+        WHEN s.note IS NULL OR t.note = s.note THEN t.note
+        ELSE concat_ws(E'\n\n', t.note, s.note)
+    END,
+    updated_at = $1, updated_by = $2
+FROM trick_list_items s
+WHERE t.trick_id = $3::uuid AND s.trick_id = $4::uuid
+  AND t.trick_list_id = s.trick_list_id
+  AND t.deleted_at IS NULL AND s.deleted_at IS NULL
+RETURNING t.trick_list_id, t.id AS target_item_id, s.id AS source_item_id
+`
+
+type MergeDuplicateTrickListNotesParams struct {
+	Now    pgtype.Timestamptz `json:"now"`
+	UserID pgtype.UUID        `json:"user_id"`
+	Target pgtype.UUID        `json:"target"`
+	Source pgtype.UUID        `json:"source"`
+}
+
+type MergeDuplicateTrickListNotesRow struct {
+	TrickListID  pgtype.UUID `json:"trick_list_id"`
+	TargetItemID pgtype.UUID `json:"target_item_id"`
+	SourceItemID pgtype.UUID `json:"source_item_id"`
+}
+
+// Keep the target's item and fold in the source note. Return the item
+// IDs so the caller can also merge their completion and prerequisites.
+func (q *Queries) MergeDuplicateTrickListNotes(ctx context.Context, arg MergeDuplicateTrickListNotesParams) ([]MergeDuplicateTrickListNotesRow, error) {
+	rows, err := q.db.Query(ctx, mergeDuplicateTrickListNotes,
+		arg.Now,
+		arg.UserID,
+		arg.Target,
+		arg.Source,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MergeDuplicateTrickListNotesRow{}
+	for rows.Next() {
+		var i MergeDuplicateTrickListNotesRow
+		if err := rows.Scan(&i.TrickListID, &i.TargetItemID, &i.SourceItemID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveListItemTicks = `-- name: MoveListItemTicks :exec
+WITH moved AS (
+    DELETE FROM trick_list_item_ticks WHERE item_id = $2::uuid
+    RETURNING user_id, ticked_at
+)
+INSERT INTO trick_list_item_ticks (user_id, item_id, ticked_at)
+SELECT user_id, $1::uuid, ticked_at FROM moved
+ON CONFLICT (user_id, item_id) DO NOTHING
+`
+
+type MoveListItemTicksParams struct {
+	TargetItemID pgtype.UUID `json:"target_item_id"`
+	SourceItemID pgtype.UUID `json:"source_item_id"`
+}
+
+func (q *Queries) MoveListItemTicks(ctx context.Context, arg MoveListItemTicksParams) error {
+	_, err := q.db.Exec(ctx, moveListItemTicks, arg.TargetItemID, arg.SourceItemID)
+	return err
 }
 
 const moveTrickCriteria = `-- name: MoveTrickCriteria :exec
@@ -391,6 +652,25 @@ func (q *Queries) MoveTrickPlanItems(ctx context.Context, arg MoveTrickPlanItems
 	return err
 }
 
+const moveTrickRates = `-- name: MoveTrickRates :exec
+UPDATE trick_rate r SET trick_id = $1::uuid
+WHERE trick_id = $2::uuid
+  AND NOT EXISTS (
+      SELECT 1 FROM trick_rate t
+      WHERE t.user_id = r.user_id AND t.trick_id = $1::uuid
+  )
+`
+
+type MoveTrickRatesParams struct {
+	Target pgtype.UUID `json:"target"`
+	Source pgtype.UUID `json:"source"`
+}
+
+func (q *Queries) MoveTrickRates(ctx context.Context, arg MoveTrickRatesParams) error {
+	_, err := q.db.Exec(ctx, moveTrickRates, arg.Target, arg.Source)
+	return err
+}
+
 const moveTrickReferences = `-- name: MoveTrickReferences :exec
 UPDATE trick_references r
 SET from_trick_id = CASE WHEN r.from_trick_id = $1::uuid THEN $2::uuid ELSE r.from_trick_id END,
@@ -480,6 +760,57 @@ func (q *Queries) MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTempl
 		arg.Target,
 		arg.Now,
 		arg.UserID,
+		arg.Source,
+	)
+	return err
+}
+
+const repointMergeRedirects = `-- name: RepointMergeRedirects :exec
+UPDATE tricks SET merged_into_id = $1 WHERE merged_into_id = $2
+`
+
+type RepointMergeRedirectsParams struct {
+	Target pgtype.UUID `json:"target"`
+	Source pgtype.UUID `json:"source"`
+}
+
+// Keep every previous alias pointed directly at the surviving trick.
+func (q *Queries) RepointMergeRedirects(ctx context.Context, arg RepointMergeRedirectsParams) error {
+	_, err := q.db.Exec(ctx, repointMergeRedirects, arg.Target, arg.Source)
+	return err
+}
+
+const resolveMergedTrick = `-- name: ResolveMergedTrick :one
+SELECT t.id FROM tricks s JOIN tricks t ON t.id = s.merged_into_id
+WHERE s.id = $1 AND s.deleted_at IS NOT NULL AND t.deleted_at IS NULL
+`
+
+func (q *Queries) ResolveMergedTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, resolveMergedTrick, id)
+	var id_2 pgtype.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
+const retireMergedTrick = `-- name: RetireMergedTrick :exec
+UPDATE tricks
+SET deleted_at = $1, deleted_by = $2, updated_at = $1,
+    updated_by = $2, merged_into_id = $3
+WHERE id = $4 AND deleted_at IS NULL
+`
+
+type RetireMergedTrickParams struct {
+	Now    pgtype.Timestamptz `json:"now"`
+	Owner  pgtype.UUID        `json:"owner"`
+	Target pgtype.UUID        `json:"target"`
+	Source pgtype.UUID        `json:"source"`
+}
+
+func (q *Queries) RetireMergedTrick(ctx context.Context, arg RetireMergedTrickParams) error {
+	_, err := q.db.Exec(ctx, retireMergedTrick,
+		arg.Now,
+		arg.Owner,
+		arg.Target,
 		arg.Source,
 	)
 	return err
