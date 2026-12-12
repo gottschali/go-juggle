@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useArgs } from 'storybook/preview-api'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import { http, listEntries, lists, signedIn } from '../../.storybook/msw-handlers'
 import { ListEntries } from './ListEntries'
@@ -13,6 +14,19 @@ const meta = {
   component: ListEntries,
   tags: ['ai-generated'],
   args: { list: lists[0] },
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<typeof args>()
+    return (
+      <ListEntries
+        {...args}
+        onSortChange={(sort) => {
+          args.onSortChange?.(sort)
+          updateArgs({ sort })
+        }}
+        onViewChange={(view) => updateArgs({ view })}
+      />
+    )
+  },
   beforeEach: ({ msw }) => {
     msw.use(signedIn)
     return clearStoredLayout()
@@ -36,19 +50,22 @@ export const Owned: Story = {
   },
 }
 
-/** Writing a note between the tricks: the Note button opens a field, Add appends it. */
+/** Writing a note between the tricks: the Note button opens the note editor, Save appends it. */
 export const AddingANote: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Note' }))
-    const add = canvas.getByRole('button', { name: 'Add' })
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const add = dialog.getByRole('button', { name: 'Save' })
     await expect(add).toBeDisabled()
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Note' }), 'Warm up first')
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Note' }), 'Warm up first')
     await userEvent.click(add)
-    await waitFor(() => expect(canvas.queryByRole('textbox', { name: 'Note' })).toBeNull())
+    await waitFor(() =>
+      expect(within(canvasElement.ownerDocument.body).queryByRole('dialog')).toBeNull(),
+    )
   },
 }
 
-/** The owner's list on a phone: a card per trick, with its pattern and its goals. */
+/** The owner's list on a phone: a card per trick, with its siteswap and goals. */
 export const OwnedOnAPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 }
@@ -170,9 +187,8 @@ export const LearningPath: Story = {
   args: { list: { ...lists[0], mode: 'pathway' } },
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText('Next up')).not.toHaveLength(0)
-    await expect(canvas.getByRole('switch', { name: 'Learning path' })).toBeChecked()
     await expect(canvas.queryByRole('button', { name: 'Drag 531 to reorder' })).toBeNull()
-    await expect(canvas.getByRole('button', { name: 'Show as a graph' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Show learning path' })).toBeVisible()
   },
 }
 
@@ -185,7 +201,7 @@ export const LearningPathGraph: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByTestId('list-pathway-graph')).toBeVisible()
     await expect(canvas.getByRole('switch', { name: 'Edit connections' })).not.toBeChecked()
-    await expect(canvas.getByRole('button', { name: 'Show as a graph' })).toHaveAttribute(
+    await expect(canvas.getByRole('button', { name: 'Show learning path' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )

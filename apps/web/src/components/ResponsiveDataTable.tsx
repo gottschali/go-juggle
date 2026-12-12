@@ -129,12 +129,8 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
    * leave pagination out.
    */
   sortable?: SortableRecords<T>
-  /**
-   * Adds a third, Graph option to the layout toggle, for records that
-   * also draw as a graph (a learning path). The caller shows the graph
-   * itself when it is chosen; this table is only told it was.
-   */
-  onShowGraph?: () => void
+  /** The caller supplies the layout and sort controls in its own toolbar. */
+  externalToolbar?: boolean
 }
 
 /**
@@ -151,14 +147,13 @@ export function ResponsiveDataTable<T>({
   renderCard,
   renderCardAside,
   sortable,
-  onShowGraph,
+  externalToolbar,
   ...props
 }: ResponsiveDataTableProps<T>) {
   const [layout, setLayout] = useTableLayout()
   const cards = renderCard !== undefined && layout === 'cards'
-  const toggle = renderCard ? (
-    <LayoutToggle layout={layout} onChange={setLayout} onShowGraph={onShowGraph} />
-  ) : null
+  const toggle =
+    renderCard && !externalToolbar ? <LayoutToggle layout={layout} onChange={setLayout} /> : null
   const idAccessor = props.idAccessor ?? 'id'
   const records = props.records ?? []
   const handleLabel = (record: T) => sortable?.handleLabel?.(record) ?? 'Drag to reorder'
@@ -166,6 +161,7 @@ export function ResponsiveDataTable<T>({
   const content = cards ? (
     <DataCards<T>
       {...(props as CardModeProps<T>)}
+      sortStatus={externalToolbar ? undefined : props.sortStatus}
       renderCard={renderCard}
       renderCardAside={renderCardAside}
       toolbar={toggle}
@@ -253,7 +249,7 @@ export function LayoutToggle({
       {option('cards', 'Show as cards', <CardsViewIcon size={16} />)}
       {option('table', 'Show as table', <TableViewIcon size={16} />)}
       {onShowGraph
-        ? button(graphShown, 'Show as a graph', <GraphViewIcon size={16} />, onShowGraph)
+        ? button(graphShown, 'Show learning path', <GraphViewIcon size={16} />, onShowGraph)
         : null}
     </ActionIcon.Group>
   )

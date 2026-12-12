@@ -147,7 +147,7 @@ export { ClockIcon as StaleIcon } from '@phosphor-icons/react/dist/icons/Clock'
 export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/BellSimpleZ'
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
 export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
-export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
+export { CheckIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Check'
 /** A milestone: a goal that matters much more than the others. */
 export { TrophyIcon as MilestoneIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
@@ -183,7 +183,7 @@ export { ListBulletsIcon as DefaultListIcon } from '@phosphor-icons/react/dist/i
 export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
 
 // Tricks
-export { GraphIcon as GraphViewIcon } from '@phosphor-icons/react/dist/icons/Graph'
+export { TreeStructureIcon as GraphViewIcon } from '@phosphor-icons/react/dist/icons/TreeStructure'
 export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
 export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 export { PaletteIcon as ColorIcon } from '@phosphor-icons/react/dist/icons/Palette'

@@ -10,8 +10,8 @@ in [Trick Lists](/apps/lists).
 
 - **Order is yours.** Drag the items; the order is kept. Sorting by a
   column (name, siteswap, props, difficulty, goals, last practiced, date
-  added) only changes the view; **Save as list order** makes the sort the
-  list's own order, with an Undo right after.
+  added) only changes the view; **Save** makes the sort the
+  list's own order, with an Undo right after. Use **Choose columns** in table view to hide or restore details on this device.
 - **[Goals](/help/goals) sit on the items.** A list of tricks with a goal
   on each item is what used to be called a project: the list shows how far
   along the whole thing is.
@@ -40,10 +40,9 @@ glance.
 
 ## Learning paths
 
-Not every list is a straight line. Turn on **Learning path** on your list
+Not every list is a straight line. Select the **learning path** layout on your list
 and each item can say what it comes after: 531 and 441 can both follow the
-cascade, and Mills' Mess waits for both. Turning it on starts from the
-list's current order, as a chain you can then rearrange.
+cascade, and Mills' Mess waits for both. A plain list previews its current order as a chain. Switch on **Edit connections** to save it as a path and rearrange it.
 
 - The list shows the items in a valid learning order, each with what it
   comes after. The first items you have not done yet are marked **Next up**.
@@ -57,5 +56,5 @@ list's current order, as a chain you can then rearrange.
   tricks' own pages: click it to add it. Nothing is added unless you do.
 - A step that would make an item depend on itself is refused.
 - Taking an item off the list joins what came before it to what came after,
-  so the path stays in one piece. Turning the path off keeps the
+  so the path stays in one piece. Choosing **Use list order** while editing keeps the
   connections for later.

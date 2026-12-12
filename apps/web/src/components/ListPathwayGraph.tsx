@@ -234,7 +234,7 @@ export function ListPathwayGraph({
                   {nodeLabel(entry)}
                 </Text>
                 {state === 'done' ? (
-                  <DoneIcon size={14} color={ringColor.done} aria-hidden />
+                  <DoneIcon size={14} color={ringColor.done} role="img" aria-label="Done" />
                 ) : null}
               </Group>
               <Group gap={4} wrap="nowrap">
@@ -243,9 +243,11 @@ export function ListPathwayGraph({
                     {entry.trick.siteswap}
                   </Badge>
                 ) : null}
-                <Text size="xs" c="dimmed">
-                  {statusText[state]}
-                </Text>
+                {state !== 'done' && (
+                  <Text size="xs" c="dimmed">
+                    {statusText[state]}
+                  </Text>
+                )}
               </Group>
             </>
           )
