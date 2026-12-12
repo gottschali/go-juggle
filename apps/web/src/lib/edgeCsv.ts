@@ -3,7 +3,8 @@
  *
  * Only the Event rows' ItemID, RankID and Hide columns are ever kept: nothing else in the
  * file is sent to the server. MyProfile.csv, which holds the user's email, is refused
- * from its header line alone, before any of its data rows are read.
+ * from its header line alone, before any of its data rows are read. The check is on
+ * that header only: MyConnections.csv itself has an EmailAlert column.
  */
 
 export type EdgeRow = { eventId: number; rankId: number; hide: boolean }
@@ -59,15 +60,13 @@ export function parseConnectionsCsv(text: string): EdgeCsv {
   const first = it.next()
   if (first.done) throw new EdgeCsvError('The file is empty.')
   const header = first.value.map(normalise)
-  if (header.some((h) => h.includes('email') || h.includes('password'))) {
-    throw new EdgeCsvError(
-      'This looks like MyProfile.csv, which contains your email. Choose MyConnections.csv instead.',
-    )
+  if (header[0] === 'setting' && header[1] === 'value') {
+    throw new EdgeCsvError('This is MyProfile.csv. Choose the file from My events instead.')
   }
   const column = (name: string) => header.indexOf(name)
   const [type, id, rank, hide] = ['itemtype', 'itemid', 'rankid', 'hide'].map(column)
   if (type < 0 || id < 0) {
-    throw new EdgeCsvError('This is not MyConnections.csv: it has no ItemType and ItemID columns.')
+    throw new EdgeCsvError('This is not the My events file: it has no ItemType and ItemID columns.')
   }
 
   const rows: EdgeRow[] = []

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { EdgeCsvError, parseConnectionsCsv } from './edgeCsv'
 
 const sample = [
-  'ItemType,ItemID,RankID,Hide,Added',
-  'Event,6359,7,1,2024-01-01',
-  'Event,6637,1,0,2024-02-01',
-  'Club,12,7,0,2020-01-01',
-  'GroupSub,3,0,0,2020-01-01',
-  '"Event",6409,3,0,"2024, March"',
-  'Event,oops,7,0,',
+  'ItemType,ItemID,RankID,Hide,DisplayNotice,EmailAlert,LastEdit',
+  'Event,6359,7,1,0,0,"2024-01-01"',
+  'Event,6637,1,0,0,1,"2024-02-01"',
+  'Club,12,7,0,0,0,x',
+  'GroupSub,3,0,0,0,0,x',
+  '"Event",6409,3,0,0,0,"2024, March"',
+  'Event,oops,7,0,0,0,',
   '',
 ].join('\r\n')
 
@@ -33,13 +33,13 @@ describe('parseConnectionsCsv', () => {
   })
 
   it('refuses MyProfile.csv from its header, without reading the data rows', () => {
-    const profile = 'UserID,Name,Email,Country\n1,Someone,someone@example.org,ch'
+    const profile = 'Setting,Value\nUserID,1\nEmail,someone@example.org'
     expect(() => parseConnectionsCsv(profile)).toThrow(/MyProfile\.csv/)
   })
 
   it('refuses other files', () => {
     expect(() => parseConnectionsCsv('')).toThrow(EdgeCsvError)
-    expect(() => parseConnectionsCsv('a,b\n1,2')).toThrow(/MyConnections\.csv/)
+    expect(() => parseConnectionsCsv('a,b\n1,2')).toThrow(/My events/)
   })
 
   it('returns no rows for a file with no events', () => {
