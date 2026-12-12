@@ -4,12 +4,15 @@ package web
 import (
 	"context"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	mcpserver "github.com/gottschali/go-juggle/internal/mcp"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/internal/webpush"
@@ -19,6 +22,7 @@ const (
 	apiPrefix    = "/api"
 	apiVersion   = "v1"
 	apiBase      = apiPrefix + "/" + apiVersion
+	mcpPath      = "/mcp"
 	manifestPath = "/manifest.webmanifest"
 )
 
@@ -72,6 +76,14 @@ func NewHandler(deps Deps) http.Handler {
 
 	newAPI(mux, deps)
 
+	mcpPerIP, mcpAll := newIPLimiter(120, time.Minute), newIPLimiter(1000, time.Minute)
+	mcpHandler := mcpserver.NewHTTPHandler(mux, mcpserver.Options{
+		PublicBaseURL: publicBaseURL(),
+		// Public endpoint behind the reverse proxy; auth is Bearer-only.
+		DisableLocalhostProtection: true,
+	})
+	mux.Handle(mcpPath, rateLimitHTTP(mcpPerIP, mcpAll, mcpCORS(mcpHandler)))
+
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, apiBase+"/docs", http.StatusFound)
 	})
@@ -80,6 +92,30 @@ func NewHandler(deps Deps) http.Handler {
 	mux.Handle("/", serveApp(appFiles))
 
 	return recoverPanics(compress(securityHeaders(cacheHeaders(mux))))
+}
+
+func publicBaseURL() string {
+	if u := strings.TrimSpace(os.Getenv("PUBLIC_URL")); u != "" {
+		return strings.TrimRight(u, "/")
+	}
+	return "https://juggle.ch"
+}
+
+// mcpCORS allows browser-based MCP clients and inspectors to connect to /mcp
+// without exposing cookies (MCP uses Bearer auth only).
+func mcpCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Access-Control-Allow-Origin", "*")
+		h.Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+		h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, Mcp-Session-Id, Mcp-Protocol-Version")
+		h.Set("Access-Control-Expose-Headers", "Mcp-Session-Id")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // newAPI adds the REST API to mux, under apiBase, and returns it.

@@ -63,19 +63,25 @@ func (l *ipLimiter) retryAfter(ip string) time.Duration {
 	return 0
 }
 
+// clientIPFromRequest extracts the client address from X-Forwarded-For (its
+// last entry, added by the nearest proxy) or falls back to remoteAddr.
+func clientIPFromRequest(fwd, remoteAddr string) string {
+	if fwd != "" {
+		parts := strings.Split(fwd, ",")
+		return strings.TrimSpace(parts[len(parts)-1])
+	}
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		return remoteAddr
+	}
+	return host
+}
+
 // clientIP is the address a request came from: the last entry of
 // X-Forwarded-For (the one the nearest proxy added; the ones before it are
 // whatever the client sent), else the connection's.
 func clientIP(ctx huma.Context) string {
-	if fwd := ctx.Header("X-Forwarded-For"); fwd != "" {
-		parts := strings.Split(fwd, ",")
-		return strings.TrimSpace(parts[len(parts)-1])
-	}
-	host, _, err := net.SplitHostPort(ctx.RemoteAddr())
-	if err != nil {
-		return ctx.RemoteAddr()
-	}
-	return host
+	return clientIPFromRequest(ctx.Header("X-Forwarded-For"), ctx.RemoteAddr())
 }
 
 // networkRateLimit applies the policy for callers without a regular account.
@@ -106,4 +112,24 @@ func networkRateLimit(api huma.API, rule limits.NetworkRule) huma.Middlewares {
 
 func retrySeconds(wait time.Duration) string {
 	return strconv.FormatInt(int64((wait+time.Second-1)/time.Second), 10)
+}
+
+// rateLimitHTTP wraps a standard http.Handler with per-IP and global rate
+// limits, returning 429 Too Many Requests when either bucket is exhausted.
+func rateLimitHTTP(l, all *ipLimiter, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ip := clientIPFromRequest(r.Header.Get("X-Forwarded-For"), r.RemoteAddr)
+		wait := l.retryAfter(ip)
+		if wait == 0 {
+			wait = all.retryAfter("*")
+		}
+		if wait > 0 {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Retry-After", retrySeconds(wait))
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = w.Write([]byte(`{"error":"too many requests, try again later"}`))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

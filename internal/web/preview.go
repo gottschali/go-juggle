@@ -30,6 +30,7 @@ import (
 const (
 	infoPagePath = "/apps/info"
 	pngMediaType = "image/png"
+	gifMediaType = "image/gif"
 	// A pattern's image only changes with a deploy that redraws it.
 	patternImageCache = "public, max-age=86400"
 	// Long enough for any pattern a person shares, short enough to bound
@@ -74,6 +75,32 @@ func registerPatternImageRoute(api huma.API, sss *siteswapsvc.SiteswapService) {
 			return nil, graphSizeStatus(err)
 		}
 		return &patternImageOutput{ContentType: pngMediaType, CacheControl: patternImageCache, Body: png}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-pattern-gif",
+		Method:      http.MethodGet,
+		Path:        "/gif/{pattern}",
+		Summary:     "Draw a pattern as a looping animated GIF",
+		Description: "A 480x360 looping animated GIF showing the pattern's throws and props over time.",
+		Responses: map[string]*huma.Response{
+			"200": {
+				Description: "The pattern as an animated GIF",
+				Content:     map[string]*huma.MediaType{gifMediaType: {Schema: &huma.Schema{Type: huma.TypeString}}},
+			},
+		},
+	}, func(_ context.Context, input *struct {
+		Pattern string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
+	}) (*patternImageOutput, error) {
+		info := sss.GetSiteswapInfo(input.Pattern)
+		if !info.Valid {
+			return nil, huma.Error422UnprocessableEntity(info.Error)
+		}
+		gifBytes, err := patternimage.RenderGIF(input.Pattern)
+		if err != nil {
+			return nil, graphSizeStatus(err)
+		}
+		return &patternImageOutput{ContentType: gifMediaType, CacheControl: patternImageCache, Body: gifBytes}, nil
 	})
 }
 

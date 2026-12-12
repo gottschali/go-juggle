@@ -23,6 +23,31 @@ importers:
         specifier: 1.96.0
         version: 1.96.0
 
+  apps/mcp-ui:
+    dependencies:
+      '@gojuggle/animator-core':
+        specifier: workspace:*
+        version: link:../../packages/animator-core
+      '@gojuggle/animator-presets':
+        specifier: workspace:*
+        version: link:../../packages/animator-presets
+      '@modelcontextprotocol/ext-apps':
+        specifier: ^2.0.4
+        version: 2.0.4(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/core@2.5.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+    devDependencies:
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.3.6
+        version: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(rollup@4.69.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+
   apps/web:
     dependencies:
       '@dnd-kit/core':
@@ -199,7 +224,7 @@ importers:
         version: 6.3.0(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       '@vitest/browser-playwright':
         specifier: 5.1.0
-        version: 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
+        version: 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
       '@vitest/coverage-v8':
         specifier: 5.1.0
         version: 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)
@@ -211,13 +236,13 @@ importers:
         version: 6.2.7
       msw:
         specifier: ^3.0.4
-        version: 3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       msw-storybook-addon:
         specifier: ^3.0.3
-        version: 3.0.3(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(storybook@10.6.6(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        version: 3.0.3(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(storybook@10.6.6(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       openapi-msw:
         specifier: ^2.1.1
-        version: 2.1.1(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))
+        version: 2.1.1(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))
       playwright:
         specifier: ^1.65.0
         version: 1.65.0
@@ -244,7 +269,7 @@ importers:
         version: 2.0.0(supports-color@10.2.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(workbox-build@7.4.1(@types/babel__core@7.20.5))(workbox-window@7.4.1)
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/animator-core:
     devDependencies:
@@ -256,7 +281,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/animator-presets:
     dependencies:
@@ -272,7 +297,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/animator-react:
     dependencies:
@@ -300,7 +325,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/animator-three:
     dependencies:
@@ -331,7 +356,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/audio-tracker-react:
     dependencies:
@@ -350,7 +375,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/jif-io:
     dependencies:
@@ -372,7 +397,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/siteswap-core:
     devDependencies:
@@ -384,7 +409,7 @@ importers:
         version: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/video-tracker-core:
     devDependencies:
@@ -399,7 +424,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.0.5
-        version: 5.1.0(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   packages/video-tracker-react:
     dependencies:
@@ -1407,6 +1432,32 @@ packages:
   '@mediapipe/tasks-vision@1.2.3':
     resolution: {integrity: sha512-sxJyfhbN+EamexhaaCmUlw7v8vWWMum7VDsORe6d4c8Dk/xlI4qiIgoSw9cE9hpvYhVRRVLIA8y605FbqWkNeQ==}
 
+  '@modelcontextprotocol/client@2.5.0':
+    resolution: {integrity: sha512-timRBD/kfCcYsLoo8IVonaNJmMx5HHBe74gpdCqShZwykkW9XyhUXbvO6M6Fq1KYrs3bOnJ8VKw36hji8lSscQ==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/core@2.5.0':
+    resolution: {integrity: sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/ext-apps@2.0.4':
+    resolution: {integrity: sha512-B+PcbuGiaf0e5I3uy4iO5tS3Abo+5w8JvZFzHMzQdq9yVwP836zJkw2+KCGOQ0r4TM1fuQi4JdnbuWjkS4aBvg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@modelcontextprotocol/client': ^2.0.0
+      '@modelcontextprotocol/core': ^2.0.0
+      '@modelcontextprotocol/server': ^2.0.0
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
+      zod: ^4.2.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/server':
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+
   '@msw/url@0.1.2':
     resolution: {integrity: sha512-DdeBLQxQ+ZrtmwEmaj7GQ7lbzPCgbbbyAqOz/I4ulo68hwBpfdNvQJ5bmihJUkAAKOeCmqCIG3OFZGosqFN4mA==}
 
@@ -1426,6 +1477,10 @@ packages:
 
   '@open-draft/until@3.0.1':
     resolution: {integrity: sha512-s7/9ELP4aP9YZtW7RJaa0Xf3RISaRH9+EFN18FtykJYRHGNrl8f9ymvoNXzjhrjmftFvkQudtuDU9RYhk0xs3A==}
+
+  '@opentelemetry/api@1.9.1':
+    resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
+    engines: {node: '>=8.0.0'}
 
   '@oxc-parser/binding-android-arm-eabi@0.127.0':
     resolution: {integrity: sha512-0LC7ye4hvqbIKxAzThzvswgHLFu2AURKzYLeSVvLdu2TBOYWQDmHnTqPLeA597BcUCxiLqLsS4CJ5uoI5WYWCQ==}
@@ -3340,6 +3395,14 @@ packages:
   eventemitter3@5.0.4:
     resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
 
+  eventsource-parser@3.1.1:
+    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
+    engines: {node: '>=18.0.0'}
+
+  eventsource@3.0.7:
+    resolution: {integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==}
+    engines: {node: '>=18.0.0'}
+
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
@@ -3709,6 +3772,9 @@ packages:
     resolution: {integrity: sha512-wpHYzhxiVQL+IV05BLE2Xn34zW1S223hvjtqk0+gsPrwd/8JNLXJgZZM/iPFsYc1xyphF+6M6EvdE5E9MBGkDA==}
     engines: {node: '>=10'}
     hasBin: true
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-levenshtein@1.1.6:
     resolution: {integrity: sha512-X2BB11YZtrRqY4EnQcLX5Rh373zbK4alC1FW7D7MBhL2gtcC17cTnr6DmfHZeS0s2rTHjUTMMHfG7gO8SSdw+g==}
@@ -4302,6 +4368,10 @@ packages:
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
+
+  pkce-challenge@5.0.2:
+    resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
+    engines: {node: '>=16.20.0'}
 
   playwright-core@1.65.0:
     resolution: {integrity: sha512-vNSKgH6YqtN7cdT/L334zo0a+YwkrpicyrHJlWWPIm/Q+Nn2SWInil01oT0mbu96U4GgoRtCYQD9CzJQgju+lA==}
@@ -5011,6 +5081,16 @@ packages:
       workbox-window: ^7.4.1
     peerDependenciesMeta:
       '@vite-pwa/assets-generator':
+        optional: true
+
+  vite-plugin-singlefile@2.3.4:
+    resolution: {integrity: sha512-1FAhlTCL6KJDpSUudrVU+gspapvS+tmKCg70vwNaAU6tyXn3E/C6+NnwQIze06byhBRv7VggZ78K0h+J/Rsdrg==}
+    engines: {node: '>18.0.0'}
+    peerDependencies:
+      rollup: ^4.59.0
+      vite: ^5.4.21 || ^6.0.0 || ^7.0.0 || ^8.0.0
+    peerDependenciesMeta:
+      rollup:
         optional: true
 
   vite@8.3.6:
@@ -6371,9 +6451,34 @@ snapshots:
 
   '@mediapipe/tasks-vision@1.2.3': {}
 
+  '@modelcontextprotocol/client@2.5.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.5.0
+      '@opentelemetry/api': 1.9.1
+      cross-spawn: 7.1.2
+      eventsource: 3.0.7
+      eventsource-parser: 3.1.1
+      jose: 6.3.1
+      pkce-challenge: 5.0.2
+      zod: 4.6.7
+
+  '@modelcontextprotocol/core@2.5.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@modelcontextprotocol/ext-apps@2.0.4(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/core@2.5.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      '@modelcontextprotocol/client': 2.5.0
+      '@modelcontextprotocol/core': 2.5.0
+      '@standard-schema/spec': 1.1.0
+      zod: 4.6.7
+    optionalDependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   '@msw/url@0.1.2': {}
 
-  '@mswjs/interceptors@0.45.9(supports-color@10.2.2)':
+  '@mswjs/interceptors@0.45.9':
     dependencies:
       '@open-draft/until': 3.0.1
       '@types/debug': 4.1.13
@@ -6401,6 +6506,8 @@ snapshots:
   '@neoconfetti/react@1.0.0': {}
 
   '@open-draft/until@3.0.1': {}
+
+  '@opentelemetry/api@1.9.1': {}
 
   '@oxc-parser/binding-android-arm-eabi@0.127.0':
     optional: true
@@ -6910,9 +7017,9 @@ snapshots:
       '@storybook/icons': 2.2.0(react@19.3.1)
       storybook: 10.6.6(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
     optionalDependencies:
-      '@vitest/browser': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
-      '@vitest/browser-playwright': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      '@vitest/browser': 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
+      '@vitest/browser-playwright': 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
     transitivePeerDependencies:
       - react
 
@@ -7325,26 +7432,13 @@ snapshots:
       '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       playwright: 1.65.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
     optional: true
-
-  '@vitest/browser-playwright@5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)':
-    dependencies:
-      '@vitest/browser': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
-      '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
-      playwright: 1.65.0
-      tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
-    transitivePeerDependencies:
-      - bufferutil
-      - msw
-      - utf-8-validate
-      - vite
 
   '@vitest/browser-playwright@5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)':
     dependencies:
@@ -7352,13 +7446,12 @@ snapshots:
       '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       playwright: 1.65.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
-    optional: true
 
   '@vitest/browser@5.1.0(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)':
     dependencies:
@@ -7370,7 +7463,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
@@ -7378,24 +7471,6 @@ snapshots:
       - utf-8-validate
       - vite
     optional: true
-
-  '@vitest/browser@5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)':
-    dependencies:
-      '@blazediff/core': 1.10.0
-      '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
-      '@vitest/ui': 5.1.0(vitest@5.1.0)
-      '@vitest/utils': 5.1.0
-      magic-string: 1.4.5
-      pngjs: 7.0.0
-      sirv: 3.0.2
-      tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
-      ws: 8.23.1
-    transitivePeerDependencies:
-      - bufferutil
-      - msw
-      - utf-8-validate
-      - vite
 
   '@vitest/browser@5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)':
     dependencies:
@@ -7407,14 +7482,13 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
-    optional: true
 
   '@vitest/coverage-v8@5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)':
     dependencies:
@@ -7426,9 +7500,9 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
     optionalDependencies:
-      '@vitest/browser': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
+      '@vitest/browser': 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
 
   '@vitest/expect@3.2.4':
     dependencies:
@@ -7454,16 +7528,6 @@ snapshots:
       msw: 3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       vite: 8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
 
-  '@vitest/mocker@5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.0
-      estree-walker: 3.0.3
-      magic-string: 1.4.5
-    optionalDependencies:
-      msw: 3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
-      vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
-
   '@vitest/mocker@5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
@@ -7471,7 +7535,7 @@ snapshots:
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      msw: 3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      msw: 3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
 
   '@vitest/pretty-format@3.2.4':
@@ -7496,7 +7560,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      vitest: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   '@vitest/utils@3.2.4':
     dependencies:
@@ -8102,13 +8166,19 @@ snapshots:
 
   estree-walker@3.0.3:
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
 
   esutils@2.0.3: {}
 
   eta@4.6.1: {}
 
   eventemitter3@5.0.4: {}
+
+  eventsource-parser@3.1.1: {}
+
+  eventsource@3.0.7:
+    dependencies:
+      eventsource-parser: 3.1.1
 
   expect-type@1.4.0: {}
 
@@ -8464,6 +8534,8 @@ snapshots:
       filelist: 1.0.6
       picocolors: 1.1.1
 
+  jose@6.3.1: {}
+
   js-levenshtein@1.1.6: {}
 
   js-tokens@10.0.0: {}
@@ -8607,8 +8679,8 @@ snapshots:
 
   magicast@0.5.5:
     dependencies:
-      '@babel/parser': 7.29.13
-      '@babel/types': 7.29.11
+      '@babel/parser': 7.29.15
+      '@babel/types': 7.29.15
       source-map-js: 1.2.2
 
   mantine-datatable@9.4.0(@mantine/core@9.7.3(@mantine/hooks@9.7.3(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.7.3(react@19.3.1))(clsx@2.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
@@ -8653,16 +8725,16 @@ snapshots:
 
   ms@2.1.3: {}
 
-  msw-storybook-addon@3.0.3(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(storybook@10.6.6(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)):
+  msw-storybook-addon@3.0.3(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(storybook@10.6.6(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)):
     dependencies:
-      msw: 3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      msw: 3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
       storybook: 10.6.6(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
 
   msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
     dependencies:
       '@inquirer/confirm': 6.3.4(@types/node@26.6.5)
       '@msw/url': 0.1.2
-      '@mswjs/interceptors': 0.45.9(supports-color@10.2.2)
+      '@mswjs/interceptors': 0.45.9
       cookie: 2.0.1
       headers-polyfill: 5.0.1
       is-node-process: 1.2.0
@@ -8680,11 +8752,11 @@ snapshots:
       - supports-color
     optional: true
 
-  msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
+  msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
     dependencies:
       '@inquirer/confirm': 6.3.4(@types/node@26.6.6)
       '@msw/url': 0.1.2
-      '@mswjs/interceptors': 0.45.9(supports-color@10.2.2)
+      '@mswjs/interceptors': 0.45.9
       cookie: 2.0.1
       headers-polyfill: 5.0.1
       is-node-process: 1.2.0
@@ -8757,9 +8829,9 @@ snapshots:
       is-inside-container: 1.0.0
       wsl-utils: 0.1.0
 
-  openapi-msw@2.1.1(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))):
+  openapi-msw@2.1.1(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))):
     dependencies:
-      msw: 3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
+      msw: 3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
 
   openapi-typescript@7.13.0(typescript@6.0.3):
     dependencies:
@@ -8915,6 +8987,8 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
+
+  pkce-challenge@5.0.2: {}
 
   playwright-core@1.65.0: {}
 
@@ -9737,6 +9811,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  vite-plugin-singlefile@2.3.4(rollup@4.69.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
+    dependencies:
+      picomatch: 4.0.7
+      vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
+    optionalDependencies:
+      rollup: 4.69.2
+
   vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4):
     dependencies:
       lightningcss: 1.33.0
@@ -9765,7 +9846,7 @@ snapshots:
       sugarss: 5.0.2(postcss@8.5.32)
       terser: 5.51.4
 
-  vitest@5.1.0(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
+  vitest@5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
@@ -9782,6 +9863,7 @@ snapshots:
       vite: 8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
       why-is-node-running: 3.2.1
     optionalDependencies:
+      '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.5
       '@vitest/browser-playwright': 5.1.0(msw@3.0.4(@types/node@26.6.5)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.5)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
       '@vitest/coverage-v8': 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)
@@ -9789,31 +9871,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.2
-      tinyexec: 1.3.1
-      tinyglobby: 0.2.17
-      vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 26.6.6
-      '@vitest/browser-playwright': 5.1.0(msw@3.0.4(@types/node@26.6.6)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
-      '@vitest/coverage-v8': 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)
-      '@vitest/ui': 5.1.0(vitest@5.1.0)
-    transitivePeerDependencies:
-      - msw
-
-  vitest@5.1.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
+  vitest@5.1.0(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))
@@ -9830,6 +9888,7 @@ snapshots:
       vite: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)
       why-is-node-running: 3.2.1
     optionalDependencies:
+      '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.6
       '@vitest/browser-playwright': 5.1.0(msw@3.0.4(@types/node@26.6.6)(typescript@7.0.2)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4)))(playwright@1.65.0)(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(sugarss@5.0.2(postcss@8.5.32))(terser@5.51.4))(vitest@5.1.0)
       '@vitest/coverage-v8': 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)

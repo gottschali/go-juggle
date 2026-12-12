@@ -347,7 +347,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the transition diagram as text */
+        /**
+         * Get the transition diagram as text
+         * @description Returns an ASCII state-transition table for juggling patterns with the given prop count and max throw height.
+         */
         get: operations["get-diagram"];
         put?: never;
         post?: never;
@@ -364,7 +367,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the transition diagram as a grid of cells */
+        /**
+         * Get the transition diagram as a grid of cells
+         * @description Returns the transition diagram as structured cells (throws, corridors, diagonals) and state headers.
+         */
         get: operations["get-diagram-grid"];
         put?: never;
         post?: never;
@@ -381,7 +387,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the cells a pattern traces through the diagram */
+        /**
+         * Get the cells a pattern traces through the diagram
+         * @description Returns the coordinates of cells a siteswap pattern visits in the state-transition diagram.
+         */
         get: operations["get-diagram-path"];
         put?: never;
         post?: never;
@@ -398,7 +407,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find a shortest walk through every transition of the state graph */
+        /**
+         * Find a shortest walk through every transition of the state graph
+         * @description Computes a Chinese Postman walk visiting every valid transition edge in the bounded state graph for the given props and max throw height.
+         */
         get: operations["get-edge-cover"];
         put?: never;
         post?: never;
@@ -470,8 +482,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Generate siteswaps */
+        /**
+         * Generate siteswaps
+         * @description Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, and structural filters (prime, excited, single_orbit, repeated, sync). Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').
+         */
         get: operations["generate-siteswaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gif/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Draw a pattern as a looping animated GIF
+         * @description A 480x360 looping animated GIF showing the pattern's throws and props over time.
+         */
+        get: operations["get-pattern-gif"];
         put?: never;
         post?: never;
         delete?: never;
@@ -575,7 +610,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the state graph */
+        /**
+         * Get the state graph
+         * @description Returns nodes (juggling states) and labeled transition edges for all valid patterns up to the given props, max throw height, and multiplex count.
+         */
         get: operations["get-state-graph"];
         put?: never;
         post?: never;
@@ -609,7 +647,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a pattern's state graph */
+        /**
+         * Get a pattern's state graph
+         * @description Returns the states and transition edges traversed by a specific siteswap pattern.
+         */
         get: operations["get-pattern-state-graph"];
         put?: never;
         post?: never;
@@ -697,7 +738,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Analyze a siteswap */
+        /**
+         * Validate and analyze a siteswap
+         * @description Parses and validates a siteswap pattern (vanilla, sync, multiplex, passing, or polyrhythm) and returns whether it is valid, prop count, period, max height, prime/excited/single-orbit flags, orbits, entry/exit transitions, and difficulty.
+         */
         get: operations["get-siteswap-info"];
         put?: never;
         post?: never;
@@ -714,7 +758,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a pattern's throws over some beats, with the prop and orbit of each */
+        /**
+         * Get a pattern's throws over some beats, with the prop and orbit of each
+         * @description Lists every throw beat by beat (hand, landing hand, throw height, prop index, and orbit) for vanilla, sync, multiplex, or passing siteswaps.
+         */
         get: operations["get-ladder"];
         put?: never;
         post?: never;
@@ -731,7 +778,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Draw a pattern's ladder diagram as text */
+        /**
+         * Draw a pattern's ladder diagram as text
+         * @description Renders an ASCII/Unicode ladder diagram showing each hand's throws and catches over time.
+         */
         get: operations["get-ladder-text"];
         put?: never;
         post?: never;
@@ -748,7 +798,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the user's library: own, followed and built-in lists */
+        /**
+         * List the user's library: own, followed and built-in lists
+         * @description Returns built-in trick lists (such as the Library of Juggling) for anonymous callers, plus the authenticated user's own and followed lists when a Bearer token is sent.
+         */
         get: operations["list-library"];
         put?: never;
         /** Create a list */
@@ -766,7 +819,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search the public lists */
+        /**
+         * Search the public lists
+         * @description Searches public juggling trick lists by name, sorted by popularity or recency.
+         */
         get: operations["discover-lists"];
         put?: never;
         post?: never;
@@ -783,7 +839,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a list */
+        /**
+         * Get a list
+         * @description Returns metadata for a public, shared, built-in, or user-owned trick list by UUID.
+         */
         get: operations["get-list"];
         put?: never;
         post?: never;
@@ -855,7 +914,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List a list's items in order */
+        /**
+         * List a list's items in order
+         * @description Returns the tricks contained in a public, shared, built-in, or user-owned list in their display order.
+         */
         get: operations["list-list-items"];
         put?: never;
         post?: never;
@@ -1639,7 +1701,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Re-time a pattern onto the beats of a rhythm */
+        /**
+         * Re-time a pattern onto the beats of a rhythm
+         * @description Converts a solo pattern onto the beats of a polyrhythm (e.g. 4:3 or 3:2) and returns the transformed siteswap.
+         */
         get: operations["retime-siteswap"];
         put?: never;
         post?: never;
@@ -1674,7 +1739,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Slide a pattern between async and sync */
+        /**
+         * Slide a pattern between async and sync
+         * @description Shifts one hand by a beat to convert a solo async siteswap into sync notation or vice versa.
+         */
         get: operations["slide-siteswap"];
         put?: never;
         post?: never;
@@ -1812,7 +1880,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find a shortest siteswap that juggles each of some patterns once */
+        /**
+         * Find a shortest siteswap that juggles each of some patterns once
+         * @description Finds a shortest valid transition walk connecting the given vanilla siteswap patterns (which must share the same prop count).
+         */
         get: operations["get-transition"];
         put?: never;
         post?: never;
@@ -1829,7 +1900,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the tricks the user owns or can read */
+        /**
+         * List the tricks the user owns or can read
+         * @description Requires Bearer authentication. Lists the signed-in user's tricks (or all tricks readable via public/shared lists when scope=readable).
+         */
         get: operations["list-tricks"];
         put?: never;
         /** Create a trick */
@@ -1864,7 +1938,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find the user's trick for a siteswap */
+        /**
+         * Find the user's trick for a siteswap
+         * @description Requires Bearer authentication. Finds the signed-in user's trick matching the given siteswap notation, if any.
+         */
         get: operations["find-trick-for-siteswap"];
         put?: never;
         post?: never;
@@ -1915,7 +1992,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the user's tricks for a siteswap's pattern */
+        /**
+         * List the user's tricks for a siteswap's pattern
+         * @description Requires Bearer authentication. Lists all of the user's tricks that share the same canonical siteswap rotation.
+         */
         get: operations["list-same-pattern-tricks"];
         put?: never;
         post?: never;
@@ -1932,7 +2012,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a trick */
+        /**
+         * Get a trick
+         * @description Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.
+         */
         get: operations["get-trick"];
         /** Replace a trick's details */
         put: operations["update-trick"];
@@ -6321,9 +6404,9 @@ export interface operations {
     "get-diagram": {
         parameters: {
             query?: {
-                /** @description Number of props */
+                /** @description Number of props (balls/clubs) */
                 props?: number;
-                /** @description Maximum height of throws */
+                /** @description Maximum throw height (0-20) */
                 height?: number;
             };
             header?: never;
@@ -6357,7 +6440,7 @@ export interface operations {
             query?: {
                 /** @description Number of props */
                 props?: number;
-                /** @description Maximum height of throws */
+                /** @description Maximum throw height (0-20) */
                 height?: number;
             };
             header?: never;
@@ -6389,12 +6472,12 @@ export interface operations {
     "get-diagram-path": {
         parameters: {
             query?: {
-                /** @description Maximum height of throws */
+                /** @description Maximum throw height for the diagram (at least the pattern's max throw); defaults to the pattern's own max throw */
                 height?: number;
             };
             header?: never;
             path: {
-                /** @description The siteswap pattern */
+                /** @description Valid siteswap pattern (e.g. '531', '441', '744') */
                 pattern: string;
             };
             cookie?: never;
@@ -6426,13 +6509,13 @@ export interface operations {
             query?: {
                 /** @description Number of props */
                 props?: number;
-                /** @description Maximum height of throws */
+                /** @description Maximum throw height */
                 height?: number;
-                /** @description Multiplex number */
+                /** @description Max multiplex multiplicity (1 for vanilla) */
                 multiplex?: number;
-                /** @description State a closed walk starts at (default the ground state) */
+                /** @description State bitstring a closed walk starts at (default: ground state) */
                 start?: string;
-                /** @description Let the walk start and end in any state */
+                /** @description Allow the walk to start and end in different states */
                 open?: boolean;
             };
             header?: never;
@@ -6590,25 +6673,25 @@ export interface operations {
     "generate-siteswaps": {
         parameters: {
             query?: {
-                /** @description Number of props */
+                /** @description Exact number of props/balls (1-20) */
                 props?: number;
-                /** @description Height range */
+                /** @description Throw height or range (e.g. '5', '1-7', '-7'). Digits 0-9 or letters a-z for 10-35; defaults to 0 up to max(1, 2*props-1). */
                 height?: string;
-                /** @description Period range */
+                /** @description Pattern period or range (e.g. '3', '1-5'). For sync patterns, counts pairs of beats (up to 10); for polyrhythms, counts cycles (up to 3). */
                 period?: string;
-                /** @description Multiplex number */
+                /** @description Max simultaneous throws per hand or range (e.g. '1' for vanilla/no multiplex, '2' or '1-2' to allow 2-ball multiplexes). */
                 multiplex?: string;
-                /** @description Generate the polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values */
+                /** @description Generate polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values */
                 rhythm?: string;
-                /** @description Comma-separated list of heights to exclude */
+                /** @description Comma-separated list of throw heights to exclude (e.g. '0,1,2' to avoid zeros, zips, and holds) */
                 exclude_heights?: string;
-                /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
+                /** @description Comma-separated list of throw heights that must appear (repeats require multiple occurrences) */
                 must_heights?: string;
-                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns, like (4x,2x), count their period in pairs (up to 10) and are excluded unless the filter names them. */
+                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync. */
                 filter?: string;
-                /** @description Sorting specification */
+                /** @description Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc. */
                 sorters?: string;
-                /** @description Stop after this many siteswaps; the response is then marked truncated */
+                /** @description Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration. */
                 limit?: number;
             };
             header?: never;
@@ -6624,6 +6707,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerateResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-pattern-gif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The siteswap pattern */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pattern as an animated GIF */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/gif": string;
                 };
             };
             /** @description Error */
@@ -6902,11 +7019,11 @@ export interface operations {
             query?: {
                 /** @description Number of props */
                 props?: number;
-                /** @description Maximum height of throws */
+                /** @description Maximum throw height */
                 height?: number;
-                /** @description Multiplex number */
+                /** @description Max multiplex multiplicity (1 for vanilla) */
                 multiplex?: number;
-                /** @description The graph of solo sync patterns, whose throws are even and made by both hands at once; multiplex is ignored */
+                /** @description Use the solo synchronous state graph (even throw heights, both hands throw together; multiplex is ignored) */
                 sync?: boolean;
             };
             header?: never;
@@ -7141,7 +7258,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The siteswap pattern to analyze */
+                /** @description The siteswap pattern to validate and analyze (e.g. '531', '441', '(4,2x)*', '[34]1', '<3p|3p>') */
                 pattern: string;
             };
             cookie?: never;
@@ -7171,14 +7288,14 @@ export interface operations {
     "get-ladder": {
         parameters: {
             query?: {
-                /** @description How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a number of periods */
+                /** @description How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a positive integer number of periods */
                 repeat?: string;
-                /** @description That many beats instead of repeat */
+                /** @description Explicit beat count instead of repeat (0 uses repeat) */
                 beats?: number;
             };
             header?: never;
             path: {
-                /** @description The siteswap pattern */
+                /** @description Siteswap pattern (vanilla, sync like '(4,2x)*', multiplex like '[34]1', or passing like '<3p|3p>') */
                 pattern: string;
             };
             cookie?: never;
@@ -7208,13 +7325,13 @@ export interface operations {
     "get-ladder-text": {
         parameters: {
             query?: {
-                /** @description How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a number of periods */
+                /** @description How long: period, span, full, or a positive integer number of periods */
                 repeat?: string;
-                /** @description That many beats instead of repeat */
+                /** @description Explicit beat count instead of repeat (0 uses repeat) */
                 beats?: number;
                 /** @description Rows per juggler: 1 draws one axis with arcs, 2 a row for each hand */
                 hands?: number;
-                /** @description What to colour the throws by, with ANSI escapes */
+                /** @description What to colour the throws by, with ANSI escapes (use 'none' for plain text) */
                 color?: "none" | "orbit" | "prop" | "height";
             };
             header?: never;
@@ -7312,7 +7429,7 @@ export interface operations {
     "discover-lists": {
         parameters: {
             query?: {
-                /** @description Matches list names, case-insensitively */
+                /** @description Case-insensitive search query matching list names */
                 q?: string;
                 /** @description popular: most followers plus forks first; recent: newest first */
                 sort?: "popular" | "recent";
@@ -9670,12 +9787,12 @@ export interface operations {
     "retime-siteswap": {
         parameters: {
             query: {
-                /** @description The rhythm, faster hand first */
+                /** @description Target polyrhythm as fast:slow (e.g. '3:2', '4:3') */
                 rhythm: string;
             };
             header?: never;
             path: {
-                /** @description The siteswap pattern, one juggler's */
+                /** @description The solo siteswap pattern */
                 pattern: string;
             };
             cookie?: never;
@@ -9769,7 +9886,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The siteswap pattern, one juggler's async or sync */
+                /** @description Solo async or sync siteswap pattern (e.g. '51' or '(4,2x)*') */
                 pattern: string;
             };
             cookie?: never;
@@ -10082,9 +10199,9 @@ export interface operations {
     "get-transition": {
         parameters: {
             query: {
-                /** @description The vanilla patterns, all with the same props */
+                /** @description Vanilla siteswap patterns with the same prop count (1-8 patterns) */
                 patterns: string[] | null;
-                /** @description Go from the first pattern to the last instead of coming back */
+                /** @description Go from the first pattern to the last instead of returning to the starting pattern */
                 one_way?: boolean;
             };
             header?: never;

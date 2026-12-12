@@ -184,6 +184,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Method:      http.MethodGet,
 		Path:        "/lists",
 		Summary:     "List the user's library: own, followed and built-in lists",
+		Description: "Returns built-in trick lists (such as the Library of Juggling) for anonymous callers, plus the authenticated user's own and followed lists when a Bearer token is sent.",
 		Middlewares: optionalAuth(auth),
 	}, func(ctx context.Context, _ *struct{}) (*output[[]listBody], error) {
 		user, _ := UserFromContext(ctx)
@@ -207,9 +208,11 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Method:      http.MethodGet,
 		Path:        "/lists/discover",
 		Summary:     "Search the public lists",
+		Description: "Searches public juggling trick lists by name, sorted by popularity or recency.",
 		Middlewares: optionalAuth(auth),
+		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *struct {
-		Search string `query:"q" maxLength:"100" doc:"Matches list names, case-insensitively"`
+		Search string `query:"q" maxLength:"100" example:"cascade" doc:"Case-insensitive search query matching list names"`
 		Sort   string `query:"sort" enum:"popular,recent" default:"popular" doc:"popular: most followers plus forks first; recent: newest first"`
 		Limit  int32  `query:"limit" minimum:"1" maximum:"100" default:"12"`
 		Offset int32  `query:"offset" minimum:"0" default:"0"`
@@ -301,7 +304,9 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Method:      http.MethodGet,
 		Path:        "/lists/{id}",
 		Summary:     "Get a list",
+		Description: "Returns metadata for a public, shared, built-in, or user-owned trick list by UUID.",
 		Middlewares: optionalAuth(auth),
+		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *idPath) (*output[listBody], error) {
 		user, _ := UserFromContext(ctx)
 		return respondList(ctx, user.ID, input.ID.UUID(), nil)
@@ -347,7 +352,9 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Method:      http.MethodGet,
 		Path:        "/lists/{id}/items",
 		Summary:     "List a list's items in order",
+		Description: "Returns the tricks contained in a public, shared, built-in, or user-owned list in their display order.",
 		Middlewares: optionalAuth(auth),
+		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *idPath) (*output[[]listEntryBody], error) {
 		user, _ := UserFromContext(ctx)
 		entries, err := lists.Entries(ctx, user.ID, input.ID.UUID())

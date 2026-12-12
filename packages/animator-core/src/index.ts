@@ -1,3 +1,4 @@
+export { default as ORBIT_COLORS } from './orbitColors.json'
 export type {
   Vec3,
   ChoreoEvent,

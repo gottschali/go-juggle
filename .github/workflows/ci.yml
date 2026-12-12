@@ -279,6 +279,9 @@ jobs:
       - name: Check generated API types are up to date
         run: make ts-types-check
 
+      - name: Check generated MCP schema and tools are up to date
+        run: make mcp-check
+
       # Each script runs in every workspace package (apps/* and packages/*)
       # that defines it.
       - name: Lint

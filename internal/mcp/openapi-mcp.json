@@ -1,0 +1,3186 @@
+{
+  "components": {
+    "schemas": {
+      "BeatToken": {
+        "additionalProperties": false,
+        "properties": {
+          "heights": {
+            "description": "The heights thrown on this beat, without zeros",
+            "examples": [
+              [
+                4,
+                4
+              ]
+            ],
+            "items": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "is_rest": {
+            "description": "Whether nothing is thrown on this beat: a 0, or the beat after a sync pair",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "text": {
+            "description": "The beat as written, e.g. 5, [43], (4,4); empty for the beat after a sync pair",
+            "examples": [
+              "(4,4)"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "heights",
+          "is_rest"
+        ],
+        "type": "object"
+      },
+      "CellRef": {
+        "additionalProperties": false,
+        "properties": {
+          "col": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "row": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "col"
+        ],
+        "type": "object"
+      },
+      "DiagramCell": {
+        "additionalProperties": false,
+        "properties": {
+          "col": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "link": {
+            "description": "Horizontal corridor connector: none | left | right",
+            "type": "string"
+          },
+          "row": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "symbol": {
+            "description": "loop | throw | up | down | dot | empty",
+            "type": "string"
+          },
+          "throw": {
+            "description": "Throw height when symbol is throw",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "symbol",
+          "link"
+        ],
+        "type": "object"
+      },
+      "DiagramGrid": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DiagramGrid.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cells": {
+            "description": "Rows of N cells each",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/DiagramCell"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "height": {
+            "examples": [
+              5
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "props": {
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "states": {
+            "description": "Ordered states (columns/rows of the matrix)",
+            "items": {
+              "$ref": "#/components/schemas/DiagramState"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "props",
+          "height",
+          "states",
+          "cells"
+        ],
+        "type": "object"
+      },
+      "DiagramPath": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DiagramPath.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cells": {
+            "description": "Ordered cells to highlight",
+            "items": {
+              "$ref": "#/components/schemas/CellRef"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "notation": {
+            "examples": [
+              "531"
+            ],
+            "type": "string"
+          },
+          "prime": {
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "props": {
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "states": {
+            "description": "State ids visited, in order",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "throws": {
+            "description": "Throw of each transition, in order",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "notation",
+          "props",
+          "prime",
+          "cells",
+          "throws",
+          "states"
+        ],
+        "type": "object"
+      },
+      "DiagramResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DiagramResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "diagram": {
+            "description": "a siteswap transition diagram in string representation",
+            "type": "string"
+          },
+          "height": {
+            "description": "Maximum throw height",
+            "examples": [
+              5
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "props": {
+            "description": "Number of props",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "diagram",
+          "props",
+          "height"
+        ],
+        "type": "object"
+      },
+      "DiagramState": {
+        "additionalProperties": false,
+        "properties": {
+          "bits": {
+            "description": "Occupied beats, indexed by beat (0..height-1)",
+            "items": {
+              "type": "boolean"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "State notation, used as identifier",
+            "examples": [
+              "111"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "Display label for the state",
+            "examples": [
+              "111"
+            ],
+            "type": "string"
+          },
+          "props": {
+            "description": "Number of props in this state",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "props",
+          "bits"
+        ],
+        "type": "object"
+      },
+      "DiscoverBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/DiscoverBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/ListBody"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many lists match, across all pages",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lists",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "location": {
+            "description": "Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'",
+            "type": "string"
+          },
+          "message": {
+            "description": "Error message text",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value at the given location"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorModel": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ErrorModel.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "detail": {
+            "description": "A human-readable explanation specific to this occurrence of the problem.",
+            "examples": [
+              "Property foo is required but is missing."
+            ],
+            "type": "string"
+          },
+          "errors": {
+            "description": "Optional list of individual error details",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "instance": {
+            "description": "A URI reference that identifies the specific occurrence of the problem.",
+            "examples": [
+              "https://example.com/error-log/abc123"
+            ],
+            "format": "uri",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status code",
+            "examples": [
+              400
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
+            "examples": [
+              "Bad Request"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "description": "A URI reference to human-readable documentation for the error.",
+            "examples": [
+              "https://example.com/errors/example"
+            ],
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Flags": {
+        "additionalProperties": false,
+        "properties": {
+          "Multiplex": {
+            "type": "boolean"
+          },
+          "Passing": {
+            "type": "boolean"
+          },
+          "Polyrhythm": {
+            "type": "boolean"
+          },
+          "Sync": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "Multiplex",
+          "Sync",
+          "Passing",
+          "Polyrhythm"
+        ],
+        "type": "object"
+      },
+      "Flight": {
+        "additionalProperties": false,
+        "properties": {
+          "beat": {
+            "description": "Beat the prop is thrown on, counted from the start of the pattern",
+            "format": "int64",
+            "type": "integer"
+          },
+          "hand": {
+            "description": "Hand that throws it. Each juggler has two, right (even) then left",
+            "format": "int64",
+            "type": "integer"
+          },
+          "height": {
+            "description": "Beats until it lands",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "index": {
+            "description": "Which of the hand's throws on that beat, for a multiplex",
+            "format": "int64",
+            "type": "integer"
+          },
+          "label": {
+            "description": "The throw as written, where its height is not: a polyrhythm's value, 5¹⁄₃, its height being on a finer grid",
+            "type": "string"
+          },
+          "orbit": {
+            "description": "The site orbit of the throw",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prop": {
+            "description": "Which prop it is, 0 to props-1, in the order the props are caught from beat 0 on",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "description": "Hand that catches it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "beat",
+          "hand",
+          "height",
+          "to",
+          "prop",
+          "orbit"
+        ],
+        "type": "object"
+      },
+      "GenerateResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/GenerateResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "count": {
+            "description": "Number of generated siteswaps",
+            "examples": [
+              10
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "exclude_heights": {
+            "description": "Comma-separated list of heights to exclude",
+            "examples": [
+              "1,2"
+            ],
+            "type": "string"
+          },
+          "order": {
+            "description": "Notations in sorted order. Only set for streamed generation, where the patterns themselves went out in the batches: a client reorders what it already has instead of receiving every pattern twice.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "Why no siteswaps were generated, when provably infeasible",
+            "examples": [
+              "must-include heights sum to 9 but 3 props over period 2 sum to 6"
+            ],
+            "type": "string"
+          },
+          "siteswaps": {
+            "description": "List of generated siteswaps with entries",
+            "items": {
+              "$ref": "#/components/schemas/Siteswap"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "truncated": {
+            "description": "Generation stopped at the requested limit, so further patterns may exist",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count",
+          "siteswaps",
+          "exclude_heights"
+        ],
+        "type": "object"
+      },
+      "GoalBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/GoalBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "achieved": {
+            "description": "Marked achieved, or the current value meets the target",
+            "type": "boolean"
+          },
+          "achievedAt": {
+            "description": "When the goal was ticked off by hand, null when it never was",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "achievedOn": {
+            "description": "When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and left out while the goal is open",
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "description": "The goal's stat over all of the user's logs, null before any log",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "A custom goal's text, ticked off by hand; null for a stat goal",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimated": {
+            "description": "The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listId": {
+            "description": "The list this goal belongs to, null when it stands on its trick alone",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric": {
+            "description": "A stat goal's metric; null for a custom goal",
+            "enum": [
+              "catches",
+              "duration"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "milestone": {
+            "description": "A goal that matters much more than the others; a user has at most 5 open ones",
+            "type": "boolean"
+          },
+          "progress": {
+            "description": "How close the goal is, from 0 to 1 (1 once achieved)",
+            "format": "double",
+            "type": "number"
+          },
+          "side": {
+            "description": "Both requires each hand separately; null counts all logs",
+            "enum": [
+              "left",
+              "right",
+              "both"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stat": {
+            "description": "A stat goal is met once the stat reaches the target; null for a custom goal",
+            "enum": [
+              "best",
+              "mean",
+              "total"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target": {
+            "description": "Null for a custom goal",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "trick": {
+            "$ref": "#/components/schemas/GoalTrickBody"
+          },
+          "trickId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "windowSessions": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "trickId",
+          "trick",
+          "metric",
+          "stat",
+          "target",
+          "description",
+          "windowSessions",
+          "deadline",
+          "achievedAt",
+          "side",
+          "listId",
+          "milestone",
+          "current",
+          "estimated",
+          "progress",
+          "achieved",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "GoalTrickBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "siteswap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "siteswap"
+        ],
+        "type": "object"
+      },
+      "GraphEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "Source state",
+            "examples": [
+              "111"
+            ],
+            "type": "string"
+          },
+          "heights": {
+            "description": "Numeric height of each throw performed during this transition, in the order of throws",
+            "examples": [
+              [
+                3
+              ]
+            ],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "label": {
+            "description": "Concatenated throw label (multiplex throws are wrapped in brackets)",
+            "examples": [
+              "3"
+            ],
+            "type": "string"
+          },
+          "throws": {
+            "description": "Throws performed during this transition",
+            "examples": [
+              [
+                "3"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "to": {
+            "description": "Target state",
+            "examples": [
+              "111"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "throws",
+          "label",
+          "heights"
+        ],
+        "type": "object"
+      },
+      "GraphJSON": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/GraphJSON.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "edges": {
+            "description": "Directed state transitions",
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "nodes": {
+            "description": "States of the graph",
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "type": "object"
+      },
+      "GraphNode": {
+        "additionalProperties": false,
+        "properties": {
+          "ground": {
+            "description": "Whether this is the ground state of its prop count (every beat has one landing)",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "State notation used as the node identifier",
+            "examples": [
+              "111"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "Display label for the node",
+            "examples": [
+              "111"
+            ],
+            "type": "string"
+          },
+          "props": {
+            "description": "Number of props in this state",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "props",
+          "ground"
+        ],
+        "type": "object"
+      },
+      "GraphWalk": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/GraphWalk.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "closed": {
+            "description": "Whether the walk ends where it starts, so its throws are a siteswap",
+            "type": "boolean"
+          },
+          "parts": {
+            "description": "For a transition between patterns, the patterns and the throws between them",
+            "items": {
+              "$ref": "#/components/schemas/GraphWalkPart"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "pattern": {
+            "description": "The throws as one siteswap, for a closed walk",
+            "type": "string"
+          },
+          "repeated": {
+            "description": "For an edge cover, the steps beyond the graph's transitions",
+            "format": "int64",
+            "type": "integer"
+          },
+          "throws": {
+            "description": "The throw of each step of the walk",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "walk": {
+            "description": "The states in order; a closed walk ends where it starts",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "walk",
+          "throws",
+          "closed",
+          "repeated"
+        ],
+        "type": "object"
+      },
+      "GraphWalkPart": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "description": "Position in the walk where the part ends",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "One of the given patterns, or the throws leading to the next one",
+            "enum": [
+              "pattern",
+              "transition"
+            ],
+            "type": "string"
+          },
+          "notation": {
+            "description": "The part's throws",
+            "type": "string"
+          },
+          "start": {
+            "description": "Position in the walk where the part starts",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "notation",
+          "start",
+          "end"
+        ],
+        "type": "object"
+      },
+      "Ladder": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/Ladder.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "beats": {
+            "description": "How many beats the throws cover. A throw can land after them",
+            "examples": [
+              6
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "full_period": {
+            "description": "Beats until every prop is back in the slot it started in",
+            "examples": [
+              18
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "incoming": {
+            "description": "The throws made before beat 0 that are still in the air at it, at their negative beats: the pattern coming in from the left, for a diagram that shows it going on forever",
+            "items": {
+              "$ref": "#/components/schemas/Flight"
+            },
+            "type": "array"
+          },
+          "jugglers": {
+            "examples": [
+              1
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "notation": {
+            "description": "The pattern as written",
+            "examples": [
+              "531"
+            ],
+            "type": "string"
+          },
+          "orbits": {
+            "description": "How many site orbits there are, the Orbit of a throw counting from 0",
+            "examples": [
+              2
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "period": {
+            "description": "The pattern's period in beats (a sync pair takes two)",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "props": {
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "span": {
+            "description": "Beats until the hands are back where they started",
+            "examples": [
+              6
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "step": {
+            "description": "Beats between the throws of a hand: 2 for a sync pattern, whose hands throw together on every other beat, else 1, where the two hands of a juggler take turns",
+            "examples": [
+              1
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "throws": {
+            "description": "Every throw in those beats, by beat then hand",
+            "items": {
+              "$ref": "#/components/schemas/Flight"
+            },
+            "type": "array"
+          },
+          "unit": {
+            "description": "Beats of the ladder a beat of the pattern takes, for a polyrhythm, whose hands throw on a finer grid: its heights and beats are on that grid. Absent for every other pattern, whose unit is 1",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "notation",
+          "jugglers",
+          "props",
+          "orbits",
+          "period",
+          "step",
+          "span",
+          "full_period",
+          "beats",
+          "throws",
+          "incoming"
+        ],
+        "type": "object"
+      },
+      "ListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "builtIn": {
+            "description": "One of the app's built-in lists",
+            "type": "boolean"
+          },
+          "completed": {
+            "description": "The list has goals and every one is achieved",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "followerCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "following": {
+            "description": "Whether the current user follows this list",
+            "type": "boolean"
+          },
+          "forkCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "forkedFrom": {
+            "$ref": "#/components/schemas/ListRefBody",
+            "description": "The list this one was forked from, if the current user can still read it"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalBody"
+            },
+            "type": "array"
+          },
+          "icon": {
+            "description": "A Phosphor icon name, or a single emoji shown as it is",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owned": {
+            "description": "Whether the current user owns, and so can edit, this list",
+            "type": "boolean"
+          },
+          "owner": {
+            "description": "The owner's username",
+            "type": "string"
+          },
+          "relativeCompletion": {
+            "description": "Mean of the goals' progress, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "totalCompletion": {
+            "description": "Share of the list's goals achieved, 0 to 1",
+            "format": "double",
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "visibility": {
+            "description": "shared: anyone with the link can read it, but it is listed nowhere",
+            "enum": [
+              "private",
+              "shared",
+              "public"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "icon",
+          "visibility",
+          "owned",
+          "owner",
+          "builtIn",
+          "itemCount",
+          "following",
+          "followerCount",
+          "forkCount",
+          "goals",
+          "totalCompletion",
+          "relativeCompletion",
+          "completed",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ListEntryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "goals": {
+            "description": "The goals the list sets on this trick, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/GoalBody"
+            },
+            "type": "array"
+          },
+          "position": {
+            "description": "Opaque sort key; send a neighbour's key back to move an item next to it",
+            "type": "string"
+          },
+          "trick": {
+            "$ref": "#/components/schemas/TrickBody"
+          }
+        },
+        "required": [
+          "position",
+          "trick",
+          "goals"
+        ],
+        "type": "object"
+      },
+      "ListRefBody": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Polyrhythm": {
+        "additionalProperties": false,
+        "properties": {
+          "fast": {
+            "description": "Throws of the faster hand per cycle",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "slow": {
+            "description": "Throws of the slower hand per cycle",
+            "examples": [
+              2
+            ],
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fast",
+          "slow"
+        ],
+        "type": "object"
+      },
+      "Siteswap": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/Siteswap.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "beats": {
+            "description": "The pattern beat by beat, a row per juggler: each beat juggled, so a sync pair is followed by a rest beat and an asterisk is spelled out",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/BeatToken"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "array"
+          },
+          "catches_per_minute": {
+            "description": "Estimated catches per minute of the pattern, for converting between a duration and a catch count",
+            "examples": [
+              160
+            ],
+            "format": "double",
+            "type": "number"
+          },
+          "catches_per_period": {
+            "description": "Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "composition": {
+            "description": "Composition of the siteswap, if not prime",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "difficulty": {
+            "description": "Difficulty heuristic of the pattern",
+            "examples": [
+              3.5
+            ],
+            "format": "double",
+            "type": "number"
+          },
+          "entry": {
+            "description": "Entry sequence for an excited siteswap, e.g., 5 for 561",
+            "examples": [
+              "5"
+            ],
+            "type": "string"
+          },
+          "error": {
+            "description": "Error message if invalid",
+            "examples": [
+              ""
+            ],
+            "type": "string"
+          },
+          "exit": {
+            "description": "Exit sequence for an excited siteswap, e.g., 3 for 561",
+            "examples": [
+              "3"
+            ],
+            "type": "string"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/Flags",
+            "description": "Flags indicating the type of siteswap (multiplex, sync, passing, etc.)"
+          },
+          "full_period": {
+            "description": "Beats until every prop is back in the slot it started in, hand included, so the pattern repeats physically. A multiple of the span. For a multiplex it depends on the order the props are matched to throws (see props.go)",
+            "examples": [
+              18
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "heights": {
+            "description": "The distinct throw heights the pattern uses, ascending",
+            "examples": [
+              [
+                1,
+                4
+              ]
+            ],
+            "items": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "inverse": {
+            "description": "The inverse siteswap pattern, if applicable",
+            "examples": [
+              "714"
+            ],
+            "type": "string"
+          },
+          "is_excited": {
+            "description": "Is the pattern excited",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "is_prime": {
+            "description": "Is the pattern prime",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "is_repeated": {
+            "description": "Is the pattern a shorter one repeated, e.g., 531531",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "is_scramble": {
+            "description": "Is each permutation of the pattern a valid siteswap",
+            "examples": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "is_single_orbit": {
+            "description": "Is the pattern a single orbit (monorb)",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "jugglers": {
+            "description": "Number of jugglers",
+            "examples": [
+              1
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "max_height": {
+            "description": "Maximum height of throws (for a polyrhythm, its highest value rounded up)",
+            "examples": [
+              5
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "multiplex": {
+            "description": "Highest number of props thrown or caught at the same time (0 for none)",
+            "examples": [
+              0
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Name of the siteswap pattern",
+            "examples": [
+              "5 ball half shower"
+            ],
+            "type": "string"
+          },
+          "normalized": {
+            "description": "Canonical form of the pattern: its shortest repeating block in canonical rotation, e.g., 441 for 144 and 531 for 531531",
+            "examples": [
+              "441"
+            ],
+            "type": "string"
+          },
+          "notation": {
+            "description": "Siteswap notation",
+            "examples": [
+              "3"
+            ],
+            "type": "string"
+          },
+          "period": {
+            "description": "Period of the pattern",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "polyrhythm": {
+            "$ref": "#/components/schemas/Polyrhythm",
+            "description": "The rhythm of a polyrhythmic pattern, ({4,4,4},{6,6}): reduced, faster hand first"
+          },
+          "polyrhythm_notation": {
+            "description": "A sync pattern that is a polyrhythm, written as one: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) is ({4,4,4},{6,6})",
+            "examples": [
+              "({4,4,4},{6,6})"
+            ],
+            "type": "string"
+          },
+          "props": {
+            "description": "Number of props",
+            "examples": [
+              3
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "site_orbits": {
+            "description": "The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands",
+            "examples": [
+              [
+                "51",
+                "3"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "slides": {
+            "description": "Canonical patterns made by sliding one hand a beat, between sync and async",
+            "examples": [
+              [
+                "3",
+                "51"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "span": {
+            "description": "Beats until the pattern and the hands doing it are back where they started: the period in beats, doubled when an async pattern of odd period swaps its hands every time round",
+            "examples": [
+              6
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "states": {
+            "description": "List of states in the pattern, one per beat. A solo sync pattern has one per pair of throws, with a row per hand, left|right, counting the props landing on each coming pair (11|10); a passing pattern has none",
+            "examples": [
+              [
+                "000",
+                "100"
+              ]
+            ],
+            "items": {},
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sync_notation": {
+            "description": "A polyrhythm written in sync notation, on a grid of pairs fine enough for both hands",
+            "examples": [
+              "(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)"
+            ],
+            "type": "string"
+          },
+          "valid": {
+            "description": "Is the pattern valid",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flags",
+          "notation",
+          "name",
+          "valid"
+        ],
+        "type": "object"
+      },
+      "TransformResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/TransformResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "siteswaps": {
+            "description": "The patterns it makes, each once",
+            "items": {
+              "$ref": "#/components/schemas/Siteswap"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "siteswaps"
+        ],
+        "type": "object"
+      },
+      "TrickAnimation": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/TrickAnimation.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "dwellPct": {
+            "description": "How long a hand holds a prop, 0-100% of what the animator supports",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "preset": {
+            "description": "Key of the animator's hand movement preset, e.g. millsmess",
+            "pattern": "^[a-z0-9]{1,32}$",
+            "type": "string"
+          },
+          "prop": {
+            "description": "The props' shape",
+            "enum": [
+              "ball",
+              "ring",
+              "club",
+              "teapot"
+            ],
+            "type": "string"
+          },
+          "speed": {
+            "description": "Playback speed, independent of the pace",
+            "format": "double",
+            "maximum": 2,
+            "minimum": 0.1,
+            "type": "number"
+          },
+          "tempo": {
+            "description": "Juggling pace in beats per second",
+            "format": "double",
+            "maximum": 6,
+            "minimum": 2,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "TrickBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/TrickBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "animation": {
+            "$ref": "#/components/schemas/TrickAnimation",
+            "description": "How the trick is animated; absent for the animator's defaults"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difficulty": {
+            "description": "Published difficulty, 1-10",
+            "format": "int32",
+            "maximum": 32767,
+            "minimum": -32768,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "numProps": {
+            "format": "int32",
+            "maximum": 32767,
+            "minimum": -32768,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "owned": {
+            "description": "Whether the current user owns, and so can edit, this trick",
+            "type": "boolean"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/TrickPattern",
+            "description": "What the trick's siteswap is like, for filtering; absent without a siteswap"
+          },
+          "props": {
+            "description": "How many props the trick takes: numProps if set, else its siteswap's prop count",
+            "format": "int32",
+            "maximum": 32767,
+            "minimum": -32768,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "siteswap": {
+            "description": "Siteswap notation, if the trick is linked to one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "siteswap",
+          "description",
+          "difficulty",
+          "numProps",
+          "props",
+          "owned",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "TrickPattern": {
+        "additionalProperties": false,
+        "properties": {
+          "catchesPerMinute": {
+            "format": "double",
+            "type": "number"
+          },
+          "catchesPerPeriod": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "composition": {
+            "description": "The prime patterns a composite one is made of; empty for a prime one",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "difficulty": {
+            "description": "The library's difficulty heuristic, not the trick's published difficulty",
+            "format": "double",
+            "type": "number"
+          },
+          "heights": {
+            "description": "The distinct throw heights, ascending",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "isExcited": {
+            "type": "boolean"
+          },
+          "isMultiplex": {
+            "type": "boolean"
+          },
+          "isPassing": {
+            "type": "boolean"
+          },
+          "isPrime": {
+            "type": "boolean"
+          },
+          "isScramblable": {
+            "description": "Every permutation of the throws is a valid siteswap",
+            "type": "boolean"
+          },
+          "isSync": {
+            "type": "boolean"
+          },
+          "jugglers": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maxHeight": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "multiplex": {
+            "description": "Most props one hand throws at once; 1 without multiplex throws",
+            "format": "int64",
+            "type": "integer"
+          },
+          "orbits": {
+            "description": "The site orbits of the pattern, one notation each (531: 51, 3); several props can share an orbit",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "period": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "props": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "props",
+          "period",
+          "maxHeight",
+          "heights",
+          "multiplex",
+          "jugglers",
+          "isExcited",
+          "isPrime",
+          "isMultiplex",
+          "isSync",
+          "isPassing",
+          "orbits",
+          "isScramblable",
+          "difficulty",
+          "catchesPerPeriod",
+          "catchesPerMinute",
+          "composition"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "gojuggle-siteswap-api",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/diagram": {
+      "get": {
+        "description": "Returns an ASCII state-transition table for juggling patterns with the given prop count and max throw height.",
+        "operationId": "get-diagram",
+        "parameters": [
+          {
+            "description": "Number of props (balls/clubs)",
+            "explode": false,
+            "in": "query",
+            "name": "props",
+            "schema": {
+              "description": "Number of props (balls/clubs)",
+              "examples": [
+                3
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum throw height (0-20)",
+            "explode": false,
+            "in": "query",
+            "name": "height",
+            "schema": {
+              "description": "Maximum throw height (0-20)",
+              "examples": [
+                5
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the transition diagram as text",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/diagram/grid": {
+      "get": {
+        "description": "Returns the transition diagram as structured cells (throws, corridors, diagonals) and state headers.",
+        "operationId": "get-diagram-grid",
+        "parameters": [
+          {
+            "description": "Number of props",
+            "explode": false,
+            "in": "query",
+            "name": "props",
+            "schema": {
+              "description": "Number of props",
+              "examples": [
+                3
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum throw height (0-20)",
+            "explode": false,
+            "in": "query",
+            "name": "height",
+            "schema": {
+              "description": "Maximum throw height (0-20)",
+              "examples": [
+                5
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramGrid"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the transition diagram as a grid of cells",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/diagram/path/{pattern}": {
+      "get": {
+        "description": "Returns the coordinates of cells a siteswap pattern visits in the state-transition diagram.",
+        "operationId": "get-diagram-path",
+        "parameters": [
+          {
+            "description": "Valid siteswap pattern (e.g. '531', '441', '744')",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "Valid siteswap pattern (e.g. '531', '441', '744')",
+              "examples": [
+                "531"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum throw height for the diagram (at least the pattern's max throw); defaults to the pattern's own max throw",
+            "explode": false,
+            "in": "query",
+            "name": "height",
+            "schema": {
+              "description": "Maximum throw height for the diagram (at least the pattern's max throw); defaults to the pattern's own max throw",
+              "examples": [
+                5
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramPath"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the cells a pattern traces through the diagram",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/edge-cover": {
+      "get": {
+        "description": "Computes a Chinese Postman walk visiting every valid transition edge in the bounded state graph for the given props and max throw height.",
+        "operationId": "get-edge-cover",
+        "parameters": [
+          {
+            "description": "Number of props",
+            "explode": false,
+            "in": "query",
+            "name": "props",
+            "schema": {
+              "description": "Number of props",
+              "examples": [
+                3
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum throw height",
+            "explode": false,
+            "in": "query",
+            "name": "height",
+            "schema": {
+              "description": "Maximum throw height",
+              "examples": [
+                5
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Max multiplex multiplicity (1 for vanilla)",
+            "explode": false,
+            "in": "query",
+            "name": "multiplex",
+            "schema": {
+              "default": 1,
+              "description": "Max multiplex multiplicity (1 for vanilla)",
+              "examples": [
+                1
+              ],
+              "format": "int64",
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "State bitstring a closed walk starts at (default: ground state)",
+            "explode": false,
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "description": "State bitstring a closed walk starts at (default: ground state)",
+              "examples": [
+                "1101"
+              ],
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Allow the walk to start and end in different states",
+            "explode": false,
+            "in": "query",
+            "name": "open",
+            "schema": {
+              "description": "Allow the walk to start and end in different states",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphWalk"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find a shortest walk through every transition of the state graph",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/generate": {
+      "get": {
+        "description": "Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, and structural filters (prime, excited, single_orbit, repeated, sync). Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').",
+        "operationId": "generate-siteswaps",
+        "parameters": [
+          {
+            "description": "Exact number of props/balls (1-20)",
+            "explode": false,
+            "in": "query",
+            "name": "props",
+            "schema": {
+              "description": "Exact number of props/balls (1-20)",
+              "examples": [
+                4
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Throw height or range (e.g. '5', '1-7', '-7'). Digits 0-9 or letters a-z for 10-35; defaults to 0 up to max(1, 2*props-1).",
+            "explode": false,
+            "in": "query",
+            "name": "height",
+            "schema": {
+              "description": "Throw height or range (e.g. '5', '1-7', '-7'). Digits 0-9 or letters a-z for 10-35; defaults to 0 up to max(1, 2*props-1).",
+              "examples": [
+                "1-7"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pattern period or range (e.g. '3', '1-5'). For sync patterns, counts pairs of beats (up to 10); for polyrhythms, counts cycles (up to 3).",
+            "explode": false,
+            "in": "query",
+            "name": "period",
+            "schema": {
+              "description": "Pattern period or range (e.g. '3', '1-5'). For sync patterns, counts pairs of beats (up to 10); for polyrhythms, counts cycles (up to 3).",
+              "examples": [
+                "3"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Max simultaneous throws per hand or range (e.g. '1' for vanilla/no multiplex, '2' or '1-2' to allow 2-ball multiplexes).",
+            "explode": false,
+            "in": "query",
+            "name": "multiplex",
+            "schema": {
+              "description": "Max simultaneous throws per hand or range (e.g. '1' for vanilla/no multiplex, '2' or '1-2' to allow 2-ball multiplexes).",
+              "examples": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Generate polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values",
+            "explode": false,
+            "in": "query",
+            "name": "rhythm",
+            "schema": {
+              "description": "Generate polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values",
+              "examples": [
+                "3:2"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of throw heights to exclude (e.g. '0,1,2' to avoid zeros, zips, and holds)",
+            "explode": false,
+            "in": "query",
+            "name": "exclude_heights",
+            "schema": {
+              "description": "Comma-separated list of throw heights to exclude (e.g. '0,1,2' to avoid zeros, zips, and holds)",
+              "examples": [
+                "1,2"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of throw heights that must appear (repeats require multiple occurrences)",
+            "explode": false,
+            "in": "query",
+            "name": "must_heights",
+            "schema": {
+              "description": "Comma-separated list of throw heights that must appear (repeats require multiple occurrences)",
+              "examples": [
+                "5,7"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync.",
+            "explode": false,
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "description": "Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync.",
+              "examples": [
+                "prime=only,single_orbit=only"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc.",
+            "explode": false,
+            "in": "query",
+            "name": "sorters",
+            "schema": {
+              "description": "Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc.",
+              "examples": [
+                "props=asc,excited=asc,notation=asc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration.",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 10000,
+              "description": "Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration.",
+              "examples": [
+                50
+              ],
+              "format": "int64",
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Generate siteswaps",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/graph": {
+      "get": {
+        "description": "Returns nodes (juggling states) and labeled transition edges for all valid patterns up to the given props, max throw height, and multiplex count.",
+        "operationId": "get-state-graph",
+        "parameters": [
+          {
+            "description": "Number of props",
+            "explode": false,
+            "in": "query",
+            "name": "props",
+            "schema": {
+              "description": "Number of props",
+              "examples": [
+                3
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum throw height",
+            "explode": false,
+            "in": "query",
+            "name": "height",
+            "schema": {
+              "description": "Maximum throw height",
+              "examples": [
+                5
+              ],
+              "format": "int64",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Max multiplex multiplicity (1 for vanilla)",
+            "explode": false,
+            "in": "query",
+            "name": "multiplex",
+            "schema": {
+              "default": 1,
+              "description": "Max multiplex multiplicity (1 for vanilla)",
+              "examples": [
+                1
+              ],
+              "format": "int64",
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Use the solo synchronous state graph (even throw heights, both hands throw together; multiplex is ignored)",
+            "explode": false,
+            "in": "query",
+            "name": "sync",
+            "schema": {
+              "description": "Use the solo synchronous state graph (even throw heights, both hands throw together; multiplex is ignored)",
+              "examples": [
+                false
+              ],
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphJSON"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the state graph",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/graph/{pattern}": {
+      "get": {
+        "description": "Returns the states and transition edges traversed by a specific siteswap pattern.",
+        "operationId": "get-pattern-state-graph",
+        "parameters": [
+          {
+            "description": "The siteswap pattern",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "The siteswap pattern",
+              "examples": [
+                "531"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Merge parallel edges between the same pair of states",
+            "explode": false,
+            "in": "query",
+            "name": "compress",
+            "schema": {
+              "description": "Merge parallel edges between the same pair of states",
+              "examples": [
+                false
+              ],
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphJSON"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a pattern's state graph",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/info/{pattern}": {
+      "get": {
+        "description": "Parses and validates a siteswap pattern (vanilla, sync, multiplex, passing, or polyrhythm) and returns whether it is valid, prop count, period, max height, prime/excited/single-orbit flags, orbits, entry/exit transitions, and difficulty.",
+        "operationId": "get-siteswap-info",
+        "parameters": [
+          {
+            "description": "The siteswap pattern to validate and analyze (e.g. '531', '441', '(4,2x)*', '[34]1', '\u003c3p|3p\u003e')",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "The siteswap pattern to validate and analyze (e.g. '531', '441', '(4,2x)*', '[34]1', '\u003c3p|3p\u003e')",
+              "examples": [
+                "531"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Siteswap"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Validate and analyze a siteswap",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/ladder/{pattern}": {
+      "get": {
+        "description": "Lists every throw beat by beat (hand, landing hand, throw height, prop index, and orbit) for vanilla, sync, multiplex, or passing siteswaps.",
+        "operationId": "get-ladder",
+        "parameters": [
+          {
+            "description": "Siteswap pattern (vanilla, sync like '(4,2x)*', multiplex like '[34]1', or passing like '\u003c3p|3p\u003e')",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "Siteswap pattern (vanilla, sync like '(4,2x)*', multiplex like '[34]1', or passing like '\u003c3p|3p\u003e')",
+              "examples": [
+                "531"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a positive integer number of periods",
+            "explode": false,
+            "in": "query",
+            "name": "repeat",
+            "schema": {
+              "default": "period",
+              "description": "How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a positive integer number of periods",
+              "examples": [
+                "full"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Explicit beat count instead of repeat (0 uses repeat)",
+            "explode": false,
+            "in": "query",
+            "name": "beats",
+            "schema": {
+              "description": "Explicit beat count instead of repeat (0 uses repeat)",
+              "examples": [
+                24
+              ],
+              "format": "int64",
+              "maximum": 2000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ladder"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a pattern's throws over some beats, with the prop and orbit of each",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/ladder/{pattern}/text": {
+      "get": {
+        "description": "Renders an ASCII/Unicode ladder diagram showing each hand's throws and catches over time.",
+        "operationId": "get-ladder-text",
+        "parameters": [
+          {
+            "description": "The siteswap pattern",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "The siteswap pattern",
+              "examples": [
+                "531"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "How long: period, span, full, or a positive integer number of periods",
+            "explode": false,
+            "in": "query",
+            "name": "repeat",
+            "schema": {
+              "default": "period",
+              "description": "How long: period, span, full, or a positive integer number of periods",
+              "examples": [
+                "full"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Explicit beat count instead of repeat (0 uses repeat)",
+            "explode": false,
+            "in": "query",
+            "name": "beats",
+            "schema": {
+              "description": "Explicit beat count instead of repeat (0 uses repeat)",
+              "examples": [
+                24
+              ],
+              "format": "int64",
+              "maximum": 2000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per juggler: 1 draws one axis with arcs, 2 a row for each hand",
+            "explode": false,
+            "in": "query",
+            "name": "hands",
+            "schema": {
+              "default": 2,
+              "description": "Rows per juggler: 1 draws one axis with arcs, 2 a row for each hand",
+              "format": "int64",
+              "maximum": 2,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "What to colour the throws by, with ANSI escapes (use 'none' for plain text)",
+            "explode": false,
+            "in": "query",
+            "name": "color",
+            "schema": {
+              "default": "none",
+              "description": "What to colour the throws by, with ANSI escapes (use 'none' for plain text)",
+              "enum": [
+                "none",
+                "orbit",
+                "prop",
+                "height"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Draw a pattern's ladder diagram as text",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/lists/discover": {
+      "get": {
+        "description": "Searches public juggling trick lists by name, sorted by popularity or recency.",
+        "operationId": "discover-lists",
+        "parameters": [
+          {
+            "description": "Case-insensitive search query matching list names",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Case-insensitive search query matching list names",
+              "examples": [
+                "cascade"
+              ],
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "popular: most followers plus forks first; recent: newest first",
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "popular",
+              "description": "popular: most followers plus forks first; recent: newest first",
+              "enum": [
+                "popular",
+                "recent"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 12,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Search the public lists",
+        "tags": [
+          "Lists"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/lists/{id}": {
+      "get": {
+        "description": "Returns metadata for a public, shared, built-in, or user-owned trick list by UUID.",
+        "operationId": "get-list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a list",
+        "tags": [
+          "Lists"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/lists/{id}/items": {
+      "get": {
+        "description": "Returns the tricks contained in a public, shared, built-in, or user-owned list in their display order.",
+        "operationId": "list-list-items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListEntryBody"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List a list's items in order",
+        "tags": [
+          "Lists"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/retime/{pattern}": {
+      "get": {
+        "description": "Converts a solo pattern onto the beats of a polyrhythm (e.g. 4:3 or 3:2) and returns the transformed siteswap.",
+        "operationId": "retime-siteswap",
+        "parameters": [
+          {
+            "description": "The solo siteswap pattern",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "The solo siteswap pattern",
+              "examples": [
+                "(6x,2x)(4,6x)(4x,0)(6,4)"
+              ],
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Target polyrhythm as fast:slow (e.g. '3:2', '4:3')",
+            "explode": false,
+            "in": "query",
+            "name": "rhythm",
+            "required": true,
+            "schema": {
+              "description": "Target polyrhythm as fast:slow (e.g. '3:2', '4:3')",
+              "examples": [
+                "4:3"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Re-time a pattern onto the beats of a rhythm",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/slide/{pattern}": {
+      "get": {
+        "description": "Shifts one hand by a beat to convert a solo async siteswap into sync notation or vice versa.",
+        "operationId": "slide-siteswap",
+        "parameters": [
+          {
+            "description": "Solo async or sync siteswap pattern (e.g. '51' or '(4,2x)*')",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "Solo async or sync siteswap pattern (e.g. '51' or '(4,2x)*')",
+              "examples": [
+                "51"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Slide a pattern between async and sync",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/transition": {
+      "get": {
+        "description": "Finds a shortest valid transition walk connecting the given vanilla siteswap patterns (which must share the same prop count).",
+        "operationId": "get-transition",
+        "parameters": [
+          {
+            "description": "Vanilla siteswap patterns with the same prop count (1-8 patterns)",
+            "explode": false,
+            "in": "query",
+            "name": "patterns",
+            "required": true,
+            "schema": {
+              "description": "Vanilla siteswap patterns with the same prop count (1-8 patterns)",
+              "examples": [
+                [
+                  "531",
+                  "441"
+                ]
+              ],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 8,
+              "minItems": 1,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Go from the first pattern to the last instead of returning to the starting pattern",
+            "explode": false,
+            "in": "query",
+            "name": "one_way",
+            "schema": {
+              "description": "Go from the first pattern to the last instead of returning to the starting pattern",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphWalk"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find a shortest siteswap that juggles each of some patterns once",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/tricks/{id}": {
+      "get": {
+        "description": "Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.",
+        "operationId": "get-trick",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrickBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a trick",
+        "tags": [
+          "Tricks"
+        ],
+        "x-mcp": true
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://juggle.ch/api/v1"
+    }
+  ]
+}
