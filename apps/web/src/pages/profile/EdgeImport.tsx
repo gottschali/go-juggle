@@ -41,7 +41,7 @@ export function EdgeImport() {
 
   const upload = useMutation({
     mutationFn: async () => {
-      if (!file) throw new EdgeCsvError('Choose the My events file first.')
+      if (!file) throw new EdgeCsvError('Choose the My connections file first.')
       const { rows } = parseConnectionsCsv(await file.text())
       return importEdgeAttendance({ rows, includeHidden, replace })
     },
@@ -57,14 +57,14 @@ export function EdgeImport() {
       <Stack gap="xs" align="flex-start">
         <Title order={4}>Import events from Juggling Edge</Title>
         <Text size="sm" c="dimmed">
-          Download <b>My events</b> from{' '}
+          Download <b>My connections</b> from{' '}
           <Anchor href={MY_DATA_URL} target="_blank" rel="noreferrer">
             your data page on Juggling Edge
           </Anchor>{' '}
           and choose the file here.
         </Text>
         <FileInput
-          aria-label="My events file"
+          aria-label="My connections file"
           placeholder="Choose the file"
           accept=".csv,text/csv"
           value={file}

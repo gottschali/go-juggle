@@ -61,12 +61,14 @@ export function parseConnectionsCsv(text: string): EdgeCsv {
   if (first.done) throw new EdgeCsvError('The file is empty.')
   const header = first.value.map(normalise)
   if (header[0] === 'setting' && header[1] === 'value') {
-    throw new EdgeCsvError('This is MyProfile.csv. Choose the file from My events instead.')
+    throw new EdgeCsvError('This is MyProfile.csv. Choose the file from My connections instead.')
   }
   const column = (name: string) => header.indexOf(name)
   const [type, id, rank, hide] = ['itemtype', 'itemid', 'rankid', 'hide'].map(column)
   if (type < 0 || id < 0) {
-    throw new EdgeCsvError('This is not the My events file: it has no ItemType and ItemID columns.')
+    throw new EdgeCsvError(
+      'This is not the My connections file: it has no ItemType and ItemID columns.',
+    )
   }
 
   const rows: EdgeRow[] = []
