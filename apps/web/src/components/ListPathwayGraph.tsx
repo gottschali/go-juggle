@@ -1,4 +1,5 @@
 import { Badge, Box, Group, Text, UnstyledButton } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ListEntry } from '../api/types'
@@ -81,18 +82,24 @@ export function ListPathwayGraph({
   }, [picked])
   const layout = useMemo(() => layoutPathway(entries, edges), [entries, edges])
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries])
-  const widest = Math.max(1, ...layout.layers.map((l) => l.length))
+  const { ref: container, width: available } = useElementSize()
+  // Independent items have no layered relationships to preserve. Wrap their
+  // single layer in list order and use the same positions for edit targets.
+  const independent = layout.layers.length === 1
+  const maxColumns = Math.max(1, Math.floor((available - 2 * PAD + GAP_X) / (NODE_W + GAP_X)))
+  const widestLayer = Math.max(1, ...layout.layers.map((l) => l.length))
+  const widest = independent ? Math.min(widestLayer, maxColumns) : widestLayer
+  const rows = independent ? Math.ceil(entries.length / widest) : layout.layers.length
   const width = widest * NODE_W + (widest - 1) * GAP_X + 2 * PAD
-  const height = layout.layers.length * NODE_H + (layout.layers.length - 1) * GAP_Y + 2 * PAD
-  // Each layer is centred in the widest one.
+  const rowGap = independent ? GAP_X : GAP_Y
+  const height = rows * NODE_H + (rows - 1) * rowGap + 2 * PAD
   const pos = (id: string) => {
     const p = layout.place.get(id)
     if (!p) return { x: 0, y: 0 }
-    const count = layout.layers[p.layer].length
-    const offset = ((widest - count) * (NODE_W + GAP_X)) / 2
+    const offset = independent ? 0 : (widest - layout.layers[p.layer].length) / 2
     return {
-      x: PAD + offset + p.index * (NODE_W + GAP_X),
-      y: PAD + p.layer * (NODE_H + GAP_Y),
+      x: PAD + (offset + (p.index % widest)) * (NODE_W + GAP_X),
+      y: PAD + (p.layer + Math.floor(p.index / widest)) * (NODE_H + rowGap),
     }
   }
   const label = (id: string) => {
@@ -110,12 +117,15 @@ export function ListPathwayGraph({
 
   if (entries.length === 0) return null
   return (
-    <Box style={{ overflowX: 'auto' }} data-testid="list-pathway-graph">
+    <Box ref={container} miw={0} style={{ overflowX: 'auto' }} data-testid="list-pathway-graph">
       {editable ? (
         <Text size="xs" c="dimmed" mb={4} aria-live="polite">
           {picked
             ? `Choose what comes after ${label(picked)}, or choose it again (or press Escape) to cancel.`
-            : 'Choose an item, then the one that comes after it. Click a line to take it away.'}
+            : 'Choose an item, then the one that comes after it. Click a solid line to take it away.'}
+          {suggestions.length > 0 &&
+            !picked &&
+            ' Dashed lines are prerequisites from the trick pages. Click one to add it.'}
         </Text>
       ) : null}
       <Box
