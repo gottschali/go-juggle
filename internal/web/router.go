@@ -165,6 +165,7 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 		registerRateRoutes(api, service.NewRateService(deps.Queries), auth)
 		registerSettingsRoutes(api, settings, auth)
 		registerGameRoutes(api, service.NewGameService(deps.Queries), auth)
+		registerEdgeRoutes(api, service.NewEdgeService(deps.Queries, deps.DB), auth)
 		registerImportRoutes(api, service.NewImportService(deps.Queries, deps.DB), auth)
 		registerAdminRoutes(api, service.NewAdminService(deps.Queries, deps.DB), auth)
 		registerTriviaRoutes(api, service.NewTriviaService(deps.Queries), auth)

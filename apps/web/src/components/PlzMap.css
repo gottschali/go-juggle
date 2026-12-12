@@ -53,3 +53,16 @@
 .plz-marker-partial {
   background: linear-gradient(90deg, var(--color-achieved) 50%, var(--color-open) 50%);
 }
+
+/* An imported Juggling Edge event on the practice map. */
+.edge-pin {
+  stroke: var(--color-achieved);
+  fill: var(--color-achieved);
+  fill-opacity: 0.6;
+}
+
+/* Placed from another year of the series or the country, not the venue. */
+.edge-pin-approximate {
+  fill-opacity: 0.15;
+  stroke-dasharray: 3 3;
+}

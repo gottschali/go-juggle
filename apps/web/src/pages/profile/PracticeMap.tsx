@@ -15,6 +15,7 @@ import {
 } from 'react-leaflet'
 import { formatSessionDateTime } from '../../lib/practiceSession'
 import type { PracticeMapPoint } from '../../api/profile'
+import type { EdgePin } from '../../api/edge'
 import { sessionHref } from '../../lib/routes'
 
 type Point = PracticeMapPoint & {
@@ -35,18 +36,28 @@ function PinPicker({ onPick }: { onPick: (point: PracticeMapPoint) => void }) {
   return null
 }
 
-function PracticePins({ points, editing }: { points: Point[]; editing: boolean }) {
+function PracticePins({
+  points,
+  extra,
+  editing,
+}: {
+  points: Point[]
+  /** Other pins to keep in view, such as imported events. */
+  extra: PracticeMapPoint[]
+  editing: boolean
+}) {
   const map = useMap()
   const [zoom, setZoom] = useState(map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
   useEffect(() => {
-    if (!editing && points.length > 0) {
-      map.fitBounds(latLngBounds(points.map(({ latitude, longitude }) => [latitude, longitude])), {
+    const shown = [...points, ...extra]
+    if (!editing && shown.length > 0) {
+      map.fitBounds(latLngBounds(shown.map(({ latitude, longitude }) => [latitude, longitude])), {
         padding: [24, 24],
         maxZoom: 13,
       })
     }
-  }, [editing, map, points])
+  }, [editing, extra, map, points])
 
   // Group pins that overlap at this zoom. Exact matches stay together as
   // the user zooms in, so every session remains reachable from its popup.
@@ -105,16 +116,49 @@ function PracticePins({ points, editing }: { points: Point[]; editing: boolean }
   })
 }
 
+const noPins: EdgePin[] = []
+
+function EdgePins({ pins }: { pins: EdgePin[] }) {
+  return pins.map((pin) => (
+    <CircleMarker
+      key={pin.eventId}
+      center={[pin.latitude, pin.longitude]}
+      radius={6}
+      className={pin.approximate ? 'edge-pin edge-pin-approximate' : 'edge-pin'}
+    >
+      <Popup>
+        <Stack gap={2}>
+          <Anchor
+            href={`https://jugglingedge.com/event.php?EventID=${pin.eventId}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {pin.title}
+          </Anchor>
+          {pin.startDate && <Text size="sm">{pin.startDate}</Text>}
+          <Text size="sm" c="dimmed">
+            Juggling Edge, {pin.role}
+            {pin.approximate && ', approximate place'}
+          </Text>
+        </Stack>
+      </Popup>
+    </CircleMarker>
+  ))
+}
+
 export default function PracticeMap({
   points,
+  edgePins = noPins,
   onPick,
   nearby,
 }: {
   points: Point[]
+  /** The user's imported Juggling Edge events, drawn apart from their sessions. */
+  edgePins?: EdgePin[]
   onPick?: (point: PracticeMapPoint) => void
   nearby?: PracticeMapPoint
 }) {
-  const first = points[0]
+  const first = points[0] ?? edgePins[0]
   // Leaflet reads the initial view once. Keep the user's view as they add or remove a pin.
   const [initialBounds] = useState(() =>
     onPick && !first && nearby
@@ -136,7 +180,8 @@ export default function PracticeMap({
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {onPick && <PinPicker onPick={onPick} />}
-          <PracticePins points={points} editing={Boolean(onPick)} />
+          <PracticePins points={points} extra={edgePins} editing={Boolean(onPick)} />
+          <EdgePins pins={edgePins} />
         </MapContainer>
       </div>
     </Stack>
