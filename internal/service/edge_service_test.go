@@ -110,3 +110,28 @@ func TestEdgePinsFollowTheIndex(t *testing.T) {
 	assert.InDelta(t, 47.1, pins[0].Latitude, 1e-9)
 	assert.Equal(t, EdgeAttendee, pins[0].Role)
 }
+
+// A guest and an account can both have imported the same event (ids are
+// Edge's, not ours), so adopting the guest must not trip the primary key.
+func TestGuestMergeKeepsEdgeAttendance(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := t.Context()
+	edge := NewEdgeService(q, pool)
+	account := createTestUser(t, q)
+	guest, _, err := NewAuthService(q).CreateGuest(ctx)
+	require.NoError(t, err)
+
+	_, err = edge.Import(ctx, account.ID, []EdgeRow{{EventID: 300, RankID: 1}, {EventID: 301, RankID: 7}}, false, false)
+	require.NoError(t, err)
+	_, err = edge.Import(ctx, guest.ID, []EdgeRow{{EventID: 300, RankID: 7}, {EventID: 302, RankID: 7}}, false, false)
+	require.NoError(t, err)
+
+	require.NoError(t, NewGuestMergeService(q, pool).Adopt(ctx, guest.ID, account.ID))
+
+	sum, err := edge.Summary(ctx, account.ID)
+	require.NoError(t, err)
+	assert.Equal(t, 3, sum.Total, "the guest's new event joins; the shared one counts once")
+	var role string
+	require.NoError(t, pool.QueryRow(ctx, "SELECT role FROM edge_attendance WHERE user_id=$1 AND edge_event_id=300", account.ID).Scan(&role))
+	assert.Equal(t, EdgeOrganiser, role, "the account's own row wins")
+}

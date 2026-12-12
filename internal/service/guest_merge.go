@@ -153,6 +153,12 @@ func (s *GuestMergeService) stepAside(ctx context.Context, tx pgx.Tx, guest, acc
 // login sessions and derived badges, which go with the guest. Badges are
 // recalculated for the account as its practice data moves.
 func moveOwned(ctx context.Context, tx pgx.Tx, guest, account pgtype.UUID) error {
+	// Edge event ids are shared, so both sides can hold the same one; the
+	// account's row stays.
+	if _, err := tx.Exec(ctx, `DELETE FROM edge_attendance g USING edge_attendance a
+		WHERE g.user_id = $2 AND a.user_id = $1 AND a.edge_event_id = g.edge_event_id`, account, guest); err != nil {
+		return fmt.Errorf("guest merge: drop duplicate Edge events: %w", err)
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT c.conrelid::regclass::text, a.attname
 		FROM pg_constraint c
