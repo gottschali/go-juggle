@@ -24,7 +24,7 @@ type PatternLine struct {
 type PatternOutcome string
 
 const (
-	// PatternReused goes in as a trick the user already has.
+	// PatternReused goes in as an existing personal or community trick.
 	PatternReused PatternOutcome = "reused"
 	// PatternRenamed gives the user's one trick for the pattern, which had
 	// no name, the line's name, and puts it on the list.
@@ -65,12 +65,13 @@ type PatternResult struct {
 	Err error
 }
 
-// AddPatterns appends patterns to a list owner owns, in the given order,
-// each as one of owner's tricks:
+// AddPatterns appends patterns to a list owner owns, in the given order.
+// It reuses an unambiguous community trick by canonical notation and, if
+// supplied, case-insensitive name. Other lines follow the personal rules:
 //
-//   - A line without a name goes in as AddSiteswaps puts a pattern in:
-//     owner's trick for it (the siteswap-only one first, else the oldest
-//     named one), or a new siteswap-only trick.
+//   - A line without a name uses the owner's trick for the pattern
+//     (the siteswap-only one first, else the oldest named one), or a new
+//     siteswap-only trick.
 //   - A line with a name goes in as owner's trick for the pattern by that
 //     name, matched ignoring case. Failing that, when owner's only trick
 //     for the pattern is a siteswap-only one, it is given the name. Else a
@@ -87,7 +88,7 @@ func (s *ListService) AddPatterns(ctx context.Context, owner, listID pgtype.UUID
 		return nil, err
 	}
 	if dryRun {
-		results, err := planPatterns(ctx, s.q, owner, listID, lines)
+		results, err := planPatterns(ctx, s.q, owner, listID, lines, true)
 		if err != nil {
 			return nil, err
 		}
@@ -117,7 +118,7 @@ func (s *ListService) AddPatterns(ctx context.Context, owner, listID pgtype.UUID
 // appendPatterns plans lines with planPatterns and carries the plan out,
 // inside its caller's transaction.
 func appendPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, lines []PatternLine) ([]PatternResult, error) {
-	results, err := planPatterns(ctx, q, owner, listID, lines)
+	results, err := planPatterns(ctx, q, owner, listID, lines, true)
 	if err != nil {
 		return nil, err
 	}
@@ -127,19 +128,60 @@ func appendPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.
 	return results, nil
 }
 
-// planPatterns works out, without writing anything, what AddPatterns does
-// with each line, against owner's tricks and the list as they are, and as
-// the lines before it leave them.
-func planPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, lines []PatternLine) ([]PatternResult, error) {
+// planPatterns works out what each line does against the existing list
+// and tricks, and the changes the preceding lines would make.
+func planPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, lines []PatternLine, matchCommunity bool) ([]PatternResult, error) {
 	p, err := newPatternPlanner(ctx, q, owner, listID)
 	if err != nil {
 		return nil, err
 	}
-	results := make([]PatternResult, len(lines))
+	parsed := make([]parsedPatternLine, len(lines))
+	patterns := make([]string, 0, len(lines))
 	for i, line := range lines {
-		results[i] = p.plan(PatternLine{Notation: strings.TrimSpace(line.Notation), Name: strings.TrimSpace(line.Name)})
+		parsed[i] = parsePatternLine(line)
+		if parsed[i].pattern != "" {
+			patterns = append(patterns, parsed[i].pattern)
+		}
+	}
+	if matchCommunity && len(patterns) > 0 {
+		rows, err := q.ListPublicTricksForPatterns(ctx, patterns)
+		if err != nil {
+			return nil, fmt.Errorf("list: community matches: %w", err)
+		}
+		p.community = make(map[string][]dbgen.Trick)
+		for _, row := range rows {
+			p.community[row.Notation] = append(p.community[row.Notation], row.Trick)
+		}
+	}
+	results := make([]PatternResult, len(lines))
+	for i, line := range parsed {
+		results[i] = p.plan(line)
 	}
 	return results, nil
+}
+
+type parsedPatternLine struct {
+	line    PatternLine
+	pattern string
+	props   int
+	err     error
+}
+
+func parsePatternLine(line PatternLine) parsedPatternLine {
+	line.Notation = strings.TrimSpace(line.Notation)
+	line.Name = strings.TrimSpace(line.Name)
+	if line.Notation == "" {
+		return parsedPatternLine{line: line, err: ErrUnidentifiedTrick}
+	}
+	parsed, err := siteswap.New(line.Notation)
+	if err != nil {
+		return parsedPatternLine{line: line, err: fmt.Errorf("%w %q: %w", ErrInvalidSiteswap, line.Notation, err)}
+	}
+	pattern := parsed.Normalized
+	if pattern == "" {
+		pattern = line.Notation
+	}
+	return parsedPatternLine{line: line, pattern: pattern, props: parsed.Props}
 }
 
 // patternPlanner holds owner's tricks and the list's members while a batch
@@ -148,6 +190,7 @@ type patternPlanner struct {
 	owner pgtype.UUID
 	// byPattern is owner's tricks for each pattern, by canonical notation.
 	byPattern map[string][]*dbgen.Trick
+	community map[string][]dbgen.Trick
 	// byName is owner's tricks by exact name: names are unique per owner.
 	byName map[string]*dbgen.Trick
 	onList map[pgtype.UUID]bool
@@ -196,31 +239,24 @@ func newPatternPlanner(ctx context.Context, q *dbgen.Queries, owner, listID pgty
 	return p, nil
 }
 
-func (p *patternPlanner) plan(line PatternLine) PatternResult {
+func (p *patternPlanner) plan(parsed parsedPatternLine) PatternResult {
+	line, pattern := parsed.line, parsed.pattern
 	result := PatternResult{Line: line}
-	if line.Notation == "" {
-		result.Outcome, result.Err = PatternInvalid, ErrUnidentifiedTrick
+	if parsed.err != nil {
+		result.Outcome, result.Err = PatternInvalid, parsed.err
 		return result
 	}
-	parsed, err := siteswap.New(line.Notation)
-	if err != nil {
-		result.Outcome, result.Err = PatternInvalid, fmt.Errorf("%w %q: %w", ErrInvalidSiteswap, line.Notation, err)
-		return result
-	}
-	pattern := parsed.Normalized
-	if pattern == "" {
-		pattern = line.Notation
-	}
-	tricks := p.byPattern[pattern]
-
-	var trick *dbgen.Trick
+	trick := uniqueCommunityTrick(p.community[pattern], line.Name)
 	outcome := PatternReused
-	if line.Name == "" {
-		trick = preferredTrick(tricks)
-	} else {
-		trick = trickNamed(tricks, line.Name)
-		if trick == nil && len(tricks) == 1 && !tricks[0].Name.Valid {
-			trick, outcome = tricks[0], PatternRenamed
+	if trick == nil {
+		tricks := p.byPattern[pattern]
+		if line.Name == "" {
+			trick = preferredTrick(tricks)
+		} else {
+			trick = trickNamed(tricks, line.Name)
+			if trick == nil && len(tricks) == 1 && !tricks[0].Name.Valid {
+				trick, outcome = tricks[0], PatternRenamed
+			}
 		}
 	}
 	if trick == nil {
@@ -255,7 +291,7 @@ func (p *patternPlanner) plan(line PatternLine) PatternResult {
 			ID:        newV7(),
 			OwnerID:   p.owner,
 			Name:      pgtype.Text{String: line.Name, Valid: line.Name != ""},
-			NumProps:  pgtype.Int2{Int16: int16(parsed.Props), Valid: parsed.Props > 0},
+			NumProps:  pgtype.Int2{Int16: int16(parsed.props), Valid: parsed.props > 0},
 			CreatedAt: p.now,
 			CreatedBy: p.owner,
 		}
@@ -269,6 +305,23 @@ func (p *patternPlanner) plan(line PatternLine) PatternResult {
 	}
 	result.Outcome, result.Trick = outcome, *trick
 	return result
+}
+
+// uniqueCommunityTrick requires exactly one match. A supplied name
+// narrows candidates without changing the community trick.
+func uniqueCommunityTrick(tricks []dbgen.Trick, name string) *dbgen.Trick {
+	var match *dbgen.Trick
+	for i := range tricks {
+		trick := &tricks[i]
+		if name != "" && (!trick.Name.Valid || !strings.EqualFold(trick.Name.String, name)) {
+			continue
+		}
+		if match != nil {
+			return nil
+		}
+		match = trick
+	}
+	return match
 }
 
 // preferredTrick is GetOwnedTrickForSiteswap's choice among a pattern's
@@ -361,7 +414,7 @@ func applyPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.U
 			CreatedAt:   now,
 			CreatedBy:   owner,
 		}); err != nil {
-			return fmt.Errorf("list: add item: %w", err)
+			return dbError("list: add item", err)
 		}
 		last = position
 	}

@@ -119,7 +119,7 @@ func (s *TagService) AssignToTrick(ctx context.Context, trickID, tagID, taggedBy
 		CreatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 	})
 	if err != nil {
-		return fmt.Errorf("tag: assign: %w", err)
+		return dbError("tag: assign", err)
 	}
 	return nil
 }

@@ -304,7 +304,7 @@ func (s *RateService) Set(ctx context.Context, owner, trickID pgtype.UUID, catch
 	}
 	value, err := numericFromFloat64(catchesPerMinute)
 	if err != nil {
-		return TrickRate{}, fmt.Errorf("rate: set: %w", err)
+		return TrickRate{}, dbError("rate: set", err)
 	}
 	if _, err := s.q.UpsertTrickRate(ctx, dbgen.UpsertTrickRateParams{
 		UserID:           owner,
@@ -312,7 +312,7 @@ func (s *RateService) Set(ctx context.Context, owner, trickID pgtype.UUID, catch
 		CatchesPerMinute: value,
 		CreatedAt:        requiredTimestamptz(time.Now()),
 	}); err != nil {
-		return TrickRate{}, fmt.Errorf("rate: set: %w", err)
+		return TrickRate{}, dbError("rate: set", err)
 	}
 	return trickRate(ctx, s.q, owner, trickID)
 }

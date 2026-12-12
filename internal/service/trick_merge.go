@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -24,7 +26,8 @@ const MaxMergeSources = 20
 // where the tricks disagreed.
 //
 // What the target already has wins where only one can stay: a link, tag
-// or list place it has already, or a reference it already makes. Equal
+// or reference it already makes. List entries keep the target position
+// when both exist and combine their notes, prerequisites and ticks. Equal
 // goals of a user become one (an achieved one if any is). Logs of the
 // same session and metric that can't sit side by side on one trick (a
 // summary and anything else) become one summary of them all. Each user's
@@ -48,22 +51,19 @@ func (s *TrickService) Merge(ctx context.Context, owner, target pgtype.UUID, sou
 
 	var merged dbgen.Trick
 	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if _, err := q.LockAccountUsage(ctx, owner); err != nil {
+			return fmt.Errorf("trick merge: lock account: %w", err)
+		}
 		now := requiredTimestamptz(time.Now())
-		if err := mergeLogs(ctx, q, owner, target, sources, now); err != nil {
-			return err
+		if _, err := q.LockListsForTrickMerge(ctx, sources); err != nil {
+			return fmt.Errorf("trick merge: lock lists: %w", err)
 		}
-		if err := mergeNotes(ctx, q, target, sources, now); err != nil {
-			return err
-		}
-		for _, src := range sources {
-			if err := moveTrickData(ctx, q, owner, target, src, now); err != nil {
+		for _, id := range slices.SortedFunc(slices.Values(append([]pgtype.UUID{target}, sources...)), compareUUIDs) {
+			if _, err := lockOwnedTrick(ctx, q, owner, id); err != nil {
 				return err
 			}
-			if err := q.SoftDeleteTrick(ctx, dbgen.SoftDeleteTrickParams{ID: src, DeletedAt: now, DeletedBy: owner}); err != nil {
-				return fmt.Errorf("trick merge: delete source: %w", err)
-			}
 		}
-		if err := dedupeGoals(ctx, q, owner, target, now); err != nil {
+		if err := mergeTrickData(ctx, q, owner, target, sources, now, true); err != nil {
 			return err
 		}
 		// Last, now that the sources are gone: the target may take one of
@@ -93,11 +93,130 @@ func (s *TrickService) Merge(ctx context.Context, owner, target pgtype.UUID, sou
 	return merged, nil
 }
 
+// UseCommunity merges a private trick into an equivalent public entry.
+// Catalog metadata stays under community control.
+func (s *TrickService) UseCommunity(ctx context.Context, owner, source, target pgtype.UUID) (dbgen.Trick, error) {
+	if source == target {
+		return dbgen.Trick{}, fmt.Errorf("%w: choose a different trick", ErrInvalidMerge)
+	}
+	var community dbgen.Trick
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if _, err := q.LockAccountUsage(ctx, owner); err != nil {
+			return fmt.Errorf("community merge: lock account: %w", err)
+		}
+		previous, err := q.GetOwnedMergeTarget(ctx, dbgen.GetOwnedMergeTargetParams{ID: source, OwnerID: owner})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("community merge: check earlier request: %w", err)
+		}
+		if previous.Valid && previous != target {
+			return ErrNotFound
+		}
+		if _, err := q.LockListsForTrickMerge(ctx, []pgtype.UUID{source}); err != nil {
+			return fmt.Errorf("community merge: lock lists: %w", err)
+		}
+		var private dbgen.Trick
+		if !previous.Valid {
+			private, err = lockOwnedTrick(ctx, q, owner, source)
+			if err != nil {
+				return err
+			}
+			if private.Visibility != dbgen.TrickVisibilityPrivate {
+				return ErrForbidden
+			}
+		}
+		community, err = q.LockCommunityTrick(ctx, target)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("community merge: lock target: %w", err)
+		}
+		if previous.Valid {
+			return nil
+		}
+		if !compatibleCommunityTrick(private, community.SiteswapID, community.Name, community.NumProps) {
+			return fmt.Errorf("%w: choose a community trick with the same siteswap or name and prop count", ErrInvalidMerge)
+		}
+		return mergeTrickData(ctx, q, owner, target, []pgtype.UUID{source}, requiredTimestamptz(time.Now()), false)
+	})
+	if err != nil {
+		return dbgen.Trick{}, err
+	}
+	return community, nil
+}
+
+func compatibleCommunityTrick(source dbgen.Trick, siteswap pgtype.UUID, name pgtype.Text, props pgtype.Int2) bool {
+	if source.SiteswapID.Valid && siteswap.Valid {
+		return source.SiteswapID == siteswap
+	}
+	return source.Name.Valid && name.Valid && strings.EqualFold(formatPublicationName(source.Name.String), name.String) &&
+		(!source.NumProps.Valid || !props.Valid || source.NumProps.Int16 == props.Int16)
+}
+
+// mergeTrickData moves personal data per user and retires the duplicates.
+// Only a merge into another private trick carries links and references over.
+func mergeTrickData(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, sources []pgtype.UUID, now pgtype.Timestamptz, moveRelationships bool) error {
+	goalUsers, err := q.ListUsersWithMergedGoals(ctx, sources)
+	if err != nil {
+		return fmt.Errorf("trick merge: list goal users: %w", err)
+	}
+	// Fold membership before moving data that can create a library row.
+	for _, src := range sources {
+		if err := q.MergeTrickLibrary(ctx, dbgen.MergeTrickLibraryParams{Source: src, Target: target}); err != nil {
+			return fmt.Errorf("trick merge: library: %w", err)
+		}
+	}
+	if err := mergeLogs(ctx, q, owner, target, sources, now); err != nil {
+		return err
+	}
+	if err := mergeNotes(ctx, q, target, sources, now); err != nil {
+		return err
+	}
+	for _, src := range sources {
+		if moveRelationships {
+			if err := moveTrickRelationships(ctx, q, owner, target, src, now); err != nil {
+				return err
+			}
+		}
+		if err := moveTrickData(ctx, q, owner, target, src, now); err != nil {
+			return err
+		}
+		if err := q.RetireMergedTrick(ctx, dbgen.RetireMergedTrickParams{Source: src, Target: target, Owner: owner, Now: now}); err != nil {
+			return fmt.Errorf("trick merge: retire source: %w", err)
+		}
+		if err := q.RepointMergeRedirects(ctx, dbgen.RepointMergeRedirectsParams{Source: src, Target: target}); err != nil {
+			return fmt.Errorf("trick merge: repoint old links: %w", err)
+		}
+	}
+	if len(goalUsers) > 0 {
+		return dedupeGoals(ctx, q, owner, target, goalUsers, now)
+	}
+	return nil
+}
+
 // ErrInvalidMerge is returned for a merge the service won't run.
 var ErrInvalidMerge = fmt.Errorf("invalid merge")
 
 func compareUUIDs(a, b pgtype.UUID) int {
 	return slices.Compare(a.Bytes[:], b.Bytes[:])
+}
+
+func moveTrickRelationships(ctx context.Context, q *dbgen.Queries, owner, target, source pgtype.UUID, now pgtype.Timestamptz) error {
+	if err := q.MoveTrickLinks(ctx, dbgen.MoveTrickLinksParams{Target: target, Source: source}); err != nil {
+		return fmt.Errorf("trick merge: move links: %w", err)
+	}
+	if err := q.DeleteTrickLinksOf(ctx, source); err != nil {
+		return fmt.Errorf("trick merge: drop duplicate links: %w", err)
+	}
+	if err := q.MoveTrickReferences(ctx, dbgen.MoveTrickReferencesParams{Target: target, Source: source}); err != nil {
+		return fmt.Errorf("trick merge: move references: %w", err)
+	}
+	if err := q.SoftDeleteTrickReferencesOf(ctx, dbgen.SoftDeleteTrickReferencesOfParams{
+		FromTrickID: source, DeletedAt: now, DeletedBy: owner,
+	}); err != nil {
+		return fmt.Errorf("trick merge: drop duplicate references: %w", err)
+	}
+	return nil
 }
 
 // moveTrickData moves what hangs off src, other than logs and notes, to
@@ -109,26 +228,9 @@ func moveTrickData(ctx context.Context, q *dbgen.Queries, owner, target, src pgt
 	}{
 		{"tags", func() error { return q.CopyTrickTagsTo(ctx, dbgen.CopyTrickTagsToParams{Target: target, Source: src}) }},
 		{"tags", func() error { return q.DeleteTrickTagsOf(ctx, src) }},
-		{"links", func() error { return q.MoveTrickLinks(ctx, dbgen.MoveTrickLinksParams{Target: target, Source: src}) }},
-		{"links", func() error { return q.DeleteTrickLinksOf(ctx, src) }},
-		{"references", func() error {
-			return q.MoveTrickReferences(ctx, dbgen.MoveTrickReferencesParams{Target: target, Source: src})
-		}},
-		{"references", func() error {
-			return q.SoftDeleteTrickReferencesOf(ctx, dbgen.SoftDeleteTrickReferencesOfParams{FromTrickID: src, DeletedAt: now, DeletedBy: owner})
-		}},
-		// A list place moves in three statements: drop the target's
-		// tombstones so a re-add isn't blocked, move src's places over,
-		// then tombstone what is left of src's.
-		{"lists", func() error {
-			if err := q.DropTrickListTombstones(ctx, dbgen.DropTrickListTombstonesParams{Target: target, Source: src}); err != nil {
-				return err
-			}
-			if err := q.MoveTrickListItems(ctx, dbgen.MoveTrickListItemsParams{Target: target, Source: src, Now: now, UserID: owner}); err != nil {
-				return err
-			}
-			return q.SoftDeleteTrickListItemsOf(ctx, dbgen.SoftDeleteTrickListItemsOfParams{TrickID: src, DeletedAt: now, DeletedBy: owner})
-		}},
+		{"rates", func() error { return q.MoveTrickRates(ctx, dbgen.MoveTrickRatesParams{Target: target, Source: src}) }},
+		{"rates", func() error { return q.DeleteTrickRatesOf(ctx, src) }},
+		{"lists", func() error { return mergeTrickListItems(ctx, q, owner, target, src, now) }},
 		// Review state moves per user, and only where the target has
 		// none: the target is the trick that survives, so its schedule
 		// and its bar are the ones with practice behind them. The event
@@ -167,6 +269,71 @@ func moveTrickData(ctx context.Context, q *dbgen.Queries, owner, target, src pgt
 	return nil
 }
 
+// mergeTrickListItems retains source item IDs wherever the target has
+// no live entry. Where both exist, it folds the source into the target.
+func mergeTrickListItems(ctx context.Context, q *dbgen.Queries, owner, target, source pgtype.UUID, now pgtype.Timestamptz) error {
+	if err := q.DropTrickListTombstones(ctx, dbgen.DropTrickListTombstonesParams{Target: target, Source: source}); err != nil {
+		return err
+	}
+	if err := q.MoveTrickListItems(ctx, dbgen.MoveTrickListItemsParams{Target: target, Source: source, Now: now, UserID: owner}); err != nil {
+		return err
+	}
+	duplicates, err := q.MergeDuplicateTrickListNotes(ctx, dbgen.MergeDuplicateTrickListNotesParams{
+		Target: target, Source: source, Now: now, UserID: owner,
+	})
+	if err != nil {
+		return err
+	}
+	for _, item := range duplicates {
+		if err := q.MoveListItemTicks(ctx, dbgen.MoveListItemTicksParams{
+			SourceItemID: item.SourceItemID, TargetItemID: item.TargetItemID,
+		}); err != nil {
+			return err
+		}
+		if err := redirectListItemEdges(ctx, q, item.TrickListID, item.SourceItemID, item.TargetItemID); err != nil {
+			return err
+		}
+	}
+	return q.SoftDeleteTrickListItemsOf(ctx, dbgen.SoftDeleteTrickListItemsOfParams{TrickID: source, DeletedAt: now, DeletedBy: owner})
+}
+
+// redirectListItemEdges gives the surviving graph priority. Redirected
+// edges are considered in creation order, with ties broken by item IDs.
+func redirectListItemEdges(ctx context.Context, q *dbgen.Queries, listID, source, target pgtype.UUID) error {
+	rows, err := q.ListTrickListEdges(ctx, listID)
+	if err != nil {
+		return err
+	}
+	edges := make([]ListEdge, 0, len(rows))
+	for _, row := range rows {
+		if row.FromItemID != source && row.ToItemID != source {
+			edges = append(edges, ListEdge{From: row.FromItemID, To: row.ToItemID})
+		}
+	}
+	for _, row := range rows {
+		edge := ListEdge{From: row.FromItemID, To: row.ToItemID}
+		switch source {
+		case edge.From:
+			edge.From = target
+		case edge.To:
+			edge.To = target
+		default:
+			continue
+		}
+		if slices.Contains(edges, edge) || reaches(edges, edge.To, edge.From) {
+			continue
+		}
+		if err := q.AddTrickListEdge(ctx, dbgen.AddTrickListEdgeParams{
+			TrickListID: listID, FromItemID: edge.From, ToItemID: edge.To,
+			CreatedAt: row.CreatedAt, CreatedBy: row.CreatedBy,
+		}); err != nil {
+			return err
+		}
+		edges = append(edges, edge)
+	}
+	return q.RemoveTrickListEdgesOfItem(ctx, dbgen.RemoveTrickListEdgesOfItemParams{TrickListID: listID, FromItemID: source})
+}
+
 // guardKey is what practice_log_guard keeps apart on one trick: a summary
 // can't share it with any other log.
 type guardKey struct {
@@ -179,7 +346,7 @@ type guardKey struct {
 // trick, they become a single summary on the target, so the plain move
 // afterwards can't put a summary next to another log.
 func mergeLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, sources []pgtype.UUID, now pgtype.Timestamptz) error {
-	logs, err := q.ListLiveLogsOfTricks(ctx, append([]pgtype.UUID{target}, sources...))
+	logs, err := q.ListLogsForTrickMerge(ctx, dbgen.ListLogsForTrickMergeParams{Target: target, Sources: sources})
 	if err != nil {
 		return fmt.Errorf("trick merge: list logs: %w", err)
 	}
@@ -292,7 +459,7 @@ func pickOptional(acc, v *float64, pick func(a, b float64) float64) *float64 {
 // first source's.
 func mergeNotes(ctx context.Context, q *dbgen.Queries, target pgtype.UUID, sources []pgtype.UUID, now pgtype.Timestamptz) error {
 	ids := append([]pgtype.UUID{target}, sources...)
-	notes, err := q.ListTrickNotesOf(ctx, ids)
+	notes, err := q.ListTrickNotesOf(ctx, dbgen.ListTrickNotesOfParams{Target: target, Sources: sources})
 	if err != nil {
 		return fmt.Errorf("trick merge: list notes: %w", err)
 	}
@@ -374,8 +541,8 @@ func keyOfGoal(g dbgen.Goal) goalKey {
 // in ListLiveGoalsOfTrick's order (achieved first), and gives it the list
 // one of the others was on when it has none itself, and the milestone
 // flag when one of them had it.
-func dedupeGoals(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, now pgtype.Timestamptz) error {
-	goals, err := q.ListLiveGoalsOfTrick(ctx, target)
+func dedupeGoals(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, users []pgtype.UUID, now pgtype.Timestamptz) error {
+	goals, err := q.ListLiveGoalsOfTrick(ctx, dbgen.ListLiveGoalsOfTrickParams{TrickID: target, Users: users})
 	if err != nil {
 		return fmt.Errorf("trick merge: list goals: %w", err)
 	}

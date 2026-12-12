@@ -78,21 +78,20 @@ func DecodeAnimation(raw []byte) *TrickAnimation {
 // SetAnimation sets how a trick owner owns is animated; nil goes back to
 // the defaults.
 func (s *TrickService) SetAnimation(ctx context.Context, owner, id pgtype.UUID, a *TrickAnimation) (dbgen.Trick, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
-		return dbgen.Trick{}, err
-	}
-	raw, err := EncodeAnimation(a)
-	if err != nil {
-		return dbgen.Trick{}, err
-	}
-	updated, err := s.q.SetTrickAnimation(ctx, dbgen.SetTrickAnimationParams{
-		ID:        id,
-		Animation: raw,
-		UpdatedAt: requiredTimestamptz(time.Now()),
-		UpdatedBy: owner,
+	return writeOwnedTrick(ctx, s, owner, id, func(q *dbgen.Queries) (dbgen.Trick, error) {
+		raw, err := EncodeAnimation(a)
+		if err != nil {
+			return dbgen.Trick{}, err
+		}
+		updated, err := q.SetTrickAnimation(ctx, dbgen.SetTrickAnimationParams{
+			ID:        id,
+			Animation: raw,
+			UpdatedAt: requiredTimestamptz(time.Now()),
+			UpdatedBy: owner,
+		})
+		if err != nil {
+			return dbgen.Trick{}, dbError("trick: set animation", err)
+		}
+		return updated, nil
 	})
-	if err != nil {
-		return dbgen.Trick{}, dbError("trick: set animation", err)
-	}
-	return updated, nil
 }

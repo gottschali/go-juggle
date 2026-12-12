@@ -49,11 +49,50 @@ WHERE deleted_at IS NULL AND (from_trick_id = $1 OR to_trick_id = $1);
 
 -- name: ListTrickNotesOf :many
 SELECT user_id, trick_id, note, difficulty, created_at, updated_at
-FROM trick_notes
-WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]);
+FROM trick_notes n
+WHERE n.trick_id = ANY (sqlc.arg(sources)::uuid[])
+   OR (n.trick_id = sqlc.arg(target)::uuid AND EXISTS (
+       SELECT 1 FROM trick_notes s WHERE s.trick_id = ANY (sqlc.arg(sources)::uuid[]) AND s.user_id = n.user_id
+   ));
 
 -- name: DeleteTrickNotesOf :exec
 DELETE FROM trick_notes WHERE trick_id = $1;
+
+-- name: LockListsForTrickMerge :many
+-- Serialize with list edits, taking the list locks in a consistent order.
+SELECT l.id
+FROM trick_lists l
+WHERE EXISTS (
+    SELECT 1 FROM trick_list_items i
+    WHERE i.trick_list_id = l.id AND i.trick_id = ANY (sqlc.arg(sources)::uuid[])
+      AND i.deleted_at IS NULL
+)
+ORDER BY l.id
+FOR UPDATE OF l;
+
+-- name: MergeDuplicateTrickListNotes :many
+-- Keep the target's item and fold in the source note. Return the item
+-- IDs so the caller can also merge their completion and prerequisites.
+UPDATE trick_list_items t
+SET note = CASE
+        WHEN s.note IS NULL OR t.note = s.note THEN t.note
+        ELSE concat_ws(E'\n\n', t.note, s.note)
+    END,
+    updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+FROM trick_list_items s
+WHERE t.trick_id = sqlc.arg(target)::uuid AND s.trick_id = sqlc.arg(source)::uuid
+  AND t.trick_list_id = s.trick_list_id
+  AND t.deleted_at IS NULL AND s.deleted_at IS NULL
+RETURNING t.trick_list_id, t.id AS target_item_id, s.id AS source_item_id;
+
+-- name: MoveListItemTicks :exec
+WITH moved AS (
+    DELETE FROM trick_list_item_ticks WHERE item_id = sqlc.arg(source_item_id)::uuid
+    RETURNING user_id, ticked_at
+)
+INSERT INTO trick_list_item_ticks (user_id, item_id, ticked_at)
+SELECT user_id, sqlc.arg(target_item_id)::uuid, ticked_at FROM moved
+ON CONFLICT (user_id, item_id) DO NOTHING;
 
 -- name: DropTrickListTombstones :exec
 -- The target's deleted items in the lists the source is live in, which
@@ -140,7 +179,7 @@ WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
 -- Every user's live goals on a trick, achieved ones first, so merging
 -- keeps an achieved goal over an equal open one.
 SELECT * FROM goal
-WHERE trick_id = $1 AND deleted_at IS NULL
+WHERE trick_id = $1 AND user_id = ANY(sqlc.arg(users)::uuid[]) AND deleted_at IS NULL
 ORDER BY achieved_at NULLS LAST, created_at;
 
 -- name: AdoptGoalTrickList :exec
@@ -159,6 +198,19 @@ SELECT * FROM practice_log
 WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]) AND deleted_at IS NULL
 ORDER BY performed_at, id;
 
+-- name: ListLogsForTrickMerge :many
+-- Only target histories that share a merge group need to be read.
+SELECT l.* FROM practice_log l
+WHERE l.deleted_at IS NULL AND (
+    l.trick_id = ANY (sqlc.arg(sources)::uuid[])
+    OR (l.trick_id = sqlc.arg(target)::uuid AND EXISTS (
+        SELECT 1 FROM practice_log s
+        WHERE s.trick_id = ANY (sqlc.arg(sources)::uuid[]) AND s.deleted_at IS NULL
+          AND s.user_id = l.user_id AND s.metric = l.metric AND s.session_id IS NOT DISTINCT FROM l.session_id
+    ))
+)
+ORDER BY l.performed_at, l.id;
+
 -- name: SetMergedLog :exec
 -- Turns a log into the summary of a merged (session, metric).
 UPDATE practice_log
@@ -169,3 +221,40 @@ WHERE id = $1 AND deleted_at IS NULL;
 -- name: MoveTrickLogs :exec
 UPDATE practice_log SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
 WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
+
+-- name: LockCommunityTrick :one
+-- Serialize merges that might fold the same reader's data into this entry.
+SELECT * FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR NO KEY UPDATE;
+
+-- name: GetOwnedMergeTarget :one
+SELECT merged_into_id FROM tricks
+WHERE id = $1 AND owner_id = $2 AND deleted_at IS NOT NULL AND merged_into_id IS NOT NULL;
+
+-- name: RetireMergedTrick :exec
+UPDATE tricks
+SET deleted_at = sqlc.arg(now), deleted_by = sqlc.arg(owner), updated_at = sqlc.arg(now),
+    updated_by = sqlc.arg(owner), merged_into_id = sqlc.arg(target)
+WHERE id = sqlc.arg(source) AND deleted_at IS NULL;
+
+-- name: ResolveMergedTrick :one
+SELECT t.id FROM tricks s JOIN tricks t ON t.id = s.merged_into_id
+WHERE s.id = $1 AND s.deleted_at IS NOT NULL AND t.deleted_at IS NULL;
+
+-- name: RepointMergeRedirects :exec
+-- Keep every previous alias pointed directly at the surviving trick.
+UPDATE tricks SET merged_into_id = sqlc.arg(target) WHERE merged_into_id = sqlc.arg(source);
+
+-- name: ListUsersWithMergedGoals :many
+SELECT DISTINCT user_id FROM goal
+WHERE trick_id = ANY(sqlc.arg(sources)::uuid[]) AND deleted_at IS NULL;
+
+-- name: MoveTrickRates :exec
+UPDATE trick_rate r SET trick_id = sqlc.arg(target)::uuid
+WHERE trick_id = sqlc.arg(source)::uuid
+  AND NOT EXISTS (
+      SELECT 1 FROM trick_rate t
+      WHERE t.user_id = r.user_id AND t.trick_id = sqlc.arg(target)::uuid
+  );
+
+-- name: DeleteTrickRatesOf :exec
+DELETE FROM trick_rate WHERE trick_id = $1;

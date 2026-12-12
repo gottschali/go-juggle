@@ -72,7 +72,7 @@ function LinkItem({
   }
   return (
     <Group gap={4} wrap="nowrap">
-      <Anchor href={link.url} target="_blank" rel="noreferrer" size="sm" truncate>
+      <Anchor href={link.url} target="_blank" rel="nofollow noopener noreferrer" size="sm" truncate>
         {link.label ?? link.url}
       </Anchor>
       {removeButton}

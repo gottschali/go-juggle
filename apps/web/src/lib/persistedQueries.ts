@@ -33,6 +33,7 @@ const persistedKeys: QueryKey[] = [
   tagQueries.assignments().queryKey,
   trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
   trickQueries.list().queryKey,
+  trickQueries.library().queryKey,
   trickQueries.readable().queryKey,
   tagQueries.list().queryKey,
   listQueries.list().queryKey,

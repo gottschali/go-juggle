@@ -124,7 +124,7 @@ func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoa
 	cols.TrickListID = p.TrickListID
 	goal, err := s.q.CreateGoal(ctx, cols)
 	if err != nil {
-		return dbgen.Goal{}, fmt.Errorf("goal: create: %w", err)
+		return dbgen.Goal{}, dbError("goal: create", err)
 	}
 	return goal, nil
 }

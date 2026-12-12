@@ -17,7 +17,7 @@ INSERT INTO tricks (
     created_at, created_by, updated_at, updated_by, animation
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, $10)
-RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation
+RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id
 `
 
 type CreateTrickParams struct {
@@ -62,12 +62,16 @@ func (q *Queries) CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }
 
 const getOwnedTrickForSiteswap = `-- name: GetOwnedTrickForSiteswap :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation FROM tricks
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks
 WHERE owner_id = $1 AND siteswap_id = $2 AND deleted_at IS NULL
 ORDER BY (name IS NULL) DESC, created_at
 LIMIT 1
@@ -100,12 +104,16 @@ func (q *Queries) GetOwnedTrickForSiteswap(ctx context.Context, arg GetOwnedTric
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }
 
 const getTrick = `-- name: GetTrick :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation FROM tricks WHERE id = $1 AND deleted_at IS NULL
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
@@ -126,12 +134,16 @@ func (q *Queries) GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }
 
 const getTrickByOwnerName = `-- name: GetTrickByOwnerName :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation FROM tricks WHERE owner_id = $1 AND name = $2 AND deleted_at IS NULL
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE owner_id = $1 AND name = $2 AND deleted_at IS NULL AND visibility = 'private'
 `
 
 type GetTrickByOwnerNameParams struct {
@@ -157,6 +169,10 @@ func (q *Queries) GetTrickByOwnerName(ctx context.Context, arg GetTrickByOwnerNa
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }
@@ -167,6 +183,7 @@ SELECT EXISTS (
     WHERE t.id = $1 AND t.deleted_at IS NULL
       AND (
         t.owner_id = $2
+        OR t.visibility = 'public'
         OR EXISTS (
             SELECT 1 FROM trick_list_items i
             JOIN trick_lists l ON l.id = i.trick_list_id
@@ -182,14 +199,64 @@ type IsTrickReadableParams struct {
 	UserID  pgtype.UUID `json:"user_id"`
 }
 
-// A user can read a trick they own, or any trick on a live list that is
-// public or theirs. Writing stays owner-only; this only gates reads (and
-// the per-user data hanging off a trick: notes, logs, goals, tags).
+// A user can read their own tricks, public tricks, and tricks on their
+// own or public lists. Ownership and per-user data are checked separately.
 func (q *Queries) IsTrickReadable(ctx context.Context, arg IsTrickReadableParams) (bool, error) {
 	row := q.db.QueryRow(ctx, isTrickReadable, arg.TrickID, arg.UserID)
 	var readable bool
 	err := row.Scan(&readable)
 	return readable, err
+}
+
+const listLibraryTricks = `-- name: ListLibraryTricks :many
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id FROM trick_library l
+JOIN tricks t ON t.id = l.trick_id
+WHERE l.user_id = $1 AND l.archived_at IS NULL AND t.deleted_at IS NULL
+  AND (t.owner_id = l.user_id OR t.visibility = 'public')
+ORDER BY t.name, t.id
+`
+
+type ListLibraryTricksRow struct {
+	Trick Trick `json:"trick"`
+}
+
+func (q *Queries) ListLibraryTricks(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTricksRow, error) {
+	rows, err := q.db.Query(ctx, listLibraryTricks, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLibraryTricksRow{}
+	for rows.Next() {
+		var i ListLibraryTricksRow
+		if err := rows.Scan(
+			&i.Trick.ID,
+			&i.Trick.OwnerID,
+			&i.Trick.Name,
+			&i.Trick.SiteswapID,
+			&i.Trick.Description,
+			&i.Trick.Difficulty,
+			&i.Trick.NumProps,
+			&i.Trick.CreatedAt,
+			&i.Trick.CreatedBy,
+			&i.Trick.UpdatedAt,
+			&i.Trick.UpdatedBy,
+			&i.Trick.DeletedAt,
+			&i.Trick.DeletedBy,
+			&i.Trick.Animation,
+			&i.Trick.Visibility,
+			&i.Trick.PublishedBy,
+			&i.Trick.PublishedAt,
+			&i.Trick.MergedIntoID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listLiveNamelessTricksForSiteswap = `-- name: ListLiveNamelessTricksForSiteswap :many
@@ -259,11 +326,67 @@ func (q *Queries) ListOwnedSiteswapTricks(ctx context.Context, ownerID pgtype.UU
 	return items, nil
 }
 
+const listPublicTricksForPatterns = `-- name: ListPublicTricksForPatterns :many
+SELECT s.notation, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id
+FROM siteswaps s
+JOIN tricks t ON t.siteswap_id = s.id
+WHERE s.notation = ANY($1::text[])
+  AND t.visibility = 'public' AND t.deleted_at IS NULL
+`
+
+type ListPublicTricksForPatternsRow struct {
+	Notation string `json:"notation"`
+	Trick    Trick  `json:"trick"`
+}
+
+// The catalog uses canonical siteswap rows. Fetch only the patterns in
+// the paste so preview cost does not grow with the whole catalog.
+func (q *Queries) ListPublicTricksForPatterns(ctx context.Context, patterns []string) ([]ListPublicTricksForPatternsRow, error) {
+	rows, err := q.db.Query(ctx, listPublicTricksForPatterns, patterns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPublicTricksForPatternsRow{}
+	for rows.Next() {
+		var i ListPublicTricksForPatternsRow
+		if err := rows.Scan(
+			&i.Notation,
+			&i.Trick.ID,
+			&i.Trick.OwnerID,
+			&i.Trick.Name,
+			&i.Trick.SiteswapID,
+			&i.Trick.Description,
+			&i.Trick.Difficulty,
+			&i.Trick.NumProps,
+			&i.Trick.CreatedAt,
+			&i.Trick.CreatedBy,
+			&i.Trick.UpdatedAt,
+			&i.Trick.UpdatedBy,
+			&i.Trick.DeletedAt,
+			&i.Trick.DeletedBy,
+			&i.Trick.Animation,
+			&i.Trick.Visibility,
+			&i.Trick.PublishedBy,
+			&i.Trick.PublishedAt,
+			&i.Trick.MergedIntoID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReadableTricks = `-- name: ListReadableTricks :many
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation FROM tricks t
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks t
 WHERE t.deleted_at IS NULL
   AND (
     t.owner_id = $1
+    OR t.visibility = 'public'
     OR EXISTS (
         SELECT 1 FROM trick_list_items i
         JOIN trick_lists l ON l.id = i.trick_list_id
@@ -274,9 +397,8 @@ WHERE t.deleted_at IS NULL
 ORDER BY t.name
 `
 
-// Every trick the user can read (see IsTrickReadable): their own plus
-// those on public lists and their own lists. Pickers use it to offer
-// built-in tricks alongside the user's.
+// Every trick the user can read without a list link. Pickers use it to
+// offer built-in and public tricks alongside the user's.
 func (q *Queries) ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([]Trick, error) {
 	rows, err := q.db.Query(ctx, listReadableTricks, userID)
 	if err != nil {
@@ -301,6 +423,10 @@ func (q *Queries) ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Animation,
+			&i.Visibility,
+			&i.PublishedBy,
+			&i.PublishedAt,
+			&i.MergedIntoID,
 		); err != nil {
 			return nil, err
 		}
@@ -313,7 +439,7 @@ func (q *Queries) ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([
 }
 
 const listTricksByIDs = `-- name: ListTricksByIDs :many
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation FROM tricks WHERE id = ANY($1::uuid[])
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE id = ANY($1::uuid[])
 `
 
 func (q *Queries) ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error) {
@@ -340,6 +466,10 @@ func (q *Queries) ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Tri
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Animation,
+			&i.Visibility,
+			&i.PublishedBy,
+			&i.PublishedAt,
+			&i.MergedIntoID,
 		); err != nil {
 			return nil, err
 		}
@@ -352,7 +482,7 @@ func (q *Queries) ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Tri
 }
 
 const listTricksByOwner = `-- name: ListTricksByOwner :many
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error) {
@@ -379,6 +509,10 @@ func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Animation,
+			&i.Visibility,
+			&i.PublishedBy,
+			&i.PublishedAt,
+			&i.MergedIntoID,
 		); err != nil {
 			return nil, err
 		}
@@ -388,6 +522,43 @@ func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockOwnedTrick = `-- name: LockOwnedTrick :one
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks
+WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL
+FOR NO KEY UPDATE
+`
+
+type LockOwnedTrickParams struct {
+	ID      pgtype.UUID `json:"id"`
+	OwnerID pgtype.UUID `json:"owner_id"`
+}
+
+func (q *Queries) LockOwnedTrick(ctx context.Context, arg LockOwnedTrickParams) (Trick, error) {
+	row := q.db.QueryRow(ctx, lockOwnedTrick, arg.ID, arg.OwnerID)
+	var i Trick
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.SiteswapID,
+		&i.Description,
+		&i.Difficulty,
+		&i.NumProps,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
+	)
+	return i, err
 }
 
 const moveTricksToSiteswap = `-- name: MoveTricksToSiteswap :exec
@@ -423,7 +594,7 @@ func (q *Queries) SetBuiltinTrickAnimation(ctx context.Context, arg SetBuiltinTr
 const setTrickAnimation = `-- name: SetTrickAnimation :one
 UPDATE tricks SET animation = $4, updated_at = $2, updated_by = $3
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation
+RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id
 `
 
 type SetTrickAnimationParams struct {
@@ -457,6 +628,10 @@ func (q *Queries) SetTrickAnimation(ctx context.Context, arg SetTrickAnimationPa
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }
@@ -496,7 +671,7 @@ UPDATE tricks
 SET name = $2, siteswap_id = $3, description = $4, difficulty = $5, num_props = $6,
     updated_at = $7, updated_by = $8
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation
+RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id
 `
 
 type UpdateTrickParams struct {
@@ -537,6 +712,10 @@ func (q *Queries) UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }
@@ -544,7 +723,7 @@ func (q *Queries) UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick
 const updateTrickName = `-- name: UpdateTrickName :one
 UPDATE tricks SET name = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation
+RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id
 `
 
 type UpdateTrickNameParams struct {
@@ -577,6 +756,10 @@ func (q *Queries) UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
 	)
 	return i, err
 }

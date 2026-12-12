@@ -37,7 +37,7 @@ export function StatTile({ label, value, to }: { label: string; value: ReactNode
 
 export function Overview() {
   const summaryQuery = useQuery(statsQueries.summary())
-  const tricksQuery = useQuery(trickQueries.list())
+  const tricksQuery = useQuery(trickQueries.library())
   const listsQuery = useQuery(listQueries.list())
   const goalsQuery = useQuery(goalQueries.list())
   const summary = summaryQuery.data

@@ -461,20 +461,24 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 // silently leaves a new column behind, or takes one it should not (a share
 // token, say).
 var forkColumns = map[string]string{
-	"SiteswapID":  "",
-	"Description": "",
-	"Difficulty":  "",
-	"NumProps":    "",
-	"Animation":   "",
-	"ID":          "the fork's own",
-	"OwnerID":     "the forker",
-	"Name":        "copyName keeps it unique among the forker's tricks",
-	"CreatedAt":   "now",
-	"CreatedBy":   "the forker",
-	"UpdatedAt":   "now",
-	"UpdatedBy":   "the forker",
-	"DeletedAt":   "a fork starts live",
-	"DeletedBy":   "a fork starts live",
+	"SiteswapID":   "",
+	"Description":  "",
+	"Difficulty":   "",
+	"NumProps":     "",
+	"Animation":    "",
+	"ID":           "the fork's own",
+	"OwnerID":      "the forker",
+	"Name":         "copyName keeps it unique among the forker's tricks",
+	"CreatedAt":    "now",
+	"CreatedBy":    "the forker",
+	"UpdatedAt":    "now",
+	"UpdatedBy":    "the forker",
+	"DeletedAt":    "a fork starts live",
+	"DeletedBy":    "a fork starts live",
+	"Visibility":   "a fork starts private",
+	"PublishedAt":  "a fork starts unpublished",
+	"PublishedBy":  "a fork starts without publication credit",
+	"MergedIntoID": "a fork is a new trick without a merge destination",
 }
 
 func TestForkDecidesEveryColumn(t *testing.T) {

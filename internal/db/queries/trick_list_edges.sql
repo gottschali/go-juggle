@@ -1,6 +1,6 @@
 -- name: ListTrickListEdges :many
 -- A list's edges between live items.
-SELECT e.trick_list_id, e.from_item_id, e.to_item_id, e.created_at
+SELECT e.trick_list_id, e.from_item_id, e.to_item_id, e.created_at, e.created_by
 FROM trick_list_edges e
 JOIN trick_list_items f ON f.id = e.from_item_id AND f.deleted_at IS NULL
 JOIN trick_list_items t ON t.id = e.to_item_id AND t.deleted_at IS NULL
