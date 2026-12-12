@@ -277,7 +277,7 @@ func registerSiteswapRoutes(api huma.API) {
 		MustHeights    string `query:"must_heights" example:"5,7" doc:"Comma-separated list of throw heights that must appear (repeats require multiple occurrences)"`
 		Filter         string `query:"filter" example:"prime=only,single_orbit=only" doc:"Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync."`
 		Sorters        string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc."`
-		Limit          int    `query:"limit" minimum:"1" maximum:"100000" default:"10000" example:"50" doc:"Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration."`
+		Limit          int    `query:"limit" minimum:"1" maximum:"100000" default:"10000" example:"50" doc:"Maximum number of siteswaps to return, the best ones under sorters when given; if more match, the response is marked truncated. Use small limits like 20-100 for interactive exploration."`
 	}) (*generateOutput, error) {
 		ctx, cancel := context.WithTimeout(ctx, generateTimeout)
 		defer cancel()

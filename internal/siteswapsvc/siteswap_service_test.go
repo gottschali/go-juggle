@@ -1103,3 +1103,17 @@ func TestGeneratePolyrhythms(t *testing.T) {
 	_, err = s.GeneratePatterns(GenerateParams{Props: "4", Period: "1", Height: "0-6", Rhythm: "3:3"})
 	require.Error(t, err)
 }
+
+func TestGenerateLimitAppliesAfterSorting(t *testing.T) {
+	svc := NewSiteswapService()
+	res, err := svc.GeneratePatternsBounded(context.Background(), GenerateParams{
+		Props: "5", Height: "-9", Period: "5-7", Filters: "prime=only",
+		Sorters: "period=asc,notation=asc", Limit: 10,
+	})
+	require.NoError(t, err)
+	require.Len(t, res.Siteswaps, 10)
+	assert.True(t, res.Truncated)
+	for _, ss := range res.Siteswaps {
+		assert.Equal(t, 5, ss.Period, "the shortest periods come first, not the first found: %s", ss.Notation)
+	}
+}

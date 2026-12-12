@@ -789,6 +789,9 @@ func (s *SiteswapService) generate(
 		return nil, err
 	}
 	out := newCollector(ctx, keep, params.Limit, emit)
+	if emit == nil && params.Limit > 0 && len(sorters) > 0 {
+		out.rankBeforeLimit(sorters)
+	}
 
 	if params.Rhythm != "" {
 		r, err := ParseRhythm(params.Rhythm)
@@ -929,6 +932,24 @@ type collector struct {
 	// hundred nanoseconds.
 	done <-chan struct{}
 	seen int
+	// rank, when set, makes the limit apply after sorting: the collector
+	// keeps the best `limit` patterns by these sorters rather than the first
+	// `limit` it finds. matched counts the patterns that passed the filters.
+	rank    []compare
+	matched int
+}
+
+// maxRankedScan bounds how many matching patterns a ranked search looks at
+// before it gives up on finding better ones, so that sorting the whole result
+// space of a huge query stays affordable. Past it the result is the best of
+// the first maxRankedScan matches, and truncated.
+const maxRankedScan = 200_000
+
+// rankBeforeLimit makes the collector return the best `limit` patterns under
+// the sorters, instead of the first ones found. It only keeps a bounded
+// buffer, at the price of searching on after the limit is reached.
+func (c *collector) rankBeforeLimit(sorters []compare) {
+	c.rank = sorters
 }
 
 // cancelCheckEvery is how many patterns pass between cancellation checks.
@@ -1027,12 +1048,40 @@ func (c *collector) add(ss *siteswap.Siteswap) bool {
 	} else {
 		c.all = append(c.all, ss)
 	}
+	if c.rank != nil {
+		return c.addRanked()
+	}
 	if c.limit > 0 && len(c.all) >= c.limit {
 		c.truncated = true
 		c.stopped = true
 		return false
 	}
 	return true
+}
+
+// addRanked is add's bookkeeping for a ranked search: it keeps the buffer
+// within twice the limit by sorting and cutting it back, which is cheaper than
+// sorting after every pattern, and stops after maxRankedScan matches.
+func (c *collector) addRanked() bool {
+	c.matched++
+	if len(c.all) >= 2*c.limit {
+		c.trimRanked()
+	}
+	if c.matched >= maxRankedScan {
+		c.truncated = true
+		c.stopped = true
+		return false
+	}
+	return true
+}
+
+// trimRanked sorts the buffer and drops everything past the limit.
+func (c *collector) trimRanked() {
+	sort(c.all, c.rank...)
+	if len(c.all) > c.limit {
+		c.all = c.all[:c.limit]
+		c.truncated = true
+	}
 }
 
 // sortKeys is the part of a pattern the sorters (see sort.go) look at.
@@ -1069,6 +1118,9 @@ func (c *collector) flush() bool {
 // which already went out in the batches.
 func (c *collector) result(sorters []compare) *GenerateResult {
 	c.flush()
+	if c.rank != nil {
+		c.trimRanked()
+	}
 	sort(c.all, sorters...)
 	res := &GenerateResult{Count: len(c.all), Truncated: c.truncated}
 	if c.emit == nil {

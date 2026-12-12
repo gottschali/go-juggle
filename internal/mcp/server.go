@@ -146,7 +146,7 @@ func registerAnimatePattern(srv *mcp.Server, opts Options) {
 				{
 					URI:      req.Params.URI,
 					MIMEType: playerResourceMIME,
-					Text:     playerHTML,
+					Text:     playerHTML(),
 				},
 			},
 		}, nil

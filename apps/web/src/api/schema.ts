@@ -6691,7 +6691,7 @@ export interface operations {
                 filter?: string;
                 /** @description Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc. */
                 sorters?: string;
-                /** @description Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration. */
+                /** @description Maximum number of siteswaps to return, the best ones under sorters when given; if more match, the response is marked truncated. Use small limits like 20-100 for interactive exploration. */
                 limit?: number;
             };
             header?: never;

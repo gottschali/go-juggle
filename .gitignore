@@ -64,3 +64,6 @@ references/
 
 # Python bytecode (tools/audio-model)
 __pycache__/
+
+# MCP player, built by `make mcp-ui`
+/internal/mcp/ui/player.html
