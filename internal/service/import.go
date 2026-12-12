@@ -377,7 +377,7 @@ type ImportResult struct {
 // trick.
 func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []ImportTrick, tag string) (ImportResult, error) {
 	var result ImportResult
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		now := requiredTimestamptz(time.Now())
 		tagID, err := importTag(ctx, q, owner, strings.TrimSpace(tag))
 		if err != nil {
@@ -452,7 +452,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				return err
 			}
 		}
-		return checkUsage(ctx, q, owner, result.TricksCreated > 0, result.LogsAdded > 0)
+		return nil
 	})
 	if err != nil {
 		return ImportResult{}, err

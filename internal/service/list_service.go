@@ -582,7 +582,7 @@ func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUI
 	}
 	var added int
 	var reused []ReusedTrick
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) (err error) {
+	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) (err error) {
 		added, reused, err = appendSiteswaps(ctx, q, owner, listID, notations)
 		return err
 	})
@@ -603,7 +603,7 @@ func (s *ListService) CreateWithSiteswaps(
 	}
 	var added int
 	var reused []ReusedTrick
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) (err error) {
+	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) (err error) {
 		if _, err := createList(ctx, q, owner, id, f); err != nil {
 			return err
 		}

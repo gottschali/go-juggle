@@ -564,7 +564,7 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 	}
 	now := requiredTimestamptz(time.Now())
 	var log dbgen.PracticeLog
-	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err = inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		var err error
 		log, err = q.CreateLog(ctx, dbgen.CreateLogParams{
 			ID:              p.ID,
@@ -583,10 +583,7 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 			Side:            p.Side,
 			DurationSeconds: durationSeconds,
 		})
-		if err != nil {
-			return err
-		}
-		return checkUsage(ctx, q, owner, false, true)
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The id is taken: a replay of this create if it is the owner's
