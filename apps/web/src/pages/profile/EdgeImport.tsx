@@ -41,7 +41,7 @@ export function EdgeImport() {
 
   const upload = useMutation({
     mutationFn: async () => {
-      if (!file) throw new EdgeCsvError('Choose MyConnections.csv first.')
+      if (!file) throw new EdgeCsvError('Choose the My events file first.')
       const { rows } = parseConnectionsCsv(await file.text())
       return importEdgeAttendance({ rows, includeHidden, replace })
     },
@@ -57,17 +57,15 @@ export function EdgeImport() {
       <Stack gap="xs" align="flex-start">
         <Title order={4}>Import events from Juggling Edge</Title>
         <Text size="sm" c="dimmed">
-          Download <b>MyConnections.csv</b> from{' '}
+          Download <b>My events</b> from{' '}
           <Anchor href={MY_DATA_URL} target="_blank" rel="noreferrer">
             your data page on Juggling Edge
           </Anchor>{' '}
-          and choose it here. The file is read in your browser and only the event number, your role
-          and whether you hid it are sent. Nothing else leaves your device, and you never need
-          MyProfile.csv. The pins are private to you.
+          and choose the file here.
         </Text>
         <FileInput
-          aria-label="MyConnections.csv"
-          placeholder="MyConnections.csv"
+          aria-label="My events file"
+          placeholder="Choose the file"
           accept=".csv,text/csv"
           value={file}
           onChange={(f) => {
