@@ -39,7 +39,7 @@ describe('parseConnectionsCsv', () => {
 
   it('refuses other files', () => {
     expect(() => parseConnectionsCsv('')).toThrow(EdgeCsvError)
-    expect(() => parseConnectionsCsv('a,b\n1,2')).toThrow(/My events/)
+    expect(() => parseConnectionsCsv('a,b\n1,2')).toThrow(/My connections/)
   })
 
   it('returns no rows for a file with no events', () => {
