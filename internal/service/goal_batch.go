@@ -77,7 +77,7 @@ func (s *GoalBatchService) Set(ctx context.Context, owner pgtype.UUID, p GoalBat
 		return nil, fmt.Errorf("%w: a stat goal needs a stat", ErrInvalidBatch)
 	}
 	var goals []dbgen.Goal
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		if p.ListID.Valid {
 			list, err := q.GetTrickList(ctx, p.ListID)
 			if errors.Is(err, pgx.ErrNoRows) || (err == nil && list.UserID != owner) {

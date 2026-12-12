@@ -47,6 +47,26 @@ func (q *Queries) FeedbackWindowBoundary(ctx context.Context, arg FeedbackWindow
 	return created_at, err
 }
 
+const lockAccountUsage = `-- name: LockAccountUsage :one
+INSERT INTO account_usage (user_id) VALUES ($1)
+ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+RETURNING tricks, logs
+`
+
+type LockAccountUsageRow struct {
+	Tricks int64 `json:"tricks"`
+	Logs   int64 `json:"logs"`
+}
+
+// Creates the counters of an account that has stored nothing yet, then holds
+// them until commit so concurrent writers of one account queue up.
+func (q *Queries) LockAccountUsage(ctx context.Context, userID pgtype.UUID) (LockAccountUsageRow, error) {
+	row := q.db.QueryRow(ctx, lockAccountUsage, userID)
+	var i LockAccountUsageRow
+	err := row.Scan(&i.Tricks, &i.Logs)
+	return i, err
+}
+
 const lockFeedbackSender = `-- name: LockFeedbackSender :exec
 SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE
 `

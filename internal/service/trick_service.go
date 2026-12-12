@@ -110,12 +110,12 @@ func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f Tric
 		return dbgen.Trick{}, ErrUnidentifiedTrick
 	}
 	var trick dbgen.Trick
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		siteswapID, err := GetOrCreateSiteswap(ctx, q, f.Siteswap)
 		if err != nil {
 			return err
 		}
-		trick, err = createPersonalTrick(ctx, q, dbgen.CreateTrickParams{
+		trick, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
 			ID:          id,
 			OwnerID:     owner,
 			Name:        optionalText(f.Name),
@@ -126,25 +126,15 @@ func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f Tric
 			CreatedAt:   requiredTimestamptz(time.Now()),
 			CreatedBy:   owner,
 		})
-		return err
+		if err != nil {
+			return dbError("trick: create", err)
+		}
+		return nil
 	})
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
 	return trick, nil
-}
-
-// createPersonalTrick runs inside its caller's transaction. Imports check
-// their net additions together at the end of the batch.
-func createPersonalTrick(ctx context.Context, q *dbgen.Queries, params dbgen.CreateTrickParams) (dbgen.Trick, error) {
-	row, err := q.CreateTrick(ctx, params)
-	if err != nil {
-		return dbgen.Trick{}, dbError("trick: create", err)
-	}
-	if err := checkUsage(ctx, q, params.OwnerID, true, false); err != nil {
-		return dbgen.Trick{}, err
-	}
-	return row, nil
 }
 
 // List lists a user's live tricks.
@@ -351,13 +341,13 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 		return dbgen.Trick{}, fmt.Errorf("trick: fork: list links: %w", err)
 	}
 	var fork dbgen.Trick
-	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err = inAccountTx(ctx, s.db, s.q, user, func(q *dbgen.Queries, _ pgx.Tx) error {
 		name, err := copyName(ctx, q, user, src)
 		if err != nil {
 			return err
 		}
 		now := requiredTimestamptz(time.Now())
-		fork, err = createPersonalTrick(ctx, q, dbgen.CreateTrickParams{
+		fork, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
 			ID:          newID,
 			OwnerID:     user,
 			Name:        name,
@@ -724,7 +714,7 @@ func (s *TrickService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbg
 // siteswap-only one (with the pattern's prop count) when they have none.
 // created reports which happened.
 func (s *TrickService) ForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (trick dbgen.Trick, created bool, err error) {
-	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err = inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		var err error
 		trick, created, err = trickForSiteswap(ctx, q, owner, notation)
 		return err
@@ -792,7 +782,7 @@ func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 		return dbgen.Trick{}, false, fmt.Errorf("trick: get siteswap: %w", err)
 	}
 	id := newV7()
-	trick, err = createPersonalTrick(ctx, q, dbgen.CreateTrickParams{
+	trick, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
 		ID:         id,
 		OwnerID:    owner,
 		SiteswapID: siteswapID,

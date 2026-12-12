@@ -46,56 +46,41 @@ func (s *GuestMergeService) Adopt(ctx context.Context, guest, account pgtype.UUI
 	if guest == account {
 		return ErrGuestMergeSelf
 	}
-	var pairs []trickPair
-	tx, err := s.db.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("guest merge: begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	// One merge of a guest at a time: a second, double-submitted request
-	// waits here, then finds no guest.
-	var isGuest bool
-	if err := tx.QueryRow(ctx, `SELECT is_guest FROM users WHERE id = $1 FOR UPDATE`, guest).Scan(&isGuest); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+	// A trick both accounts had consumes only one slot once folded, so the
+	// capacity check sees the merged totals. A refused merge rolls back
+	// both accounts.
+	return inAccountTx(ctx, s.db, s.q, account, func(q *dbgen.Queries, tx pgx.Tx) error {
+		// One merge of a guest at a time: a second, double-submitted request
+		// waits here, then finds no guest.
+		var isGuest bool
+		if err := tx.QueryRow(ctx, `SELECT is_guest FROM users WHERE id = $1 FOR UPDATE`, guest).Scan(&isGuest); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotGuest
+			}
+			return fmt.Errorf("guest merge: lock guest: %w", err)
+		}
+		if !isGuest {
 			return ErrNotGuest
 		}
-		return fmt.Errorf("guest merge: lock guest: %w", err)
-	}
-	if !isGuest {
-		return ErrNotGuest
-	}
 
-	if pairs, err = s.stepAside(ctx, tx, guest, account); err != nil {
-		return err
-	}
-	q := s.q.WithTx(tx)
-	moved, err := q.AccountUsage(ctx, guest)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("guest merge: read usage: %w", err)
-	}
-	if err := moveOwned(ctx, tx, guest, account); err != nil {
-		return err
-	}
-	// Fold duplicates before checking capacity: a trick both accounts had
-	// consumes only one slot. A failed merge rolls back both accounts.
-	tricks := NewTrickService(q, tx)
-	for _, pair := range pairs {
-		if err := foldTrick(ctx, tricks, account, pair); err != nil {
+		pairs, err := s.stepAside(ctx, tx, guest, account)
+		if err != nil {
 			return err
 		}
-	}
-	if err := checkUsage(ctx, q, account, moved.Tricks > int64(len(pairs)), moved.Logs > 0); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM users WHERE id = $1 AND is_guest`, guest); err != nil {
-		return fmt.Errorf("guest merge: delete guest: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("guest merge: commit: %w", err)
-	}
-
-	return nil
+		if err := moveOwned(ctx, tx, guest, account); err != nil {
+			return err
+		}
+		tricks := NewTrickService(q, tx)
+		for _, pair := range pairs {
+			if err := foldTrick(ctx, tricks, account, pair); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM users WHERE id = $1 AND is_guest`, guest); err != nil {
+			return fmt.Errorf("guest merge: delete guest: %w", err)
+		}
+		return nil
+	})
 }
 
 // stepAside makes room for the guest's rows in the account's unique

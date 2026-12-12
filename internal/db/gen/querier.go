@@ -330,6 +330,9 @@ type Querier interface {
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
 	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
 	ListUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) ([]PushSubscription, error)
+	// Creates the counters of an account that has stored nothing yet, then holds
+	// them until commit so concurrent writers of one account queue up.
+	LockAccountUsage(ctx context.Context, userID pgtype.UUID) (LockAccountUsageRow, error)
 	// Transaction-scoped: concurrently starting servers (a rolling deploy)
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.

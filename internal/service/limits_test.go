@@ -97,3 +97,28 @@ func TestFeedbackRate(t *testing.T) {
 	require.NoError(t, err)
 	must.OK(feedback.Submit(ctx, owner, newTestUUID(t), fields))(t)
 }
+
+// Every path that creates a trick runs inside inAccountTx, so a full
+// account is refused however the trick comes about.
+func TestStorageLimitsEveryTrickPath(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := t.Context()
+	owner := createTestUser(t, q)
+	tricks := NewTrickService(q, pool)
+	source := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("source")))(t)
+	list := must.OK(NewListService(q, pool).Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: "full", Visibility: dbgen.ListVisibilityPrivate}))(t)
+	_, err := pool.Exec(ctx, "UPDATE account_usage SET tricks=$2 WHERE user_id=$1", owner.ID, limits.PersonalTricks)
+	require.NoError(t, err)
+
+	_, err = tricks.Fork(ctx, owner.ID, source.ID, newTestUUID(t))
+	require.ErrorAs(t, err, &limits.StorageError{}, "fork")
+	_, _, err = tricks.ForSiteswap(ctx, owner.ID, "531")
+	require.ErrorAs(t, err, &limits.StorageError{}, "for siteswap")
+	_, _, err = NewListService(q, pool).AddSiteswaps(ctx, owner.ID, list.ID, []string{"441"})
+	require.ErrorAs(t, err, &limits.StorageError{}, "list siteswaps")
+	_, err = NewGoalBatchService(q, pool).Set(ctx, owner.ID, GoalBatchParams{
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "51", Target: 10}},
+	})
+	require.ErrorAs(t, err, &limits.StorageError{}, "goal batch")
+	assert.Len(t, must.OK(tricks.List(ctx, owner.ID))(t), 1, "every refusal rolled back")
+}
