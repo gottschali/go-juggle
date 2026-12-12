@@ -46,7 +46,8 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrListNotPublic), errors.Is(err, service.ErrInvalidImport),
 		errors.Is(err, service.ErrInvalidFeedback), errors.Is(err, service.ErrInvalidTrivia),
 		errors.Is(err, service.ErrInvalidAnnouncement), errors.Is(err, service.ErrInvalidSettings),
-		errors.Is(err, service.ErrInvalidPushSubscription), errors.Is(err, service.ErrInvalidEdgeRow):
+		errors.Is(err, service.ErrInvalidPushSubscription), errors.Is(err, service.ErrInvalidEdgeRow),
+		errors.Is(err, service.ErrEmptyEdgeReplace):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrGuestNotAllowed):
 		return huma.Error403Forbidden(err.Error())

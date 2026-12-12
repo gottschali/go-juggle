@@ -78,6 +78,22 @@ func (f *Fetcher) get(ctx context.Context, rawURL string) ([]byte, int, error) {
 	return body, resp.StatusCode, err
 }
 
+// StatusError is a non-200 answer from Edge.
+type StatusError struct {
+	URI    string
+	Status int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("edgesync: %s: status %d", e.URI, e.Status)
+}
+
+// Gone reports a page that no longer exists (404 or 410), as opposed to a
+// block or rate limit.
+func (e *StatusError) Gone() bool {
+	return e.Status == http.StatusNotFound || e.Status == http.StatusGone
+}
+
 // Fetch returns the body of a page under the site, after checking the path
 // against the allow-list and robots.txt. Any non-200 is an error, so a 403
 // or 429 stops the caller instead of being retried.
@@ -106,7 +122,7 @@ func (f *Fetcher) Fetch(ctx context.Context, pathAndQuery string) ([]byte, error
 		return nil, err
 	}
 	if status != http.StatusOK {
-		return nil, fmt.Errorf("edgesync: %s: status %d", u.RequestURI(), status)
+		return nil, &StatusError{URI: u.RequestURI(), Status: status}
 	}
 	return body, nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -12,6 +13,10 @@ import (
 
 // ErrInvalidEdgeRow is an attendance row with no usable event id.
 var ErrInvalidEdgeRow = errors.New("invalid Juggling Edge event id")
+
+// ErrEmptyEdgeReplace is a replace import with no rows left to keep, which
+// would delete every saved Edge event.
+var ErrEmptyEdgeReplace = errors.New("nothing to import: replacing would remove all your Edge events")
 
 // Roles an Edge attendance row can have.
 const (
@@ -74,7 +79,7 @@ func (s *EdgeService) Import(ctx context.Context, user pgtype.UUID, rows []EdgeR
 	res := EdgeImportResult{Received: len(rows)}
 	byID := map[int]EdgeRow{}
 	for _, r := range rows {
-		if r.EventID <= 0 {
+		if r.EventID <= 0 || r.EventID > math.MaxInt32 {
 			return res, fmt.Errorf("%w: %d", ErrInvalidEdgeRow, r.EventID)
 		}
 		if r.Hide && !includeHidden {
@@ -88,6 +93,9 @@ func (s *EdgeService) Import(ctx context.Context, user pgtype.UUID, rows []EdgeR
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
+	if replace && len(ids) == 0 {
+		return res, ErrEmptyEdgeReplace
+	}
 
 	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
 		for _, id := range ids {

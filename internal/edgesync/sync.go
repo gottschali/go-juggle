@@ -2,6 +2,7 @@ package edgesync
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -50,9 +51,11 @@ func (s *Syncer) Place(ctx context.Context, e Event) (Event, error) {
 	if e.Address != "" && s.Geocode != nil {
 		lat, lng, found, err := s.Geocode.Geocode(ctx, e.Address, e.Country)
 		if err != nil {
-			return e, err
-		}
-		if found {
+			if ctx.Err() != nil {
+				return e, err
+			}
+			s.logf("event %d: geocoding failed: %v", e.ID, err)
+		} else if found {
 			return set(lat, lng, GeoGeocoded), nil
 		}
 	}
@@ -82,7 +85,7 @@ func keep(old Event, ok bool, fresh Event) Event {
 		fresh.Country = old.Country
 	}
 	if fresh.Lat == nil && old.Lat != nil && old.GeoSource != GeoNone &&
-		(fresh.Address == old.Address || fresh.Address == "") {
+		(fresh.Address == old.Address || fresh.Address == "" || old.GeoSource == GeoEdge) {
 		fresh.Lat, fresh.Lng, fresh.GeoSource = old.Lat, old.Lng, old.GeoSource
 		if fresh.Address == "" {
 			fresh.Address = old.Address
@@ -133,6 +136,11 @@ func (s *Syncer) FillMissing(ctx context.Context, limit int) error {
 	for _, id := range ids {
 		body, err := s.Fetcher.Fetch(ctx, fmt.Sprintf("/event.php?EventID=%d", id))
 		if err != nil {
+			var se *StatusError
+			if errors.As(err, &se) && se.Gone() {
+				s.logf("event %d: gone (%d)", id, se.Status)
+				continue
+			}
 			return err
 		}
 		e, err := ParseEventPage(id, string(body))

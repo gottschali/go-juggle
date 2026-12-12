@@ -10,7 +10,7 @@ import (
 )
 
 type edgeRowBody struct {
-	EventID int  `json:"eventId" minimum:"1" doc:"ItemID of an Event row"`
+	EventID int  `json:"eventId" minimum:"1" maximum:"2147483647" doc:"ItemID of an Event row"`
 	RankID  int  `json:"rankId" minimum:"0" doc:"RankID: 1 organiser, 7 attendee, anything else is kept as other"`
 	Hide    bool `json:"hide" doc:"Hide flag of the row"`
 }
