@@ -246,7 +246,7 @@ func (s *TemplateService) addEntry(
 	}
 	item, err := q.CreateTemplateItem(ctx, params)
 	if err != nil {
-		return dbgen.PracticeTemplateItem{}, fmt.Errorf("template: add entry: %w", err)
+		return dbgen.PracticeTemplateItem{}, dbError("template: add entry", err)
 	}
 	return item, nil
 }
@@ -522,7 +522,7 @@ func (s *TemplateService) Stamp(
 				CreatedBy:  owner,
 			}
 			if _, err := q.CreatePlanItem(ctx, params); err != nil {
-				return fmt.Errorf("template: stamp entry: %w", err)
+				return dbError("template: stamp entry", err)
 			}
 		}
 		return nil

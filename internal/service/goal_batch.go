@@ -198,7 +198,7 @@ func setGoal(
 	cols.CreatedBy = owner
 	goal, err := q.CreateGoal(ctx, cols)
 	if err != nil {
-		return dbgen.Goal{}, fmt.Errorf("goal batch: create goal: %w", err)
+		return dbgen.Goal{}, dbError("goal batch: create goal", err)
 	}
 	return goal, nil
 }

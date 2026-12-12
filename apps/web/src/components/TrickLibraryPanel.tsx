@@ -113,7 +113,7 @@ function TrickLibrary() {
     enabled: typedSiteswap !== '',
   })
   const samePattern = typedSiteswap !== '' ? samePatternQuery.data : undefined
-  const tricksQuery = useQuery(trickQueries.list())
+  const tricksQuery = useQuery(trickQueries.library())
   // When each trick was last practiced; shares the trick picker's cache.
   const recencyQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const rows = useMemo(() => {
@@ -125,6 +125,12 @@ function TrickLibrary() {
       lastPracticedAt: lastPracticed.get(trick.id) ?? null,
     }))
   }, [tricksQuery.data, recencyQuery.data])
+
+  const mergeSelection = (tricksQuery.data ?? []).filter(
+    (t) => t.owned && selectedIds.includes(t.id),
+  )
+  const canMergeSelection =
+    mergeSelection.length >= 2 && mergeSelection.length === selectedIds.length
 
   const createMutation = useMutation({
     meta: { tourEvent: 'trick-created', showsError: true, startsGuest: true },
@@ -262,10 +268,10 @@ function TrickLibrary() {
 
       {tricksQuery.data && tricksQuery.data.length > 0 ? (
         <>
-          {mergingSelected ? (
+          {mergingSelected && canMergeSelection ? (
             <MergeTricksModal
               opened
-              tricks={(tricksQuery.data ?? []).filter((t) => selectedIds.includes(t.id))}
+              tricks={mergeSelection}
               onClose={() => setMergingSelected(false)}
               onMerged={(trick) => setSelectedIds([trick.id])}
             />
@@ -285,7 +291,7 @@ function TrickLibrary() {
               actions: (
                 <>
                   <TrickBatchActions trickIds={selectedIds} />
-                  {selectedIds.length >= 2 ? (
+                  {canMergeSelection ? (
                     <Button
                       size="xs"
                       variant="light"

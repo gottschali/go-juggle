@@ -9,18 +9,23 @@ RETURNING *;
 -- name: GetTrick :one
 SELECT * FROM tricks WHERE id = $1 AND deleted_at IS NULL;
 
+-- name: LockOwnedTrick :one
+SELECT * FROM tricks
+WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL
+FOR NO KEY UPDATE;
+
 -- name: GetTrickByOwnerName :one
-SELECT * FROM tricks WHERE owner_id = $1 AND name = $2 AND deleted_at IS NULL;
+SELECT * FROM tricks WHERE owner_id = $1 AND name = $2 AND deleted_at IS NULL AND visibility = 'private';
 
 -- name: IsTrickReadable :one
--- A user can read a trick they own, or any trick on a live list that is
--- public or theirs. Writing stays owner-only; this only gates reads (and
--- the per-user data hanging off a trick: notes, logs, goals, tags).
+-- A user can read their own tricks, public tricks, and tricks on their
+-- own or public lists. Ownership and per-user data are checked separately.
 SELECT EXISTS (
     SELECT 1 FROM tricks t
     WHERE t.id = sqlc.arg(trick_id) AND t.deleted_at IS NULL
       AND (
         t.owner_id = sqlc.arg(user_id)
+        OR t.visibility = 'public'
         OR EXISTS (
             SELECT 1 FROM trick_list_items i
             JOIN trick_lists l ON l.id = i.trick_list_id
@@ -33,14 +38,21 @@ SELECT EXISTS (
 -- name: ListTricksByOwner :many
 SELECT * FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name;
 
+-- name: ListLibraryTricks :many
+SELECT sqlc.embed(t) FROM trick_library l
+JOIN tricks t ON t.id = l.trick_id
+WHERE l.user_id = $1 AND l.archived_at IS NULL AND t.deleted_at IS NULL
+  AND (t.owner_id = l.user_id OR t.visibility = 'public')
+ORDER BY t.name, t.id;
+
 -- name: ListReadableTricks :many
--- Every trick the user can read (see IsTrickReadable): their own plus
--- those on public lists and their own lists. Pickers use it to offer
--- built-in tricks alongside the user's.
+-- Every trick the user can read without a list link. Pickers use it to
+-- offer built-in and public tricks alongside the user's.
 SELECT * FROM tricks t
 WHERE t.deleted_at IS NULL
   AND (
     t.owner_id = sqlc.arg(user_id)
+    OR t.visibility = 'public'
     OR EXISTS (
         SELECT 1 FROM trick_list_items i
         JOIN trick_lists l ON l.id = i.trick_list_id
@@ -84,6 +96,15 @@ FROM tricks t
 JOIN siteswaps s ON s.id = t.siteswap_id
 WHERE t.owner_id = $1 AND t.deleted_at IS NULL
 ORDER BY (t.name IS NULL) DESC, t.created_at;
+
+-- name: ListPublicTricksForPatterns :many
+-- The catalog uses canonical siteswap rows. Fetch only the patterns in
+-- the paste so preview cost does not grow with the whole catalog.
+SELECT s.notation, sqlc.embed(t)
+FROM siteswaps s
+JOIN tricks t ON t.siteswap_id = s.id
+WHERE s.notation = ANY(sqlc.arg(patterns)::text[])
+  AND t.visibility = 'public' AND t.deleted_at IS NULL;
 
 -- name: GetOwnedTrickForSiteswap :one
 -- The owner's trick for a siteswap, preferring the siteswap-only one (the

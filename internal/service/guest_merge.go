@@ -67,6 +67,10 @@ func (s *GuestMergeService) Adopt(ctx context.Context, guest, account pgtype.UUI
 		if err != nil {
 			return err
 		}
+		// Fold memberships before ownership updates can add active rows.
+		if err := q.AdoptTrickLibrary(ctx, dbgen.AdoptTrickLibraryParams{Guest: guest, Account: account}); err != nil {
+			return fmt.Errorf("guest merge: adopt trick library: %w", err)
+		}
 		if err := moveOwned(ctx, tx, guest, account); err != nil {
 			return err
 		}
@@ -163,7 +167,7 @@ func moveOwned(ctx context.Context, tx pgx.Tx, guest, account pgtype.UUID) error
 		SELECT c.conrelid::regclass::text, a.attname
 		FROM pg_constraint c
 		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-		WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.conrelid NOT IN ('sessions'::regclass, 'badge_recalculation'::regclass, 'earned_badge'::regclass, 'account_usage'::regclass)`)
+		WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass AND c.conrelid NOT IN ('sessions'::regclass, 'badge_recalculation'::regclass, 'earned_badge'::regclass, 'account_usage'::regclass, 'trick_library'::regclass)`)
 	if err != nil {
 		return fmt.Errorf("guest merge: list owner columns: %w", err)
 	}

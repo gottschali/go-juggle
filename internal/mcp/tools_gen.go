@@ -197,7 +197,7 @@ var generatedTools = []toolSpec{
 	{
 		Name:        "get_trick",
 		Title:       "Get a trick",
-		Description: "Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.",
+		Description: "Returns a readable trick by UUID. A merged trick resolves to the surviving trick if the caller can read it.",
 		Method:      "GET",
 		Path:        "/tricks/{id}",
 		ReadOnly:    true,

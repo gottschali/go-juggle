@@ -36,7 +36,9 @@ The author does not edit a public trick afterwards. A moderator (an admin, for n
 
 | Visible on a public trick | Always private |
 |---|---|
-| name, siteswap, public description, difficulty, props, animation, links, references | notes, logs, goals, tags, review schedule, your own difficulty rating |
+| name, siteswap, public description, difficulty, props, animation, links, references | personal trick notes, logs, goals, personal tags, review schedule, your own difficulty rating |
+
+Standalone notes and notes attached to a list entry are list content and follow that list's visibility. They stay on the list when a trick is published.
 
 Records appear only through the juggler-profile setting that already exists, never through the trick.
 
@@ -69,7 +71,11 @@ A user can read a trick if they own it, it is public, or it is on a list they ma
 
 ### 4. Library membership
 
-`trick_library(user_id, trick_id, added_at, archived_at)`, for owned and public tricks alike. Database triggers on logs, goals, list items and notes upsert the row, so no code path can forget it, and a backfill fills it for existing data. It gives "my tricks" a definition, and `archived_at` is the per-user archive of #280 (a public trick cannot carry one global `archived_at`). Archived tricks drop out of the default library, training, review and pickers; logs, records and goals are kept. Lists keep their own `archived_at`.
+`trick_library(user_id, trick_id, added_at, archived_at)`, for owned and public tricks alike. Database triggers on logs, goals, list entries, personal notes, tags, practice settings and plan entries add membership. A backfill fills it for existing data. For lists, both the trigger and the backfill use live trick entries in live lists and credit the list owner when they own the trick or the trick is public. Standalone notes, follows, visits and completion ticks do not add membership.
+
+`archived_at` provides a per-user archive (#280). Automatic activity preserves an existing archive date. An explicit add can restore an archived entry. Archived tricks drop out of the default library, training, review and pickers. Their logs, records and goals are kept. Lists keep their own `archived_at`.
+
+Guest adoption folds duplicate membership rows in the same transaction as the rest of the account. It keeps the earliest add date. If either entry was active, the merged entry is active. If both were archived, it keeps the later archive date. Trick merges apply the same rule to the affected library entries.
 
 ### 5. Publishing
 
@@ -82,9 +88,9 @@ The author is told that moderators may edit or merge the public entry, and that 
 
 The same dialog serves "Use community version" in a private trick's menu, and the nudge shown when someone creates a trick whose name or siteswap already exists in the catalog.
 
-An author can unpublish only while no other user has the trick in their library. After that it stays, and the author can only remove it from their own library. A moderator can always retire or merge it.
+An author can unpublish only while no other user has the trick in their library, including archived entries. Unpublishing restores private ownership of the same trick and keeps its list entries. A list the author shares can still make the trick readable. If restoring ownership would exceed the personal quota or collide with a private name or unnamed siteswap, the trick stays public until the author resolves the conflict. While other people have it in their libraries, the author can archive their own entry. Moderators can retire or merge community entries. A moderator can always retire or merge it.
 
-Limits on how many tricks a user may publish, and how fast, are specified in #243.
+The existing #243 quotas apply to personal storage and feedback. Publishing requires a registered account. Start with 10 successful publications per account in a rolling 24-hour window. Count successful transitions to public, including republications. Unpublishing and retirement leave the count intact. A merge into an existing community trick uses no publishing slot.
 
 ### 6. Correcting a public trick
 
@@ -95,7 +101,11 @@ A "Suggest a change or report" entry in the trick's more-actions menu opens the 
 
 ### 7. Merge
 
-`Merge` today needs the caller to own every trick. It is loosened so the target may be a public trick the caller does not own, with the sources the caller's own. That covers publish-and-use-existing, "Use community version" and the one-off clean-up of the owner's own tricks. The merged-away trick keeps `merged_into_id` and redirects. Merging two public tricks across all users is a followup; it is the same per-user move run for each user with data.
+A private merge lets the owner pick the surviving fields. "Use community version" takes an owned private trick and an equivalent public target. When both have siteswaps, they must have the same canonical notation. If either lacks a siteswap, their names must match and their known prop counts must agree.
+
+Personal data stays with each account, including for people who practiced the private trick through a shared list. The public target keeps its content and references. Links, descriptions and outgoing references from the private copy stay out of the catalog. The retired trick records `merged_into_id`. Old URLs resolve to the surviving trick for viewers who can read it. Moderator merges between public tricks are deferred.
+
+List entries are merged within each list. When only the source has an entry, keep its item ID, position, note, edges and completion ticks and point it at the surviving trick. When both have entries, keep the target entry's ID and position, append the source note if it differs from the current target note, and keep completion for each viewer who ticked either entry. Keep existing edges between surviving items. Redirect source edges to the target in original creation order, skipping duplicates, self-edges and any edge that would introduce a cycle.
 
 ### 8. Props and variants (#278)
 
@@ -121,11 +131,11 @@ Only a handful of tricks are user-created in production, so the migration adds t
 
 **A beginner who has never juggled and does not know siteswap.** They should never meet the words fork, visibility, publish or siteswap on the way to their first log. The empty library offers "Start with the basics" (one click adds the flagged list's tricks to the library: 3 ball cascade, fountain, columns and so on, each with an animation and a plain description), then "Import your records", then "Browse the catalog" (the Community tab). The catalog sorts by popularity and can be filtered by number of props and difficulty, so thousands of obscure siteswaps are not the first thing they see. Logging a community trick needs no copy.
 
-**A juggler with records elsewhere.** An import matches names and siteswaps against the community set first, so "Cascade" joins the shared trick and does not create another. Import is the largest duplicate source today.
+**A juggler with records elsewhere.** An import matches names and siteswaps against the community set first, so "Cascade" joins the shared trick and does not create another. Import is the largest duplicate source today. Pasting patterns into a list uses the same community-first lookup. Match on canonical siteswap, using a supplied name to disambiguate. Use a community trick automatically when the name matches uniquely or when an unnamed line has exactly one community match. Otherwise fall back to the personal match or creation rules. Reusing a community trick keeps its existing name, and the paste preview shows that name. Existing entries keep their positions.
 
 **An advanced juggler inventing patterns.** A new trick is private by default and takes one field. Typing a name or siteswap that already exists in the catalog says so and offers to use it. Publishing sits in the more-actions menu as an optional, later step.
 
-**A visitor, with or without an account.** A shared link shows the trick and its animation. Guests (ADR 0004) can log on community tricks with no private copy, and guest merge must carry library rows across when they sign up.
+**A visitor, with or without an account.** A shared link shows the trick and its animation. Guests (ADR 0004) can log on community tricks and keep their library entries when they sign up.
 
 **The author of a public trick** sees "Community" and their credit, and does not lose their own logs and notes.
 
@@ -137,7 +147,7 @@ Wording on screen: "Community" and "Only you", and "Make my own version" instead
 - **Two entries named "Cascade"** (a private one and the community one): the globe tells them apart, and the create form nudges before the second one exists.
 - **A merge conflicts with a user's own data** (notes on both, goals on both). The existing per-user rules apply: notes are joined, equal goals become one, and the target's rating wins unless it has none.
 - **Links on public tricks** are user-supplied URLs: render with `rel="nofollow noopener"`.
-- **Spam and abuse**: publish limits (#243) and the feedback entry on every trick. Authors cannot edit a trick after publishing it, so the exposure is the moment of creation, and a junk entry with no users sorts to the bottom of the catalog.
+- **Spam and abuse**: the publishing limit in section 5 and the feedback entry on every trick. Authors cannot edit a trick after publishing it, so the exposure is the moment of creation, and a junk entry with no users sorts to the bottom of the catalog.
 - **Pickers and search scale**: library first, then catalog search, never the whole catalog loaded at once.
 
 ## Considered and dropped

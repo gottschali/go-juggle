@@ -109,7 +109,7 @@ func (q *Queries) ListTickedItems(ctx context.Context, arg ListTickedItemsParams
 }
 
 const listTrickListEdges = `-- name: ListTrickListEdges :many
-SELECT e.trick_list_id, e.from_item_id, e.to_item_id, e.created_at
+SELECT e.trick_list_id, e.from_item_id, e.to_item_id, e.created_at, e.created_by
 FROM trick_list_edges e
 JOIN trick_list_items f ON f.id = e.from_item_id AND f.deleted_at IS NULL
 JOIN trick_list_items t ON t.id = e.to_item_id AND t.deleted_at IS NULL
@@ -117,28 +117,22 @@ WHERE e.trick_list_id = $1
 ORDER BY e.created_at, e.from_item_id, e.to_item_id
 `
 
-type ListTrickListEdgesRow struct {
-	TrickListID pgtype.UUID        `json:"trick_list_id"`
-	FromItemID  pgtype.UUID        `json:"from_item_id"`
-	ToItemID    pgtype.UUID        `json:"to_item_id"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-}
-
 // A list's edges between live items.
-func (q *Queries) ListTrickListEdges(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEdgesRow, error) {
+func (q *Queries) ListTrickListEdges(ctx context.Context, trickListID pgtype.UUID) ([]TrickListEdge, error) {
 	rows, err := q.db.Query(ctx, listTrickListEdges, trickListID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListTrickListEdgesRow{}
+	items := []TrickListEdge{}
 	for rows.Next() {
-		var i ListTrickListEdgesRow
+		var i TrickListEdge
 		if err := rows.Scan(
 			&i.TrickListID,
 			&i.FromItemID,
 			&i.ToItemID,
 			&i.CreatedAt,
+			&i.CreatedBy,
 		); err != nil {
 			return nil, err
 		}

@@ -321,24 +321,26 @@ func (s *ListService) Tick(ctx context.Context, user, listID, itemID pgtype.UUID
 	if _, err := s.readable(ctx, user, listID); err != nil {
 		return err
 	}
-	if _, err := s.q.GetTrickListItemByID(ctx, dbgen.GetTrickListItemByIDParams{TrickListID: listID, ID: itemID}); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		if _, err := q.GetTrickListItemByID(ctx, dbgen.GetTrickListItemByIDParams{TrickListID: listID, ID: itemID}); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return fmt.Errorf("list: tick item: %w", err)
 		}
-		return fmt.Errorf("list: tick item: %w", err)
-	}
-	if !ticked {
-		if err := s.q.UntickListItem(ctx, dbgen.UntickListItemParams{UserID: user, ItemID: itemID}); err != nil {
-			return fmt.Errorf("list: untick: %w", err)
+		if !ticked {
+			if err := q.UntickListItem(ctx, dbgen.UntickListItemParams{UserID: user, ItemID: itemID}); err != nil {
+				return fmt.Errorf("list: untick: %w", err)
+			}
+			return nil
+		}
+		if err := q.TickListItem(ctx, dbgen.TickListItemParams{
+			UserID: user, ItemID: itemID, TickedAt: requiredTimestamptz(time.Now()),
+		}); err != nil {
+			return fmt.Errorf("list: tick: %w", err)
 		}
 		return nil
-	}
-	if err := s.q.TickListItem(ctx, dbgen.TickListItemParams{
-		UserID: user, ItemID: itemID, TickedAt: requiredTimestamptz(time.Now()),
-	}); err != nil {
-		return fmt.Errorf("list: tick: %w", err)
-	}
-	return nil
+	})
 }
 
 // dropItemEdges takes an item's edges away as it leaves a list, joining

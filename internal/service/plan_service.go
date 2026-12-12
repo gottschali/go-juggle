@@ -240,7 +240,7 @@ func (s *PlanService) AddEntry(ctx context.Context, owner, planID, itemID pgtype
 	}
 	item, err := s.q.CreatePlanItem(ctx, params)
 	if err != nil {
-		return dbgen.PlanItem{}, fmt.Errorf("plan: add entry: %w", err)
+		return dbgen.PlanItem{}, dbError("plan: add entry", err)
 	}
 	return item, nil
 }

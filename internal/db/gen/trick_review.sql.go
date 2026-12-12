@@ -112,7 +112,7 @@ func (q *Queries) CreateTrickReviewEvent(ctx context.Context, arg CreateTrickRev
 }
 
 const dueTricksForReview = `-- name: DueTricksForReview :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, r.due_at, r.interval_days, r.ease, r.lapses, r.last_reviewed_at
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, r.due_at, r.interval_days, r.ease, r.lapses, r.last_reviewed_at
 FROM trick_review r
 JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
 WHERE r.user_id = $1
@@ -165,6 +165,10 @@ func (q *Queries) DueTricksForReview(ctx context.Context, arg DueTricksForReview
 			&i.Trick.DeletedAt,
 			&i.Trick.DeletedBy,
 			&i.Trick.Animation,
+			&i.Trick.Visibility,
+			&i.Trick.PublishedBy,
+			&i.Trick.PublishedAt,
+			&i.Trick.MergedIntoID,
 			&i.DueAt,
 			&i.IntervalDays,
 			&i.Ease,
