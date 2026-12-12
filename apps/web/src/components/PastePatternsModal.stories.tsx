@@ -96,9 +96,8 @@ export const PreviewWithMixedOutcomes: Story = {
     await expect(dialog.getByText('8 patterns')).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Preview' }))
     await expect(await dialog.findByText('Will add 4 of 8 patterns, skipping 4.')).toBeVisible()
-    for (const badge of ['Existing', 'Gets name', 'On list', 'Repeat', 'Invalid', 'Name taken']) {
-      await expect(dialog.getByText(badge)).toBeVisible()
-    }
+    await expect(dialog.getByText(/already on the list/i)).toBeVisible()
+    await expect(dialog.getByText(/repeats an earlier line/i)).toBeVisible()
     await expect(dialog.getByText(/Line 8: not a siteswap/)).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Add 4 patterns' })).toBeEnabled()
   },

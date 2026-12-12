@@ -1,30 +1,17 @@
-import { Badge, Button, Group, Modal, ScrollArea, Stack, Text, Textarea } from '@mantine/core'
-import type { MantineColor } from '@mantine/core'
+import { Button, Group, Modal, ScrollArea, Stack, Text, Textarea } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { addPatternsToList, listQueries } from '../api/lists'
 import { trickQueries } from '../api/tricks'
-import type { PatternLineResult, PatternOutcome } from '../api/types'
-import { infoColor, invalidColor, neutralColor, validColor, warningColor } from '../colors'
+import type { PatternLineResult } from '../api/types'
 import { parsePastedPatterns, type PastedPattern } from '../lib/pastedPatterns'
 import { ErrorAlert } from './ErrorAlert'
 import { MAX_SAVED_SITESWAPS } from './SaveSiteswapsToListModal'
 
-const outcomes: Record<PatternOutcome, { label: string; color: MantineColor }> = {
-  reused: { label: 'Existing', color: infoColor },
-  renamed: { label: 'Gets name', color: infoColor },
-  renamedOnList: { label: 'Gets name', color: infoColor },
-  created: { label: 'New', color: validColor },
-  onList: { label: 'On list', color: neutralColor },
-  repeated: { label: 'Repeat', color: neutralColor },
-  invalid: { label: 'Invalid', color: invalidColor },
-  nameTaken: { label: 'Name taken', color: warningColor },
-}
-
 const adds = (l: PatternLineResult) =>
   l.outcome === 'reused' || l.outcome === 'renamed' || l.outcome === 'created'
 
-/** What a line's badge leaves to say: which trick it comes to, or why it is skipped. */
+/** Which trick a line adds or why it is skipped. */
 function detail(l: PatternLineResult, line: number): string {
   switch (l.outcome) {
     case 'reused':
@@ -38,9 +25,11 @@ function detail(l: PatternLineResult, line: number): string {
     case 'created':
       return l.name ? 'A new trick' : 'A new trick with just the siteswap'
     case 'onList':
-      return l.trickName ? `"${l.trickName}" is on the list already` : 'On the list already'
+      return l.trickName
+        ? `Skipped: "${l.trickName}" is already on the list`
+        : 'Skipped: already on the list'
     case 'repeated':
-      return 'The same trick as an earlier line'
+      return 'Skipped: repeats an earlier line'
     case 'invalid':
       return `Line ${line}: not a siteswap${l.error ? ` (${l.error})` : ''}`
     case 'nameTaken':
@@ -49,7 +38,6 @@ function detail(l: PatternLineResult, line: number): string {
 }
 
 function PatternLineRow({ result, line }: { result: PatternLineResult; line: number }) {
-  const { label, color } = outcomes[result.outcome]
   return (
     <Group component="li" justify="space-between" align="flex-start" wrap="nowrap" gap="xs" py={4}>
       <Stack gap={0} miw={0}>
@@ -63,9 +51,6 @@ function PatternLineRow({ result, line }: { result: PatternLineResult; line: num
           {detail(result, line)}
         </Text>
       </Stack>
-      <Badge color={color} style={{ flexShrink: 0 }}>
-        {label}
-      </Badge>
     </Group>
   )
 }

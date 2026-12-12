@@ -22,7 +22,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import { arrayMove } from '@dnd-kit/sortable'
-import { useDisclosure } from '@mantine/hooks'
+import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { useState } from 'react'
@@ -56,13 +56,16 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useTableLayout } from '../hooks/useTableLayout'
 import {
-  AddIcon,
   DeleteIcon,
   EditIcon,
   GoalIcon,
   ListNoteIcon,
   MoreIcon,
-  RemoveIcon,
+  AchievedIcon,
+  ResetIcon,
+  SortIcon,
+  SortDescendingIcon,
+  TableViewIcon,
 } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
 import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
@@ -81,10 +84,9 @@ import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ErrorText } from './ErrorAlert'
-import { GoalAchieveButton } from './GoalAchieveButton'
+import { GoalAchieveModal } from './GoalAchieveButton'
 import { ListPathwayGraph } from './ListPathwayGraph'
 import { MetricValueInput } from './MetricValueInput'
-import { PatternPreview } from './PatternPreview'
 import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickCard } from './TrickTable'
@@ -110,6 +112,7 @@ function useActionSize() {
 function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
   const queryClient = useQueryClient()
   const size = useActionSize()
+  const [achieving, achievement] = useDisclosure(false)
   const [confirming, { open: confirm, close: cancel }] = useDisclosure(false)
   const remove = useMutation({
     mutationFn: () => removeGoalFromList(list.id, goal.id),
@@ -119,7 +122,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
   return (
     <Stack gap={2}>
       <Group gap="xs" wrap="nowrap" justify="space-between">
-        <Text size="xs" c="dimmed" truncate>
+        <Text size="xs" c="dimmed">
           {goalSummary(goal)}
           {current != null ? ` (now ${current})` : ''}
         </Text>
@@ -128,21 +131,29 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
             <Text size="xs" c="dimmed">
               {Math.round(goal.progress * 100)}%
             </Text>
-          ) : list.owned ? (
-            <GoalAchieveButton goal={goal} />
           ) : null}
-          {list.owned ? (
-            <Tooltip label="Take this goal off the list (it stays on the trick)">
-              <ActionIcon
-                size={size}
-                color={neutralColor}
-                aria-label={`Take ${goalSummary(goal)} off the list`}
-                onClick={confirm}
-              >
-                <RemoveIcon size={14} />
-              </ActionIcon>
-            </Tooltip>
-          ) : null}
+          {list.owned && (
+            <Menu position="bottom-end">
+              <Tooltip label="Goal actions">
+                <Menu.Target>
+                  <ActionIcon size={size} aria-label={`Actions for ${goalSummary(goal)}`}>
+                    <MoreIcon size={16} />
+                  </ActionIcon>
+                </Menu.Target>
+              </Tooltip>
+              <Menu.Dropdown>
+                {!goal.achieved && !isStatGoal(goal) && (
+                  <Menu.Item leftSection={<AchievedIcon size={16} />} onClick={achievement.open}>
+                    Mark achieved
+                  </Menu.Item>
+                )}
+                <Menu.Item leftSection={<DeleteIcon size={16} />} onClick={confirm}>
+                  Remove from list
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          )}
+          {achieving && <GoalAchieveModal goal={goal} onClose={achievement.close} />}
         </Group>
       </Group>
       <Progress
@@ -370,7 +381,6 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
   const queryClient = useQueryClient()
   const tricksQuery = useQuery(trickQueries.readable())
   const [writing, { toggle: toggleNote, close: closeNote }] = useDisclosure(false)
-  const [note, setNote] = useState('')
   const onList = new Set(entries.filter(isTrickEntry).map((e) => e.trick.id))
   const options = (tricksQuery.data ?? [])
     .filter((t) => !onList.has(t.id))
@@ -391,15 +401,6 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
-  const addNote = useMutation({
-    mutationFn: () => addListItem(listId, { id: uuidv7(), note: note.trim() }),
-    onSuccess: () => {
-      setNote('')
-      closeNote()
-      return invalidate()
-    },
-  })
-
   return (
     <Stack gap={6}>
       <Group gap="xs" wrap="nowrap" align="flex-start">
@@ -426,30 +427,19 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
         </Tooltip>
       </Group>
       {writing ? (
-        <Group gap="xs" align="flex-end" wrap="nowrap">
-          <Textarea
-            aria-label="Note"
-            placeholder="Get the 2-ball column steady before the shower"
-            value={note}
-            onChange={(e) => setNote(e.currentTarget.value)}
-            autosize
-            minRows={1}
-            maxRows={6}
-            maxLength={2000}
-            style={{ flex: 1 }}
-            data-autofocus
-          />
-          <Button
-            leftSection={<AddIcon size={14} />}
-            onClick={() => addNote.mutate()}
-            disabled={note.trim() === ''}
-            loading={addNote.isPending}
-          >
-            Add
-          </Button>
-        </Group>
+        <NoteModal
+          opened
+          onClose={closeNote}
+          title="Add note"
+          initial=""
+          required
+          onSave={async (note) => {
+            await addListItem(listId, { id: uuidv7(), note })
+            await invalidate()
+          }}
+        />
       ) : null}
-      <ErrorText error={add.error ?? createAndAdd.error ?? addNote.error} />
+      <ErrorText error={add.error ?? createAndAdd.error} />
     </Stack>
   )
 }
@@ -625,15 +615,7 @@ function SortBar({
   }
   return (
     <Group gap="xs" justify="space-between" wrap="wrap">
-      <Text size="sm" c="dimmed">
-        {list.owned
-          ? 'Sorted for viewing. Drag to reorder works in list order.'
-          : 'Sorted for viewing.'}
-      </Text>
-      <Group gap="xs">
-        <Button size="xs" variant="subtle" onClick={onReset}>
-          List order
-        </Button>
+      <Group gap={4}>
         {list.owned ? (
           <Tooltip label="Make this sort the list's own order (you can undo it once)">
             <Button
@@ -645,11 +627,17 @@ function SortBar({
               }}
               disabled={orderPending || Boolean(sortError) || undo.isPending}
               loading={save.isPending}
+              aria-label="Save as list order"
             >
-              Save as list order
+              Save
             </Button>
           </Tooltip>
         ) : null}
+        <Tooltip label="Restore list order">
+          <ActionIcon aria-label="Restore list order" onClick={onReset}>
+            <ResetIcon size={16} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
       <ErrorText w="100%" error={sortError} />
       {save.error ? (
@@ -659,9 +647,19 @@ function SortBar({
   )
 }
 
+const listColumns = {
+  name: 'Name',
+  siteswap: 'Siteswap',
+  props: 'Props',
+  difficulty: 'Difficulty',
+  progress: 'Goals',
+  lastPracticedAt: 'Last practiced',
+  createdAt: 'Added',
+}
+
 /**
  * The items on a list's own page, tricks and the notes between them: as
- * cards with a pattern preview or as a table (the user's Cards / Table
+ * cards or as a table (the user's Cards / Table
  * choice), each trick with its note and the goals the list sets on it, in
  * the list's order or sorted by a column (`sort`, the page's URL state;
  * notes then go last). The owner adds tricks and notes, drags them into
@@ -736,6 +734,13 @@ export function ListEntries({
   })
   const [editingEdges, setEditingEdges] = useState(false)
   const [layout, setLayout] = useTableLayout()
+  const [hiddenColumns, setHiddenColumns] = useLocalStorage<string[]>({
+    key: 'list-hidden-columns',
+    defaultValue: [],
+  })
+  const columns = Object.entries(listColumns).filter(
+    ([key]) => key !== 'lastPracticedAt' || loggedIn,
+  )
   const remove = useMutation({
     mutationFn: (itemId: string) => removeListItem(list.id, itemId),
     onSuccess: () => {
@@ -753,7 +758,9 @@ export function ListEntries({
       ? new Error('Sign in to sort by last practiced.')
       : null
   const lastPracticed = new Map(tricks.map((e) => [e.trick.id, e.lastPracticedAt ?? null]))
-  const edges = isPathway ? (pathwayQuery.data?.edges ?? []) : []
+  const edges = isPathway
+    ? (pathwayQuery.data?.edges ?? [])
+    : entries.slice(1).map((entry, i) => ({ from: entries[i].id, to: entry.id }))
   // A pathway in its own order is shown in a valid learning order, not by position.
   const shown = sortError
     ? entries
@@ -770,7 +777,7 @@ export function ListEntries({
       entries.map((e) => e.id),
     ),
   )
-  const showGraph = isPathway && view === 'graph'
+  const showGraph = view === 'graph'
   const hints = (entry: ListEntry) =>
     isPathway && pathwayQuery.data ? (
       <PathwayHints
@@ -808,47 +815,132 @@ export function ListEntries({
           <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
         </Group>
       ) : null}
-      {entries.length > 1 && (list.owned || isPathway) ? (
-        <Group gap="md" justify="space-between" wrap="wrap">
-          {list.owned ? (
-            <Tooltip
-              multiline
-              w={260}
-              label="Order the list by what comes after what, as a path to follow, instead of only top to bottom. Switching on turns the current order into a chain you can then rearrange."
-            >
-              <Switch
-                size="sm"
-                label="Learning path"
-                checked={isPathway}
-                disabled={changeMode.isPending}
-                onChange={(e) =>
-                  changeMode.mutate(e.currentTarget.checked ? 'pathway' : 'sequence')
+      {entries.length > 0 && (
+        <Group gap="xs" justify="space-between">
+          {!showGraph && onSortChange && entries.length > 1 && (
+            <Group gap={4}>
+              <Tooltip label={sort.direction === 'asc' ? 'Sort descending' : 'Sort ascending'}>
+                <ActionIcon
+                  variant="default"
+                  aria-label={sort.direction === 'asc' ? 'Sort descending' : 'Sort ascending'}
+                  disabled={inListOrder}
+                  onClick={() =>
+                    onSortChange({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })
+                  }
+                >
+                  {sort.direction === 'asc' ? (
+                    <SortIcon size={16} />
+                  ) : (
+                    <SortDescendingIcon size={16} />
+                  )}
+                </ActionIcon>
+              </Tooltip>
+              <Select
+                aria-label="Sort by"
+                size="xs"
+                w={128}
+                allowDeselect={false}
+                data={[
+                  { value: 'position', label: 'List order' },
+                  ...columns.map(([value, label]) => ({ value, label })),
+                ]}
+                value={String(sort.columnAccessor)}
+                onChange={(key) =>
+                  key &&
+                  onSortChange(
+                    key === 'position'
+                      ? LIST_ORDER
+                      : { columnAccessor: key, direction: sort.direction },
+                  )
                 }
               />
-            </Tooltip>
-          ) : null}
-          {showGraph && list.owned ? (
-            <Switch
-              size="sm"
-              label="Edit connections"
-              checked={editingEdges}
-              onChange={(e) => setEditingEdges(e.currentTarget.checked)}
+              <SortBar
+                list={list}
+                sorted={shown}
+                entries={entries}
+                inListOrder={inListOrder}
+                sortError={sortError}
+                orderPending={orderPending}
+                onReset={() => onSortChange(LIST_ORDER)}
+              />
+            </Group>
+          )}
+          {showGraph && list.owned && (
+            <Group gap="xs">
+              <Switch
+                size="sm"
+                label="Edit connections"
+                checked={editingEdges}
+                disabled={changeMode.isPending}
+                onChange={(e) => {
+                  if (e.currentTarget.checked && !isPathway)
+                    changeMode.mutate('pathway', { onSuccess: () => setEditingEdges(true) })
+                  else setEditingEdges(e.currentTarget.checked)
+                }}
+              />
+              {isPathway && editingEdges && (
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  onClick={() =>
+                    changeMode.mutate('sequence', {
+                      onSuccess: () => {
+                        setEditingEdges(false)
+                        onViewChange?.(null)
+                      },
+                    })
+                  }
+                >
+                  Use list order
+                </Button>
+              )}
+            </Group>
+          )}
+          <Group gap={4} ml="auto">
+            {!showGraph && layout === 'table' && (
+              <Menu closeOnItemClick={false} position="bottom-end">
+                <Tooltip label="Choose columns">
+                  <Menu.Target>
+                    <ActionIcon variant="default" aria-label="Choose columns">
+                      <TableViewIcon size={16} />
+                    </ActionIcon>
+                  </Menu.Target>
+                </Tooltip>
+                <Menu.Dropdown>
+                  {columns
+                    .filter(([key]) => key !== 'name')
+                    .map(([key, label]) => (
+                      <Menu.CheckboxItem
+                        key={key}
+                        checked={!hiddenColumns.includes(key)}
+                        onChange={(visible) =>
+                          setHiddenColumns((prev) =>
+                            visible ? prev.filter((c) => c !== key) : [...prev, key],
+                          )
+                        }
+                      >
+                        {label}
+                      </Menu.CheckboxItem>
+                    ))}
+                </Menu.Dropdown>
+              </Menu>
+            )}
+            <LayoutToggle
+              layout={layout}
+              graphShown={showGraph}
+              onShowGraph={() => onViewChange?.('graph')}
+              onChange={(next) => {
+                setLayout(next)
+                setEditingEdges(false)
+                onViewChange?.(null)
+              }}
             />
-          ) : null}
+          </Group>
         </Group>
-      ) : null}
-      <ErrorText error={changeMode.error ?? changeEdge.error} />
-      {showGraph ? null : entries.length > 1 ? (
-        <SortBar
-          list={list}
-          sorted={shown}
-          entries={entries}
-          inListOrder={inListOrder}
-          sortError={sortError}
-          orderPending={orderPending}
-          onReset={() => onSortChange?.(LIST_ORDER)}
-        />
-      ) : null}
+      )}
+      <ErrorText
+        error={changeMode.error ?? changeEdge.error ?? (showGraph ? pathwayQuery.error : null)}
+      />
       {moveError ? (
         <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)}>
           {moveError}
@@ -866,30 +958,17 @@ export function ListEntries({
         </Text>
       ) : null}
       {showGraph && entriesQuery.data ? (
-        pathwayQuery.data ? (
-          <Stack gap="xs">
-            <Group justify="flex-end">
-              <LayoutToggle
-                layout={layout}
-                graphShown
-                onShowGraph={() => undefined}
-                onChange={(next) => {
-                  setLayout(next)
-                  onViewChange?.(null)
-                }}
-              />
-            </Group>
-            <ListPathwayGraph
-              entries={entries}
-              edges={edges}
-              suggestions={pathwayQuery.data.suggestions}
-              status={status}
-              editable={list.owned && editingEdges}
-              onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
-              onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
-            />
-          </Stack>
-        ) : (
+        !isPathway || pathwayQuery.data ? (
+          <ListPathwayGraph
+            entries={entries}
+            edges={edges}
+            suggestions={pathwayQuery.data?.suggestions ?? []}
+            status={status}
+            editable={list.owned && editingEdges}
+            onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
+            onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
+          />
+        ) : pathwayQuery.isError ? null : (
           <Loader />
         )
       ) : null}
@@ -897,7 +976,7 @@ export function ListEntries({
         // No pagination: the list is in the owner's order, and a drag cannot cross a page.
         <ResponsiveDataTable<ListEntry>
           records={shown}
-          onShowGraph={isPathway ? () => onViewChange?.('graph') : undefined}
+          externalToolbar
           idAccessor={(e) => e.id}
           // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={
@@ -915,7 +994,10 @@ export function ListEntries({
           renderCard={(entry) =>
             isTrickEntry(entry) ? (
               <Stack gap={4}>
-                <TrickCard row={entry} linked withoutLastPracticed actions={actions(entry)} />
+                <Group align="flex-start" wrap="nowrap" justify="space-between">
+                  <TrickCard row={entry} linked withoutLastPracticed />
+                  {actions(entry)}
+                </Group>
                 {entry.note ? <TrickNote note={entry.note} /> : null}
                 {hints(entry)}
               </Stack>
@@ -928,9 +1010,6 @@ export function ListEntries({
                 {hints(entry)}
               </Stack>
             )
-          }
-          renderCardAside={({ trick }) =>
-            trick?.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
           }
           rowExpansion={{
             trigger: 'always',
@@ -968,6 +1047,7 @@ export function ListEntries({
             },
             {
               accessor: 'siteswap',
+              hidden: hiddenColumns.includes('siteswap'),
               sortable: true,
               title: 'Siteswap',
               render: ({ trick }) =>
@@ -979,6 +1059,7 @@ export function ListEntries({
             },
             {
               accessor: 'props',
+              hidden: hiddenColumns.includes('props'),
               sortable: true,
               title: 'Props',
               textAlign: 'right',
@@ -986,6 +1067,7 @@ export function ListEntries({
             },
             {
               accessor: 'difficulty',
+              hidden: hiddenColumns.includes('difficulty'),
               sortable: true,
               title: 'Difficulty',
               textAlign: 'right',
@@ -993,6 +1075,7 @@ export function ListEntries({
             },
             {
               accessor: 'progress',
+              hidden: hiddenColumns.includes('progress'),
               sortable: true,
               title: 'Goals',
               textAlign: 'right',
@@ -1003,9 +1086,9 @@ export function ListEntries({
             },
             {
               accessor: 'lastPracticedAt',
+              hidden: !loggedIn || hiddenColumns.includes('lastPracticedAt'),
               sortable: true,
               title: 'Last practiced',
-              hidden: !loggedIn,
               render: ({ trick }) => {
                 if (!trick) return null
                 const at = lastPracticed.get(trick.id)
@@ -1018,6 +1101,7 @@ export function ListEntries({
             },
             {
               accessor: 'createdAt',
+              hidden: hiddenColumns.includes('createdAt'),
               sortable: true,
               title: 'Added',
               render: ({ trick, createdAt }) =>
