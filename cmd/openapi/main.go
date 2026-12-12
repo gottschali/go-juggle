@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -113,12 +114,7 @@ func filterMCPSpec(raw []byte, serverURL string) ([]byte, error) {
 }
 
 func isHTTPMethod(k string) bool {
-	for _, m := range httpMethods {
-		if k == m {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(httpMethods, k)
 }
 
 const schemaPrefix = "#/components/schemas/"
