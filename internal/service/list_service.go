@@ -793,13 +793,7 @@ func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUI
 	}
 	var added int
 	var reused []ReusedTrick
-	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) (err error) {
-		if _, err := q.LockTrickList(ctx, listID); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("list: lock: %w", err)
-		}
+	err := s.inPatternWrite(ctx, owner, listID, func(q *dbgen.Queries) (err error) {
 		added, reused, err = appendSiteswaps(ctx, q, owner, listID, notations)
 		return err
 	})
@@ -1123,14 +1117,26 @@ func (s *ListService) SetOrder(ctx context.Context, owner, listID pgtype.UUID, e
 // change to its membership or positions commits.
 func (s *ListService) inListWrite(ctx context.Context, listID pgtype.UUID, write func(*dbgen.Queries) error) error {
 	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
-		if _, err := q.LockTrickList(ctx, listID); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("list: lock: %w", err)
-		}
-		return write(q)
+		return withLockedList(ctx, q, listID, write)
 	})
+}
+
+// Pasting can create personal tricks. Check account limits and update the
+// list's order in the same transaction, taking the account lock first.
+func (s *ListService) inPatternWrite(ctx context.Context, owner, listID pgtype.UUID, write func(*dbgen.Queries) error) error {
+	return inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
+		return withLockedList(ctx, q, listID, write)
+	})
+}
+
+func withLockedList(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID, write func(*dbgen.Queries) error) error {
+	if _, err := q.LockTrickList(ctx, listID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("list: lock: %w", err)
+	}
+	return write(q)
 }
 
 // readable returns a list user may read, without the goals GetReadable
