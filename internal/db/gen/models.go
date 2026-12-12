@@ -701,6 +701,37 @@ type EarnedBadge struct {
 	AnnouncedAt pgtype.Timestamptz `json:"announced_at"`
 }
 
+type EdgeAttendance struct {
+	UserID      pgtype.UUID        `json:"user_id"`
+	EdgeEventID int32              `json:"edge_event_id"`
+	Role        string             `json:"role"`
+	Hidden      bool               `json:"hidden"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type EdgeEvent struct {
+	EdgeEventID int32              `json:"edge_event_id"`
+	Title       string             `json:"title"`
+	StartDate   pgtype.Date        `json:"start_date"`
+	EndDate     pgtype.Date        `json:"end_date"`
+	Country     string             `json:"country"`
+	Address     string             `json:"address"`
+	Latitude    pgtype.Float8      `json:"latitude"`
+	Longitude   pgtype.Float8      `json:"longitude"`
+	GeoSource   string             `json:"geo_source"`
+	SeriesKey   string             `json:"series_key"`
+	FetchedAt   pgtype.Timestamptz `json:"fetched_at"`
+}
+
+type EdgeGeocodeCache struct {
+	AddressHash string             `json:"address_hash"`
+	Query       string             `json:"query"`
+	Latitude    pgtype.Float8      `json:"latitude"`
+	Longitude   pgtype.Float8      `json:"longitude"`
+	FetchedAt   pgtype.Timestamptz `json:"fetched_at"`
+}
+
 type Feedback struct {
 	ID         pgtype.UUID        `json:"id"`
 	UserID     pgtype.UUID        `json:"user_id"`

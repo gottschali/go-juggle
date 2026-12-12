@@ -70,6 +70,7 @@ type Querier interface {
 	// How many tricks DueTricksForReview would list without a limit: the
 	// number on the app icon's badge (#104).
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
+	CountEdgeAttendance(ctx context.Context, userID pgtype.UUID) (CountEdgeAttendanceRow, error)
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
 	CreateAchievementShare(ctx context.Context, arg CreateAchievementShareParams) (AchievementShare, error)
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
@@ -110,6 +111,7 @@ type Querier interface {
 	DeleteAnnouncement(ctx context.Context, id pgtype.UUID) (int64, error)
 	// Removes the built-in facts the data no longer has.
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
+	DeleteEdgeAttendanceNotIn(ctx context.Context, arg DeleteEdgeAttendanceNotInParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	// Only a guest: an account is never deleted through the guest flows.
 	DeleteGuest(ctx context.Context, id pgtype.UUID) (int64, error)
@@ -159,6 +161,8 @@ type Querier interface {
 	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetAchievementShare(ctx context.Context, token string) (AchievementShare, error)
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
+	GetEdgeEvent(ctx context.Context, edgeEventID int32) (EdgeEvent, error)
+	GetEdgeGeocode(ctx context.Context, addressHash string) (GetEdgeGeocodeRow, error)
 	GetGameRecords(ctx context.Context, userID pgtype.UUID) (GameRecord, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
@@ -219,6 +223,11 @@ type Querier interface {
 	// they have queued needs no suggesting. The suggestions widget uses it,
 	// the picker doesn't.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
+	ListEdgeEventIDs(ctx context.Context) ([]int32, error)
+	// Events without an exact place: nothing found yet, a country centroid, or
+	// a guess from another edition. Geocoding is cached, so a retry is cheap.
+	ListEdgeEventsToPlace(ctx context.Context, attendedOnly bool) ([]EdgeEvent, error)
+	ListEdgePins(ctx context.Context, userID pgtype.UUID) ([]ListEdgePinsRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
 	// A list's goals, oldest first: what its items are aimed at. A goal whose
 	// trick was deleted drops out, like the list item for it does.
@@ -249,6 +258,8 @@ type Querier interface {
 	// A user's live milestones, achieved or not: the service reads which are
 	// still open, since a stat goal's logs can meet it without a tick.
 	ListMilestonesByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
+	// Attended ids the index lacks: what cmd/edgesync fill fetches.
+	ListMissingEdgeEventIDs(ctx context.Context) ([]int32, error)
 	// The owner's live tricks that have a siteswap, with its notation, in
 	// GetOwnedTrickForSiteswap's order of preference: finding the tricks that
 	// share a pattern (rotations included) needs every notation at hand.
@@ -375,6 +386,9 @@ type Querier interface {
 	MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTemplateItemsParams) error
 	// Repoints every trick on one siteswap row, deleted ones too, at another.
 	MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSiteswapParams) error
+	// The located edition of a series closest in time to the given date, used
+	// to infer where an edition without a known place was held.
+	NearestSeriesEdition(ctx context.Context, arg NearestSeriesEditionParams) (NearestSeriesEditionRow, error)
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	PendingBadgeAnnouncements(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	PendingBadgeRecalculations(ctx context.Context) ([]BadgeRecalculation, error)
@@ -385,6 +399,7 @@ type Querier interface {
 	// A fixed grid roughly 1 km high. Publish each cell only once and omit
 	// session IDs, dates, free-text names, and exact coordinates.
 	PublicSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]PublicSessionCoordinatesRow, error)
+	PutEdgeGeocode(ctx context.Context, arg PutEdgeGeocodeParams) error
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
@@ -554,6 +569,11 @@ type Querier interface {
 	// Adds a built-in fact, or brings it in line with the data. Counts only
 	// rows that actually changed.
 	UpsertBuiltinTrivia(ctx context.Context, arg UpsertBuiltinTriviaParams) (int64, error)
+	// One row per (user, event). A reimport updates role and hidden and never
+	// removes anything; DeleteEdgeAttendanceNotIn is the only delete. An
+	// unchanged row is not touched, so the count is what actually changed.
+	UpsertEdgeAttendance(ctx context.Context, arg UpsertEdgeAttendanceParams) (int64, error)
+	UpsertEdgeEvent(ctx context.Context, arg UpsertEdgeEventParams) error
 	// One live criterion per (user, trick), so setting it again edits the
 	// one that is there. The partial unique index is the conflict target.
 	UpsertPracticeCriterion(ctx context.Context, arg UpsertPracticeCriterionParams) (PracticeCriterion, error)

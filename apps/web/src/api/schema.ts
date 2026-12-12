@@ -697,6 +697,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/import/edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Say how much of your imported Juggling Edge attendance is on the map */
+        get: operations["get-edge-summary"];
+        put?: never;
+        /** Import Juggling Edge event attendance read from MyConnections.csv */
+        post: operations["import-edge-attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/import/practice-csv": {
         parameters: {
             query?: never;
@@ -1585,6 +1603,23 @@ export interface paths {
         put?: never;
         /** Claim new badges to announce */
         post: operations["claim-badge-announcements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/edge-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get your imported Juggling Edge events with a place; private to you */
+        get: operations["get-edge-map"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3273,6 +3308,110 @@ export interface components {
             /** Format: date-time */
             lastReviewedAt: string | null;
             trick: components["schemas"]["TrickBody"];
+        };
+        EdgeImportBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EdgeImportBody.json
+             */
+            readonly $schema?: string;
+            /** @description Also import rows hidden on Edge */
+            includeHidden?: boolean;
+            /** @description Delete the Edge events that are not in this upload */
+            replace?: boolean;
+            /** @description Event rows of MyConnections.csv, read in the browser. Nothing else from the file is sent. */
+            rows: components["schemas"]["EdgeRowBody"][];
+        };
+        EdgeImportResultBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EdgeImportResultBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Rows added, or whose role or hide flag changed
+             */
+            changed: number;
+            /**
+             * Format: int64
+             * @description Of those, known to the event index
+             */
+            indexed: number;
+            /**
+             * Format: int64
+             * @description Of those, with a place on the map
+             */
+            placed: number;
+            /** Format: int64 */
+            received: number;
+            /** Format: int64 */
+            removed: number;
+            /** Format: int64 */
+            skippedHidden: number;
+            /**
+             * Format: int64
+             * @description Edge events imported
+             */
+            total: number;
+        };
+        EdgePinBody: {
+            address?: string;
+            /** @description The place is inferred from another year or the country, not the venue */
+            approximate: boolean;
+            /** @description YYYY-MM-DD */
+            endDate?: string;
+            /** Format: int64 */
+            eventId: number;
+            hidden: boolean;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** @enum {string} */
+            role: "organiser" | "attendee" | "other";
+            /** @description YYYY-MM-DD */
+            startDate?: string;
+            title: string;
+        };
+        EdgeRowBody: {
+            /**
+             * Format: int64
+             * @description ItemID of an Event row
+             */
+            eventId: number;
+            /** @description Hide flag of the row */
+            hide: boolean;
+            /**
+             * Format: int64
+             * @description RankID: 1 organiser, 7 attendee, anything else is kept as other
+             */
+            rankId: number;
+        };
+        EdgeSummaryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EdgeSummaryBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Of those, known to the event index
+             */
+            indexed: number;
+            /**
+             * Format: int64
+             * @description Of those, with a place on the map
+             */
+            placed: number;
+            /**
+             * Format: int64
+             * @description Edge events imported
+             */
+            total: number;
         };
         EndPracticeSessionRequest: {
             /**
@@ -7187,6 +7326,68 @@ export interface operations {
             };
         };
     };
+    "get-edge-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgeSummaryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "import-edge-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdgeImportBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgeImportResultBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "import-practice": {
         parameters: {
             query?: never;
@@ -9558,6 +9759,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-edge-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdgePinBody"][] | null;
                 };
             };
             /** @description Error */

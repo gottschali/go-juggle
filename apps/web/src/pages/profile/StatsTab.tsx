@@ -1,11 +1,13 @@
 import { Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { edgeQueries } from '../../api/edge'
 import { profileQueries, type Highlights } from '../../api/profile'
 import { AddPastSessionButton } from '../../components/PastSessionModal'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { formatDuration } from '../../lib/duration'
 import { sessionHref, trickHref } from '../../lib/routes'
+import { EdgeImport } from './EdgeImport'
 import { StatTile } from './OverviewTab'
 import { ProfileBadges } from './ProfileBadges'
 
@@ -82,6 +84,7 @@ export function ProfileStats({
 export function StatsTab() {
   const stats = useQuery(profileQueries.highlights())
   const points = useQuery(profileQueries.map())
+  const edgePins = useQuery(edgeQueries.map())
 
   if (stats.isError) return <ErrorAlert error={stats.error} title="Could not load practice stats" />
   if (!stats.data) return <Loader aria-label="Loading practice stats" />
@@ -89,9 +92,9 @@ export function StatsTab() {
     <Stack gap="md">
       <ProfileStats {...stats.data} own />
       {points.data &&
-        (points.data.length > 0 ? (
+        (points.data.length > 0 || edgePins.data?.length ? (
           <Suspense fallback={<Loader aria-label="Loading practice map" />}>
-            <PracticeMap points={points.data} />
+            <PracticeMap points={points.data} edgePins={edgePins.data} />
           </Suspense>
         ) : (
           <Paper p="sm">
@@ -105,6 +108,7 @@ export function StatsTab() {
             </Stack>
           </Paper>
         ))}
+      <EdgeImport />
       {points.isError && (
         <ErrorAlert error={points.error} title="Could not load practice locations" />
       )}
