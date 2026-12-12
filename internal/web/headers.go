@@ -65,6 +65,8 @@ func cacheHeaders(next http.Handler) http.Handler {
 		path := r.URL.Path
 		switch {
 		case strings.HasPrefix(path, apiPrefix+"/"):
+		case path == mcpPath:
+			w.Header().Set("Cache-Control", "no-store")
 		case strings.HasPrefix(path, "/assets/"):
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		default:

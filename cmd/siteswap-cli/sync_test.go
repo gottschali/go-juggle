@@ -30,6 +30,7 @@ var apiOnly = map[string]string{
 	"get-diagram-path":  "the cells a pattern lights up in the web app's table",
 	"get-graph-svg":     "graphviz's layout of states graph's DOT, which the CLI leaves to dot -Tsvg",
 	"get-pattern-image": "the image of a link preview",
+	"get-pattern-gif":   "an animated image for MCP clients that cannot run the player",
 }
 
 // cliOnly are the commands with no API operation, on purpose.

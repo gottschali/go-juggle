@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cssColorVariables, themeVar } from './colors'
+import { ORBIT_COLORS } from '@gojuggle/animator-core'
+import { animatorPropColors, cssColorVariables, themeVar } from './colors'
 
 // The CSS counterpart of the no-color-literals lint rule: stylesheets
 // take colors from src/colors.ts too, through the --color-* variables it
@@ -49,5 +50,9 @@ describe('themeVar', () => {
     expect(themeVar('red.7')).toBe('var(--mantine-color-red-7)')
     expect(themeVar('teal')).toBe('var(--mantine-color-teal-filled)')
     expect(themeVar('grape', 'light')).toBe('var(--mantine-color-grape-light)')
+  })
+
+  it('keeps animatorPropColors in sync with animator-core ORBIT_COLORS', () => {
+    expect(animatorPropColors).toEqual(ORBIT_COLORS)
   })
 })

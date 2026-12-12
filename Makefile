@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install docs docs-diff
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -30,6 +30,7 @@ build: wasm
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
+	go build -o bin/juggle-mcp ./cmd/mcp
 	pnpm run typecheck
 
 # The second run has int 32 bits wide, as it is in the wasm module (TinyGo),
@@ -77,6 +78,7 @@ serve: frontend run
 frontend: wasm
 	pnpm install
 	cd apps/web && pnpm run build
+	$(MAKE) mcp-ui
 
 # Compile the siteswap library to WebAssembly for the frontend, with TinyGo
 # (doc/adr/0005-tinygo-for-the-wasm-module.md), which scripts/tinygo.sh installs
@@ -177,6 +179,34 @@ ts-types-check:
 	if ! diff -u "$$tmp/before.ts" apps/web/src/api/schema.ts >"$$tmp/diff.log"; then \
 		echo "apps/web/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
 		echo "Run 'make ts-types' and commit the regenerated file." >&2; \
+		cat "$$tmp/diff.log" >&2; \
+		exit 1; \
+	fi
+
+# Build the single-file interactive pattern player embedded into the Go MCP server.
+mcp-ui:
+	pnpm --filter @gojuggle/mcp-ui run build
+
+# Curated OpenAPI 3.1 spec + generated MCP tool definitions (cmd/mcpgen).
+# Keeping both in sync with the server's OpenAPI routes avoids schema drift.
+mcp-generate:
+	@set -e; \
+	tmp="$$(mktemp)"; \
+	trap 'rm -f "$$tmp"' EXIT; \
+	go run ./cmd/openapi -mcp > "$$tmp"; \
+	cp "$$tmp" internal/mcp/openapi-mcp.json; \
+	go run ./cmd/mcpgen -spec "$$tmp" -out internal/mcp/tools_gen.go
+
+mcp-check:
+	@set -e; \
+	tmp="$$(mktemp -d)"; \
+	cp internal/mcp/openapi-mcp.json "$$tmp/before.json"; \
+	cp internal/mcp/tools_gen.go "$$tmp/before.go"; \
+	trap 'cp "$$tmp/before.json" internal/mcp/openapi-mcp.json; cp "$$tmp/before.go" internal/mcp/tools_gen.go; rm -rf "$$tmp"' EXIT; \
+	$(MAKE) mcp-generate >/dev/null; \
+	if ! diff -u "$$tmp/before.json" internal/mcp/openapi-mcp.json >"$$tmp/diff.log" || ! diff -u "$$tmp/before.go" internal/mcp/tools_gen.go >>"$$tmp/diff.log"; then \
+		echo "internal/mcp/openapi-mcp.json or internal/mcp/tools_gen.go is out of date with the server's OpenAPI spec." >&2; \
+		echo "Run 'make mcp-generate' and commit the regenerated files." >&2; \
 		cat "$$tmp/diff.log" >&2; \
 		exit 1; \
 	fi

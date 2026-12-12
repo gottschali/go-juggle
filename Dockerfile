@@ -23,12 +23,15 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/web/package.json apps/web/
+COPY apps/mcp-ui/package.json apps/mcp-ui/
 RUN pnpm install --frozen-lockfile
 COPY apps/web ./apps/web
+COPY apps/mcp-ui ./apps/mcp-ui
 # `tsc -b` typechecks the tests too, and some import the built-in data
 # (src/lib/builtinAnimations.test.ts), which lives outside the web app.
 COPY internal/builtin/data ./internal/builtin/data
 COPY --from=wasm-builder /out ./apps/web/public/wasm
+RUN pnpm --filter @gojuggle/mcp-ui run build
 WORKDIR /app/apps/web
 ENV CI=true
 RUN pnpm run build
@@ -42,6 +45,7 @@ COPY cmd ./cmd
 COPY internal ./internal
 COPY pkg ./pkg
 COPY static ./static
+COPY --from=frontend-builder /app/internal/mcp/ui/player.html ./internal/mcp/ui/player.html
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/server ./cmd/server
 COPY --from=frontend-builder /app/static/app ./static/app
 # Final stage

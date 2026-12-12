@@ -1,0 +1,23 @@
+{
+  "name": "@gojuggle/mcp-ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gojuggle/animator-core": "workspace:*",
+    "@gojuggle/animator-presets": "workspace:*",
+    "@modelcontextprotocol/ext-apps": "^2.0.4"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.0"
+  }
+}

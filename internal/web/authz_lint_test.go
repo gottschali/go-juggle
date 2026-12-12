@@ -55,6 +55,7 @@ var publicRoutes = map[string]string{
 	"GET /graph/{pattern}":        "pure siteswap maths, no user data",
 	"GET /graph/svg":              "pure siteswap maths, no user data",
 	"GET /image/{pattern}":        "a link preview's image: fetched by chat apps, which have no session",
+	"GET /gif/{pattern}":          "an animated GIF preview of a pattern, used by MCP fallbacks and link previews",
 
 	// The server's public VAPID key: public by design (every browser that
 	// subscribes is handed it), and no user data.

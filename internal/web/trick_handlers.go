@@ -233,6 +233,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks",
 		Summary:     "List the tricks the user owns or can read",
+		Description: "Requires Bearer authentication. Lists the signed-in user's tricks (or all tricks readable via public/shared lists when scope=readable).",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
 		Scope string `query:"scope" enum:"owned,readable" default:"owned" doc:"owned: the user's own tricks; readable: also those on public lists and the user's lists"`
@@ -261,9 +262,10 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks/for-siteswap",
 		Summary:     "Find the user's trick for a siteswap",
+		Description: "Requires Bearer authentication. Finds the signed-in user's trick matching the given siteswap notation, if any.",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Siteswap string `query:"siteswap" required:"true" minLength:"1" doc:"Siteswap notation"`
+		Siteswap string `query:"siteswap" required:"true" minLength:"1" example:"531" doc:"Siteswap notation"`
 	}) (*output[siteswapTrickBody], error) {
 		user := currentUser(ctx)
 		trick, err := tricks.FindForSiteswap(ctx, user.ID, input.Siteswap)
@@ -285,9 +287,10 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks/same-pattern",
 		Summary:     "List the user's tricks for a siteswap's pattern",
+		Description: "Requires Bearer authentication. Lists all of the user's tricks that share the same canonical siteswap rotation.",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Siteswap string `query:"siteswap" required:"true" minLength:"1" doc:"Siteswap notation"`
+		Siteswap string `query:"siteswap" required:"true" minLength:"1" example:"531" doc:"Siteswap notation"`
 	}) (*output[trickGroupBody], error) {
 		user := currentUser(ctx)
 		same, err := tricks.SamePattern(ctx, user.ID, input.Siteswap)
@@ -355,7 +358,9 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks/{id}",
 		Summary:     "Get a trick",
+		Description: "Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.",
 		Middlewares: optionalAuth(auth),
+		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
 		user, _ := UserFromContext(ctx)
 		trick, err := tricks.GetReadable(ctx, user.ID, input.ID.UUID())

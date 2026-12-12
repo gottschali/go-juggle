@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -22,23 +23,41 @@ type authenticator interface {
 	Authenticate(ctx context.Context, token string) (dbgen.User, error)
 }
 
+// tokenFromRequest extracts a session token from an Authorization: Bearer
+// header (used by API / MCP callers) or from the session cookie (used by the
+// browser SPA).
+func tokenFromRequest(ctx huma.Context) (token string, fromCookie bool) {
+	if authz := strings.TrimSpace(ctx.Header("Authorization")); len(authz) > len("Bearer ") && strings.EqualFold(authz[:7], "Bearer ") {
+		if tok := strings.TrimSpace(authz[7:]); tok != "" {
+			return tok, false
+		}
+	}
+	cookie, err := huma.ReadCookie(ctx, sessionCookieName)
+	if err != nil || cookie.Value == "" {
+		return "", false
+	}
+	return cookie.Value, true
+}
+
 // requireAuth is the middleware of an operation (huma.Operation's
 // Middlewares) that rejects unauthenticated requests with 401 before the
 // handler runs, and makes the session's user available to the handler
 // via currentUser.
 func requireAuth(api huma.API, auth authenticator) huma.Middlewares {
 	return huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
-		cookie, err := huma.ReadCookie(ctx, sessionCookieName)
-		if err != nil || cookie.Value == "" {
+		token, fromCookie := tokenFromRequest(ctx)
+		if token == "" {
 			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "authentication required")
 			return
 		}
-		user, err := auth.Authenticate(ctx.Context(), cookie.Value)
+		user, err := auth.Authenticate(ctx.Context(), token)
 		if err != nil {
 			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "authentication required")
 			return
 		}
-		renewGuestCookie(ctx, cookie.Value, user)
+		if fromCookie {
+			renewGuestCookie(ctx, token, user)
+		}
 		next(huma.WithValue(ctx, userCtxKey, user))
 	}}
 }
@@ -65,17 +84,19 @@ func renewGuestCookie(ctx huma.Context, token string, user dbgen.User) {
 // invalid ID owns nothing and so can only read what is public.
 func optionalAuth(auth authenticator) huma.Middlewares {
 	return huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
-		cookie, err := huma.ReadCookie(ctx, sessionCookieName)
-		if err != nil || cookie.Value == "" {
+		token, fromCookie := tokenFromRequest(ctx)
+		if token == "" {
 			next(ctx)
 			return
 		}
-		user, err := auth.Authenticate(ctx.Context(), cookie.Value)
+		user, err := auth.Authenticate(ctx.Context(), token)
 		if err != nil {
 			next(ctx)
 			return
 		}
-		renewGuestCookie(ctx, cookie.Value, user)
+		if fromCookie {
+			renewGuestCookie(ctx, token, user)
+		}
 		next(huma.WithValue(ctx, userCtxKey, user))
 	}}
 }

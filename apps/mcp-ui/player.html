@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Go Juggle Pattern Player</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="title-group">
+          <h1 id="notation" class="notation">Go Juggle</h1>
+          <div id="badges" class="badges"></div>
+        </div>
+        <a id="open-link" class="open-link" href="https://juggle.ch" target="_blank" rel="noreferrer">
+          Open 3D Animator
+        </a>
+      </header>
+
+      <section class="stage-wrap">
+        <canvas id="stage" class="stage" aria-label="Juggling pattern animation"></canvas>
+        <div id="empty-state" class="empty-state">Waiting for pattern data...</div>
+      </section>
+
+      <footer class="controls">
+        <button id="play-btn" class="btn" type="button">Pause</button>
+        <label class="control">
+          <span>Speed</span>
+          <input id="speed-input" type="range" min="0.25" max="2" step="0.05" value="0.75" />
+          <output id="speed-value">0.75x</output>
+        </label>
+        <label class="control" id="preset-wrap">
+          <span>Style</span>
+          <select id="preset-select"></select>
+        </label>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
