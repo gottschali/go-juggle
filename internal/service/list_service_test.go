@@ -233,7 +233,7 @@ func TestListService_LastPracticedIsScopedToViewer(t *testing.T) {
 	viewer := createTestUser(t, f.q)
 	public := dbgen.ListVisibilityPublic
 	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}))(t)
-	logs := NewPracticeLogService(f.q)
+	logs := NewPracticeLogService(f.q, f.lists.db)
 	start := time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)
 	log := func(user pgtype.UUID, at time.Time) dbgen.PracticeLog {
 		t.Helper()

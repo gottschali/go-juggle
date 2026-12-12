@@ -104,7 +104,7 @@ func (s *ListService) AddPatterns(ctx context.Context, owner, listID pgtype.UUID
 		return results, nil
 	}
 	var results []PatternResult
-	err := s.inListWrite(ctx, listID, func(q *dbgen.Queries) (err error) {
+	err := s.inPatternWrite(ctx, owner, listID, func(q *dbgen.Queries) (err error) {
 		results, err = appendPatterns(ctx, q, owner, listID, lines)
 		return err
 	})
