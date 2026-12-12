@@ -261,6 +261,17 @@ curl https://<server>/api/v1/info/531
 A test (`cmd/siteswap-cli/sync_test.go`) holds the CLI to the API: every siteswap operation has a command, every query parameter a flag, and `--json` the same answer.
 
 
+## MCP server
+
+Let an AI assistant analyze, generate and animate siteswaps. The hosted server needs no setup:
+
+```sh
+claude mcp add --transport http juggle https://juggle.ch/mcp
+```
+
+For Claude Desktop, Cursor and others, add `https://juggle.ch/mcp` as a remote server. To run it locally
+over stdio, `make mcp-ui build` and point the client at `bin/juggle-mcp` (`JUGGLE_API_URL` selects the API).
+
 ## Acknowledgements
 
 I am thankful for all the contributors to the juggling software and theory world.

@@ -2319,13 +2319,13 @@
             }
           },
           {
-            "description": "Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration.",
+            "description": "Maximum number of siteswaps to return, the best ones under sorters when given; if more match, the response is marked truncated. Use small limits like 20-100 for interactive exploration.",
             "explode": false,
             "in": "query",
             "name": "limit",
             "schema": {
               "default": 10000,
-              "description": "Maximum number of siteswaps to return; if reached, the response is marked truncated. Use small limits like 20-100 for interactive exploration.",
+              "description": "Maximum number of siteswaps to return, the best ones under sorters when given; if more match, the response is marked truncated. Use small limits like 20-100 for interactive exploration.",
               "examples": [
                 50
               ],
