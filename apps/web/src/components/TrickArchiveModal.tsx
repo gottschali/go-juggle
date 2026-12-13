@@ -1,0 +1,50 @@
+import { Anchor, Button, Group, Modal, Stack, Text } from '@mantine/core'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { setTrickLibraryArchived, trickLabel, trickQueries } from '../api/tricks'
+import { invalidateTrickArchive } from '../lib/invalidate'
+import { trickHref } from '../lib/routes'
+import { ErrorAlert } from './ErrorAlert'
+
+/** Opens archived tricks from the library and restores them to the active list. */
+export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
+  const archive = useQuery(trickQueries.archive())
+  const queryClient = useQueryClient()
+  const restore = useMutation({
+    mutationFn: (id: string) => setTrickLibraryArchived(id, false),
+    onSuccess: (entry, id) => {
+      queryClient.setQueryData(trickQueries.libraryEntry(id).queryKey, entry)
+      queryClient.setQueryData(trickQueries.archive().queryKey, (tricks) =>
+        tricks?.filter((trick) => trick.id !== id),
+      )
+      invalidateTrickArchive(queryClient)
+    },
+  })
+  return (
+    <Modal opened onClose={onClose} title="Archived tricks">
+      <Stack gap="sm">
+        <ErrorAlert error={archive.error} title="Could not load the archive" />
+        <ErrorAlert error={restore.error} title="Could not restore trick" />
+        {archive.isPending && <Text size="sm">Loading archived tricks...</Text>}
+        {archive.data?.length === 0 && <Text size="sm">Your archive is empty.</Text>}
+        {archive.data?.map((trick) => (
+          <Group key={trick.id} justify="space-between">
+            <Anchor component={Link} to={trickHref(trick.id)} style={{ overflowWrap: 'anywhere' }}>
+              {trickLabel(trick)}
+            </Anchor>
+            <Button
+              variant="default"
+              size="xs"
+              aria-label={`Restore ${trickLabel(trick)}`}
+              loading={restore.isPending && restore.variables === trick.id}
+              disabled={restore.isPending}
+              onClick={() => restore.mutate(trick.id)}
+            >
+              Restore
+            </Button>
+          </Group>
+        ))}
+      </Stack>
+    </Modal>
+  )
+}

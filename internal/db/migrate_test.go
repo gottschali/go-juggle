@@ -98,7 +98,7 @@ func TestMigrateTrickLibraryBackfill(t *testing.T) {
 	rows := must.OK(sqlDB.QueryContext(ctx, `
 		SELECT l.user_id, l.trick_id, l.added_at, t.visibility
 		FROM trick_library l JOIN tricks t ON t.id = l.trick_id`))(t)
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	require.True(t, rows.Next())
 	require.NoError(t, rows.Scan(&member, &trick, &added, &visibility))
 	assert.Equal(t, owner, member)
