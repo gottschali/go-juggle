@@ -14,7 +14,11 @@ func TestSplitName(t *testing.T) {
 		{"3 ball (4x,2x) shower", 3, "(4x,2x)", "shower"},
 		{"3 ball (6x,0)* in reverse shoulder throws", 3, "(6x,0)*", "in reverse shoulder throws"},
 		{"5 ball 97531", 5, "97531", ""},
-		{"15 ball cascade", 15, "", "cascade"},
+		{"15 ball cascade", 15, "f", ""},
+		{"3 ball reverse cascade", 3, "3", "reverse"},
+		{"4 ball sync fountain", 4, "(4,4)", ""},
+		{"3 ball shower", 3, "51", ""},
+		{"3 ball boston mess", 3, "", "boston mess"},
 	} {
 		props, note, mod := SplitName(c.name)
 		if props != c.props || note != c.note || mod != c.mod {
