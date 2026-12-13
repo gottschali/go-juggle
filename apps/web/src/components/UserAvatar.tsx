@@ -1,6 +1,9 @@
 import { Avatar, type MantineSize } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { profileQueries } from '../api/profile'
+// One juggler from "Early Egyptian juggling art" (Beni Hasan, public domain, via
+// Wikimedia Commons), the artwork the Library of Juggling list's header shows.
+import libraryOfJugglingIcon from '../assets/accounts/library-of-juggling.webp'
 import { derivedColor } from '../lib/tagColor'
 
 export interface UserAvatarProps {
@@ -51,9 +54,9 @@ const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`
  * names internal/builtin gives them): what each is called where a
  * person's name would go, and whether its icon is the app's logo.
  */
-const builtInAccounts: Record<string, { name: string; logo?: boolean }> = {
+const builtInAccounts: Record<string, { name: string; logo?: boolean; icon?: string }> = {
   gojuggle: { name: 'Go Juggle', logo: true },
-  libraryofjuggling: { name: 'Library of Juggling' },
+  libraryofjuggling: { name: 'Library of Juggling', icon: libraryOfJugglingIcon },
 }
 
 /** What an account is called: a built-in account's name, else the username. */
@@ -67,7 +70,7 @@ export const isGoJuggle = (username: string, builtIn: boolean) =>
 
 /**
  * An account's profile icon, the app's own accounts included: Go Juggle's
- * is the app's logo, the others' (a credited site) their initials.
+ * is the app's logo, a credited site's the picture chosen for it.
  */
 export function AccountAvatar({
   username,
@@ -83,8 +86,14 @@ export function AccountAvatar({
   if (isGoJuggle(username, builtIn)) {
     return <Avatar size={size} src={logoUrl} radius="sm" aria-hidden />
   }
+  const icon = builtIn ? builtInAccounts[username]?.icon : undefined
   return (
-    <UserAvatar username={username} name={accountName(username, builtIn)} src={src} size={size} />
+    <UserAvatar
+      username={username}
+      name={accountName(username, builtIn)}
+      src={icon ?? src}
+      size={size}
+    />
   )
 }
 
