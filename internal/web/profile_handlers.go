@@ -146,6 +146,7 @@ type publicProfileBody struct {
 	ProfileFields
 	ProfileHighlightsBody
 	Username string      `json:"username"`
+	BuiltIn  bool        `json:"builtIn" doc:"Go Juggle's own account, which owns the built-in lists"`
 	Map      []PointBody `json:"map" nullable:"false"`
 }
 
@@ -322,7 +323,7 @@ func registerProfileRoutes(api huma.API, profiles *service.ProfileService, auth 
 		}
 		body := publicProfileBody{
 			ProfileFields: toProfileFields(p), ProfileHighlightsBody: highlights,
-			Username: row.Username, Map: []PointBody{},
+			Username: row.Username, BuiltIn: row.IsSystem, Map: []PointBody{},
 		}
 		if p.SignatureTrickID.Valid {
 			trick, err := profiles.SignatureTrick(ctx, p.SignatureTrickID)

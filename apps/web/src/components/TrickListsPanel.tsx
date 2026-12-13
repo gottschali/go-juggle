@@ -95,7 +95,7 @@ import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
-import { UserAvatar } from './UserAvatar'
+import { GO_JUGGLE_NAME, GoJuggleAvatar, UserAvatar } from './UserAvatar'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, publicProfileHref, trickHref } from '../lib/routes'
 import {
@@ -843,17 +843,22 @@ function ForkButton({ list }: { list: TrickList }) {
  * name, the name linking to their profile when it is public.
  */
 function ListOwnerCredit({ list }: { list: TrickList }) {
+  const name = list.builtIn ? GO_JUGGLE_NAME : list.owner
   return (
     <Group gap={6} wrap="nowrap">
-      <UserAvatar username={list.owner} src={list.ownerPictureUrl} size={20} />
+      {list.builtIn ? (
+        <GoJuggleAvatar size={20} />
+      ) : (
+        <UserAvatar username={list.owner} src={list.ownerPictureUrl} size={20} />
+      )}
       <Text size="xs" c="dimmed">
-        Shared by{' '}
+        {list.builtIn ? 'Built into ' : 'Shared by '}
         {list.ownerProfilePublic ? (
           <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
-            {list.owner}
+            {name}
           </Anchor>
         ) : (
-          list.owner
+          name
         )}
       </Text>
     </Group>
@@ -874,8 +879,9 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       icon={(list) => <ListIcon name={list.icon} size={22} />}
       badges={(list) => (
         <>
-          {/* An owner's own list gets its visibility on the Share button. */}
-          {list.owned && !list.builtIn ? null : <VisibilityBadge list={list} />}
+          {/* An owner's own list gets its visibility on the Share button, and a
+              built-in one says so in its credit below the title. */}
+          {list.owned || list.builtIn ? null : <VisibilityBadge list={list} />}
           {list.completed ? (
             <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
               Done
@@ -924,7 +930,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
     >
       {(list) => (
         <>
-          {list.owner && !list.owned && !list.builtIn ? <ListOwnerCredit list={list} /> : null}
+          {list.owner && !list.owned ? <ListOwnerCredit list={list} /> : null}
           {list.description ? (
             <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
               {list.description}

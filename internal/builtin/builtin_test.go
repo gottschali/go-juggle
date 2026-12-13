@@ -40,6 +40,11 @@ func TestSeed(t *testing.T) {
 	require.NoError(t, err, "system account")
 	assert.True(t, system.IsSystem)
 	assert.False(t, system.PasswordHash.Valid)
+	assert.Equal(t, SystemUsername, system.Username)
+	profile, err := q.GetPublicProfile(ctx, SystemUsername)
+	require.NoError(t, err, "the system account's profile is public")
+	assert.True(t, profile.IsSystem)
+	assert.Equal(t, systemBio, profile.UserProfile.Bio)
 	for name, minItems := range map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps)} {
 		list, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: name})
 		require.NoError(t, err, "list %q", name)

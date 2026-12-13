@@ -2800,6 +2800,17 @@
             }
           },
           {
+            "description": "Only this user's public lists (a username), as their profile shows them",
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "description": "Only this user's public lists (a username), as their profile shows them",
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
             "description": "popular: most followers plus forks first; recent: newest first",
             "explode": false,
             "in": "query",

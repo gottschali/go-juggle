@@ -146,16 +146,18 @@ func (q *Queries) EarnBadges(ctx context.Context, arg EarnBadgesParams) error {
 }
 
 const getPublicProfile = `-- name: GetPublicProfile :one
-SELECT p.user_id, p.bio, p.picture_url, p.signature_trick_id, p.current_projects, p.links, p.public, p.share_map, p.auto_location, p.show_badges, u.username
+SELECT p.user_id, p.bio, p.picture_url, p.signature_trick_id, p.current_projects, p.links, p.public, p.share_map, p.auto_location, p.show_badges, u.username, u.is_system
 FROM user_profile p JOIN users u ON u.id = p.user_id
-WHERE u.username = $1 AND p.public AND NOT u.is_guest AND NOT u.is_system
+WHERE u.username = $1 AND p.public AND NOT u.is_guest
 `
 
 type GetPublicProfileRow struct {
 	UserProfile UserProfile `json:"user_profile"`
 	Username    string      `json:"username"`
+	IsSystem    bool        `json:"is_system"`
 }
 
+// The system account's profile is Go Juggle's own, the built-in lists' owner.
 func (q *Queries) GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error) {
 	row := q.db.QueryRow(ctx, getPublicProfile, username)
 	var i GetPublicProfileRow
@@ -171,6 +173,7 @@ func (q *Queries) GetPublicProfile(ctx context.Context, username string) (GetPub
 		&i.UserProfile.AutoLocation,
 		&i.UserProfile.ShowBadges,
 		&i.Username,
+		&i.IsSystem,
 	)
 	return i, err
 }

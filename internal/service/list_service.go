@@ -127,6 +127,9 @@ const (
 // DiscoverParams pages through other users' public lists.
 type DiscoverParams struct {
 	Search string
+	// Owner, a username, narrows the lists to that user's public ones,
+	// the viewer's own included: what a profile shows. "" for everyone's.
+	Owner  string
 	Sort   DiscoverSort
 	Limit  int32
 	Offset int32
@@ -245,6 +248,7 @@ func (s *ListService) Discover(ctx context.Context, user pgtype.UUID, p Discover
 	rows, err := s.q.ListPublicTrickLists(ctx, dbgen.ListPublicTrickListsParams{
 		UserID:    user,
 		Search:    strings.TrimSpace(p.Search),
+		Owner:     p.Owner,
 		Sort:      string(p.Sort),
 		RowLimit:  p.Limit,
 		RowOffset: p.Offset,
@@ -265,7 +269,7 @@ func (s *ListService) Discover(ctx context.Context, user pgtype.UUID, p Discover
 	if len(rows) == 0 && p.Offset > 0 {
 		// Past the last page: the window count isn't available, so ask
 		// for the first page's.
-		_, total, err = s.Discover(ctx, user, DiscoverParams{Search: p.Search, Sort: p.Sort, Limit: 1})
+		_, total, err = s.Discover(ctx, user, DiscoverParams{Search: p.Search, Owner: p.Owner, Sort: p.Sort, Limit: 1})
 		if err != nil {
 			return nil, 0, err
 		}

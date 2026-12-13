@@ -44,6 +44,19 @@ export function UserAvatar({ username, name, src, size = 'sm' }: UserAvatarProps
   )
 }
 
+const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`
+
+/**
+ * Go Juggle's own account, which owns the built-in lists: the app's logo
+ * as its profile icon, beside the name "Go Juggle".
+ */
+export function GoJuggleAvatar({ size = 'sm' }: { size?: MantineSize | number }) {
+  return <Avatar size={size} src={logoUrl} radius="sm" aria-hidden />
+}
+
+/** What Go Juggle's own account is called where a person's name would go. */
+export const GO_JUGGLE_NAME = 'Go Juggle'
+
 /**
  * The signed-in user's own profile icon, with the picture from their
  * profile settings whether or not the profile is public: for the header

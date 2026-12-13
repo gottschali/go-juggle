@@ -165,6 +165,21 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	return i, err
 }
 
+const setSystemUsername = `-- name: SetSystemUsername :exec
+UPDATE users SET username = $2, updated_at = now() WHERE id = $1 AND is_system
+`
+
+type SetSystemUsernameParams struct {
+	ID       pgtype.UUID `json:"id"`
+	Username string      `json:"username"`
+}
+
+// The app's own account goes by the name its profile is found under.
+func (q *Queries) SetSystemUsername(ctx context.Context, arg SetSystemUsernameParams) error {
+	_, err := q.db.Exec(ctx, setSystemUsername, arg.ID, arg.Username)
+	return err
+}
+
 const setUserPassword = `-- name: SetUserPassword :exec
 UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1
 `

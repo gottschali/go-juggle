@@ -451,3 +451,21 @@ func TestListService_DiscoverSignedOut(t *testing.T) {
 	require.Len(t, page, 1)
 	assert.Equal(t, f.list.ID, page[0].ID)
 }
+
+func TestListService_DiscoverOneOwner(t *testing.T) {
+	f := newListFixture(t, 1)
+	ctx := context.Background()
+	public := dbgen.ListVisibilityPublic
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}))(t, "make public")
+	other := createTestUser(t, f.q)
+	must.OK(f.lists.Create(ctx, other.ID, newTestUUID(t), ListFields{Name: "someone else's", Visibility: dbgen.ListVisibilityPublic}))(t, "other list")
+	must.OK(f.lists.Create(ctx, f.owner.ID, newTestUUID(t), ListFields{Name: "private", Visibility: dbgen.ListVisibilityPrivate}))(t, "private list")
+
+	for _, viewer := range []pgtype.UUID{{}, other.ID, f.owner.ID} {
+		page, total, err := f.lists.Discover(ctx, viewer, DiscoverParams{Owner: f.owner.Username, Sort: SortRecent, Limit: 10})
+		require.NoError(t, err)
+		assert.EqualValues(t, 1, total, "viewer %v: only the owner's public list, their own view included", viewer)
+		require.Len(t, page, 1)
+		assert.Equal(t, f.list.ID, page[0].ID)
+	}
+}

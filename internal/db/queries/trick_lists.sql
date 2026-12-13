@@ -20,8 +20,8 @@ SELECT
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
-    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
-    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
+    (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -49,14 +49,15 @@ ORDER BY (l.user_id = sqlc.arg(user_id)) DESC, u.is_system DESC, l.name;
 -- One page of the public lists, built-in ones included, other than the
 -- user's own, filtered by a name search and ordered by popularity
 -- (followers plus forks, built-in lists first) or recency. total_count is
--- the unpaged count.
+-- the unpaged count. With an owner (a username), only that user's public
+-- lists, the user's own included: what their profile shows.
 SELECT
     sqlc.embed(l),
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
-    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
-    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
+    (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -74,7 +75,8 @@ LEFT JOIN user_profile p ON p.user_id = u.id
 WHERE l.deleted_at IS NULL
   AND l.visibility = 'public'
   -- IS DISTINCT FROM, not <>: signed out, user_id is NULL and <> would drop every row.
-  AND l.user_id IS DISTINCT FROM sqlc.arg(user_id)
+  AND (sqlc.arg(owner)::text <> '' OR l.user_id IS DISTINCT FROM sqlc.arg(user_id))
+  AND (sqlc.arg(owner)::text = '' OR u.username = sqlc.arg(owner)::text)
   AND (sqlc.arg(search)::text = '' OR l.name ILIKE '%' || sqlc.arg(search)::text || '%')
 ORDER BY
     CASE WHEN sqlc.arg(sort)::text = 'popular' THEN u.is_system END DESC NULLS LAST,
@@ -92,8 +94,8 @@ SELECT
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
-    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
-    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
+    (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,

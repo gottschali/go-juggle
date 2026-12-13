@@ -218,6 +218,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *struct {
 		Search string `query:"q" maxLength:"100" example:"cascade" doc:"Case-insensitive search query matching list names"`
+		Owner  string `query:"owner" maxLength:"20" doc:"Only this user's public lists (a username), as their profile shows them"`
 		Sort   string `query:"sort" enum:"popular,recent" default:"popular" doc:"popular: most followers plus forks first; recent: newest first"`
 		Limit  int32  `query:"limit" minimum:"1" maximum:"100" default:"12"`
 		Offset int32  `query:"offset" minimum:"0" default:"0"`
@@ -225,6 +226,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		user, _ := UserFromContext(ctx)
 		views, total, err := lists.Discover(ctx, user.ID, service.DiscoverParams{
 			Search: input.Search,
+			Owner:  input.Owner,
 			Sort:   service.DiscoverSort(input.Sort),
 			Limit:  input.Limit,
 			Offset: input.Offset,

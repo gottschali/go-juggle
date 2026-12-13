@@ -138,8 +138,8 @@ SELECT
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
-    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
-    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
+    (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -210,8 +210,8 @@ SELECT
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
-    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
-    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
+    (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -300,8 +300,8 @@ SELECT
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
-    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
-    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
+    (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -319,21 +319,23 @@ LEFT JOIN user_profile p ON p.user_id = u.id
 WHERE l.deleted_at IS NULL
   AND l.visibility = 'public'
   -- IS DISTINCT FROM, not <>: signed out, user_id is NULL and <> would drop every row.
-  AND l.user_id IS DISTINCT FROM $1
-  AND ($2::text = '' OR l.name ILIKE '%' || $2::text || '%')
+  AND ($2::text <> '' OR l.user_id IS DISTINCT FROM $1)
+  AND ($2::text = '' OR u.username = $2::text)
+  AND ($3::text = '' OR l.name ILIKE '%' || $3::text || '%')
 ORDER BY
-    CASE WHEN $3::text = 'popular' THEN u.is_system END DESC NULLS LAST,
-    CASE WHEN $3::text = 'popular' THEN
+    CASE WHEN $4::text = 'popular' THEN u.is_system END DESC NULLS LAST,
+    CASE WHEN $4::text = 'popular' THEN
         (SELECT COUNT(*) FROM trick_list_follows f WHERE f.trick_list_id = l.id)
         + (SELECT COUNT(*) FROM trick_lists c WHERE c.forked_from_id = l.id AND c.deleted_at IS NULL)
     END DESC NULLS LAST,
     l.created_at DESC,
     l.id
-LIMIT $5 OFFSET $4
+LIMIT $6 OFFSET $5
 `
 
 type ListPublicTrickListsParams struct {
 	UserID    pgtype.UUID `json:"user_id"`
+	Owner     string      `json:"owner"`
 	Search    string      `json:"search"`
 	Sort      string      `json:"sort"`
 	RowOffset int32       `json:"row_offset"`
@@ -357,10 +359,12 @@ type ListPublicTrickListsRow struct {
 // One page of the public lists, built-in ones included, other than the
 // user's own, filtered by a name search and ordered by popularity
 // (followers plus forks, built-in lists first) or recency. total_count is
-// the unpaged count.
+// the unpaged count. With an owner (a username), only that user's public
+// lists, the user's own included: what their profile shows.
 func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error) {
 	rows, err := q.db.Query(ctx, listPublicTrickLists,
 		arg.UserID,
+		arg.Owner,
 		arg.Search,
 		arg.Sort,
 		arg.RowOffset,

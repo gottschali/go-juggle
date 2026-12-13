@@ -49,3 +49,7 @@ WHERE is_guest AND COALESCE(last_seen_at, created_at) < $1;
 -- name: DeleteGuest :execrows
 -- Only a guest: an account is never deleted through the guest flows.
 DELETE FROM users WHERE id = $1 AND is_guest;
+
+-- name: SetSystemUsername :exec
+-- The app's own account goes by the name its profile is found under.
+UPDATE users SET username = $2, updated_at = now() WHERE id = $1 AND is_system;

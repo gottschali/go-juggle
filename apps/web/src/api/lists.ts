@@ -77,12 +77,16 @@ export type DiscoverSort = 'popular' | 'recent'
 /** One page of other users' public lists, plus how many match in total. */
 export const discoverLists = async (params: {
   q?: string
+  /** Only this user's public lists (a username), as their profile shows them. */
+  owner?: string
   sort: DiscoverSort
   limit: number
   offset: number
 }): Promise<{ lists: TrickList[]; total: number }> =>
   apiClient
-    .get('lists/discover', { searchParams: { ...params, q: params.q ?? '' } })
+    .get('lists/discover', {
+      searchParams: { ...params, q: params.q ?? '', owner: params.owner ?? '' },
+    })
     .json<{ lists: TrickList[]; total: number }>()
 
 /** Adds someone else's public list to the current user's library. */
@@ -122,9 +126,23 @@ export const listQueries = {
   detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchList(id) }),
   entries: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'entries'], queryFn: () => fetchListEntries(id) }),
-  discover: (params: { q?: string; sort: DiscoverSort; limit: number; offset: number }) =>
+  discover: (params: {
+    q?: string
+    owner?: string
+    sort: DiscoverSort
+    limit: number
+    offset: number
+  }) =>
     queryOptions({
-      queryKey: [...key, 'discover', params.q ?? '', params.sort, params.limit, params.offset],
+      queryKey: [
+        ...key,
+        'discover',
+        params.q ?? '',
+        params.owner ?? '',
+        params.sort,
+        params.limit,
+        params.offset,
+      ],
       queryFn: () => discoverLists(params),
     }),
 }

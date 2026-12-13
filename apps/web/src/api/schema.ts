@@ -4630,6 +4630,8 @@ export interface components {
             badges: components["schemas"]["BadgeBody"][];
             badgesPending?: boolean;
             bio: string;
+            /** @description Go Juggle's own account, which owns the built-in lists */
+            builtIn: boolean;
             currentProjects: string;
             links: string[];
             map: components["schemas"]["PointBody"][];
@@ -7636,6 +7638,8 @@ export interface operations {
             query?: {
                 /** @description Case-insensitive search query matching list names */
                 q?: string;
+                /** @description Only this user's public lists (a username), as their profile shows them */
+                owner?: string;
                 /** @description popular: most followers plus forks first; recent: newest first */
                 sort?: "popular" | "recent";
                 limit?: number;
