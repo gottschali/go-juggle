@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import { deviceLocation, deviceLocationPermission } from '../lib/deviceLocation'
 import type { components } from './schema'
+import { signedInRead } from '../lib/session'
 
 export type ProfilePreferences = components['schemas']['ProfilePreferences']
 export type ProfileSettings = components['schemas']['ProfileSettingsBody']
@@ -44,7 +45,7 @@ export const profileQueries = {
   map: () =>
     queryOptions({
       queryKey: [...key, 'map'],
-      queryFn: () => apiClient.get('profile/map').json<SessionPoint[]>(),
+      queryFn: signedInRead([], () => apiClient.get('profile/map').json<SessionPoint[]>()),
     }),
 }
 

@@ -36,7 +36,7 @@ import { useState, type MouseEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { errorMessage, startGuest } from '../api/auth'
+import { errorMessage } from '../api/auth'
 import { ErrorAlert } from './ErrorAlert'
 import { followList, forkList, listQueries, unfollowList, type DiscoverSort } from '../api/lists'
 import type { TrickList } from '../api/types'
@@ -60,7 +60,6 @@ import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, publicProfileHref } from '../lib/routes'
 import { accountName, isGoJuggle } from '../lib/accounts'
-import { invalidateSession } from '../lib/invalidate'
 import { AccountAvatar } from './UserAvatar'
 import { achievedColor, dangerColor, neutralColor, sharedColor } from '../colors'
 import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-art.jpg'
@@ -116,30 +115,15 @@ function listStats(list: TrickList, withTricks = true): string {
 }
 
 /**
- * Signed out, a guest account first (as "New list" starts one), so saving
- * or copying a list needs no sign up: the guest's lists stay in this browser until
- * they add an email.
- */
-function useEnsureSession() {
-  const queryClient = useQueryClient()
-  const loggedIn = Boolean(useCurrentUser().data)
-  return async () => {
-    if (loggedIn) return
-    await startGuest()
-    invalidateSession(queryClient)
-  }
-}
-
-/**
  * Save / Saved toggle for someone else's public list: it then sits under
  * Saved in the user's lists, as its owner keeps changing it.
  */
 function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
   const queryClient = useQueryClient()
-  const ensureSession = useEnsureSession()
   const toggle = useMutation({
+    // Signed out, a guest first, so saving a list needs no sign up.
+    meta: { startsGuest: true },
     mutationFn: async () => {
-      await ensureSession()
       if (list.following) await unfollowList(list.id)
       else await followList(list.id)
     },
@@ -404,12 +388,9 @@ function ListsOverview() {
 function ForkButton({ list }: { list: TrickList }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const ensureSession = useEnsureSession()
   const fork = useMutation({
-    mutationFn: async () => {
-      await ensureSession()
-      return forkList(list.id, uuidv7())
-    },
+    meta: { startsGuest: true },
+    mutationFn: () => forkList(list.id, uuidv7()),
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
       navigate(listHref(copy.id))

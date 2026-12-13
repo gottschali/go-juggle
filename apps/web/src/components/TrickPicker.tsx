@@ -106,6 +106,7 @@ export function TrickPicker({
   // The dialog is open while it holds rows.
   const [frozenRows, setFrozenRows] = useState<SuggestedTrick[] | null>(null)
   const create = useMutation({
+    meta: { startsGuest: true },
     mutationFn: async (name: string) => createTrick(uuidv7(), await trickFieldsFromName(name)),
     onSuccess: (trick) => {
       onChange(trick.id, trickLabel(trick))

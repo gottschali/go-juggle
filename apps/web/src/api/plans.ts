@@ -3,6 +3,7 @@ import { apiClient } from './client'
 import { captureSessionLocation } from './profile'
 import { uuidv7 } from '../lib/uuid'
 import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
+import { signedInRead } from '../lib/session'
 
 /**
  * Practice plans: sessions that have not started. The
@@ -141,7 +142,7 @@ const key = ['practice-plans'] as const
 export const planQueries = {
   /** Every plan read, entries included. */
   all: () => key,
-  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchPlans }),
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: signedInRead([], fetchPlans) }),
   upNext: () => queryOptions({ queryKey: [...key, 'up-next'], queryFn: fetchUpNext }),
   /** A session's plan entries. Plans are read through the session they run as. */
   entries: (sessionId: string) =>

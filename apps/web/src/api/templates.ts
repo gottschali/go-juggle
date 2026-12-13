@@ -8,6 +8,7 @@ import type {
   TemplateEntry,
   TrickConstraints,
 } from './types'
+import { signedInRead } from '../lib/session'
 
 /**
  * Practice templates: the blueprint a recurring session is stamped out
@@ -127,7 +128,8 @@ const key = ['practice-templates'] as const
 
 export const templateQueries = {
   all: () => key,
-  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchTemplates }),
+  list: () =>
+    queryOptions({ queryKey: [...key, 'all'], queryFn: signedInRead([], fetchTemplates) }),
   detail: (id: string) =>
     queryOptions({ queryKey: [...key, id], queryFn: () => fetchTemplate(id) }),
   entries: (id: string) =>

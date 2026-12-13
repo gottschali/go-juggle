@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Tag, TagAssignment } from './types'
+import { signedInRead } from '../lib/session'
 
 export const fetchTags = async (): Promise<Tag[]> => apiClient.get('tags').json<Tag[]>()
 
@@ -39,10 +40,13 @@ const key = ['tags'] as const
 
 export const tagQueries = {
   all: () => key,
-  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchTags }),
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: signedInRead([], fetchTags) }),
   /** Which tags are on which trick, for every tag at once. */
   assignments: () =>
-    queryOptions({ queryKey: [...key, 'assignments'], queryFn: fetchTagAssignments }),
+    queryOptions({
+      queryKey: [...key, 'assignments'],
+      queryFn: signedInRead([], fetchTagAssignments),
+    }),
   forTrick: (trickId: string) =>
     queryOptions({
       queryKey: [...key, 'trick', trickId],
