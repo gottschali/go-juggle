@@ -100,12 +100,18 @@ describe('ensureSession', () => {
 
   it('starts one guest signed out, for writes made at once, and signs it in', async () => {
     const guest = user('g', true)
-    startGuest.mockResolvedValue(guest)
+    // The guest route answers with the id only; the whole user comes from the session read.
+    startGuest.mockResolvedValue({ id: 'g' })
     const client = signedIn(null)
+    const me = vi.spyOn(client, 'fetchQuery').mockImplementation(async () => {
+      client.setQueryData(authQueries.me().queryKey, guest)
+      return guest
+    })
     const [first, second] = await Promise.all([ensureSession(client), ensureSession(client)])
     expect(first).toEqual(guest)
     expect(second).toEqual(guest)
     expect(startGuest).toHaveBeenCalledOnce()
+    expect(me).toHaveBeenCalledOnce()
     expect(client.getQueryData(authQueries.me().queryKey)).toEqual(guest)
   })
 })

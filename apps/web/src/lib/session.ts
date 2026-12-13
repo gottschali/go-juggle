@@ -35,9 +35,12 @@ export async function ensureSession(client: QueryClient): Promise<User> {
   const user = await sessionUser(client)
   if (user) return user
   starting ??= startGuest()
-    .then((guest) => {
-      // At once, for the write that asked: the outbox reads the user from here.
-      client.setQueryData(meKey, guest)
+    .then(async () => {
+      // The guest route names the guest by id only: read the session's user
+      // again, so every reader (the header's profile icon, the outbox) gets
+      // a whole one. fetchQuery puts it in the cache at once.
+      const guest = await client.fetchQuery({ ...authQueries.me(), staleTime: 0 })
+      if (!guest) throw new Error('Could not start a guest account.')
       // Every read so far answered for nobody.
       void client.invalidateQueries()
       return guest
