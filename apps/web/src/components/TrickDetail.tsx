@@ -16,7 +16,15 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { AnimatorIcon, CopyIcon, MergeIcon, PrivateIcon, PublicIcon, ShareIcon } from '../icons'
+import {
+  AnimatorIcon,
+  CopyIcon,
+  MergeIcon,
+  PrivateIcon,
+  PublicIcon,
+  SaveToListIcon,
+  ShareIcon,
+} from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -55,7 +63,7 @@ import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { invalidateTrickLibrary } from '../lib/invalidate'
-import { trickHref } from '../lib/routes'
+import { listHref, trickHref } from '../lib/routes'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
 import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
@@ -200,7 +208,17 @@ function useTrickSiteswapInfo(trick: Trick) {
   })
 }
 
-function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
+function TrickHeader({
+  trick,
+  loggedIn,
+  listId,
+}: {
+  trick: Trick
+  loggedIn: boolean
+  listId?: string
+}) {
+  const shared = !trick.community && !trick.owned
+  const sourceList = useQuery({ ...listQueries.detail(listId ?? ''), enabled: shared && !!listId })
   const tagsQuery = useQuery({ ...tagQueries.forTrick(trick.id), enabled: loggedIn })
   const infoQuery = useTrickSiteswapInfo(trick)
   // The trick's own prop count wins; else the pattern's.
@@ -245,15 +263,22 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Badge>
           </Tooltip>
         ) : null}
-        {!trick.community && !trick.owned && (
-          <Tooltip label="Shared through a list">
-            <Badge color={neutralColor}>Shared</Badge>
-          </Tooltip>
-        )}
         {trick.publishedBy && <Text size="sm">Published by @{trick.publishedBy}</Text>}
         {/* The user's own tags, right after what the trick is. */}
         {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
+      {shared && sourceList.data ? (
+        <Text size="sm" c="dimmed">
+          From{' '}
+          <Anchor component={Link} to={listHref(sourceList.data.id)} inherit>
+            {sourceList.data.name}
+          </Anchor>
+        </Text>
+      ) : shared && (!listId || sourceList.isError) ? (
+        <Text size="sm" c="dimmed">
+          Shared through a list
+        </Text>
+      ) : null}
       {trick.description ? (
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
           {trick.description}
@@ -301,16 +326,14 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
 }
 
 /**
- * Copies one of the user's own tricks, e.g. to split a trick in two, and
- * opens the copy to edit. "Make a copy" rather than a bare "Copy", which
- * reads as copying to the clipboard.
+ * Makes an editable private copy, carrying the list ID for shared tricks.
  */
-function CopyTrickMenuItem({ trick }: { trick: Trick }) {
+function CopyTrickMenuItem({ trick, listId }: { trick: Trick; listId?: string }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
-    meta: { tourEvent: 'trick-copied' },
-    mutationFn: () => copyTrick(trick.id, uuidv7()),
+    meta: { tourEvent: 'trick-copied', errorTitle: 'Could not copy the trick' },
+    mutationFn: () => copyTrick(trick.id, uuidv7(), listId),
     onSuccess: (copied) => {
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       navigate(trickHref(copied.id), { state: { editing: true } })
@@ -327,7 +350,7 @@ function CopyTrickMenuItem({ trick }: { trick: Trick }) {
         onClick={() => copy.mutate()}
         disabled={copy.isPending}
       >
-        Make a copy
+        {trick.owned ? 'Make a copy' : 'Copy to my library'}
       </Menu.Item>
     </Tooltip>
   )
@@ -373,20 +396,30 @@ export function TrickDetail({
   const personalTrick = Boolean(trickQuery.data?.owned || trickQuery.data?.community)
   const canPractice = loggedIn && personalTrick
   const queryClient = useQueryClient()
-  const { data: membership } = useQuery({
+  const { data: membership, isPending: membershipPending } = useQuery({
     ...trickQueries.libraryEntry(trickId),
     enabled: canPractice && trickQuery.data?.id === trickId,
   })
-  const archive = useMutation({
-    meta: { errorTitle: 'Could not update the library' },
-    mutationFn: (archived: boolean) =>
-      !archived && membership === null
-        ? addCommunityTrick(trickId).then(() => ({ archived: false }))
-        : setTrickLibraryArchived(trickId, archived),
-    onSuccess: (entry) => {
-      queryClient.setQueryData(trickQueries.libraryEntry(trickId).queryKey, entry)
-      invalidateTrickLibrary(queryClient)
+  const updateLibrary = (entry: { archived: boolean }) => {
+    queryClient.setQueryData(trickQueries.libraryEntry(trickId).queryKey, entry)
+    invalidateTrickLibrary(queryClient)
+  }
+  const saveToLibrary = useMutation({
+    meta: { errorTitle: 'Could not save the trick', tourEvent: 'trick-saved' },
+    mutationFn: async () => {
+      if (trickQuery.data?.community) {
+        await addCommunityTrick(trickId)
+      } else {
+        await setTrickLibraryArchived(trickId, false)
+      }
+      return { id: trickId, archived: false }
     },
+    onSuccess: ({ archived }) => updateLibrary({ archived }),
+  })
+  const archive = useMutation({
+    meta: { errorTitle: 'Could not archive the trick' },
+    mutationFn: () => setTrickLibraryArchived(trickId, true),
+    onSuccess: updateLibrary,
   })
   // A fresh copy opens in edit mode: it was made to be changed.
   const location = useLocation()
@@ -417,19 +450,49 @@ export function TrickDetail({
       actions={(trick) => (
         <>
           <TrickShareButton trick={trick} listId={listId} />
-          {canPractice ? (
+          {editing ? null : canPractice ? (
             <>
               <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
-              <SaveToListMenu trickId={trick.id} />
+              {membershipPending && trick.community ? (
+                <Button size="xs" loading aria-label="Checking your library">
+                  Save
+                </Button>
+              ) : membership?.archived || (trick.community && !membership) ? (
+                <Button
+                  size="xs"
+                  leftSection={<SaveToListIcon size={14} />}
+                  onClick={() => saveToLibrary.mutate()}
+                  loading={saveToLibrary.isPending}
+                  data-tour="copy-trick"
+                >
+                  {membership?.archived ? 'Restore to library' : 'Save'}
+                </Button>
+              ) : (
+                <SaveToListMenu trickId={trick.id} />
+              )}
             </>
           ) : personalTrick ? (
-            <StartGuestButton label="Save or practice" />
+            <StartGuestButton
+              label="Save"
+              onStarted={
+                trick.community
+                  ? () => {
+                      saveToLibrary.mutate()
+                    }
+                  : undefined
+              }
+            />
           ) : loggedIn ? (
-            <Button size="xs" onClick={() => setSavingShared(true)} data-tour="copy-trick">
-              Add to my library
+            <Button
+              size="xs"
+              leftSection={<SaveToListIcon size={14} />}
+              onClick={() => setSavingShared(true)}
+              data-tour="copy-trick"
+            >
+              Save
             </Button>
           ) : (
-            <StartGuestButton label="Add to my library" onStarted={() => setSavingShared(true)} />
+            <StartGuestButton label="Save" onStarted={() => setSavingShared(true)} />
           )}
         </>
       )}
@@ -484,20 +547,12 @@ export function TrickDetail({
               Unpublish
             </Menu.Item>
           )}
-          {loggedIn && trick.community && membership === null ? (
-            <Menu.Item disabled={archive.isPending} onClick={() => archive.mutate(false)}>
-              Add to my library
+          {loggedIn && membership && !membership.archived ? (
+            <Menu.Item disabled={archive.isPending} onClick={() => archive.mutate()}>
+              Archive
             </Menu.Item>
           ) : null}
-          {loggedIn && membership ? (
-            <Menu.Item
-              disabled={archive.isPending}
-              onClick={() => archive.mutate(!membership.archived)}
-            >
-              {membership.archived ? 'Restore to library' : 'Archive'}
-            </Menu.Item>
-          ) : null}
-          {trick.owned ? <CopyTrickMenuItem trick={trick} /> : null}
+          {loggedIn ? <CopyTrickMenuItem trick={trick} listId={listId} /> : null}
           {trick.owned ? (
             <MergeTrickMenuItem trick={trick} onMerge={() => setMerging(true)} />
           ) : null}
@@ -534,7 +589,7 @@ export function TrickDetail({
               motion={fromTrickAnimation(trick.animation)}
               size={144}
             >
-              <TrickHeader trick={trick} loggedIn={canPractice} />
+              <TrickHeader trick={trick} loggedIn={canPractice} listId={listId} />
             </WithPatternPreview>
           )}
           {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}

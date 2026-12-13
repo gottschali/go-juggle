@@ -18,6 +18,19 @@ type Story = StoryObj<typeof meta>
 export const ConfirmingAMerge: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
+      http.get('/tricks/{id}/community-merge', ({ params, request, response }) => {
+        expect(params.id).toBe(source.id)
+        expect(new URL(request.url).searchParams.get('targetId')).toBe(communityBox.id)
+        return response(200).json({
+          source: { ...source, description: 'Earlier teaching notes.' },
+          target: communityBox,
+          links: 2,
+          references: 1,
+          listEntries: 4,
+          combinedListEntries: 1,
+          practiceRecords: 12,
+        })
+      }),
       http.post('/tricks/{id}/community-merge', async ({ params, request, response }) => {
         expect(params.id).toBe(source.id)
         expect(await request.json()).toEqual({ targetId: communityBox.id })
@@ -29,7 +42,10 @@ export const ConfirmingAMerge: Story = {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await expect(dialog.queryByRole('button', { name: 'Merge tricks' })).toBeNull()
     await userEvent.click(await dialog.findByRole('button', { name: 'Select Box' }))
-    await expect(dialog.getByText(/old links to Cascade open the surviving trick/)).toBeVisible()
+    await expect(await dialog.findByText('The source description will be dropped.')).toBeVisible()
+    await expect(dialog.getByText('Practice records')).toBeVisible()
+    await expect(dialog.getByText('12')).toBeVisible()
+    await expect(dialog.getByText(/1 list already contains both tricks/)).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Merge tricks' }))
     await waitFor(() => expect(args.onClose).toHaveBeenCalled())
   },
