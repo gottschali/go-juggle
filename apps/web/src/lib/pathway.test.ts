@@ -3,6 +3,7 @@ import {
   edgesAmong,
   isDone,
   layoutPathway,
+  neighborhood,
   pathwayStatus,
   reaches,
   topologicalOrder,
@@ -118,5 +119,41 @@ describe('layoutPathway', () => {
     const items = [item('r1', '1'), item('r2', '2'), item('x', '3'), item('y', '4')]
     const { layers } = layoutPathway(items, [edge('r1', 'y'), edge('r2', 'x')])
     expect(layers[1]).toEqual(['y', 'x'])
+  })
+})
+
+describe('neighborhood', () => {
+  // a -> b -> c -> d -> e, and x -> c, c -> y
+  const edges = [
+    { from: 'a', to: 'b' },
+    { from: 'b', to: 'c' },
+    { from: 'c', to: 'd' },
+    { from: 'd', to: 'e' },
+    { from: 'x', to: 'c' },
+    { from: 'c', to: 'y' },
+  ]
+
+  it('takes two steps back and one on by default', () => {
+    expect([...neighborhood(edges, 'c')].sort()).toEqual(['a', 'b', 'c', 'd', 'x', 'y'])
+  })
+
+  it('stops at the ends of the path', () => {
+    expect([...neighborhood(edges, 'a')].sort()).toEqual(['a', 'b'])
+    expect([...neighborhood(edges, 'e', 2, 1)].sort()).toEqual(['c', 'd', 'e'])
+  })
+})
+
+describe('learning order by difficulty', () => {
+  const rated = (id: string, difficulty: number | null) => ({ ...item(id), difficulty })
+  const rank = (i: { difficulty: number | null }) => i.difficulty
+
+  it('takes the easiest ready item first, then list order', () => {
+    const items = [rated('a', 7), rated('b', 2), rated('c', null), rated('d', 2)]
+    expect(ids(topologicalOrder(items, [], rank))).toEqual(['b', 'd', 'a', 'c'])
+  })
+
+  it('never puts an item before what it comes after', () => {
+    const items = [rated('hard', 9), rated('easy', 1)]
+    expect(ids(topologicalOrder(items, [edge('hard', 'easy')], rank))).toEqual(['hard', 'easy'])
   })
 })

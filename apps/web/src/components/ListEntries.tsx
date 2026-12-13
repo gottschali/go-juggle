@@ -95,6 +95,9 @@ type TrickEntry = ListEntry & { trick: NonNullable<ListEntry['trick']> }
 
 const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
 
+/** Where a path leaves a choice, the easier trick first. */
+const entryDifficulty = (e: ListEntry) => e.trick?.difficulty
+
 /** What an entry is called: its trick's label, or a note's opening words. */
 function entryLabel(e: ListEntry) {
   if (e.trick) return trickLabel(e.trick)
@@ -764,7 +767,7 @@ export function ListEntries({
   const shown = sortError
     ? entries
     : isPathway && inListOrder
-      ? topologicalOrder(entries, edges)
+      ? topologicalOrder(entries, edges, entryDifficulty)
       : sortListEntries(entries, sort, lastPracticed)
   const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
   const ticked = new Set(pathwayQuery.data?.ticked ?? [])

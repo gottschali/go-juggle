@@ -55,6 +55,11 @@ cascade, and Mills' Mess waits for both. A plain list previews its current order
   on **Edit connections**, pick an item, then the one that comes after it.
   Click a line to take it away. A dashed line is a prerequisite from the
   tricks' own pages: click it to add it. Nothing is added unless you do.
+- A large path, like the Library of Juggling, shows one trick at a time
+  with what leads to it and what it unlocks. Click a trick to centre on it,
+  click it again to open it, or search for one. **+3** on a trick means
+  three more connections outside the view. Where the path leaves a choice,
+  the easier trick comes first.
 - A step that would make an item depend on itself is refused.
 - Taking an item off the list, or deleting its trick, joins what came before
   it to what came after, so the path stays in one piece. Choosing **Use list order** while editing keeps the
