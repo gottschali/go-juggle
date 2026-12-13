@@ -89,6 +89,53 @@ func TestListService_RemovingAnItemJoinsItsNeighbours(t *testing.T) {
 	assert.ElementsMatch(t, []ListEdge{{a, d}}, edgesOf(t, f))
 }
 
+func TestContract(t *testing.T) {
+	a, b, c, d, x := newTestUUID(t), newTestUUID(t), newTestUUID(t), newTestUUID(t), newTestUUID(t)
+	gone := func(ids ...pgtype.UUID) map[pgtype.UUID]bool {
+		m := map[pgtype.UUID]bool{}
+		for _, id := range ids {
+			m[id] = true
+		}
+		return m
+	}
+	edges := []ListEdge{{a, b}, {b, c}}
+	assert.Equal(t, edges, contract(edges, nil), "nothing gone, nothing changes")
+	assert.Equal(t, []ListEdge{{a, c}}, contract(edges, gone(b)), "a -> b -> c becomes a -> c")
+	assert.Equal(t, []ListEdge{{a, d}}, contract([]ListEdge{{a, b}, {b, c}, {c, d}}, gone(b, c)), "a run of gone items")
+	assert.Equal(t, []ListEdge{{a, x}, {x, d}},
+		contract([]ListEdge{{a, b}, {b, d}, {a, x}, {x, d}}, gone(b)),
+		"no a -> d where a -> x -> d already leads there")
+	assert.ElementsMatch(t, []ListEdge{{a, c}, {a, d}, {x, c}, {x, d}},
+		contract([]ListEdge{{a, b}, {x, b}, {b, c}, {b, d}}, gone(b)), "every predecessor to every successor")
+}
+
+func TestListService_RemovingAnItemAddsNoRedundantJoin(t *testing.T) {
+	f := newListFixture(t, 4)
+	ctx := context.Background()
+	a, b, c, d := f.itemIDs[0], f.itemIDs[1], f.itemIDs[2], f.itemIDs[3]
+	for _, e := range []ListEdge{{a, b}, {b, d}, {a, c}, {c, d}} {
+		require.NoError(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, e.From, e.To))
+	}
+
+	require.NoError(t, f.lists.RemoveItem(ctx, f.owner.ID, f.list.ID, b))
+	assert.ElementsMatch(t, []ListEdge{{a, c}, {c, d}}, edgesOf(t, f), "a -> c -> d already leads from a to d")
+}
+
+func TestListService_ADeletedTrickDoesNotCutThePath(t *testing.T) {
+	f := newListFixture(t, 3)
+	ctx := context.Background()
+	a, c := f.itemIDs[0], f.itemIDs[2]
+	must.OK(f.lists.SetMode(ctx, f.owner.ID, f.list.ID, dbgen.ListModePathway))(t, "pathway")
+
+	require.NoError(t, f.tricks.Delete(ctx, f.owner.ID, f.items[1].ID))
+	assert.Equal(t, []ListEdge{{a, c}}, edgesOf(t, f), "a -> (deleted) -> c reads as a -> c")
+	require.ErrorIs(t, f.lists.AddEdge(ctx, f.owner.ID, f.list.ID, c, a), ErrEdgeCycle, "the join counts for cycles")
+
+	// The join can be taken away like any edge.
+	require.NoError(t, f.lists.RemoveEdge(ctx, f.owner.ID, f.list.ID, a, c))
+	assert.Empty(t, edgesOf(t, f))
+}
+
 func TestListService_PathwayTicksAreTheViewersOwn(t *testing.T) {
 	f := newListFixture(t, 2)
 	ctx := context.Background()

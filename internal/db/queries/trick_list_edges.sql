@@ -21,9 +21,6 @@ WHERE trick_list_id = $1 AND from_item_id = $2 AND to_item_id = $3;
 DELETE FROM trick_list_edges
 WHERE trick_list_id = $1 AND (from_item_id = $2 OR to_item_id = $2);
 
--- name: CountTrickListEdges :one
-SELECT count(*) FROM trick_list_edges WHERE trick_list_id = $1;
-
 -- name: SetTrickListMode :one
 UPDATE trick_lists SET mode = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL

@@ -40,7 +40,7 @@ glance.
 
 ## Learning paths
 
-Not every list is a straight line. Select the **learning path** layout on your list
+Not every list is a straight line. Select the **learning path layout** on your list
 and each item can say what it comes after: 531 and 441 can both follow the
 cascade, and Mills' Mess waits for both. A plain list previews its current order as a chain. Switch on **Edit connections** to save it as a path and rearrange it.
 
@@ -51,11 +51,11 @@ cascade, and Mills' Mess waits for both. A plain list previews its current order
   goals. For a custom goal, choose **Mark achieved** in the trick's menu. For a
   step without goals on a saved path, sign in and tick **I can do this** in cards
   or table view. This tick belongs to you. Opening a trick leaves progress alone.
-- The **Graph** view draws the path from top to bottom. As the owner, switch
+- The **learning path layout** draws the path from top to bottom. As the owner, switch
   on **Edit connections**, pick an item, then the one that comes after it.
   Click a line to take it away. A dashed line is a prerequisite from the
   tricks' own pages: click it to add it. Nothing is added unless you do.
 - A step that would make an item depend on itself is refused.
-- Taking an item off the list joins what came before it to what came after,
-  so the path stays in one piece. Choosing **Use list order** while editing keeps the
+- Taking an item off the list, or deleting its trick, joins what came before
+  it to what came after, so the path stays in one piece. Choosing **Use list order** while editing keeps the
   connections for later.

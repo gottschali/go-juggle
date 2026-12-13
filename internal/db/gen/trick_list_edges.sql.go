@@ -36,17 +36,6 @@ func (q *Queries) AddTrickListEdge(ctx context.Context, arg AddTrickListEdgePara
 	return err
 }
 
-const countTrickListEdges = `-- name: CountTrickListEdges :one
-SELECT count(*) FROM trick_list_edges WHERE trick_list_id = $1
-`
-
-func (q *Queries) CountTrickListEdges(ctx context.Context, trickListID pgtype.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, countTrickListEdges, trickListID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const listPrerequisiteSuggestions = `-- name: ListPrerequisiteSuggestions :many
 SELECT pre.id AS from_item_id, nxt.id AS to_item_id
 FROM trick_references r
