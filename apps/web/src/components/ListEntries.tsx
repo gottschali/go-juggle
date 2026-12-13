@@ -65,6 +65,7 @@ import {
   SortIcon,
   SortDescendingIcon,
   SettingsIcon,
+  SwipeViewIcon,
 } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
 import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
@@ -672,6 +673,7 @@ export function ListEntries({
   onSortChange,
   view = null,
   onViewChange,
+  onSwipe,
 }: {
   list: TrickList
   /** How the tricks are shown; the list's own order by default. */
@@ -680,6 +682,11 @@ export function ListEntries({
   /** A pathway list's graph, or null for the list; the page's URL state. */
   view?: 'graph' | null
   onViewChange?: (view: 'graph' | null) => void
+  /**
+   * An experiment: offers "Swipe through" on a phone, above the layout
+   * controls, to open the list as full-screen cards (TrickSwipeView).
+   */
+  onSwipe?: () => void
 }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
@@ -818,6 +825,18 @@ export function ListEntries({
             All {tricks.length} {tricks.length === 1 ? 'trick' : 'tricks'}:
           </Text>
           <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
+        </Group>
+      ) : null}
+      {onSwipe && tricks.length > 0 ? (
+        <Group justify="flex-end" hiddenFrom="sm">
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<SwipeViewIcon size={14} />}
+            onClick={onSwipe}
+          >
+            Swipe through
+          </Button>
         </Group>
       ) : null}
       {entries.length > 0 && (

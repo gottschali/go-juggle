@@ -266,8 +266,12 @@ export const urlParams = {
   /** A pathway list shown as its graph (`?view=graph`) rather than the list. */
   listPathView: param('view', parseAsStringLiteral(['graph'] as const), null),
   discoverSort: param('sort', parseAsStringLiteral(DISCOVER_SORTS), 'popular'),
-  /** Other apps show results as an unsaved list (?view=temporary). */
-  listsView: param('view', parseAsStringLiteral(['temporary'] as const), null),
+  /**
+   * Other apps show results as an unsaved list (?view=temporary); a list's
+   * page opens as full-screen cards to swipe through (?view=swipe, an
+   * experiment).
+   */
+  listsView: param('view', parseAsStringLiteral(['temporary', 'swipe'] as const), null),
 
   // Generator
   generatorProps: param('props', parseAsCount, 3),

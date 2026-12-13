@@ -57,6 +57,7 @@ import { PrivateBadge } from './PrivateBadge'
 import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TemporaryListView } from './TemporaryListView'
+import { TrickSwipeView } from './TrickSwipeView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, publicProfileHref } from '../lib/routes'
 import { accountName, isGoJuggle } from '../lib/accounts'
@@ -413,6 +414,17 @@ function ForkButton({ list }: { list: TrickList }) {
 }
 
 /**
+ * An experiment: the list as full-screen trick cards (TrickSwipeView,
+ * ?view=swipe), opened from ListEntries' "Swipe through" on a phone. Drop
+ * this, its use below and ListEntries' `onSwipe` to remove it.
+ */
+function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) {
+  const entriesQuery = useQuery(listQueries.entries(list.id))
+  if (!entriesQuery.data) return null
+  return <TrickSwipeView title={list.name} entries={entriesQuery.data} onClose={onClose} />
+}
+
+/**
  * Who shared someone else's list, under its title: their profile icon and
  * name, the name linking to their profile when it is public.
  */
@@ -449,6 +461,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
   const [editingHeader, { open: openHeader, close: closeHeader }] = useDisclosure()
   const [sort, setSort] = useUrlState('listItemSort')
   const [pathView, setPathView] = useUrlState('listPathView')
+  const [listsView, setListsView] = useUrlState('listsView')
   const canSetHeader = listQuery.data?.visibility === 'private' || user?.isAdmin
 
   return (
@@ -617,7 +630,11 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             onSortChange={setSort}
             view={pathView}
             onViewChange={(v) => void setPathView(v)}
+            onSwipe={() => void setListsView('swipe')}
           />
+          {listsView === 'swipe' ? (
+            <SwipeView list={list} onClose={() => void setListsView(null)} />
+          ) : null}
         </>
       )}
     </EntityPage>

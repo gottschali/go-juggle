@@ -70,6 +70,19 @@ export const OwnedOnAPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 }
 
+/**
+ * On a phone, with the swipe view experiment wired in: "Swipe through"
+ * above the layout controls opens the list as full-screen cards.
+ */
+export const SwipeThroughOnAPhone: Story = {
+  args: { onSwipe: fn() },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Swipe through' }))
+    await expect(args.onSwipe).toHaveBeenCalledOnce()
+  },
+}
+
 const moveRequests = fn()
 
 /** A second keyboard drag uses the positions fetched after the first move rebalances the list. */

@@ -132,6 +132,32 @@ export const cascade = trick(2, '3', 'Cascade')
 export const trick441 = trick(3, '441')
 export const millsMess = trick(4, null, "Mills' Mess")
 
+/**
+ * A list's items as they come for someone else's list (a built-in or
+ * public one): shared tricks, not the user's own, which saving copies into
+ * their library.
+ */
+export const sharedListEntries: ListEntry[] = [
+  {
+    ...trick(5, '51', 'Shower'),
+    description: 'Every ball thrown high from one hand and passed across low from the other.',
+  },
+  { ...trick(6, '(4,2x)(2x,4)', 'Box'), difficulty: 5 },
+  {
+    ...trick(7, null, "Rubenstein's Revenge"),
+    difficulty: 7,
+    description: 'A cascade woven with crossing and uncrossing arms.',
+  },
+].map((t, i) => ({
+  id: `01960000-0000-7000-8000-00000000091${i}`,
+  kind: 'trick',
+  trick: { ...t, owned: false },
+  note: i === 0 ? 'The shortest step up from the cascade.' : undefined,
+  position: `a${i}`,
+  createdAt: '2026-01-01T00:00:00Z',
+  goals: [],
+}))
+
 const session = (fields: Partial<PracticeSession>): PracticeSession => ({
   id: '01960000-0000-7000-8000-000000000501',
   startedAt: minutesAgo(25),
@@ -690,6 +716,10 @@ export const mswHandlers = [
   http.get('/tricks', ({ response }) =>
     response(200).json([trick531, cascade, trick441, millsMess]),
   ),
+  http.get('/tricks/{id}/links', ({ response }) => response(200).json([])),
+  http.post('/tricks/{id}/copy', async ({ request, response }) =>
+    response(201).json({ ...trick531, id: (await request.json()).id, owned: true }),
+  ),
   http.get('/tricks/duplicates', ({ response }) => response(200).json([duplicateGroup])),
   http.post('/tricks/{id}/merge', ({ response }) => response(200).json(duplicateGroup.tricks[0])),
   http.put('/tricks/{id}/animation', async ({ request, response }) =>
@@ -702,6 +732,7 @@ export const mswHandlers = [
   http.post('/lists/{id}/siteswaps', async ({ request, response }) =>
     response(200).json({ added: (await request.json()).notations?.length ?? 0, reused: [] }),
   ),
+  http.post('/auth/guest', ({ response }) => response(200).json(guestUser)),
   http.post('/auth/login', async ({ request, response }) =>
     (await request.json()).email === signedInUser.email
       ? response(200).json(signedInUser)
