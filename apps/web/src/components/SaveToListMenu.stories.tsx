@@ -21,7 +21,7 @@ export const OnATrick: Story = {
     msw.use(signedIn)
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Lists (1)' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Saved (1)' }))
     const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))
     // The menu fades in.
     await waitFor(() => expect(menu.getByRole('menuitem', { name: lists[0].name })).toBeVisible())

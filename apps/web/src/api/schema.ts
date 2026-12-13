@@ -2325,7 +2325,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Preview a community trick merge as a moderator */
+        get: operations["preview-community-merge"];
         put?: never;
         /** Merge a community trick into another as a moderator */
         post: operations["merge-community-tricks"];
@@ -3214,6 +3215,26 @@ export interface components {
             /** @description The viewer has a membership, which may be archived */
             inLibrary: boolean;
             trick: components["schemas"]["TrickBody"];
+        };
+        CommunityMergePreviewBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CommunityMergePreviewBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            combinedListEntries: number;
+            /** Format: int64 */
+            links: number;
+            /** Format: int64 */
+            listEntries: number;
+            /** Format: int64 */
+            practiceRecords: number;
+            /** Format: int64 */
+            references: number;
+            source: components["schemas"]["TrickBody"];
+            target: components["schemas"]["TrickBody"];
         };
         Comparison: {
             /** @enum {string} */
@@ -12012,6 +12033,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationMatchBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "preview-community-merge": {
+        parameters: {
+            query: {
+                /** @description The community trick that stays */
+                targetId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityMergePreviewBody"];
                 };
             };
             /** @description Error */

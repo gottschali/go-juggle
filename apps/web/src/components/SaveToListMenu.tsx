@@ -1,5 +1,5 @@
 import { Button, Checkbox, Menu, Tooltip } from '@mantine/core'
-import { AddIcon, DoneIcon, PracticeIcon, SaveToListIcon } from '../icons'
+import { AddIcon, DoneIcon, DropdownIcon, PracticeIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { addToList, listQueries, removeFromList } from '../api/lists'
@@ -81,20 +81,20 @@ function ListMembershipMenu({
         opened={menuOpened}
         onChange={setMenuOpened}
       >
-        <Tooltip
-          label="Collect it in your lists, to keep a set of tricks to learn, a routine, or one to share. Tick a list to add it, untick to take it off."
-          multiline
-          w={280}
-          position="left"
-          disabled={menuOpened}
-        >
+        <Tooltip label="Add to a list or routine" disabled={menuOpened}>
           <Menu.Target>
-            <Button size="xs" variant="light" leftSection={<SaveToListIcon size={14} />}>
-              Lists{containing.size > 0 ? ` (${containing.size})` : ''}
+            <Button
+              size="xs"
+              variant="default"
+              leftSection={<DoneIcon size={14} />}
+              rightSection={<DropdownIcon size={12} />}
+            >
+              Saved{containing.size > 0 ? ` (${containing.size})` : ''}
             </Button>
           </Menu.Target>
         </Tooltip>
         <Menu.Dropdown>
+          <Menu.Label>Add to a list</Menu.Label>
           {own.map((list) => (
             <Menu.Item
               key={list.id}

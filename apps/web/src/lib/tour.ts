@@ -11,6 +11,7 @@ import { trickHref } from './routes'
 export type TourEventName =
   | 'trick-created'
   | 'trick-copied'
+  | 'trick-saved'
   | 'trick-updated'
   | 'library-searched'
   | 'goal-created'
@@ -84,12 +85,14 @@ export const tourSteps: TourStep[] = [
   },
   {
     id: 'copy-trick',
-    title: 'Copy a built-in trick',
-    body: "You don't have to start from scratch. Open a built-in list, pick a trick, and copy it to your library.",
+    title: 'Save a built-in trick',
+    body: 'Open a built-in list, pick a trick, and save it to your library.',
     route: () => '/apps/lists',
     targets: () => [tour('copy-trick'), tour('builtin-lists')],
     complete: (event, ctx) =>
-      event.name === 'trick-copied' ? { ...ctx, trickId: idOf(event.data) } : null,
+      event.name === 'trick-saved' || event.name === 'trick-copied'
+        ? { ...ctx, trickId: idOf(event.data) }
+        : null,
   },
   {
     id: 'edit-trick',

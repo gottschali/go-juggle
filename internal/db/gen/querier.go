@@ -76,6 +76,8 @@ type Querier interface {
 	// for TrickService.Merge. Each query keeps the target's unique keys intact:
 	// what the target already has stays, the source's copy is dropped.
 	CopyTrickTagsTo(ctx context.Context, arg CopyTrickTagsToParams) error
+	// Counts live source rows only. A matching list item folds into the target's.
+	CountCommunityMergeImpact(ctx context.Context, arg CountCommunityMergeImpactParams) (CountCommunityMergeImpactRow, error)
 	// How many tricks DueTricksForReview would list without a limit: the
 	// number on the app icon's badge (#104).
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
