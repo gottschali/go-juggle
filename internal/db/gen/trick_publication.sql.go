@@ -11,6 +11,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const communityTrickInUse = `-- name: CommunityTrickInUse :one
+SELECT EXISTS (
+    SELECT 1 FROM trick_library
+    WHERE trick_id = $1
+      AND user_id <> $2
+      AND user_id IS DISTINCT FROM $3::uuid
+)
+`
+
+type CommunityTrickInUseParams struct {
+	TrickID     pgtype.UUID `json:"trick_id"`
+	CommunityID pgtype.UUID `json:"community_id"`
+	PublisherID pgtype.UUID `json:"publisher_id"`
+}
+
+func (q *Queries) CommunityTrickInUse(ctx context.Context, arg CommunityTrickInUseParams) (bool, error) {
+	row := q.db.QueryRow(ctx, communityTrickInUse, arg.TrickID, arg.CommunityID, arg.PublisherID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const dropCommunityOwnershipMembership = `-- name: DropCommunityOwnershipMembership :exec
 DELETE FROM trick_library WHERE user_id = $1 AND trick_id = $2
 `
@@ -168,12 +190,12 @@ func (q *Queries) ListPublicationMatches(ctx context.Context, arg ListPublicatio
 	return items, nil
 }
 
-const lockTrickForWithdrawal = `-- name: LockTrickForWithdrawal :one
+const lockLiveTrick = `-- name: LockLiveTrick :one
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
-func (q *Queries) LockTrickForWithdrawal(ctx context.Context, id pgtype.UUID) (Trick, error) {
-	row := q.db.QueryRow(ctx, lockTrickForWithdrawal, id)
+func (q *Queries) LockLiveTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
+	row := q.db.QueryRow(ctx, lockLiveTrick, id)
 	var i Trick
 	err := row.Scan(
 		&i.ID,

@@ -909,6 +909,7 @@ type Feedback struct {
 	UserAgent  string             `json:"user_agent"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	ResolvedAt pgtype.Timestamptz `json:"resolved_at"`
+	TrickID    pgtype.UUID        `json:"trick_id"`
 }
 
 type GameRecord struct {

@@ -60,7 +60,7 @@ DELETE FROM trick_library WHERE user_id = $1 AND trick_id = $2;
 -- name: GetPublicationCredits :many
 SELECT id, username FROM users WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 
--- name: LockTrickForWithdrawal :one
+-- name: LockLiveTrick :one
 SELECT * FROM tricks WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE;
 
 -- name: HasOtherTrickLibraryMembers :one
@@ -79,3 +79,11 @@ SET owner_id = sqlc.arg(author), created_by = sqlc.arg(author), updated_by = sql
 WHERE id = sqlc.arg(id) AND published_by = sqlc.arg(author)
   AND visibility = 'public' AND deleted_at IS NULL
 RETURNING *;
+
+-- name: CommunityTrickInUse :one
+SELECT EXISTS (
+    SELECT 1 FROM trick_library
+    WHERE trick_id = sqlc.arg(trick_id)
+      AND user_id <> sqlc.arg(community_id)
+      AND user_id IS DISTINCT FROM sqlc.narg(publisher_id)::uuid
+);
