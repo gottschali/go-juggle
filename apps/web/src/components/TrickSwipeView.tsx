@@ -1,0 +1,448 @@
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Box,
+  Button,
+  Card,
+  Group,
+  Image,
+  Modal,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+} from '@mantine/core'
+import { useReducedMotion, useWindowEvent } from '@mantine/hooks'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { startGuest } from '../api/auth'
+import { copyTrick, trickLabel, trickQueries } from '../api/tricks'
+import type { ListEntry, Trick } from '../api/types'
+import { difficultyColor, experimentalColor, likeColor, neutralColor } from '../colors'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+import { NextIcon, PreviousIcon, SaveTrickIcon } from '../icons'
+import { fromTrickAnimation } from '../lib/animatorSettings'
+import { invalidateSession } from '../lib/invalidate'
+import { isImageUrl, isOnWhite } from '../lib/media'
+import { trickHref } from '../lib/routes'
+import { isDragging, swipeAction, type SwipeAction } from '../lib/swipe'
+import { uuidv7 } from '../lib/uuid'
+import { PatternPreview } from './PatternPreview'
+import { SaveToListMenu } from './SaveToListMenu'
+import mediaClasses from './TrickMedia.module.css'
+
+/** How long a card takes to fly off once swiped. */
+const LEAVE_MS = 220
+
+/** Where a swiped card flies to: off the side it was pushed to, or off the top when saved. */
+const leaveTransform: Record<SwipeAction, string> = {
+  next: 'translateX(-120vw) rotate(-18deg)',
+  previous: 'translateX(120vw) rotate(18deg)',
+  save: 'translateY(-120vh)',
+}
+
+/**
+ * Saving a trick from the swipe view: a shared trick (from a public or
+ * built-in list) is copied into the user's library, the same copy as
+ * "Fork to my library" on its page, without leaving the view. Signed out,
+ * the first save starts a guest account, as StartGuestButton does. A trick
+ * already in the library (the user's own, one saved here, or one of theirs
+ * by the same name, which is what an earlier copy is called) is not copied
+ * again.
+ */
+function useSaveTrick() {
+  const queryClient = useQueryClient()
+  const loggedIn = Boolean(useCurrentUser().data)
+  const own = useQuery({ ...trickQueries.list(), enabled: loggedIn })
+  // The shared tricks saved here, by id, with their copy's id.
+  const [copies, setCopies] = useState<Record<string, string>>({})
+  const [lastSaved, setLastSaved] = useState<{ trick: Trick; copyId: string } | null>(null)
+  const save = useMutation({
+    mutationFn: async (trick: Trick) => {
+      if (!loggedIn) await startGuest()
+      return copyTrick(trick.id, uuidv7())
+    },
+    onSuccess: (copy, trick) => {
+      setCopies((c) => ({ ...c, [trick.id]: copy.id }))
+      setLastSaved({ trick, copyId: copy.id })
+      if (loggedIn) queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+      else invalidateSession(queryClient)
+    },
+    meta: { errorTitle: 'Could not save the trick' },
+  })
+  const inLibrary = (trick: Trick) =>
+    trick.owned ||
+    trick.id in copies ||
+    (own.data ?? []).some((t) => t.owned && trickLabel(t) === trickLabel(trick))
+  return {
+    loggedIn,
+    inLibrary,
+    /** The trick saved last, and its copy in the library, to say so. */
+    lastSaved,
+    save: (trick: Trick) => {
+      if (!inLibrary(trick)) save.mutate(trick)
+    },
+  }
+}
+
+/**
+ * The trick's GIF or picture, if one of its links is one; else (or when it
+ * fails to load) its pattern animated.
+ */
+function TrickMedia({ trick }: { trick: Trick }) {
+  const linksQuery = useQuery(trickQueries.links(trick.id))
+  const [failed, setFailed] = useState<string | null>(null)
+  const media = (linksQuery.data ?? []).find((l) => l.kind === 'media' && isImageUrl(l.url))
+  if (media && failed !== media.url) {
+    return (
+      <Image
+        src={media.url}
+        alt={media.label ?? `${trickLabel(trick)}, animated`}
+        fit="contain"
+        h={260}
+        draggable={false}
+        className={isOnWhite(media.url) ? mediaClasses.onWhite : undefined}
+        onError={() => setFailed(media.url)}
+      />
+    )
+  }
+  if (!trick.siteswap) return null
+  return (
+    <Group justify="center">
+      <PatternPreview
+        pattern={trick.siteswap}
+        motion={fromTrickAnimation(trick.animation)}
+        size={260}
+      />
+    </Group>
+  )
+}
+
+/** One trick, as the card on top of the pile. */
+function TrickSwipeCard({ entry }: { entry: ListEntry }) {
+  const { trick } = entry
+  return (
+    <Stack gap="sm" justify="center" h="100%">
+      <TrickMedia trick={trick} />
+      <Title order={2} size="h3">
+        {trickLabel(trick)}
+      </Title>
+      <Group gap={6}>
+        {trick.siteswap && trick.siteswap !== trickLabel(trick) ? (
+          <Badge variant="outline" size="lg" tt="none">
+            {trick.siteswap}
+          </Badge>
+        ) : null}
+        {trick.props != null ? (
+          <Badge size="lg" color={neutralColor}>
+            {trick.props} {trick.props === 1 ? 'prop' : 'props'}
+          </Badge>
+        ) : null}
+        {trick.difficulty != null ? (
+          <Badge size="lg" color={difficultyColor}>
+            Difficulty {trick.difficulty}/10
+          </Badge>
+        ) : null}
+      </Group>
+      {trick.description ? (
+        <Text size="sm" lineClamp={6} style={{ whiteSpace: 'pre-wrap' }}>
+          {trick.description}
+        </Text>
+      ) : null}
+      <Anchor component={Link} to={trickHref(trick.id)} size="sm">
+        Open the trick
+      </Anchor>
+    </Stack>
+  )
+}
+
+/** After the last card: the way round again, or out. */
+function EndOfList({
+  count,
+  onRestart,
+  onClose,
+}: {
+  count: number
+  onRestart: () => void
+  onClose: () => void
+}) {
+  return (
+    <Stack align="center" justify="center" gap="sm" h="100%">
+      <Text fw={500}>
+        {count === 0
+          ? 'This list is empty.'
+          : `That's all ${count} ${count === 1 ? 'trick' : 'tricks'}.`}
+      </Text>
+      <Group gap="xs">
+        {count > 0 ? (
+          <Button variant="light" onClick={onRestart}>
+            Start over
+          </Button>
+        ) : null}
+        <Button onClick={onClose}>Back to the list</Button>
+      </Group>
+    </Stack>
+  )
+}
+
+interface Drag {
+  pointerId: number
+  x: number
+  y: number
+  dx: number
+  dy: number
+  /** The card's width when the drag began, which sets how far makes a swipe. */
+  width: number
+  /** Past DRAG_START_PX: the card follows the pointer, and the click it ends in is dropped. */
+  moving: boolean
+}
+
+/**
+ * An experiment: a list's tricks as full-screen cards, one at a time, for
+ * flicking through on a phone. Swipe left for the next trick, right for
+ * the one before, and up (or the heart) to save it to the library. The
+ * arrow keys do the same on a keyboard. The list's page offers it on
+ * phones as "Swipe through"; for working with the list (reorder, goals,
+ * batch actions) the list's own layout is the place.
+ */
+export function TrickSwipeView({
+  title,
+  entries,
+  onClose,
+}: {
+  /** The list's name, for the header. */
+  title: string
+  entries: ListEntry[]
+  onClose: () => void
+}) {
+  const [index, setIndex] = useState(0)
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [leaving, setLeaving] = useState<SwipeAction | null>(null)
+  const suppressClick = useRef(false)
+  const reduceMotion = useReducedMotion()
+  const saver = useSaveTrick()
+
+  // The list may lose items under the view (removed in another tab).
+  const at = Math.min(index, entries.length)
+  const entry = entries[at] as ListEntry | undefined
+
+  const act = (action: SwipeAction) => {
+    if (leaving || !entry) return
+    if (action === 'previous' && at === 0) return
+    if (action === 'save') saver.save(entry.trick)
+    const step = action === 'previous' ? -1 : 1
+    if (reduceMotion) {
+      setIndex(at + step)
+      return
+    }
+    setLeaving(action)
+    window.setTimeout(() => {
+      setIndex(at + step)
+      setLeaving(null)
+    }, LEAVE_MS)
+  }
+
+  useWindowEvent('keydown', (event) => {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+      return
+    const action = ({ ArrowLeft: 'previous', ArrowRight: 'next', ArrowUp: 'save' } as const)[
+      event.key as 'ArrowLeft' | 'ArrowRight' | 'ArrowUp'
+    ]
+    if (!action) return
+    event.preventDefault()
+    act(action)
+  })
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || leaving) return
+    setDrag({
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      dx: 0,
+      dy: 0,
+      width: e.currentTarget.offsetWidth,
+      moving: false,
+    })
+  }
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag || drag.pointerId !== e.pointerId) return
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    if (!drag.moving && !isDragging(dx, dy)) return
+    // Only a real drag takes the pointer, so a tap on the card's link stays a tap.
+    if (!drag.moving) e.currentTarget.setPointerCapture(e.pointerId)
+    setDrag({ ...drag, dx, dy, moving: true })
+  }
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag || drag.pointerId !== e.pointerId) return
+    setDrag(null)
+    if (!drag.moving) return
+    suppressClick.current = true
+    const action = swipeAction(drag.dx, drag.dy, drag.width)
+    if (action) act(action)
+  }
+
+  const pending = drag?.moving ? swipeAction(drag.dx, drag.dy, drag.width) : null
+  const transform = leaving
+    ? leaveTransform[leaving]
+    : drag?.moving
+      ? `translate(${drag.dx}px, ${Math.min(drag.dy, 0)}px) rotate(${drag.dx / 24}deg)`
+      : undefined
+  const saved = entry ? saver.inLibrary(entry.trick) : false
+  const name = entry ? trickLabel(entry.trick) : ''
+  const { lastSaved } = saver
+
+  return (
+    <Modal
+      opened
+      onClose={onClose}
+      fullScreen
+      title={
+        <Group gap="xs" wrap="nowrap" miw={0}>
+          <Text fw={500} truncate>
+            {title}
+          </Text>
+          <Tooltip label="An experiment: tell us what you think of swiping through a list">
+            <Badge color={experimentalColor} style={{ flexShrink: 0 }}>
+              Experiment
+            </Badge>
+          </Tooltip>
+        </Group>
+      }
+      styles={{
+        content: { display: 'flex', flexDirection: 'column' },
+        body: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 },
+      }}
+    >
+      <Stack gap="sm" flex={1} mih={0} style={{ overflow: 'hidden' }}>
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <Text size="sm" c="dimmed">
+            {entry ? `${at + 1} of ${entries.length}` : ''}
+          </Text>
+          <Text size="xs" c="dimmed" role="status" truncate>
+            {lastSaved ? (
+              <>
+                Saved {trickLabel(lastSaved.trick)}
+                {' · '}
+                <Anchor
+                  component={Link}
+                  to={trickHref(lastSaved.copyId)}
+                  size="xs"
+                  underline="always"
+                >
+                  Open
+                </Anchor>
+              </>
+            ) : null}
+          </Text>
+        </Group>
+
+        <Box flex={1} mih={0} pos="relative">
+          {entry ? (
+            <Card
+              key={entry.trick.id}
+              shadow="md"
+              radius="lg"
+              padding="md"
+              h="100%"
+              aria-roledescription="trick card"
+              aria-label={name}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={() => setDrag(null)}
+              onClickCapture={(e) => {
+                // The click a drag ends in is not a tap on what it ended over.
+                if (!suppressClick.current) return
+                suppressClick.current = false
+                e.preventDefault()
+                e.stopPropagation()
+              }}
+              style={{
+                transform,
+                transition: drag?.moving ? 'none' : `transform ${LEAVE_MS}ms ease-out`,
+                touchAction: 'none',
+                userSelect: 'none',
+                overflow: 'hidden',
+                cursor: drag?.moving ? 'grabbing' : 'grab',
+              }}
+            >
+              {pending === 'save' ? (
+                <Badge
+                  pos="absolute"
+                  top={12}
+                  right={12}
+                  size="xl"
+                  color={likeColor}
+                  variant="filled"
+                  leftSection={<SaveTrickIcon size={16} weight="fill" />}
+                  style={{ zIndex: 1 }}
+                >
+                  Save
+                </Badge>
+              ) : null}
+              <TrickSwipeCard entry={entry} />
+            </Card>
+          ) : (
+            <EndOfList count={entries.length} onRestart={() => setIndex(0)} onClose={onClose} />
+          )}
+        </Box>
+
+        {entry && at === 0 && !lastSaved ? (
+          <Text size="xs" c="dimmed" ta="center">
+            Swipe left for the next trick, up to save it.
+          </Text>
+        ) : null}
+
+        <Group justify="center" gap="lg" pb="xs">
+          <Tooltip label="Previous trick (or swipe right)">
+            <ActionIcon
+              size={48}
+              radius="xl"
+              variant="default"
+              aria-label="Previous trick"
+              disabled={!entry || at === 0}
+              onClick={() => act('previous')}
+            >
+              <PreviousIcon size={22} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={saved ? 'In your library' : 'Save to your library (or swipe up)'}>
+            <ActionIcon
+              size={64}
+              radius="xl"
+              color={likeColor}
+              variant={saved ? 'filled' : 'light'}
+              aria-label={`Save ${name} to your library`}
+              aria-pressed={saved}
+              disabled={!entry}
+              onClick={() => act('save')}
+            >
+              <SaveTrickIcon size={30} weight={saved ? 'fill' : 'regular'} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Next trick (or swipe left)">
+            <ActionIcon
+              size={48}
+              radius="xl"
+              variant="default"
+              aria-label="Next trick"
+              disabled={!entry}
+              onClick={() => act('next')}
+            >
+              <NextIcon size={22} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+        {entry && saver.loggedIn ? (
+          <Group justify="center">
+            <SaveToListMenu trickId={entry.trick.id} />
+          </Group>
+        ) : null}
+      </Stack>
+    </Modal>
+  )
+}

@@ -50,6 +50,7 @@ import {
   RemoveIcon,
   SearchIcon,
   SortDescendingIcon,
+  SwipeViewIcon,
 } from '../icons'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -95,6 +96,7 @@ import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
+import { TrickSwipeView } from './TrickSwipeView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
 import {
@@ -725,6 +727,8 @@ function ListEntries({ list }: { list: TrickList }) {
 
   const entries = entriesQuery.data ?? []
   const ids = entries.map((e) => e.trick.id)
+  // The swipe view, an experiment: the list as full-screen cards (?view=swipe).
+  const [view, setView] = useUrlState('listsView')
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
@@ -751,6 +755,21 @@ function ListEntries({ list }: { list: TrickList }) {
           </Text>
           <TrickBatchActions trickIds={ids} listId={list.owned ? list.id : undefined} />
         </Group>
+      ) : null}
+      {entries.length > 0 ? (
+        <Button
+          hiddenFrom="sm"
+          size="xs"
+          variant="light"
+          leftSection={<SwipeViewIcon size={14} />}
+          onClick={() => void setView('swipe')}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          Swipe through
+        </Button>
+      ) : null}
+      {view === 'swipe' && entriesQuery.data ? (
+        <TrickSwipeView title={list.name} entries={entries} onClose={() => void setView(null)} />
       ) : null}
       {moveError ? (
         <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)}>

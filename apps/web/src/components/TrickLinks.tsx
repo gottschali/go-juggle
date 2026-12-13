@@ -21,11 +21,7 @@ import mediaClasses from './TrickMedia.module.css'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
-
-const isImageUrl = (url: string) => /\.(gif|png|jpe?g|webp)(\?.*)?$/i.test(url)
-
-/** Animations known to be drawn on plain white, which can be blended into the page (see TrickMedia.module.css). */
-const isOnWhite = (url: string) => /^https?:\/\/(www\.)?libraryofjuggling\.com\//i.test(url)
+import { isImageUrl, isOnWhite } from '../lib/media'
 
 function LinkItem({
   trickId,

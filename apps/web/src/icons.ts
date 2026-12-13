@@ -56,6 +56,10 @@ export { CaretDownIcon as MoveDownIcon } from '@phosphor-icons/react/dist/icons/
 export { CaretDownIcon as DropdownIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
 export { ArrowUpIcon as CardUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
 export { ArrowUpIcon as SwipeUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
+/** A list shown as cards to swipe through one at a time (TrickSwipeView). */
+export { CardsThreeIcon as SwipeViewIcon } from '@phosphor-icons/react/dist/icons/CardsThree'
+/** Liking a trick in the swipe view: saving it to the user's library. */
+export { HeartIcon as SaveTrickIcon } from '@phosphor-icons/react/dist/icons/Heart'
 export { ArrowDownIcon as CardDownIcon } from '@phosphor-icons/react/dist/icons/ArrowDown'
 export { ArrowsInLineVerticalIcon as CollapseIcon } from '@phosphor-icons/react/dist/icons/ArrowsInLineVertical'
 export { CornersOutIcon as FullscreenIcon } from '@phosphor-icons/react/dist/icons/CornersOut'

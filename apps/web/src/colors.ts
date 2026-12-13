@@ -140,6 +140,8 @@ export const recordingColor: MantineColor = 'red'
 export const experimentalColor: MantineColor = 'yellow'
 /** A fun fact about a siteswap: the Info page's trivia bullets. */
 export const triviaColor: MantineColor = 'yellow.6'
+/** A trick liked in the swipe view, saved to the user's library. */
+export const likeColor: MantineColor = 'pink'
 /** A mountain on the Mountain Siteswaps map. */
 export const mountainColor: MantineColor = 'grape'
 /** A practice streak, and the reminder to keep it. */
