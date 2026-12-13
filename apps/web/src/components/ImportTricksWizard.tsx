@@ -14,6 +14,7 @@ import {
   Table,
   Text,
   TextInput,
+  VisuallyHidden,
 } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -163,8 +164,8 @@ function ReviewStep({
     <Stack gap="sm">
       <Text size="sm">
         {created} new {created === 1 ? 'trick' : 'tricks'}
-        {tag.trim() ? ` (tagged "${tag.trim()}")` : ''}, {chosen.length - created} already in your
-        library, {logs} results to log.
+        {tag.trim() ? ` (tagged "${tag.trim()}")` : ''}, {chosen.length - created} matched to
+        existing tricks, {logs} results to log.
         {duplicates > 0
           ? ` ${duplicates} ${duplicates === 1 ? 'result is' : 'results are'} logged already and left out.`
           : ''}
@@ -190,9 +191,11 @@ function ReviewStep({
         <Table verticalSpacing={4} stickyHeader>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th w={30} />
+              <Table.Th w={30}>
+                <VisuallyHidden>Include</VisuallyHidden>
+              </Table.Th>
               <Table.Th>Trick</Table.Th>
-              <Table.Th w={140}>Siteswap</Table.Th>
+              <Table.Th w={{ base: 72, sm: 140 }}>Siteswap</Table.Th>
               <Table.Th>Results</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -211,10 +214,10 @@ function ReviewStep({
                   </Table.Td>
                   <Table.Td>
                     {existing ? (
-                      <Group gap={6} wrap="nowrap">
+                      <Group gap={6}>
                         <Text size="sm">{row.trick.existingName || row.name}</Text>
                         <Badge size="xs" color={neutralColor}>
-                          In library
+                          {row.trick.community ? 'Community' : 'Existing'}
                         </Badge>
                       </Group>
                     ) : (
@@ -252,7 +255,7 @@ function ReviewStep({
                         ? ` (${row.trick.logs.length - pending} already logged)`
                         : ''}
                       {row.trick.videos.length > 0
-                        ? `, ${row.trick.videos.length} ${row.trick.videos.length === 1 ? 'video' : 'videos'}`
+                        ? `, ${row.trick.videos.length} ${row.trick.videos.length === 1 ? 'video' : 'videos'}${row.trick.community ? ' in My notes' : ''}`
                         : ''}
                     </Text>
                     <Text size="xs" c="dimmed">
@@ -343,11 +346,10 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           {result ? (
             <Stack gap="sm">
               <Text size="sm">
-                Added {result.tricksCreated} new {result.tricksCreated === 1 ? 'trick' : 'tricks'}{' '}
-                and {result.logsAdded} {result.logsAdded === 1 ? 'log' : 'logs'}
-                {result.tricksUpdated > 0
-                  ? `, ${result.tricksUpdated} of them to tricks you had`
-                  : ''}
+                Added {result.logsAdded} {result.logsAdded === 1 ? 'log' : 'logs'} on{' '}
+                {result.tricksCreated + result.tricksUpdated}{' '}
+                {result.tricksCreated + result.tricksUpdated === 1 ? 'trick' : 'tricks'}
+                {result.tricksCreated > 0 ? ` (${result.tricksCreated} new)` : ''}
                 {result.linksAdded > 0
                   ? `, with ${result.linksAdded} ${result.linksAdded === 1 ? 'video' : 'videos'}`
                   : ''}

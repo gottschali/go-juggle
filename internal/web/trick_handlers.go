@@ -147,6 +147,9 @@ type trickService interface {
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
 	Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	CommunityCatalog(ctx context.Context, viewer pgtype.UUID, p service.CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error)
+	AddCommunityTrick(ctx context.Context, viewer, id pgtype.UUID) error
+	AddCommunityBasics(ctx context.Context, viewer pgtype.UUID) error
 	LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error)
 	SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error)
 	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
@@ -289,6 +292,65 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		return respond(body), nil
 	})
 
+	type communityCatalogItem struct {
+		Trick     trickBody `json:"trick"`
+		InLibrary bool      `json:"inLibrary" doc:"The viewer has a membership, which may be archived"`
+		Archived  bool      `json:"archived"`
+	}
+	type communityCatalogBody struct {
+		Tricks  []communityCatalogItem `json:"tricks" nullable:"false"`
+		HasMore bool                   `json:"hasMore"`
+	}
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-community-tricks",
+		Method:      http.MethodGet,
+		Path:        "/tricks/community",
+		Summary:     "Browse the community catalog by popularity",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *struct {
+		Search     string `query:"q" maxLength:"100" doc:"Search by name or notation"`
+		Props      int16  `query:"props" minimum:"0" doc:"Prop count, or zero for any"`
+		Difficulty int16  `query:"difficulty" minimum:"0" maximum:"10" doc:"Difficulty, or zero for any"`
+		Limit      int32  `query:"limit" minimum:"1" maximum:"100" default:"24"`
+		Offset     int32  `query:"offset" minimum:"0" default:"0"`
+	}) (*output[communityCatalogBody], error) {
+		user, _ := UserFromContext(ctx)
+		rows, err := tricks.CommunityCatalog(ctx, user.ID, service.CommunityCatalogParams{
+			Search: input.Search, Props: input.Props, Difficulty: input.Difficulty,
+			Limit: input.Limit + 1, Offset: input.Offset,
+		})
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		hasMore := len(rows) > int(input.Limit)
+		if hasMore {
+			rows = rows[:input.Limit]
+		}
+		bodies, err := trickBodies(ctx, tricks, user.ID, mapAll(rows, func(r dbgen.ListCommunityCatalogRow) dbgen.Trick {
+			return r.Trick
+		}))
+		if err != nil {
+			return nil, err
+		}
+		items := make([]communityCatalogItem, len(bodies))
+		for i, body := range bodies {
+			items[i] = communityCatalogItem{Trick: body, InLibrary: rows[i].InLibrary, Archived: rows[i].Archived}
+		}
+		return respond(communityCatalogBody{Tricks: items, HasMore: hasMore}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "add-community-basics",
+		Method:      http.MethodPost,
+		Path:        "/tricks/community/basics",
+		Summary:     "Add the community starter tricks to the library",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
+		return done(tricks.AddCommunityBasics(ctx, currentUser(ctx).ID))
+	})
+
 	// The user's own trick for a pattern, if they have one: lets pattern
 	// pages (siteswap info, ...) show which lists already hold it without
 	// creating a trick just to look.
@@ -419,6 +481,17 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 			return nil, serviceErrStatus(err)
 		}
 		return respond(trickLibraryBody{Archived: entry.ArchivedAt.Valid}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "add-community-trick-to-library",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/library",
+		Summary:     "Add a community trick to the library or restore it from the archive",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(tricks.AddCommunityTrick(ctx, currentUser(ctx).ID, input.ID.UUID()))
 	})
 
 	huma.Register(api, huma.Operation{

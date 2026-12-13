@@ -11,6 +11,7 @@ import {
 import { fetchTrickRate } from './rate'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
+  CommunityCatalog,
   LinkKind,
   PracticeFilter,
   PublicationPreview,
@@ -50,6 +51,41 @@ export const setTrickLibraryArchived = (
   archived: boolean,
 ): Promise<TrickLibraryEntry> =>
   apiClient.put(`tricks/${id}/library`, { json: { archived } }).json<TrickLibraryEntry>()
+
+export interface CommunityCatalogFilters {
+  q: string
+  props: number
+  difficulty: number
+  page: number
+}
+
+const communityPageSize = 24
+
+const fetchCommunityCatalog = (
+  { q, props, difficulty, page }: CommunityCatalogFilters,
+  pageSize: number,
+  signal: AbortSignal,
+): Promise<CommunityCatalog> =>
+  apiClient
+    .get('tricks/community', {
+      signal,
+      searchParams: {
+        q,
+        props,
+        difficulty,
+        limit: pageSize,
+        offset: Math.min((page - 1) * pageSize, 2_147_483_647),
+      },
+    })
+    .json<CommunityCatalog>()
+
+export const addCommunityTrick = async (id: string): Promise<void> => {
+  await apiClient.post(`tricks/${id}/library`)
+}
+
+export const addCommunityBasics = async (): Promise<void> => {
+  await apiClient.post('tricks/community/basics')
+}
 
 /** The current user's tricks plus those on public lists and their own lists. */
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
@@ -215,6 +251,11 @@ export const trickQueries = {
     }),
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
   library: () => queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
+  community: (filters: CommunityCatalogFilters, pageSize = communityPageSize) =>
+    queryOptions({
+      queryKey: [...key, 'community', filters, pageSize],
+      queryFn: ({ signal }) => fetchCommunityCatalog(filters, pageSize, signal),
+    }),
   archive: () => queryOptions({ queryKey: [...key, 'archive'], queryFn: signedInRead([], fetchArchivedTricks) }),
   libraryEntry: (id: string) =>
     queryOptions({

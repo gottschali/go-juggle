@@ -239,16 +239,16 @@ type ImportLog struct {
 	Duplicate bool
 }
 
-// ImportTrick is one trick of an import: an existing trick of the user's
+// ImportTrick is one trick of an import: a community or owned trick
 // that its records go to, or a new one to create.
 type ImportTrick struct {
 	Name string
 	// Siteswap is a best-effort guess from the name, "" for none.
 	Siteswap string
-	// Existing is the user's trick the records go to, if they have one
-	// (by name, else by the guessed siteswap); invalid for a new trick.
+	// Existing is the reviewed community or owned trick; invalid for a new trick.
 	Existing     pgtype.UUID
 	ExistingName string
+	Community    bool
 	Logs         []ImportLog
 	Videos       []string
 	// Notes are the records' notes, each prefixed with its date.
@@ -283,9 +283,38 @@ func logKey(metric dbgen.Metric, value float64, at time.Time, loc *time.Location
 	return fmt.Sprintf("%s|%g|%s", metric, math.Round(value*1000)/1000, at.In(loc).Format(time.DateOnly))
 }
 
-// Plan groups records by trick (names ignoring case), guesses each new
-// trick's siteswap, matches the tricks the user already has, and marks
-// results they already logged. Nothing is written.
+type importMatchKey struct {
+	name    string
+	pattern string
+	props   int
+}
+
+func practiceImportKey(raw, notation string) importMatchKey {
+	pattern := CanonicalNotation(notation)
+	name := publicationName(raw, pattern)
+	key := importMatchKey{name: strings.ToLower(name), pattern: pattern}
+	if prefix := propPrefix.FindStringSubmatch(name); prefix != nil {
+		key.name = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(name, prefix[0])))
+		key.props, _ = strconv.Atoi(prefix[1])
+	}
+	return key
+}
+
+func matchPracticeImport(key importMatchKey, candidates []dbgen.Trick) *dbgen.Trick {
+	if key.props == 0 || key.pattern != "" {
+		return uniqueCommunityTrick(candidates, key.name)
+	}
+	var counted []dbgen.Trick
+	for _, trick := range candidates {
+		if trick.NumProps.Valid && int(trick.NumProps.Int16) == key.props {
+			counted = append(counted, trick)
+		}
+	}
+	return uniqueCommunityTrick(counted, key.name)
+}
+
+// Plan groups records by trick, prefers an unambiguous community match, and
+// marks results already logged against the selected trick. Nothing is written.
 func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []ImportRecord, skipped []ImportSkip, loc *time.Location) (ImportPlan, error) {
 	owned, err := s.q.ListTricksByOwner(ctx, owner)
 	if err != nil {
@@ -300,28 +329,25 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 
 	plan := ImportPlan{Skipped: skipped}
 	index := map[string]int{}
+	byBarePattern := map[string]int{}
 	for _, r := range records {
 		key := strings.ToLower(r.TrickName)
-		if guess := siteswap.GuessFromName(r.TrickName); guess != "" && guess == strings.TrimSpace(r.TrickName) {
-			// Records named by a bare pattern: 1663 and 6631 are one trick.
-			key = "siteswap:" + CanonicalNotation(guess)
-		}
 		i, seen := index[key]
 		if !seen {
-			i = len(plan.Tricks)
-			index[key] = i
-			trick := ImportTrick{Name: r.TrickName, Siteswap: siteswap.GuessFromName(r.TrickName)}
-			if existing, ok := byName[strings.ToLower(r.TrickName)]; ok {
-				trick.Existing, trick.ExistingName = existing.ID, existing.Name.String
-			} else if trick.Siteswap != "" {
-				if existing, err := NewTrickService(s.q, s.db).FindForSiteswap(ctx, owner, trick.Siteswap); err == nil {
-					trick.Existing = existing.ID
-					trick.ExistingName = existing.Name.String
-				} else if !errors.Is(err, ErrNotFound) {
-					return ImportPlan{}, err
+			guess := siteswap.GuessFromName(r.TrickName)
+			match := practiceImportKey(r.TrickName, guess)
+			bare := match.name == "" && match.pattern != ""
+			if bare {
+				i, seen = byBarePattern[match.pattern]
+			}
+			if !seen {
+				i = len(plan.Tricks)
+				plan.Tricks = append(plan.Tricks, ImportTrick{Name: r.TrickName, Siteswap: guess})
+				if bare {
+					byBarePattern[match.pattern] = i
 				}
 			}
-			plan.Tricks = append(plan.Tricks, trick)
+			index[key] = i
 		}
 		trick := &plan.Tricks[i]
 		at := performedAt(r.Date, loc)
@@ -339,8 +365,57 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		}
 	}
 
+	keys := make([]importMatchKey, len(plan.Tricks))
+	patterns, names := []string{}, []string{}
+	for i, trick := range plan.Tricks {
+		key := practiceImportKey(trick.Name, trick.Siteswap)
+		keys[i] = key
+		if key.pattern != "" {
+			patterns = append(patterns, key.pattern)
+		} else if key.name != "" {
+			names = append(names, key.name)
+		}
+	}
+	rows, err := s.q.ListPracticeImportMatches(ctx, dbgen.ListPracticeImportMatchesParams{Patterns: patterns, Names: names})
+	if err != nil {
+		return ImportPlan{}, fmt.Errorf("import: community matches: %w", err)
+	}
+	byPattern, byCommunityName := map[string][]dbgen.Trick{}, map[string][]dbgen.Trick{}
+	notationByID := make(map[pgtype.UUID]string, len(rows))
+	for _, row := range rows {
+		notationByID[row.Trick.ID] = row.Notation
+		if row.Notation != "" {
+			byPattern[row.Notation] = append(byPattern[row.Notation], row.Trick)
+		}
+		if row.Trick.Name.Valid {
+			name := strings.ToLower(row.Trick.Name.String)
+			byCommunityName[name] = append(byCommunityName[name], row.Trick)
+		}
+	}
+
 	for i := range plan.Tricks {
 		trick := &plan.Tricks[i]
+		key := keys[i]
+		candidates := byCommunityName[key.name]
+		if key.pattern != "" {
+			candidates = byPattern[key.pattern]
+		}
+		if match := matchPracticeImport(key, candidates); match != nil {
+			trick.Existing, trick.ExistingName = match.ID, match.Name.String
+			trick.Siteswap = notationByID[match.ID]
+			trick.Community = true
+			if !match.Name.Valid {
+				trick.ExistingName = trick.Siteswap
+			}
+		} else if owned, ok := byName[strings.ToLower(trick.Name)]; ok {
+			trick.Existing, trick.ExistingName = owned.ID, owned.Name.String
+		} else if key.pattern != "" {
+			owned, err := findForSiteswap(ctx, s.q, owner, key.pattern)
+			if err != nil {
+				return ImportPlan{}, err
+			}
+			trick.Existing, trick.ExistingName = owned.ID, owned.Name.String
+		}
 		if !trick.Existing.Valid {
 			continue
 		}
@@ -373,8 +448,8 @@ type ImportResult struct {
 // Commit carries out a reviewed plan (Duplicate is ignored: the caller
 // leaves out what it doesn't want), all or nothing. New tricks get tag,
 // created if the user has no tag of that name; "" tags nothing. Videos
-// become media links, notes are added to the user's private note on the
-// trick.
+// become media links on private tricks. On community tricks, videos and
+// notes are stored in the importer's private note.
 func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []ImportTrick, tag string) (ImportResult, error) {
 	var result ImportResult
 	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
@@ -385,17 +460,19 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 		}
 		for _, t := range tricks {
 			trickID := t.Existing
+			community := false
 			if trickID.Valid {
-				existing, err := q.GetTrick(ctx, trickID)
-				if errors.Is(err, pgx.ErrNoRows) || (err == nil && existing.OwnerID != owner) {
-					return fmt.Errorf("%w: %q: not one of your tricks", ErrInvalidImport, t.Name)
+				existing, err := q.LockPracticeImportTrick(ctx, dbgen.LockPracticeImportTrickParams{ID: trickID, OwnerID: owner})
+				if errors.Is(err, pgx.ErrNoRows) {
+					return fmt.Errorf("%w: %q: the reviewed trick is no longer available to import into", ErrInvalidImport, t.Name)
 				}
 				if err != nil {
 					return fmt.Errorf("import: get trick: %w", err)
 				}
+				community = existing.Visibility == dbgen.TrickVisibilityPublic
 				result.TricksUpdated++
 			} else {
-				name := strings.TrimSpace(t.Name)
+				name := publicationName(t.Name, CanonicalNotation(t.Siteswap))
 				if name == "" && strings.TrimSpace(t.Siteswap) == "" {
 					return fmt.Errorf("%w: a trick needs a name or a siteswap", ErrInvalidImport)
 				}
@@ -411,7 +488,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 					}
 				}
 				if _, err := q.CreateTrick(ctx, dbgen.CreateTrickParams{
-					ID: trickID, OwnerID: owner, Name: optionalText(&name), SiteswapID: siteswapID,
+					ID: trickID, OwnerID: owner, Name: pgtype.Text{String: name, Valid: name != ""}, SiteswapID: siteswapID,
 					NumProps: numProps, CreatedAt: now, CreatedBy: owner,
 				}); err != nil {
 					return fmt.Errorf("import: create trick %q: %w", name, err)
@@ -443,14 +520,21 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				result.LogsAdded++
 			}
 
-			added, err := importVideos(ctx, q, owner, trickID, t.Videos, now)
+			var privateVideos []string
+			if community {
+				privateVideos = t.Videos
+			} else {
+				added, err := importVideos(ctx, q, owner, trickID, t.Videos, now)
+				if err != nil {
+					return err
+				}
+				result.LinksAdded += added
+			}
+			added, err := importNotes(ctx, q, owner, trickID, t.Notes, privateVideos, now)
 			if err != nil {
 				return err
 			}
 			result.LinksAdded += added
-			if err := importNotes(ctx, q, owner, trickID, t.Notes, now); err != nil {
-				return err
-			}
 		}
 		return nil
 	})
@@ -538,22 +622,45 @@ func containsLink(links []dbgen.TrickLink, url string) bool {
 
 // importNotes appends notes to the user's private note on the trick,
 // keeping its difficulty rating.
-func importNotes(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.UUID, notes []string, now pgtype.Timestamptz) error {
-	if len(notes) == 0 {
-		return nil
+func importNotes(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.UUID, notes, videos []string, now pgtype.Timestamptz) (int, error) {
+	if len(notes) == 0 && len(videos) == 0 {
+		return 0, nil
 	}
 	current, err := q.GetTrickNote(ctx, dbgen.GetTrickNoteParams{UserID: owner, TrickID: trickID})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("import: get note: %w", err)
+		return 0, fmt.Errorf("import: get note: %w", err)
 	}
-	text := strings.Join(notes, "\n")
-	if current.Note.Valid && current.Note.String != "" {
-		text = current.Note.String + "\n" + text
+	lines := strings.Split(current.Note.String, "\n")
+	if current.Note.String == "" {
+		lines = nil
 	}
+	originalLength := len(lines)
+	existing := "\n" + current.Note.String + "\n"
+	for _, note := range notes {
+		if !strings.Contains(existing, "\n"+note+"\n") && !slices.Contains(lines, note) {
+			lines = append(lines, note)
+		}
+	}
+	added := 0
+	for _, raw := range videos {
+		url, err := ValidateLinkURL(normalizeVideoURL(raw))
+		if err != nil {
+			continue
+		}
+		line := "Video: " + url
+		if !slices.Contains(lines, line) {
+			lines = append(lines, line)
+			added++
+		}
+	}
+	if len(lines) == originalLength {
+		return 0, nil
+	}
+	text := strings.Join(lines, "\n")
 	if _, err := q.UpsertTrickNote(ctx, dbgen.UpsertTrickNoteParams{
 		UserID: owner, TrickID: trickID, Note: optionalText(&text), Difficulty: current.Difficulty, CreatedAt: now,
 	}); err != nil {
-		return fmt.Errorf("import: save note: %w", err)
+		return 0, fmt.Errorf("import: save note: %w", err)
 	}
-	return nil
+	return added, nil
 }

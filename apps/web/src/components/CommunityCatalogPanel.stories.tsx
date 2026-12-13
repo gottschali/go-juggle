@@ -1,0 +1,48 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn } from 'storybook/test'
+import { cascade, communityTrickExamples, guestUser, http } from '../../.storybook/msw-handlers'
+import { CommunityCatalogPanel } from './CommunityCatalogPanel'
+
+const meta = {
+  component: CommunityCatalogPanel,
+  tags: ['ai-generated'],
+  parameters: { layout: 'fullscreen' },
+  args: { filters: { q: '', page: 1, props: 0, difficulty: 0 }, onChange: fn() },
+} satisfies Meta<typeof CommunityCatalogPanel>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** A visitor starts a guest session and adds the selected community trick in one action. */
+export const AddAsGuest: Story = {
+  beforeEach: ({ msw }) => {
+    let guest = false
+    let added = false
+    msw.use(
+      http.get('/auth/me', ({ response }) =>
+        guest ? response(200).json(guestUser) : response(204).empty(),
+      ),
+      http.post('/auth/guest', ({ response }) => {
+        guest = true
+        return response(200).json({ id: guestUser.id, email: '' })
+      }),
+      http.get('/tricks/community', ({ response }) =>
+        response(200).json({
+          tricks: [{ ...communityTrickExamples[0], inLibrary: added }, communityTrickExamples[1]],
+          hasMore: false,
+        }),
+      ),
+      http.post('/tricks/{id}/library', ({ params, response }) => {
+        expect(guest).toBe(true)
+        expect(params.id).toBe(cascade.id)
+        added = true
+        return response(204).empty()
+      }),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Add Cascade to library' }))
+    await expect(await canvas.findByText('In library')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Cascade' })).toBeVisible()
+  },
+}

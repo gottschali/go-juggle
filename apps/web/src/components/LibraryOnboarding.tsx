@@ -1,46 +1,50 @@
-import { Button, Paper, Stack, Text, Title } from '@mantine/core'
-import { Link } from 'react-router-dom'
-import { TrickListsIcon, UploadIcon } from '../icons'
+import { Button, Paper, SimpleGrid, Stack, Title } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { trickQueries } from '../api/tricks'
+import { UploadIcon } from '../icons'
+import { CommunityBasicsButton } from './CommunityBasicsButton'
+import { TrickCard } from './TrickTable'
 
-/**
- * What the trick library shows in place of its table while it has no
- * tricks: the three ways to get some, with importing as the big action
- * since it fills a library in one go. Adding one by hand is the form
- * above it, which this points at rather than repeating.
- */
-export function LibraryOnboarding({ onImport }: { onImport: () => void }) {
+/** Entry points for someone opening an empty library. */
+export function LibraryOnboarding({
+  onImport,
+  onBrowse,
+}: {
+  onImport: () => void
+  onBrowse: () => void
+}) {
+  const { data } = useQuery(trickQueries.community({ q: '', page: 1, props: 0, difficulty: 0 }, 4))
   return (
-    <Paper p="lg" radius="md">
-      <Stack gap="md" align="center" ta="center">
-        <Stack gap={4}>
+    <Stack gap="md">
+      <Paper p="lg" radius="md">
+        <Stack gap="sm" align="center" ta="center">
           <Title order={5}>Your library is empty</Title>
-          <Text size="sm" c="dimmed" maw={460}>
-            Add a trick above with a name, a siteswap or both. Or start from a public list, such as
-            the Library of Juggling, and copy the tricks you want. Or bring in the records you
-            already keep.
-          </Text>
+          <CommunityBasicsButton />
+          <Button
+            variant="light"
+            leftSection={<UploadIcon size={16} />}
+            onClick={onImport}
+            data-testid="onboarding-import"
+          >
+            Import your records
+          </Button>
+          <Button variant="subtle" onClick={onBrowse}>
+            Browse the catalog
+          </Button>
         </Stack>
-        <Button
-          size="lg"
-          leftSection={<UploadIcon size={24} />}
-          onClick={onImport}
-          data-testid="onboarding-import"
-        >
-          Import your records
-        </Button>
-        <Text size="xs" c="dimmed" mt={-8}>
-          From juggling-records.com or The Juggling Edge
-        </Text>
-        <Button
-          component={Link}
-          to="/apps/lists"
-          variant="subtle"
-          size="xs"
-          leftSection={<TrickListsIcon size={14} />}
-        >
-          Browse public lists
-        </Button>
-      </Stack>
-    </Paper>
+      </Paper>
+      {data && data.tricks.length > 0 && (
+        <Stack gap="xs">
+          <Title order={5}>Try a community trick</Title>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+            {data.tricks.map(({ trick }) => (
+              <Paper key={trick.id} p="sm">
+                <TrickCard row={{ trick, lastPracticedAt: null }} linked withoutLastPracticed />
+              </Paper>
+            ))}
+          </SimpleGrid>
+        </Stack>
+      )}
+    </Stack>
   )
 }

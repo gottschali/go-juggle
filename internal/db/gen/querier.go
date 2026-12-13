@@ -16,6 +16,9 @@ type Querier interface {
 	// first: what streaks are counted from. Planned sessions have no
 	// started_at and must not count: a plan is not practice.
 	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
+	AddCommunityBasicsToLibrary(ctx context.Context, arg AddCommunityBasicsToLibraryParams) (int64, error)
+	// Take the same lock as a membership trigger, so withdrawal cannot race this add.
+	AddCommunityTrickToLibrary(ctx context.Context, arg AddCommunityTrickToLibraryParams) (pgtype.UUID, error)
 	AddTrickListEdge(ctx context.Context, arg AddTrickListEdgeParams) error
 	// Puts a trick on a list. A trick removed from it before gets its old
 	// item back (id, creation time, note) at the new position.
@@ -171,6 +174,8 @@ type Querier interface {
 	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetAchievementShare(ctx context.Context, token string) (AchievementShare, error)
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
+	// User publications have a publication time even if the author deletes their account.
+	GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTrickForSeedParams) (Trick, error)
 	GetCommunityAccount(ctx context.Context, email pgtype.Text) (pgtype.UUID, error)
 	GetEdgeEvent(ctx context.Context, edgeEventID int32) (EdgeEvent, error)
 	GetEdgeGeocode(ctx context.Context, addressHash string) (GetEdgeGeocodeRow, error)
@@ -236,8 +241,8 @@ type Querier interface {
 	LastTemplateItemPosition(ctx context.Context, templateID pgtype.UUID) (string, error)
 	LastTrickListPosition(ctx context.Context, trickListID pgtype.UUID) (string, error)
 	// The user's tricks ordered by staleness: never-logged first, then oldest
-	// last-practiced. "The user's tricks" covers the ones they own plus any
-	// readable trick they've logged (a built-in one, say). Backs the
+	// last-practiced. Include library entries and older shared tricks the user
+	// has logged. Backs the
 	// practice-suggestions widget and the log form's trick picker.
 	// With exclude_snoozed, tricks that are not waiting to come back are
 	// left out: snoozed, opted out of review, on a schedule that isn't due
@@ -246,6 +251,8 @@ type Querier interface {
 	// they have queued needs no suggesting. The suggestions widget uses it,
 	// the picker doesn't.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
+	// The membership count sorts results without disclosing individual or total use.
+	ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error)
 	ListEdgeEventIDs(ctx context.Context) ([]int32, error)
 	// Events without an exact place: nothing found yet, a country centroid, or
 	// a guess from another edition. Geocoding is cached, so a retry is cheap.
@@ -308,6 +315,7 @@ type Querier interface {
 	// The user's criteria for a set of tricks, for grading a whole session
 	// or rendering a plan without a query per entry.
 	ListPracticeCriteriaForTricks(ctx context.Context, arg ListPracticeCriteriaForTricksParams) ([]PracticeCriterion, error)
+	ListPracticeImportMatches(ctx context.Context, arg ListPracticeImportMatchesParams) ([]ListPracticeImportMatchesRow, error)
 	// Sessions that actually happened, newest first. Plans have no
 	// started_at to sort by and belong to ListPlannedSessions.
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
@@ -405,6 +413,10 @@ type Querier interface {
 	LockMediaObject(ctx context.Context, objectKey string) (string, error)
 	LockMediaOwner(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LockOwnedTrick(ctx context.Context, arg LockOwnedTrickParams) (Trick, error)
+	// Hold the visibility and ownership check until the import commits.
+	LockPracticeImportTrick(ctx context.Context, arg LockPracticeImportTrickParams) (Trick, error)
+	// Determine whether the session is still active while saving a log.
+	LockPracticeSessionForLog(ctx context.Context, arg LockPracticeSessionForLogParams) (PracticeSession, error)
 	LockReportableTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	// Serializes writes to a list's membership and order.
 	LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
@@ -459,10 +471,12 @@ type Querier interface {
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	PendingBadgeAnnouncements(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	PendingBadgeRecalculations(ctx context.Context) ([]BadgeRecalculation, error)
+	PlanContainsTrick(ctx context.Context, arg PlanContainsTrickParams) (bool, error)
 	// Existing prop tags identify the equipment. Untagged tricks have an
 	// unknown prop type, even when the pattern tells us the number of props.
 	PracticePropMix(ctx context.Context, userID pgtype.UUID) ([]PracticePropMixRow, error)
 	PreviousAchievementRecords(ctx context.Context, id pgtype.UUID) ([]PreviousAchievementRecordsRow, error)
+	PromoteBuiltinCommunityTrick(ctx context.Context, arg PromoteBuiltinCommunityTrickParams) (int64, error)
 	// A fixed grid roughly 1 km high. Publish each cell only once and omit
 	// session IDs, dates, free-text names, and exact coordinates.
 	PublicSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]PublicSessionCoordinatesRow, error)
