@@ -18,9 +18,12 @@ type listBody struct {
 	Visibility  string  `json:"visibility" enum:"private,shared,public" doc:"shared: anyone with the link can read it, but it is listed nowhere"`
 	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
 	Owner       string  `json:"owner" doc:"The owner's username"`
-	BuiltIn     bool    `json:"builtIn" doc:"One of the app's built-in lists"`
-	ItemCount   int64   `json:"itemCount"`
-	Following   bool    `json:"following" doc:"Whether the current user follows this list"`
+	// The owner's profile icon, and whether their profile can be linked.
+	OwnerProfilePublic bool   `json:"ownerProfilePublic" doc:"Whether the owner's profile is public"`
+	OwnerPictureURL    string `json:"ownerPictureUrl" doc:"The owner's profile picture, '' when there is none or the profile is private"`
+	BuiltIn            bool   `json:"builtIn" doc:"One of the app's built-in lists"`
+	ItemCount          int64  `json:"itemCount"`
+	Following          bool   `json:"following" doc:"Whether the current user follows this list"`
 	// Followers plus forks rank public lists by popularity.
 	FollowerCount int64        `json:"followerCount"`
 	ForkCount     int64        `json:"forkCount"`
@@ -52,6 +55,8 @@ func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBo
 		Visibility:         string(l.Visibility),
 		Owned:              l.UserID == viewer,
 		Owner:              l.OwnerName,
+		OwnerProfilePublic: l.OwnerProfilePublic,
+		OwnerPictureURL:    l.OwnerPictureURL,
 		BuiltIn:            l.BuiltIn,
 		ItemCount:          l.ItemCount,
 		Following:          l.Following,

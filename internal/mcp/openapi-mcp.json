@@ -1190,6 +1190,14 @@
             "description": "The owner's username",
             "type": "string"
           },
+          "ownerPictureUrl": {
+            "description": "The owner's profile picture, '' when there is none or the profile is private",
+            "type": "string"
+          },
+          "ownerProfilePublic": {
+            "description": "Whether the owner's profile is public",
+            "type": "boolean"
+          },
           "relativeCompletion": {
             "description": "Mean of the goals' progress, 0 to 1",
             "format": "double",
@@ -1222,6 +1230,8 @@
           "visibility",
           "owned",
           "owner",
+          "ownerProfilePublic",
+          "ownerPictureUrl",
           "builtIn",
           "itemCount",
           "following",

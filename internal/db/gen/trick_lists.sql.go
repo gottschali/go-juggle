@@ -137,6 +137,9 @@ SELECT
     l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
     u.username AS owner_username,
+    -- The owner's profile icon and the way to their profile, when it is public.
+    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -149,6 +152,7 @@ SELECT
        AND (src.visibility = 'public' OR src.user_id = $1)), '')::text AS forked_from_name
 FROM trick_lists l
 JOIN users u ON u.id = l.user_id
+LEFT JOIN user_profile p ON p.user_id = u.id
 WHERE l.id = $2 AND l.deleted_at IS NULL
 `
 
@@ -158,14 +162,16 @@ type GetTrickListWithOwnerParams struct {
 }
 
 type GetTrickListWithOwnerRow struct {
-	TrickList      TrickList `json:"trick_list"`
-	IsBuiltIn      bool      `json:"is_built_in"`
-	OwnerUsername  string    `json:"owner_username"`
-	ItemCount      int64     `json:"item_count"`
-	Following      bool      `json:"following"`
-	FollowerCount  int64     `json:"follower_count"`
-	ForkCount      int64     `json:"fork_count"`
-	ForkedFromName string    `json:"forked_from_name"`
+	TrickList          TrickList `json:"trick_list"`
+	IsBuiltIn          bool      `json:"is_built_in"`
+	OwnerUsername      string    `json:"owner_username"`
+	OwnerProfilePublic bool      `json:"owner_profile_public"`
+	OwnerPictureUrl    string    `json:"owner_picture_url"`
+	ItemCount          int64     `json:"item_count"`
+	Following          bool      `json:"following"`
+	FollowerCount      int64     `json:"follower_count"`
+	ForkCount          int64     `json:"fork_count"`
+	ForkedFromName     string    `json:"forked_from_name"`
 }
 
 func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWithOwnerParams) (GetTrickListWithOwnerRow, error) {
@@ -187,6 +193,8 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWit
 		&i.TrickList.ForkedFromID,
 		&i.IsBuiltIn,
 		&i.OwnerUsername,
+		&i.OwnerProfilePublic,
+		&i.OwnerPictureUrl,
 		&i.ItemCount,
 		&i.Following,
 		&i.FollowerCount,
@@ -201,6 +209,9 @@ SELECT
     l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
     u.username AS owner_username,
+    -- The owner's profile icon and the way to their profile, when it is public.
+    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -213,6 +224,7 @@ SELECT
        AND (src.visibility = 'public' OR src.user_id = $1)), '')::text AS forked_from_name
 FROM trick_lists l
 JOIN users u ON u.id = l.user_id
+LEFT JOIN user_profile p ON p.user_id = u.id
 WHERE l.deleted_at IS NULL
   AND (
     l.user_id = $1
@@ -225,14 +237,16 @@ ORDER BY (l.user_id = $1) DESC, u.is_system DESC, l.name
 `
 
 type ListLibraryTrickListsRow struct {
-	TrickList      TrickList `json:"trick_list"`
-	IsBuiltIn      bool      `json:"is_built_in"`
-	OwnerUsername  string    `json:"owner_username"`
-	ItemCount      int64     `json:"item_count"`
-	Following      bool      `json:"following"`
-	FollowerCount  int64     `json:"follower_count"`
-	ForkCount      int64     `json:"fork_count"`
-	ForkedFromName string    `json:"forked_from_name"`
+	TrickList          TrickList `json:"trick_list"`
+	IsBuiltIn          bool      `json:"is_built_in"`
+	OwnerUsername      string    `json:"owner_username"`
+	OwnerProfilePublic bool      `json:"owner_profile_public"`
+	OwnerPictureUrl    string    `json:"owner_picture_url"`
+	ItemCount          int64     `json:"item_count"`
+	Following          bool      `json:"following"`
+	FollowerCount      int64     `json:"follower_count"`
+	ForkCount          int64     `json:"fork_count"`
+	ForkedFromName     string    `json:"forked_from_name"`
 }
 
 // A user's library: their own lists, the public lists they follow, and the
@@ -262,6 +276,8 @@ func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID)
 			&i.TrickList.ForkedFromID,
 			&i.IsBuiltIn,
 			&i.OwnerUsername,
+			&i.OwnerProfilePublic,
+			&i.OwnerPictureUrl,
 			&i.ItemCount,
 			&i.Following,
 			&i.FollowerCount,
@@ -283,6 +299,9 @@ SELECT
     l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
     u.username AS owner_username,
+    -- The owner's profile icon and the way to their profile, when it is public.
+    (COALESCE(p.public, false) AND NOT u.is_guest AND NOT u.is_system)::boolean AS owner_profile_public,
+    (CASE WHEN p.public AND NOT u.is_guest AND NOT u.is_system THEN p.picture_url ELSE '' END)::text AS owner_picture_url,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -296,12 +315,14 @@ SELECT
     COUNT(*) OVER ()::bigint AS total_count
 FROM trick_lists l
 JOIN users u ON u.id = l.user_id
+LEFT JOIN user_profile p ON p.user_id = u.id
 WHERE l.deleted_at IS NULL
   AND l.visibility = 'public'
-  AND l.user_id <> $1
-  AND NOT u.is_system
+  -- IS DISTINCT FROM, not <>: signed out, user_id is NULL and <> would drop every row.
+  AND l.user_id IS DISTINCT FROM $1
   AND ($2::text = '' OR l.name ILIKE '%' || $2::text || '%')
 ORDER BY
+    CASE WHEN $3::text = 'popular' THEN u.is_system END DESC NULLS LAST,
     CASE WHEN $3::text = 'popular' THEN
         (SELECT COUNT(*) FROM trick_list_follows f WHERE f.trick_list_id = l.id)
         + (SELECT COUNT(*) FROM trick_lists c WHERE c.forked_from_id = l.id AND c.deleted_at IS NULL)
@@ -320,20 +341,23 @@ type ListPublicTrickListsParams struct {
 }
 
 type ListPublicTrickListsRow struct {
-	TrickList      TrickList `json:"trick_list"`
-	IsBuiltIn      bool      `json:"is_built_in"`
-	OwnerUsername  string    `json:"owner_username"`
-	ItemCount      int64     `json:"item_count"`
-	Following      bool      `json:"following"`
-	FollowerCount  int64     `json:"follower_count"`
-	ForkCount      int64     `json:"fork_count"`
-	ForkedFromName string    `json:"forked_from_name"`
-	TotalCount     int64     `json:"total_count"`
+	TrickList          TrickList `json:"trick_list"`
+	IsBuiltIn          bool      `json:"is_built_in"`
+	OwnerUsername      string    `json:"owner_username"`
+	OwnerProfilePublic bool      `json:"owner_profile_public"`
+	OwnerPictureUrl    string    `json:"owner_picture_url"`
+	ItemCount          int64     `json:"item_count"`
+	Following          bool      `json:"following"`
+	FollowerCount      int64     `json:"follower_count"`
+	ForkCount          int64     `json:"fork_count"`
+	ForkedFromName     string    `json:"forked_from_name"`
+	TotalCount         int64     `json:"total_count"`
 }
 
-// One page of other users' public lists (built-in ones are listed in every
-// library already), filtered by a name search and ordered by popularity
-// (followers plus forks) or recency. total_count is the unpaged count.
+// One page of the public lists, built-in ones included, other than the
+// user's own, filtered by a name search and ordered by popularity
+// (followers plus forks, built-in lists first) or recency. total_count is
+// the unpaged count.
 func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error) {
 	rows, err := q.db.Query(ctx, listPublicTrickLists,
 		arg.UserID,
@@ -365,6 +389,8 @@ func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickL
 			&i.TrickList.ForkedFromID,
 			&i.IsBuiltIn,
 			&i.OwnerUsername,
+			&i.OwnerProfilePublic,
+			&i.OwnerPictureUrl,
 			&i.ItemCount,
 			&i.Following,
 			&i.FollowerCount,

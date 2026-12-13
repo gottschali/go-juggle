@@ -1,0 +1,9 @@
+/* The badge's own art stands in for the notification's icon: no coloured
+   disc behind it (Mantine's icon slot), and with an icon Mantine leaves
+   out the accent bar along the left edge. */
+.icon {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background-color: transparent;
+}

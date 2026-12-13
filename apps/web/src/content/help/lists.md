@@ -15,8 +15,11 @@ in [Trick Lists](/apps/lists).
 - **Private, shared or public.** Private is only you. Shared is anyone
   with the link. Public also shows up for others to find and follow.
 - **Built-in lists** ship with the app (the Library of Juggling among
-  them). You cannot change them, but you can follow one and save its
-  tricks into your own lists.
+  them) and head the public lists. You cannot change them, but you can
+  fork one into a list of your own, or save its tricks into your lists.
+- **Follow or fork.** Following someone's public list keeps it under
+  Following, as they keep changing it. Forking copies it into a list of
+  your own, to reorder and set goals on; it no longer follows theirs.
 
 Projects used to be a separate thing, with goals but no trick order, next
 to lists, which had order but no goals. They are one thing now: every list

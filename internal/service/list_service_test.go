@@ -395,3 +395,59 @@ func TestListService_FollowForkDiscover(t *testing.T) {
 	assert.Empty(t, forkView.ForkedFromName)
 	require.NoError(t, f.lists.Unfollow(ctx, reader.ID, f.list.ID), "Unfollow")
 }
+
+func TestListService_DiscoverIncludesBuiltInListsFirst(t *testing.T) {
+	f := newListFixture(t, 1)
+	ctx := context.Background()
+	public := dbgen.ListVisibilityPublic
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}))(t, "make public")
+	id := newTestUUID(t)
+	system := must.OK(f.q.CreateUser(ctx, dbgen.CreateUserParams{
+		ID: id, Email: pgtype.Text{String: fmt.Sprintf("%x@system.test", id.Bytes), Valid: true},
+		Username: fmt.Sprintf("s%x", id.Bytes[8:]), IsSystem: true,
+	}))(t, "system user")
+	builtIn := must.OK(f.lists.Create(ctx, system.ID, newTestUUID(t), ListFields{Name: f.list.Name + " built in", Visibility: dbgen.ListVisibilityPublic}))(t, "built-in list")
+	reader := createTestUser(t, f.q)
+	// The user's list is the more popular one, and still comes second.
+	require.NoError(t, f.lists.Follow(ctx, reader.ID, f.list.ID))
+
+	page, total, err := f.lists.Discover(ctx, createTestUser(t, f.q).ID, DiscoverParams{Search: f.list.Name, Sort: SortPopular, Limit: 10})
+	require.NoError(t, err)
+	require.EqualValues(t, 2, total)
+	require.Len(t, page, 2)
+	assert.Equal(t, builtIn.ID, page[0].ID, "built-in lists come first")
+	assert.True(t, page[0].BuiltIn)
+	assert.Equal(t, f.list.ID, page[1].ID)
+}
+
+func TestListService_OwnerProfileOnlyWhenPublic(t *testing.T) {
+	f := newListFixture(t, 1)
+	ctx := context.Background()
+	reader := createTestUser(t, f.q)
+	public := dbgen.ListVisibilityPublic
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}))(t, "make public")
+	must.OK(f.q.PutUserProfile(ctx, dbgen.PutUserProfileParams{UserID: f.owner.ID, PictureUrl: "data:image/webp;base64,AA", Links: []string{}}))(t, "profile")
+
+	view := must.OK(f.lists.GetReadable(ctx, reader.ID, f.list.ID))(t, "private profile")
+	assert.Equal(t, f.owner.Username, view.OwnerName)
+	assert.False(t, view.OwnerProfilePublic)
+	assert.Empty(t, view.OwnerPictureURL, "a private profile's picture stays private")
+
+	must.OK(f.q.SetProfileVisibility(ctx, dbgen.SetProfileVisibilityParams{UserID: f.owner.ID, Public: true}))(t, "go public")
+	view = must.OK(f.lists.GetReadable(ctx, reader.ID, f.list.ID))(t, "public profile")
+	assert.True(t, view.OwnerProfilePublic)
+	assert.Equal(t, "data:image/webp;base64,AA", view.OwnerPictureURL)
+}
+
+func TestListService_DiscoverSignedOut(t *testing.T) {
+	f := newListFixture(t, 1)
+	ctx := context.Background()
+	public := dbgen.ListVisibilityPublic
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}))(t, "make public")
+
+	page, total, err := f.lists.Discover(ctx, pgtype.UUID{}, DiscoverParams{Search: f.list.Name, Sort: SortPopular, Limit: 10})
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, total, "a signed-out visitor sees public lists too")
+	require.Len(t, page, 1)
+	assert.Equal(t, f.list.ID, page[0].ID)
+}

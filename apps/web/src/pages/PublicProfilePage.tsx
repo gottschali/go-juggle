@@ -1,4 +1,4 @@
-import { Anchor, Avatar, Container, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Container, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { lazy, Suspense } from 'react'
@@ -7,6 +7,7 @@ import { publishedPostsByProfile } from '../lib/blog'
 import { blogPostHref, trickHref } from '../lib/routes'
 import { profileQueries } from '../api/profile'
 import { ErrorAlert } from '../components/ErrorAlert'
+import { UserAvatar } from '../components/UserAvatar'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 
@@ -37,11 +38,8 @@ export default function PublicProfilePage() {
         <Loader aria-label="Loading juggler profile" />
       ) : (
         <Stack gap="lg">
-          <Group>
-            <Avatar
-              src={data.pictureUrl || undefined}
-              imageProps={{ referrerPolicy: 'no-referrer' }}
-            />
+          <Group wrap="nowrap">
+            <UserAvatar username={data.username} src={data.pictureUrl} size={48} />
             <Title order={2}>{data.username}</Title>
           </Group>
           {data.bio && (

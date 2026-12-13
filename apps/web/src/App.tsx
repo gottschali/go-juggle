@@ -11,7 +11,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
-import { AccountIcon, AdminIcon } from './icons'
+import { AdminIcon } from './icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import {
@@ -26,6 +26,7 @@ import {
 import { ActiveSessionIndicator } from './components/ActiveSessionIndicator'
 import { GuestMarker } from './components/GuestMarker'
 import { SyncIndicator } from './components/SyncIndicator'
+import { OwnAvatar } from './components/UserAvatar'
 import { BuildInfo } from './components/BuildInfo'
 import { SidebarFooter } from './components/SidebarFooter'
 import { ColorSchemeSync } from './components/ColorSchemeSync'
@@ -229,9 +230,11 @@ function App() {
                   <ActionIcon
                     component={Link}
                     to="/profile"
+                    variant="transparent"
+                    radius="xl"
                     aria-label={`Profile: ${meQuery.data.username}`}
                   >
-                    <AccountIcon size={22} />
+                    <OwnAvatar username={meQuery.data.username} size={28} />
                   </ActionIcon>
                 </Tooltip>
               ) : meQuery.isLoading ? null : (

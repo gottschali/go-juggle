@@ -4079,6 +4079,10 @@ export interface components {
             owned: boolean;
             /** @description The owner's username */
             owner: string;
+            /** @description The owner's profile picture, '' when there is none or the profile is private */
+            ownerPictureUrl: string;
+            /** @description Whether the owner's profile is public */
+            ownerProfilePublic: boolean;
             /**
              * Format: double
              * @description Mean of the goals' progress, 0 to 1

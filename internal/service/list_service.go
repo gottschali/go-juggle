@@ -84,6 +84,10 @@ type ListView struct {
 	// OwnerName is the list owner's username, shown on a list someone
 	// else shared.
 	OwnerName string
+	// OwnerProfilePublic is whether the owner's profile is public, and so
+	// whether to link it; OwnerPictureURL is its picture then, else "".
+	OwnerProfilePublic bool
+	OwnerPictureURL    string
 	// Goals are the goals on the list's items, with their progress, in
 	// the order they were set. They are the list owner's, so a list read
 	// by someone else shows what its owner is aiming for. Left out of
@@ -207,7 +211,7 @@ func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView
 		views[i] = ListView{
 			TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount, Following: r.Following,
 			FollowerCount: r.FollowerCount, ForkCount: r.ForkCount, ForkedFromName: r.ForkedFromName,
-			OwnerName: r.OwnerUsername,
+			OwnerName: r.OwnerUsername, OwnerProfilePublic: r.OwnerProfilePublic, OwnerPictureURL: r.OwnerPictureUrl,
 		}
 	}
 	// The user's own lists get their goals from one query; the followed
@@ -254,7 +258,7 @@ func (s *ListService) Discover(ctx context.Context, user pgtype.UUID, p Discover
 		views[i] = ListView{
 			TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount, Following: r.Following,
 			FollowerCount: r.FollowerCount, ForkCount: r.ForkCount, ForkedFromName: r.ForkedFromName,
-			OwnerName: r.OwnerUsername,
+			OwnerName: r.OwnerUsername, OwnerProfilePublic: r.OwnerProfilePublic, OwnerPictureURL: r.OwnerPictureUrl,
 		}
 		total = r.TotalCount
 	}
@@ -286,7 +290,7 @@ func (s *ListService) GetReadable(ctx context.Context, user, id pgtype.UUID) (Li
 	return s.withGoals(ctx, ListView{
 		TrickList: row.TrickList, BuiltIn: row.IsBuiltIn, ItemCount: row.ItemCount, Following: row.Following,
 		FollowerCount: row.FollowerCount, ForkCount: row.ForkCount, ForkedFromName: row.ForkedFromName,
-		OwnerName: row.OwnerUsername,
+		OwnerName: row.OwnerUsername, OwnerProfilePublic: row.OwnerProfilePublic, OwnerPictureURL: row.OwnerPictureUrl,
 	})
 }
 

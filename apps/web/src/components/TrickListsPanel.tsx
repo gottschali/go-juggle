@@ -58,7 +58,7 @@ import { useState, type MouseEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { errorMessage } from '../api/auth'
+import { errorMessage, startGuest } from '../api/auth'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import {
   addToList,
@@ -75,7 +75,7 @@ import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../a
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
 import { createGoal } from '../api/goals'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
-import { invalidateGoals } from '../lib/invalidate'
+import { invalidateGoals, invalidateSession } from '../lib/invalidate'
 import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { useUrlState } from '../lib/urlState'
 import { CompletionProgress } from './CompletionProgress'
@@ -95,8 +95,9 @@ import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
+import { UserAvatar } from './UserAvatar'
 import { temporaryListFromState } from '../lib/temporaryList'
-import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
+import { legacyResourceHref, listHref, publicProfileHref, trickHref } from '../lib/routes'
 import {
   achievedColor,
   dangerColor,
@@ -147,12 +148,31 @@ function listStats(list: TrickList, withTricks = true): string {
   return parts.join(' · ')
 }
 
+/**
+ * Signed out, a guest account first (as "New list" starts one), so following
+ * or forking needs no sign up: the guest's lists stay in this browser until
+ * they add an email.
+ */
+function useEnsureSession() {
+  const queryClient = useQueryClient()
+  const loggedIn = Boolean(useCurrentUser().data)
+  return async () => {
+    if (loggedIn) return
+    await startGuest()
+    invalidateSession(queryClient)
+  }
+}
+
 /** Follow / Following toggle for someone else's public list. */
 function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
   const queryClient = useQueryClient()
+  const ensureSession = useEnsureSession()
   const toggle = useMutation({
-    mutationFn: () =>
-      list.following ? unfollowList(list.id) : followList(list.id).then(() => undefined),
+    mutationFn: async () => {
+      await ensureSession()
+      if (list.following) await unfollowList(list.id)
+      else await followList(list.id)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
     },
@@ -176,8 +196,7 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
 }
 
 export function ListCard({ list }: { list: TrickList }) {
-  const loggedIn = Boolean(useCurrentUser().data)
-  const canFollow = loggedIn && !list.owned && !list.builtIn
+  const canFollow = !list.owned && !list.builtIn
   return (
     <Card padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
@@ -275,10 +294,11 @@ export function ListGroup({
 const DISCOVER_PAGE_SIZE = 12
 
 /**
- * Other users' public lists, a page at a time: the most popular (followers
- * plus forks) or the newest first, filtered by name.
+ * The public lists, the built-in ones among them, a page at a time: the
+ * most popular (built-in first, then followers plus forks) or the newest
+ * first, filtered by name. The user's own lists are above, not here.
  */
-function DiscoverLists() {
+function PublicLists() {
   // In the address, so back from a list returns to the same page of results.
   const [search, setSearch] = useUrlState('search')
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300)
@@ -297,10 +317,10 @@ function DiscoverLists() {
   const pages = Math.max(1, Math.ceil(total / DISCOVER_PAGE_SIZE))
 
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" data-tour="builtin-lists">
       <Group justify="space-between" align="flex-end">
         <Text size="sm" fw={500}>
-          Discover public lists
+          Public lists
         </Text>
         <Group gap="xs" wrap="nowrap">
           <TextInput
@@ -403,10 +423,9 @@ function ListsOverview() {
             />
           ) : null}
           <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
-          <ListGroup title="Built-in" lists={lists.filter((l) => l.builtIn)} tour="builtin-lists" />
         </>
       ) : null}
-      <DiscoverLists />
+      <PublicLists />
     </Stack>
   )
 }
@@ -789,8 +808,12 @@ function ListEntries({ list }: { list: TrickList }) {
 function ForkButton({ list }: { list: TrickList }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const ensureSession = useEnsureSession()
   const fork = useMutation({
-    mutationFn: () => forkList(list.id, uuidv7()),
+    mutationFn: async () => {
+      await ensureSession()
+      return forkList(list.id, uuidv7())
+    },
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
       navigate(listHref(copy.id))
@@ -808,6 +831,28 @@ function ForkButton({ list }: { list: TrickList }) {
         Fork
       </Button>
     </Tooltip>
+  )
+}
+
+/**
+ * Who shared someone else's list, under its title: their profile icon and
+ * name, the name linking to their profile when it is public.
+ */
+function ListOwnerCredit({ list }: { list: TrickList }) {
+  return (
+    <Group gap={6} wrap="nowrap">
+      <UserAvatar username={list.owner} src={list.ownerPictureUrl} size={20} />
+      <Text size="xs" c="dimmed">
+        Shared by{' '}
+        {list.ownerProfilePublic ? (
+          <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
+            {list.owner}
+          </Anchor>
+        ) : (
+          list.owner
+        )}
+      </Text>
+    </Group>
   )
 }
 
@@ -840,25 +885,10 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             <ListShareButton list={list} />
           )
         ) : (
-          <>
-            {list.owner && !list.builtIn ? (
-              <Badge
-                color={sharedColor}
-                leftSection={<PublicIcon size={10} />}
-                style={{ textTransform: 'none' }}
-              >
-                {`Shared by ${list.owner}`}
-              </Badge>
-            ) : null}
-            {loggedIn ? (
-              <Group gap={4} wrap="nowrap">
-                {list.builtIn ? null : <FollowButton list={list} />}
-                <ForkButton list={list} />
-              </Group>
-            ) : (
-              <LoginButton label="Log in to follow or fork" />
-            )}
-          </>
+          <Group gap={4} wrap="nowrap">
+            {list.builtIn ? null : <FollowButton list={list} />}
+            <ForkButton list={list} />
+          </Group>
         )
       }
       canEdit={(list) => list.owned}
@@ -890,6 +920,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
     >
       {(list) => (
         <>
+          {list.owner && !list.owned && !list.builtIn ? <ListOwnerCredit list={list} /> : null}
           {list.description ? (
             <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
               {list.description}

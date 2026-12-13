@@ -282,9 +282,10 @@ type Querier interface {
 	// started_at to sort by and belong to ListPlannedSessions.
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	ListPracticeTemplatesByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeTemplate, error)
-	// One page of other users' public lists (built-in ones are listed in every
-	// library already), filtered by a name search and ordered by popularity
-	// (followers plus forks) or recency. total_count is the unpaged count.
+	// One page of the public lists, built-in ones included, other than the
+	// user's own, filtered by a name search and ordered by popularity
+	// (followers plus forks, built-in lists first) or recency. total_count is
+	// the unpaged count.
 	ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error)
 	// Every trick the user can read (see IsTrickReadable): their own plus
 	// those on public lists and their own lists. Pickers use it to offer
