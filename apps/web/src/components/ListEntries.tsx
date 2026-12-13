@@ -730,12 +730,15 @@ export function ListEntries({
   })
   const [editingEdges, setEditingEdges] = useState(false)
   const [layout, setLayout] = useTableLayout()
+  // When an item was added is rarely what one looks for: hidden until asked for.
   const [hiddenColumns, setHiddenColumns] = useLocalStorage<string[]>({
     key: 'list-hidden-columns',
-    defaultValue: [],
+    defaultValue: ['createdAt'],
   })
+  const hasGoals = (entriesQuery.data ?? []).some((e) => e.goals.length > 0)
+  // Goals only on a list that sets some, Last practiced only for a viewer with practice.
   const columns = Object.entries(listColumns).filter(
-    ([key]) => key !== 'lastPracticedAt' || loggedIn,
+    ([key]) => (key !== 'lastPracticedAt' || loggedIn) && (key !== 'progress' || hasGoals),
   )
   const remove = useMutation({
     mutationFn: (itemId: string) => removeListItem(list.id, itemId),
@@ -773,7 +776,10 @@ export function ListEntries({
       entries.map((e) => e.id),
     ),
   )
-  const showGraph = view === 'graph'
+  // The learning path layout needs a path: one stored on the list, or, for
+  // its owner, the list's order as a chain to start one from.
+  const canShowPath = isPathway || list.owned
+  const showGraph = view === 'graph' && canShowPath
   const hints = (entry: ListEntry) =>
     isPathway && pathwayQuery.data ? (
       <PathwayHints
@@ -896,7 +902,7 @@ export function ListEntries({
             <LayoutToggle
               layout={layout}
               graphShown={showGraph}
-              onShowGraph={() => onViewChange?.('graph')}
+              onShowGraph={canShowPath ? () => onViewChange?.('graph') : undefined}
               onChange={(next) => {
                 setLayout(next)
                 setEditingEdges(false)
@@ -1043,7 +1049,7 @@ export function ListEntries({
             },
             {
               accessor: 'progress',
-              hidden: hiddenColumns.includes('progress'),
+              hidden: !hasGoals || hiddenColumns.includes('progress'),
               sortable: true,
               title: 'Goals',
               textAlign: 'right',
