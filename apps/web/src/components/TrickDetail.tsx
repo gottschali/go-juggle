@@ -26,7 +26,13 @@ import { FeedbackForm } from './FeedbackForm'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
-import { copyTrick, setTrickLibraryArchived, trickLabel, trickQueries } from '../api/tricks'
+import {
+  addCommunityTrick,
+  copyTrick,
+  setTrickLibraryArchived,
+  trickLabel,
+  trickQueries,
+} from '../api/tricks'
 import type { Trick } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
@@ -46,7 +52,7 @@ import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
-import { invalidateTrickArchive } from '../lib/invalidate'
+import { invalidateTrickLibrary } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
 import { dangerColor, neutralColor } from '../colors'
@@ -265,7 +271,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
           {trick.description}
         </Text>
       ) : null}
-      {trick.owned || !loggedIn ? null : (
+      {trick.community || trick.owned || !loggedIn ? null : (
         <Group>
           <Tooltip
             label="Copies this shared trick into your library: your own version, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
@@ -400,11 +406,14 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
     enabled: loggedIn && trickQuery.data?.id === trickId,
   })
   const archive = useMutation({
-    meta: { errorTitle: 'Could not update the archive' },
-    mutationFn: (archived: boolean) => setTrickLibraryArchived(trickId, archived),
+    meta: { errorTitle: 'Could not update the library' },
+    mutationFn: (archived: boolean) =>
+      !archived && membership === null
+        ? addCommunityTrick(trickId).then(() => ({ archived: false }))
+        : setTrickLibraryArchived(trickId, archived),
     onSuccess: (entry) => {
       queryClient.setQueryData(trickQueries.libraryEntry(trickId).queryKey, entry)
-      invalidateTrickArchive(queryClient)
+      invalidateTrickLibrary(queryClient)
     },
   })
   // A fresh copy opens in edit mode: it was made to be changed.
@@ -485,6 +494,11 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               Unpublish
             </Menu.Item>
           )}
+          {loggedIn && trick.community && membership === null ? (
+            <Menu.Item disabled={archive.isPending} onClick={() => archive.mutate(false)}>
+              Add to my library
+            </Menu.Item>
+          ) : null}
           {loggedIn && membership ? (
             <Menu.Item
               disabled={archive.isPending}

@@ -98,6 +98,16 @@ func (f *fakeTricks) Library(_ context.Context, _ pgtype.UUID) ([]dbgen.Trick, e
 	return nil, f.err
 }
 
+func (f *fakeTricks) CommunityCatalog(context.Context, pgtype.UUID, service.CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error) {
+	return nil, f.err
+}
+
+func (f *fakeTricks) AddCommunityTrick(context.Context, pgtype.UUID, pgtype.UUID) error {
+	return f.err
+}
+
+func (f *fakeTricks) AddCommunityBasics(context.Context, pgtype.UUID) error { return f.err }
+
 func (f *fakeTricks) ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
 	return f.Library(ctx, user)
 }

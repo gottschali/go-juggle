@@ -1,0 +1,40 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn, within } from 'storybook/test'
+import { previewCommunityPracticeImport } from '../../.storybook/msw-handlers'
+import { ImportTricksWizard } from './ImportTricksWizard'
+
+const meta = {
+  component: ImportTricksWizard,
+  tags: ['ai-generated'],
+  parameters: { layout: 'fullscreen' },
+  args: { opened: true, onClose: fn() },
+} satisfies Meta<typeof ImportTricksWizard>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** Review a CSV whose Cascade records match the community trick. */
+export const CommunityMatch: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(previewCommunityPracticeImport)
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const modal = await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    const dialog = within(modal)
+    const file = new File(
+      [
+        'Trick,Catches,Date,Video\n3 ball cascade,42,2026-01-01,https://example.com/cascade-record\n',
+      ],
+      'records.csv',
+      { type: 'text/csv' },
+    )
+    const input = modal.querySelector<HTMLInputElement>('input[type="file"]')
+    if (!input) throw new Error('CSV upload input is missing')
+    await userEvent.upload(input, file)
+    await userEvent.click(dialog.getByRole('button', { name: 'Review' }))
+    await expect(await dialog.findByText('Community')).toBeVisible()
+    await expect(dialog.getByText('Cascade')).toBeVisible()
+    await expect(dialog.getByText(/video in My notes/)).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Import 1 trick' })).toBeEnabled()
+  },
+}

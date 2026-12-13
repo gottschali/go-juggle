@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -62,6 +63,33 @@ func TestSeed(t *testing.T) {
 		items := must.OK(q.ListTrickListItems(ctx, list.ID))(t, "items of %q", name)
 		assert.GreaterOrEqual(t, len(items), minItems, "list %q has %d items, want at least %d", name, len(items), minItems)
 	}
+
+	guest, _, err := service.NewAuthService(q).CreateGuest(ctx)
+	require.NoError(t, err)
+	tricks := service.NewTrickService(q, pool)
+	firstPage := must.OK(tricks.CommunityCatalog(ctx, guest.ID, service.CommunityCatalogParams{Limit: 4}))(t)
+	require.Len(t, firstPage, 4)
+	for _, entry := range firstPage {
+		assert.True(t, entry.Trick.Name.Valid, "the empty-library preview starts with named tricks")
+	}
+	require.NoError(t, tricks.AddCommunityBasics(ctx, guest.ID))
+	require.NoError(t, tricks.AddCommunityBasics(ctx, guest.ID), "adding the basics can be retried")
+	assert.Empty(t, must.OK(tricks.List(ctx, guest.ID))(t), "guests use the shared tricks without copies")
+	library := must.OK(tricks.Library(ctx, guest.ID))(t)
+	require.Len(t, library, len(communityStarters))
+	for _, trick := range library {
+		assert.Equal(t, dbgen.TrickVisibilityPublic, trick.Visibility)
+		assert.Equal(t, system.ID, trick.OwnerID)
+		assert.True(t, trick.Description.Valid)
+	}
+	picker := must.OK(service.NewStatsService(q).LeastRecentlyPracticed(ctx, guest.ID, 20, false))(t)
+	assert.Len(t, picker, len(communityStarters), "the practice picker offers starter tricks before the first log")
+	catches := 12.0
+	log := must.OK(service.NewPracticeLogService(q, pool).Create(ctx, guest.ID, service.CreateLogParams{
+		ID: NewUUID(), TrickID: library[0].ID, Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
+		Attempts: 1, SumValue: &catches, MaxValue: &catches, MinValue: &catches, PerformedAt: time.Now(),
+	}))(t)
+	assert.Equal(t, library[0].ID, log.TrickID, "the first log belongs to the shared trick")
 
 	tags, err := q.ListTagsForOwner(ctx, system.ID)
 	require.NoError(t, err, "tags")
@@ -179,6 +207,22 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 	require.NoError(t, Seed(ctx, pool, q), "second Seed")
 	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
 	assert.Nil(t, trick("Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
+
+	tricks := service.NewTrickService(q, pool)
+	before := must.OK(tricks.CommunityCatalog(ctx, pgtype.UUID{}, service.CommunityCatalogParams{Limit: 200}))(t)
+	require.Greater(t, len(before), len(communityStarters))
+
+	cascade := trick("Cascade")
+	admin := must.OK(NewSeeder(q).User(ctx, "seed-moderator@example.test", "", false))(t)
+	admin = must.OK(q.SetUserRoleByEmail(ctx, dbgen.SetUserRoleByEmailParams{Email: admin.Email, Role: dbgen.UserRoleAdmin}))(t)
+	must.OK(tricks.UpdateAs(ctx, admin, cascade.ID, service.TrickFields{
+		Name: new("Standard Cascade"), Siteswap: "3",
+	}))(t)
+	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
+	require.NoError(t, Seed(ctx, pool, q), "reload after moderator rename")
+	assert.Equal(t, cascade.ID, trick("Standard Cascade").ID)
+	after := must.OK(tricks.CommunityCatalog(ctx, admin.ID, service.CommunityCatalogParams{Limit: 200}))(t)
+	assert.Len(t, after, len(before), "the seed does not duplicate a renamed starter")
 }
 
 // TestSeedHandsTheLibraryOfJugglingOver checks a database seeded before the

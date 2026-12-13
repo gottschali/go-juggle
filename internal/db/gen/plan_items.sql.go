@@ -290,6 +290,49 @@ func (q *Queries) ListPlanItemsForSessions(ctx context.Context, sessionIds []pgt
 	return items, nil
 }
 
+const lockPracticeSessionForLog = `-- name: LockPracticeSessionForLog :one
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints, latitude, longitude, pin_set_manually, map_tag, link_url FROM practice_session
+WHERE id = $1 AND user_id = $2 AND status <> 'planned' AND deleted_at IS NULL
+FOR NO KEY UPDATE
+`
+
+type LockPracticeSessionForLogParams struct {
+	ID     pgtype.UUID `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+}
+
+// Determine whether the session is still active while saving a log.
+func (q *Queries) LockPracticeSessionForLog(ctx context.Context, arg LockPracticeSessionForLogParams) (PracticeSession, error) {
+	row := q.db.QueryRow(ctx, lockPracticeSessionForLog, arg.ID, arg.UserID)
+	var i PracticeSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.Location,
+		&i.Note,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
+		&i.Status,
+		&i.ScheduledFor,
+		&i.TemplateID,
+		&i.Constraints,
+		&i.Latitude,
+		&i.Longitude,
+		&i.PinSetManually,
+		&i.MapTag,
+		&i.LinkUrl,
+	)
+	return i, err
+}
+
 const movePlanItem = `-- name: MovePlanItem :one
 UPDATE plan_item SET position = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
@@ -334,6 +377,24 @@ func (q *Queries) MovePlanItem(ctx context.Context, arg MovePlanItemParams) (Pla
 		&i.DeletedBy,
 	)
 	return i, err
+}
+
+const planContainsTrick = `-- name: PlanContainsTrick :one
+SELECT EXISTS (
+    SELECT 1 FROM plan_item WHERE session_id = $1 AND trick_id = $2 AND deleted_at IS NULL
+)
+`
+
+type PlanContainsTrickParams struct {
+	SessionID pgtype.UUID `json:"session_id"`
+	TrickID   pgtype.UUID `json:"trick_id"`
+}
+
+func (q *Queries) PlanContainsTrick(ctx context.Context, arg PlanContainsTrickParams) (bool, error) {
+	row := q.db.QueryRow(ctx, planContainsTrick, arg.SessionID, arg.TrickID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const resolveReviewSlot = `-- name: ResolveReviewSlot :one

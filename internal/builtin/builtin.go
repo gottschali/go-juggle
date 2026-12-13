@@ -79,6 +79,14 @@ var threeBallSiteswaps = []string{
 	"52512", "52440", "55500", "45141", "61251", "7131", "4440", "6316131",
 }
 
+// communityStarters reuses the built-in tricks, including their demonstrations and sources.
+var communityStarters = []struct{ slug, description string }{
+	{"3balltricks/Cascade", "Alternate throws between hands, letting each ball cross in front of you."},
+	{"3balltricks/Columns", "Keep the balls in separate lanes and throw straight up. Two rise together while the third comes down."},
+	{"3balltricks/ReverseCascade", "Throw each ball over the incoming one so it travels around the outside of the pattern."},
+	{"4balltricks/Fountain", "Juggle two balls in each hand. Keep each pair on its own side."},
+}
+
 //go:embed data/libraryofjuggling.json
 var libraryOfJugglingJSON []byte
 
@@ -149,6 +157,9 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	if err != nil {
 		return fmt.Errorf("builtin: system account: %w", err)
 	}
+	if _, err := qtx.LockAccountUsage(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: lock the community account: %w", err)
+	}
 	if err := s.accountProfile(ctx, system, SystemUsername, systemBio, "https://juggle.ch"); err != nil {
 		return fmt.Errorf("builtin: system profile: %w", err)
 	}
@@ -173,6 +184,9 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	if err := s.seedCommunityPatterns(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: community siteswaps: %w", err)
 	}
 	if err := s.trivia(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: trivia: %w", err)
@@ -417,8 +431,8 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 				return err
 			}
 		}
-		trick, err := s.Q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
-			OwnerID: system, Name: pgtype.Text{String: t.Name, Valid: true},
+		trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
+			OwnerID: system, Name: t.Name, SourceUrl: t.URL,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			props := t.Props
@@ -429,7 +443,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			created++
 		} else if err != nil {
 			return fmt.Errorf("look up trick %q: %w", t.Name, err)
-		} else if trick.SiteswapID != siteswapID {
+		} else if trick.Visibility == dbgen.TrickVisibilityPrivate && trick.SiteswapID != siteswapID {
 			// A siteswap fixed in the data (scripts/gen-libraryofjuggling.py's
 			// SITESWAP_FIXES) replaces the one the trick was seeded with.
 			if err := s.Q.SetTrickSiteswap(ctx, dbgen.SetTrickSiteswapParams{ID: trick.ID, SiteswapID: siteswapID}); err != nil {
@@ -462,6 +476,10 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			return fmt.Errorf("links of %q: %w", t.Name, err)
 		}
 		links += n
+	}
+
+	if err := s.seedCommunityBasics(ctx, system, ids); err != nil {
+		return fmt.Errorf("community basics: %w", err)
 	}
 
 	// Edges go in once every trick exists.
@@ -641,8 +659,28 @@ func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing
 	return added, nil
 }
 
-// threeBallSiteswaps seeds the "3-ball siteswaps" built-in list: one
-// nameless, siteswap-only trick per pattern.
+func (s *Seeder) seedCommunityBasics(ctx context.Context, system pgtype.UUID, ids map[string]pgtype.UUID) error {
+	basics := make([]pgtype.UUID, 0, len(communityStarters))
+	for _, starter := range communityStarters {
+		id := ids[starter.slug]
+		if !id.Valid {
+			return fmt.Errorf("missing built-in starter %q", starter.slug)
+		}
+		if err := s.promoteCommunityTrick(ctx, system, id, starter.description); err != nil {
+			return fmt.Errorf("promote %q: %w", starter.slug, err)
+		}
+		trick, err := s.Q.GetTrick(ctx, id)
+		if err != nil {
+			return err
+		}
+		if trick.Visibility == dbgen.TrickVisibilityPublic {
+			basics = append(basics, id)
+		}
+	}
+	return s.List(ctx, system, service.CommunityBasicsList, "Start with a few patterns and build from there.", "", dbgen.ListVisibilityPublic, basics)
+}
+
+// threeBallSiteswaps seeds a list with one plain trick per notation.
 func (s *Seeder) threeBallSiteswaps(ctx context.Context, system pgtype.UUID) error {
 	existing, err := s.Q.ListTricksByOwner(ctx, system)
 	if err != nil {

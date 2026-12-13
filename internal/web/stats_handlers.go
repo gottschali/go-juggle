@@ -86,8 +86,9 @@ type patternStatsBody struct {
 }
 
 type suggestedTrickBody struct {
-	Trick           trickBody `json:"trick"`
-	LastPracticedAt Time      `json:"lastPracticedAt" nullable:"true"`
+	Trick              trickBody `json:"trick"`
+	LastPracticedAt    Time      `json:"lastPracticedAt" nullable:"true"`
+	RecentPracticeDays int32     `json:"recentPracticeDays,omitempty" doc:"Distinct UTC days the trick was practiced in the last three months"`
 }
 
 // snoozeBody is when a snoozed trick comes back.
@@ -336,8 +337,9 @@ func registerStatsRoutes(api huma.API, stats statsService, tricks statsTricks, s
 		body := make([]suggestedTrickBody, len(rows))
 		for i, r := range rows {
 			body[i] = suggestedTrickBody{
-				Trick:           toTrickBody(views[i], user.ID),
-				LastPracticedAt: Time(r.LastPracticedAt),
+				Trick:              toTrickBody(views[i], user.ID),
+				LastPracticedAt:    Time(r.LastPracticedAt),
+				RecentPracticeDays: r.RecentPracticeDays,
 			}
 		}
 		return respond(body), nil

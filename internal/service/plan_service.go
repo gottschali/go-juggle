@@ -218,14 +218,9 @@ func (s *PlanService) AddEntry(ctx context.Context, owner, planID, itemID pgtype
 			return dbgen.PlanItem{}, err
 		}
 	}
-	position, err := s.nextPosition(ctx, planID)
-	if err != nil {
-		return dbgen.PlanItem{}, err
-	}
 	params := dbgen.CreatePlanItemParams{
 		ID:        itemID,
 		SessionID: planID,
-		Position:  position,
 		Kind:      e.Kind,
 		Note:      optionalText(e.Note),
 		Alarm:     e.Alarm,
@@ -238,7 +233,12 @@ func (s *PlanService) AddEntry(ctx context.Context, owner, planID, itemID pgtype
 	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, e.Bar); err != nil {
 		return dbgen.PlanItem{}, err
 	}
-	item, err := s.q.CreatePlanItem(ctx, params)
+	var item dbgen.PlanItem
+	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
+		var err error
+		item, err = appendPlanItem(ctx, q, params)
+		return err
+	})
 	if err != nil {
 		return dbgen.PlanItem{}, dbError("plan: add entry", err)
 	}
@@ -285,7 +285,7 @@ func (s *PlanService) MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, 
 		return dbgen.PlanItem{}, err
 	}
 	var moved dbgen.PlanItem
-	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	err = inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		items, err := q.ListPlanItems(ctx, item.SessionID)
 		if err != nil {
 			return fmt.Errorf("plan: entries: %w", err)
@@ -593,9 +593,19 @@ func applyBar(metric *dbgen.NullMetric, stat *dbgen.NullCriterionStat, comparato
 	return nil
 }
 
-// nextPosition is the fracindex key for an entry appended to a plan.
-func (s *PlanService) nextPosition(ctx context.Context, planID pgtype.UUID) (string, error) {
-	last, err := s.q.LastPlanItemPosition(ctx, planID)
+// appendPlanItem runs under the account lock so concurrent writes cannot
+// choose the same position.
+func appendPlanItem(ctx context.Context, q *dbgen.Queries, params dbgen.CreatePlanItemParams) (dbgen.PlanItem, error) {
+	position, err := nextPlanPosition(ctx, q, params.SessionID)
+	if err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	params.Position = position
+	return q.CreatePlanItem(ctx, params)
+}
+
+func nextPlanPosition(ctx context.Context, q *dbgen.Queries, planID pgtype.UUID) (string, error) {
+	last, err := q.LastPlanItemPosition(ctx, planID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fracindex.First(), nil
 	}

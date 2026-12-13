@@ -2,7 +2,7 @@ import { Anchor, Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { setTrickLibraryArchived, trickLabel, trickQueries } from '../api/tricks'
-import { invalidateTrickArchive } from '../lib/invalidate'
+import { invalidateTrickLibrary } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 
@@ -17,7 +17,7 @@ export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
       queryClient.setQueryData(trickQueries.archive().queryKey, (tricks) =>
         tricks?.filter((trick) => trick.id !== id),
       )
-      invalidateTrickArchive(queryClient)
+      invalidateTrickLibrary(queryClient)
     },
   })
   return (
