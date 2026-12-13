@@ -75,6 +75,9 @@ func (f *fakeAdmin) announcement(id pgtype.UUID) dbgen.Announcement {
 
 func (f *fakeAdmin) Submit(_ context.Context, user dbgen.User, id pgtype.UUID, fields service.FeedbackFields) (dbgen.Feedback, error) {
 	f.record("Submit", id, user.ID.Valid, text(fields.Email), fields.Page, fields.UserAgent)
+	if fields.TrickID.Valid {
+		f.record("ReportTrick", fields.TrickID)
+	}
 	return dbgen.Feedback{}, f.err
 }
 
@@ -246,6 +249,9 @@ func TestFeedbackRoute(t *testing.T) {
 		{name: "signed out, with an address", method: http.MethodPost, path: "/feedback", noAuth: true,
 			body:   map[string]any{"id": fresh, "message": "nice app", "page": "/help", "email": "a@example.com"},
 			status: http.StatusNoContent, calls: []string{"Submit " + fresh + " false a@example.com /help "}},
+		{name: "report a community trick", method: http.MethodPost, path: "/feedback", noAuth: true,
+			body:   map[string]any{"id": fresh, "message": "missing source", "page": "/apps/tricks/" + testTrick, "trickId": testTrick},
+			status: http.StatusNoContent, calls: []string{"Submit " + fresh + " false - /apps/tricks/" + testTrick + " ", "ReportTrick " + testTrick}},
 		{name: "no message", method: http.MethodPost, path: "/feedback", body: map[string]any{"id": fresh, "message": "", "page": "/help"},
 			status: http.StatusUnprocessableEntity, problem: "body.message"},
 		{name: "a message too long", method: http.MethodPost, path: "/feedback", body: map[string]any{"id": fresh, "message": string(make([]byte, 5001)), "page": "/"},

@@ -12,7 +12,7 @@ import (
 )
 
 const adminListFeedback = `-- name: AdminListFeedback :many
-SELECT f.id, f.email, f.message, f.page, f.user_agent, f.created_at, f.resolved_at,
+SELECT f.id, f.email, f.message, f.page, f.user_agent, f.created_at, f.resolved_at, f.trick_id,
     u.username, u.email AS user_email
 FROM feedback f
 LEFT JOIN users u ON u.id = f.user_id
@@ -34,6 +34,7 @@ type AdminListFeedbackRow struct {
 	UserAgent  string             `json:"user_agent"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	ResolvedAt pgtype.Timestamptz `json:"resolved_at"`
+	TrickID    pgtype.UUID        `json:"trick_id"`
 	Username   pgtype.Text        `json:"username"`
 	UserEmail  pgtype.Text        `json:"user_email"`
 }
@@ -57,6 +58,7 @@ func (q *Queries) AdminListFeedback(ctx context.Context, arg AdminListFeedbackPa
 			&i.UserAgent,
 			&i.CreatedAt,
 			&i.ResolvedAt,
+			&i.TrickID,
 			&i.Username,
 			&i.UserEmail,
 		); err != nil {
@@ -71,9 +73,9 @@ func (q *Queries) AdminListFeedback(ctx context.Context, arg AdminListFeedbackPa
 }
 
 const createFeedback = `-- name: CreateFeedback :one
-INSERT INTO feedback (id, user_id, email, message, page, user_agent, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, user_id, email, message, page, user_agent, created_at, resolved_at
+INSERT INTO feedback (id, user_id, email, message, page, user_agent, created_at, trick_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, user_id, email, message, page, user_agent, created_at, resolved_at, trick_id
 `
 
 type CreateFeedbackParams struct {
@@ -84,6 +86,7 @@ type CreateFeedbackParams struct {
 	Page      string             `json:"page"`
 	UserAgent string             `json:"user_agent"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	TrickID   pgtype.UUID        `json:"trick_id"`
 }
 
 func (q *Queries) CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error) {
@@ -95,6 +98,7 @@ func (q *Queries) CreateFeedback(ctx context.Context, arg CreateFeedbackParams) 
 		arg.Page,
 		arg.UserAgent,
 		arg.CreatedAt,
+		arg.TrickID,
 	)
 	var i Feedback
 	err := row.Scan(
@@ -106,8 +110,20 @@ func (q *Queries) CreateFeedback(ctx context.Context, arg CreateFeedbackParams) 
 		&i.UserAgent,
 		&i.CreatedAt,
 		&i.ResolvedAt,
+		&i.TrickID,
 	)
 	return i, err
+}
+
+const lockReportableTrick = `-- name: LockReportableTrick :one
+SELECT id FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR SHARE
+`
+
+func (q *Queries) LockReportableTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, lockReportableTrick, id)
+	var id_2 pgtype.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
 }
 
 const setFeedbackResolved = `-- name: SetFeedbackResolved :execrows

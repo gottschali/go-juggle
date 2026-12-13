@@ -12,6 +12,7 @@ import (
 )
 
 type feedbackCreateBody struct {
+	TrickID *ID     `json:"trickId,omitempty" doc:"The community trick this feedback is about"`
 	ID      NewID   `json:"id"`
 	Message string  `json:"message" minLength:"1" maxLength:"5000"`
 	Email   *string `json:"email,omitempty" maxLength:"320" doc:"Where to answer, for a sender without an account; ignored when signed in"`
@@ -34,14 +35,19 @@ func registerFeedbackRoutes(api huma.API, feedback feedbackService, auth authent
 		Method:      http.MethodPost,
 		Path:        "/feedback",
 		Summary:     "Send feedback",
+		Errors:      []int{http.StatusNotFound},
 		Middlewares: append(optionalAuth(auth), networkRateLimit(api, limits.VisitorFeedback)...),
 	}, func(ctx context.Context, input *struct {
 		UserAgent string `header:"User-Agent"`
 		Body      feedbackCreateBody
 	}) (*struct{}, error) {
 		user, _ := UserFromContext(ctx)
+		var trickID pgtype.UUID
+		if input.Body.TrickID != nil {
+			trickID = input.Body.TrickID.UUID()
+		}
 		_, err := feedback.Submit(ctx, user, input.Body.ID.UUID(), service.FeedbackFields{
-			Message: input.Body.Message, Email: input.Body.Email, Page: input.Body.Page, UserAgent: input.UserAgent,
+			TrickID: trickID, Message: input.Body.Message, Email: input.Body.Email, Page: input.Body.Page, UserAgent: input.UserAgent,
 		})
 		return done(err)
 	})

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { delay } from 'msw'
 import { expect } from 'storybook/test'
-import { http, signedIn } from '../../.storybook/msw-handlers'
+import { http, signedIn, signedInUser } from '../../.storybook/msw-handlers'
 import { FeedbackForm } from './FeedbackForm'
 
 const meta = {
@@ -32,6 +33,23 @@ export const SignedIn: Story = {
   },
 }
 
+/** The reply address stays hidden until the app knows whether the visitor has an account. */
+export const CheckingSession: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/auth/me', async ({ response }) => {
+        await delay(400)
+        return response(200).json(signedInUser)
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: /your feedback/i })).toBeVisible()
+    await expect(canvas.queryByLabelText('Your email')).toBeNull()
+    await expect(await canvas.findByText(/Sent with your account/)).toBeVisible()
+  },
+}
+
 /** Sending nothing: the message is asked for before anything goes out. */
 export const Empty: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -45,14 +63,11 @@ export const NotSent: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
       http.post('/feedback', ({ response }) =>
-        response('default').json(
-          {
-            type: 'about:blank',
-            title: 'Unprocessable Entity',
-            detail: 'invalid feedback: the message is empty',
-          },
-          { status: 422 },
-        ),
+        response(422).json({
+          type: 'about:blank',
+          title: 'Unprocessable Entity',
+          detail: 'invalid feedback: the message is empty',
+        }),
       ),
     )
   },
