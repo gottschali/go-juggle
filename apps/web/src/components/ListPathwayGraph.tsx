@@ -1,19 +1,31 @@
-import { Badge, Box, Group, Text, UnstyledButton } from '@mantine/core'
+import { Badge, Box, Group, Select, Text, UnstyledButton } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { ListEntry } from '../api/types'
 import { trickLabel } from '../api/tricks'
 import { accentColor, achievedColor, neutralColor, themeVar } from '../colors'
 import { DoneIcon, ListNoteIcon } from '../icons'
-import { layoutPathway, type PathwayEdge, type PathwayStatus } from '../lib/pathway'
+import {
+  edgesAmong,
+  layoutPathway,
+  neighborhood,
+  topologicalOrder,
+  type PathwayEdge,
+  type PathwayStatus,
+} from '../lib/pathway'
 import { trickHref } from '../lib/routes'
 
 const NODE_W = 176
-const NODE_H = 60
+// Room for a two-line name and the siteswap under it.
+const NODE_H = 68
 const GAP_X = 24
 const GAP_Y = 52
+// Between the rows of one wrapped step: room for the arrowheads into the next row.
+const ROW_GAP = 28
 const PAD = 8
+// A path longer than this is shown a neighbourhood at a time.
+const LARGE_PATH = 30
 
 const ringColor: Record<PathwayStatus, string> = {
   done: themeVar(achievedColor),
@@ -26,6 +38,9 @@ const statusText: Record<PathwayStatus, string> = {
   next: 'Next up',
   later: 'Later',
 }
+
+/** Where a path leaves a choice, the easier trick first. */
+const difficulty = (e: ListEntry) => e.trick?.difficulty
 
 function nodeLabel(e: ListEntry) {
   if (e.trick) return trickLabel(e.trick)
@@ -46,6 +61,13 @@ function curve(x1: number, y1: number, x2: number, y2: number) {
  * owner, `editable` turns on connection editing: pick an item, then the
  * one that should come after it; click a line to take it away, or a dashed
  * line (a prerequisite the tricks' pages suggest) to add it.
+ *
+ * A large path (over 30 items, like the Library of Juggling's 170 tricks)
+ * is shown a neighbourhood at a time, centred on one item: the two steps
+ * before it and what it unlocks, every line drawn. It starts at the first
+ * item that is next up; clicking another item centres on it, clicking the
+ * centred one opens it, and a search field jumps to any item. Within each
+ * step the easier tricks sit to the left (`difficulty` when tricks have one).
  *
  * The list view beside it is the same information as text, in a valid
  * learning order.
@@ -80,26 +102,66 @@ export function ListPathwayGraph({
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
   }, [picked])
-  const layout = useMemo(() => layoutPathway(entries, edges), [entries, edges])
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries])
+  const large = entries.length > LARGE_PATH
+  // A large path's centre: chosen, or the first item next up in learning order.
+  const [chosen, setChosen] = useState<string | null>(null)
+  const firstNext = useMemo(
+    () =>
+      topologicalOrder(entries, edges, difficulty).find((e) => status.get(e.id) === 'next')?.id ??
+      entries[0]?.id ??
+      null,
+    [entries, edges, status],
+  )
+  const center = large ? (chosen !== null && byId.has(chosen) ? chosen : firstNext) : null
+  const shown = useMemo(() => {
+    if (center === null) return entries
+    const near = neighborhood(edges, center)
+    return entries.filter((e) => near.has(e.id))
+  }, [entries, edges, center])
+  const shownEdges = useMemo(
+    () =>
+      edgesAmong(
+        edges,
+        shown.map((e) => e.id),
+      ),
+    [edges, shown],
+  )
+  // What a shown item leads to or comes from beyond the neighbourhood.
+  const hidden = (id: string) =>
+    center === null
+      ? 0
+      : edges.filter(
+          (e) =>
+            (e.from === id && !shown.some((s) => s.id === e.to)) ||
+            (e.to === id && !shown.some((s) => s.id === e.from)),
+        ).length
+  const layout = useMemo(() => layoutPathway(shown, shownEdges, difficulty), [shown, shownEdges])
   const { ref: container, width: available } = useElementSize()
-  // Independent items have no layered relationships to preserve. Wrap their
-  // single layer in list order and use the same positions for edit targets.
-  const independent = layout.layers.length === 1
+  // A step wider than the space wraps into rows, each centred, so the
+  // graph never scrolls sideways; a step that fits stays one row.
   const maxColumns = Math.max(1, Math.floor((available - 2 * PAD + GAP_X) / (NODE_W + GAP_X)))
   const widestLayer = Math.max(1, ...layout.layers.map((l) => l.length))
-  const widest = independent ? Math.min(widestLayer, maxColumns) : widestLayer
-  const rows = independent ? Math.ceil(entries.length / widest) : layout.layers.length
-  const width = widest * NODE_W + (widest - 1) * GAP_X + 2 * PAD
-  const rowGap = independent ? GAP_X : GAP_Y
-  const height = rows * NODE_H + (rows - 1) * rowGap + 2 * PAD
+  const columns = Math.min(widestLayer, maxColumns)
+  const tops: number[] = []
+  let bottom = PAD
+  layout.layers.forEach((layer, l) => {
+    tops.push(l === 0 ? PAD : bottom + GAP_Y)
+    const rows = Math.ceil(layer.length / columns)
+    bottom = tops[l] + rows * NODE_H + (rows - 1) * ROW_GAP
+  })
+  const width = columns * NODE_W + (columns - 1) * GAP_X + 2 * PAD
+  const height = bottom + PAD
   const pos = (id: string) => {
     const p = layout.place.get(id)
     if (!p) return { x: 0, y: 0 }
-    const offset = independent ? 0 : (widest - layout.layers[p.layer].length) / 2
+    const layer = layout.layers[p.layer]
+    const row = Math.floor(p.index / columns)
+    const inRow = Math.min(columns, layer.length - row * columns)
+    const offset = (columns - inRow) / 2
     return {
-      x: PAD + (offset + (p.index % widest)) * (NODE_W + GAP_X),
-      y: PAD + (p.layer + Math.floor(p.index / widest)) * (NODE_H + rowGap),
+      x: PAD + (offset + (p.index % columns)) * (NODE_W + GAP_X),
+      y: tops[p.layer] + row * (NODE_H + ROW_GAP),
     }
   }
   const label = (id: string) => {
@@ -128,6 +190,24 @@ export function ListPathwayGraph({
             ' Dashed lines are prerequisites from the trick pages. Click one to add it.'}
         </Text>
       ) : null}
+      {center !== null ? (
+        <Group gap="xs" mb={4} wrap="wrap" align="center">
+          <Select
+            size="xs"
+            w={220}
+            searchable
+            aria-label="Centre the path on"
+            allowDeselect={false}
+            data={entries.map((e) => ({ value: e.id, label: nodeLabel(e) }))}
+            value={center}
+            onChange={(id) => id && setChosen(id)}
+          />
+          <Text size="xs" c="dimmed">
+            {shown.length} of {entries.length}: what leads to it and what it unlocks. Click a trick
+            to centre on it.
+          </Text>
+        </Group>
+      ) : null}
       <Box
         ref={canvas}
         pos="relative"
@@ -143,7 +223,13 @@ export function ListPathwayGraph({
         <svg
           width={width}
           height={height}
-          style={{ position: 'absolute', inset: 0, color: themeVar(neutralColor) }}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            // Clicks go through to the items except on a line's own hit area.
+            pointerEvents: 'none',
+            color: themeVar(neutralColor),
+          }}
           aria-hidden={!editable}
         >
           <defs>
@@ -174,7 +260,7 @@ export function ListPathwayGraph({
                   fill="none"
                   stroke="transparent"
                   strokeWidth={14}
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
                   role="button"
                   tabIndex={0}
                   aria-label={`Take away: ${label(e.to)} after ${label(e.from)}`}
@@ -216,7 +302,7 @@ export function ListPathwayGraph({
                     fill="none"
                     stroke="transparent"
                     strokeWidth={14}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
                     role="button"
                     tabIndex={0}
                     aria-label={`Add the suggested connection: ${label(e.to)} after ${label(e.from)}`}
@@ -232,10 +318,12 @@ export function ListPathwayGraph({
               ))
             : null}
         </svg>
-        {entries.map((entry) => {
+        {shown.map((entry) => {
           const { x, y } = pos(entry.id)
           const state = status.get(entry.id) ?? 'later'
           const selected = picked === entry.id
+          const centred = center === entry.id
+          const beyond = hidden(entry.id)
           const body = (
             <>
               <Group gap={4} wrap="nowrap" align="flex-start">
@@ -258,6 +346,15 @@ export function ListPathwayGraph({
                     {statusText[state]}
                   </Text>
                 )}
+                {beyond > 0 ? (
+                  <Text
+                    size="xs"
+                    c="dimmed"
+                    title="Connections outside this view: centre on it to see them"
+                  >
+                    +{beyond}
+                  </Text>
+                ) : null}
               </Group>
             </>
           )
@@ -269,7 +366,7 @@ export function ListPathwayGraph({
             height: NODE_H,
             padding: '4px 8px',
             borderRadius: 'var(--mantine-radius-sm)',
-            border: `${state === 'next' || selected ? 2 : 1}px solid ${selected ? themeVar(accentColor) : ringColor[state]}`,
+            border: `${state === 'next' || selected || centred ? 2 : 1}px solid ${selected || centred ? themeVar(accentColor) : ringColor[state]}`,
             background: 'var(--mantine-color-body)',
             overflow: 'hidden',
           }
@@ -292,13 +389,28 @@ export function ListPathwayGraph({
               </UnstyledButton>
             )
           }
-          return entry.trick ? (
-            <UnstyledButton
-              key={entry.id}
-              component={Link}
-              to={trickHref(entry.trick.id)}
-              style={style}
-            >
+          if (entry.trick) {
+            return (
+              <UnstyledButton
+                key={entry.id}
+                component={Link}
+                to={trickHref(entry.trick.id)}
+                style={style}
+                aria-current={centred || undefined}
+                onClick={(e: MouseEvent) => {
+                  // In a large path, a click centres on the trick; on the centre, it opens it.
+                  if (center !== null && !centred) {
+                    e.preventDefault()
+                    setChosen(entry.id)
+                  }
+                }}
+              >
+                {body}
+              </UnstyledButton>
+            )
+          }
+          return center !== null && !centred ? (
+            <UnstyledButton key={entry.id} style={style} onClick={() => setChosen(entry.id)}>
               {body}
             </UnstyledButton>
           ) : (
