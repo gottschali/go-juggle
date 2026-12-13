@@ -100,3 +100,39 @@ func TestGuestAdoptionCombinesTrickLibrary(t *testing.T) {
 	assert.True(t, later.Equal(archived.Time), "ownership transfer preserves an archived entry")
 	require.ErrorIs(t, pool.QueryRow(ctx, lookup, guest.ID, public.ID).Scan(&added, &archived), pgx.ErrNoRows)
 }
+
+func TestTrickLibraryArchiveAndRestore(t *testing.T) {
+	f := newReviewFixture(t)
+	f.due(f.trick, 1)
+	tricks := f.tricks
+	now := time.Now()
+	stranger := createTestUser(t, f.q)
+	_, err := tricks.LibraryEntry(f.ctx, stranger.ID, f.trick)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = tricks.SetLibraryArchived(f.ctx, stranger.ID, f.trick, false)
+	require.ErrorIs(t, err, ErrNotFound)
+
+	before := must.OK(tricks.LibraryEntry(f.ctx, f.owner, f.trick))(t)
+	archived := must.OK(tricks.SetLibraryArchived(f.ctx, f.owner, f.trick, true))(t)
+	require.True(t, archived.ArchivedAt.Valid)
+	assert.Equal(t, before.AddedAt, archived.AddedAt)
+	assert.Equal(t, archived, must.OK(tricks.SetLibraryArchived(f.ctx, f.owner, f.trick, true))(t))
+
+	assert.Empty(t, must.OK(tricks.Library(f.ctx, f.owner))(t))
+	archive := must.OK(tricks.ArchivedLibrary(f.ctx, f.owner))(t)
+	require.Len(t, archive, 1)
+	assert.Equal(t, f.trick, archive[0].ID)
+	assert.Empty(t, must.OK(tricks.ListReadable(f.ctx, f.owner))(t))
+	assert.Empty(t, must.OK(f.stats.LeastRecentlyPracticed(f.ctx, f.owner, 10, false))(t))
+	assert.Empty(t, must.OK(f.reviews.Due(f.ctx, f.owner, now, 10))(t))
+	assert.Zero(t, must.OK(f.reviews.DueCount(f.ctx, f.owner, now))(t))
+
+	must.OK(tricks.SetNote(f.ctx, f.owner, f.trick, new("Practice both sides"), nil))(t)
+	assert.Equal(t, archived, must.OK(tricks.LibraryEntry(f.ctx, f.owner, f.trick))(t))
+	restored := must.OK(tricks.SetLibraryArchived(f.ctx, f.owner, f.trick, false))(t)
+	assert.False(t, restored.ArchivedAt.Valid)
+	assert.Equal(t, before.AddedAt, restored.AddedAt)
+	assert.Empty(t, must.OK(tricks.ArchivedLibrary(f.ctx, f.owner))(t))
+	assert.Len(t, must.OK(f.reviews.Due(f.ctx, f.owner, now, 10))(t), 1)
+	assert.Equal(t, "Practice both sides", must.OK(tricks.GetNote(f.ctx, f.owner, f.trick))(t).Note.String)
+}

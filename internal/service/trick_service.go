@@ -149,7 +149,16 @@ func (s *TrickService) List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Tri
 
 // Library returns the active tricks in the user's library.
 func (s *TrickService) Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
-	rows, err := s.q.ListLibraryTricks(ctx, user)
+	return s.library(ctx, user, false)
+}
+
+// ArchivedLibrary returns the user's archived library entries.
+func (s *TrickService) ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
+	return s.library(ctx, user, true)
+}
+
+func (s *TrickService) library(ctx context.Context, user pgtype.UUID, archived bool) ([]dbgen.Trick, error) {
+	rows, err := s.q.ListLibraryTricks(ctx, dbgen.ListLibraryTricksParams{UserID: user, Archived: archived})
 	if err != nil {
 		return nil, fmt.Errorf("trick: list library: %w", err)
 	}
@@ -160,8 +169,33 @@ func (s *TrickService) Library(ctx context.Context, user pgtype.UUID) ([]dbgen.T
 	return tricks, nil
 }
 
-// ListReadable returns the user's own tricks, public tricks, and tricks
-// on public lists or lists they own.
+// LibraryEntry returns the viewer's membership for this trick.
+func (s *TrickService) LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error) {
+	entry, err := s.q.GetTrickLibraryEntry(ctx, dbgen.GetTrickLibraryEntryParams{UserID: user, TrickID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.TrickLibrary{}, ErrNotFound
+	}
+	if err != nil {
+		return dbgen.TrickLibrary{}, fmt.Errorf("trick: get library entry: %w", err)
+	}
+	return entry, nil
+}
+
+// SetLibraryArchived archives or restores an existing membership.
+func (s *TrickService) SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error) {
+	entry, err := s.q.SetTrickLibraryArchived(ctx, dbgen.SetTrickLibraryArchivedParams{
+		UserID: user, TrickID: id, Archived: archived,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.TrickLibrary{}, ErrNotFound
+	}
+	if err != nil {
+		return dbgen.TrickLibrary{}, fmt.Errorf("trick: update library entry: %w", err)
+	}
+	return entry, nil
+}
+
+// ListReadable returns tricks available in the viewer's pickers.
 func (s *TrickService) ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
 	tricks, err := s.q.ListReadableTricks(ctx, user)
 	if err != nil {

@@ -32,6 +32,30 @@ func (q *Queries) AdoptTrickLibrary(ctx context.Context, arg AdoptTrickLibraryPa
 	return err
 }
 
+const getTrickLibraryEntry = `-- name: GetTrickLibraryEntry :one
+SELECT l.user_id, l.trick_id, l.added_at, l.archived_at FROM trick_library l
+JOIN tricks t ON t.id = l.trick_id
+WHERE l.user_id = $1 AND l.trick_id = $2 AND t.deleted_at IS NULL
+  AND (t.owner_id = l.user_id OR t.visibility = 'public')
+`
+
+type GetTrickLibraryEntryParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	TrickID pgtype.UUID `json:"trick_id"`
+}
+
+func (q *Queries) GetTrickLibraryEntry(ctx context.Context, arg GetTrickLibraryEntryParams) (TrickLibrary, error) {
+	row := q.db.QueryRow(ctx, getTrickLibraryEntry, arg.UserID, arg.TrickID)
+	var i TrickLibrary
+	err := row.Scan(
+		&i.UserID,
+		&i.TrickID,
+		&i.AddedAt,
+		&i.ArchivedAt,
+	)
+	return i, err
+}
+
 const mergeTrickLibrary = `-- name: MergeTrickLibrary :exec
 WITH source_entries AS (
     DELETE FROM trick_library WHERE trick_id = $2::uuid
@@ -57,4 +81,36 @@ type MergeTrickLibraryParams struct {
 func (q *Queries) MergeTrickLibrary(ctx context.Context, arg MergeTrickLibraryParams) error {
 	_, err := q.db.Exec(ctx, mergeTrickLibrary, arg.Target, arg.Source)
 	return err
+}
+
+const setTrickLibraryArchived = `-- name: SetTrickLibraryArchived :one
+WITH eligible AS (
+    SELECT id FROM tricks
+    WHERE id = $3::uuid AND deleted_at IS NULL
+      AND (owner_id = $2::uuid OR visibility = 'public')
+    FOR SHARE
+)
+UPDATE trick_library l
+SET archived_at = CASE WHEN $1::boolean THEN COALESCE(l.archived_at, now()) END
+FROM eligible t
+WHERE l.user_id = $2::uuid AND l.trick_id = t.id
+RETURNING l.user_id, l.trick_id, l.added_at, l.archived_at
+`
+
+type SetTrickLibraryArchivedParams struct {
+	Archived bool        `json:"archived"`
+	UserID   pgtype.UUID `json:"user_id"`
+	TrickID  pgtype.UUID `json:"trick_id"`
+}
+
+func (q *Queries) SetTrickLibraryArchived(ctx context.Context, arg SetTrickLibraryArchivedParams) (TrickLibrary, error) {
+	row := q.db.QueryRow(ctx, setTrickLibraryArchived, arg.Archived, arg.UserID, arg.TrickID)
+	var i TrickLibrary
+	err := row.Scan(
+		&i.UserID,
+		&i.TrickID,
+		&i.AddedAt,
+		&i.ArchivedAt,
+	)
+	return i, err
 }

@@ -24,7 +24,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
-import { copyTrick, trickLabel, trickQueries } from '../api/tricks'
+import { copyTrick, setTrickLibraryArchived, trickLabel, trickQueries } from '../api/tricks'
 import type { Trick } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
@@ -44,6 +44,7 @@ import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
+import { invalidateTrickArchive } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
 import { dangerColor, difficultyColor, neutralColor } from '../colors'
@@ -382,6 +383,19 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
   // (notes, practice, lists) needs one.
   const user = useCurrentUser().data
   const loggedIn = Boolean(user)
+  const queryClient = useQueryClient()
+  const { data: membership } = useQuery({
+    ...trickQueries.libraryEntry(trickId),
+    enabled: loggedIn && trickQuery.data?.id === trickId,
+  })
+  const archive = useMutation({
+    meta: { errorTitle: 'Could not update the archive' },
+    mutationFn: (archived: boolean) => setTrickLibraryArchived(trickId, archived),
+    onSuccess: (entry) => {
+      queryClient.setQueryData(trickQueries.libraryEntry(trickId).queryKey, entry)
+      invalidateTrickArchive(queryClient)
+    },
+  })
   // A fresh copy opens in edit mode: it was made to be changed.
   const location = useLocation()
   const [editing, setEditing] = useState(() =>
@@ -456,6 +470,14 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               Unpublish
             </Menu.Item>
           )}
+          {loggedIn && membership ? (
+            <Menu.Item
+              disabled={archive.isPending}
+              onClick={() => archive.mutate(!membership.archived)}
+            >
+              {membership.archived ? 'Restore to library' : 'Archive'}
+            </Menu.Item>
+          ) : null}
           {trick.owned ? <CopyTrickMenuItem trick={trick} /> : null}
           {trick.owned ? (
             <MergeTrickMenuItem trick={trick} onMerge={() => setMerging(true)} />

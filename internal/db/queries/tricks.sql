@@ -41,7 +41,8 @@ SELECT * FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name;
 -- name: ListLibraryTricks :many
 SELECT sqlc.embed(t) FROM trick_library l
 JOIN tricks t ON t.id = l.trick_id
-WHERE l.user_id = $1 AND l.archived_at IS NULL AND t.deleted_at IS NULL
+WHERE l.user_id = sqlc.arg(user_id) AND t.deleted_at IS NULL
+  AND (l.archived_at IS NOT NULL) = sqlc.arg(archived)::boolean
   AND (t.owner_id = l.user_id OR t.visibility = 'public')
 ORDER BY t.name, t.id;
 
@@ -50,6 +51,10 @@ ORDER BY t.name, t.id;
 -- offer built-in and public tricks alongside the user's.
 SELECT * FROM tricks t
 WHERE t.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = sqlc.arg(user_id) AND l.trick_id = t.id AND l.archived_at IS NOT NULL
+  )
   AND (
     t.owner_id = sqlc.arg(user_id)
     OR t.visibility = 'public'

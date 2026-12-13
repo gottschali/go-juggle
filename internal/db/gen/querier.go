@@ -199,6 +199,7 @@ type Querier interface {
 	GetTemplateItem(ctx context.Context, id pgtype.UUID) (PracticeTemplateItem, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	GetTrickByOwnerName(ctx context.Context, arg GetTrickByOwnerNameParams) (Trick, error)
+	GetTrickLibraryEntry(ctx context.Context, arg GetTrickLibraryEntryParams) (TrickLibrary, error)
 	GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, error)
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetTrickListByOwnerName(ctx context.Context, arg GetTrickListByOwnerNameParams) (TrickList, error)
@@ -259,7 +260,7 @@ type Querier interface {
 	// A user's library: their own lists, the public lists they follow, and the
 	// built-in ones, own first. is_built_in marks the system account's lists.
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
-	ListLibraryTricks(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTricksRow, error)
+	ListLibraryTricks(ctx context.Context, arg ListLibraryTricksParams) ([]ListLibraryTricksRow, error)
 	// The announcements published by now and not yet expired, newest first,
 	// leaving out those the user dismissed (none for a visitor: a null user).
 	ListLiveAnnouncements(ctx context.Context, arg ListLiveAnnouncementsParams) ([]Announcement, error)
@@ -540,6 +541,7 @@ type Querier interface {
 	SetSystemUsername(ctx context.Context, arg SetSystemUsernameParams) error
 	// Sets how a trick is animated; NULL goes back to the defaults.
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
+	SetTrickLibraryArchived(ctx context.Context, arg SetTrickLibraryArchivedParams) (TrickLibrary, error)
 	SetTrickLinkCreator(ctx context.Context, arg SetTrickLinkCreatorParams) error
 	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error

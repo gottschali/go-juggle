@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// Errors returned by publication, withdrawal, and community merges.
 var (
 	ErrInvalidPublication    = errors.New("invalid community trick")
 	ErrCommunityNameTaken    = errors.New("a community trick already has that name and prop count")
@@ -43,11 +44,13 @@ type PublicationPreview struct {
 	Matches []PublicationMatch
 }
 
+// PublicationMatch describes a catalog entry and whether it can replace the private trick.
 type PublicationMatch struct {
 	dbgen.ListPublicationMatchesRow
 	CanUse bool
 }
 
+// PreviewPublication suggests a name and finds existing matches for an owned trick.
 func (s *TrickService) PreviewPublication(ctx context.Context, author dbgen.User, id pgtype.UUID) (PublicationPreview, error) {
 	if err := canPublish(author); err != nil {
 		return PublicationPreview{}, err
