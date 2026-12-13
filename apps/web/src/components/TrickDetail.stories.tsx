@@ -7,8 +7,8 @@ import {
   sharedTrickList,
   signedIn,
   signedInAdmin,
-  signedOut,
 } from '../../.storybook/msw-handlers'
+import { listHref } from '../lib/routes'
 import { TrickDetail } from './TrickDetail'
 
 const communityTrick = {
@@ -100,7 +100,7 @@ export const EditCommunityTrick: Story = {
     await userEvent.click(await canvas.findByRole('button', { name: 'Edit trick' }))
     const field = canvas.getByRole('textbox', { name: 'Description' })
     await userEvent.clear(field)
-    await userEvent.type(field, description)
+    await userEvent.paste(description)
     const siteswap = canvas.getByRole('textbox', { name: 'Siteswap' })
     await userEvent.clear(siteswap)
     await userEvent.type(siteswap, '441')
@@ -130,12 +130,13 @@ export const UsedCommunityTrick: Story = {
   },
 }
 
-/** A signed-out visitor can see a trick and its links from a shared list. */
+/** A list visitor can see where a trick came from and find the private copy action. */
 export const SharedListVisitor: Story = {
   args: { trickId: sharedTrick.id, listId: sharedTrickList.id },
   beforeEach: ({ msw }) => {
     msw.use(
-      signedOut,
+      signedIn,
+      http.get('/lists/{id}', ({ response }) => response(200).json(sharedTrickList)),
       http.get('/lists/{listId}/tricks/{id}', ({ response, params }) => {
         expect(params.listId).toBe(sharedTrickList.id)
         expect(params.id).toBe(sharedTrick.id)
@@ -154,9 +155,44 @@ export const SharedListVisitor: Story = {
       }),
     )
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(await canvas.findByRole('heading', { name: 'Learning cascade' })).toBeVisible()
     await expect(await canvas.findByRole('link', { name: 'Cascade tutorial' })).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Add to my library' })).toBeVisible()
+    await expect(await canvas.findByRole('link', { name: sharedTrickList.name })).toHaveAttribute(
+      'href',
+      listHref(sharedTrickList.id),
+    )
+    await expect(canvas.getByRole('button', { name: /^Save$/ })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: /more actions/i }))
+    const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))
+    await expect(await menu.findByRole('menuitem', { name: 'Make a private copy' })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+  },
+}
+
+/** Saving a community trick makes list and routine destinations available. */
+export const SavingToTheLibrary: Story = {
+  beforeEach: ({ msw }) => {
+    let saved = false
+    msw.use(
+      signedIn,
+      http.get('/tricks/{id}/library', ({ response }) =>
+        saved
+          ? response(200).json({ archived: false })
+          : response(404).json({ type: 'about:blank', detail: 'Trick not in library' }),
+      ),
+      http.post('/tricks/{id}/library', ({ response }) => {
+        saved = true
+        return response(204).empty()
+      }),
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Save$/ }))
+    const saved = await canvas.findByRole('button', { name: /^Saved/ }, { timeout: 5000 })
+    await userEvent.click(saved)
+    const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))
+    await expect(await menu.findByText('Add to a list')).toBeVisible()
+    await expect(await menu.findByRole('menuitem', { name: 'Morning warm-up' })).toBeVisible()
   },
 }

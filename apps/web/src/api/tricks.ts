@@ -12,6 +12,7 @@ import { fetchTrickRate } from './rate'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
   CommunityCatalog,
+  CommunityMergePreview,
   LinkKind,
   PracticeFilter,
   PublicationPreview,
@@ -123,6 +124,11 @@ export const mergeTricks = async (
   apiClient
     .post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 })
     .json<Trick>()
+
+const fetchCommunityMergePreview = (id: string, targetId: string): Promise<CommunityMergePreview> =>
+  apiClient
+    .get(`tricks/${id}/community-merge`, { searchParams: { targetId } })
+    .json<CommunityMergePreview>()
 
 export const moderateCommunityMerge = (id: string, targetId: string): Promise<Trick> =>
   apiClient
@@ -289,6 +295,12 @@ export const trickQueries = {
     queryOptions({
       queryKey: listId ? [...key, id, 'from-list', listId] : [...key, id],
       queryFn: () => fetchTrick(id, listId),
+    }),
+  communityMergePreview: (id: string, targetId: string | null) =>
+    queryOptions({
+      queryKey: [...key, id, 'community-merge-preview', targetId],
+      queryFn: () => fetchCommunityMergePreview(id, targetId ?? ''),
+      enabled: targetId !== null,
     }),
   sharedCommunityMatches: (id: string, listId?: string) =>
     queryOptions({

@@ -110,6 +110,16 @@ func trickFields(b TrickInput) service.TrickFields {
 	}
 }
 
+type communityMergePreviewBody struct {
+	Source              trickBody `json:"source"`
+	Target              trickBody `json:"target"`
+	Links               int64     `json:"links"`
+	References          int64     `json:"references"`
+	ListEntries         int64     `json:"listEntries"`
+	CombinedListEntries int64     `json:"combinedListEntries"`
+	PracticeRecords     int64     `json:"practiceRecords"`
+}
+
 type publicationMatchBody struct {
 	ID     ID      `json:"id"`
 	Name   *string `json:"name"`
@@ -163,6 +173,7 @@ type trickService interface {
 	UpdateAs(ctx context.Context, user dbgen.User, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
 	Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	PreviewCommunityMerge(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (service.CommunityMergePreview, error)
 	MergeCommunity(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (dbgen.Trick, error)
 	SharedCommunityMatches(ctx context.Context, viewer, id pgtype.UUID) ([]service.PublicationMatch, error)
 	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error)
@@ -691,6 +702,28 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		user := currentUser(ctx)
 		trick, err := tricks.Merge(ctx, user.ID, input.ID.UUID(), mapAll(input.Body.Sources, ID.UUID), trickFields(input.Body.TrickInput))
 		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "preview-community-merge",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/community-merge",
+		Summary:     "Preview a community trick merge as a moderator",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID       ID `path:"id"`
+		TargetID ID `query:"targetId" required:"true" doc:"The community trick that stays"`
+	}) (*output[communityMergePreviewBody], error) {
+		user := currentUser(ctx)
+		preview, err := tricks.PreviewCommunityMerge(ctx, user, input.ID.UUID(), input.TargetID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(communityMergePreviewBody{
+			Source: toTrickBody(preview.Source, user.ID), Target: toTrickBody(preview.Target, user.ID),
+			Links: preview.Impact.Links, References: preview.Impact.TrickReferences, ListEntries: preview.Impact.ListEntries,
+			CombinedListEntries: preview.Impact.CombinedListEntries, PracticeRecords: preview.Impact.PracticeRecords,
+		}), nil
 	})
 
 	huma.Register(api, huma.Operation{

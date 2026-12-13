@@ -181,6 +181,14 @@ func (f *fakeTricks) Delete(_ context.Context, _, id pgtype.UUID) error {
 	return f.err
 }
 
+func (f *fakeTricks) PreviewCommunityMerge(_ context.Context, moderator dbgen.User, source, target pgtype.UUID) (service.CommunityMergePreview, error) {
+	f.record("PreviewCommunityMerge", moderator.Role, source, target)
+	return service.CommunityMergePreview{
+		Source: service.TrickView{Trick: dbgen.Trick{ID: source}},
+		Target: service.TrickView{Trick: dbgen.Trick{ID: target}},
+	}, f.err
+}
+
 func (f *fakeTricks) MergeCommunity(_ context.Context, moderator dbgen.User, _, target pgtype.UUID) (dbgen.Trick, error) {
 	f.record("MergeCommunity", moderator.Role, target)
 	return dbgen.Trick{ID: target, Visibility: dbgen.TrickVisibilityPublic}, f.err
@@ -486,4 +494,16 @@ func TestTrickAnimationOnTheWire(t *testing.T) {
 	require.NotNil(t, body.Animation)
 	assert.Equal(t, "millsmess", *body.Animation.Preset)
 	assert.Nil(t, toTrickBody(service.TrickView{}, testUser).Animation)
+}
+
+func TestCommunityMergePreviewRoute(t *testing.T) {
+	api := newTrickAPI(t, &fakeTricks{})
+	path := "/tricks/" + testTrick + "/community-merge"
+	target := "01935f3b-7c4a-7def-8123-0123456789ac"
+	got := api.Get(path+"?targetId="+target, testSession)
+	require.Equal(t, http.StatusOK, got.Code, "%s", got.Body)
+	preview := decodeBody[communityMergePreviewBody](t, got)
+	assert.Equal(t, ID(mustID(testTrick)), preview.Source.ID)
+	assert.Equal(t, ID(mustID(target)), preview.Target.ID)
+	assert.Equal(t, http.StatusUnprocessableEntity, api.Get(path, testSession).Code)
 }

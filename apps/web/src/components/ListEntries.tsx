@@ -963,7 +963,7 @@ export function ListEntries({
       {showGraph && entriesQuery.data ? (
         !isPathway || pathwayQuery.data ? (
           <ListPathwayGraph
-            listId={list.visibility === 'shared' ? list.id : undefined}
+            listId={list.visibility !== 'private' ? list.id : undefined}
             entries={entries}
             edges={edges}
             suggestions={pathwayQuery.data?.suggestions ?? []}
@@ -1003,7 +1003,7 @@ export function ListEntries({
                     row={entry}
                     linked
                     listId={
-                      list.visibility === 'shared' && !entry.trick.community ? list.id : undefined
+                      list.visibility !== 'private' && !entry.trick.community ? list.id : undefined
                     }
                     withoutLastPracticed
                   />
@@ -1047,7 +1047,7 @@ export function ListEntries({
                       component={Link}
                       to={trickHref(
                         entry.trick.id,
-                        list.visibility === 'shared' && !entry.trick.community
+                        list.visibility !== 'private' && !entry.trick.community
                           ? list.id
                           : undefined,
                       )}

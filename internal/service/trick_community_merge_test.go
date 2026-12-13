@@ -150,6 +150,20 @@ func TestModeratorMergeMovesPublicDataWithoutChangingTheTarget(t *testing.T) {
 	}))(t)
 	must.OK(s.SetLibraryArchived(ctx, author.ID, src.ID, true))(t)
 
+	_, err = s.PreviewCommunityMerge(ctx, author, src.ID, target.ID)
+	require.ErrorIs(t, err, ErrForbidden)
+	_, err = s.PreviewCommunityMerge(ctx, moderator, src.ID, mismatch.ID)
+	require.ErrorIs(t, err, ErrInvalidMerge)
+	preview := must.OK(s.PreviewCommunityMerge(ctx, moderator, src.ID, target.ID))(t)
+	assert.Equal(t, src.ID, preview.Source.ID)
+	assert.Equal(t, "441", preview.Source.Siteswap)
+	assert.Equal(t, target.ID, preview.Target.ID)
+	assert.Equal(t, "The established version.", preview.Target.Description.String)
+	assert.Equal(t, dbgen.CountCommunityMergeImpactRow{
+		Links: 1, ListEntries: 1, CombinedListEntries: 1, PracticeRecords: 1,
+	}, preview.Impact)
+	assert.Equal(t, src.ID, must.OK(s.GetDetail(ctx, pgtype.UUID{}, src.ID))(t).ID)
+
 	kept := must.OK(s.MergeCommunity(ctx, moderator, src.ID, target.ID))(t)
 	assert.Equal(t, target, kept)
 	assert.Equal(t, target, must.OK(s.MergeCommunity(ctx, moderator, src.ID, target.ID))(t))
