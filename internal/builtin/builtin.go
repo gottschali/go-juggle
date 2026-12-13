@@ -48,8 +48,9 @@ const systemBio = "The lists that come with Go Juggle: the common 3-ball siteswa
 const (
 	LibraryOfJugglingEmail    = "libraryofjuggling@gojuggle.invalid"
 	LibraryOfJugglingUsername = "libraryofjuggling"
-	libraryOfJugglingBio      = "Tricks from libraryofjuggling.com, the long-standing tutorial site, built into Go Juggle with a link to each trick's tutorial and animation. The tutorials and animations are theirs."
-	libraryOfJugglingSite     = "https://www.libraryofjuggling.com"
+	libraryOfJugglingBio      = "Tricks from libraryofjuggling.com, the long-standing tutorial site, built into Go Juggle " +
+		"with a link to each trick's tutorial and animation. The tutorials and animations are theirs."
+	libraryOfJugglingSite = "https://www.libraryofjuggling.com"
 )
 
 // The built-in lists' names, unique among the system account's lists.
