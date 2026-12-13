@@ -67,3 +67,7 @@ __pycache__/
 
 # MCP player, built by `make mcp-ui`
 /internal/mcp/ui/player.html
+
+# recordsync output and page cache
+/.cache/
+/juggling-records.json

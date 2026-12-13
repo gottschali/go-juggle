@@ -1,0 +1,59 @@
+// recordsync scrapes the ball patterns of juggling-records.com into a local
+// JSON file (#320): per pattern its canonical siteswap, modifier text,
+// number of distinct jugglers and the top three records.
+//
+//	recordsync [-props 3,4,5] [-limit N] [-delay 5s] [-cache DIR] [-out FILE]
+//
+// One request every -delay (default 5s), robots.txt obeyed, every page cached
+// on disk for -max-age (default a week), so a re-run resumes where an
+// interrupted one stopped and a weekly cron refetches only stale pages.
+package main
+
+import (
+	"context"
+	"flag"
+	"log"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gottschali/go-juggle/internal/recordsync"
+)
+
+const userAgent = "GoJuggleRecordSync/1.0 (+https://github.com/gottschali/go-juggle; weekly ball-record index for a juggling goal app)"
+
+func main() {
+	props := flag.String("props", "", "comma-separated prop counts (default all)")
+	limit := flag.Int("limit", 0, "stop after N patterns (0 for all)")
+	delay := flag.Duration("delay", 5*time.Second, "pause between requests")
+	cache := flag.String("cache", ".cache/recordsync", "directory for raw pages")
+	maxAge := flag.Duration("max-age", 7*24*time.Hour, "refetch cached pages older than this")
+	out := flag.String("out", "juggling-records.json", "output file")
+	flag.Parse()
+
+	var counts []int
+	for _, s := range strings.Split(*props, ",") {
+		if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
+			counts = append(counts, n)
+		}
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	f := &recordsync.Fetcher{UserAgent: userAgent, Delay: *delay, CacheDir: *cache, MaxAge: *maxAge}
+	lg := log.Default()
+	res, err := recordsync.Run(ctx, f, recordsync.Options{Props: counts, Limit: *limit}, lg, func(c recordsync.File) {
+		_ = recordsync.Write(*out, c)
+	})
+	if len(res.Patterns) > 0 {
+		res.Groups = recordsync.Groups(res.Patterns)
+		if werr := recordsync.Write(*out, res); werr != nil {
+			log.Fatal(werr)
+		}
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+	lg.Printf("wrote %d patterns, %d groups to %s", len(res.Patterns), len(res.Groups), *out)
+}
