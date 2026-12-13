@@ -41,6 +41,30 @@ export const Untagged: Story = {
   },
 }
 
+/**
+ * On a phone: bigger targets, and the picker is a bottom sheet with the tags
+ * as buttons, which stays above the keyboard while typing narrows them.
+ */
+export const OnAPhone: Story = {
+  args: { assigned: [] },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvas, canvasElement, userEvent, msw }) => {
+    let assigned = ''
+    msw.use(
+      http.post('/tricks/{id}/tags/{tagId}', ({ params, response }) => {
+        assigned = String(params.tagId)
+        return response(204).empty()
+      }),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Tag 531' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const sheet = await body.findByRole('dialog', { name: 'Tag 531' })
+    await userEvent.type(within(sheet).getByRole('textbox', { name: 'Tag name' }), 'perf')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'performance' }))
+    await waitFor(() => expect(assigned).not.toBe(''))
+  },
+}
+
 /** On a trick's page: each tag links to the library filtered to the tricks carrying it. */
 export const Linked: Story = {
   args: { linked: true },

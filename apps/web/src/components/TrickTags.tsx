@@ -1,6 +1,20 @@
-import { ActionIcon, Anchor, Badge, Group, Popover, Text, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Modal,
+  Popover,
+  ScrollArea,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { matchesSearch } from '../lib/search'
 import { Link } from 'react-router-dom'
 import { assignTag, createTag, removeTag, tagQueries } from '../api/tags'
 import { trickLabel } from '../api/tricks'
@@ -51,6 +65,7 @@ export function TrickTags({
     onSuccess: invalidate,
   })
 
+  const mobile = useIsMobile()
   const assignedIds = new Set(assigned.map((t) => t.id))
   const available = (allTagsQuery.data ?? []).filter((t: Tag) => !assignedIds.has(t.id))
 
@@ -59,17 +74,17 @@ export function TrickTags({
       {assigned.map((tag) => (
         <Badge
           key={tag.id}
-          size="sm"
+          size={mobile ? 'lg' : 'sm'}
           color={tagColor(tag)}
           rightSection={
             <ActionIcon
-              size="xs"
+              size={mobile ? 'md' : 'xs'}
               variant="transparent"
               color={neutralColor}
               aria-label={`Remove ${tag.name}`}
               onClick={() => setRemoving(tag)}
             >
-              <RemoveIcon size={10} />
+              <RemoveIcon size={mobile ? 14 : 10} />
             </ActionIcon>
           }
         >
@@ -84,26 +99,21 @@ export function TrickTags({
           )}
         </Badge>
       ))}
-      <Popover opened={adding} onChange={setAdding} position="bottom-start" trapFocus>
-        <Tooltip label="Add a tag" disabled={adding}>
-          <Popover.Target>
-            <ActionIcon
-              size="sm"
-              color={neutralColor}
-              aria-label={`Tag ${trickLabel(trick)}`}
-              onClick={() => setAdding((o) => !o)}
-            >
-              <TagIcon size={12} />
-            </ActionIcon>
-          </Popover.Target>
-        </Tooltip>
-        <Popover.Dropdown p="xs">
-          <CreatableSelect
-            placeholder="Tag name"
-            aria-label="Tag name"
-            size="xs"
-            data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
-            value={null}
+      {mobile ? (
+        <>
+          <ActionIcon
+            size="input-sm"
+            color={neutralColor}
+            aria-label={`Tag ${trickLabel(trick)}`}
+            onClick={() => setAdding(true)}
+          >
+            <TagIcon size={18} />
+          </ActionIcon>
+          <TagSheet
+            opened={adding}
+            onClose={() => setAdding(false)}
+            title={`Tag ${trickLabel(trick)}`}
+            available={available}
             onSelect={(tagId) => {
               assignMutation.mutate(tagId)
               setAdding(false)
@@ -112,10 +122,42 @@ export function TrickTags({
               createAndAssignMutation.mutate(name)
               setAdding(false)
             }}
-            creating={createAndAssignMutation.isPending}
           />
-        </Popover.Dropdown>
-      </Popover>
+        </>
+      ) : (
+        <Popover opened={adding} onChange={setAdding} position="bottom-start" trapFocus>
+          <Tooltip label="Add a tag" disabled={adding}>
+            <Popover.Target>
+              <ActionIcon
+                size="sm"
+                color={neutralColor}
+                aria-label={`Tag ${trickLabel(trick)}`}
+                onClick={() => setAdding((o) => !o)}
+              >
+                <TagIcon size={12} />
+              </ActionIcon>
+            </Popover.Target>
+          </Tooltip>
+          <Popover.Dropdown p="xs">
+            <CreatableSelect
+              placeholder="Tag name"
+              aria-label="Tag name"
+              size="xs"
+              data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
+              value={null}
+              onSelect={(tagId) => {
+                assignMutation.mutate(tagId)
+                setAdding(false)
+              }}
+              onCreate={(name) => {
+                createAndAssignMutation.mutate(name)
+                setAdding(false)
+              }}
+              creating={createAndAssignMutation.isPending}
+            />
+          </Popover.Dropdown>
+        </Popover>
+      )}
       <DeleteConfirmModal
         opened={removing !== null}
         onClose={() => setRemoving(null)}
@@ -130,5 +172,88 @@ export function TrickTags({
         </Text>
       </DeleteConfirmModal>
     </Group>
+  )
+}
+
+/**
+ * The tag picker on a phone: a bottom sheet, which sits above the keyboard,
+ * with the tags as buttons big enough to tap, rather than a dropdown that
+ * opens under the keyboard. Typing narrows the tags, and offers a new one.
+ */
+function TagSheet({
+  opened,
+  onClose,
+  title,
+  available,
+  onSelect,
+  onCreate,
+}: {
+  opened: boolean
+  onClose: () => void
+  title: string
+  available: Tag[]
+  onSelect: (tagId: string) => void
+  onCreate: (name: string) => void
+}) {
+  const [search, setSearch] = useState('')
+  const trimmed = search.trim()
+  const matching = available.filter((t) => matchesSearch(t.name, trimmed))
+  const exact = available.find((t) => t.name.toLowerCase() === trimmed.toLowerCase())
+  const close = () => {
+    setSearch('')
+    onClose()
+  }
+  const select = (tagId: string) => {
+    setSearch('')
+    onSelect(tagId)
+  }
+  const create = () => {
+    setSearch('')
+    onCreate(trimmed)
+  }
+
+  return (
+    <Modal opened={opened} onClose={close} title={title}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (exact) select(exact.id)
+          else if (trimmed) create()
+        }}
+      >
+        <TextInput
+          placeholder="Find or create a tag"
+          aria-label="Tag name"
+          value={search}
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          enterKeyHint={exact || !trimmed ? 'done' : 'go'}
+          mb="sm"
+        />
+      </form>
+      <ScrollArea.Autosize mah="40dvh">
+        <Group gap="xs">
+          {matching.map((tag) => (
+            <Button
+              key={tag.id}
+              variant="light"
+              color={tagColor(tag)}
+              onClick={() => select(tag.id)}
+            >
+              {tag.name}
+            </Button>
+          ))}
+          {trimmed && !exact ? (
+            <Button variant="default" onClick={create}>
+              + Create &quot;{trimmed}&quot;
+            </Button>
+          ) : null}
+          {matching.length === 0 && (!trimmed || exact) ? (
+            <Text size="sm" c="dimmed">
+              No other tags yet: type a name to create one.
+            </Text>
+          ) : null}
+        </Group>
+      </ScrollArea.Autosize>
+    </Modal>
   )
 }
