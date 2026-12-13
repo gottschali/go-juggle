@@ -2,7 +2,8 @@
 // or practice session goes through these, so the URL scheme is decided in
 // one place.
 
-export const trickHref = (id: string) => `/apps/tricks/${id}`
+export const trickHref = (id: string, listId?: string) =>
+  `/apps/tricks/${id}${listId ? `?fromList=${encodeURIComponent(listId)}` : ''}`
 /** The trick library, filtered to the tricks carrying one tag when tagId is given. */
 export const libraryHref = (tagId?: string) =>
   tagId ? `/apps/tricks?tag=${encodeURIComponent(tagId)}` : '/apps/tricks'

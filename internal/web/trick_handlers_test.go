@@ -181,6 +181,16 @@ func (f *fakeTricks) Delete(_ context.Context, _, id pgtype.UUID) error {
 	return f.err
 }
 
+func (f *fakeTricks) MergeCommunity(_ context.Context, moderator dbgen.User, _, target pgtype.UUID) (dbgen.Trick, error) {
+	f.record("MergeCommunity", moderator.Role, target)
+	return dbgen.Trick{ID: target, Visibility: dbgen.TrickVisibilityPublic}, f.err
+}
+
+func (f *fakeTricks) SharedCommunityMatches(_ context.Context, _, id pgtype.UUID) ([]service.PublicationMatch, error) {
+	f.record("SharedCommunityMatches", id)
+	return nil, f.err
+}
+
 func (f *fakeTricks) Merge(_ context.Context, _, target pgtype.UUID, sources []pgtype.UUID, _ service.TrickFields) (dbgen.Trick, error) {
 	f.record("Merge", target, len(sources))
 	return dbgen.Trick{ID: target}, f.err
@@ -414,6 +424,16 @@ func TestTrickRoutes(t *testing.T) {
 
 // TestTrickBodies checks what a trick is answered with: the view's
 // siteswap, and whether the viewer owns it.
+func TestScopedTrickDetailRoute(t *testing.T) {
+	fake := &fakeTricks{}
+	api := newTrickAPI(t, fake)
+	result := api.Get("/lists/" + testList + "/tricks/" + testTrick)
+	require.Equal(t, http.StatusOK, result.Code, "%s", result.Body)
+	assert.Equal(t, []string{"GetReadable false " + testTrick}, fake.calls)
+	badID := api.Get("/lists/invalid/tricks/" + testTrick)
+	assert.Equal(t, http.StatusUnprocessableEntity, badID.Code)
+}
+
 func TestTrickBodies(t *testing.T) {
 	resp := newTrickAPI(t, &fakeTricks{}).Get("/tricks", testSession)
 	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())

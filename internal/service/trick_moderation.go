@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
@@ -70,4 +72,78 @@ func (s *TrickService) editCommunityTrick(ctx context.Context, id pgtype.UUID, f
 		return err
 	})
 	return updated, err
+}
+
+// MergeCommunity retires one public trick into another, keeping the
+// surviving entry's catalog metadata and moving each user's own data.
+func (s *TrickService) MergeCommunity(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (dbgen.Trick, error) {
+	if moderator.Role != dbgen.UserRoleAdmin {
+		return dbgen.Trick{}, ErrForbidden
+	}
+	if source == target {
+		return dbgen.Trick{}, fmt.Errorf("%w: choose a different trick", ErrInvalidMerge)
+	}
+	var kept dbgen.Trick
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		community, err := lockPublicationCommunity(ctx, q)
+		if err != nil {
+			return err
+		}
+		if _, err := q.LockListsForTrickMerge(ctx, []pgtype.UUID{source}); err != nil {
+			return fmt.Errorf("moderation: lock merge lists: %w", err)
+		}
+		ids := []pgtype.UUID{source, target}
+		slices.SortFunc(ids, compareUUIDs)
+		var duplicate dbgen.Trick
+		for _, id := range ids {
+			trick, err := q.LockCommunityTrick(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) && id == source {
+				// An identical retry may find the source already retired.
+				previous, err := q.GetOwnedMergeTarget(ctx, dbgen.GetOwnedMergeTargetParams{ID: source, OwnerID: community})
+				if err == nil && previous == target {
+					continue
+				}
+				if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return fmt.Errorf("moderation: read merge redirect: %w", err)
+				}
+				return ErrNotFound
+			}
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
+				return fmt.Errorf("moderation: lock community merge: %w", err)
+			}
+			if trick.OwnerID != community {
+				return ErrForbidden
+			}
+			if id == target {
+				kept = trick
+			} else {
+				duplicate = trick
+			}
+		}
+		if !duplicate.ID.Valid {
+			return nil
+		}
+		if duplicate.NumProps != kept.NumProps {
+			if duplicate.NumProps.Valid && kept.NumProps.Valid {
+				return fmt.Errorf("%w: these tricks use different prop counts", ErrInvalidMerge)
+			}
+			inUse, err := q.CommunityTrickInUse(ctx, dbgen.CommunityTrickInUseParams{
+				TrickID: source, CommunityID: community, PublisherID: duplicate.PublishedBy,
+			})
+			if err != nil {
+				return fmt.Errorf("moderation: check library use: %w", err)
+			}
+			if inUse {
+				return ErrCommunityPropsLocked
+			}
+		}
+		return mergeTrickData(ctx, q, community, target, []pgtype.UUID{source}, requiredTimestamptz(time.Now()), true)
+	})
+	if err != nil {
+		return dbgen.Trick{}, err
+	}
+	return kept, nil
 }

@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { cascade, http, signedIn, signedInAdmin } from '../../.storybook/msw-handlers'
+import {
+  cascade,
+  http,
+  sharedTrick,
+  sharedTrickList,
+  signedIn,
+  signedInAdmin,
+  signedOut,
+} from '../../.storybook/msw-handlers'
 import { TrickDetail } from './TrickDetail'
 
 const communityTrick = {
@@ -119,5 +127,36 @@ export const UsedCommunityTrick: Story = {
     await userEvent.type(field, '4')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByText(locked)).toBeVisible()
+  },
+}
+
+/** A signed-out visitor can see a trick and its links from a shared list. */
+export const SharedListVisitor: Story = {
+  args: { trickId: sharedTrick.id, listId: sharedTrickList.id },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      signedOut,
+      http.get('/lists/{listId}/tricks/{id}', ({ response, params }) => {
+        expect(params.listId).toBe(sharedTrickList.id)
+        expect(params.id).toBe(sharedTrick.id)
+        return response(200).json(sharedTrick)
+      }),
+      http.get('/tricks/{id}/links', ({ request, response }) => {
+        expect(new URL(request.url).searchParams.get('listId')).toBe(sharedTrickList.id)
+        return response(200).json([
+          {
+            id: sharedTrick.id,
+            label: 'Cascade tutorial',
+            url: 'https://example.test/cascade',
+            kind: 'source',
+          },
+        ])
+      }),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('heading', { name: 'Learning cascade' })).toBeVisible()
+    await expect(await canvas.findByRole('link', { name: 'Cascade tutorial' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Add to my library' })).toBeVisible()
   },
 }

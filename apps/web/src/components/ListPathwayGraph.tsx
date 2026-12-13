@@ -73,6 +73,7 @@ function curve(x1: number, y1: number, x2: number, y2: number) {
  * learning order.
  */
 export function ListPathwayGraph({
+  listId,
   entries,
   edges,
   suggestions = [],
@@ -81,6 +82,7 @@ export function ListPathwayGraph({
   onAddEdge,
   onRemoveEdge,
 }: {
+  listId?: string
   entries: ListEntry[]
   edges: PathwayEdge[]
   /** Edges the owner may accept, drawn dashed while editing. */
@@ -394,7 +396,7 @@ export function ListPathwayGraph({
               <UnstyledButton
                 key={entry.id}
                 component={Link}
-                to={trickHref(entry.trick.id)}
+                to={trickHref(entry.trick.id, entry.trick.community ? undefined : listId)}
                 style={style}
                 aria-current={centred || undefined}
                 onClick={(e: MouseEvent) => {

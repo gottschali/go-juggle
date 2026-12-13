@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { http, listEntries, lists, signedIn } from '../../.storybook/msw-handlers'
+import {
+  http,
+  listEntries,
+  lists,
+  sharedTrick,
+  sharedTrickList,
+  signedIn,
+} from '../../.storybook/msw-handlers'
+import { trickHref } from '../lib/routes'
 import { ListEntries } from './ListEntries'
 
 /** Each story starts from the device's default layout, and leaves it so. */
@@ -222,5 +230,37 @@ export const LearningPathGraph: Story = {
       'aria-pressed',
       'false',
     )
+  },
+}
+
+/** A trick link from a shared list carries the list along to the trick page. */
+export const SharedListTrickLink: Story = {
+  args: { list: sharedTrickList },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/lists/{id}/items', ({ response }) =>
+        response(200).json(
+          listEntries
+            .filter((entry) => entry.trick)
+            .slice(0, 1)
+            .map((entry) => ({ ...entry, trick: sharedTrick, goals: [] })),
+        ),
+      ),
+    )
+    return clearStoredLayout()
+  },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole('link', { name: 'Learning cascade' })
+    await expect(link).toHaveAttribute('href', trickHref(sharedTrick.id, sharedTrickList.id))
+  },
+}
+
+/** Making a list public hides its goals even while the previous entries are cached. */
+export const PublicList: Story = {
+  args: { list: { ...lists[0], visibility: 'public' } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('link', { name: '531' })).toBeVisible()
+    await expect(canvas.queryByText('Qualify 531 in front of the club')).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: /set a goal/i })).not.toBeInTheDocument()
   },
 }

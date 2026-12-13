@@ -242,6 +242,8 @@ export const urlParams = {
   /** A state picked from the States row, pointed out in the state graph. */
   infoState: param('state', parseAsString, ''),
 
+  /** The list through which a trick was opened. */
+  trickFromList: param('fromList', parseAsString, ''),
   // Trick library (TrickTable's filters, see TrickFilter)
   trickLibraryTab: param(
     'tab',
