@@ -165,3 +165,32 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
 	assert.Nil(t, trick("Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
 }
+
+// TestSeedLibraryOfJugglingIsALearningPath checks the Library of Juggling
+// comes as a learning path made from its tricks' prerequisites, with no
+// connection the others already imply.
+func TestSeedLibraryOfJugglingIsALearningPath(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.NewPool(t)
+	q := dbgen.New(pool)
+	require.NoError(t, Seed(ctx, pool, q), "Seed")
+	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
+	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: LibraryOfJugglingList}))(t)
+	assert.Equal(t, dbgen.ListModePathway, list.Mode)
+	rows := must.OK(q.ListTrickListEdges(ctx, list.ID))(t)
+	require.NotEmpty(t, rows, "connections from the prerequisites")
+	edges := make([][2]pgtype.UUID, len(rows))
+	for i, r := range rows {
+		edges[i] = [2]pgtype.UUID{r.FromItemID, r.ToItemID}
+	}
+	for i, e := range edges {
+		rest := append(append([][2]pgtype.UUID{}, edges[:i]...), edges[i+1:]...)
+		assert.False(t, reaches(rest, e[0], e[1]), "connection %d is implied by the others", i)
+		assert.False(t, reaches(edges, e[1], e[0]), "connection %d closes a cycle", i)
+	}
+
+	// Seeding again adds nothing.
+	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
+	require.NoError(t, Seed(ctx, pool, q), "second Seed")
+	assert.Len(t, must.OK(q.ListTrickListEdges(ctx, list.ID))(t), len(rows))
+}
