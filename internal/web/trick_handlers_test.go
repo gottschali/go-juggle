@@ -161,7 +161,7 @@ func (f *fakeTricks) SetAnimation(_ context.Context, _, id pgtype.UUID, a *servi
 	return dbgen.Trick{ID: id, Animation: raw}, f.err
 }
 
-func (f *fakeTricks) Update(_ context.Context, _, id pgtype.UUID, fields service.TrickFields) (dbgen.Trick, error) {
+func (f *fakeTricks) UpdateAs(_ context.Context, _ dbgen.User, id pgtype.UUID, fields service.TrickFields) (dbgen.Trick, error) {
 	f.record("Update", id, text(fields.Name), fields.Siteswap)
 	return dbgen.Trick{ID: id}, f.err
 }

@@ -6,6 +6,7 @@ import {
   Button,
   Group,
   Menu,
+  Modal,
   NumberInput,
   Stack,
   Text,
@@ -21,6 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
+import { FeedbackForm } from './FeedbackForm'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
@@ -47,7 +49,7 @@ import { AddToUpNextButton } from './AddToUpNextButton'
 import { invalidateTrickArchive } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
-import { dangerColor, difficultyColor, neutralColor } from '../colors'
+import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { SectionTitle } from './TrickSectionTitle'
 import { TrickLinks } from './TrickLinks'
@@ -58,7 +60,7 @@ import { UnpublishTrickModal } from './UnpublishTrickModal'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
-/** Edits every field of an owned trick at once (the API replaces them all). */
+/** Replaces the metadata of an owned trick or a moderated community entry. */
 function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) {
   // Controlled, unlike the app's other forms: the name and the siteswap
   // fill each other in as the user types (useTrickAutofill), and an
@@ -81,12 +83,15 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
       siteswap: values.siteswap.trim() || undefined,
       description: values.description.trim() || undefined,
       difficulty: values.difficulty === '' ? undefined : values.difficulty,
-      numProps: values.numProps === '' ? undefined : values.numProps,
+      numProps:
+        values.numProps === '' || (trick.community && values.siteswap.trim())
+          ? undefined
+          : values.numProps,
     }),
   })
   useTrickAutofill({
-    name: form.values.name,
-    siteswap: form.values.siteswap,
+    name: trick.community ? '' : form.values.name,
+    siteswap: trick.community ? '' : form.values.siteswap,
     setName: (name) => form.setFieldValue('name', name),
     setSiteswap: (siteswap) => form.setFieldValue('siteswap', siteswap),
   })
@@ -111,6 +116,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
           <NumberInput
             label="Props"
             min={1}
+            disabled={Boolean(trick.community && form.values.siteswap.trim())}
             w={100}
             {...form.getInputProps('numProps')}
             onChange={(v) => form.setFieldValue('numProps', typeof v === 'number' ? v : '')}
@@ -221,7 +227,17 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Badge>
           </Tooltip>
         ) : null}
-        <Title order={3}>{trickLabel(trick)}</Title>
+        <Title order={3} style={{ overflowWrap: 'anywhere' }}>
+          {trickLabel(trick)}
+          {trick.community && (
+            <>
+              {'\u00a0'}
+              <Tooltip label="Community" events={{ hover: true, focus: true, touch: true }}>
+                <PublicIcon size={16} role="img" aria-label="Community" tabIndex={0} />
+              </Tooltip>
+            </>
+          )}
+        </Title>
         {trick.siteswap ? (
           <Tooltip label="Open in Siteswap Info">
             <Badge
@@ -235,12 +251,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Badge>
           </Tooltip>
         ) : null}
-        {trick.difficulty != null ? (
-          <Badge color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge>
-        ) : null}
-        {trick.community ? (
-          <Badge leftSection={<PublicIcon size={14} />}>Community</Badge>
-        ) : trick.owned ? null : (
+        {!trick.community && !trick.owned && (
           <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
             <Badge color={neutralColor}>Shared</Badge>
           </Tooltip>
@@ -402,6 +413,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
     Boolean((location.state as { editing?: boolean } | null)?.editing),
   )
   const [merging, setMerging] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [communityAction, setCommunityAction] = useState<'publish' | 'use' | 'unpublish' | null>(
     null,
   )
@@ -429,7 +441,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
       )}
       // The trick turns into its form in place rather than opening a modal.
       onEdit={() => setEditing(true)}
-      canEdit={(trick) => trick.owned && !editing}
+      canEdit={(trick) => !editing && (trick.owned || Boolean(trick.community && user?.isAdmin))}
       canDelete={(trick) => trick.owned}
       menuItems={(trick) => (
         <>
@@ -461,6 +473,9 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
                 Use community version
               </Menu.Item>
             </>
+          )}
+          {trick.community && (
+            <Menu.Item onClick={() => setReporting(true)}>Suggest a change or report</Menu.Item>
           )}
           {trick.viewerIsPublisher && (
             <Menu.Item
@@ -518,7 +533,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               <TrickHeader trick={trick} loggedIn={loggedIn} />
             </WithPatternPreview>
           )}
-          {loggedIn && editing ? <TrickTagsSection trick={trick} /> : null}
+          {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} editing={editing} />
           <TrickReferences trick={trick} editing={editing} />
           {loggedIn ? <SamePatternTricks trick={trick} /> : null}
@@ -530,6 +545,11 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
             </>
           ) : null}
           <TrickSiteswap trick={trick} />
+          {reporting && (
+            <Modal opened title="Suggest a change or report" onClose={() => setReporting(false)}>
+              <FeedbackForm trick={trick} />
+            </Modal>
+          )}
           {communityAction === 'unpublish' ? (
             <UnpublishTrickModal trick={trick} onClose={() => setCommunityAction(null)} />
           ) : communityAction ? (

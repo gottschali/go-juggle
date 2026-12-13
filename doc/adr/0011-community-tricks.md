@@ -48,7 +48,7 @@ Records appear only through the juggler-profile setting that already exists, nev
 
 The existing `PublicIcon` (globe) marks a community trick, already in `icons.ts`. A private trick is the default and carries no marker in tables and pickers, so two entries called "Cascade" are told apart by the globe on the community one.
 
-- The trick page header shows a chip: "Community" with the globe, or "Only you" with the lock (`PrivateIcon`).
+- Put the globe after the community trick’s name, with a "Community" tooltip. Keep difficulty in the edit form and filters.
 - The library page has two scopes, a tab "My library | Community". The Community tab is the catalog: public tricks sorted by popularity, with an Add button on each row. No new page.
 - In My library, the Filters dialog has a visibility toggle: All, Private, Public. Per the app's UI rules it lives in the dialog, not on the page.
 - The trick page of a public trick is split by a ruler. Above it is the community entry: name, siteswap, public description, links, animation. Below it, under "Only you", are notes, your difficulty rating, goals, logs and tags. A private trick has no ruler. When the juggler profile shows records publicly, the logs area carries a small line saying so, because the profile setting, not the trick, controls that.
@@ -96,7 +96,7 @@ The existing #243 quotas apply to personal storage and feedback. Publishing requ
 
 A "Suggest a change or report" entry in the trick's more-actions menu opens the existing feedback form with the trick prefilled. The feedback table gets a nullable `trick_id` (`ON DELETE SET NULL`), and the admin feedback view links to the trick. The moderator applies the change by hand.
 
-- **Siteswap and props are frozen** on a public trick once any other user has data on it. Changing them would silently rewrite everyone's records. The fix for a wrong siteswap is to create the right trick and merge.
+- **Prop count is frozen** on a public trick once another user has it in their library. Moderators can correct the siteswap at the same prop count. Historical logs keep their recorded catches and times, and estimates based on the siteswap use the corrected pattern.
 - Structured suggestions (add a link, change a field, duplicate-of) with a queue, and revision history with diffs, are followups.
 
 ### 7. Merge

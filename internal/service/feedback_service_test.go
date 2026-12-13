@@ -92,3 +92,33 @@ func TestFeedbackService_AGuestIsAnsweredAtTheAddressItGives(t *testing.T) {
 	assert.True(t, row.UserID.Valid, "the guest is the sender")
 	assert.Equal(t, "g@example.com", row.Email.String, "a guest has no account address, so the one it gave is kept")
 }
+
+func TestFeedbackService_AttachesCommunityTrick(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	tricks := NewTrickService(q, pool)
+	feedback := NewFeedbackService(q, pool)
+	admins := NewAdminService(q, pool)
+	createTestCommunity(t, q)
+	author := createTestUser(t, q)
+	admin := makeAdmin(t, q, createTestUser(t, q))
+	private := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), named("Shower")))(t)
+	fields := FeedbackFields{TrickID: private.ID, Message: "The description needs a source."}
+
+	_, err := feedback.Submit(ctx, dbgen.User{}, newTestUUID(t), fields)
+	require.ErrorIs(t, err, ErrNotFound)
+
+	must.OK(tricks.Publish(ctx, author, private.ID, "Shower", ""))(t)
+	report := must.OK(feedback.Submit(ctx, dbgen.User{}, newTestUUID(t), fields))(t)
+	assert.Equal(t, private.ID, report.TrickID)
+	inbox := must.OK(admins.Feedback(ctx, admin, false, 10))(t)
+	require.Len(t, inbox, 1)
+	assert.Equal(t, report.TrickID, inbox[0].TrickID)
+
+	_, err = pool.Exec(ctx, "DELETE FROM tricks WHERE id = $1", private.ID)
+	require.NoError(t, err)
+	inbox = must.OK(admins.Feedback(ctx, admin, false, 10))(t)
+	require.Len(t, inbox, 1)
+	assert.False(t, inbox[0].TrickID.Valid)
+	assert.Equal(t, report.Message, inbox[0].Message)
+}

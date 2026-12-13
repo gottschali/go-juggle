@@ -67,8 +67,8 @@ func inTx(ctx context.Context, db TxBeginner, q *dbgen.Queries, fn func(*dbgen.Q
 }
 
 // TrickService wraps trick CRUD and the data hanging off a trick (links,
-// references, private notes). Writing a trick is owner-only; reading it is
-// allowed for anything GetReadable admits.
+// references, private notes). Owners edit private tricks, and moderators
+// edit community metadata. GetReadable governs reading access.
 type TrickService struct {
 	q  *dbgen.Queries
 	db TxBeginner
@@ -356,21 +356,39 @@ func (s *TrickService) Update(ctx context.Context, owner, id pgtype.UUID, f Tric
 		if err != nil {
 			return dbgen.Trick{}, err
 		}
-		updated, err := q.UpdateTrick(ctx, dbgen.UpdateTrickParams{
-			ID:          id,
-			Name:        optionalText(f.Name),
-			SiteswapID:  siteswapID,
-			Description: optionalText(f.Description),
-			Difficulty:  optionalInt2(f.Difficulty),
-			NumProps:    optionalInt2(f.NumProps),
-			UpdatedAt:   requiredTimestamptz(time.Now()),
-			UpdatedBy:   owner,
-		})
-		if err != nil {
-			return dbgen.Trick{}, dbError("trick: update", err)
-		}
-		return updated, nil
+		return saveTrickFields(ctx, q, id, owner, siteswapID, f)
 	})
+}
+
+// UpdateAs replaces a trick's metadata for its owner or a community moderator.
+func (s *TrickService) UpdateAs(ctx context.Context, user dbgen.User, id pgtype.UUID, f TrickFields) (dbgen.Trick, error) {
+	if IsAdmin(user) {
+		trick, err := s.GetReadable(ctx, user.ID, id)
+		if err != nil {
+			return dbgen.Trick{}, err
+		}
+		if trick.Visibility == dbgen.TrickVisibilityPublic {
+			return s.editCommunityTrick(ctx, id, f)
+		}
+	}
+	return s.Update(ctx, user.ID, id, f)
+}
+
+func saveTrickFields(ctx context.Context, q *dbgen.Queries, id, updatedBy, siteswapID pgtype.UUID, f TrickFields) (dbgen.Trick, error) {
+	updated, err := q.UpdateTrick(ctx, dbgen.UpdateTrickParams{
+		ID:          id,
+		Name:        optionalText(f.Name),
+		SiteswapID:  siteswapID,
+		Description: optionalText(f.Description),
+		Difficulty:  optionalInt2(f.Difficulty),
+		NumProps:    optionalInt2(f.NumProps),
+		UpdatedAt:   requiredTimestamptz(time.Now()),
+		UpdatedBy:   updatedBy,
+	})
+	if err != nil {
+		return dbgen.Trick{}, dbError("trick: update", err)
+	}
+	return updated, nil
 }
 
 // Delete soft-deletes a trick owner owns.
