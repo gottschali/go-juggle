@@ -67,7 +67,9 @@ Public names that already break the rules are listed once by a script for the mo
 
 ### 3. Readability
 
-A user can read a trick if they own it, it is public, or it is on a list they may open. Personal data (logs, goals, notes) attaches only to the user's own tricks and public ones. From a shared list, "Add to my library" offers the community match first and a private copy second. This fixes the shared-list bug in #367 without publishing anything.
+A user can read a trick if they own it, it is public, or it is on a list they may open. A trick link from a link-only list carries the list ID. The server checks that the trick still belongs to that readable list. Those tricks stay out of global search and the readable-trick picker. Personal data (logs, goals, notes) attaches only to the user's own tricks and public ones. From a shared list, "Add to my library" offers the community match first and a private copy second. This fixes the shared-list bug in #367 without publishing anything.
+
+Link-only lists include the owner’s list goals and progress. Public lists hide both, and changing the list back to link-only restores their display.
 
 ### 4. Library membership
 
@@ -103,7 +105,7 @@ A "Suggest a change or report" entry in the trick's more-actions menu opens the 
 
 A private merge lets the owner pick the surviving fields. "Use community version" takes an owned private trick and an equivalent public target. When both have siteswaps, they must have the same canonical notation. If either lacks a siteswap, their names must match and their known prop counts must agree.
 
-Personal data stays with each account, including for people who practiced the private trick through a shared list. The public target keeps its content and references. Links, descriptions and outgoing references from the private copy stay out of the catalog. The retired trick records `merged_into_id`. Old URLs resolve to the surviving trick for viewers who can read it. Moderator merges between public tricks are deferred.
+Personal data stays with each account, including for people who practiced the private trick through a shared list. The public target keeps its content and references. Links, descriptions and outgoing references from the private copy stay out of the catalog. The retired trick records `merged_into_id`. Old URLs resolve to the surviving trick for viewers who can read it. A moderator can merge one public trick into another. The target keeps its metadata and publication credit, and public links and references move with the personal data. Merges reject conflicting known prop counts and respect the prop-count lock on the retired trick.
 
 List entries are merged within each list. When only the source has an entry, keep its item ID, position, note, edges and completion ticks and point it at the surviving trick. When both have entries, keep the target entry's ID and position, append the source note if it differs from the current target note, and keep completion for each viewer who ticked either entry. Keep existing edges between surviving items. Redirect source edges to the target in original creation order, skipping duplicates, self-edges and any edge that would introduce a cycle.
 
@@ -161,7 +163,7 @@ Wording on screen: "Community" and "Only you", and "Make my own version" instead
 
 - Personalized onboarding can later ask what the juggler wants to learn and how many props they already juggle, then suggest tricks from the catalog.
 
-- Structured suggestions and a moderation queue, revision history with diffs, a moderator role beyond admin, aliases for names, a "trending" sort, a prop switch on logs, per-prop goals and records, a multi-user moderator merge.
+- Structured suggestions and a moderation queue, revision history with diffs, a moderator role beyond admin, aliases for names, a "trending" sort, a prop switch on logs, per-prop goals and records.
 
 ## Consequences
 

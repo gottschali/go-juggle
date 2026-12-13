@@ -120,9 +120,17 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
  * edit mode only: the badges are links, and a remove button beside each
  * was easy to hit by accident.
  */
-export function TrickReferences({ trick, editing }: { trick: Trick; editing: boolean }) {
+export function TrickReferences({
+  trick,
+  editing,
+  listId,
+}: {
+  trick: Trick
+  editing: boolean
+  listId?: string
+}) {
   const queryClient = useQueryClient()
-  const refsQuery = useQuery(trickQueries.references(trick.id))
+  const refsQuery = useQuery(trickQueries.references(trick.id, listId))
   const [adding, setAdding] = useState(false)
   const remove = useMutation({
     mutationFn: (ref: TrickReference) =>
@@ -178,7 +186,13 @@ export function TrickReferences({ trick, editing }: { trick: Trick; editing: boo
                   ) : null
                 }
               >
-                <Anchor component={Link} to={trickHref(r.trick.id)} size="xs" inherit c="inherit">
+                <Anchor
+                  component={Link}
+                  to={trickHref(r.trick.id, r.trick.community ? undefined : listId)}
+                  size="xs"
+                  inherit
+                  c="inherit"
+                >
                   {trickLabel(r.trick)}
                 </Anchor>
               </Badge>

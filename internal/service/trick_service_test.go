@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -491,4 +492,62 @@ func TestForkDecidesEveryColumn(t *testing.T) {
 	for name := range forkColumns {
 		assert.True(t, columns[name], "forkColumns lists %s, which a trick no longer has", name)
 	}
+}
+
+func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	lists := NewListService(q, pool)
+	logs := NewPracticeLogService(q, pool)
+	createTestCommunity(t, q)
+	owner, reader := createTestUser(t, q), createTestUser(t, q)
+
+	private := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
+		Name: new("Learning cascade"), Siteswap: "3",
+	}))(t)
+	another := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), named("Private entry")))(t)
+	shared := must.OK(lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
+		Name: "Shared learning plan", Visibility: dbgen.ListVisibilityShared,
+	}))(t)
+	hidden := must.OK(lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
+		Name: "Hidden", Visibility: dbgen.ListVisibilityPrivate,
+	}))(t)
+	require.NoError(t, lists.AddTrick(ctx, owner.ID, shared.ID, private.ID))
+	require.NoError(t, lists.AddTrick(ctx, owner.ID, hidden.ID, another.ID))
+	must.OK(s.AddLink(ctx, owner.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/cascade", nil))(t)
+	must.OK(s.SetNote(ctx, owner.ID, private.ID, new("Personal note"), nil))(t)
+	cascade := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
+		Name: new("Cascade"), Siteswap: "3",
+	}))(t)
+	cascade = must.OK(s.Publish(ctx, owner, cascade.ID, "Cascade", ""))(t)
+
+	_, err := s.GetDetail(ctx, reader.ID, private.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	scoped := WithTrickListAccess(ctx, shared.ID)
+	assert.Equal(t, private, must.OK(s.GetDetail(scoped, pgtype.UUID{}, private.ID))(t))
+	assert.Len(t, must.OK(s.ListLinks(scoped, pgtype.UUID{}, private.ID))(t), 1)
+	_, err = s.GetDetail(scoped, reader.ID, another.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = s.GetDetail(WithTrickListAccess(ctx, hidden.ID), reader.ID, another.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = logs.Create(scoped, reader.ID, CreateLogParams{
+		ID: newTestUUID(t), TrickID: private.ID, Metric: dbgen.MetricCatches,
+		Grain: dbgen.GrainObservation, Attempts: 1, PerformedAt: time.Now(),
+	})
+	require.ErrorIs(t, err, ErrNotFound)
+
+	matches := must.OK(s.SharedCommunityMatches(scoped, reader.ID, private.ID))(t)
+	require.Len(t, matches, 1)
+	assert.Equal(t, cascade.ID, matches[0].ID)
+	copied := must.OK(s.Fork(scoped, reader.ID, private.ID, newTestUUID(t)))(t)
+	assert.Equal(t, reader.ID, copied.OwnerID)
+	assert.Equal(t, dbgen.TrickVisibilityPrivate, copied.Visibility)
+	assert.Len(t, must.OK(s.ListLinks(ctx, reader.ID, copied.ID))(t), 1)
+	assert.False(t, must.OK(s.GetNote(ctx, reader.ID, copied.ID))(t).Note.Valid)
+
+	require.NoError(t, lists.Delete(ctx, owner.ID, shared.ID))
+	_, err = s.GetDetail(scoped, reader.ID, private.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	assert.Equal(t, copied, must.OK(s.GetDetail(ctx, reader.ID, copied.ID))(t))
 }

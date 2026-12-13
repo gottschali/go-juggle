@@ -18,6 +18,7 @@ var constraintErrors = map[string]error{
 	"users_username_unique_idx":                 ErrUsernameTaken,
 	"tricks_owner_name_unique_idx":              ErrTrickNameTaken,
 	"tricks_owner_nameless_siteswap_unique_idx": ErrTrickSiteswapTaken,
+	"trick_was_merged":                          ErrTrickMerged,
 	"trick_withdrawn_from_community":            ErrCommunityWithdrawn,
 	"tricks_community_name_idx":                 ErrCommunityNameTaken,
 	"tricks_community_nameless_idx":             ErrCommunityPatternTaken,

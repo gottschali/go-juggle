@@ -197,6 +197,9 @@ func mergeTrickData(ctx context.Context, q *dbgen.Queries, owner, target pgtype.
 // ErrInvalidMerge is returned for a merge the service won't run.
 var ErrInvalidMerge = fmt.Errorf("invalid merge")
 
+// ErrTrickMerged means a write arrived after its trick was merged.
+var ErrTrickMerged = errors.New("this trick was merged; reopen it and try again")
+
 func compareUUIDs(a, b pgtype.UUID) int {
 	return slices.Compare(a.Bytes[:], b.Bytes[:])
 }

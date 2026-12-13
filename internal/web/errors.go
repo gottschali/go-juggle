@@ -57,7 +57,7 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict), errors.Is(err, service.ErrIDTaken),
 		errors.Is(err, service.ErrTrickNameTaken), errors.Is(err, service.ErrTrickSiteswapTaken),
 		errors.Is(err, service.ErrCommunityNameTaken), errors.Is(err, service.ErrCommunityPatternTaken),
-		errors.Is(err, service.ErrCommunityPropsLocked), errors.Is(err, service.ErrCommunityInUse), errors.Is(err, service.ErrCommunityWithdrawn),
+		errors.Is(err, service.ErrCommunityPropsLocked), errors.Is(err, service.ErrCommunityInUse), errors.Is(err, service.ErrTrickMerged), errors.Is(err, service.ErrCommunityWithdrawn),
 		errors.Is(err, service.ErrLinkExists), errors.Is(err, service.ErrReferenceExists),
 		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken), errors.Is(err, service.ErrUpNextTaken):
 		return huma.Error409Conflict(err.Error())

@@ -19,7 +19,10 @@ export const New: Story = {
     await expect(args.onSubmit).not.toHaveBeenCalled()
 
     await userEvent.type(canvas.getByRole('textbox', { name: /Name/ }), '  Club passing  ')
+    await userEvent.click(canvas.getByRole('radio', { name: 'Shared by link' }))
+    await expect(canvas.getByText(/how far along its goals are/)).toBeVisible()
     await userEvent.click(canvas.getByRole('radio', { name: 'Public' }))
+    await expect(canvas.getByText(/Your goals are hidden/)).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Create list' }))
     await expect(args.onSubmit).toHaveBeenCalledWith(
       { name: 'Club passing', description: '', icon: 'ListBullets', visibility: 'public' },

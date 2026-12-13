@@ -104,3 +104,78 @@ func TestUseCommunityRejectsIncompatibleAndPrivateTargets(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidMerge, "the same name cannot move records to a different siteswap")
 	assert.Equal(t, source.ID, must.OK(s.GetDetail(ctx, author.ID, source.ID))(t).ID)
 }
+
+func TestModeratorMergeMovesPublicDataWithoutChangingTheTarget(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	lists := NewListService(q, pool)
+	logs := NewPracticeLogService(q, pool)
+	createTestCommunity(t, q)
+	author, other, reader := createTestUser(t, q), createTestUser(t, q), createTestUser(t, q)
+	moderator := createTestUser(t, q)
+	moderator.Role = dbgen.UserRoleAdmin
+
+	src := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+		Siteswap: "441", Name: new("Variant name"),
+	}))(t)
+	const sourceLink = "https://example.test/source"
+	must.OK(s.AddLink(ctx, author.ID, src.ID, newTestUUID(t), dbgen.LinkKindSource, sourceLink, nil))(t)
+	src = must.OK(s.Publish(ctx, author, src.ID, "Variant name", ""))(t)
+	target := must.OK(s.Create(ctx, other.ID, newTestUUID(t), TrickFields{
+		Siteswap: "441", Name: new("Correct name"),
+	}))(t)
+	target = must.OK(s.Publish(ctx, other, target.ID, "Correct name", "The established version."))(t)
+	mismatch := must.OK(s.Create(ctx, other.ID, newTestUUID(t), TrickFields{
+		Siteswap: "4", Name: new("Fountain"),
+	}))(t)
+	mismatch = must.OK(s.Publish(ctx, other, mismatch.ID, "Fountain", ""))(t)
+
+	_, err := s.MergeCommunity(ctx, author, src.ID, target.ID)
+	require.ErrorIs(t, err, ErrForbidden)
+	_, err = s.MergeCommunity(ctx, moderator, src.ID, mismatch.ID)
+	require.ErrorIs(t, err, ErrInvalidMerge)
+
+	list := shareOnList(t, lists, reader.ID, src.ID, dbgen.ListVisibilityShared)
+	require.NoError(t, lists.AddTrick(ctx, reader.ID, list.ID, target.ID))
+	before := must.OK(lists.Entries(ctx, reader.ID, list.ID))(t)
+	require.Len(t, before, 2)
+
+	must.OK(s.SetNote(ctx, reader.ID, src.ID, new("Reader's source note"), nil))(t)
+	must.OK(s.SetNote(ctx, reader.ID, target.ID, new("Reader's target note"), nil))(t)
+	must.OK(s.SetNote(ctx, author.ID, src.ID, new("Author's note"), nil))(t)
+	record := must.OK(logs.Create(ctx, reader.ID, CreateLogParams{
+		ID: newTestUUID(t), TrickID: src.ID, Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
+		Attempts: 1, MaxValue: new(19.0), PerformedAt: time.Now(),
+	}))(t)
+	must.OK(s.SetLibraryArchived(ctx, author.ID, src.ID, true))(t)
+
+	kept := must.OK(s.MergeCommunity(ctx, moderator, src.ID, target.ID))(t)
+	assert.Equal(t, target, kept)
+	assert.Equal(t, target, must.OK(s.MergeCommunity(ctx, moderator, src.ID, target.ID))(t))
+	assert.Equal(t, target.ID, must.OK(s.GetDetail(ctx, pgtype.UUID{}, src.ID))(t).ID)
+	assert.Equal(t, "Reader's target note\n\nReader's source note", must.OK(s.GetNote(ctx, reader.ID, target.ID))(t).Note.String)
+	assert.Equal(t, "Author's note", must.OK(s.GetNote(ctx, author.ID, target.ID))(t).Note.String)
+	assert.False(t, must.OK(s.GetNote(ctx, moderator.ID, target.ID))(t).Note.Valid)
+	assert.True(t, must.OK(s.LibraryEntry(ctx, author.ID, target.ID))(t).ArchivedAt.Valid)
+
+	after := must.OK(lists.Entries(ctx, reader.ID, list.ID))(t)
+	require.Len(t, after, 1)
+	assert.Equal(t, before[1].ID, after[0].ID)
+	moved := must.OK(q.GetLog(ctx, record.ID))(t)
+	assert.Equal(t, reader.ID, moved.UserID)
+	assert.Equal(t, target.ID, moved.TrickID)
+	links := must.OK(s.ListLinks(ctx, pgtype.UUID{}, target.ID))(t)
+	require.Len(t, links, 1)
+	assert.Equal(t, sourceLink, links[0].Url)
+
+	// An in-flight write that had already checked access cannot be left
+	// attached to the retired trick after the merge transaction commits.
+	now := requiredTimestamptz(time.Now())
+	_, err = q.CreateLog(ctx, dbgen.CreateLogParams{
+		ID: newTestUUID(t), TrickID: src.ID, UserID: reader.ID, CreatedBy: reader.ID,
+		Grain: dbgen.GrainObservation, Metric: dbgen.MetricCatches, Attempts: 1,
+		CreatedAt: now, PerformedAt: now,
+	})
+	require.ErrorIs(t, dbError("late practice log", err), ErrTrickMerged)
+}

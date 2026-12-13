@@ -166,7 +166,11 @@ func TestTrickService_MergeDuplicateListEntries(t *testing.T) {
 	assert.Equal(t, "Target note\n\nSource note", entries[0].Note)
 
 	assert.ElementsMatch(t, []ListEdge{{target, middle}, {target, next}, {prev, target}}, edgesOf(t, f))
-	assert.Equal(t, int64(3), must.OK(f.q.CountTrickListEdges(ctx, list))(t))
+	// The pathway only displays edges between live items. Also check that
+	// edges to the merged item were removed from the database.
+	var edgeCount int
+	require.NoError(t, f.pool.QueryRow(ctx, "SELECT count(*) FROM trick_list_edges WHERE trick_list_id = $1", list).Scan(&edgeCount))
+	assert.Equal(t, 3, edgeCount)
 	for _, user := range []pgtype.UUID{owner, viewer.ID} {
 		path := must.OK(f.lists.Pathway(ctx, user, list))(t)
 		assert.Equal(t, []pgtype.UUID{target}, path.Ticked)
