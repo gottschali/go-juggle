@@ -45,8 +45,8 @@ const SWAP_SETTLE_MS = 560
 const REPEAT_STEP_MS = 680
 
 function describeStep(step: PatternStep): string {
-  if (step.type === 'repeat') return `repeat ×${step.k}: ${step.before} → ${step.after}`
-  return `swap ${step.from}↔${step.to}: ${step.before} → ${step.after}`
+  if (step.type === 'repeat') return `Repeat ${step.before} ${step.k} times to get ${step.after}`
+  return `Swap sites ${step.from} and ${step.to} in ${step.before} to get ${step.after}`
 }
 
 // A bare single throw (e.g. "3") is a period-1 pattern with only one site,
@@ -104,10 +104,9 @@ export default function SiteswapExplorerPanel() {
 
   const throws = useMemo(() => parseVanillaThrows(working) ?? [], [working])
   const period = throws.length
-  const { data: info } = useQuery({
-    ...siteswapQueries.info(working),
-    placeholderData: (previous) => previous,
-  })
+  const { data: info } = useQuery(siteswapQueries.info(working))
+  const orbitCount = info?.site_orbits?.length ?? 0
+  const patternCount = Object.keys(graph.nodes).length
   const playing = playback?.playing ?? false
 
   const pickSite = (site: number) => {
@@ -219,8 +218,8 @@ export default function SiteswapExplorerPanel() {
     setAnim(null)
     const goal = steps.length ? steps[steps.length - 1].after : rootPattern
     const count = `${steps.length} step${steps.length !== 1 ? 's' : ''}`
-    setMessage(`${goal}: ${count}`)
-    setPlayback({ steps, index: 0, playing: true })
+    setMessage(steps.length ? `${count} from ${rootPattern} to ${goal}.` : `Already at ${goal}.`)
+    setPlayback({ steps, index: 0, playing: steps.length > 0 })
     // The derivation's patterns in order, from the start to the target.
     const path = [rootPattern]
     for (const step of steps) {
@@ -228,7 +227,7 @@ export default function SiteswapExplorerPanel() {
     }
     setResult({
       title: `Derivation of ${goal}`,
-      description: `From ${rootPattern} in ${count} of swaps and repeats, found with the Siteswap Explorer.`,
+      description: `${count} from ${rootPattern} to ${goal}.`,
       patterns: path,
     })
   }
@@ -298,13 +297,15 @@ export default function SiteswapExplorerPanel() {
     })
     setResult({
       title: `Patterns reachable from ${rootPattern}`,
-      description: `Every pattern up to period ${filled.cap} the Siteswap Explorer reaches from ${rootPattern} by swaps and repeats.`,
+      description: `Patterns up to period ${filled.cap}, found by repeating ${rootPattern} and swapping landing sites.`,
       patterns: filled.nodes,
     })
     const skipped = filled.skipped_periods
     setMessage(
-      `Filled periods up to ${filled.cap}: ${filled.nodes.length} patterns, ${filled.edges.length} edges` +
-        (skipped.length ? ` (skipped ${skipped.join(', ')}: too large)` : ''),
+      `Filled the graph up to period ${filled.cap}.` +
+        (skipped.length
+          ? ` Too many patterns to fill ${skipped.length === 1 ? 'period' : 'periods'} ${skipped.join(', ')}.`
+          : ''),
     )
   }
 
@@ -313,16 +314,17 @@ export default function SiteswapExplorerPanel() {
       return (
         <Text size="xs" c={invalidColor} component="span">
           Playing step {Math.min(playback!.index + 1, playback!.steps.length)} of{' '}
-          {playback!.steps.length}...
+          {playback!.steps.length}
         </Text>
       )
     }
-    if (selection.length === 0) return 'Pick the anchor site, then the target site.'
-    if (selection.length === 1) return 'Now pick the target site (forward from the anchor).'
+    if (selection.length === 0) return 'Select two sites to swap.'
+    if (selection.length === 1) return 'Select the second site.'
     if (swapPossible) {
       return (
         <Text size="xs" component="span">
-          Site {from} to {to} (distance {distance}) gives <Code fw={700}>{preview!.after}</Code>
+          Swapping site {from} with site {to} ({distance} {distance === 1 ? 'beat' : 'beats'}{' '}
+          forward) gives <Code fw={700}>{preview!.after}</Code>
         </Text>
       )
     }
@@ -339,17 +341,28 @@ export default function SiteswapExplorerPanel() {
         <Stack gap="sm">
           <Group justify="space-between" align="baseline">
             <Text size="sm" fw={600} c="dimmed">
-              Workbench
+              Current pattern
             </Text>
             <Code fz="xl" fw={700}>
               {working}
             </Code>
           </Group>
           <Group justify="space-between">
-            <Text size="xs" c="dimmed" ff="monospace">
-              {info?.props} balls · period {period} · {info?.site_orbits?.length ?? 0} orbit
-              {info?.site_orbits?.length !== 1 ? 's' : ''}
-            </Text>
+            <Group gap="sm">
+              {info?.props !== undefined ? (
+                <Text size="xs" c="dimmed">
+                  {info.props} {info.props === 1 ? 'ball' : 'balls'}
+                </Text>
+              ) : null}
+              <Text size="xs" c="dimmed">
+                Period {period}
+              </Text>
+              {info ? (
+                <Text size="xs" c="dimmed">
+                  {orbitCount} {orbitCount === 1 ? 'orbit' : 'orbits'}
+                </Text>
+              ) : null}
+            </Group>
             <SegmentedControl
               size="xs"
               value={view}
@@ -366,7 +379,7 @@ export default function SiteswapExplorerPanel() {
                     </>
                   ),
                 },
-                { value: 'arc', label: 'Axis' },
+                { value: 'arc', label: 'Line' },
               ]}
             />
           </Group>
@@ -399,7 +412,7 @@ export default function SiteswapExplorerPanel() {
             <Tooltip
               label={
                 <Text size="xs" maw={220}>
-                  Pick the anchor site, then the target site. Order matters: in{' '}
+                  The order of the sites matters. In{' '}
                   <Text component="span" ff="monospace" fw={700}>
                     42
                   </Text>
@@ -423,7 +436,7 @@ export default function SiteswapExplorerPanel() {
                 color={primeColor}
                 disabled={!swapPossible || playing}
                 onClick={doSwap}
-                aria-label="Switch landing sites"
+                aria-label="Swap landing sites"
               >
                 <SwapSitesIcon size={18} />
               </ActionIcon>
@@ -438,10 +451,10 @@ export default function SiteswapExplorerPanel() {
               <SiteswapPatternInput
                 value={startInput}
                 onChange={setStartInput}
-                label="Start pattern"
+                label="Starting pattern"
               />
               <Button variant="default" onClick={setStart}>
-                Restart
+                Start over
               </Button>
             </Group>
             {startError ? (
@@ -451,7 +464,7 @@ export default function SiteswapExplorerPanel() {
             ) : null}
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                repeat
+                Repeat
               </Text>
               <Button
                 size="compact-sm"
@@ -459,7 +472,7 @@ export default function SiteswapExplorerPanel() {
                 disabled={playing}
                 onClick={() => doRepeat(2)}
               >
-                x2
+                2 times
               </Button>
               <Button
                 size="compact-sm"
@@ -467,7 +480,7 @@ export default function SiteswapExplorerPanel() {
                 disabled={playing}
                 onClick={() => doRepeat(3)}
               >
-                x3
+                3 times
               </Button>
             </Group>
           </Stack>
@@ -484,7 +497,7 @@ export default function SiteswapExplorerPanel() {
             <SiteswapPatternInput
               value={targetInput}
               onChange={setTargetInput}
-              label="Derive target"
+              label="Target pattern"
             />
             {playing ? (
               <Button
@@ -496,7 +509,7 @@ export default function SiteswapExplorerPanel() {
               </Button>
             ) : (
               <Button leftSection={<PlayIcon size={13} />} onClick={doDerive}>
-                Derive
+                Find steps
               </Button>
             )}
             <Button
@@ -510,7 +523,7 @@ export default function SiteswapExplorerPanel() {
             </Button>
           </Group>
           {message ? (
-            <Text size="xs" c="dimmed" ff="monospace">
+            <Text size="sm" c="dimmed">
               {message}
             </Text>
           ) : null}
@@ -520,7 +533,6 @@ export default function SiteswapExplorerPanel() {
                 <Text
                   key={i}
                   size="xs"
-                  ff="monospace"
                   c={i > playback.index ? 'dimmed' : undefined}
                   fw={i === playback.index && playing ? 700 : undefined}
                 >
@@ -539,7 +551,7 @@ export default function SiteswapExplorerPanel() {
             />
           </Card>
           <Group gap="md">
-            <Text size="xs" c="dimmed" ff="monospace">
+            <Text size="xs" c="dimmed">
               <span
                 style={{
                   display: 'inline-block',
@@ -549,9 +561,9 @@ export default function SiteswapExplorerPanel() {
                   marginRight: 4,
                 }}
               />
-              swap
+              Swap
             </Text>
-            <Text size="xs" c="dimmed" ff="monospace">
+            <Text size="xs" c="dimmed">
               <span
                 style={{
                   display: 'inline-block',
@@ -561,16 +573,16 @@ export default function SiteswapExplorerPanel() {
                   marginRight: 4,
                 }}
               />
-              repeat
+              Repeat
             </Text>
-            <Text size="xs" c="dimmed" ff="monospace" ml="auto">
-              {Object.keys(graph.nodes).length} patterns
+            <Text size="xs" c="dimmed" ml="auto">
+              {patternCount} {patternCount === 1 ? 'pattern' : 'patterns'}
             </Text>
             <Tooltip
               label={
                 result
-                  ? 'Show the last derive or fill as a list, to browse or save'
-                  : 'Derive or fill first'
+                  ? 'Browse or save the patterns from the last search'
+                  : 'Find steps or fill the graph first'
               }
             >
               <Button
