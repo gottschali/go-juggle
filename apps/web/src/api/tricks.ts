@@ -22,6 +22,7 @@ import type {
   TrickNote,
   TrickReference,
 } from './types'
+import { signedInRead } from '../lib/session'
 
 /** The current user's own tricks. */
 export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
@@ -170,10 +171,11 @@ export const trickQueries = {
   practiceMatches: (filter: PracticeFilter) =>
     queryOptions({
       queryKey: [...practiceMatchKey, filter],
-      queryFn: ({ signal }) =>
+      queryFn: signedInRead([], ({ signal }) =>
         apiClient.post('stats/trick-matches', { json: filter, signal }).json<string[]>(),
+      ),
     }),
-  list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: fetchTricks }),
+  list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
   readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
   allForTrick: (id: string) => [...key, id],
@@ -202,7 +204,8 @@ export const trickQueries = {
   samePattern: (siteswap: string) =>
     queryOptions({
       queryKey: [...key, 'same-pattern', siteswap],
-      queryFn: () => fetchSamePattern(siteswap),
+      // Signed out, no trick shares it, and the server is not there to say how it is stored.
+      queryFn: signedInRead({ pattern: siteswap, tricks: [] }, () => fetchSamePattern(siteswap)),
     }),
   duplicates: () =>
     queryOptions({ queryKey: [...key, 'duplicates'], queryFn: fetchDuplicateTricks }),
@@ -218,7 +221,9 @@ export const trickQueries = {
   leastRecent: (limit: number, excludeSnoozed = false, sessionId?: string) =>
     queryOptions({
       queryKey: [...key, 'least-recent', limit, excludeSnoozed, sessionId ?? null],
-      queryFn: () => fetchLeastRecentlyPracticed(limit, excludeSnoozed, sessionId),
+      queryFn: signedInRead([], () =>
+        fetchLeastRecentlyPracticed(limit, excludeSnoozed, sessionId),
+      ),
     }),
   /** Every least-recently-practised read, whatever its limit. */
   allLeastRecent: () => [...key, 'least-recent'],

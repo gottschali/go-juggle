@@ -36,12 +36,21 @@ export async function sendEntry(entry: OutboxEntry): Promise<SendResult> {
   return { kind: 'refused', status: response.status, detail: await problemDetail(response) }
 }
 
-/** Provided at startup: the signed-in user's id and what to refresh after a sync. */
+/**
+ * Provided at startup: the signed-in user's id, how to get one when nobody
+ * is signed in (a guest, #446), and what to refresh after a sync.
+ */
 const hooks: {
   currentUser: () => string | null
+  ensureUser: () => Promise<string>
   onSent: (entry: OutboxEntry) => void
   onAnswered: (entry: OutboxEntry, body: unknown) => void
-} = { currentUser: () => null, onSent: () => {}, onAnswered: () => {} }
+} = {
+  currentUser: () => null,
+  ensureUser: () => Promise.reject(new Error('Sign in to log practice')),
+  onSent: () => {},
+  onAnswered: () => {},
+}
 
 export function configureOutbox(config: Partial<typeof hooks>) {
   Object.assign(hooks, config)
@@ -109,6 +118,8 @@ const keepStorage = () => {
 export const practiceOutbox = {
   ...outbox,
   currentUser: () => hooks.currentUser(),
+  /** The signed-in user's id, starting a guest when there is none, for a write to belong to. */
+  ensureUser: () => hooks.ensureUser(),
   async enqueue(entry: Parameters<typeof outbox.enqueue>[0]) {
     keepStorage()
     return outbox.enqueue(entry)

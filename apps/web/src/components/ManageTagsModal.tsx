@@ -173,7 +173,7 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
       setName('')
       queryClient.invalidateQueries({ queryKey: tagQueries.all() })
     },
-    meta: { showsError: true },
+    meta: { showsError: true, startsGuest: true },
   })
 
   return (

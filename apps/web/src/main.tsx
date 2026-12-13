@@ -51,9 +51,15 @@ import {
   queryPersister,
 } from './lib/persistedQueries'
 import { startPracticeOutbox } from './lib/outbox/setup'
+import { ensureSession } from './lib/session'
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
+    // A write of the user's own data starts a guest first when signed out
+    // (#446); the mutation waits for it.
+    onMutate: async (_variables, mutation) => {
+      if (mutation.meta?.startsGuest) await ensureSession(queryClient)
+    },
     // Mutations tagged with a tour event report it to the guided tour.
     onSuccess: (data, variables, _context, mutation) => {
       const name = mutation.meta?.tourEvent

@@ -35,7 +35,7 @@ export function AddToUpNextButton({
 
   const put = useMutation({
     mutationFn: async () => putOnUpNext(await fetchUpNext(), { kind: 'trick', trickId }),
-    meta: { errorTitle: `Could not put ${trickName} on Up next` },
+    meta: { errorTitle: `Could not put ${trickName} on Up next`, startsGuest: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
   })
 
