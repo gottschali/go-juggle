@@ -13,7 +13,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { DoneIcon, ReviewSlotIcon, SortIcon, UndoIcon, UpNextIcon, ZenIcon } from '../icons'
-import { trickLabel, trickQueries } from '../api/tricks'
+import { trickLabel } from '../api/tricks'
 import { fillReviewSlots, reviewQueries } from '../api/reviews'
 import {
   addPlanEntry,
@@ -26,7 +26,7 @@ import {
   sortPlanEntries,
   updatePlanEntry,
 } from '../api/plans'
-import type { PlanEntry, TrickConstraints } from '../api/types'
+import type { PlanEntry, Trick, TrickConstraints } from '../api/types'
 import { entryProgress, entryShare, isLimit } from '../lib/bar'
 import { emptySlots, entryMet, planScore } from '../lib/plan'
 import { achievedColor, breachedColor, dueColor, limitColor, neutralColor } from '../colors'
@@ -311,7 +311,6 @@ export function PlanEntries({
 }: PlanEntriesProps) {
   const queryKey = planEntriesKey(sessionId)
   const entriesQuery = useQuery(planQueries.entries(sessionId))
-  const tricksQuery = useQuery(trickQueries.readable())
   // The queue's own entries have nowhere further to go.
   const isUpNext = useUpNextPlan()?.id === sessionId
   const entries = entriesQuery.data ?? []
@@ -326,8 +325,10 @@ export function PlanEntries({
     remove: deletePlanEntry,
   }
 
-  const trailing = (entry: PlanEntry, { editBar }: { editBar: () => void }) => {
-    const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
+  const trailing = (
+    entry: PlanEntry,
+    { editBar, trick }: { editBar: () => void; trick?: Trick },
+  ) => {
     const name = trick ? trickLabel(trick) : 'this entry'
     return (
       <Group gap={4} wrap="nowrap">

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import {
+  communityBox,
   http,
-  planEntries,
-  planEntryBody,
+  practiceLogs,
   runningSession,
   trick441,
   trick531,
@@ -41,43 +41,25 @@ export const OnATrickDuringASession: Story = {
   },
 }
 
-/** After an off-plan log, the trick can be added to the session's plan. */
-export const OffPlanDuringASession = {
-  args: { trickId: trick531.id, siteswap: trick531.siteswap },
+/** An off-plan log goes straight into the active session. */
+export const OffPlanDuringASession: Story = {
+  args: { trickId: communityBox.id, siteswap: communityBox.siteswap },
   parameters: { activeSession: { session: runningSession } },
-  beforeEach: ({ msw }) => {
-    const entries = [planEntryBody(planEntries[0])]
+  play: async ({ canvas, canvasElement, userEvent, args, msw }) => {
+    let sent: { sessionId?: string; trickId?: string } = {}
     msw.use(
-      http.get('/practice-sessions/{id}/plan', ({ response }) => response(200).json(entries)),
-      http.post('/practice-sessions/{id}/plan', async ({ request, params, response }) => {
+      http.post('/practice-logs', async ({ request, response }) => {
         const input = await request.json()
-        expect(params.id).toBe(runningSession.id)
-        expect(input).toMatchObject({ kind: 'trick', trickId: trick531.id })
-        const entry = { ...planEntryBody(planEntries[1]), id: input.id }
-        entries.push(entry)
-        return response(201).json(entry)
+        sent = input
+        return response(201).json({ ...practiceLogs[0], ...input })
       }),
     )
-  },
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const body = within(canvasElement.ownerDocument.body)
     await userEvent.type(canvas.getByRole('textbox', { name: 'Catches' }), '42')
     await userEvent.click(canvas.getByRole('button', { name: 'Log' }))
-    const addToPlan = await body.findByRole('button', { name: 'Add to session plan' })
-    await waitFor(() => expect(addToPlan).toBeVisible())
-  },
-} satisfies Story
-
-/** Accepting the offer adds the logged trick and dismisses the action. */
-export const AddingToTheSessionPlan: Story = {
-  ...OffPlanDuringASession,
-  play: async (context) => {
-    await OffPlanDuringASession.play(context)
-    const { canvasElement, userEvent } = context
+    await waitFor(() => expect(args.onLogged).toHaveBeenCalled())
+    await expect(sent).toMatchObject({ sessionId: runningSession.id, trickId: communityBox.id })
     const body = within(canvasElement.ownerDocument.body)
-    const addToPlan = body.getByRole('button', { name: 'Add to session plan' })
-    await userEvent.click(addToPlan)
-    await waitFor(() => expect(addToPlan).not.toBeInTheDocument())
+    await expect(body.queryByRole('button', { name: 'Add to session plan' })).toBeNull()
   },
 }
 

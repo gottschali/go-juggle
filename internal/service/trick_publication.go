@@ -34,7 +34,7 @@ const maxPublicationDescription = 500
 
 var (
 	propWord   = regexp.MustCompile(`(?i)\b(?:balls?|clubs?|rings?|props?)\b`)
-	propPrefix = regexp.MustCompile(`(?i)^\d+\s*(?:balls?|clubs?|rings?|props?|[bcr])\s+`)
+	propPrefix = regexp.MustCompile(`(?i)^(\d+)\s*(?:balls?|clubs?|rings?|props?|[bcr])\s+`)
 	copySuffix = regexp.MustCompile(`(?i)\(copy(?:\s+\d+)?\)$`)
 )
 

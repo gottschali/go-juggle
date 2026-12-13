@@ -136,3 +136,26 @@ UPDATE tricks SET siteswap_id = sqlc.arg(to_id) WHERE siteswap_id = sqlc.arg(fro
 -- name: SetTrickSiteswap :exec
 -- Brings a built-in trick's siteswap in line with its data.
 UPDATE tricks SET siteswap_id = $2 WHERE id = $1;
+
+-- name: GetBuiltinTrickForSeed :one
+-- User publications have a publication time even if the author deletes their account.
+SELECT t.* FROM tricks t
+LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
+    AND source.url = sqlc.arg(source_url)::text
+WHERE t.owner_id = sqlc.arg(owner_id)::uuid AND t.deleted_at IS NULL AND t.published_at IS NULL
+  AND (t.name = sqlc.arg(name)::text OR source.id IS NOT NULL)
+ORDER BY (source.id IS NOT NULL) DESC, t.visibility DESC, t.id
+LIMIT 1;
+
+-- name: PromoteBuiltinCommunityTrick :execrows
+UPDATE tricks t
+SET visibility = 'public', description = COALESCE(t.description, NULLIF(sqlc.arg(description)::text, ''))
+WHERE t.id = sqlc.arg(id)::uuid AND t.visibility = 'private' AND t.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM tricks c
+    WHERE c.visibility = 'public' AND c.deleted_at IS NULL
+      AND (
+        (t.name IS NULL AND c.siteswap_id = t.siteswap_id)
+        OR (lower(c.name) = lower(t.name) AND COALESCE(c.num_props, 0) = COALESCE(t.num_props, 0))
+      )
+  );

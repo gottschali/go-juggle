@@ -150,8 +150,8 @@ GROUP BY metric;
 
 -- name: LeastRecentlyPracticedTricks :many
 -- The user's tricks ordered by staleness: never-logged first, then oldest
--- last-practiced. "The user's tricks" covers the ones they own plus any
--- readable trick they've logged (a built-in one, say). Backs the
+-- last-practiced. Include library entries and older shared tricks the user
+-- has logged. Backs the
 -- practice-suggestions widget and the log form's trick picker.
 -- With exclude_snoozed, tricks that are not waiting to come back are
 -- left out: snoozed, opted out of review, on a schedule that isn't due
@@ -159,11 +159,17 @@ GROUP BY metric;
 -- the user has not run (the "Up next" queue among them), since a trick
 -- they have queued needs no suggesting. The suggestions widget uses it,
 -- the picker doesn't.
-SELECT sqlc.embed(t), MAX(pl.performed_at)::timestamptz AS last_practiced_at
+SELECT sqlc.embed(t), MAX(pl.performed_at)::timestamptz AS last_practiced_at,
+       (COUNT(DISTINCT (pl.performed_at AT TIME ZONE 'UTC')::date)
+           FILTER (WHERE pl.performed_at BETWEEN now() - interval '3 months' AND now()))::int AS recent_practice_days
 FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = sqlc.arg(user_id) AND pl.deleted_at IS NULL
 WHERE t.deleted_at IS NULL
-  AND (t.owner_id = sqlc.arg(user_id) OR pl.id IS NOT NULL)
+  AND (t.owner_id = sqlc.arg(user_id) OR pl.id IS NOT NULL OR EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = sqlc.arg(user_id) AND l.trick_id = t.id AND l.archived_at IS NULL
+      AND t.visibility = 'public'
+  ))
   AND NOT EXISTS (
     SELECT 1 FROM trick_library l
     WHERE l.user_id = sqlc.arg(user_id) AND l.trick_id = t.id AND l.archived_at IS NOT NULL

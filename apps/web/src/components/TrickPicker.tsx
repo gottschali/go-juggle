@@ -1,4 +1,5 @@
 import { Chip, Group, Stack } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import {
@@ -9,7 +10,7 @@ import {
   trickQueries,
 } from '../api/tricks'
 import { tagQueries } from '../api/tags'
-import type { SuggestedTrick, TrickConstraints } from '../api/types'
+import type { SuggestedTrick, Trick, TrickConstraints } from '../api/types'
 import { constraintsToFilter } from '../lib/trickConstraints'
 import { filterTricks, isFiltering } from '../lib/trickFilter'
 import { uuidv7 } from '../lib/uuid'
@@ -31,7 +32,7 @@ interface TrickPickerProps {
   /** The picked trick's id, '' for none. */
   value: string
   onChange: (trickId: string, label: string) => void
-  /** How many recently practiced tricks to offer as one-tap chips. */
+  /** Overrides the number of suggestions that normally fit the picker width. */
   recent?: number
   size?: 'xs' | 'sm'
   placeholder?: string
@@ -56,16 +57,16 @@ interface TrickPickerProps {
 const RECENT_IN_SEARCH = 32
 
 /**
- * Picks one of the user's tricks: the ones they practiced last as one-tap
+ * Picks one of the user's tricks: the ones they practice most often as one-tap
  * chips, everything else (their own tricks and any they have logged) in a
  * search ordered by recency, offering the 32 most recent before anything
- * is typed, an advanced search to filter and sort them all, and a new
- * trick created by typing its name.
+ * is typed, an advanced search for the library and community catalog,
+ * and a new trick created by typing its name.
  */
 export function TrickPicker({
   value,
   onChange,
-  recent = 6,
+  recent,
   size = 'xs',
   placeholder = 'Which trick?',
   exclude,
@@ -98,26 +99,46 @@ export function TrickPicker({
     : available
   const label = (s: SuggestedTrick) =>
     fitting.has(s.trick.id) ? trickLabel(s.trick) : `${trickLabel(s.trick)} (outside constraints)`
-  const chips = tricks.filter((t) => t.lastPracticedAt && fitting.has(t.trick.id)).slice(0, recent)
+  const { ref, width } = useElementSize()
+  const suggestionCount = recent ?? Math.max(3, Math.min(16, Math.floor(width / 90)))
+  // Sort the recency-ordered rows stably so recency breaks frequency ties.
+  const chips = tricks
+    .filter((t) => t.lastPracticedAt && fitting.has(t.trick.id))
+    .sort((a, b) => (b.recentPracticeDays ?? 0) - (a.recentPracticeDays ?? 0))
+    .slice(0, suggestionCount)
 
   // Adding several tricks, the table keeps the rows it opened with: as each add
   // refreshes `tricks` the picked one would leave, and the rows would shift
   // under the pointer.
-  // The dialog is open while it holds rows.
-  const [frozenRows, setFrozenRows] = useState<SuggestedTrick[] | null>(null)
+  const [search, setSearch] = useState<{ rows: SuggestedTrick[]; communitySearch?: string } | null>(
+    null,
+  )
+  const inOptions = tricks.some((row) => row.trick.id === value)
+  const selectedTrick = useQuery({
+    ...trickQueries.detail(value),
+    enabled: value !== '' && !inOptions,
+  }).data
+  const openSearch = (communitySearch?: string) => {
+    setSearch({ rows: tricks, communitySearch })
+    onAdvancedChange?.(true)
+  }
+  const pickTrick = (trick: Trick) => {
+    queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, (current) => current ?? trick)
+    onChange(trick.id, trickLabel(trick))
+  }
   const create = useMutation({
     meta: { startsGuest: true },
     mutationFn: async (name: string) => createTrick(uuidv7(), await trickFieldsFromName(name)),
     onSuccess: (trick) => {
-      onChange(trick.id, trickLabel(trick))
+      pickTrick(trick)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
 
   return (
-    <Stack gap={6}>
+    <Stack gap={6} ref={ref}>
       {chips.length > 0 ? (
-        <Group gap={6}>
+        <Group gap={6} role="group" aria-label="Practice suggestions">
           {chips.map(({ trick }) => (
             <Chip
               key={trick.id}
@@ -136,6 +157,7 @@ export function TrickPicker({
         aria-label="Trick"
         data={tricks.map((s) => ({ value: s.trick.id, label: label(s) }))}
         value={value || null}
+        selectedLabel={selectedTrick ? trickLabel(selectedTrick) : undefined}
         onSelect={(id) => {
           const picked = tricks.find((t) => t.trick.id === id)
           onChange(id, picked ? trickLabel(picked.trick) : '')
@@ -143,20 +165,20 @@ export function TrickPicker({
         onCreate={(name) => create.mutate(name)}
         creating={create.isPending}
         initialLimit={RECENT_IN_SEARCH}
-        onAdvancedSearch={() => {
-          setFrozenRows(tricks)
-          onAdvancedChange?.(true)
-        }}
+        onAdvancedSearch={() => openSearch()}
+        onCommunitySearch={openSearch}
       />
       <TrickSearchModal
-        opened={frozenRows !== null}
+        opened={search !== null}
         onClose={() => {
-          setFrozenRows(null)
+          setSearch(null)
           onAdvancedChange?.(false)
         }}
-        rows={multiple && frozenRows ? frozenRows : tricks}
+        rows={multiple && search ? search.rows : tricks}
         multiple={multiple}
-        onPick={(trick) => onChange(trick.id, trickLabel(trick))}
+        exclude={exclude}
+        communitySearch={search?.communitySearch}
+        onPick={pickTrick}
       />
     </Stack>
   )

@@ -243,6 +243,14 @@ export const urlParams = {
   infoState: param('state', parseAsString, ''),
 
   // Trick library (TrickTable's filters, see TrickFilter)
+  trickLibraryTab: param(
+    'tab',
+    parseAsStringLiteral(['library', 'community'] as const),
+    'library',
+    TAB,
+  ),
+  catalogProps: param('catalogProps', parseAsWholeNumber(0, 32_767), 0),
+  catalogDifficulty: param('catalogDifficulty', parseAsWholeNumber(0, MAX_DIFFICULTY), 0),
   trickProps: param('props', parseAsCounts, [] as number[]),
   /** Tags a trick must all carry; a tag's link (libraryHref) opens the library with one. */
   trickTags: param('tag', parseAsIds, [] as string[]),

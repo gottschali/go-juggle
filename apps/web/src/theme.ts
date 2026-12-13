@@ -4,6 +4,7 @@ import {
   Anchor,
   AppShell,
   Badge,
+  Button,
   Card,
   ColorInput,
   Combobox,
@@ -64,6 +65,26 @@ export const theme = createTheme({
     ActionIcon: ActionIcon.extend({ defaultProps: defaults.ActionIcon }),
     Alert: Alert.extend({ defaultProps: defaults.Alert }),
     Badge: Badge.extend({ defaultProps: defaults.Badge }),
+    // Secondary buttons use an outline in place of the tinted fill.
+    Button: Button.extend({
+      vars: (theme, props) => {
+        if (props.variant !== 'light') return { root: {} }
+        const outline = theme.variantColorResolver({
+          color: props.color ?? theme.primaryColor,
+          theme,
+          variant: 'outline',
+          autoContrast: props.autoContrast,
+        })
+        return {
+          root: {
+            '--button-bg': outline.background,
+            '--button-hover': outline.hover,
+            '--button-color': outline.color,
+            '--button-bd': outline.border,
+          },
+        }
+      },
+    }),
     Card: Card.extend({ defaultProps: defaults.Card }),
     Loader: Loader.extend({ defaultProps: defaults.Loader }),
     Paper: Paper.extend({ defaultProps: defaults.Paper }),

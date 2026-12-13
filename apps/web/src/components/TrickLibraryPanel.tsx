@@ -7,6 +7,7 @@ import {
   Loader,
   Menu,
   Stack,
+  Tabs,
   Text,
   TextInput,
   Title,
@@ -39,6 +40,8 @@ import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
 import { HelpLink } from './HelpLink'
+import { CommunityCatalogPanel } from './CommunityCatalogPanel'
+import { CommunityBasicsButton } from './CommunityBasicsButton'
 import { TrickArchiveModal } from './TrickArchiveModal'
 import { LibraryOnboarding } from './LibraryOnboarding'
 import { ManageTagsModal } from './ManageTagsModal'
@@ -93,7 +96,7 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
   return [view, change]
 }
 
-function TrickLibrary() {
+function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
   const queryClient = useQueryClient()
   const [newTrickName, setNewTrickName] = useState('')
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
@@ -203,6 +206,10 @@ function TrickLibrary() {
           navigate(trickHref(trickId))
         }}
       />
+
+      {tricksQuery.data?.length === 0 && (
+        <LibraryOnboarding onImport={() => setImporting(true)} onBrowse={onBrowse} />
+      )}
 
       <Group
         component="form"
@@ -316,8 +323,6 @@ function TrickLibrary() {
             }
           />
         </>
-      ) : tricksQuery.data ? (
-        <LibraryOnboarding onImport={() => setImporting(true)} />
       ) : null}
     </Stack>
   )
@@ -332,8 +337,48 @@ function TrickLibraryOrDetail() {
     // A trick's page needs no account when the trick is public.
     return <TrickDetail key={trickId} trickId={trickId} onDeleted={leave} />
   }
-  // Signed out, the library is an empty one: adding a trick starts a guest (#446).
-  return <TrickLibrary />
+  return <TrickLibraryTabs />
+}
+
+function TrickLibraryTabs() {
+  const [tab, setTab] = useUrlState('trickLibraryTab')
+  const [q, setSearch] = useUrlState('search')
+  const [page, setPage] = useUrlState('page')
+  const [props, setProps] = useUrlState('catalogProps')
+  const [difficulty, setDifficulty] = useUrlState('catalogDifficulty')
+  const browse = () => {
+    void setPage(null)
+    void setTab('community')
+  }
+  return (
+    <Tabs
+      value={tab}
+      onChange={(value) => {
+        void setPage(null)
+        void setTab(value === 'community' ? 'community' : 'library')
+      }}
+      keepMounted={false}
+    >
+      <Tabs.List>
+        <Tabs.Tab value="library">My library</Tabs.Tab>
+        <Tabs.Tab value="community">Community</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="library" pt="md">
+        <TrickLibrary onBrowse={browse} />
+      </Tabs.Panel>
+      <Tabs.Panel value="community" pt="md">
+        <CommunityCatalogPanel
+          filters={{ q, page, props, difficulty }}
+          onChange={(change) => {
+            if (change.q !== undefined) void setSearch(change.q)
+            if (change.props !== undefined) void setProps(change.props)
+            if (change.difficulty !== undefined) void setDifficulty(change.difficulty)
+            void setPage(change.page ?? null)
+          }}
+        />
+      </Tabs.Panel>
+    </Tabs>
+  )
 }
 
 /**
