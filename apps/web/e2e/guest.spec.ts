@@ -5,15 +5,19 @@ import { expect, test } from '@playwright/test'
 test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e)')
 
 test('a guest keeps its practice when it adds an email', async ({ page, context }) => {
+  // Signed out, the log itself, empty, with nothing to sign up for (#446).
   await page.goto('/apps/practice-log')
-  await page.getByRole('button', { name: 'Start without an account' }).click()
+  await expect(page.getByText(/^No account needed/)).toBeVisible()
+  expect(
+    (await (await context.request.get('/api/v1/auth/me')).text()).trim(),
+    'no guest before the first write',
+  ).toBe('')
 
+  // The first write, starting a session, starts the guest that keeps it.
+  await page.getByRole('button', { name: 'Start session' }).click()
   // A new account is offered the guided tour; on a phone its card covers the
   // bottom of the screen, so decline it.
   await page.getByRole('button', { name: 'Not now' }).click()
-
-  // The real page, with nothing on it yet; start a session.
-  await page.getByRole('button', { name: 'Start session' }).click()
   await expect(page.getByRole('button', { name: 'End session' })).toBeVisible()
 
   const marker = page.getByRole('button', { name: /^Guest: only in this browser/ })

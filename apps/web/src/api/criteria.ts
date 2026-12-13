@@ -3,6 +3,7 @@ import { HTTPError } from 'ky'
 import type { HandSide } from '../lib/handSide'
 import { apiClient } from './client'
 import type { Bar, Criterion, CriterionSuggestion } from './types'
+import { signedInRead } from '../lib/session'
 
 /**
  * A trick's practice criterion: the recurring bar that says what counts
@@ -54,7 +55,7 @@ const key = ['practice-criteria'] as const
 
 export const criterionQueries = {
   all: () => key,
-  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchCriteria }),
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: signedInRead([], fetchCriteria) }),
   forTrick: (trickId: string) =>
     queryOptions({
       queryKey: [...key, 'trick', trickId],

@@ -15,12 +15,7 @@ import type {
   SuggestedTrick,
   TrickConstraints,
 } from './types'
-
-const currentUserId = (): string => {
-  const user = practiceOutbox.currentUser()
-  if (user === null) throw new Error('Sign in to log practice')
-  return user
-}
+import { signedInRead } from '../lib/session'
 
 /**
  * The group an edit or delete of a log belongs to: its session's, when the
@@ -33,9 +28,17 @@ const logGroup = async (logId: string): Promise<string> => {
   return create?.group ?? logId
 }
 
-/** Stores a write for the signed-in user and tries to send it. */
-const queueWrite = (entry: Omit<NewOutboxEntry, 'userId'>) =>
-  practiceOutbox.submit({ ...entry, userId: currentUserId() })
+/**
+ * Stores a write for the signed-in user and tries to send it. Signed out, a
+ * guest is started first (#446): an entry belongs to a user, and one stored
+ * for nobody would never be sent. That needs the server, so offline and
+ * signed out a write fails.
+ */
+const queueWrite = async (entry: Omit<NewOutboxEntry, 'userId'>) =>
+  practiceOutbox.submit({
+    ...entry,
+    userId: practiceOutbox.currentUser() ?? (await practiceOutbox.ensureUser()),
+  })
 
 export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
   apiClient.get('practice-sessions').json<PracticeSession[]>()
@@ -283,7 +286,11 @@ export const practiceQueries = {
   /** Every session and log read. */
   all: () => key,
   /** The user's sessions. Its key is also the prefix of one session's logs. */
-  sessions: () => queryOptions({ queryKey: [...key, 'sessions'], queryFn: fetchPracticeSessions }),
+  sessions: () =>
+    queryOptions({
+      queryKey: [...key, 'sessions'],
+      queryFn: signedInRead([], fetchPracticeSessions),
+    }),
   sessionLogs: (sessionId: string) =>
     queryOptions({
       queryKey: [...key, 'sessions', sessionId, 'logs'],

@@ -68,7 +68,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
       onClose()
       navigate(sessionHref(session.id))
     },
-    meta: { showsError: true },
+    meta: { showsError: true, startsGuest: true },
   })
 
   return (

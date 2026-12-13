@@ -101,7 +101,7 @@ export function NewTemplateModal({
       onClose()
       onCreated?.(template)
     },
-    meta: { showsError: true },
+    meta: { showsError: true, startsGuest: true },
   })
 
   return (
