@@ -22,10 +22,11 @@ type importLogBody struct {
 type importTrickBody struct {
 	Name            string          `json:"name"`
 	Siteswap        string          `json:"siteswap" doc:"Best-effort guess from the name; empty for none"`
-	ExistingTrickID *ID             `json:"existingTrickId,omitempty" doc:"The user's trick the records go to; absent to create a new trick"`
+	ExistingTrickID *ID             `json:"existingTrickId,omitempty" doc:"The reviewed community or owned trick; absent to create a new trick"`
 	ExistingName    *string         `json:"existingName,omitempty"`
+	Community       bool            `json:"community,omitempty" doc:"The preview matched a community trick"`
 	Logs            []importLogBody `json:"logs" nullable:"false"`
-	Videos          []string        `json:"videos" nullable:"false" doc:"Video links, added as media links"`
+	Videos          []string        `json:"videos" nullable:"false" doc:"Video URLs, saved in the private note on a community trick"`
 	Notes           []string        `json:"notes" nullable:"false" doc:"Notes, added to the user's private note on the trick"`
 }
 
@@ -50,7 +51,7 @@ func toImportPlanBody(p service.ImportPlan) importPlanBody {
 	return importPlanBody{
 		Tricks: mapAll(p.Tricks, func(t service.ImportTrick) importTrickBody {
 			tb := importTrickBody{
-				Name: t.Name, Siteswap: t.Siteswap,
+				Name: t.Name, Siteswap: t.Siteswap, Community: t.Community,
 				Logs: mapAll(t.Logs, func(l service.ImportLog) importLogBody {
 					return importLogBody{Metric: string(l.Metric), Value: l.Value, PerformedAt: l.PerformedAt.UTC(), Duplicate: l.Duplicate}
 				}),

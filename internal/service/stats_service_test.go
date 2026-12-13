@@ -225,3 +225,23 @@ func TestStatsService_MatchTricksByPractice(t *testing.T) {
 		Practiced: &PracticedFilter{Mode: "not-since", From: &from},
 	}))
 }
+
+func TestStatsService_RecentPracticeDays(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	tricks := NewTrickService(q, pool)
+	logs := NewPracticeLogService(q, pool)
+	stats := NewStatsService(q)
+	trick := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("Cascade")))(t)
+	day := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -2)
+	for _, at := range []time.Time{day, day.Add(time.Hour), day.AddDate(0, 0, 1), day.AddDate(0, -4, 0)} {
+		must.OK(logs.Create(ctx, owner.ID, CreateLogParams{
+			ID: newTestUUID(t), TrickID: trick.ID, Metric: dbgen.MetricCatches,
+			Grain: dbgen.GrainObservation, Attempts: 1, MaxValue: new(10.0), PerformedAt: at,
+		}))(t)
+	}
+	rows := must.OK(stats.LeastRecentlyPracticed(ctx, owner.ID, 10, false))(t)
+	require.Len(t, rows, 1)
+	assert.EqualValues(t, 2, rows[0].RecentPracticeDays)
+}

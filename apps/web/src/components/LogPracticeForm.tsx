@@ -14,9 +14,8 @@ import { MetricValueInput, SecondReadingInput } from './MetricValueInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
-import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
+import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 import { errorMessage } from '../api/auth'
-import { offerLoggedTrickForPlan } from '../lib/addLoggedTrickToPlan'
 
 /** A request for the log form to take up a trick; a new `request` number asks again. */
 export interface LogPrefill {
@@ -90,7 +89,12 @@ export function LogPracticeForm({
     ...trickQueries.leastRecent(ALL_TRICKS_LIMIT),
     enabled: fixedSiteswap === undefined,
   })
-  const trick = tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick
+  const libraryTrick = tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick
+  const selectedTrick = useQuery({
+    ...trickQueries.detail(trickId),
+    enabled: fixedSiteswap === undefined && trickId !== '' && !libraryTrick,
+  }).data
+  const trick = libraryTrick ?? selectedTrick
   const siteswap = fixedSiteswap !== undefined ? fixedSiteswap : trick?.siteswap
   const oneSided = isOneSided(siteswap)
   // Every bar the user has set, in one cached query shared by all the
@@ -106,15 +110,7 @@ export function LogPracticeForm({
 
   const mutation = useMutation({
     meta: { tourEvent: 'practice-logged' },
-    mutationFn: async ({
-      trickId,
-      sessionId,
-    }: {
-      trickId: string
-      sessionId?: string
-      offerPlan: boolean
-      label?: string
-    }) => {
+    mutationFn: async ({ trickId, sessionId }: { trickId: string; sessionId?: string }) => {
       const at = performedAt ?? new Date().toISOString()
       const bothWays = second !== null && second !== ''
       // A run measured both ways is one catches log carrying its time,
@@ -137,14 +133,12 @@ export function LogPracticeForm({
         durationSeconds: catches != null && seconds != null ? seconds : undefined,
       })
     },
-    onSuccess: (_, { trickId, sessionId, offerPlan, label }) => {
+    onSuccess: (_, { trickId, sessionId }) => {
       setValue('')
       if (second !== null) setSecond('')
       invalidatePracticeData(queryClient, trickId)
       if (sessionId)
         queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(sessionId).queryKey })
-      if (sessionId && offerPlan)
-        void offerLoggedTrickForPlan(queryClient, sessionId, trickId, label)
       onLogged?.()
     },
   })
@@ -229,8 +223,6 @@ export function LogPracticeForm({
             mutation.mutate({
               trickId,
               sessionId,
-              offerPlan: !performedAt && !running.forgotten && sessionId === running.session?.id,
-              label: trick ? trickLabel(trick) : (siteswap ?? undefined),
             })
           }
           loading={mutation.isPending}

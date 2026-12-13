@@ -101,7 +101,7 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   queryKey: readonly unknown[]
   api: PlanEntryApi<E>
   /** Where the session stands against the entry, and the tick button: a plan has it, a template does not. */
-  trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
+  trailing?: (entry: E, actions: { editBar: () => void; trick?: Trick }) => ReactNode
   /** More items for each entry's dots menu, between the bar and Remove; `done` refreshes the list. */
   entryMenuItems?: (entry: E, done: () => void) => ReactNode
   /** The menu's Remove item: "Remove from the plan" by default, "Remove from the routine" on a routine. */
@@ -112,12 +112,6 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   constraints?: TrickConstraints
   /** The constraints button, among the add actions. */
   constraintsControl?: ReactNode
-}
-
-/** The trick an entry names, from the tricks the user can read. */
-function useTrickLookup(): Map<string, Trick> {
-  const query = useQuery(trickQueries.readable())
-  return new Map((query.data ?? []).map((t) => [t.id, t]))
 }
 
 function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | undefined }) {
@@ -214,7 +208,6 @@ function EntryBarModal<E extends PlanListEntry>({
 
 function EntryRow<E extends PlanListEntry>({
   entry,
-  trick,
   api,
   editable,
   trailing,
@@ -223,15 +216,18 @@ function EntryRow<E extends PlanListEntry>({
   onChanged,
 }: {
   entry: E
-  trick: Trick | undefined
   api: PlanEntryApi<E>
   editable: boolean
-  trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
+  trailing?: (entry: E, actions: { editBar: () => void; trick?: Trick }) => ReactNode
   menuItems?: (entry: E, done: () => void) => ReactNode
   removeLabel: string
   onChanged: () => void
 }) {
   const [editingBar, setEditingBar] = useState(false)
+  const trick = useQuery({
+    ...trickQueries.detail(entry.trickId ?? ''),
+    enabled: Boolean(entry.trickId),
+  }).data
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: entry.id,
     disabled: !editable,
@@ -286,7 +282,7 @@ function EntryRow<E extends PlanListEntry>({
           </Badge>
         </Tooltip>
       ) : null}
-      {trailing?.(entry, { editBar: () => setEditingBar(true) })}
+      {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
       {editable ? (
         <MoreActionsMenu label={trick ? trickLabel(trick) : 'this entry'} compact>
           {entry.kind !== 'note' ? (
@@ -441,7 +437,6 @@ export function PlanEntryList<E extends PlanListEntry>({
   constraintsControl,
 }: PlanEntryListProps<E>) {
   const queryClient = useQueryClient()
-  const tricks = useTrickLookup()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -494,7 +489,6 @@ export function PlanEntryList<E extends PlanListEntry>({
                 <EntryRow
                   key={entry.id}
                   entry={entry}
-                  trick={entry.trickId ? tricks.get(entry.trickId) : undefined}
                   api={api}
                   editable={editable}
                   trailing={trailing}

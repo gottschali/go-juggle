@@ -1,0 +1,42 @@
+-- name: ListCommunityCatalog :many
+-- The membership count sorts results without disclosing individual or total use.
+SELECT sqlc.embed(t),
+       (l.trick_id IS NOT NULL)::boolean AS in_library,
+       (l.archived_at IS NOT NULL)::boolean AS archived
+FROM tricks t
+LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+LEFT JOIN trick_library l ON l.trick_id = t.id AND l.user_id = sqlc.arg(viewer_id)::uuid
+WHERE t.visibility = 'public' AND t.deleted_at IS NULL
+  AND (sqlc.arg(search)::text = ''
+       OR strpos(lower(t.name), lower(sqlc.arg(search)::text)) > 0
+       OR strpos(lower(s.notation), lower(sqlc.arg(search)::text)) > 0)
+  AND (sqlc.arg(props)::smallint = 0 OR COALESCE(t.num_props, s.num_props) = sqlc.arg(props)::smallint)
+  AND (sqlc.arg(difficulty)::smallint = 0 OR t.difficulty = sqlc.arg(difficulty)::smallint)
+ORDER BY (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
+         (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
+LIMIT sqlc.arg(row_limit)::int OFFSET sqlc.arg(row_offset)::int;
+
+-- name: AddCommunityTrickToLibrary :one
+-- Take the same lock as a membership trigger, so withdrawal cannot race this add.
+WITH eligible AS (
+    SELECT id FROM tricks
+    WHERE id = sqlc.arg(trick_id)::uuid AND visibility = 'public' AND deleted_at IS NULL
+    FOR SHARE
+)
+INSERT INTO trick_library (user_id, trick_id, added_at)
+SELECT sqlc.arg(user_id)::uuid, id, now() FROM eligible
+ON CONFLICT (user_id, trick_id) DO UPDATE SET archived_at = NULL
+RETURNING trick_id;
+
+-- name: AddCommunityBasicsToLibrary :execrows
+WITH eligible AS (
+    SELECT t.id FROM trick_list_items i
+    JOIN tricks t ON t.id = i.trick_id
+    WHERE i.trick_list_id = sqlc.arg(list_id)::uuid AND i.deleted_at IS NULL
+      AND t.visibility = 'public' AND t.deleted_at IS NULL
+    ORDER BY t.id
+    FOR SHARE OF t
+)
+INSERT INTO trick_library (user_id, trick_id, added_at)
+SELECT sqlc.arg(user_id)::uuid, id, now() FROM eligible
+ON CONFLICT (user_id, trick_id) DO UPDATE SET archived_at = NULL;

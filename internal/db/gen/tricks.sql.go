@@ -70,6 +70,49 @@ func (q *Queries) CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick
 	return i, err
 }
 
+const getBuiltinTrickForSeed = `-- name: GetBuiltinTrickForSeed :one
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id FROM tricks t
+LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
+    AND source.url = $1::text
+WHERE t.owner_id = $2::uuid AND t.deleted_at IS NULL AND t.published_at IS NULL
+  AND (t.name = $3::text OR source.id IS NOT NULL)
+ORDER BY (source.id IS NOT NULL) DESC, t.visibility DESC, t.id
+LIMIT 1
+`
+
+type GetBuiltinTrickForSeedParams struct {
+	SourceUrl string      `json:"source_url"`
+	OwnerID   pgtype.UUID `json:"owner_id"`
+	Name      string      `json:"name"`
+}
+
+// User publications have a publication time even if the author deletes their account.
+func (q *Queries) GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTrickForSeedParams) (Trick, error) {
+	row := q.db.QueryRow(ctx, getBuiltinTrickForSeed, arg.SourceUrl, arg.OwnerID, arg.Name)
+	var i Trick
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.SiteswapID,
+		&i.Description,
+		&i.Difficulty,
+		&i.NumProps,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
+	)
+	return i, err
+}
+
 const getOwnedTrickForSiteswap = `-- name: GetOwnedTrickForSiteswap :one
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks
 WHERE owner_id = $1 AND siteswap_id = $2 AND deleted_at IS NULL
@@ -584,6 +627,33 @@ type MoveTricksToSiteswapParams struct {
 func (q *Queries) MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSiteswapParams) error {
 	_, err := q.db.Exec(ctx, moveTricksToSiteswap, arg.ToID, arg.FromID)
 	return err
+}
+
+const promoteBuiltinCommunityTrick = `-- name: PromoteBuiltinCommunityTrick :execrows
+UPDATE tricks t
+SET visibility = 'public', description = COALESCE(t.description, NULLIF($1::text, ''))
+WHERE t.id = $2::uuid AND t.visibility = 'private' AND t.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM tricks c
+    WHERE c.visibility = 'public' AND c.deleted_at IS NULL
+      AND (
+        (t.name IS NULL AND c.siteswap_id = t.siteswap_id)
+        OR (lower(c.name) = lower(t.name) AND COALESCE(c.num_props, 0) = COALESCE(t.num_props, 0))
+      )
+  )
+`
+
+type PromoteBuiltinCommunityTrickParams struct {
+	Description string      `json:"description"`
+	ID          pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) PromoteBuiltinCommunityTrick(ctx context.Context, arg PromoteBuiltinCommunityTrickParams) (int64, error) {
+	result, err := q.db.Exec(ctx, promoteBuiltinCommunityTrick, arg.Description, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setBuiltinTrickAnimation = `-- name: SetBuiltinTrickAnimation :exec

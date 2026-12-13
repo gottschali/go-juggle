@@ -73,7 +73,7 @@ A user can read a trick if they own it, it is public, or it is on a list they ma
 
 `trick_library(user_id, trick_id, added_at, archived_at)`, for owned and public tricks alike. Database triggers on logs, goals, list entries, personal notes, tags, practice settings and plan entries add membership. A backfill fills it for existing data. For lists, both the trigger and the backfill use live trick entries in live lists and credit the list owner when they own the trick or the trick is public. Standalone notes, follows, visits and completion ticks do not add membership.
 
-`archived_at` provides a per-user archive (#280). Automatic activity preserves an existing archive date. An explicit add can restore an archived entry. Archived tricks drop out of the default library, training, review and pickers. Their logs, records and goals are kept. Lists keep their own `archived_at`.
+`archived_at` provides a per-user archive (#280). Automatic activity preserves an existing archive date. An explicit add can restore an archived entry. Archived tricks drop out of the default library, training, review and pickers. Their logs, records and goals are kept. Practice and plan pickers start with the library and load the catalog on demand. The library and catalog tabs share the search text. Restore an archived trick from the library or archive to make it available in the finder again. Lists keep their own `archived_at`.
 
 Guest adoption folds duplicate membership rows in the same transaction as the rest of the account. It keeps the earliest add date. If either entry was active, the merged entry is active. If both were archived, it keeps the later archive date. Trick merges apply the same rule to the affected library entries.
 
@@ -116,7 +116,7 @@ List entries are merged within each list. When only the source has an entry, kee
 
 Popularity is the number of distinct users with the trick in their library, computed in the query, used for sorting and never displayed as a number. The catalog sorts by it by default, and the long tail is reachable through search. A "trending" sort (recent additions and logs, recomputed periodically or materialised) is a followup and could lead the catalog as a differentiator.
 
-The community set is seeded by rule (primes up to a height and ball count, using the generator and the composition data of #291), not created on demand by a log. A flagged built-in list is the "basics" set.
+The initial generated catalog covers prime vanilla patterns with two to five props, a maximum throw of seven and a period of up to four. The seed skips patterns already represented by a public trick. It promotes existing built-in siteswap-only tricks in place, preserving their IDs and history. Generated entries use the usual siteswap analysis, including composition data from #291. At equal popularity, named tricks come first. The system-owned Juggling basics list is the starter set. It reuses and publishes the built-in Cascade, Columns, Reverse Cascade and Fountain.
 
 ### 10. Existing data
 
@@ -129,9 +129,9 @@ Only a handful of tricks are user-created in production, so the migration adds t
 
 ## The user's view
 
-**A beginner who has never juggled and does not know siteswap.** They should never meet the words fork, visibility, publish or siteswap on the way to their first log. The empty library offers "Start with the basics" (one click adds the flagged list's tricks to the library: 3 ball cascade, fountain, columns and so on, each with an animation and a plain description), then "Import your records", then "Browse the catalog" (the Community tab). The catalog sorts by popularity and can be filtered by number of props and difficulty, so thousands of obscure siteswaps are not the first thing they see. Logging a community trick needs no copy.
+**A beginner who has never juggled and does not know siteswap.** They should never meet the words fork, visibility, publish or siteswap on the way to their first log. The empty library offers "Start with the basics" (one click adds the flagged list's tricks to the library: 3 ball cascade, fountain, columns and so on, each with an animation and a plain description), then "Import your records", then "Browse the catalog" (the Community tab). It previews a few community tricks that can be opened directly. The catalog sorts by popularity and can be filtered by number of props and difficulty, so thousands of obscure siteswaps are not the first thing they see. Logging a community trick needs no copy.
 
-**A juggler with records elsewhere.** An import matches names and siteswaps against the community set first, so "Cascade" joins the shared trick and does not create another. Import is the largest duplicate source today. Pasting patterns into a list uses the same community-first lookup. Match on canonical siteswap, using a supplied name to disambiguate. Use a community trick automatically when the name matches uniquely or when an unnamed line has exactly one community match. Otherwise fall back to the personal match or creation rules. Reusing a community trick keeps its existing name, and the paste preview shows that name. Existing entries keep their positions.
+**A juggler with records elsewhere.** An import matches names and siteswaps against the community set first, so "Cascade" joins the shared trick and does not create another. Import is the largest duplicate source today. Pasting patterns into a list uses the same community-first lookup. Match on canonical siteswap, using a supplied name to disambiguate. Use a community trick automatically when the name matches uniquely or when an unnamed line has exactly one community match. Otherwise fall back to the personal match or creation rules. Reusing a community trick keeps its existing name, and the paste preview shows that name. Existing list entries keep their positions. A practice-record import saves videos for a community trick as URLs in the importer’s private note.
 
 **An advanced juggler inventing patterns.** A new trick is private by default and takes one field. Typing a name or siteswap that already exists in the catalog says so and offers to use it. Publishing sits in the more-actions menu as an optional, later step.
 
@@ -158,6 +158,8 @@ Wording on screen: "Community" and "Only you", and "Make my own version" instead
 - **Showing popularity numbers.** Counts are used to sort only, which avoids any question of identifying users.
 
 ## Deferred
+
+- Personalized onboarding can later ask what the juggler wants to learn and how many props they already juggle, then suggest tricks from the catalog.
 
 - Structured suggestions and a moderation queue, revision history with diffs, a moderator role beyond admin, aliases for names, a "trending" sort, a prop switch on logs, per-prop goals and records, a multi-user moderator merge.
 

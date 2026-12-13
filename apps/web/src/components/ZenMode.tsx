@@ -32,7 +32,6 @@ import { HandSidePicker } from './HandSide'
 import { TrickPicker } from './TrickPicker'
 import classes from './ZenMode.module.css'
 import { errorMessage } from '../api/auth'
-import { addLoggedTrickToPlan, planIncludesTrick } from '../lib/addLoggedTrickToPlan'
 
 /**
  * Keeps the screen on while mounted: a phone propped up against a wall
@@ -104,7 +103,6 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
   const [showSettings, setShowSettings] = useState(false)
 
   const entriesQuery = useQuery(planQueries.entries(sessionId))
-  const tricksQuery = useQuery(trickQueries.readable())
   const trickEntries = (entriesQuery.data ?? []).filter((e) => e.trickId)
   // The entry being practised, by position in the plan; null until the
   // plan has loaded, so the starting point is read from it once.
@@ -114,11 +112,11 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
   // Without a plan, the trick is picked here instead.
   const [pickedTrickId, setPickedTrickId] = useState('')
   const trickId = entry?.trickId ?? pickedTrickId
-  const trick = tricksQuery.data?.find((t) => t.id === trickId)
+  const trick = useQuery({ ...trickQueries.detail(trickId), enabled: trickId !== '' }).data
 
   const [catches, setCatches] = useState<number | ''>('')
   const [side, setSide] = useState<HandSide | ''>('')
-  const [logged, setLogged] = useState<{ summary: string; trickId: string } | null>(null)
+  const [logged, setLogged] = useState<string | null>(null)
   const oneSided = isOneSided(trick?.siteswap)
   const seconds = timer.result
 
@@ -162,17 +160,12 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
       })
     },
     onSuccess: (_, trickId) => {
-      setLogged({ summary, trickId })
+      setLogged(summary)
       setCatches('')
       timer.reset()
       invalidatePracticeData(queryClient, trickId)
       queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(sessionId).queryKey })
     },
-  })
-
-  const addToPlan = useMutation({
-    meta: { errorTitle: 'Could not add trick to session plan' },
-    mutationFn: (trickId: string) => addLoggedTrickToPlan(queryClient, sessionId, trickId),
   })
 
   const short = timer.stopped && seconds === null
@@ -331,20 +324,8 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
             mih={22}
             aria-live="polite"
           >
-            {log.isError ? errorMessage(log.error) : logged ? `Logged ${logged.summary}.` : ''}
+            {log.isError ? errorMessage(log.error) : logged ? `Logged ${logged}.` : ''}
           </Text>
-          {logged?.trickId === trickId &&
-          entriesQuery.data &&
-          !planIncludesTrick(entriesQuery.data, trickId) ? (
-            <Button
-              size="md"
-              variant="light"
-              loading={addToPlan.isPending}
-              onClick={() => addToPlan.mutate(trickId)}
-            >
-              Add to session plan
-            </Button>
-          ) : null}
         </Stack>
       )}
     </div>
