@@ -27,13 +27,13 @@ const visibilityNotes: Record<Visibility, string> = {
   private: 'Only you can see this list.',
   shared:
     "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere.",
-  public: 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.',
+  public: 'Anyone can find this list, see the tricks and goals on it, and save or copy it.',
 }
 
 const visibilityTooltips: Record<Visibility, string> = {
   private: 'Private: only you can see it',
   shared: 'Shared by link: anyone with the link can see it',
-  public: 'Public: listed for everyone to find, follow and fork',
+  public: 'Public: listed for everyone to find, save and copy',
 }
 
 /**

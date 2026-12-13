@@ -1201,6 +1201,14 @@
             "description": "The owner's username",
             "type": "string"
           },
+          "ownerPictureUrl": {
+            "description": "The owner's profile picture, '' when there is none or the profile is private",
+            "type": "string"
+          },
+          "ownerProfilePublic": {
+            "description": "Whether the owner's profile is public",
+            "type": "boolean"
+          },
           "relativeCompletion": {
             "description": "Mean of the goals' progress, 0 to 1",
             "format": "double",
@@ -1234,6 +1242,8 @@
           "mode",
           "owned",
           "owner",
+          "ownerProfilePublic",
+          "ownerPictureUrl",
           "builtIn",
           "itemCount",
           "following",
@@ -2837,6 +2847,17 @@
                 "cascade"
               ],
               "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this user's public lists (a username), as their profile shows them",
+            "explode": false,
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "description": "Only this user's public lists (a username), as their profile shows them",
+              "maxLength": 20,
               "type": "string"
             }
           },

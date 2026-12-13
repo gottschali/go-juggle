@@ -21,9 +21,12 @@ type listBody struct {
 	Mode           string  `json:"mode" enum:"sequence,pathway" doc:"sequence: the order is the path; pathway: the order is only for display, and the edges say what comes after what"`
 	Owned          bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
 	Owner          string  `json:"owner" doc:"The owner's username"`
-	BuiltIn        bool    `json:"builtIn" doc:"One of the app's built-in lists"`
-	ItemCount      int64   `json:"itemCount"`
-	Following      bool    `json:"following" doc:"Whether the current user follows this list"`
+	// The owner's profile icon, and whether their profile can be linked.
+	OwnerProfilePublic bool   `json:"ownerProfilePublic" doc:"Whether the owner's profile is public"`
+	OwnerPictureURL    string `json:"ownerPictureUrl" doc:"The owner's profile picture, '' when there is none or the profile is private"`
+	BuiltIn            bool   `json:"builtIn" doc:"One of the app's built-in lists"`
+	ItemCount          int64  `json:"itemCount"`
+	Following          bool   `json:"following" doc:"Whether the current user follows this list"`
 	// Followers plus forks rank public lists by popularity.
 	FollowerCount int64        `json:"followerCount"`
 	ForkCount     int64        `json:"forkCount"`
@@ -61,6 +64,8 @@ func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBo
 		Mode:               string(l.Mode),
 		Owned:              l.UserID == viewer,
 		Owner:              l.OwnerName,
+		OwnerProfilePublic: l.OwnerProfilePublic,
+		OwnerPictureURL:    l.OwnerPictureURL,
 		BuiltIn:            l.BuiltIn,
 		ItemCount:          l.ItemCount,
 		Following:          l.Following,
@@ -345,6 +350,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *struct {
 		Search string `query:"q" maxLength:"100" example:"cascade" doc:"Case-insensitive search query matching list names"`
+		Owner  string `query:"owner" maxLength:"20" doc:"Only this user's public lists (a username), as their profile shows them"`
 		Sort   string `query:"sort" enum:"popular,recent" default:"popular" doc:"popular: most followers plus forks first; recent: newest first"`
 		Limit  int32  `query:"limit" minimum:"1" maximum:"100" default:"12"`
 		Offset int32  `query:"offset" minimum:"0" default:"0"`
@@ -352,6 +358,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 		user, _ := UserFromContext(ctx)
 		views, total, err := lists.Discover(ctx, user.ID, service.DiscoverParams{
 			Search: input.Search,
+			Owner:  input.Owner,
 			Sort:   service.DiscoverSort(input.Sort),
 			Limit:  input.Limit,
 			Offset: input.Offset,

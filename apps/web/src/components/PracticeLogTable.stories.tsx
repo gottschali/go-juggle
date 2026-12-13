@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
-import { http, nothingYet, practiceLogs } from '../../.storybook/msw-handlers'
+import { http, nothingYet, practiceLogs, signedIn } from '../../.storybook/msw-handlers'
 import { PracticeLogTable } from './PracticeLogTable'
 
 const meta = {
@@ -13,6 +13,9 @@ type Story = StoryObj<typeof meta>
 
 /** Every log of the account, newest first, with the tricks' names. */
 export const WithLogs: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(await canvas.findByText('Cascade')).toBeVisible()
     await userEvent.click(canvas.getAllByRole('button', { name: /More actions for/ })[0])

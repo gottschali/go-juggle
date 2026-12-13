@@ -43,9 +43,7 @@ import { LibraryOnboarding } from './LibraryOnboarding'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
 import { AddButton } from './AddButton'
-import { RequireSession } from './RequireSession'
-import { OrganizePreview } from './landing/LandingPreviews'
-import { SignedOutPitch } from './landing/SignedOutPitch'
+import { SignedOutNote } from './SignedOutNote'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
@@ -129,7 +127,7 @@ function TrickLibrary() {
   }, [tricksQuery.data, recencyQuery.data])
 
   const createMutation = useMutation({
-    meta: { tourEvent: 'trick-created', showsError: true },
+    meta: { tourEvent: 'trick-created', showsError: true, startsGuest: true },
     mutationFn: async () => createTrick(uuidv7(), await trickFieldsFromName(newTrickName.trim())),
     onSuccess: (trick) => {
       setNewTrickName('')
@@ -182,6 +180,7 @@ function TrickLibrary() {
           </Menu.Dropdown>
         </Menu>
       </Group>
+      <SignedOutNote />
 
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
       <ImportTricksWizard opened={importing} onClose={() => setImporting(false)} />
@@ -323,40 +322,16 @@ function TrickLibraryOrDetail() {
     // A trick's page needs no account when the trick is public.
     return <TrickDetail key={trickId} trickId={trickId} onDeleted={leave} />
   }
-  return (
-    <RequireSession signedOut={<TrickLibraryPitch />}>
-      <TrickLibrary />
-    </RequireSession>
-  )
-}
-
-/** The library without an account: what it keeps, and the public lists to browse meanwhile. */
-function TrickLibraryPitch() {
-  return (
-    <SignedOutPitch
-      title="Your tricks in one place"
-      guest
-      actions={
-        <Group gap="xs">
-          <Button component={Link} to="/apps/lists" variant="light">
-            Browse public lists
-          </Button>
-        </Group>
-      }
-      preview={<OrganizePreview />}
-    >
-      The library keeps the tricks you juggle and the ones you are learning: patterns, named tricks,
-      links to tutorials, notes and tags. You can already browse the public lists, such as the
-      Library of Juggling, without an account.
-    </SignedOutPitch>
-  )
+  // Signed out, the library is an empty one: adding a trick starts a guest (#446).
+  return <TrickLibrary />
 }
 
 /**
  * The trick library UI: create/delete tricks and assign tags, plus a
  * per-trick page (metadata, links, related tricks, notes, lists, and
- * practice) at /apps/tricks/<id>. The library needs a session (it shows
- * the login form until one exists); a public trick's page does not.
+ * practice) at /apps/tricks/<id>. Neither needs an account: signed out,
+ * the library is empty until the first trick added starts a guest, and a
+ * public trick's page shows as it is.
  */
 export default function TrickLibraryPanel() {
   return <TrickLibraryOrDetail />

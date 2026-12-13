@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
-import { nothingYet, routines } from '../../.storybook/msw-handlers'
+import { nothingYet, routines, signedIn } from '../../.storybook/msw-handlers'
 import { PracticeRoutines } from './PracticeRoutines'
 
 const meta = {
@@ -13,6 +13,9 @@ type Story = StoryObj<typeof meta>
 
 /** The user's routines on the practice page, each one plannable for a day. */
 export const WithRoutines: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('link', { name: routines[0].name })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Plan it' })).toBeVisible()

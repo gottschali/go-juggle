@@ -65,13 +65,11 @@ import { PlanDetail } from './PlanDetail'
 import { PlanEntries } from './PlanEntries'
 import { PracticePlans } from './PracticePlans'
 import { PracticeRoutines } from './PracticeRoutines'
-import { RequireSession } from './RequireSession'
-import { PracticePreview } from './landing/LandingPreviews'
-import { SignedOutPitch } from './landing/SignedOutPitch'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { ReviewQueue } from './ReviewQueue'
 import { SessionControls } from './SessionControls'
 import { SessionlessLogs } from './SessionlessLogs'
+import { SignedOutNote } from './SignedOutNote'
 import { SessionTimesEditor } from './SessionTimesEditor'
 import { SessionLocationEditor } from '../pages/profile/SessionLocationEditor'
 import { TemplateDetail } from './TemplateDetail'
@@ -113,8 +111,12 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
   const queryClient = useQueryClient()
   const constrainedBy = useConstrainedSessionId()
   const query = useQuery(trickQueries.leastRecent(SUGGESTION_COUNT, true, constrainedBy))
-  const settingsQuery = useQuery(settingsQueries.current())
   const [snoozed, setSnoozed] = useState<{ trick: Trick; until: string } | null>(null)
+  // Only for the snooze length, so only while there is something to snooze.
+  const settingsQuery = useQuery({
+    ...settingsQueries.current(),
+    enabled: (query.data?.length ?? 0) > 0 || snoozed !== null,
+  })
   const refresh = () => queryClient.invalidateQueries({ queryKey: trickQueries.allLeastRecent() })
   const snooze = useMutation({
     mutationFn: (trick: Trick) => snoozeTrick(trick.id),
@@ -263,6 +265,7 @@ function SessionList() {
 
   return (
     <Stack gap="sm">
+      <SignedOutNote />
       {running.forgotten && running.session && running.suggestedEnd ? (
         <>
           <Alert color={warningColor} title="A session was never ended">
@@ -653,38 +656,13 @@ function PracticeLogOrSessionDetail() {
   return <SessionList />
 }
 
-/** The practice log without an account: what it tracks, over a made-up year. */
-function PracticeLogPitch() {
-  return (
-    <SignedOutPitch
-      title="Practice with a plan"
-      guest
-      actions={
-        <Group gap="xs">
-          <Button component={Link} to="/apps/game" variant="light">
-            Try the Siteswap Game
-          </Button>
-        </Group>
-      }
-      preview={<PracticePreview />}
-    >
-      Log catches or time for each trick, group them into sessions, plan what to practise next, and
-      let spaced repetition say which tricks are due. Your streak and a calendar of the year show
-      how it adds up.
-    </SignedOutPitch>
-  )
-}
-
 /**
  * Practice Log mini-app (#87): plans and routines waiting to be
  * practised, the review queue, sessions and their logs, and a
  * suggestions widget for tricks that haven't been logged in a while.
- * Gated on a session: without one, says what it does over example data.
+ * Signed out, it is an empty log: the first practice written starts a
+ * guest to keep it (#446).
  */
 export default function PracticeLogPanel() {
-  return (
-    <RequireSession signedOut={<PracticeLogPitch />}>
-      <PracticeLogOrSessionDetail />
-    </RequireSession>
-  )
+  return <PracticeLogOrSessionDetail />
 }

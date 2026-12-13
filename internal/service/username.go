@@ -23,10 +23,11 @@ var (
 // usernamePattern matches the users_username_format constraint.
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{4,20}$`)
 
-// systemUsername is the username the system account ends up with, as
+// systemUsername is the username the system account is created with, as
 // UsernameFromEmail derives it from builtin.SystemEmail
-// ("system@gojuggle.invalid"). It is named here rather than taken from
-// internal/builtin because that package imports this one.
+// ("system@gojuggle.invalid"); the built-in seed then renames it to
+// builtin.SystemUsername, which is reserved too. It is named here rather
+// than taken from internal/builtin because that package imports this one.
 const systemUsername = "system"
 
 // reservedUsernames are names an ordinary account may not take, because
@@ -37,7 +38,7 @@ var reservedUsernames = map[string]bool{
 	"moderator": true, "mod": true, "staff": true, "support": true,
 	"help": true, "security": true, "abuse": true, "billing": true,
 	systemUsername: true, "sysadmin": true, "official": true, "team": true,
-	"gojuggle": true, "go-juggle": true, "juggle": true, "juggle-ch": true,
+	"gojuggle": true, "go-juggle": true, "libraryofjuggling": true, "juggle": true, "juggle-ch": true,
 	"api": true, "www": true, "mail": true, "noreply": true, "no-reply": true,
 	"postmaster": true, "webmaster": true, "hostmaster": true,
 	"me": true, "you": true, "null": true, "undefined": true, "anonymous": true,

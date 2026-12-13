@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { DueCount, DueTrick, PlanEntry, Review, ReviewGrade } from './types'
+import { signedInRead } from '../lib/session'
 
 /**
  * Spaced repetition (#84): when a trick comes back
@@ -58,7 +59,7 @@ export const reviewQueries = {
   due: (limit: number, sessionId?: string) =>
     queryOptions({
       queryKey: [...key, 'due', limit, sessionId ?? null],
-      queryFn: () => fetchDueReviews(limit, sessionId),
+      queryFn: signedInRead([], () => fetchDueReviews(limit, sessionId)),
     }),
   dueCount: () => queryOptions({ queryKey: [...key, 'due-count'], queryFn: fetchDueCount }),
   forTrick: (trickId: string, history = 20) =>

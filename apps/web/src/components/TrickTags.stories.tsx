@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within } from 'storybook/test'
-import { http, tags, trick531 } from '../../.storybook/msw-handlers'
+import { http, tags, trick531, signedIn } from '../../.storybook/msw-handlers'
 import { TrickTags } from './TrickTags'
 
 const meta = {
@@ -32,6 +32,9 @@ export const Tagged: Story = {
 
 /** No tags yet; the picker offers the user's other tags, or a new one. */
 export const Untagged: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   args: { assigned: [] },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Tag 531' }))
@@ -46,6 +49,9 @@ export const Untagged: Story = {
  * as buttons, which stays above the keyboard while typing narrows them.
  */
 export const OnAPhone: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   args: { assigned: [] },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   play: async ({ canvas, canvasElement, userEvent, msw }) => {

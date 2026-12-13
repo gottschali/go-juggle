@@ -7,6 +7,7 @@ import {
   runningSession,
   trick441,
   trick531,
+  signedIn,
 } from '../../.storybook/msw-handlers'
 import { LogPracticeForm } from './LogPracticeForm'
 
@@ -88,6 +89,9 @@ export const PickingATrick: Story = {}
  * other metric wouldn't count towards it, and says so.
  */
 export const TrickWithADurationBar: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   args: { trickId: trick441.id, siteswap: trick441.siteswap },
   play: async ({ canvas, userEvent }) => {
     // Once the bars have loaded.

@@ -83,7 +83,7 @@ function NewPlanButton() {
       close()
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
-    meta: { showsError: true },
+    meta: { showsError: true, startsGuest: true },
   })
 
   return (

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { http, runningSession } from '../../.storybook/msw-handlers'
+import { http, runningSession, signedIn } from '../../.storybook/msw-handlers'
 import { ZenMode } from './ZenMode'
 
 const meta = {
@@ -49,6 +49,7 @@ export const Settings: Story = {
 /** A session without a plan can add its first trick after a run is logged. */
 export const WithoutAPlan: Story = {
   beforeEach: ({ msw }) => {
+    msw.use(signedIn)
     msw.use(http.get('/practice-sessions/{id}/plan', ({ response }) => response(200).json([])))
   },
   play: async ({ canvasElement, userEvent }) => {

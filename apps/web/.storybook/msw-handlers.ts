@@ -80,6 +80,8 @@ const list = (n: number, name: string, fields: Partial<TrickList> = {}): TrickLi
   mode: 'sequence',
   owned: true,
   owner: signedInUser.username,
+  ownerProfilePublic: false,
+  ownerPictureUrl: '',
   builtIn: false,
   following: false,
   followerCount: 0,

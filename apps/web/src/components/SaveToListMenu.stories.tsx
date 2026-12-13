@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within } from 'storybook/test'
-import { lists, nothingYet, trick531 } from '../../.storybook/msw-handlers'
+import { lists, nothingYet, trick531, signedIn } from '../../.storybook/msw-handlers'
 import { SaveToListMenu } from './SaveToListMenu'
 
 const meta = {
@@ -17,6 +17,9 @@ type Story = StoryObj<typeof meta>
  * isn't theirs to add to), "New list...", and their routines.
  */
 export const OnATrick: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Lists (1)' }))
     const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))

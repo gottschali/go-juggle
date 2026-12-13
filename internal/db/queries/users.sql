@@ -49,3 +49,20 @@ WHERE is_guest AND COALESCE(last_seen_at, created_at) < $1;
 -- name: DeleteGuest :execrows
 -- Only a guest: an account is never deleted through the guest flows.
 DELETE FROM users WHERE id = $1 AND is_guest;
+
+-- name: SetSystemUsername :exec
+-- The app's own account goes by the name its profile is found under.
+UPDATE users SET username = $2, updated_at = now() WHERE id = $1 AND is_system;
+
+-- name: TransferBuiltinList :exec
+-- Hands a built-in list and the named tricks on it from one of the app's
+-- accounts to another, keeping their ids, so links, saves and copies hold.
+WITH moved AS (
+    UPDATE trick_lists l SET user_id = sqlc.arg(to_user), updated_at = now(), updated_by = sqlc.arg(to_user)
+    FROM users f
+    WHERE l.id = sqlc.arg(list_id) AND l.user_id = sqlc.arg(from_user) AND f.id = l.user_id AND f.is_system
+    RETURNING l.id
+)
+UPDATE tricks t SET owner_id = sqlc.arg(to_user), updated_at = now(), updated_by = sqlc.arg(to_user)
+WHERE t.owner_id = sqlc.arg(from_user) AND t.name IS NOT NULL
+  AND t.id IN (SELECT i.trick_id FROM trick_list_items i JOIN moved m ON m.id = i.trick_list_id);

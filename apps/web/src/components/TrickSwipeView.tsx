@@ -17,14 +17,12 @@ import { useReducedMotion, useWindowEvent } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { startGuest } from '../api/auth'
 import { copyTrick, trickLabel, trickQueries } from '../api/tricks'
 import type { ListEntry, Trick } from '../api/types'
 import { difficultyColor, experimentalColor, likeColor, neutralColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { NextIcon, PreviousIcon, SaveTrickIcon } from '../icons'
 import { fromTrickAnimation } from '../lib/animatorSettings'
-import { invalidateSession } from '../lib/invalidate'
 import { isImageUrl, isOnWhite } from '../lib/media'
 import { trickHref } from '../lib/routes'
 import { isDragging, swipeAction, type SwipeAction } from '../lib/swipe'
@@ -46,8 +44,8 @@ const leaveTransform: Record<SwipeAction, string> = {
 /**
  * Saving a trick from the swipe view: a shared trick (from a public or
  * built-in list) is copied into the user's library, the same copy as
- * "Fork to my library" on its page, without leaving the view. Signed out,
- * the first save starts a guest account, as StartGuestButton does. A trick
+ * "Copy to my library" on its page, without leaving the view. Signed out,
+ * the first save starts a guest account, like any first write. A trick
  * already in the library (the user's own, one saved here, or one of theirs
  * by the same name, which is what an earlier copy is called) is not copied
  * again.
@@ -60,17 +58,14 @@ function useSaveTrick() {
   const [copies, setCopies] = useState<Record<string, string>>({})
   const [lastSaved, setLastSaved] = useState<{ trick: Trick; copyId: string } | null>(null)
   const save = useMutation({
-    mutationFn: async (trick: Trick) => {
-      if (!loggedIn) await startGuest()
-      return copyTrick(trick.id, uuidv7())
-    },
+    mutationFn: (trick: Trick) => copyTrick(trick.id, uuidv7()),
     onSuccess: (copy, trick) => {
       setCopies((c) => ({ ...c, [trick.id]: copy.id }))
       setLastSaved({ trick, copyId: copy.id })
-      if (loggedIn) queryClient.invalidateQueries({ queryKey: trickQueries.all() })
-      else invalidateSession(queryClient)
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
-    meta: { errorTitle: 'Could not save the trick' },
+    // Signed out, the first save starts a guest account (lib/session.ts).
+    meta: { startsGuest: true, errorTitle: 'Could not save the trick' },
   })
   const inLibrary = (trick: Trick) =>
     trick.owned ||

@@ -15,7 +15,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { AnimatorIcon, ForkIcon, MergeIcon, ShareIcon } from '../icons'
+import { AnimatorIcon, CopyIcon, MergeIcon, ShareIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -236,7 +236,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
           <Badge color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge>
         ) : null}
         {trick.owned ? null : (
-          <Tooltip label="Shared through a public or built-in list; fork it to edit your own version">
+          <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
             <Badge color={neutralColor}>Shared</Badge>
           </Tooltip>
         )}
@@ -251,7 +251,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
       {trick.owned || !loggedIn ? null : (
         <Group>
           <Tooltip
-            label="Forks this shared trick: your own version, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
+            label="Copies this shared trick into your library: your own version, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
             multiline
             w={300}
             position="bottom-start"
@@ -259,12 +259,12 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             <Button
               size="xs"
               variant="light"
-              leftSection={<ForkIcon size={14} />}
+              leftSection={<CopyIcon size={14} />}
               onClick={() => copy.mutate()}
               loading={copy.isPending}
               data-tour="copy-trick"
             >
-              Fork to my library
+              Copy to my library
             </Button>
           </Tooltip>
           {copy.isError ? (
@@ -316,11 +316,11 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
 }
 
 /**
- * Forks one of the user's own tricks, e.g. to split a trick in two, and
- * opens the fork to edit. Called Fork rather than Copy, which reads as
- * copying to the clipboard.
+ * Copies one of the user's own tricks, e.g. to split a trick in two, and
+ * opens the copy to edit. "Make a copy" rather than a bare "Copy", which
+ * reads as copying to the clipboard.
  */
-function ForkTrickMenuItem({ trick }: { trick: Trick }) {
+function CopyTrickMenuItem({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
@@ -338,18 +338,18 @@ function ForkTrickMenuItem({ trick }: { trick: Trick }) {
       openDelay={400}
     >
       <Menu.Item
-        leftSection={<ForkIcon size={14} />}
+        leftSection={<CopyIcon size={14} />}
         onClick={() => copy.mutate()}
         disabled={copy.isPending}
       >
-        Fork
+        Make a copy
       </Menu.Item>
     </Tooltip>
   )
 }
 
 /**
- * Merge, below Fork: offered when the user has another trick to merge this
+ * Merge, below Make a copy: offered when the user has another trick to merge this
  * one with. The dialog is the page's, since a menu's items unmount when it
  * closes.
  */
@@ -369,14 +369,14 @@ function MergeTrickMenuItem({ trick, onMerge }: { trick: Trick; onMerge: () => v
 /**
  * One trick's page, at /apps/tricks/<id>: what it is (metadata, links,
  * related tricks), the user's private notes and lists, and their practice.
- * Shared tricks are read-only, with a fork action instead of edit.
+ * Shared tricks are read-only, with Copy to my library instead of edit.
  */
 export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted: () => void }) {
   const trickQuery = useQuery(trickQueries.detail(trickId))
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
   const loggedIn = Boolean(useCurrentUser().data)
-  // A fresh fork opens in edit mode: it was made to be changed.
+  // A fresh copy opens in edit mode: it was made to be changed.
   const location = useLocation()
   const [editing, setEditing] = useState(() =>
     Boolean((location.state as { editing?: boolean } | null)?.editing),
@@ -420,7 +420,7 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               Open in the animator
             </Menu.Item>
           ) : null}
-          {trick.owned ? <ForkTrickMenuItem trick={trick} /> : null}
+          {trick.owned ? <CopyTrickMenuItem trick={trick} /> : null}
           {trick.owned ? (
             <MergeTrickMenuItem trick={trick} onMerge={() => setMerging(true)} />
           ) : null}

@@ -3,6 +3,7 @@ import { authQueries } from '../../api/auth'
 import { practiceQueries } from '../../api/practice'
 import type { PracticeLog, PracticeSession } from '../../api/types'
 import { invalidateQueuedPractice, invalidateSessionEnd } from '../invalidate'
+import { ensureSession } from '../session'
 import { logIdOf } from './apply'
 import { configureOutbox, practiceOutbox, startOutboxFlusher } from './instance'
 import type { OutboxEntry } from './types'
@@ -55,6 +56,8 @@ export function startPracticeOutbox(queryClient: QueryClient): () => void {
   const currentUser = () => queryClient.getQueryData(authQueries.me().queryKey)?.id ?? null
   configureOutbox({
     currentUser,
+    // Signed out, the first practice write starts a guest to hold it, before it is stored.
+    ensureUser: async () => (await ensureSession(queryClient)).id,
     onAnswered: (entry, body) => {
       // A user who logged out meanwhile must not have their data put back.
       if (entry.userId === currentUser()) cacheAnswer(queryClient, entry, body)

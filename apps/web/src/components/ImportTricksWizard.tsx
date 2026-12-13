@@ -76,7 +76,7 @@ function UploadStep({
     onSuccess: (plan) => {
       onPlanned(plan)
     },
-    meta: { showsError: true },
+    meta: { showsError: true, startsGuest: true },
   })
 
   return (
@@ -156,7 +156,7 @@ function ReviewStep({
         tag.trim(),
       ),
     onSuccess: onImported,
-    meta: { showsError: true },
+    meta: { showsError: true, startsGuest: true },
   })
 
   return (

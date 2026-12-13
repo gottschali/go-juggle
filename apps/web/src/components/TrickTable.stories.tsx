@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { http, libraryRows, trick531 } from '../../.storybook/msw-handlers'
+import { http, libraryRows, trick531, signedIn } from '../../.storybook/msw-handlers'
 import { TrickTable } from './TrickTable'
 
 const meta = {
@@ -46,6 +46,7 @@ export const FilteringByPractice: Story = {
     },
   },
   beforeEach: ({ msw }) => {
+    msw.use(signedIn)
     msw.use(
       http.post('/stats/trick-matches', async ({ request, response }) => {
         const { record, practiced } = await request.json()

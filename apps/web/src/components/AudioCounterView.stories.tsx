@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import type { AudioCounterState, AudioRun } from '@gojuggle/audio-tracker-react'
 import { AudioCounterView } from './AudioCounterView'
+import { signedIn } from '../../.storybook/msw-handlers'
 
 const idle: AudioCounterState = {
   isRecording: false,
@@ -104,6 +105,9 @@ export const Juggling: Story = {
  * the third has neither and shows no count.
  */
 export const CompletedRuns: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   args: {
     counter: {
       ...idle,

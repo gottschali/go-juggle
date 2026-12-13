@@ -1,12 +1,16 @@
-import { Anchor, Avatar, Container, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Container, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { lazy, Suspense } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { publishedPostsByProfile } from '../lib/blog'
 import { blogPostHref, trickHref } from '../lib/routes'
+import { listQueries } from '../api/lists'
 import { profileQueries } from '../api/profile'
 import { ErrorAlert } from '../components/ErrorAlert'
+import { ListGroup } from '../components/TrickListsPanel'
+import { AccountAvatar } from '../components/UserAvatar'
+import { accountName } from '../lib/accounts'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 
@@ -24,6 +28,11 @@ export default function PublicProfilePage() {
   const showMapSharingNote =
     me && me.username === data?.username && settings.data?.shareMap === false
   const posts = data ? publishedPostsByProfile(data.username) : []
+  // The profile's public lists, its most popular first.
+  const lists = useQuery({
+    ...listQueries.discover({ owner: username, sort: 'popular', limit: 24, offset: 0 }),
+    enabled: Boolean(data),
+  })
 
   return (
     <Container size="lg">
@@ -37,12 +46,14 @@ export default function PublicProfilePage() {
         <Loader aria-label="Loading juggler profile" />
       ) : (
         <Stack gap="lg">
-          <Group>
-            <Avatar
-              src={data.pictureUrl || undefined}
-              imageProps={{ referrerPolicy: 'no-referrer' }}
+          <Group wrap="nowrap">
+            <AccountAvatar
+              username={data.username}
+              builtIn={data.builtIn}
+              src={data.pictureUrl}
+              size={48}
             />
-            <Title order={2}>{data.username}</Title>
+            <Title order={2}>{accountName(data.username, data.builtIn)}</Title>
           </Group>
           {data.bio && (
             <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{data.bio}</Text>
@@ -90,8 +101,12 @@ export default function PublicProfilePage() {
               ))}
             </Stack>
           )}
-          <ProfileStats stats={data.stats} badges={data.badges} />
-          {data.map.length > 0 ? (
+          {lists.data && lists.data.lists.length > 0 ? (
+            <ListGroup title="Lists" lists={lists.data.lists} />
+          ) : null}
+          {/* The app's own accounts practise nothing: no stats or map. */}
+          {data.builtIn ? null : <ProfileStats stats={data.stats} badges={data.badges} />}
+          {data.builtIn ? null : data.map.length > 0 ? (
             <Suspense fallback={<Loader aria-label="Loading practice map" />}>
               <PracticeMap points={data.map} />
             </Suspense>

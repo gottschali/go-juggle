@@ -22,11 +22,11 @@ import {
 import {
   AddIcon,
   CompletedIcon,
-  FollowersIcon,
-  ForkIcon,
+  CopyIcon,
   ListHeaderImageIcon,
   PasteIcon,
   PublicIcon,
+  SaveToListIcon,
   SearchIcon,
   SortDescendingIcon,
 } from '../icons'
@@ -59,7 +59,9 @@ import { StartGuestButton } from './StartGuestButton'
 import { TemporaryListView } from './TemporaryListView'
 import { TrickSwipeView } from './TrickSwipeView'
 import { temporaryListFromState } from '../lib/temporaryList'
-import { legacyResourceHref, listHref } from '../lib/routes'
+import { legacyResourceHref, listHref, publicProfileHref } from '../lib/routes'
+import { accountName, isGoJuggle } from '../lib/accounts'
+import { AccountAvatar } from './UserAvatar'
 import { achievedColor, dangerColor, neutralColor, sharedColor } from '../colors'
 import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-art.jpg'
 
@@ -79,7 +81,7 @@ function VisibilityBadge({ list }: { list: TrickList }) {
     <Tooltip
       label={
         list.visibility === 'public'
-          ? 'Public: listed for everyone to find, follow and fork'
+          ? 'Public: listed for everyone to find, save and copy'
           : 'Shared by link: anyone with the link can see it, but it is listed nowhere'
       }
     >
@@ -98,7 +100,7 @@ function goalStats(list: TrickList): string {
 }
 
 /**
- * "12 tricks · 1/3 goals achieved · 3 followers · 1 fork", leaving out zero
+ * "12 tricks · 1/3 goals achieved · saved 3 times · 1 copy", leaving out zero
  * counts other than tricks, and the tricks too when `withTricks` is false (the
  * list's own page, whose batch actions say how many there are).
  */
@@ -107,17 +109,25 @@ function listStats(list: TrickList, withTricks = true): string {
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
-    parts.push(`${list.followerCount} ${list.followerCount === 1 ? 'follower' : 'followers'}`)
-  if (list.forkCount > 0) parts.push(`${list.forkCount} ${list.forkCount === 1 ? 'fork' : 'forks'}`)
+    parts.push(list.followerCount === 1 ? 'saved once' : `saved ${list.followerCount} times`)
+  if (list.forkCount > 0)
+    parts.push(`${list.forkCount} ${list.forkCount === 1 ? 'copy' : 'copies'}`)
   return parts.join(' · ')
 }
 
-/** Follow / Following toggle for someone else's public list. */
+/**
+ * Save / Saved toggle for someone else's public list: it then sits under
+ * Saved in the user's lists, as its owner keeps changing it.
+ */
 function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
   const queryClient = useQueryClient()
   const toggle = useMutation({
-    mutationFn: () =>
-      list.following ? unfollowList(list.id) : followList(list.id).then(() => undefined),
+    // Signed out, a guest first, so saving a list needs no sign up.
+    meta: { startsGuest: true },
+    mutationFn: async () => {
+      if (list.following) await unfollowList(list.id)
+      else await followList(list.id)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
     },
@@ -126,23 +136,23 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
     <Button
       size={size}
       variant={list.following ? 'light' : 'filled'}
-      leftSection={<FollowersIcon size={12} />}
+      leftSection={<SaveToListIcon size={12} />}
       loading={toggle.isPending}
       onClick={(e: MouseEvent) => {
-        // Cards are links: following from one must not open it.
+        // Cards are links: saving from one must not open it.
         e.preventDefault()
         e.stopPropagation()
         toggle.mutate()
       }}
     >
-      {list.following ? 'Following' : 'Follow'}
+      {list.following ? 'Saved' : 'Save'}
     </Button>
   )
 }
 
 export function ListCard({ list }: { list: TrickList }) {
-  const loggedIn = Boolean(useCurrentUser().data)
-  const canFollow = loggedIn && !list.owned && !list.builtIn
+  // Built-in lists too: saving one keeps it under Saved in the user's lists.
+  const canFollow = !list.owned
   return (
     <Card padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
@@ -240,10 +250,11 @@ export function ListGroup({
 const DISCOVER_PAGE_SIZE = 12
 
 /**
- * Other users' public lists, a page at a time: the most popular (followers
- * plus forks) or the newest first, filtered by name.
+ * The public lists, the built-in ones among them, a page at a time: the
+ * most popular (built-in first, then saves plus copies) or the newest
+ * first, filtered by name. The user's own lists are above, not here.
  */
-function DiscoverLists() {
+function PublicLists() {
   // In the address, so back from a list returns to the same page of results.
   const [search, setSearch] = useUrlState('search')
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300)
@@ -262,10 +273,10 @@ function DiscoverLists() {
   const pages = Math.max(1, Math.ceil(total / DISCOVER_PAGE_SIZE))
 
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" data-tour="builtin-lists">
       <Group justify="space-between" align="flex-end">
         <Text size="sm" fw={500}>
-          Discover public lists
+          Public lists
         </Text>
         <Group gap="xs" wrap="nowrap">
           <TextInput
@@ -367,11 +378,10 @@ function ListsOverview() {
               onOrderChange={(o) => void setOrder(o)}
             />
           ) : null}
-          <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
-          <ListGroup title="Built-in" lists={lists.filter((l) => l.builtIn)} tour="builtin-lists" />
+          <ListGroup title="Saved" lists={lists.filter((l) => l.following)} />
         </>
       ) : null}
-      <DiscoverLists />
+      <PublicLists />
     </Stack>
   )
 }
@@ -381,6 +391,7 @@ function ForkButton({ list }: { list: TrickList }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const fork = useMutation({
+    meta: { startsGuest: true },
     mutationFn: () => forkList(list.id, uuidv7()),
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
@@ -392,11 +403,11 @@ function ForkButton({ list }: { list: TrickList }) {
       <Button
         size="xs"
         variant="light"
-        leftSection={<ForkIcon size={14} />}
+        leftSection={<CopyIcon size={14} />}
         onClick={() => fork.mutate()}
         loading={fork.isPending}
       >
-        Fork
+        Copy
       </Button>
     </Tooltip>
   )
@@ -411,6 +422,35 @@ function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) 
   const entriesQuery = useQuery(listQueries.entries(list.id))
   if (!entriesQuery.data) return null
   return <TrickSwipeView title={list.name} entries={entriesQuery.data} onClose={onClose} />
+}
+
+/**
+ * Who shared someone else's list, under its title: their profile icon and
+ * name, the name linking to their profile when it is public.
+ */
+function ListOwnerCredit({ list }: { list: TrickList }) {
+  const name = accountName(list.owner, list.builtIn)
+  return (
+    <Group gap={6} wrap="nowrap">
+      <AccountAvatar
+        username={list.owner}
+        builtIn={list.builtIn}
+        src={list.ownerPictureUrl}
+        size={20}
+      />
+      <Text size="xs" c="dimmed">
+        {/* A built-in list is Go Juggle's own, or from a site it credits. */}
+        {!list.builtIn ? 'Shared by ' : isGoJuggle(list.owner, true) ? 'Built into ' : 'From the '}
+        {list.ownerProfilePublic ? (
+          <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
+            {name}
+          </Anchor>
+        ) : (
+          name
+        )}
+      </Text>
+    </Group>
+  )
 }
 
 function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => void }) {
@@ -489,8 +529,9 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       icon={(list) => <ListIcon name={list.icon} size={22} />}
       badges={(list) => (
         <>
-          {/* An owner's own list gets its visibility on the Share button. */}
-          {list.owned && !list.builtIn ? null : <VisibilityBadge list={list} />}
+          {/* An owner's own list gets its visibility on the Share button, and a
+              built-in one says so in its credit below the title. */}
+          {list.owned || list.builtIn ? null : <VisibilityBadge list={list} />}
           {list.completed ? (
             <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
               Done
@@ -504,25 +545,10 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             <ListShareButton list={list} />
           )
         ) : (
-          <>
-            {list.owner && !list.builtIn ? (
-              <Badge
-                color={sharedColor}
-                leftSection={<PublicIcon size={10} />}
-                style={{ textTransform: 'none' }}
-              >
-                {`Shared by ${list.owner}`}
-              </Badge>
-            ) : null}
-            {loggedIn ? (
-              <Group gap={4} wrap="nowrap">
-                {list.builtIn ? null : <FollowButton list={list} />}
-                <ForkButton list={list} />
-              </Group>
-            ) : (
-              <LoginButton label="Log in to follow or fork" />
-            )}
-          </>
+          <Group gap={4} wrap="nowrap">
+            <FollowButton list={list} />
+            <ForkButton list={list} />
+          </Group>
         )
       }
       canEdit={(list) => list.owned}
@@ -564,6 +590,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
           {list.owned ? (
             <PastePatternsModal listId={list.id} opened={pasting} onClose={closePaste} />
           ) : null}
+          {list.owner && !list.owned ? <ListOwnerCredit list={list} /> : null}
           {list.description ? (
             <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
               {list.description}
@@ -590,7 +617,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             ) : null}
             {list.forkedFrom ? (
               <Text size="xs" c="dimmed">
-                Forked from{' '}
+                Copied from{' '}
                 <Anchor component={Link} to={listHref(list.forkedFrom.id)} size="xs">
                   {list.forkedFrom.name}
                 </Anchor>
@@ -626,8 +653,8 @@ function ListsOrDetail() {
 }
 
 /**
- * Trick lists (#9): the user's library (own, followed, and built-in lists),
- * a paginated directory of other users' public lists to follow or fork,
+ * Trick lists (#9): the user's library (own, saved, and built-in lists),
+ * a paginated directory of other users' public lists to save or copy,
  * and a per-list page (/apps/lists/<id>) to add, remove, and drag tricks into
  * order. Only the owner can change a list. Other apps can also show
  * results here as an unsaved, temporary list (?view=temporary).

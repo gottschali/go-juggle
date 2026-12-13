@@ -1,8 +1,6 @@
-import { Anchor, Button, Container, Group, Stack, Tabs, Text, Title, Tooltip } from '@mantine/core'
+import { Anchor, Container, Group, Stack, Tabs, Text, Title } from '@mantine/core'
 import {
-  AccountIcon,
   DashboardIcon,
-  DownloadIcon,
   GoalIcon,
   PracticeIcon,
   PracticeLogIcon,
@@ -12,12 +10,12 @@ import {
 } from '../icons'
 import { Link } from 'react-router-dom'
 import { useUrlState, type PROFILE_TABS } from '../lib/urlState'
-import { apiUrl } from '../api/client'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticePlans } from '../components/PracticePlans'
 import { PracticeRoutines } from '../components/PracticeRoutines'
 import { RequireSession } from '../components/RequireSession'
 import { HelpPreview } from '../components/HelpPreview'
+import { OwnAvatar } from '../components/UserAvatar'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { helpHref } from '../lib/routes'
 import { Overview } from './profile/OverviewTab'
@@ -65,9 +63,9 @@ function Profile() {
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-start">
-        <Group gap="sm">
-          <AccountIcon size={48} weight="thin" />
-          <div>
+        <Group gap="sm" wrap="nowrap" miw={0}>
+          {me ? <OwnAvatar username={me.username} size={48} /> : null}
+          <div style={{ minWidth: 0 }}>
             <Title order={2}>{me?.username}</Title>
             {me ? (
               <Text size="sm" c="dimmed">
@@ -80,18 +78,6 @@ function Profile() {
             ) : null}
           </div>
         </Group>
-        <Tooltip label="Every practice log, with its trick and session, as a spreadsheet">
-          <Button
-            component="a"
-            href={apiUrl('export/practice-logs.csv')}
-            download
-            variant="light"
-            size="xs"
-            leftSection={<DownloadIcon size={14} />}
-          >
-            Export CSV
-          </Button>
-        </Tooltip>
       </Group>
       <Tabs value={tab} onChange={(v) => void setTab(v as ProfileTab | null)} keepMounted={false}>
         <Tabs.List>
