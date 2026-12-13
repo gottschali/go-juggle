@@ -140,8 +140,8 @@ export function SiteswapExplorerGraph({
               stroke={GRID}
               strokeWidth="1"
             />
-            <text x={8} y={TOP + level * ROW_H + 4} fontSize="9" fill={DIMMED} fontFamily={MONO}>
-              {level === 0 ? 'grnd' : `max ${formatThrows([balls + level])}`}
+            <text x={8} y={TOP + level * ROW_H + 4} fontSize="10" fill={DIMMED}>
+              {level === 0 ? 'Ground' : `Max ${formatThrows([balls + level])}`}
             </text>
           </g>
         ))}
@@ -153,10 +153,9 @@ export function SiteswapExplorerGraph({
             textAnchor="middle"
             fontSize="10"
             fill={DIMMED}
-            fontFamily={MONO}
             fontWeight="700"
           >
-            period {period}
+            Period {period}
           </text>
         ))}
         {edges.map((edge) => {
