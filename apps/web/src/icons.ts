@@ -279,6 +279,21 @@ export { FileCodeIcon as ApiDocsIcon } from '@phosphor-icons/react/dist/icons/Fi
 export { PocketKnifeIcon as SiteswapToolsIcon } from './components/PocketKnifeIcon'
 export { BarbellIcon as PracticeIcon } from '@phosphor-icons/react/dist/icons/Barbell'
 
+// The juggling props. Phosphor has none of them, so these are drawn in its
+// style (src/components/PropIcons.tsx), apart from the triangle that stands
+// for any other prop.
+export {
+  BallPropIcon,
+  ClubPropIcon,
+  RingPropIcon,
+  DiaboloPropIcon,
+  PoiPropIcon,
+  HoopPropIcon,
+  BouncePropIcon,
+  PlatePropIcon,
+} from './components/PropIcons'
+export { TriangleIcon as OtherPropIcon } from '@phosphor-icons/react/dist/icons/Triangle'
+
 /**
  * The icons a list can pick, keyed by the Phosphor name stored in
  * trick_lists.icon. A curated set rather than every Phosphor icon, so the
