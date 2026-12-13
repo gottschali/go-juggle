@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { expect, fn } from 'storybook/test'
-import { cascade } from '../../.storybook/msw-handlers'
+import { cascade, signedIn } from '../../.storybook/msw-handlers'
 import { TrickPicker } from './TrickPicker'
 
 const meta = {
@@ -28,6 +28,9 @@ type Story = StoryObj<typeof meta>
 
 /** Logging practice: the tricks practiced last are one tap away, the rest a search. */
 export const RecentChips: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(await canvas.findByText('Cascade'))
     await expect(args.onChange).toHaveBeenCalledWith(cascade.id, 'Cascade')

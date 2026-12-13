@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { nothingYet } from '../../.storybook/msw-handlers'
+import { nothingYet, signedIn } from '../../.storybook/msw-handlers'
 import { ReviewQueue } from './ReviewQueue'
 
 const meta = {
@@ -18,6 +18,9 @@ type Story = StoryObj<typeof meta>
  * snoozed so far ("new").
  */
 export const Due: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas, args, userEvent }) => {
     await expect(await canvas.findByText('Due for review')).toBeVisible()
     await expect(canvas.getByText('6d')).toBeVisible()
@@ -29,6 +32,9 @@ export const Due: Story = {
 
 /** More due than fit: the rest behind "Show all". */
 export const Limited: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   args: { limit: 1 },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Show all 2' }))

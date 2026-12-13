@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within } from 'storybook/test'
-import { http, planEntries, planEntryBody, trick531 } from '../../.storybook/msw-handlers'
+import { http, planEntries, planEntryBody, trick531, signedIn } from '../../.storybook/msw-handlers'
 import { AddToUpNextButton } from './AddToUpNextButton'
 
 const meta = {
@@ -36,6 +36,7 @@ let movedEntry = ''
  */
 export const Queued: Story = {
   beforeEach: ({ msw }) => {
+    msw.use(signedIn)
     movedEntry = ''
     msw.use(
       // The trick is second in the default queue.
@@ -54,6 +55,7 @@ export const Queued: Story = {
 /** The first trick in the queue is the next one practised, so there is nothing to move it to. */
 export const FirstInQueue: Story = {
   beforeEach: ({ msw }) => {
+    msw.use(signedIn)
     msw.use(queueIs([planEntries[1], planEntries[0]]))
   },
   play: async ({ canvas }) => {

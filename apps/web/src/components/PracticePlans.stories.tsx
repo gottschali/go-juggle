@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
-import { nothingYet } from '../../.storybook/msw-handlers'
+import { nothingYet, signedIn } from '../../.storybook/msw-handlers'
 import { PracticePlans } from './PracticePlans'
 
 const meta = {
@@ -13,6 +13,9 @@ type Story = StoryObj<typeof meta>
 
 /** The Up next queue, a plan for tomorrow, and one whose day has passed. */
 export const WithPlans: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('Overdue')).toBeVisible()
   },

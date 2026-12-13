@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { activity, milestoneGoal } from '../../.storybook/msw-handlers'
+import { activity, milestoneGoal, signedIn } from '../../.storybook/msw-handlers'
 import { ActivityDay } from './ActivityDay'
 
 const today = new Date()
@@ -21,6 +21,9 @@ type Story = StoryObj<typeof meta>
 
 /** A day picked in the activity calendar: the time juggled and every log of it. */
 export const WithLogs: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Juggled 25m', { exact: false })).toBeVisible()
     await expect(await canvas.findByText('Cascade')).toBeVisible()
