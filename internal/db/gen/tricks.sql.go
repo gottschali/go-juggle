@@ -211,17 +211,23 @@ func (q *Queries) IsTrickReadable(ctx context.Context, arg IsTrickReadableParams
 const listLibraryTricks = `-- name: ListLibraryTricks :many
 SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id FROM trick_library l
 JOIN tricks t ON t.id = l.trick_id
-WHERE l.user_id = $1 AND l.archived_at IS NULL AND t.deleted_at IS NULL
+WHERE l.user_id = $1 AND t.deleted_at IS NULL
+  AND (l.archived_at IS NOT NULL) = $2::boolean
   AND (t.owner_id = l.user_id OR t.visibility = 'public')
 ORDER BY t.name, t.id
 `
+
+type ListLibraryTricksParams struct {
+	UserID   pgtype.UUID `json:"user_id"`
+	Archived bool        `json:"archived"`
+}
 
 type ListLibraryTricksRow struct {
 	Trick Trick `json:"trick"`
 }
 
-func (q *Queries) ListLibraryTricks(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTricksRow, error) {
-	rows, err := q.db.Query(ctx, listLibraryTricks, userID)
+func (q *Queries) ListLibraryTricks(ctx context.Context, arg ListLibraryTricksParams) ([]ListLibraryTricksRow, error) {
+	rows, err := q.db.Query(ctx, listLibraryTricks, arg.UserID, arg.Archived)
 	if err != nil {
 		return nil, err
 	}
@@ -384,6 +390,10 @@ func (q *Queries) ListPublicTricksForPatterns(ctx context.Context, patterns []st
 const listReadableTricks = `-- name: ListReadableTricks :many
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks t
 WHERE t.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = $1 AND l.trick_id = t.id AND l.archived_at IS NOT NULL
+  )
   AND (
     t.owner_id = $1
     OR t.visibility = 'public'

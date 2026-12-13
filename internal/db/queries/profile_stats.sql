@@ -164,6 +164,10 @@ FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = sqlc.arg(user_id) AND pl.deleted_at IS NULL
 WHERE t.deleted_at IS NULL
   AND (t.owner_id = sqlc.arg(user_id) OR pl.id IS NOT NULL)
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = sqlc.arg(user_id) AND l.trick_id = t.id AND l.archived_at IS NOT NULL
+  )
   AND NOT (sqlc.arg(exclude_snoozed)::boolean AND EXISTS (
     SELECT 1 FROM trick_review r
     WHERE r.user_id = sqlc.arg(user_id) AND r.trick_id = t.id

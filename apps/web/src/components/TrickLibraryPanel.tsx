@@ -39,6 +39,7 @@ import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
 import { HelpLink } from './HelpLink'
+import { TrickArchiveModal } from './TrickArchiveModal'
 import { LibraryOnboarding } from './LibraryOnboarding'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
@@ -98,6 +99,7 @@ function TrickLibrary() {
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
+  const [archiveOpened, setArchiveOpened] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [duplicatesOpened, setDuplicatesOpened] = useState(false)
   const [mergingSelected, setMergingSelected] = useState(false)
@@ -183,11 +185,13 @@ function TrickLibrary() {
             >
               Manage tags
             </Menu.Item>
+            <Menu.Item onClick={() => setArchiveOpened(true)}>View archive</Menu.Item>
           </Menu.Dropdown>
         </Menu>
       </Group>
       <SignedOutNote />
 
+      {archiveOpened && <TrickArchiveModal onClose={() => setArchiveOpened(false)} />}
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
       <ImportTricksWizard opened={importing} onClose={() => setImporting(false)} />
       <DuplicateTricksModal opened={duplicatesOpened} onClose={() => setDuplicatesOpened(false)} />

@@ -2303,6 +2303,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the viewer's library entry for a trick */
+        get: operations["get-trick-library-entry"];
+        /** Archive or restore the viewer's existing library entry */
+        put: operations["set-trick-library-archived"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/links": {
         parameters: {
             query?: never;
@@ -5876,6 +5894,15 @@ export interface components {
             numProps?: number;
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
+        };
+        TrickLibraryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TrickLibraryBody.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
         };
         TrickPattern: {
             /** Format: double */
@@ -11290,8 +11317,8 @@ export interface operations {
     "list-tricks": {
         parameters: {
             query?: {
-                /** @description owned: the user's own tricks. library: the user's active library. readable: all readable tricks */
-                scope?: "owned" | "library" | "readable";
+                /** @description owned: the user's own tricks. library: the user's active library. archived: the user's archive. readable: readable tricks available in pickers */
+                scope?: "owned" | "library" | "archived" | "readable";
             };
             header?: never;
             path?: never;
@@ -11863,6 +11890,108 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-trick-library-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickLibraryBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-trick-library-archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrickLibraryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickLibraryBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

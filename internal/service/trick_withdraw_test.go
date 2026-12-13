@@ -85,8 +85,7 @@ func TestWithdrawTrickPublicationSerializesWithLibraryUse(t *testing.T) {
 	assert.Equal(t, "55P03", lockError.Code, "withdrawing waits for membership writes")
 	require.NoError(t, writer.Commit(ctx))
 
-	_, err = pool.Exec(ctx, "UPDATE trick_library SET archived_at = now() WHERE user_id = $1 AND trick_id = $2", reader.ID, published.ID)
-	require.NoError(t, err)
+	must.OK(s.SetLibraryArchived(ctx, reader.ID, published.ID, true))(t)
 	_, err = s.WithdrawPublication(ctx, author.ID, published.ID)
 	require.ErrorIs(t, err, ErrCommunityInUse, "archived entries still protect community access")
 	assert.Equal(t, published, must.OK(s.GetReadable(ctx, pgtype.UUID{}, published.ID))(t))
