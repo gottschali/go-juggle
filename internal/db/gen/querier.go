@@ -495,6 +495,9 @@ type Querier interface {
 	StartPlannedSession(ctx context.Context, arg StartPlannedSessionParams) (PracticeSession, error)
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
+	// Hands a built-in list and the named tricks on it from one of the app's
+	// accounts to another, keeping their ids, so links, saves and copies hold.
+	TransferBuiltinList(ctx context.Context, arg TransferBuiltinListParams) error
 	// best_at is when the best was first set. recent_median is the typical
 	// attempt of the last ten logs: where the user is now, which one fluke or
 	// one dropped start barely moves, unlike a mean over every log ever.

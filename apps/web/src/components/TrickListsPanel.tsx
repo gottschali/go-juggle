@@ -95,7 +95,7 @@ import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
-import { GO_JUGGLE_NAME, GoJuggleAvatar, UserAvatar } from './UserAvatar'
+import { AccountAvatar, accountName, isGoJuggle } from './UserAvatar'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, publicProfileHref, trickHref } from '../lib/routes'
 import {
@@ -843,16 +843,18 @@ function ForkButton({ list }: { list: TrickList }) {
  * name, the name linking to their profile when it is public.
  */
 function ListOwnerCredit({ list }: { list: TrickList }) {
-  const name = list.builtIn ? GO_JUGGLE_NAME : list.owner
+  const name = accountName(list.owner, list.builtIn)
   return (
     <Group gap={6} wrap="nowrap">
-      {list.builtIn ? (
-        <GoJuggleAvatar size={20} />
-      ) : (
-        <UserAvatar username={list.owner} src={list.ownerPictureUrl} size={20} />
-      )}
+      <AccountAvatar
+        username={list.owner}
+        builtIn={list.builtIn}
+        src={list.ownerPictureUrl}
+        size={20}
+      />
       <Text size="xs" c="dimmed">
-        {list.builtIn ? 'Built into ' : 'Shared by '}
+        {/* A built-in list is Go Juggle's own, or from a site it credits. */}
+        {!list.builtIn ? 'Shared by ' : isGoJuggle(list.owner, true) ? 'Built into ' : 'From the '}
         {list.ownerProfilePublic ? (
           <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
             {name}

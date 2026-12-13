@@ -47,15 +47,46 @@ export function UserAvatar({ username, name, src, size = 'sm' }: UserAvatarProps
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 /**
- * Go Juggle's own account, which owns the built-in lists: the app's logo
- * as its profile icon, beside the name "Go Juggle".
+ * The app's own accounts, which own the built-in lists, by username (the
+ * names internal/builtin gives them): what each is called where a
+ * person's name would go, and whether its icon is the app's logo.
  */
-export function GoJuggleAvatar({ size = 'sm' }: { size?: MantineSize | number }) {
-  return <Avatar size={size} src={logoUrl} radius="sm" aria-hidden />
+const builtInAccounts: Record<string, { name: string; logo?: boolean }> = {
+  gojuggle: { name: 'Go Juggle', logo: true },
+  libraryofjuggling: { name: 'Library of Juggling' },
 }
 
-/** What Go Juggle's own account is called where a person's name would go. */
-export const GO_JUGGLE_NAME = 'Go Juggle'
+/** What an account is called: a built-in account's name, else the username. */
+export function accountName(username: string, builtIn: boolean): string {
+  return (builtIn && builtInAccounts[username]?.name) || username
+}
+
+/** Whether a built-in account is Go Juggle itself rather than a site it credits. */
+export const isGoJuggle = (username: string, builtIn: boolean) =>
+  builtIn && Boolean(builtInAccounts[username]?.logo)
+
+/**
+ * An account's profile icon, the app's own accounts included: Go Juggle's
+ * is the app's logo, the others' (a credited site) their initials.
+ */
+export function AccountAvatar({
+  username,
+  builtIn,
+  src,
+  size = 'sm',
+}: {
+  username: string
+  builtIn: boolean
+  src?: string
+  size?: MantineSize | number
+}) {
+  if (isGoJuggle(username, builtIn)) {
+    return <Avatar size={size} src={logoUrl} radius="sm" aria-hidden />
+  }
+  return (
+    <UserAvatar username={username} name={accountName(username, builtIn)} src={src} size={size} />
+  )
+}
 
 /**
  * The signed-in user's own profile icon, with the picture from their

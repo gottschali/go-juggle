@@ -233,6 +233,31 @@ func (q *Queries) TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const transferBuiltinList = `-- name: TransferBuiltinList :exec
+WITH moved AS (
+    UPDATE trick_lists l SET user_id = $1, updated_at = now(), updated_by = $1
+    FROM users f
+    WHERE l.id = $3 AND l.user_id = $2 AND f.id = l.user_id AND f.is_system
+    RETURNING l.id
+)
+UPDATE tricks t SET owner_id = $1, updated_at = now(), updated_by = $1
+WHERE t.owner_id = $2 AND t.name IS NOT NULL
+  AND t.id IN (SELECT i.trick_id FROM trick_list_items i JOIN moved m ON m.id = i.trick_list_id)
+`
+
+type TransferBuiltinListParams struct {
+	ToUser   pgtype.UUID `json:"to_user"`
+	FromUser pgtype.UUID `json:"from_user"`
+	ListID   pgtype.UUID `json:"list_id"`
+}
+
+// Hands a built-in list and the named tricks on it from one of the app's
+// accounts to another, keeping their ids, so links, saves and copies hold.
+func (q *Queries) TransferBuiltinList(ctx context.Context, arg TransferBuiltinListParams) error {
+	_, err := q.db.Exec(ctx, transferBuiltinList, arg.ToUser, arg.FromUser, arg.ListID)
+	return err
+}
+
 const upgradeGuest = `-- name: UpgradeGuest :one
 UPDATE users
 SET email = $2, username = $3, password_hash = $4, is_guest = false, updated_at = now()

@@ -38,7 +38,7 @@ var reservedUsernames = map[string]bool{
 	"moderator": true, "mod": true, "staff": true, "support": true,
 	"help": true, "security": true, "abuse": true, "billing": true,
 	systemUsername: true, "sysadmin": true, "official": true, "team": true,
-	"gojuggle": true, "go-juggle": true, "juggle": true, "juggle-ch": true,
+	"gojuggle": true, "go-juggle": true, "libraryofjuggling": true, "juggle": true, "juggle-ch": true,
 	"api": true, "www": true, "mail": true, "noreply": true, "no-reply": true,
 	"postmaster": true, "webmaster": true, "hostmaster": true,
 	"me": true, "you": true, "null": true, "undefined": true, "anonymous": true,

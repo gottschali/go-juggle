@@ -9,7 +9,7 @@ import { listQueries } from '../api/lists'
 import { profileQueries } from '../api/profile'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { ListGroup } from '../components/TrickListsPanel'
-import { GO_JUGGLE_NAME, GoJuggleAvatar, UserAvatar } from '../components/UserAvatar'
+import { AccountAvatar, accountName } from '../components/UserAvatar'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 
@@ -46,12 +46,13 @@ export default function PublicProfilePage() {
       ) : (
         <Stack gap="lg">
           <Group wrap="nowrap">
-            {data.builtIn ? (
-              <GoJuggleAvatar size={48} />
-            ) : (
-              <UserAvatar username={data.username} src={data.pictureUrl} size={48} />
-            )}
-            <Title order={2}>{data.builtIn ? GO_JUGGLE_NAME : data.username}</Title>
+            <AccountAvatar
+              username={data.username}
+              builtIn={data.builtIn}
+              src={data.pictureUrl}
+              size={48}
+            />
+            <Title order={2}>{accountName(data.username, data.builtIn)}</Title>
           </Group>
           {data.bio && (
             <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{data.bio}</Text>
@@ -102,7 +103,7 @@ export default function PublicProfilePage() {
           {lists.data && lists.data.lists.length > 0 ? (
             <ListGroup title="Lists" lists={lists.data.lists} />
           ) : null}
-          {/* Go Juggle's own account practises nothing: no stats or map. */}
+          {/* The app's own accounts practise nothing: no stats or map. */}
           {data.builtIn ? null : <ProfileStats stats={data.stats} badges={data.badges} />}
           {data.builtIn ? null : data.map.length > 0 ? (
             <Suspense fallback={<Loader aria-label="Loading practice map" />}>

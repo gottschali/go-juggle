@@ -39,7 +39,18 @@ const SystemEmail = "system@gojuggle.invalid"
 const SystemUsername = "gojuggle"
 
 // systemBio is what the system account's profile says about it.
-const systemBio = "The lists that come with Go Juggle: tricks from the Library of Juggling, the common 3-ball siteswaps, and more to come."
+const systemBio = "The lists that come with Go Juggle: the common 3-ball siteswaps, and more to come."
+
+// The Library of Juggling's account owns that built-in list and its tricks,
+// so they credit the site they come from rather than Go Juggle. Like the
+// system account, it has no password and is_system makes its lists
+// built-in; its username is reserved.
+const (
+	LibraryOfJugglingEmail    = "libraryofjuggling@gojuggle.invalid"
+	LibraryOfJugglingUsername = "libraryofjuggling"
+	libraryOfJugglingBio      = "Tricks from libraryofjuggling.com, the long-standing tutorial site, built into Go Juggle with a link to each trick's tutorial and animation. The tutorials and animations are theirs."
+	libraryOfJugglingSite     = "https://www.libraryofjuggling.com"
+)
 
 // The built-in lists' names, unique among the system account's lists.
 const (
@@ -53,7 +64,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "4"
+const seedVersion = "5"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -137,10 +148,26 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	if err != nil {
 		return fmt.Errorf("builtin: system account: %w", err)
 	}
-	if err := s.systemProfile(ctx, system); err != nil {
+	if err := s.accountProfile(ctx, system, SystemUsername, systemBio, "https://juggle.ch"); err != nil {
 		return fmt.Errorf("builtin: system profile: %w", err)
 	}
-	if err := s.libraryOfJuggling(ctx, system.ID); err != nil {
+	loj, err := s.User(ctx, LibraryOfJugglingEmail, "", true)
+	if err != nil {
+		return fmt.Errorf("builtin: Library of Juggling account: %w", err)
+	}
+	if err := s.accountProfile(ctx, loj, LibraryOfJugglingUsername, libraryOfJugglingBio, libraryOfJugglingSite); err != nil {
+		return fmt.Errorf("builtin: Library of Juggling profile: %w", err)
+	}
+	// Seeds before version 5 gave the list to the system account: hand it
+	// over, same ids, before seeding it under its own account.
+	if list, err := qtx.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: LibraryOfJugglingList}); err == nil {
+		if err := qtx.TransferBuiltinList(ctx, dbgen.TransferBuiltinListParams{ListID: list.ID, FromUser: system.ID, ToUser: loj.ID}); err != nil {
+			return fmt.Errorf("builtin: hand over the Library of Juggling: %w", err)
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("builtin: look up the Library of Juggling: %w", err)
+	}
+	if err := s.libraryOfJuggling(ctx, loj.ID); err != nil {
 		return fmt.Errorf("builtin: Library of Juggling: %w", err)
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
@@ -577,21 +604,21 @@ func int2(i *int16) pgtype.Int2 {
 	return pgtype.Int2{Int16: *i, Valid: true}
 }
 
-// systemProfile names the system account SystemUsername and gives it a
-// public profile, which the built-in lists link to: a bio and a link to
-// the site, without badges or a practice map.
-func (s *Seeder) systemProfile(ctx context.Context, system dbgen.User) error {
-	if system.Username != SystemUsername {
-		if err := s.Q.SetSystemUsername(ctx, dbgen.SetSystemUsernameParams{ID: system.ID, Username: SystemUsername}); err != nil {
+// accountProfile names one of the app's accounts and gives it a public
+// profile, which its built-in lists link to: a bio and a link to the site
+// behind it, without badges or a practice map.
+func (s *Seeder) accountProfile(ctx context.Context, account dbgen.User, username, bio, site string) error {
+	if account.Username != username {
+		if err := s.Q.SetSystemUsername(ctx, dbgen.SetSystemUsernameParams{ID: account.ID, Username: username}); err != nil {
 			return fmt.Errorf("username: %w", err)
 		}
 	}
 	if _, err := s.Q.PutUserProfile(ctx, dbgen.PutUserProfileParams{
-		UserID: system.ID, Bio: systemBio, Links: []string{"https://juggle.ch"},
+		UserID: account.ID, Bio: bio, Links: []string{site},
 	}); err != nil {
 		return fmt.Errorf("profile: %w", err)
 	}
-	if _, err := s.Q.SetProfileVisibility(ctx, dbgen.SetProfileVisibilityParams{UserID: system.ID, Public: true}); err != nil {
+	if _, err := s.Q.SetProfileVisibility(ctx, dbgen.SetProfileVisibilityParams{UserID: account.ID, Public: true}); err != nil {
 		return fmt.Errorf("public: %w", err)
 	}
 	return nil
