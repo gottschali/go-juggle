@@ -6,6 +6,10 @@ RETURNING *;
 -- name: GetTrickList :one
 SELECT * FROM trick_lists WHERE id = $1 AND deleted_at IS NULL;
 
+-- name: LockTrickList :one
+-- Serializes writes to a list's membership and order.
+SELECT * FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE;
+
 -- name: GetTrickListByOwnerName :one
 SELECT * FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL;
 
@@ -112,9 +116,10 @@ WHERE l.user_id = $1 AND i.trick_id = $2 AND l.deleted_at IS NULL AND i.deleted_
 
 -- name: UpdateTrickList :one
 UPDATE trick_lists
-SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7
+SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7,
+    header_media_id = CASE WHEN sqlc.arg(set_header_media)::boolean THEN sqlc.narg(header_media_id)::uuid ELSE header_media_id END
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
 -- name: SoftDeleteTrickList :exec
-UPDATE trick_lists SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
+UPDATE trick_lists SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3, header_media_id = NULL WHERE id = $1;

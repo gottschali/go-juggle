@@ -79,7 +79,7 @@ func (s *GoalBatchService) Set(ctx context.Context, owner pgtype.UUID, p GoalBat
 	var goals []dbgen.Goal
 	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		if p.ListID.Valid {
-			list, err := q.GetTrickList(ctx, p.ListID)
+			list, err := q.LockTrickList(ctx, p.ListID)
 			if errors.Is(err, pgx.ErrNoRows) || (err == nil && list.UserID != owner) {
 				return ErrNotFound
 			}
@@ -97,7 +97,7 @@ func (s *GoalBatchService) Set(ctx context.Context, owner pgtype.UUID, p GoalBat
 			}
 			if p.ListID.Valid {
 				// A goal hangs off a list item, so the trick joins the list.
-				if err := appendListItem(ctx, q, owner, p.ListID, trickID, now); err != nil {
+				if _, err := appendListItem(ctx, q, owner, p.ListID, newV7(), trickID, now); err != nil {
 					return err
 				}
 			}

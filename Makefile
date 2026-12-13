@@ -1,17 +1,14 @@
-.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
 PORT ?= 8080
-# sqlc and tbls are Go tools, each pinned in its own modfile under tools/
-# rather than in go.mod: their dependency trees (sqlc's SQL parsers, tbls'
-# drivers for every database it supports) are heavy and would drag the
-# server's own dependencies along. `go tool` builds them on first use and
-# caches the binary; bump one with
+MEDIA_DIR ?= ./local/media
+# Pin sqlc in its own modfile to keep its parser dependencies out of go.mod.
+# Bump it with:
 # `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
 SQLC := go tool -modfile=tools/sqlc.mod sqlc
-TBLS := go tool -modfile=tools/tbls.mod tbls
 
 all: generate lint build test e2e
 
@@ -69,7 +66,7 @@ e2e: wasm db-up
 run: $(if $(DATABASE_URL),db-up)
 	mkdir -p bin
 	go build -o bin/server ./cmd/server
-	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" exec bin/server
+	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" exec bin/server
 
 # The app as it is deployed: the frontend built fresh, served by the Go
 # server. For checking a change in the browser without the Vite dev server.
@@ -138,15 +135,6 @@ sqlc-check:
 		echo "Run 'make sqlc' and commit the regenerated files." >&2; \
 		exit 1; \
 	fi
-
-# Schema docs generated straight from a live, migrated database, so they
-# can't drift from what sqlc sees. Dev-only for now, no CI gate. Needs
-# Graphviz's `dot` on PATH for the ER diagram images.
-docs: db-up
-	DATABASE_URL="$(DATABASE_URL)" $(TBLS) doc --rm-dist
-
-docs-diff:
-	DATABASE_URL="$(DATABASE_URL)" $(TBLS) diff
 
 # Frontend API types, generated from the server's own OpenAPI spec so a
 # response-shape change fails the frontend build instead of silently

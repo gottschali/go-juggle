@@ -1,6 +1,15 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
-import type { ListEntry, ListVisibility, ReusedTrick, TrickList } from './types'
+import type {
+  ListEntry,
+  ListMode,
+  ListPathway,
+  ListVisibility,
+  PatternInput,
+  PatternLineResult,
+  ReusedTrick,
+  TrickList,
+} from './types'
 
 /** The current user's lists plus every public and built-in one. */
 export const fetchLists = async (): Promise<TrickList[]> =>
@@ -20,8 +29,10 @@ export const createList = async (id: string, fields: ListFields): Promise<TrickL
   apiClient.post('lists', { json: { id, ...fields } }).json<TrickList>()
 
 /** Omitted fields are kept; an empty description or icon clears it. */
-export const updateList = async (id: string, patch: Partial<ListFields>): Promise<TrickList> =>
-  apiClient.patch(`lists/${id}`, { json: patch }).json<TrickList>()
+export const updateList = async (
+  id: string,
+  patch: Partial<ListFields> & { headerImageUrl?: string },
+): Promise<TrickList> => apiClient.patch(`lists/${id}`, { json: patch }).json<TrickList>()
 
 export const deleteList = async (id: string): Promise<void> => {
   await apiClient.delete(`lists/${id}`)
@@ -30,29 +41,97 @@ export const deleteList = async (id: string): Promise<void> => {
 export const fetchListEntries = async (id: string): Promise<ListEntry[]> =>
   apiClient.get(`lists/${id}/items`).json<ListEntry[]>()
 
-/** Appends a trick to the list; a no-op if it's already there. */
-export const addToList = async (listId: string, trickId: string): Promise<void> => {
-  await apiClient.put(`lists/${listId}/items/${trickId}`)
+/** What comes after what on a list, the viewer's ticks, and (to the owner) suggested edges. */
+export const fetchListPathway = async (id: string): Promise<ListPathway> =>
+  apiClient.get(`lists/${id}/pathway`).json<ListPathway>()
+
+/**
+ * Switches a list between a sequence and a pathway. The first switch to a
+ * pathway turns the list's order into a chain of edges.
+ */
+export const setListMode = async (id: string, mode: ListMode): Promise<TrickList> =>
+  apiClient.put(`lists/${id}/mode`, { json: { mode } }).json<TrickList>()
+
+/** Makes `to` come after `from`; the server answers 422 for an edge that would close a cycle. */
+export const addListEdge = async (listId: string, from: string, to: string): Promise<void> => {
+  await apiClient.put(`lists/${listId}/edges/${from}/${to}`)
 }
 
-export const removeFromList = async (listId: string, trickId: string): Promise<void> => {
-  await apiClient.delete(`lists/${listId}/items/${trickId}`)
+export const removeListEdge = async (listId: string, from: string, to: string): Promise<void> => {
+  await apiClient.delete(`lists/${listId}/edges/${from}/${to}`)
+}
+
+/** "I can do this" on an item, the viewer's own; `false` takes it back. */
+export const tickListItem = async (
+  listId: string,
+  itemId: string,
+  ticked: boolean,
+): Promise<void> => {
+  await (ticked
+    ? apiClient.put(`lists/${listId}/items/${itemId}/tick`)
+    : apiClient.delete(`lists/${listId}/items/${itemId}/tick`))
 }
 
 /**
- * Moves a trick between two neighbours, named by their positions. Omit
+ * Puts a trick on a list, a no-op if it's already there: for Save to list,
+ * which knows the trick, not its item. The list page uses addListItem.
+ */
+export const addToList = async (listId: string, trickId: string): Promise<void> => {
+  await apiClient.put(`lists/${listId}/tricks/${trickId}`)
+}
+
+/** Takes a trick off a list, whatever its item (Save to list). */
+export const removeFromList = async (listId: string, trickId: string): Promise<void> => {
+  await apiClient.delete(`lists/${listId}/tricks/${trickId}`)
+}
+
+/**
+ * Appends an item to a list: a trick (with an optional note on it) or,
+ * without `trickId`, a note. A trick on the list already comes back as its
+ * own item, where it is.
+ */
+export const addListItem = async (
+  listId: string,
+  item: { id: string; trickId?: string; note?: string },
+): Promise<ListEntry> => apiClient.post(`lists/${listId}/items`, { json: item }).json<ListEntry>()
+
+/** Takes an item, a trick or a note, off a list. */
+export const removeListItem = async (listId: string, itemId: string): Promise<void> => {
+  await apiClient.delete(`lists/${listId}/items/${itemId}`)
+}
+
+/** A note item's text (not empty), or the note on a trick item ('' clears it). */
+export const setListItemNote = async (listId: string, itemId: string, note: string) => {
+  await apiClient.put(`lists/${listId}/items/${itemId}/note`, { json: { note } })
+}
+
+/**
+ * Moves an item between two neighbours, named by their positions. Omit
  * `after` to move to the start and `before` to move to the end. The server
  * answers 409 when the neighbours are stale, so callers should refetch.
  */
 export const moveInList = async (
   listId: string,
-  trickId: string,
+  itemId: string,
   neighbours: { after?: string; before?: string },
 ): Promise<string> => {
   const body = await apiClient
-    .post(`lists/${listId}/items/${trickId}/move`, { json: neighbours, retry: 0 })
+    .post(`lists/${listId}/items/${itemId}/move`, { json: neighbours, retry: 0 })
     .json<{ position: string }>()
   return body.position
+}
+
+/**
+ * Keeps an order of a list's items (a sort the owner chose) as the list's
+ * own. Send the current IDs as well as the new order, notes included.
+ * A 409 means the list changed since it was loaded.
+ */
+export const setListOrder = async (
+  listId: string,
+  expectedItemIds: string[],
+  itemIds: string[],
+): Promise<void> => {
+  await apiClient.put(`lists/${listId}/order`, { json: { expectedItemIds, itemIds }, retry: 0 })
 }
 
 /**
@@ -71,6 +150,26 @@ export const addSiteswapsToList = async (
   apiClient
     .post(`lists/${listId}/siteswaps`, { json: { notations, newList } })
     .json<{ added: number; reused: ReusedTrick[] }>()
+
+/**
+ * Appends patterns with optional names to a list (the same endpoint as
+ * addSiteswapsToList). A named pattern goes in as the user's trick for it
+ * by that name, else names their one unnamed trick for it, else becomes a
+ * new trick by that name. A pattern that can't go in (not a siteswap, a
+ * name another trick has) is skipped and reported in its line rather than
+ * failing the rest. With `dryRun`, nothing changes: the lines say what
+ * would happen.
+ */
+export const addPatternsToList = async (
+  listId: string,
+  patterns: PatternInput[],
+  dryRun: boolean,
+): Promise<{ added: number; lines: PatternLineResult[] }> => {
+  const body = await apiClient
+    .post(`lists/${listId}/siteswaps`, { json: { patterns, dryRun } })
+    .json<{ added: number; lines?: PatternLineResult[] }>()
+  return { added: body.added, lines: body.lines ?? [] }
+}
 
 export type DiscoverSort = 'popular' | 'recent'
 
@@ -122,6 +221,8 @@ export const listQueries = {
   detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchList(id) }),
   entries: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'entries'], queryFn: () => fetchListEntries(id) }),
+  pathway: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'pathway'], queryFn: () => fetchListPathway(id) }),
   discover: (params: { q?: string; sort: DiscoverSort; limit: number; offset: number }) =>
     queryOptions({
       queryKey: [...key, 'discover', params.q ?? '', params.sort, params.limit, params.offset],

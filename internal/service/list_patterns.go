@@ -1,0 +1,369 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/fracindex"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// PatternLine is one pattern to put on a list: a siteswap notation and,
+// optionally, the name the user gave it ("" for none).
+type PatternLine struct {
+	Notation string
+	Name     string
+}
+
+// PatternOutcome is what putting one PatternLine on a list does.
+type PatternOutcome string
+
+const (
+	// PatternReused goes in as a trick the user already has.
+	PatternReused PatternOutcome = "reused"
+	// PatternRenamed gives the user's one trick for the pattern, which had
+	// no name, the line's name, and puts it on the list.
+	PatternRenamed PatternOutcome = "renamed"
+	// PatternRenamedOnList gives an unnamed trick the line's name while
+	// keeping its existing list item in place.
+	PatternRenamedOnList PatternOutcome = "renamedOnList"
+	// PatternCreated creates a trick for the line and puts it on the list.
+	PatternCreated PatternOutcome = "created"
+	// PatternOnList is a trick that was on the list before: skipped.
+	PatternOnList PatternOutcome = "onList"
+	// PatternRepeated is a trick an earlier line of the same batch put on
+	// the list: skipped.
+	PatternRepeated PatternOutcome = "repeated"
+	// PatternInvalid is a notation that is not a siteswap: skipped.
+	PatternInvalid PatternOutcome = "invalid"
+	// PatternNameTaken is a name another of the user's tricks, for
+	// another pattern or for none, already has: skipped, as a trick
+	// can't take it.
+	PatternNameTaken PatternOutcome = "nameTaken"
+)
+
+// adds reports whether the outcome puts a trick on the list.
+func (o PatternOutcome) adds() bool {
+	return o == PatternReused || o == PatternRenamed || o == PatternCreated
+}
+
+// PatternResult is what was done, or a dry run would do, with one line.
+type PatternResult struct {
+	// Line is the line as read: notation and name trimmed.
+	Line    PatternLine
+	Outcome PatternOutcome
+	// Trick is the trick the line goes in as, as it is after the change:
+	// renamed, or just created (in a dry run, a created trick has no ID).
+	// Zero for an invalid line.
+	Trick dbgen.Trick
+	// Err says why an invalid or name-taken line is skipped.
+	Err error
+}
+
+// AddPatterns appends patterns to a list owner owns, in the given order,
+// each as one of owner's tricks:
+//
+//   - A line without a name goes in as AddSiteswaps puts a pattern in:
+//     owner's trick for it (the siteswap-only one first, else the oldest
+//     named one), or a new siteswap-only trick.
+//   - A line with a name goes in as owner's trick for the pattern by that
+//     name, matched ignoring case. Failing that, when owner's only trick
+//     for the pattern is a siteswap-only one, it is given the name. Else a
+//     new trick with the name and the pattern is created.
+//
+// Tricks already on the list keep their positions, including ones an earlier
+// line put there. A named line can still name an unnamed trick in place.
+// Unlike AddSiteswaps, a line that can't go
+// in (a notation that isn't a siteswap, a name taken by another trick) is
+// reported in its result and does not stop the others. With dryRun
+// nothing is written: the results say what the same call would do.
+func (s *ListService) AddPatterns(ctx context.Context, owner, listID pgtype.UUID, lines []PatternLine, dryRun bool) ([]PatternResult, error) {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return nil, err
+	}
+	if dryRun {
+		results, err := planPatterns(ctx, s.q, owner, listID, lines)
+		if err != nil {
+			return nil, err
+		}
+		createdIDs := make(map[pgtype.UUID]bool)
+		for i := range results {
+			id := results[i].Trick.ID
+			if results[i].Outcome == PatternCreated {
+				createdIDs[id] = true
+			}
+			if createdIDs[id] {
+				results[i].Trick.ID = pgtype.UUID{}
+			}
+		}
+		return results, nil
+	}
+	var results []PatternResult
+	err := s.inPatternWrite(ctx, owner, listID, func(q *dbgen.Queries) (err error) {
+		results, err = appendPatterns(ctx, q, owner, listID, lines)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+// appendPatterns plans lines with planPatterns and carries the plan out,
+// inside its caller's transaction.
+func appendPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, lines []PatternLine) ([]PatternResult, error) {
+	results, err := planPatterns(ctx, q, owner, listID, lines)
+	if err != nil {
+		return nil, err
+	}
+	if err := applyPatterns(ctx, q, owner, listID, results); err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+// planPatterns works out, without writing anything, what AddPatterns does
+// with each line, against owner's tricks and the list as they are, and as
+// the lines before it leave them.
+func planPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, lines []PatternLine) ([]PatternResult, error) {
+	p, err := newPatternPlanner(ctx, q, owner, listID)
+	if err != nil {
+		return nil, err
+	}
+	results := make([]PatternResult, len(lines))
+	for i, line := range lines {
+		results[i] = p.plan(PatternLine{Notation: strings.TrimSpace(line.Notation), Name: strings.TrimSpace(line.Name)})
+	}
+	return results, nil
+}
+
+// patternPlanner holds owner's tricks and the list's members while a batch
+// is planned, updated line by line as if each were carried out.
+type patternPlanner struct {
+	owner pgtype.UUID
+	// byPattern is owner's tricks for each pattern, by canonical notation.
+	byPattern map[string][]*dbgen.Trick
+	// byName is owner's tricks by exact name: names are unique per owner.
+	byName map[string]*dbgen.Trick
+	onList map[pgtype.UUID]bool
+	added  map[pgtype.UUID]bool
+	now    pgtype.Timestamptz
+}
+
+func newPatternPlanner(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID) (*patternPlanner, error) {
+	items, err := q.ListTrickListItems(ctx, listID)
+	if err != nil {
+		return nil, fmt.Errorf("list: items: %w", err)
+	}
+	tricks, err := q.ListTricksByOwner(ctx, owner)
+	if err != nil {
+		return nil, fmt.Errorf("list: owner's tricks: %w", err)
+	}
+	withSiteswap, err := q.ListOwnedSiteswapTricks(ctx, owner)
+	if err != nil {
+		return nil, fmt.Errorf("list: owner's siteswap tricks: %w", err)
+	}
+	p := &patternPlanner{
+		owner:     owner,
+		byPattern: map[string][]*dbgen.Trick{},
+		byName:    map[string]*dbgen.Trick{},
+		onList:    make(map[pgtype.UUID]bool, len(items)),
+		added:     map[pgtype.UUID]bool{},
+		now:       requiredTimestamptz(time.Now()),
+	}
+	for _, it := range items {
+		p.onList[it.TrickID] = true
+	}
+	byID := make(map[pgtype.UUID]*dbgen.Trick, len(tricks))
+	for i := range tricks {
+		t := &tricks[i]
+		byID[t.ID] = t
+		if t.Name.Valid {
+			p.byName[t.Name.String] = t
+		}
+	}
+	for _, row := range withSiteswap {
+		if t, ok := byID[row.ID]; ok {
+			pattern := CanonicalNotation(row.Notation)
+			p.byPattern[pattern] = append(p.byPattern[pattern], t)
+		}
+	}
+	return p, nil
+}
+
+func (p *patternPlanner) plan(line PatternLine) PatternResult {
+	result := PatternResult{Line: line}
+	if line.Notation == "" {
+		result.Outcome, result.Err = PatternInvalid, ErrUnidentifiedTrick
+		return result
+	}
+	parsed, err := siteswap.New(line.Notation)
+	if err != nil {
+		result.Outcome, result.Err = PatternInvalid, fmt.Errorf("%w %q: %w", ErrInvalidSiteswap, line.Notation, err)
+		return result
+	}
+	pattern := parsed.Normalized
+	if pattern == "" {
+		pattern = line.Notation
+	}
+	tricks := p.byPattern[pattern]
+
+	var trick *dbgen.Trick
+	outcome := PatternReused
+	if line.Name == "" {
+		trick = preferredTrick(tricks)
+	} else {
+		trick = trickNamed(tricks, line.Name)
+		if trick == nil && len(tricks) == 1 && !tricks[0].Name.Valid {
+			trick, outcome = tricks[0], PatternRenamed
+		}
+	}
+	if trick == nil {
+		outcome = PatternCreated
+	}
+
+	if trick != nil && (p.onList[trick.ID] || p.added[trick.ID]) {
+		if outcome == PatternRenamed {
+			outcome = PatternRenamedOnList
+		} else {
+			result.Outcome, result.Trick = PatternRepeated, *trick
+			if p.onList[trick.ID] {
+				result.Outcome = PatternOnList
+			}
+			return result
+		}
+	}
+	if outcome != PatternReused && line.Name != "" {
+		if other, taken := p.byName[line.Name]; taken {
+			result.Outcome, result.Trick = PatternNameTaken, *other
+			result.Err = fmt.Errorf("%w: %q", ErrTrickNameTaken, line.Name)
+			return result
+		}
+	}
+
+	switch outcome {
+	case PatternRenamed, PatternRenamedOnList:
+		trick.Name = pgtype.Text{String: line.Name, Valid: true}
+		p.byName[line.Name] = trick
+	case PatternCreated:
+		trick = &dbgen.Trick{
+			ID:        newV7(),
+			OwnerID:   p.owner,
+			Name:      pgtype.Text{String: line.Name, Valid: line.Name != ""},
+			NumProps:  pgtype.Int2{Int16: int16(parsed.Props), Valid: parsed.Props > 0},
+			CreatedAt: p.now,
+			CreatedBy: p.owner,
+		}
+		p.byPattern[pattern] = append(p.byPattern[pattern], trick)
+		if line.Name != "" {
+			p.byName[line.Name] = trick
+		}
+	}
+	if outcome.adds() {
+		p.added[trick.ID] = true
+	}
+	result.Outcome, result.Trick = outcome, *trick
+	return result
+}
+
+// preferredTrick is GetOwnedTrickForSiteswap's choice among a pattern's
+// tricks: the siteswap-only one, else the oldest. Nil for none.
+func preferredTrick(tricks []*dbgen.Trick) *dbgen.Trick {
+	if i := slices.IndexFunc(tricks, func(t *dbgen.Trick) bool { return !t.Name.Valid }); i >= 0 {
+		return tricks[i]
+	}
+	if len(tricks) == 0 {
+		return nil
+	}
+	return slices.MinFunc(tricks, func(a, b *dbgen.Trick) int { return a.CreatedAt.Time.Compare(b.CreatedAt.Time) })
+}
+
+// trickNamed is the trick among a pattern's tricks whose name is name,
+// ignoring case; an exact match wins. Nil for none.
+func trickNamed(tricks []*dbgen.Trick, name string) *dbgen.Trick {
+	var folded *dbgen.Trick
+	for _, t := range tricks {
+		if !t.Name.Valid {
+			continue
+		}
+		if t.Name.String == name {
+			return t
+		}
+		if folded == nil && strings.EqualFold(t.Name.String, name) {
+			folded = t
+		}
+	}
+	return folded
+}
+
+// applyPatterns carries out a plan from planPatterns: it creates and
+// renames the tricks the plan says to and appends the lines that add one,
+// in order, after the list's last item.
+func applyPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, results []PatternResult) error {
+	items, err := q.ListTrickListItems(ctx, listID)
+	if err != nil {
+		return fmt.Errorf("list: items: %w", err)
+	}
+	last := ""
+	if len(items) > 0 {
+		last = items[len(items)-1].Position
+	}
+	now := requiredTimestamptz(time.Now())
+	for i := range results {
+		r := &results[i]
+		switch r.Outcome {
+		case PatternCreated:
+			siteswapID, err := GetOrCreateSiteswap(ctx, q, r.Line.Notation)
+			if err != nil {
+				return err
+			}
+			created, err := q.CreateTrick(ctx, dbgen.CreateTrickParams{
+				ID:         r.Trick.ID,
+				OwnerID:    owner,
+				Name:       r.Trick.Name,
+				SiteswapID: siteswapID,
+				NumProps:   r.Trick.NumProps,
+				CreatedAt:  now,
+				CreatedBy:  owner,
+			})
+			if err != nil {
+				return dbError("list: create trick", err)
+			}
+			r.Trick = created
+		case PatternRenamed, PatternRenamedOnList:
+			renamed, err := q.UpdateTrickName(ctx, dbgen.UpdateTrickNameParams{
+				ID: r.Trick.ID, Name: r.Trick.Name, UpdatedAt: now, UpdatedBy: owner,
+			})
+			if err != nil {
+				return dbError("list: name trick", err)
+			}
+			r.Trick = renamed
+		}
+		if !r.Outcome.adds() {
+			continue
+		}
+		position := fracindex.First()
+		if last != "" {
+			if position, err = fracindex.After(last); err != nil {
+				return fmt.Errorf("list: next position: %w", err)
+			}
+		}
+		if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+			ID:          newV7(),
+			TrickListID: listID,
+			TrickID:     r.Trick.ID,
+			Position:    position,
+			CreatedAt:   now,
+			CreatedBy:   owner,
+		}); err != nil {
+			return fmt.Errorf("list: add item: %w", err)
+		}
+		last = position
+	}
+	return nil
+}

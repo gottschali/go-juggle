@@ -253,11 +253,18 @@ export const urlParams = {
   trickPatternFilter: param('filter', patternFilterParser, emptyPatternFilter),
 
   // Trick lists
+  /** A list page's sort of its tricks; `position` is the list's own order. */
+  listItemSort: param('sort', parseAsSort, {
+    columnAccessor: 'position',
+    direction: 'asc',
+  } as SortStatus),
   listOrder: param(
     'order',
     parseAsStringLiteral(listOrderOptions.map((o) => o.value)),
     'progress' as ListOrder,
   ),
+  /** A pathway list shown as its graph (`?view=graph`) rather than the list. */
+  listPathView: param('view', parseAsStringLiteral(['graph'] as const), null),
   discoverSort: param('sort', parseAsStringLiteral(DISCOVER_SORTS), 'popular'),
   /**
    * Other apps show results as an unsaved list (?view=temporary); a list's

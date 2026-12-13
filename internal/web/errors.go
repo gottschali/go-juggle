@@ -36,7 +36,7 @@ func serviceErrStatus(err error) error {
 		}
 		return huma.Error403Forbidden(err.Error())
 	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick), errors.Is(err, service.ErrInvalidSessionTimes),
-		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon), errors.Is(err, service.ErrInvalidGoal),
+		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon), errors.Is(err, service.ErrInvalidListItem), errors.Is(err, service.ErrInvalidGoal),
 		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidLinkURL),
 		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem),
 		errors.Is(err, service.ErrInvalidGrade), errors.Is(err, service.ErrInvalidTemplate),
@@ -47,7 +47,9 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrInvalidFeedback), errors.Is(err, service.ErrInvalidTrivia),
 		errors.Is(err, service.ErrInvalidAnnouncement), errors.Is(err, service.ErrInvalidSettings),
 		errors.Is(err, service.ErrInvalidPushSubscription), errors.Is(err, service.ErrInvalidEdgeRow),
-		errors.Is(err, service.ErrEmptyEdgeReplace):
+		errors.Is(err, service.ErrEmptyEdgeReplace), errors.Is(err, service.ErrInvalidListHeader),
+		errors.Is(err, service.ErrListHeaderPrivate), errors.Is(err, service.ErrEdgeCycle),
+		errors.Is(err, service.ErrEdgeSelf):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrGuestNotAllowed):
 		return huma.Error403Forbidden(err.Error())

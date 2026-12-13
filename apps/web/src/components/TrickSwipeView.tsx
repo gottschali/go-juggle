@@ -120,8 +120,12 @@ function TrickMedia({ trick }: { trick: Trick }) {
   )
 }
 
-/** One trick, as the card on top of the pile. */
-function TrickSwipeCard({ entry }: { entry: ListEntry }) {
+/** A trick on the list, as opposed to a note between the tricks. */
+type TrickEntry = ListEntry & { trick: Trick }
+const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
+
+/** One trick, as the card on top of the pile: what it is, and what the list says about it. */
+function TrickSwipeCard({ entry }: { entry: TrickEntry }) {
   const { trick } = entry
   return (
     <Stack gap="sm" justify="center" h="100%">
@@ -146,8 +150,13 @@ function TrickSwipeCard({ entry }: { entry: ListEntry }) {
           </Badge>
         ) : null}
       </Group>
+      {entry.note ? (
+        <Text size="sm" fs="italic" lineClamp={4} style={{ whiteSpace: 'pre-wrap' }}>
+          {entry.note}
+        </Text>
+      ) : null}
       {trick.description ? (
-        <Text size="sm" lineClamp={6} style={{ whiteSpace: 'pre-wrap' }}>
+        <Text size="sm" lineClamp={entry.note ? 3 : 6} style={{ whiteSpace: 'pre-wrap' }}>
           {trick.description}
         </Text>
       ) : null}
@@ -214,6 +223,7 @@ export function TrickSwipeView({
 }: {
   /** The list's name, for the header. */
   title: string
+  /** The list's items; its notes between the tricks are left out. */
   entries: ListEntry[]
   onClose: () => void
 }) {
@@ -225,8 +235,9 @@ export function TrickSwipeView({
   const saver = useSaveTrick()
 
   // The list may lose items under the view (removed in another tab).
-  const at = Math.min(index, entries.length)
-  const entry = entries[at] as ListEntry | undefined
+  const tricks = entries.filter(isTrickEntry)
+  const at = Math.min(index, tricks.length)
+  const entry = tricks[at] as TrickEntry | undefined
 
   const act = (action: SwipeAction) => {
     if (leaving || !entry) return
@@ -320,7 +331,7 @@ export function TrickSwipeView({
       <Stack gap="sm" flex={1} mih={0} style={{ overflow: 'hidden' }}>
         <Group justify="space-between" gap="xs" wrap="nowrap">
           <Text size="sm" c="dimmed">
-            {entry ? `${at + 1} of ${entries.length}` : ''}
+            {entry ? `${at + 1} of ${tricks.length}` : ''}
           </Text>
           <Text size="xs" c="dimmed" role="status" truncate>
             {lastSaved ? (
@@ -387,7 +398,7 @@ export function TrickSwipeView({
               <TrickSwipeCard entry={entry} />
             </Card>
           ) : (
-            <EndOfList count={entries.length} onRestart={() => setIndex(0)} onClose={onClose} />
+            <EndOfList count={tricks.length} onRestart={() => setIndex(0)} onClose={onClose} />
           )}
         </Box>
 

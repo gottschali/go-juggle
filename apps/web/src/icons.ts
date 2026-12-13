@@ -27,6 +27,18 @@ import { SparkleIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
 import { StarIcon } from '@phosphor-icons/react/dist/icons/Star'
 import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
 import { TrophyIcon } from '@phosphor-icons/react/dist/icons/Trophy'
+import { TriangleIcon } from '@phosphor-icons/react/dist/icons/Triangle'
+import {
+  BallPropIcon,
+  BouncePropIcon,
+  ClubPropIcon,
+  DiaboloPropIcon,
+  HoopPropIcon,
+  PlatePropIcon,
+  PoiPropIcon,
+  RingPropIcon,
+} from './components/PropIcons'
+import type { PropKind } from './lib/props'
 
 export type { Icon, IconProps } from '@phosphor-icons/react'
 
@@ -47,6 +59,7 @@ export { ShareNetworkIcon as ShareIcon } from '@phosphor-icons/react/dist/icons/
 export { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
 export { DownloadSimpleIcon as DownloadIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
 export { UploadSimpleIcon as UploadIcon } from '@phosphor-icons/react/dist/icons/UploadSimple'
+export { ImageSquareIcon as ListHeaderImageIcon } from '@phosphor-icons/react/dist/icons/ImageSquare'
 export { PrinterIcon as PrintIcon } from '@phosphor-icons/react/dist/icons/Printer'
 export { GearSixIcon as SettingsIcon } from '@phosphor-icons/react/dist/icons/GearSix'
 export { DotsSixVerticalIcon as DragHandleIcon } from '@phosphor-icons/react/dist/icons/DotsSixVertical'
@@ -138,7 +151,7 @@ export { ClockIcon as StaleIcon } from '@phosphor-icons/react/dist/icons/Clock'
 export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/BellSimpleZ'
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
 export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
-export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
+export { CheckIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Check'
 /** A milestone: a goal that matters much more than the others. */
 export { TrophyIcon as MilestoneIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
@@ -148,6 +161,7 @@ export { AsteriskIcon as ManyPropsIcon } from '@phosphor-icons/react/dist/icons/
 
 // Practice plans, criteria, and spaced repetition
 export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/ClipboardText'
+export { ClipboardIcon as PasteIcon } from '@phosphor-icons/react/dist/icons/Clipboard'
 export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
 export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'
 export { BlueprintIcon as TemplateIcon } from '@phosphor-icons/react/dist/icons/Blueprint'
@@ -158,6 +172,7 @@ export { CircleDashedIcon as ReviewSlotIcon } from '@phosphor-icons/react/dist/i
 export { RulerIcon as BarIcon } from '@phosphor-icons/react/dist/icons/Ruler'
 export { BellRingingIcon as AlarmIcon } from '@phosphor-icons/react/dist/icons/BellRinging'
 export { NoteIcon as PlanNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
+export { NoteIcon as ListNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
 /** Taken out of review, the way a banned account is out of the app. */
 export { ProhibitIcon as ExcludeIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
 export { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
@@ -165,12 +180,14 @@ export { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 
 // Views
 export { TableIcon as TableViewIcon } from '@phosphor-icons/react/dist/icons/Table'
+export { SquaresFourIcon as CardsViewIcon } from '@phosphor-icons/react/dist/icons/SquaresFour'
 export { ListIcon as ListViewIcon } from '@phosphor-icons/react/dist/icons/List'
 export { ListBulletsIcon as OpenAsListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { ListBulletsIcon as DefaultListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
 
 // Tricks
+export { TreeStructureIcon as GraphViewIcon } from '@phosphor-icons/react/dist/icons/TreeStructure'
 export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
 export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 export { PaletteIcon as ColorIcon } from '@phosphor-icons/react/dist/icons/Palette'
@@ -282,6 +299,34 @@ export { FileCodeIcon as ApiDocsIcon } from '@phosphor-icons/react/dist/icons/Fi
 // Phosphor has no Swiss army knife (#322), so this one is drawn.
 export { PocketKnifeIcon as SiteswapToolsIcon } from './components/PocketKnifeIcon'
 export { BarbellIcon as PracticeIcon } from '@phosphor-icons/react/dist/icons/Barbell'
+
+// The juggling props. Phosphor has none of them, so these are drawn in its
+// style (src/components/PropIcons.tsx), apart from the triangle that stands
+// for any other prop.
+export {
+  BallPropIcon,
+  ClubPropIcon,
+  RingPropIcon,
+  DiaboloPropIcon,
+  PoiPropIcon,
+  HoopPropIcon,
+  BouncePropIcon,
+  PlatePropIcon,
+  TriangleIcon as OtherPropIcon,
+}
+
+/** Each kind of prop's icon, for the prop picker and wherever a prop is shown. */
+export const propIcons: Record<PropKind, Icon> = {
+  balls: BallPropIcon,
+  clubs: ClubPropIcon,
+  rings: RingPropIcon,
+  diabolo: DiaboloPropIcon,
+  poi: PoiPropIcon,
+  hoop: HoopPropIcon,
+  bounce: BouncePropIcon,
+  plates: PlatePropIcon,
+  other: TriangleIcon,
+}
 
 /**
  * The icons a list can pick, keyed by the Phosphor name stored in

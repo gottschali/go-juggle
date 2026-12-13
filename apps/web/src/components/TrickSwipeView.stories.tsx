@@ -1,12 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import {
-  cascade,
-  millsMess,
-  sharedListEntries,
-  signedIn,
-  trick441,
-} from '../../.storybook/msw-handlers'
+import { listEntries, sharedListEntries, signedIn } from '../../.storybook/msw-handlers'
 import { TrickSwipeView } from './TrickSwipeView'
 
 const meta = {
@@ -39,24 +33,22 @@ export const SavingASharedTrick: Story = {
 
 /**
  * The user's own list: every trick is in their library already, so the
- * heart is filled, and the Lists menu files it on their other lists.
+ * heart is filled, and the Lists menu files it on their other lists. The
+ * note opening the list is left out; a trick's own note shows on its card.
  */
 export const OwnList: Story = {
-  args: {
-    entries: [cascade, trick441, millsMess].map((trick, i) => ({
-      trick,
-      goals: [],
-      position: `a${i}`,
-    })),
-  },
+  args: { entries: listEntries },
   beforeEach: ({ msw }) => {
     msw.use(signedIn)
   },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body)
-    await expect(
-      await page.findByRole('button', { name: 'Save Cascade to your library' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(await page.findByText('1 of 4')).toBeVisible()
+    await expect(page.getByText('Keep the 5 at eye height.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save 531 to your library' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await expect(await page.findByRole('button', { name: /^Lists/ })).toBeVisible()
   },
 }

@@ -28,6 +28,9 @@ export interface EntityPageProps<T extends { id: string }, F> extends Pick<
   /** Called once the record is deleted, to leave its page. */
   onDeleted: () => void
 
+  /** Optional content above the title and actions. */
+  banner?: (entity: T) => ReactNode
+
   /** Header, left: the record's title. Without it the header shows only the back button and icon. */
   title?: (entity: T) => ReactNode
   /** Header, left: an icon before the title. */
@@ -63,6 +66,7 @@ export function EntityPage<T extends { id: string }, F = never>({
   model,
   query,
   onDeleted,
+  banner,
   title,
   icon,
   badges,
@@ -78,6 +82,7 @@ export function EntityPage<T extends { id: string }, F = never>({
 
   return (
     <Stack gap="md">
+      {entity ? banner?.(entity) : null}
       {/* The title keeps its natural width, so actions that do not fit beside it wrap below, right-aligned; it only wraps itself when it is longer than the line. */}
       <Group justify="space-between" wrap="wrap" gap="xs">
         {/* Only when there is something to put in it: an empty one would still claim a line. */}
