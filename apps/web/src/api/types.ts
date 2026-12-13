@@ -166,6 +166,7 @@ export type TrickConstraints = Schemas['TrickConstraints']
 /** Tricks that share a pattern: their siteswaps are rotations of `pattern`. */
 export type TrickGroup = Schemas['TrickGroupBody']
 export type PublicationPreview = Schemas['PublicationPreviewBody']
+export type CommunityMergePreview = Schemas['CommunityMergePreviewBody']
 export type TrickInput = Omit<Schemas['TrickInput'], '$schema'>
 export type TrickLink = Schemas['LinkBody']
 export type LinkKind = TrickLink['kind']

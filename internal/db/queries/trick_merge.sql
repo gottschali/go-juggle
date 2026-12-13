@@ -258,3 +258,18 @@ WHERE trick_id = sqlc.arg(source)::uuid
 
 -- name: DeleteTrickRatesOf :exec
 DELETE FROM trick_rate WHERE trick_id = $1;
+
+-- name: CountCommunityMergeImpact :one
+-- Counts live source rows only. A matching list item folds into the target's.
+SELECT
+    (SELECT count(*) FROM trick_links WHERE trick_id = sqlc.arg(source)::uuid) AS links,
+    (SELECT count(*) FROM trick_references WHERE deleted_at IS NULL
+      AND (from_trick_id = sqlc.arg(source)::uuid OR to_trick_id = sqlc.arg(source)::uuid)) AS trick_references,
+    (SELECT count(*) FROM trick_list_items i JOIN trick_lists l ON l.id = i.trick_list_id
+      WHERE i.trick_id = sqlc.arg(source)::uuid AND i.deleted_at IS NULL AND l.deleted_at IS NULL) AS list_entries,
+    (SELECT count(*) FROM trick_list_items i JOIN trick_lists l ON l.id = i.trick_list_id
+      JOIN trick_list_items t ON t.trick_list_id = i.trick_list_id
+      WHERE i.trick_id = sqlc.arg(source)::uuid AND t.trick_id = sqlc.arg(target)::uuid
+        AND i.deleted_at IS NULL AND t.deleted_at IS NULL AND l.deleted_at IS NULL) AS combined_list_entries,
+    (SELECT count(*) FROM practice_log WHERE trick_id = sqlc.arg(source)::uuid
+      AND deleted_at IS NULL) AS practice_records;

@@ -55,6 +55,48 @@ func (q *Queries) CopyTrickTagsTo(ctx context.Context, arg CopyTrickTagsToParams
 	return err
 }
 
+const countCommunityMergeImpact = `-- name: CountCommunityMergeImpact :one
+SELECT
+    (SELECT count(*) FROM trick_links WHERE trick_id = $1::uuid) AS links,
+    (SELECT count(*) FROM trick_references WHERE deleted_at IS NULL
+      AND (from_trick_id = $1::uuid OR to_trick_id = $1::uuid)) AS trick_references,
+    (SELECT count(*) FROM trick_list_items i JOIN trick_lists l ON l.id = i.trick_list_id
+      WHERE i.trick_id = $1::uuid AND i.deleted_at IS NULL AND l.deleted_at IS NULL) AS list_entries,
+    (SELECT count(*) FROM trick_list_items i JOIN trick_lists l ON l.id = i.trick_list_id
+      JOIN trick_list_items t ON t.trick_list_id = i.trick_list_id
+      WHERE i.trick_id = $1::uuid AND t.trick_id = $2::uuid
+        AND i.deleted_at IS NULL AND t.deleted_at IS NULL AND l.deleted_at IS NULL) AS combined_list_entries,
+    (SELECT count(*) FROM practice_log WHERE trick_id = $1::uuid
+      AND deleted_at IS NULL) AS practice_records
+`
+
+type CountCommunityMergeImpactParams struct {
+	Source pgtype.UUID `json:"source"`
+	Target pgtype.UUID `json:"target"`
+}
+
+type CountCommunityMergeImpactRow struct {
+	Links               int64 `json:"links"`
+	TrickReferences     int64 `json:"trick_references"`
+	ListEntries         int64 `json:"list_entries"`
+	CombinedListEntries int64 `json:"combined_list_entries"`
+	PracticeRecords     int64 `json:"practice_records"`
+}
+
+// Counts live source rows only. A matching list item folds into the target's.
+func (q *Queries) CountCommunityMergeImpact(ctx context.Context, arg CountCommunityMergeImpactParams) (CountCommunityMergeImpactRow, error) {
+	row := q.db.QueryRow(ctx, countCommunityMergeImpact, arg.Source, arg.Target)
+	var i CountCommunityMergeImpactRow
+	err := row.Scan(
+		&i.Links,
+		&i.TrickReferences,
+		&i.ListEntries,
+		&i.CombinedListEntries,
+		&i.PracticeRecords,
+	)
+	return i, err
+}
+
 const deleteTrickLinksOf = `-- name: DeleteTrickLinksOf :exec
 DELETE FROM trick_links WHERE trick_id = $1
 `

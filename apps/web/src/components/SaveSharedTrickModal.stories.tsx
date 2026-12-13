@@ -13,7 +13,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A reader can add the matching community entry before choosing to copy the trick. */
+/** A reader with one match can save the community entry directly. */
 export const CommunityMatch: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
@@ -29,7 +29,11 @@ export const CommunityMatch: Story = {
   },
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    await userEvent.click(await dialog.findByRole('button', { name: 'Add Cascade' }))
+    const save = await dialog.findByRole('button', { name: 'Save Cascade from the community' })
+    await expect(
+      dialog.queryByRole('button', { name: 'Make a private copy' }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(save)
     await waitFor(() => expect(args.onClose).toHaveBeenCalled())
   },
 }
@@ -48,9 +52,30 @@ export const PrivateCopy: Story = {
   },
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    const copy = await dialog.findByRole('button', { name: 'Make my own copy' })
+    const copy = await dialog.findByRole('button', { name: 'Make a private copy' })
     await waitFor(() => expect(copy).toBeEnabled())
     await userEvent.click(copy)
     await waitFor(() => expect(args.onClose).toHaveBeenCalled())
+  },
+}
+
+/** A reader with several possible matches chooses the catalog entry to save. */
+export const SeveralMatches: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/{id}/community-matches', ({ response }) =>
+        response(200).json([
+          sharedTrickMatch,
+          { ...sharedTrickMatch, id: sharedTrick.id, name: 'Cascade variation' },
+        ]),
+      ),
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    await expect(
+      await dialog.findByRole('button', { name: 'Save Cascade variation' }),
+    ).toBeVisible()
+    await expect(dialog.getByRole('button', { name: /^Save Cascade$/ })).toBeVisible()
   },
 }

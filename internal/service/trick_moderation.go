@@ -126,19 +126,8 @@ func (s *TrickService) MergeCommunity(ctx context.Context, moderator dbgen.User,
 		if !duplicate.ID.Valid {
 			return nil
 		}
-		if duplicate.NumProps != kept.NumProps {
-			if duplicate.NumProps.Valid && kept.NumProps.Valid {
-				return fmt.Errorf("%w: these tricks use different prop counts", ErrInvalidMerge)
-			}
-			inUse, err := q.CommunityTrickInUse(ctx, dbgen.CommunityTrickInUseParams{
-				TrickID: source, CommunityID: community, PublisherID: duplicate.PublishedBy,
-			})
-			if err != nil {
-				return fmt.Errorf("moderation: check library use: %w", err)
-			}
-			if inUse {
-				return ErrCommunityPropsLocked
-			}
+		if err := checkCommunityMergeProps(ctx, q, community, duplicate, kept); err != nil {
+			return err
 		}
 		return mergeTrickData(ctx, q, community, target, []pgtype.UUID{source}, requiredTimestamptz(time.Now()), true)
 	})
@@ -146,4 +135,74 @@ func (s *TrickService) MergeCommunity(ctx context.Context, moderator dbgen.User,
 		return dbgen.Trick{}, err
 	}
 	return kept, nil
+}
+
+// CommunityMergePreview compares the public entries using aggregate counts for their related data.
+type CommunityMergePreview struct {
+	Source TrickView
+	Target TrickView
+	Impact dbgen.CountCommunityMergeImpactRow
+}
+
+// PreviewCommunityMerge returns the two current catalog entries and aggregate
+// counts of the source records a merge would affect.
+func (s *TrickService) PreviewCommunityMerge(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (CommunityMergePreview, error) {
+	if moderator.Role != dbgen.UserRoleAdmin {
+		return CommunityMergePreview{}, ErrForbidden
+	}
+	if source == target {
+		return CommunityMergePreview{}, fmt.Errorf("%w: choose a different trick", ErrInvalidMerge)
+	}
+	community, err := s.q.GetCommunityAccount(ctx, pgtype.Text{String: SystemAccountEmail, Valid: true})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return CommunityMergePreview{}, ErrNotFound
+	}
+	if err != nil {
+		return CommunityMergePreview{}, fmt.Errorf("moderation: find community account: %w", err)
+	}
+	tricks := make([]dbgen.Trick, 0, 2)
+	for _, id := range []pgtype.UUID{source, target} {
+		trick, err := s.q.GetTrick(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CommunityMergePreview{}, ErrNotFound
+		}
+		if err != nil {
+			return CommunityMergePreview{}, fmt.Errorf("moderation: read merge trick: %w", err)
+		}
+		if trick.Visibility != dbgen.TrickVisibilityPublic || trick.OwnerID != community {
+			return CommunityMergePreview{}, ErrNotFound
+		}
+		tricks = append(tricks, trick)
+	}
+	if err := checkCommunityMergeProps(ctx, s.q, community, tricks[0], tricks[1]); err != nil {
+		return CommunityMergePreview{}, err
+	}
+	views, err := s.Views(ctx, tricks)
+	if err != nil {
+		return CommunityMergePreview{}, err
+	}
+	impact, err := s.q.CountCommunityMergeImpact(ctx, dbgen.CountCommunityMergeImpactParams{Source: source, Target: target})
+	if err != nil {
+		return CommunityMergePreview{}, fmt.Errorf("moderation: count merge impact: %w", err)
+	}
+	return CommunityMergePreview{Source: views[0], Target: views[1], Impact: impact}, nil
+}
+
+func checkCommunityMergeProps(ctx context.Context, q *dbgen.Queries, community pgtype.UUID, source, target dbgen.Trick) error {
+	if source.NumProps == target.NumProps {
+		return nil
+	}
+	if source.NumProps.Valid && target.NumProps.Valid {
+		return fmt.Errorf("%w: these tricks use different prop counts", ErrInvalidMerge)
+	}
+	inUse, err := q.CommunityTrickInUse(ctx, dbgen.CommunityTrickInUseParams{
+		TrickID: source.ID, CommunityID: community, PublisherID: source.PublishedBy,
+	})
+	if err != nil {
+		return fmt.Errorf("moderation: check library use: %w", err)
+	}
+	if inUse {
+		return ErrCommunityPropsLocked
+	}
+	return nil
 }
