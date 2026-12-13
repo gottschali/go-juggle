@@ -49,6 +49,10 @@ SELECT sqlc.embed(t), r.due_at, r.interval_days, r.ease, r.lapses, r.last_review
 FROM trick_review r
 JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
 WHERE r.user_id = sqlc.arg(user_id)
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = r.user_id AND l.trick_id = r.trick_id AND l.archived_at IS NOT NULL
+  )
   AND NOT r.opted_out
   AND r.interval_days IS NOT NULL
   AND r.due_at <= sqlc.arg(at)
@@ -62,6 +66,10 @@ SELECT COUNT(*)::bigint
 FROM trick_review r
 JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
 WHERE r.user_id = sqlc.arg(user_id)
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = r.user_id AND l.trick_id = r.trick_id AND l.archived_at IS NOT NULL
+  )
   AND NOT r.opted_out
   AND r.interval_days IS NOT NULL
   AND r.due_at <= sqlc.arg(at);

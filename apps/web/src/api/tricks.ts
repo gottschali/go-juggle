@@ -1,3 +1,4 @@
+import { HTTPError } from 'ky'
 import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { apiClient } from './client'
@@ -19,6 +20,7 @@ import type {
   TrickGraph,
   TrickGroup,
   TrickInput,
+  TrickLibraryEntry,
   TrickLink,
   TrickNote,
   TrickReference,
@@ -30,6 +32,24 @@ export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks')
 
 const fetchTrickLibrary = async (): Promise<Trick[]> =>
   apiClient.get('tricks', { searchParams: { scope: 'library' } }).json<Trick[]>()
+
+const fetchArchivedTricks = (): Promise<Trick[]> =>
+  apiClient.get('tricks', { searchParams: { scope: 'archived' } }).json<Trick[]>()
+
+const fetchTrickLibraryEntry = async (id: string): Promise<TrickLibraryEntry | null> => {
+  try {
+    return await apiClient.get(`tricks/${id}/library`).json<TrickLibraryEntry>()
+  } catch (error) {
+    if (error instanceof HTTPError && error.response.status === 404) return null
+    throw error
+  }
+}
+
+export const setTrickLibraryArchived = (
+  id: string,
+  archived: boolean,
+): Promise<TrickLibraryEntry> =>
+  apiClient.put(`tricks/${id}/library`, { json: { archived } }).json<TrickLibraryEntry>()
 
 /** The current user's tricks plus those on public lists and their own lists. */
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
@@ -195,6 +215,12 @@ export const trickQueries = {
     }),
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
   library: () => queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
+  archive: () => queryOptions({ queryKey: [...key, 'archive'], queryFn: signedInRead([], fetchArchivedTricks) }),
+  libraryEntry: (id: string) =>
+    queryOptions({
+      queryKey: [...key, id, 'library'],
+      queryFn: () => fetchTrickLibraryEntry(id),
+    }),
   readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
   allForTrick: (id: string) => [...key, id],

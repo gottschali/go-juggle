@@ -98,6 +98,18 @@ func (f *fakeTricks) Library(_ context.Context, _ pgtype.UUID) ([]dbgen.Trick, e
 	return nil, f.err
 }
 
+func (f *fakeTricks) ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
+	return f.Library(ctx, user)
+}
+
+func (f *fakeTricks) LibraryEntry(context.Context, pgtype.UUID, pgtype.UUID) (dbgen.TrickLibrary, error) {
+	return dbgen.TrickLibrary{}, f.err
+}
+
+func (f *fakeTricks) SetLibraryArchived(_ context.Context, _, _ pgtype.UUID, archived bool) (dbgen.TrickLibrary, error) {
+	return dbgen.TrickLibrary{ArchivedAt: pgtype.Timestamptz{Valid: archived}}, f.err
+}
+
 func (f *fakeTricks) ListReadable(context.Context, pgtype.UUID) ([]dbgen.Trick, error) {
 	f.record("ListReadable")
 	return nil, f.err

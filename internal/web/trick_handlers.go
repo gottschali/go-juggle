@@ -146,6 +146,9 @@ type trickService interface {
 	Create(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
 	Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error)
+	SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error)
 	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error)
 	SamePattern(ctx context.Context, owner pgtype.UUID, notation string) ([]dbgen.Trick, error)
@@ -263,13 +266,15 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Description: "Requires Bearer authentication. Defaults to the signed-in user's own tricks.",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Scope string `query:"scope" enum:"owned,library,readable" default:"owned" doc:"owned: the user's own tricks. library: the user's active library. readable: all readable tricks"`
+		Scope string `query:"scope" enum:"owned,library,archived,readable" default:"owned" doc:"owned: the user's own tricks. library: the user's active library. archived: the user's archive. readable: readable tricks available in pickers"`
 	}) (*output[[]trickBody], error) {
 		user := currentUser(ctx)
 		load := tricks.List
 		switch input.Scope {
 		case "library":
 			load = tricks.Library
+		case "archived":
+			load = tricks.ArchivedLibrary
 		case "readable":
 			load = tricks.ListReadable
 		}
@@ -395,6 +400,43 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		user, _ := UserFromContext(ctx)
 		trick, err := tricks.GetDetail(ctx, user.ID, input.ID.UUID())
 		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	type trickLibraryBody struct {
+		Archived bool `json:"archived"`
+	}
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-library-entry",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/library",
+		Summary:     "Get the viewer's library entry for a trick",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickLibraryBody], error) {
+		entry, err := tricks.LibraryEntry(ctx, currentUser(ctx).ID, input.ID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(trickLibraryBody{Archived: entry.ArchivedAt.Valid}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-trick-library-archived",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/library",
+		Summary:     "Archive or restore the viewer's existing library entry",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body trickLibraryBody
+	}) (*output[trickLibraryBody], error) {
+		entry, err := tricks.SetLibraryArchived(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Archived)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(trickLibraryBody{Archived: entry.ArchivedAt.Valid}), nil
 	})
 
 	huma.Register(api, huma.Operation{
