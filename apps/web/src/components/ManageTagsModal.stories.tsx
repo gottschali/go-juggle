@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { nothingYet } from '../../.storybook/msw-handlers'
+import { nothingYet, signedIn } from '../../.storybook/msw-handlers'
 import { ManageTagsModal } from './ManageTagsModal'
 
 const meta = {
@@ -17,6 +17,9 @@ type Story = StoryObj<typeof meta>
  * has none. A new tag's name must not repeat an existing one.
  */
 export const WithTags: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvasElement, userEvent }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await expect(await dialog.findByText('system tag')).toBeVisible()

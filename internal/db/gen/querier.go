@@ -182,6 +182,7 @@ type Querier interface {
 	GetPracticeCriterion(ctx context.Context, arg GetPracticeCriterionParams) (PracticeCriterion, error)
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (PracticeTemplate, error)
+	// The system account's profile is Go Juggle's own, the built-in lists' owner.
 	GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error)
 	GetReadableMedia(ctx context.Context, arg GetReadableMediaParams) (GetReadableMediaRow, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
@@ -301,9 +302,11 @@ type Querier interface {
 	// own opinion of what comes before what, offered to the owner as edges
 	// (never added on their own). The prerequisite is the referenced trick.
 	ListPrerequisiteSuggestions(ctx context.Context, listID pgtype.UUID) ([]ListPrerequisiteSuggestionsRow, error)
-	// One page of other users' public lists (built-in ones are listed in every
-	// library already), filtered by a name search and ordered by popularity
-	// (followers plus forks) or recency. total_count is the unpaged count.
+	// One page of the public lists, built-in ones included, other than the
+	// user's own, filtered by a name search and ordered by popularity
+	// (followers plus forks, built-in lists first) or recency. total_count is
+	// the unpaged count. With an owner (a username), only that user's public
+	// lists, the user's own included: what their profile shows.
 	ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error)
 	// Every trick the user can read (see IsTrickReadable): their own plus
 	// those on public lists and their own lists. Pickers use it to offer
@@ -496,6 +499,8 @@ type Querier interface {
 	SetProfileVisibility(ctx context.Context, arg SetProfileVisibilityParams) (UserProfile, error)
 	SetReminded(ctx context.Context, arg SetRemindedParams) error
 	SetSessionCoordinates(ctx context.Context, arg SetSessionCoordinatesParams) (PracticeSession, error)
+	// The app's own account goes by the name its profile is found under.
+	SetSystemUsername(ctx context.Context, arg SetSystemUsernameParams) error
 	// Sets how a trick is animated; NULL goes back to the defaults.
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
 	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
@@ -534,6 +539,9 @@ type Querier interface {
 	TickListItem(ctx context.Context, arg TickListItemParams) error
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
+	// Hands a built-in list and the named tricks on it from one of the app's
+	// accounts to another, keeping their ids, so links, saves and copies hold.
+	TransferBuiltinList(ctx context.Context, arg TransferBuiltinListParams) error
 	// best_at is when the best was first set. recent_median is the typical
 	// attempt of the last ten logs: where the user is now, which one fluke or
 	// one dropped start barely moves, unlike a mean over every log ever.

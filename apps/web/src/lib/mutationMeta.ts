@@ -17,6 +17,12 @@ export type MutationMeta = {
    * no flag: that already counts as handling it.
    */
   showsError?: true
+  /**
+   * The mutation writes the user's own data, so signed out it first starts
+   * a guest account to hold it (#446, `ensureSession` in lib/session.ts).
+   * Practice writes need no flag: the outbox starts one itself.
+   */
+  startsGuest?: true
 }
 
 declare module '@tanstack/react-query' {

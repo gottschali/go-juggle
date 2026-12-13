@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { http, trick531 } from '../../.storybook/msw-handlers'
+import { http, trick531, signedIn } from '../../.storybook/msw-handlers'
 import { MergeWithTricksModal } from './MergeWithTricksModal'
 
 // The user keeps 531 twice: as an unnamed trick and as "Shower-ish".
@@ -34,6 +34,9 @@ type Story = StoryObj<typeof meta>
  * tricks can be added to the pick.
  */
 export const SamePatternPreselected: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
   play: async ({ canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole('dialog', { name: 'Merge 531 with' })

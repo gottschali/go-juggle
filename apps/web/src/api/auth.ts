@@ -16,7 +16,12 @@ export const login = async (email: string, password: string): Promise<User> =>
   apiClient.post('auth/login', { json: { email, password } }).json<User>()
 
 /** Starts a guest account: no email or password, kept by the session cookie alone (ADR 0004). */
-export const startGuest = async (): Promise<User> => apiClient.post('auth/guest').json<User>()
+/**
+ * Starts a guest account and signs it in. The answer names the guest by id
+ * only: read the session's user (`authQueries.me`) for the rest.
+ */
+export const startGuest = async (): Promise<Pick<User, 'id'>> =>
+  apiClient.post('auth/guest').json<Pick<User, 'id'>>()
 
 /** Makes the signed-in guest an account: an email, a username and a password on the same user. */
 export const upgradeGuest = async (input: {

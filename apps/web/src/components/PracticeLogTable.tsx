@@ -13,11 +13,20 @@ import type { DataTableColumn } from 'mantine-datatable'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { apiUrl } from '../api/client'
 import { deletePracticeLog, practiceQueries } from '../api/practice'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
 import { dangerMenuItemProps } from '../colors'
-import { AddIcon, CatchesIcon, DeleteIcon, DurationIcon, EditIcon, RateIcon } from '../icons'
+import {
+  AddIcon,
+  CatchesIcon,
+  DeleteIcon,
+  DownloadIcon,
+  DurationIcon,
+  EditIcon,
+  RateIcon,
+} from '../icons'
 import { formatLogValue, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { sessionHref, trickHref } from '../lib/routes'
@@ -271,9 +280,27 @@ export function PracticeLogTable() {
   if (logsQuery.isLoading) return <Loader />
   return (
     <Stack gap="xs">
-      <Group justify="flex-end">
-        <AddPastSessionButton />
-        <AddPastLogButton />
+      <Group justify="space-between" gap="xs">
+        {logs.length > 0 ? (
+          <Tooltip label="Every practice log, with its trick and session, as a spreadsheet">
+            <Button
+              component="a"
+              href={apiUrl('export/practice-logs.csv')}
+              download
+              variant="subtle"
+              size="xs"
+              leftSection={<DownloadIcon size={14} />}
+            >
+              Export CSV
+            </Button>
+          </Tooltip>
+        ) : (
+          <span />
+        )}
+        <Group gap="xs">
+          <AddPastSessionButton />
+          <AddPastLogButton />
+        </Group>
       </Group>
       <ErrorAlert error={logsQuery.error} title="Could not load practice logs" />
       {logs.length > 0 ? (

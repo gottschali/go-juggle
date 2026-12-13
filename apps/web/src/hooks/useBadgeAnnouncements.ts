@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createElement, useEffect } from 'react'
-import { achievedColor } from '../colors'
 import { claimBadgeAnnouncements, profileQueries } from '../api/profile'
 import { practiceBadges } from '../lib/practiceBadges'
+import classes from './useBadgeAnnouncements.module.css'
 
 /** Celebrate newly earned badges on whichever page the user is using. */
 export function useBadgeAnnouncements(userId: string | undefined) {
@@ -24,17 +24,12 @@ export function useBadgeAnnouncements(userId: string | undefined) {
       if (names.length === 0) return
       void queryClient.invalidateQueries({ queryKey: profileQueries.highlights().queryKey })
       toasts.notifications.show({
-        color: achievedColor,
         title: names.length === 1 ? 'Badge earned!' : 'New badges earned!',
-        message: createElement(
-          'div',
-          { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-          createElement(BadgeArt, {
-            index: practiceBadges.findIndex(([id]) => claimed.includes(id)),
-          }),
-          names.join(', '),
-        ),
-
+        icon: createElement(BadgeArt, {
+          index: practiceBadges.findIndex(([id]) => claimed.includes(id)),
+        }),
+        classNames: { icon: classes.icon },
+        message: names.join(', '),
         autoClose: 6500,
       })
     }

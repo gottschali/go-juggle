@@ -4277,6 +4277,10 @@ export interface components {
             owned: boolean;
             /** @description The owner's username */
             owner: string;
+            /** @description The owner's profile picture, '' when there is none or the profile is private */
+            ownerPictureUrl: string;
+            /** @description Whether the owner's profile is public */
+            ownerProfilePublic: boolean;
             /**
              * Format: double
              * @description Mean of the goals' progress, 0 to 1
@@ -4903,6 +4907,8 @@ export interface components {
             badges: components["schemas"]["BadgeBody"][];
             badgesPending?: boolean;
             bio: string;
+            /** @description Go Juggle's own account, which owns the built-in lists */
+            builtIn: boolean;
             currentProjects: string;
             links: string[];
             map: components["schemas"]["PointBody"][];
@@ -7953,6 +7959,8 @@ export interface operations {
             query?: {
                 /** @description Case-insensitive search query matching list names */
                 q?: string;
+                /** @description Only this user's public lists (a username), as their profile shows them */
+                owner?: string;
                 /** @description popular: most followers plus forks first; recent: newest first */
                 sort?: "popular" | "recent";
                 limit?: number;

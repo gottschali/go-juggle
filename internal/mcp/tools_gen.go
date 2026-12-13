@@ -14,9 +14,10 @@ var generatedTools = []toolSpec{
 		Method:      "GET",
 		Path:        "/lists/discover",
 		ReadOnly:    true,
-		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"limit\":{\"default\":12,\"format\":\"int32\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"format\":\"int32\",\"minimum\":0,\"type\":\"integer\"},\"q\":{\"description\":\"Case-insensitive search query matching list names\",\"examples\":[\"cascade\"],\"maxLength\":100,\"type\":\"string\"},\"sort\":{\"default\":\"popular\",\"description\":\"popular: most followers plus forks first; recent: newest first\",\"enum\":[\"popular\",\"recent\"],\"type\":\"string\"}},\"type\":\"object\"}"),
+		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"limit\":{\"default\":12,\"format\":\"int32\",\"maximum\":100,\"minimum\":1,\"type\":\"integer\"},\"offset\":{\"default\":0,\"format\":\"int32\",\"minimum\":0,\"type\":\"integer\"},\"owner\":{\"description\":\"Only this user's public lists (a username), as their profile shows them\",\"maxLength\":20,\"type\":\"string\"},\"q\":{\"description\":\"Case-insensitive search query matching list names\",\"examples\":[\"cascade\"],\"maxLength\":100,\"type\":\"string\"},\"sort\":{\"default\":\"popular\",\"description\":\"popular: most followers plus forks first; recent: newest first\",\"enum\":[\"popular\",\"recent\"],\"type\":\"string\"}},\"type\":\"object\"}"),
 		Params: []paramSpec{
 			{Name: "q", In: "query", Required: false, IsArray: false, Explode: false},
+			{Name: "owner", In: "query", Required: false, IsArray: false, Explode: false},
 			{Name: "sort", In: "query", Required: false, IsArray: false, Explode: false},
 			{Name: "limit", In: "query", Required: false, IsArray: false, Explode: false},
 			{Name: "offset", In: "query", Required: false, IsArray: false, Explode: false},

@@ -122,7 +122,7 @@ export function ListForm({
           />
           <Text size="xs" c="dimmed">
             {visibility === 'public'
-              ? 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.'
+              ? 'Anyone can find this list, see the tricks and goals on it, and save or copy it.'
               : visibility === 'shared'
                 ? "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere."
                 : isGuest

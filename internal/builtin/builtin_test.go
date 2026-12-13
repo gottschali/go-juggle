@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/stretchr/testify/assert"
@@ -40,8 +41,22 @@ func TestSeed(t *testing.T) {
 	require.NoError(t, err, "system account")
 	assert.True(t, system.IsSystem)
 	assert.False(t, system.PasswordHash.Valid)
-	for name, minItems := range map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps)} {
-		list, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: name})
+	assert.Equal(t, SystemUsername, system.Username)
+	profile, err := q.GetPublicProfile(ctx, SystemUsername)
+	require.NoError(t, err, "the system account's profile is public")
+	assert.True(t, profile.IsSystem)
+	assert.Equal(t, systemBio, profile.UserProfile.Bio)
+	loj, err := q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true})
+	require.NoError(t, err, "Library of Juggling account")
+	assert.True(t, loj.IsSystem, "its lists are built in")
+	assert.False(t, loj.PasswordHash.Valid)
+	assert.Equal(t, LibraryOfJugglingUsername, loj.Username)
+	lojProfile, err := q.GetPublicProfile(ctx, LibraryOfJugglingUsername)
+	require.NoError(t, err, "the Library of Juggling's profile is public")
+	assert.Equal(t, []string{libraryOfJugglingSite}, lojProfile.UserProfile.Links)
+	for name, owner := range map[string]dbgen.User{LibraryOfJugglingList: loj, ThreeBallSiteswapsList: system} {
+		minItems := map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps)}[name]
+		list, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: name})
 		require.NoError(t, err, "list %q", name)
 		assert.Equal(t, dbgen.ListVisibilityPublic, list.Visibility, "list %q visibility = %s, want public", name, list.Visibility)
 		items := must.OK(q.ListTrickListItems(ctx, list.ID))(t, "items of %q", name)
@@ -149,10 +164,10 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 	pool := dbtest.NewPool(t)
 	q := dbgen.New(pool)
 	require.NoError(t, Seed(ctx, pool, q), "Seed")
-	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
+	loj := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true}))(t)
 	trick := func(name string) dbgen.Trick {
 		return must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
-			OwnerID: system.ID, Name: Text(name),
+			OwnerID: loj.ID, Name: Text(name),
 		}))(t, "%s", name)
 	}
 	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
@@ -166,6 +181,33 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 	assert.Nil(t, trick("Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
 }
 
+// TestSeedHandsTheLibraryOfJugglingOver checks a database seeded before the
+// Library of Juggling had an account of its own: the list and its tricks
+// move to that account with their ids, rather than being seeded twice.
+func TestSeedHandsTheLibraryOfJugglingOver(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.NewPool(t)
+	q := dbgen.New(pool)
+	require.NoError(t, Seed(ctx, pool, q), "Seed")
+	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
+	loj := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true}))(t)
+	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: loj.ID, Name: LibraryOfJugglingList}))(t)
+	millsMess := must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{OwnerID: loj.ID, Name: Text("Mills Mess")}))(t)
+
+	// As an older seed left it: everything on the system account.
+	must.OK(pool.Exec(ctx, "UPDATE trick_lists SET user_id = $1 WHERE id = $2", system.ID, list.ID))(t)
+	must.OK(pool.Exec(ctx, "UPDATE tricks SET owner_id = $1 WHERE owner_id = $2", system.ID, loj.ID))(t)
+	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
+	require.NoError(t, Seed(ctx, pool, q), "second Seed")
+
+	moved := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: loj.ID, Name: LibraryOfJugglingList}))(t)
+	assert.Equal(t, list.ID, moved.ID, "the same list, not a second one")
+	again := must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{OwnerID: loj.ID, Name: Text("Mills Mess")}))(t)
+	assert.Equal(t, millsMess.ID, again.ID, "the same trick")
+	_, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: LibraryOfJugglingList})
+	assert.ErrorIs(t, err, pgx.ErrNoRows, "nothing left behind on the system account")
+}
+
 // TestSeedLibraryOfJugglingIsALearningPath checks the Library of Juggling
 // comes as a learning path made from its tricks' prerequisites, with no
 // connection the others already imply.
@@ -174,8 +216,8 @@ func TestSeedLibraryOfJugglingIsALearningPath(t *testing.T) {
 	pool := dbtest.NewPool(t)
 	q := dbgen.New(pool)
 	require.NoError(t, Seed(ctx, pool, q), "Seed")
-	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
-	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: LibraryOfJugglingList}))(t)
+	loj := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true}))(t)
+	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: loj.ID, Name: LibraryOfJugglingList}))(t)
 	assert.Equal(t, dbgen.ListModePathway, list.Mode)
 	rows := must.OK(q.ListTrickListEdges(ctx, list.ID))(t)
 	require.NotEmpty(t, rows, "connections from the prerequisites")

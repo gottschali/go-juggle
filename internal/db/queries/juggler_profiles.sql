@@ -2,9 +2,10 @@
 SELECT * FROM user_profile WHERE user_id = $1;
 
 -- name: GetPublicProfile :one
-SELECT sqlc.embed(p), u.username
+-- The system account's profile is Go Juggle's own, the built-in lists' owner.
+SELECT sqlc.embed(p), u.username, u.is_system
 FROM user_profile p JOIN users u ON u.id = p.user_id
-WHERE u.username = $1 AND p.public AND NOT u.is_guest AND NOT u.is_system;
+WHERE u.username = $1 AND p.public AND NOT u.is_guest;
 
 -- name: PutUserProfile :one
 INSERT INTO user_profile (

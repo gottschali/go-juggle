@@ -25,10 +25,13 @@ in [Trick Lists](/apps/lists).
   name, create a trick, or skip the line. A trick that gets a name keeps
   its place if it already has one on the list.
 - **Private, shared or public.** Private is only you. Shared is anyone
-  with the link. Public also shows up for others to find and follow.
+  with the link. Public also shows up for others to find and save.
 - **Built-in lists** ship with the app (the Library of Juggling among
-  them). You cannot change them, but you can follow one and save its
-  tricks into your own lists.
+  them) and head the public lists. You cannot change them, but you can
+  save one to keep it under Saved, or copy it into a list of your own.
+- **Save or copy.** Saving someone's public list keeps it under Saved in
+  your lists, as they keep changing it. Copying makes a list of your own
+  from it, to reorder and set goals on; their later changes don't reach it.
 
 Projects used to be a separate thing, with goals but no trick order, next
 to lists, which had order but no goals. They are one thing now: every list
