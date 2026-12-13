@@ -453,7 +453,7 @@ export default defineConfig(({ mode }) => {
           // chunk that grows, not a licence to precache something huge.
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
-          navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/static\//],
           runtimeCaching: [
             {
               // A post's images, kept once seen so the post reads offline.
@@ -500,6 +500,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: Number(env.VITE_PORT) || 5173,
       proxy: {
+        '/media/': {
+          target: `http://127.0.0.1:${env.VITE_BACKEND_PORT || 8080}`,
+          changeOrigin: true,
+        },
         '/api': {
           target: `http://127.0.0.1:${env.VITE_BACKEND_PORT || 8080}`,
           changeOrigin: true,

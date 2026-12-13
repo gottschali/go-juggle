@@ -10,13 +10,13 @@ WHERE u.username = $1 AND p.public AND NOT u.is_guest;
 -- name: PutUserProfile :one
 INSERT INTO user_profile (
     user_id, bio, picture_url, signature_trick_id, current_projects, links,
-    share_map, auto_location, show_badges
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    share_map, auto_location, show_badges, picture_media_id
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (user_id) DO UPDATE SET
     bio = EXCLUDED.bio, picture_url = EXCLUDED.picture_url,
     signature_trick_id = EXCLUDED.signature_trick_id, current_projects = EXCLUDED.current_projects,
     links = EXCLUDED.links, share_map = EXCLUDED.share_map,
-    auto_location = EXCLUDED.auto_location, show_badges = EXCLUDED.show_badges
+    auto_location = EXCLUDED.auto_location, show_badges = EXCLUDED.show_badges, picture_media_id = EXCLUDED.picture_media_id
 RETURNING *;
 
 -- name: SetProfileVisibility :one

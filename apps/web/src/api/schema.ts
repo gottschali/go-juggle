@@ -872,6 +872,27 @@ export interface paths {
         patch: operations["update-list"];
         trace?: never;
     };
+    "/lists/{id}/edges/{from}/{to}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make one item come after another
+         * @description A no-op if the list has the edge. 422 if it would make an item come after itself, directly or through other items.
+         */
+        put: operations["add-list-edge"];
+        post?: never;
+        /** Take away an edge between two items */
+        delete: operations["remove-list-edge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists/{id}/follow": {
         parameters: {
             query?: never;
@@ -938,14 +959,18 @@ export interface paths {
          */
         get: operations["list-list-items"];
         put?: never;
-        post?: never;
+        /**
+         * Append a trick or a note to a list
+         * @description With trickId, the trick (with an optional note on it); a trick on the list already comes back as its item, where it is. Without, a note, whose text is required.
+         */
+        post: operations["add-list-item"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/lists/{id}/items/{trickId}": {
+    "/lists/{id}/items/{itemId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -953,17 +978,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put a trick on a list */
-        put: operations["add-list-item"];
+        put?: never;
         post?: never;
-        /** Take a trick off a list */
+        /** Take an item, a trick or a note, off a list */
         delete: operations["remove-list-item"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/lists/{id}/items/{trickId}/move": {
+    "/lists/{id}/items/{itemId}/move": {
         parameters: {
             query?: never;
             header?: never;
@@ -974,6 +998,107 @@ export interface paths {
         put?: never;
         /** Move an item between two others */
         post: operations["move-list-item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/items/{itemId}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an item's note
+         * @description A note item's text, which can't be empty, or the note on a trick item, which empty text clears.
+         */
+        put: operations["set-list-item-note"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/items/{itemId}/tick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark that the current user can do an item
+         * @description For lists a user can read, owned or not; the tick is the user's own.
+         */
+        put: operations["tick-list-item"];
+        post?: never;
+        /** Take back "I can do this" on an item */
+        delete: operations["untick-list-item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a list between a sequence and a pathway
+         * @description Switching a list with no edges to a pathway turns its order into a chain of edges. Edges are kept when it goes back to a sequence.
+         */
+        put: operations["set-list-mode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a list's items in a new order
+         * @description Keeps a sort of the list as its own order. Give the items' current order and the new order, notes included. The API returns 409 if the current order changed or the new order is not a permutation of it.
+         */
+        put: operations["set-list-order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/pathway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read what comes after what on a list
+         * @description The list's edges, the current user's "I can do this" ticks, and, for the owner, suggested edges from the tricks' prerequisites.
+         */
+        get: operations["get-list-pathway"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -991,6 +1116,47 @@ export interface paths {
         put?: never;
         /** Append patterns to a list */
         post: operations["add-list-siteswaps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/tricks/{trickId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a trick on a list
+         * @description Appends the trick unless it is on the list already (Save to list). The list page adds items, tricks or notes, with add-list-item.
+         */
+        put: operations["add-list-trick"];
+        post?: never;
+        /**
+         * Take a trick off a list
+         * @description Whatever its item (Save to list). The list page removes items with remove-list-item.
+         */
+        delete: operations["remove-list-trick"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a WebP image */
+        post: operations["upload-media"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2546,6 +2712,26 @@ export interface components {
             days: components["schemas"]["DayActivityBody"][];
             streak: components["schemas"]["StreakBody"];
         };
+        AddListItemRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddListItemRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7 for the item
+             */
+            id: string;
+            /** @description A note's text, or a note on the trick */
+            note?: string;
+            /**
+             * Format: uuid
+             * @description The trick to put on the list; omit for a note
+             */
+            trickId?: string;
+        };
         AddSiteswapsBody: {
             /**
              * Format: uri
@@ -2555,9 +2741,11 @@ export interface components {
             readonly $schema?: string;
             /**
              * Format: int64
-             * @description How many tricks were appended; patterns already on the list are skipped
+             * @description How many tricks were appended (in a dry run, would be); patterns already on the list are skipped
              */
             added: number;
+            /** @description For a request with patterns: what was done (in a dry run, would be done) with each, in order */
+            lines?: components["schemas"]["PatternLineBody"][];
             /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
         };
@@ -2568,10 +2756,14 @@ export interface components {
              * @example /api/v1/schemas/AddSiteswapsInputBody.json
              */
             readonly $schema?: string;
-            /** @description Create the list, under the path's id, and append the patterns to it in one go: if a pattern fails, no list is created */
+            /** @description With patterns: change nothing, and answer with what the request would do */
+            dryRun?: boolean;
+            /** @description Create the list, under the path's id, and append the notations to it in one go: if a pattern fails, no list is created */
             newList?: components["schemas"]["NewListStruct"];
-            /** @description Patterns to append, in order */
-            notations: string[] | null;
+            /** @description Patterns to append, in order. All or nothing: a notation that is not a siteswap fails the request. Give this or patterns */
+            notations?: string[] | null;
+            /** @description Patterns to append, in order, each with an optional name. A line that can't go in is reported in lines and skipped; the rest go in. Give this or notations */
+            patterns?: components["schemas"]["PatternBody"][] | null;
         };
         AddTrickLinkRequest: {
             /**
@@ -4068,12 +4260,18 @@ export interface components {
             /** @description The list this one was forked from, if the current user can still read it */
             forkedFrom?: components["schemas"]["ListRefBody"];
             goals: components["schemas"]["GoalBody"][];
+            headerImageUrl?: string;
             /** @description A Phosphor icon name, or a single emoji shown as it is */
             icon: string | null;
             /** Format: uuid */
             id: string;
             /** Format: int64 */
             itemCount: number;
+            /**
+             * @description sequence: the order is the path; pathway: the order is only for display, and the edges say what comes after what
+             * @enum {string}
+             */
+            mode: "sequence" | "pathway";
             name: string;
             /** @description Whether the current user owns, and so can edit, this list */
             owned: boolean;
@@ -4101,12 +4299,53 @@ export interface components {
              */
             visibility: "private" | "shared" | "public";
         };
+        ListEdgeBody: {
+            /**
+             * Format: uuid
+             * @description The item that comes first
+             */
+            from: string;
+            /**
+             * Format: uuid
+             * @description The item that comes after it
+             */
+            to: string;
+        };
         ListEntryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ListEntryBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When the item was put on the list
+             */
+            createdAt: string;
             /** @description The goals the list sets on this trick, oldest first */
             goals: components["schemas"]["GoalBody"][];
+            /**
+             * Format: uuid
+             * @description The item's id, which the item routes take
+             */
+            id: string;
+            /**
+             * @description trick: a trick on the list; note: text between the tricks
+             * @enum {string}
+             */
+            kind: "trick" | "note";
+            /**
+             * Format: date-time
+             * @description When the viewer last practiced this trick
+             */
+            lastPracticedAt?: string;
+            /** @description A note item's text, or what the list says about its trick */
+            note?: string;
             /** @description Opaque sort key; send a neighbour's key back to move an item next to it */
             position: string;
-            trick: components["schemas"]["TrickBody"];
+            /** @description A trick item's trick; absent for a note */
+            trick?: components["schemas"]["TrickBody"];
         };
         ListRefBody: {
             /** Format: uuid */
@@ -4285,6 +4524,26 @@ export interface components {
             /** @description The new password, shown only this once */
             password: string;
         };
+        PathwayBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PathwayBody.json
+             */
+            readonly $schema?: string;
+            /** @description What comes after what, between the list's items */
+            edges: components["schemas"]["ListEdgeBody"][];
+            /** @description For the list's owner: edges the tricks' prerequisites imply that the list does not have. Never added on their own */
+            suggestions: components["schemas"]["ListEdgeBody"][];
+            /** @description The items the current user ticked "I can do this" */
+            ticked: string[];
+        };
+        PatternBody: {
+            /** @description The trick's name: the user's trick for the pattern by this name (ignoring case) is used, or their one unnamed trick for it is given the name, or a trick by this name is created */
+            name?: string;
+            /** @example 441 */
+            notation: string;
+        };
         PatternCondition: {
             field: string;
             /** @enum {string} */
@@ -4303,6 +4562,24 @@ export interface components {
             };
             multiplex?: components["schemas"]["Comparison"];
             period: components["schemas"]["PeriodConstraint"];
+        };
+        PatternLineBody: {
+            /** @description Why an invalid or nameTaken line is skipped */
+            error?: string;
+            name?: string;
+            notation: string;
+            /**
+             * @description reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name
+             * @enum {string}
+             */
+            outcome: "reused" | "renamed" | "renamedOnList" | "created" | "onList" | "repeated" | "invalid" | "nameTaken";
+            /**
+             * Format: uuid
+             * @description The trick the line comes to; absent for an invalid line and when the trick would be created by this dry run
+             */
+            trickId?: string;
+            /** @description That trick's name, after a rename; for nameTaken, the trick that has the name */
+            trickName?: string;
         };
         PatternStatsBody: {
             /**
@@ -4885,6 +5162,37 @@ export interface components {
             replaceListGoals?: boolean;
             /** @enum {string} */
             stat?: "best" | "mean" | "total";
+        };
+        SetListItemNoteRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetListItemNoteRequest.json
+             */
+            readonly $schema?: string;
+            note: string;
+        };
+        SetListModeRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetListModeRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            mode: "sequence" | "pathway";
+        };
+        SetListOrderRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetListOrderRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Every visible item's id in the list's current order */
+            expectedItemIds: string[] | null;
+            /** @description Every visible item's id in the new order */
+            itemIds: string[] | null;
         };
         SetPlanEntryStateRequest: {
             /**
@@ -5665,6 +5973,8 @@ export interface components {
             readonly $schema?: string;
             /** @description Empty clears it */
             description?: string;
+            /** @description Upload URL. Empty removes the header image */
+            headerImageUrl?: string;
             /** @description Empty clears it */
             icon?: string;
             name?: string;
@@ -5786,6 +6096,17 @@ export interface components {
             password: string;
             /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
             username: string;
+        };
+        UploadMediaBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UploadMediaBody.json
+             */
+            readonly $schema?: string;
+            /** Format: uuid */
+            id: string;
+            url: string;
         };
         UserOutputBody: {
             /**
@@ -7766,6 +8087,68 @@ export interface operations {
             };
         };
     };
+    "add-list-edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                from: string;
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-list-edge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                from: string;
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "follow-list": {
         parameters: {
             query?: never;
@@ -7962,18 +8345,23 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
-                trickId: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddListItemRequest"];
+            };
+        };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ListEntryBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -7992,7 +8380,7 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
-                trickId: string;
+                itemId: string;
             };
             cookie?: never;
         };
@@ -8022,7 +8410,7 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
-                trickId: string;
+                itemId: string;
             };
             cookie?: never;
         };
@@ -8039,6 +8427,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PositionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-list-item-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetListItemNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "tick-list-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "untick-list-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-list-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetListModeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-list-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetListOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-list-pathway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathwayBody"];
                 };
             };
             /** @description Error */
@@ -8078,6 +8659,149 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-list-trick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                trickId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "remove-list-trick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                trickId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "upload-media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    id: string;
+                    purpose: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadMediaBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

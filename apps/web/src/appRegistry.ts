@@ -152,8 +152,7 @@ export const siteswapTools: AppMeta[] = [
     to: '/apps/explorer',
     Icon: ExplorerIcon,
     description: 'Build new patterns by swapping landing sites.',
-    pageDescription:
-      'Build new patterns by swapping landing sites, derive any target, and map the pattern graph.',
+    pageDescription: 'Swap landing sites to see how one siteswap becomes another.',
     load: () => import('./components/SiteswapExplorerPanel'),
   },
   {

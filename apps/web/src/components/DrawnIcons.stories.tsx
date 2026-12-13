@@ -1,0 +1,81 @@
+import { Group, Stack, Text, Title } from '@mantine/core'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import {
+  BallPropIcon,
+  BouncePropIcon,
+  ClubPropIcon,
+  DiaboloPropIcon,
+  HoopPropIcon,
+  type IconProps,
+  OtherPropIcon,
+  PlatePropIcon,
+  PoiPropIcon,
+  RingPropIcon,
+  SiteswapToolsIcon,
+} from '../icons'
+import { PropCountIcon } from './PropCountIcon'
+
+const props = [
+  ['Balls', BallPropIcon],
+  ['Clubs', ClubPropIcon],
+  ['Rings', RingPropIcon],
+  ['Diabolo', DiaboloPropIcon],
+  ['Poi', PoiPropIcon],
+  ['Hoop', HoopPropIcon],
+  ['Bounce', BouncePropIcon],
+  ['Plates', PlatePropIcon],
+  ['Other', OtherPropIcon],
+] as const
+
+const counts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12]
+
+interface Args {
+  size: number
+  weight: NonNullable<IconProps['weight']>
+}
+
+const meta = {
+  tags: ['ai-generated'],
+  args: { size: 48, weight: 'regular' },
+  argTypes: {
+    size: { control: { type: 'range', min: 16, max: 128, step: 8 } },
+    weight: { control: 'inline-radio', options: ['thin', 'light', 'regular', 'bold'] },
+  },
+} satisfies Meta<Args>
+
+export default meta
+type Story = StoryObj<Args>
+
+/**
+ * The app's own icons, drawn for what Phosphor has no icon of: the juggling
+ * props (Other is Phosphor's triangle), the siteswap tools' pocket knife, and
+ * a trick's prop count. The props and the knife are Phosphor-style strokes
+ * that follow `weight` like Phosphor's icons; the prop count is solid dots,
+ * one to nine and an asterisk from ten on, and ignores it.
+ */
+export const All: Story = {
+  render: ({ size, weight }) => (
+    <Stack gap="lg">
+      <Title order={4}>Props</Title>
+      <Group gap="lg">
+        {props.map(([label, PropIcon]) => (
+          <Stack key={label} gap={4} align="center">
+            <PropIcon size={size} weight={weight} aria-hidden />
+            <Text size="sm">{label}</Text>
+          </Stack>
+        ))}
+      </Group>
+      <Title order={4}>Siteswap tools</Title>
+      <SiteswapToolsIcon size={size} weight={weight} aria-hidden />
+      <Title order={4}>Prop count</Title>
+      <Group gap="lg">
+        {counts.map((count) => (
+          <Stack key={count} gap={4} align="center">
+            <PropCountIcon count={count} size={size} />
+            <Text size="sm">{count}</Text>
+          </Stack>
+        ))}
+      </Group>
+    </Stack>
+  ),
+}

@@ -49,17 +49,20 @@ function TagBadges({ tags }: { tags: Tag[] }) {
   )
 }
 
-/** One trick as a card, for the phone layout of a table of tricks. */
+/** One trick as a card, for the card layout of a table of tricks (the library, a list). */
 export function TrickCard({
   row: { trick, lastPracticedAt },
   linked,
   tags,
   withoutLastPracticed,
+  actions,
 }: {
   row: TrickRow
   linked: boolean
   tags?: ReactNode
   withoutLastPracticed?: boolean
+  /** Buttons for the trick, at the end of the line of facts. */
+  actions?: ReactNode
 }) {
   const facts = [
     trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
@@ -84,10 +87,13 @@ export function TrickCard({
           </Badge>
         ) : null}
       </Group>
-      {facts.length > 0 ? (
-        <Text size="xs" c="dimmed">
-          {facts.join(' · ')}
-        </Text>
+      {facts.length > 0 || actions ? (
+        <Group gap="xs" justify="space-between" wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {facts.join(' · ')}
+          </Text>
+          {actions}
+        </Group>
       ) : null}
       {tags}
     </Stack>

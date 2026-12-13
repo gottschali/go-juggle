@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, Modal, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
@@ -17,8 +17,21 @@ const today = () => new Date().toLocaleDateString('sv')
  * today unless picked otherwise; a stat goal no log has met asks first.
  */
 export function GoalAchieveButton({ goal }: { goal: Goal }) {
+  const [opened, { close, open }] = useDisclosure(false)
+  return (
+    <>
+      <Tooltip label="Mark achieved">
+        <ActionIcon size="sm" aria-label="Mark achieved" onClick={open}>
+          <AchievedIcon size={14} />
+        </ActionIcon>
+      </Tooltip>
+      {opened && <GoalAchieveModal goal={goal} onClose={close} />}
+    </>
+  )
+}
+
+export function GoalAchieveModal({ goal, onClose }: { goal: Goal; onClose: () => void }) {
   const queryClient = useQueryClient()
-  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [date, setDate] = useState(today)
   const mutation = useMutation({
     mutationFn: () => {
@@ -27,50 +40,41 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
       return achieveGoal(goal.id, at)
     },
     onSuccess: () => {
-      close()
+      onClose()
       invalidateGoals(queryClient)
     },
   })
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Tooltip label="Mark achieved" disabled={opened}>
-        <Popover.Target>
-          <ActionIcon size="sm" aria-label="Mark achieved" onClick={toggle}>
-            <AchievedIcon size={14} />
-          </ActionIcon>
-        </Popover.Target>
-      </Tooltip>
-      <Popover.Dropdown>
-        <Stack gap="xs" maw={240}>
-          {isStatGoal(goal) ? (
-            <Text size="xs" c="dimmed">
-              No log has met this goal yet. Mark it achieved anyway?
-            </Text>
-          ) : null}
-          <TextInput
-            type="date"
+    <Modal opened onClose={onClose} title="Mark achieved">
+      <Stack gap="xs">
+        {isStatGoal(goal) ? (
+          <Text size="xs" c="dimmed">
+            No log has met this goal yet. Mark it achieved anyway?
+          </Text>
+        ) : null}
+        <TextInput
+          type="date"
+          size="xs"
+          label="Achieved on"
+          value={date}
+          max={today()}
+          onChange={(e) => setDate(e.currentTarget.value)}
+        />
+        <Group justify="flex-end" gap={4}>
+          <Button size="xs" variant="subtle" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
             size="xs"
-            label="Achieved on"
-            value={date}
-            max={today()}
-            onChange={(e) => setDate(e.currentTarget.value)}
-          />
-          <Group justify="flex-end" gap={4}>
-            <Button size="xs" variant="subtle" onClick={close}>
-              Cancel
-            </Button>
-            <Button
-              size="xs"
-              color={achievedColor}
-              onClick={() => mutation.mutate()}
-              loading={mutation.isPending}
-              disabled={!date}
-            >
-              Mark achieved
-            </Button>
-          </Group>
-        </Stack>
-      </Popover.Dropdown>
-    </Popover>
+            color={achievedColor}
+            onClick={() => mutation.mutate()}
+            loading={mutation.isPending}
+            disabled={!date}
+          >
+            Mark achieved
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }

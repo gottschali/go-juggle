@@ -16,8 +16,9 @@ import (
 )
 
 // ErrStaleNeighbours is returned by ListService.Move when the neighbours
-// the client saw no longer bracket a gap in the list: someone else
-// reordered or edited it since. The client should refetch and retry.
+// the client saw no longer bracket a gap in the list, and by SetOrder when
+// the current order differs from the client's or the new order does not
+// match the list's items. The client should refetch and retry.
 var ErrStaleNeighbours = errors.New("list: neighbours no longer adjacent")
 
 // ErrOwnList is returned for following one's own list: it's in the
@@ -146,17 +147,28 @@ type ListFields struct {
 // ListPatch edits a list: nil leaves a field as it is, and an empty
 // Description or Icon clears it.
 type ListPatch struct {
-	Name        *string
-	Description *string
-	Icon        *string
-	Visibility  *dbgen.ListVisibility
+	Name          *string
+	Description   *string
+	Icon          *string
+	Visibility    *dbgen.ListVisibility
+	HeaderMediaID *pgtype.UUID
 }
 
 // ListEntry is one item of a list, in list order, with the goals set on
 // it.
 type ListEntry struct {
+	ID       pgtype.UUID
+	Kind     dbgen.ListItemKind
 	Position string
-	Trick    TrickView
+	// Note is the item's text: a note item's whole content, or what the
+	// list says about its trick ("" for nothing).
+	Note string
+	// CreatedAt is when the item was put on the list.
+	CreatedAt time.Time
+	// LastPracticedAt is when the viewer last logged this trick.
+	LastPracticedAt pgtype.Timestamptz
+	// Trick is a trick item's trick; zero for a note.
+	Trick TrickView
 	// Goals are the list owner's goals on this item's trick that belong
 	// to this list, oldest first.
 	Goals []GoalView
@@ -353,19 +365,55 @@ func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (db
 		if err != nil {
 			return fmt.Errorf("list: fork: %w", err)
 		}
-		entries, err := q.ListTrickListEntries(ctx, src.ID)
+		// The items, notes included, in order, on fresh evenly spread keys.
+		rows, notes, err := listItems(ctx, q, src.ID)
 		if err != nil {
-			return fmt.Errorf("list: fork: entries: %w", err)
+			return fmt.Errorf("list: fork: %w", err)
 		}
-		for i, key := range fracindex.Spread(len(entries)) {
-			if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-				TrickListID: newID,
-				TrickID:     entries[i].Trick.ID,
-				Position:    key,
-				CreatedAt:   now,
-				CreatedBy:   user,
-			}); err != nil {
+		type copied struct {
+			id       pgtype.UUID
+			position string
+			trick    pgtype.UUID
+			note     pgtype.Text
+		}
+		items := make([]copied, 0, len(rows)+len(notes))
+		for _, r := range rows {
+			items = append(items, copied{r.ID, r.Position, r.Trick.ID, r.Note})
+		}
+		for _, n := range notes {
+			items = append(items, copied{n.ID, n.Position, pgtype.UUID{}, n.Note})
+		}
+		slices.SortFunc(items, func(a, b copied) int { return strings.Compare(a.position, b.position) })
+		copies := make(map[pgtype.UUID]pgtype.UUID, len(items))
+		for i, key := range fracindex.Spread(len(items)) {
+			it := items[i]
+			copyID := newV7()
+			copies[it.id] = copyID
+			if it.trick.Valid {
+				_, err = q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+					ID: copyID, TrickListID: newID, TrickID: it.trick, Note: it.note,
+					Position: key, CreatedAt: now, CreatedBy: user,
+				})
+			} else {
+				_, err = q.AddTrickListNote(ctx, dbgen.AddTrickListNoteParams{
+					ID: copyID, TrickListID: newID, Note: it.note,
+					Position: key, CreatedAt: now, CreatedBy: user,
+				})
+			}
+			if err != nil {
 				return fmt.Errorf("list: fork: copy item: %w", err)
+			}
+		}
+		// A pathway forks as a pathway, edges and all.
+		if err := copyEdges(ctx, q, user, src.ID, newID, copies); err != nil {
+			return fmt.Errorf("list: fork: %w", err)
+		}
+		if src.Mode == dbgen.ListModePathway {
+			fork, err = q.SetTrickListMode(ctx, dbgen.SetTrickListModeParams{
+				ID: newID, Mode: src.Mode, UpdatedAt: now, UpdatedBy: user,
+			})
+			if err != nil {
+				return fmt.Errorf("list: fork: mode: %w", err)
 			}
 		}
 		return nil
@@ -413,9 +461,13 @@ func (s *ListService) Update(ctx context.Context, owner, id pgtype.UUID, p ListP
 		}
 		params.Visibility = *p.Visibility
 	}
+	if p.HeaderMediaID != nil {
+		params.SetHeaderMedia = true
+		params.HeaderMediaID = *p.HeaderMediaID
+	}
 	updated, err := s.q.UpdateTrickList(ctx, params)
 	if err != nil {
-		return dbgen.TrickList{}, fmt.Errorf("list: update: %w", err)
+		return dbgen.TrickList{}, dbError("list: update", err)
 	}
 	return updated, nil
 }
@@ -441,9 +493,9 @@ func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]List
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.q.ListTrickListEntries(ctx, id)
+	rows, notes, err := listItems(ctx, s.q, id)
 	if err != nil {
-		return nil, fmt.Errorf("list: entries: %w", err)
+		return nil, err
 	}
 	tricks := make([]dbgen.Trick, len(rows))
 	for i, r := range rows {
@@ -465,11 +517,45 @@ func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]List
 	for _, g := range progress {
 		byTrick[g.TrickID] = append(byTrick[g.TrickID], g)
 	}
-	entries := make([]ListEntry, len(rows))
-	for i, r := range rows {
-		entries[i] = ListEntry{Position: r.Position, Trick: views[i], Goals: byTrick[r.Trick.ID]}
+	lastPracticed := make(map[pgtype.UUID]pgtype.Timestamptz)
+	if user.Valid && len(rows) > 0 {
+		recency, err := s.q.ListItemLastPracticed(ctx, dbgen.ListItemLastPracticedParams{ListID: id, UserID: user})
+		if err != nil {
+			return nil, fmt.Errorf("list: last practiced: %w", err)
+		}
+		for _, r := range recency {
+			lastPracticed[r.TrickID] = r.LastPracticedAt
+		}
 	}
+	entries := make([]ListEntry, 0, len(rows)+len(notes))
+	for i, r := range rows {
+		entries = append(entries, ListEntry{
+			ID: r.ID, Kind: dbgen.ListItemKindTrick, Position: r.Position, Note: r.Note.String,
+			CreatedAt: r.CreatedAt.Time, LastPracticedAt: lastPracticed[r.Trick.ID],
+			Trick: views[i], Goals: byTrick[r.Trick.ID],
+		})
+	}
+	for _, n := range notes {
+		entries = append(entries, noteEntry(n))
+	}
+	// Positions are COLLATE "C" keys, which Go's byte-wise string order
+	// matches, so the two sorted runs merge into the list's order.
+	slices.SortFunc(entries, func(a, b ListEntry) int { return strings.Compare(a.Position, b.Position) })
 	return entries, nil
+}
+
+// listItems reads a list's live trick items (with their tricks) and its
+// notes, each in list order.
+func listItems(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID) ([]dbgen.ListTrickListEntriesRow, []dbgen.TrickListItem, error) {
+	rows, err := q.ListTrickListEntries(ctx, listID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list: entries: %w", err)
+	}
+	notes, err := q.ListTrickListNotes(ctx, listID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list: notes: %w", err)
+	}
+	return rows, notes, nil
 }
 
 // Containing returns the ids of owner's lists that hold a trick owner can
@@ -487,7 +573,8 @@ func (s *ListService) Containing(ctx context.Context, owner, trickID pgtype.UUID
 
 // AddTrick appends a trick owner can read to the end of a list owner
 // owns. Adding a trick that's already on the list is a no-op, so the
-// operation is idempotent.
+// operation is idempotent. For Save to list, which knows the trick and
+// not the item; the list page adds items with AddItem.
 func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error {
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return err
@@ -495,40 +582,164 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 	if _, err := s.tricks.GetReadable(ctx, owner, trickID); err != nil {
 		return err
 	}
-	return appendListItem(ctx, s.q, owner, listID, trickID, requiredTimestamptz(time.Now()))
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		_, err := appendListItem(ctx, q, owner, listID, newV7(), trickID, requiredTimestamptz(time.Now()))
+		return err
+	})
 }
 
-// appendListItem puts a trick at the end of a list, leaving a trick
-// that's already on it where it is. Takes a Queries so it can run inside
-// a transaction (a goal batch, say).
-func appendListItem(ctx context.Context, q *dbgen.Queries, owner, listID, trickID pgtype.UUID, now pgtype.Timestamptz) error {
-	_, err := q.GetTrickListItem(ctx, dbgen.GetTrickListItemParams{TrickListID: listID, TrickID: trickID})
+// ErrInvalidListItem is an item that is neither a trick nor a note with
+// text in it.
+var ErrInvalidListItem = errors.New("a list item is a trick, or a note with text")
+
+// NewListItem is an item to put at the end of a list: a trick (with an
+// optional note on it) or, without a trick, a note.
+type NewListItem struct {
+	// ID is the client's UUIDv7 for the item.
+	ID pgtype.UUID
+	// TrickID is the trick to put on the list; invalid for a note.
+	TrickID pgtype.UUID
+	Note    string
+}
+
+// AddItem appends a trick owner can read, or a note, to a list owner owns,
+// and returns it as an entry (without goals). A trick already on the list
+// stays where it is and comes back under its own item id.
+func (s *ListService) AddItem(ctx context.Context, owner, listID pgtype.UUID, item NewListItem) (ListEntry, error) {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return ListEntry{}, err
+	}
+	var entry ListEntry
+	err := s.inListWrite(ctx, listID, func(q *dbgen.Queries) (err error) {
+		entry, err = s.addItem(ctx, q, owner, listID, item)
+		return err
+	})
+	return entry, err
+}
+
+func (s *ListService) addItem(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, item NewListItem) (ListEntry, error) {
+	note := strings.TrimSpace(item.Note)
+	now := requiredTimestamptz(time.Now())
+	if !item.TrickID.Valid {
+		if note == "" {
+			return ListEntry{}, ErrInvalidListItem
+		}
+		position, err := nextListPosition(ctx, q, listID)
+		if err != nil {
+			return ListEntry{}, err
+		}
+		row, err := q.AddTrickListNote(ctx, dbgen.AddTrickListNoteParams{
+			ID: item.ID, TrickListID: listID, Note: pgtype.Text{String: note, Valid: true},
+			Position: position, CreatedAt: now, CreatedBy: owner,
+		})
+		if err != nil {
+			return ListEntry{}, dbError("list: add note", err)
+		}
+		return noteEntry(row), nil
+	}
+	tricks := NewTrickService(q, s.db)
+	trick, err := tricks.GetReadable(ctx, owner, item.TrickID)
+	if err != nil {
+		return ListEntry{}, err
+	}
+	row, err := appendListItem(ctx, q, owner, listID, item.ID, item.TrickID, now)
+	if err != nil {
+		return ListEntry{}, err
+	}
+	if note != "" && row.Note.String != note {
+		if row, err = setListItemNote(ctx, q, owner, listID, row.ID, note); err != nil {
+			return ListEntry{}, err
+		}
+	}
+	views, err := tricks.Views(ctx, []dbgen.Trick{trick})
+	if err != nil {
+		return ListEntry{}, err
+	}
+	return ListEntry{
+		ID: row.ID, Kind: row.Kind, Position: row.Position, Note: row.Note.String,
+		CreatedAt: row.CreatedAt.Time, Trick: views[0],
+	}, nil
+}
+
+// noteEntry is a note item as an entry.
+func noteEntry(row dbgen.TrickListItem) ListEntry {
+	return ListEntry{ID: row.ID, Kind: row.Kind, Position: row.Position, Note: row.Note.String, CreatedAt: row.CreatedAt.Time}
+}
+
+// SetNote changes the note of an item on a list owner owns: a note item's
+// text, which can't be empty, or a trick item's note, which "" clears.
+func (s *ListService) SetNote(ctx context.Context, owner, listID, itemID pgtype.UUID, note string) error {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return err
+	}
+	_, err := setListItemNote(ctx, s.q, owner, listID, itemID, strings.TrimSpace(note))
+	return err
+}
+
+func setListItemNote(ctx context.Context, q *dbgen.Queries, owner, listID, itemID pgtype.UUID, note string) (dbgen.TrickListItem, error) {
+	item, err := q.GetTrickListItemByID(ctx, dbgen.GetTrickListItemByIDParams{TrickListID: listID, ID: itemID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.TrickListItem{}, ErrNotFound
+	}
+	if err != nil {
+		return dbgen.TrickListItem{}, fmt.Errorf("list: get item: %w", err)
+	}
+	if item.Kind == dbgen.ListItemKindNote && note == "" {
+		return dbgen.TrickListItem{}, ErrInvalidListItem
+	}
+	row, err := q.SetTrickListItemNote(ctx, dbgen.SetTrickListItemNoteParams{
+		TrickListID: listID, ID: itemID, Note: pgtype.Text{String: note, Valid: note != ""},
+		UpdatedAt: requiredTimestamptz(time.Now()), UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.TrickListItem{}, fmt.Errorf("list: set note: %w", err)
+	}
+	return row, nil
+}
+
+// appendListItem puts a trick at the end of a list as a new item with id,
+// or returns its item where it is when it is on the list already. Takes
+// a Queries so it can run inside a transaction (a goal batch, say).
+func appendListItem(ctx context.Context, q *dbgen.Queries, owner, listID, id, trickID pgtype.UUID, now pgtype.Timestamptz) (dbgen.TrickListItem, error) {
+	item, err := q.GetTrickListItem(ctx, dbgen.GetTrickListItemParams{TrickListID: listID, TrickID: trickID})
 	if err == nil {
-		return nil
+		return item, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("list: get item: %w", err)
+		return dbgen.TrickListItem{}, fmt.Errorf("list: get item: %w", err)
 	}
-	position := fracindex.First()
-	last, err := q.LastTrickListPosition(ctx, listID)
-	switch {
-	case err == nil:
-		if position, err = fracindex.After(last); err != nil {
-			return fmt.Errorf("list: next position: %w", err)
-		}
-	case !errors.Is(err, pgx.ErrNoRows):
-		return fmt.Errorf("list: last position: %w", err)
+	position, err := nextListPosition(ctx, q, listID)
+	if err != nil {
+		return dbgen.TrickListItem{}, err
 	}
-	if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+	item, err = q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+		ID:          id,
 		TrickListID: listID,
 		TrickID:     trickID,
 		Position:    position,
 		CreatedAt:   now,
 		CreatedBy:   owner,
-	}); err != nil {
-		return fmt.Errorf("list: add item: %w", err)
+	})
+	if err != nil {
+		return dbgen.TrickListItem{}, dbError("list: add item", err)
 	}
-	return nil
+	return item, nil
+}
+
+// nextListPosition is the position after a list's last item.
+func nextListPosition(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID) (string, error) {
+	last, err := q.LastTrickListPosition(ctx, listID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return fracindex.First(), nil
+	case err != nil:
+		return "", fmt.Errorf("list: last position: %w", err)
+	}
+	position, err := fracindex.After(last)
+	if err != nil {
+		return "", fmt.Errorf("list: next position: %w", err)
+	}
+	return position, nil
 }
 
 // AddGoal puts one of owner's goals on one of their lists, and its trick
@@ -542,9 +753,9 @@ func (s *ListService) AddGoal(ctx context.Context, owner, listID, goalID pgtype.
 	if err != nil {
 		return err
 	}
-	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
 		now := requiredTimestamptz(time.Now())
-		if err := appendListItem(ctx, q, owner, listID, goal.TrickID, now); err != nil {
+		if _, err := appendListItem(ctx, q, owner, listID, newV7(), goal.TrickID, now); err != nil {
 			return err
 		}
 		if _, err := q.SetGoalTrickList(ctx, dbgen.SetGoalTrickListParams{
@@ -590,7 +801,7 @@ func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUI
 	}
 	var added int
 	var reused []ReusedTrick
-	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) (err error) {
+	err := s.inPatternWrite(ctx, owner, listID, func(q *dbgen.Queries) (err error) {
 		added, reused, err = appendSiteswaps(ctx, q, owner, listID, notations)
 		return err
 	})
@@ -625,52 +836,45 @@ func (s *ListService) CreateWithSiteswaps(
 }
 
 // appendSiteswaps does the work of AddSiteswaps with q, inside its
-// caller's transaction.
+// caller's transaction: appendPatterns with no names, where an invalid
+// notation fails the batch before anything is written.
 func appendSiteswaps(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, notations []string) (int, []ReusedTrick, error) {
-	items, err := q.ListTrickListItems(ctx, listID)
+	lines := make([]PatternLine, len(notations))
+	for i, n := range notations {
+		lines[i] = PatternLine{Notation: n}
+	}
+	results, err := planPatterns(ctx, q, owner, listID, lines)
 	if err != nil {
-		return 0, nil, fmt.Errorf("list: items: %w", err)
+		return 0, nil, err
 	}
-	onList := make(map[pgtype.UUID]bool, len(items))
-	last := ""
-	for _, it := range items {
-		onList[it.TrickID] = true
-		last = it.Position
+	for _, r := range results {
+		if r.Err != nil {
+			return 0, nil, r.Err
+		}
 	}
+	if err := applyPatterns(ctx, q, owner, listID, results); err != nil {
+		return 0, nil, err
+	}
+	added, reused := AddedAndReused(results)
+	return added, reused, nil
+}
+
+// AddedAndReused counts the results that put a trick on the list, and
+// picks out those that went in as a named trick under a name other than
+// the line's notation, so the caller can tell the user.
+func AddedAndReused(results []PatternResult) (int, []ReusedTrick) {
 	added := 0
 	var reused []ReusedTrick
-	now := requiredTimestamptz(time.Now())
-	for _, notation := range notations {
-		trick, _, err := trickForSiteswap(ctx, q, owner, notation)
-		if err != nil {
-			return 0, nil, err
-		}
-		if onList[trick.ID] {
+	for _, r := range results {
+		if !r.Outcome.adds() {
 			continue
 		}
-		if trick.Name.Valid && trick.Name.String != strings.TrimSpace(notation) {
-			reused = append(reused, ReusedTrick{Siteswap: strings.TrimSpace(notation), Trick: trick})
-		}
-		position := fracindex.First()
-		if last != "" {
-			if position, err = fracindex.After(last); err != nil {
-				return 0, nil, fmt.Errorf("list: next position: %w", err)
-			}
-		}
-		if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-			TrickListID: listID,
-			TrickID:     trick.ID,
-			Position:    position,
-			CreatedAt:   now,
-			CreatedBy:   owner,
-		}); err != nil {
-			return 0, nil, fmt.Errorf("list: add item: %w", err)
-		}
-		onList[trick.ID] = true
-		last = position
 		added++
+		if r.Outcome == PatternReused && r.Trick.Name.Valid && r.Trick.Name.String != r.Line.Notation {
+			reused = append(reused, ReusedTrick{Siteswap: r.Line.Notation, Trick: r.Trick})
+		}
 	}
-	return added, reused, nil
+	return added, reused
 }
 
 // ReusedTrick is a named trick that a bare pattern was saved as: the
@@ -680,23 +884,57 @@ type ReusedTrick struct {
 	Trick    dbgen.Trick
 }
 
-// RemoveTrick takes a trick off a list owner owns.
+// RemoveTrick takes a trick off a list owner owns, whatever its item.
 func (s *ListService) RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error {
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return err
 	}
-	if err := s.q.RemoveTrickListItem(ctx, dbgen.RemoveTrickListItemParams{
-		TrickListID: listID,
-		TrickID:     trickID,
-		DeletedAt:   requiredTimestamptz(time.Now()),
-		DeletedBy:   owner,
-	}); err != nil {
-		return fmt.Errorf("list: remove item: %w", err)
-	}
-	return nil
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		if item, err := q.GetTrickListItem(ctx, dbgen.GetTrickListItemParams{TrickListID: listID, TrickID: trickID}); err == nil {
+			if err := dropItemEdges(ctx, q, owner, listID, item.ID); err != nil {
+				return err
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("list: remove trick: %w", err)
+		}
+		if err := q.RemoveTrickFromList(ctx, dbgen.RemoveTrickFromListParams{
+			TrickListID: listID,
+			TrickID:     trickID,
+			DeletedAt:   requiredTimestamptz(time.Now()),
+			DeletedBy:   owner,
+		}); err != nil {
+			return fmt.Errorf("list: remove trick: %w", err)
+		}
+		return nil
+	})
 }
 
-// Move places a trick between two neighbours, identified by the position
+// RemoveItem takes an item, a trick or a note, off a list owner owns.
+func (s *ListService) RemoveItem(ctx context.Context, owner, listID, itemID pgtype.UUID) error {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return err
+	}
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		if err := dropItemEdges(ctx, q, owner, listID, itemID); err != nil {
+			return err
+		}
+		n, err := q.RemoveTrickListItem(ctx, dbgen.RemoveTrickListItemParams{
+			TrickListID: listID,
+			ID:          itemID,
+			DeletedAt:   requiredTimestamptz(time.Now()),
+			DeletedBy:   owner,
+		})
+		if err != nil {
+			return fmt.Errorf("list: remove item: %w", err)
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+}
+
+// Move places an item between two neighbours, identified by the position
 // keys the client saw: after is the item it should follow, before the item
 // it should precede, nil for the start or end of the list.
 //
@@ -704,43 +942,57 @@ func (s *ListService) RemoveTrick(ctx context.Context, owner, listID, trickID pg
 // lands silently in the wrong place, whereas neighbours either still
 // bracket a gap or fail loudly with ErrStaleNeighbours. Returns the item's
 // new position.
-func (s *ListService) Move(ctx context.Context, owner, listID, trickID pgtype.UUID, after, before *string) (string, error) {
+func (s *ListService) Move(ctx context.Context, owner, listID, itemID pgtype.UUID, after, before *string) (string, error) {
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return "", err
 	}
 	var position string
-	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
-		items, err := q.ListTrickListItems(ctx, listID)
+	err := s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		rows, err := q.ListOrderedTrickListItems(ctx, listID)
 		if err != nil {
 			return fmt.Errorf("list: items: %w", err)
 		}
-		// The order with the moved item taken out.
-		var others []string
+		// The client knows only the visible positions. Hidden items still
+		// occupy keys, so find the physical gap after validating the move.
+		items := make([]dbgen.TrickListItem, 0, len(rows))
+		var others, visible []string
 		found := false
-		for _, it := range items {
-			if it.TrickID == trickID {
-				found = true
+		for _, row := range rows {
+			it := row.TrickListItem
+			items = append(items, it)
+			if it.ID == itemID {
+				found = row.Visible
 				continue
 			}
 			others = append(others, it.Position)
+			if row.Visible {
+				visible = append(visible, it.Position)
+			}
 		}
 		if !found {
 			return ErrNotFound
 		}
-		if !adjacent(others, after, before) {
+		if !adjacent(visible, after, before) {
 			return ErrStaleNeighbours
 		}
-
-		position, err = fracindex.Between(after, before)
+		next := 0
+		if after != nil {
+			next = slices.Index(others, *after) + 1
+		}
+		var actualBefore *string
+		if next < len(others) {
+			actualBefore = &others[next]
+		}
+		position, err = fracindex.Between(after, actualBefore)
 		if errors.Is(err, fracindex.ErrExhausted) {
-			position, err = rebalance(ctx, q, owner, listID, items, trickID, after)
+			position, err = rebalance(ctx, q, owner, listID, items, itemID, after)
 		}
 		if err != nil {
 			return fmt.Errorf("list: position: %w", err)
 		}
 		return q.SetTrickListItemPosition(ctx, dbgen.SetTrickListItemPositionParams{
 			TrickListID: listID,
-			TrickID:     trickID,
+			ID:          itemID,
 			Position:    position,
 			UpdatedAt:   requiredTimestamptz(time.Now()),
 			UpdatedBy:   owner,
@@ -784,20 +1036,30 @@ func rebalance(
 		order = append(order, moved)
 	}
 	for _, it := range items {
-		if it.TrickID == moved {
+		if it.ID == moved {
 			continue
 		}
-		order = append(order, it.TrickID)
+		order = append(order, it.ID)
 		if after != nil && it.Position == *after {
 			order = append(order, moved)
 		}
 	}
 
+	keys, err := writeOrder(ctx, q, owner, listID, order)
+	if err != nil {
+		return "", err
+	}
+	return keys[slices.Index(order, moved)], nil
+}
+
+// writeOrder gives the items of order, which must be every live item of
+// the list, fresh evenly spread positions in that order, and returns them.
+func writeOrder(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID, order []pgtype.UUID) ([]string, error) {
 	now := requiredTimestamptz(time.Now())
-	set := func(trickID pgtype.UUID, position string) error {
+	set := func(itemID pgtype.UUID, position string) error {
 		return q.SetTrickListItemPosition(ctx, dbgen.SetTrickListItemPositionParams{
 			TrickListID: listID,
-			TrickID:     trickID,
+			ID:          itemID,
 			Position:    position,
 			UpdatedAt:   now,
 			UpdatedBy:   owner,
@@ -809,19 +1071,80 @@ func rebalance(
 	// never appears in a real key.
 	for i, id := range order {
 		if err := set(id, fmt.Sprintf("~%08d", i)); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	var position string
-	for i, key := range fracindex.Spread(len(order)) {
-		if order[i] == moved {
-			position = key
-		}
+	keys := fracindex.Spread(len(order))
+	for i, key := range keys {
 		if err := set(order[i], key); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
-	return position, nil
+	return keys, nil
+}
+
+// SetOrder puts the items of a list owner owns in the given order. The
+// expected IDs must match the visible list's current order, and itemIDs
+// must be a permutation of it. Items of deleted tricks go last.
+func (s *ListService) SetOrder(ctx context.Context, owner, listID pgtype.UUID, expectedIDs, itemIDs []pgtype.UUID) error {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return err
+	}
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		rows, err := q.ListOrderedTrickListItems(ctx, listID)
+		if err != nil {
+			return fmt.Errorf("list: items: %w", err)
+		}
+		shown := make(map[pgtype.UUID]bool, len(rows))
+		current := make([]pgtype.UUID, 0, len(rows))
+		var hidden []pgtype.UUID
+		for _, row := range rows {
+			id := row.TrickListItem.ID
+			if row.Visible {
+				current = append(current, id)
+				shown[id] = true
+			} else {
+				hidden = append(hidden, id)
+			}
+		}
+		if !slices.Equal(expectedIDs, current) || len(itemIDs) != len(current) {
+			return ErrStaleNeighbours
+		}
+		for _, id := range itemIDs {
+			if !shown[id] {
+				return ErrStaleNeighbours
+			}
+			delete(shown, id)
+		}
+		_, err = writeOrder(ctx, q, owner, listID, append(slices.Clone(itemIDs), hidden...))
+		return err
+	})
+}
+
+// inListWrite holds the list lock from before reading its order until the
+// change to its membership or positions commits.
+func (s *ListService) inListWrite(ctx context.Context, listID pgtype.UUID, write func(*dbgen.Queries) error) error {
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		return withLockedList(ctx, q, listID, write)
+	})
+}
+
+// Pasting can create personal tricks. Check account limits and update the
+// list's order in the same transaction, taking the account lock first.
+func (s *ListService) inPatternWrite(ctx context.Context, owner, listID pgtype.UUID, write func(*dbgen.Queries) error) error {
+	return inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
+		return withLockedList(ctx, q, listID, write)
+	})
+}
+
+func withLockedList(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID, write func(*dbgen.Queries) error) error {
+	if _, err := q.LockTrickList(ctx, listID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("list: lock: %w", err)
+	}
+	return write(q)
 }
 
 // readable returns a list user may read, without the goals GetReadable

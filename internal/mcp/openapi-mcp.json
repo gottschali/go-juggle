@@ -1164,6 +1164,9 @@
             },
             "type": "array"
           },
+          "headerImageUrl": {
+            "type": "string"
+          },
           "icon": {
             "description": "A Phosphor icon name, or a single emoji shown as it is",
             "type": [
@@ -1178,6 +1181,14 @@
           "itemCount": {
             "format": "int64",
             "type": "integer"
+          },
+          "mode": {
+            "description": "sequence: the order is the path; pathway: the order is only for display, and the edges say what comes after what",
+            "enum": [
+              "sequence",
+              "pathway"
+            ],
+            "type": "string"
           },
           "name": {
             "type": "string"
@@ -1228,6 +1239,7 @@
           "description",
           "icon",
           "visibility",
+          "mode",
           "owned",
           "owner",
           "ownerProfilePublic",
@@ -1249,6 +1261,20 @@
       "ListEntryBody": {
         "additionalProperties": false,
         "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/ListEntryBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "When the item was put on the list",
+            "format": "date-time",
+            "type": "string"
+          },
           "goals": {
             "description": "The goals the list sets on this trick, oldest first",
             "items": {
@@ -1256,17 +1282,42 @@
             },
             "type": "array"
           },
+          "id": {
+            "description": "The item's id, which the item routes take",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "trick: a trick on the list; note: text between the tricks",
+            "enum": [
+              "trick",
+              "note"
+            ],
+            "type": "string"
+          },
+          "lastPracticedAt": {
+            "description": "When the viewer last practiced this trick",
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "description": "A note item's text, or what the list says about its trick",
+            "type": "string"
+          },
           "position": {
             "description": "Opaque sort key; send a neighbour's key back to move an item next to it",
             "type": "string"
           },
           "trick": {
-            "$ref": "#/components/schemas/TrickBody"
+            "$ref": "#/components/schemas/TrickBody",
+            "description": "A trick item's trick; absent for a note"
           }
         },
         "required": [
+          "id",
+          "kind",
           "position",
-          "trick",
+          "createdAt",
           "goals"
         ],
         "type": "object"

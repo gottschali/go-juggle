@@ -9,6 +9,8 @@ import type {
   Criterion,
   DueTrick,
   Goal,
+  ListEntry,
+  ListPathway,
   Plan,
   PlanEntry,
   PracticeLog,
@@ -75,6 +77,7 @@ const list = (n: number, name: string, fields: Partial<TrickList> = {}): TrickLi
   description: null,
   icon: null,
   visibility: 'private',
+  mode: 'sequence',
   owned: true,
   owner: signedInUser.username,
   ownerProfilePublic: false,
@@ -243,6 +246,76 @@ export const milestoneGoal = goal({
   achievedAt: daysAgo(6),
   progress: 1,
 })
+
+/**
+ * The first list's items, in its order: a note opening it, 531 with a note
+ * and the two goals the list sets on it (one measured, one ticked off by
+ * hand), then three tricks without.
+ */
+export const listEntries: ListEntry[] = [
+  {
+    id: '01960000-0000-7000-8000-000000000901',
+    kind: 'note',
+    position: 'Zz',
+    note: 'Start here: every pattern below builds on the one before.',
+    createdAt: '2026-01-01T00:00:00Z',
+    goals: [],
+  },
+  {
+    id: '01960000-0000-7000-8000-000000000902',
+    kind: 'trick',
+    trick: trick531,
+    position: 'a0',
+    note: 'Keep the 5 at eye height.',
+    createdAt: '2026-01-01T00:00:00Z',
+    goals: [
+      { ...statGoal, listId: lists[0].id },
+      { ...customGoal, id: '01960000-0000-7000-8000-000000000804', listId: lists[0].id },
+    ],
+  },
+  {
+    id: '01960000-0000-7000-8000-000000000903',
+    kind: 'trick',
+    trick: cascade,
+    position: 'a1',
+    createdAt: '2026-02-01T00:00:00Z',
+    goals: [],
+  },
+  {
+    id: '01960000-0000-7000-8000-000000000904',
+    kind: 'trick',
+    trick: trick441,
+    position: 'a2',
+    createdAt: '2026-03-01T00:00:00Z',
+    goals: [],
+  },
+  {
+    id: '01960000-0000-7000-8000-000000000905',
+    kind: 'trick',
+    trick: millsMess,
+    position: 'a3',
+    createdAt: '2026-04-01T00:00:00Z',
+    goals: [],
+  },
+]
+
+/**
+ * The entries above as a learning path: the opening note, then the cascade,
+ * after which 531 and 441 can be learned in either order, and Mills Mess
+ * once both are known. 441 is ticked, and the 441 -> 531 edge is suggested
+ * from the tricks' prerequisites.
+ */
+export const listPathway: ListPathway = {
+  edges: [
+    { from: listEntries[0].id, to: listEntries[2].id },
+    { from: listEntries[2].id, to: listEntries[1].id },
+    { from: listEntries[2].id, to: listEntries[3].id },
+    { from: listEntries[1].id, to: listEntries[4].id },
+    { from: listEntries[3].id, to: listEntries[4].id },
+  ],
+  ticked: [listEntries[0].id, listEntries[2].id, listEntries[3].id],
+  suggestions: [{ from: listEntries[3].id, to: listEntries[1].id }],
+}
 
 export const settings: Settings = {
   colorScheme: 'auto',
@@ -572,8 +645,37 @@ export const mswHandlers = [
   }),
   // The first list already holds the trick.
   http.get('/tricks/{id}/lists', ({ response }) => response(200).json([lists[0].id])),
-  http.put('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
-  http.delete('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
+  http.get('/lists/{id}/items', ({ response }) => response(200).json(listEntries)),
+  http.post('/lists/{id}/items', async ({ request, response }) => {
+    const item = await request.json()
+    const trick = [trick531, cascade, trick441, millsMess].find((t) => t.id === item.trickId)
+    return response(200).json({
+      id: item.id,
+      kind: trick ? 'trick' : 'note',
+      position: 'a9',
+      note: item.note,
+      createdAt: '2026-05-01T00:00:00Z',
+      trick,
+      goals: [],
+    })
+  }),
+  http.get('/lists/{id}/pathway', ({ response }) => response(200).json(listPathway)),
+  http.put('/lists/{id}/mode', async ({ params, request, response }) => {
+    const { mode } = await request.json()
+    return response(200).json({ ...lists[0], id: params.id, mode })
+  }),
+  http.put('/lists/{id}/edges/{from}/{to}', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/edges/{from}/{to}', ({ response }) => response(204).empty()),
+  http.put('/lists/{id}/items/{itemId}/tick', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/items/{itemId}/tick', ({ response }) => response(204).empty()),
+  http.put('/lists/{id}/items/{itemId}/note', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/items/{itemId}', ({ response }) => response(204).empty()),
+  http.post('/lists/{id}/items/{itemId}/move', ({ response }) =>
+    response(200).json({ position: 'a1V' }),
+  ),
+  http.put('/lists/{id}/tricks/{trickId}', ({ response }) => response(204).empty()),
+  http.put('/lists/{id}/order', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/tricks/{trickId}', ({ response }) => response(204).empty()),
 
   http.get('/practice-templates', ({ response }) => response(200).json(routines)),
   http.post('/practice-templates', async ({ request, response }) => {

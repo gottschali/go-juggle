@@ -65,7 +65,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "5"
+const seedVersion = "6"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -370,7 +370,7 @@ func (s *Seeder) List(
 	}
 	for i, id := range missing {
 		if _, err := s.Q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
-			TrickListID: list.ID, TrickID: id, Position: positions[i], CreatedAt: s.Now, CreatedBy: owner,
+			ID: NewUUID(), TrickListID: list.ID, TrickID: id, Position: positions[i], CreatedAt: s.Now, CreatedBy: owner,
 		}); err != nil {
 			return fmt.Errorf("add item: %w", err)
 		}
@@ -510,9 +510,98 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 		log.Printf("Library of Juggling: created %d tricks, %d links, %d references", created, links, refs)
 	}
 
-	return s.List(ctx, system, LibraryOfJugglingList,
+	if err := s.List(ctx, system, LibraryOfJugglingList,
 		"Tricks from libraryofjuggling.com, with links to each trick's tutorial and animation.",
-		"BookOpen", dbgen.ListVisibilityPublic, order)
+		"BookOpen", dbgen.ListVisibilityPublic, order); err != nil {
+		return err
+	}
+	var prerequisites [][2]pgtype.UUID
+	for _, t := range data.Tricks {
+		for _, slug := range t.Prerequisites {
+			if from, ok := ids[slug]; ok {
+				prerequisites = append(prerequisites, [2]pgtype.UUID{from, ids[t.Slug]})
+			}
+		}
+	}
+	return s.learningPath(ctx, system, LibraryOfJugglingList, prerequisites)
+}
+
+// learningPath makes a built-in list a learning path whose connections are
+// the given prerequisites (trick before trick): each item after the tricks
+// it needs. A prerequisite that would close a cycle is left out, and so is
+// one the others already imply (a -> b -> c needs no a -> c), so the path
+// reads as steps. Additive like the rest of the seed: connections already
+// there stay.
+func (s *Seeder) learningPath(ctx context.Context, owner pgtype.UUID, name string, prerequisites [][2]pgtype.UUID) error {
+	list, err := s.Q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner, Name: name})
+	if err != nil {
+		return fmt.Errorf("look up list: %w", err)
+	}
+	items, err := s.Q.ListTrickListItems(ctx, list.ID)
+	if err != nil {
+		return fmt.Errorf("list items: %w", err)
+	}
+	itemOf := make(map[pgtype.UUID]pgtype.UUID, len(items))
+	for _, it := range items {
+		if it.TrickID.Valid {
+			itemOf[it.TrickID] = it.ID
+		}
+	}
+	var edges [][2]pgtype.UUID
+	for _, p := range prerequisites {
+		from, to := itemOf[p[0]], itemOf[p[1]]
+		if !from.Valid || !to.Valid || from == to || reaches(edges, to, from) {
+			continue
+		}
+		edges = append(edges, [2]pgtype.UUID{from, to})
+	}
+	var steps [][2]pgtype.UUID
+	for i, e := range edges {
+		rest := append(append([][2]pgtype.UUID{}, edges[:i]...), edges[i+1:]...)
+		if !reaches(rest, e[0], e[1]) {
+			steps = append(steps, e)
+		}
+	}
+	for _, e := range steps {
+		if err := s.Q.AddTrickListEdge(ctx, dbgen.AddTrickListEdgeParams{
+			TrickListID: list.ID, FromItemID: e[0], ToItemID: e[1], CreatedAt: s.Now, CreatedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("connection: %w", err)
+		}
+	}
+	if list.Mode != dbgen.ListModePathway {
+		if _, err := s.Q.SetTrickListMode(ctx, dbgen.SetTrickListModeParams{
+			ID: list.ID, Mode: dbgen.ListModePathway, UpdatedAt: s.Now, UpdatedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("mode: %w", err)
+		}
+		log.Printf("%s: a learning path of %d connections", name, len(steps))
+	}
+	return nil
+}
+
+// reaches reports whether following edges from start leads to target.
+func reaches(edges [][2]pgtype.UUID, start, target pgtype.UUID) bool {
+	next := map[pgtype.UUID][]pgtype.UUID{}
+	for _, e := range edges {
+		next[e[0]] = append(next[e[0]], e[1])
+	}
+	seen := map[pgtype.UUID]bool{start: true}
+	stack := []pgtype.UUID{start}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if cur == target {
+			return true
+		}
+		for _, n := range next[cur] {
+			if !seen[n] {
+				seen[n] = true
+				stack = append(stack, n)
+			}
+		}
+	}
+	return false
 }
 
 // animation makes a built-in trick's animation the data's (none when the

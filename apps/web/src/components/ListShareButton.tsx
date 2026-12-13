@@ -14,6 +14,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { sharedColor } from '../colors'
 import { updateList, listQueries, type ListFields } from '../api/lists'
 import type { TrickList } from '../api/types'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsGuest } from '../hooks/useIsGuest'
 import { CopyIcon, DoneIcon, PrivateIcon, PublicIcon } from '../icons'
 import { listHref } from '../lib/routes'
@@ -45,6 +46,8 @@ const visibilityTooltips: Record<Visibility, string> = {
 export function ListShareButton({ list }: { list: TrickList }) {
   const [opened, { open, close }] = useDisclosure()
   const isGuest = useIsGuest()
+  const isAdmin = useCurrentUser().data?.isAdmin
+  const hasPrivateHeader = Boolean(list.headerImageUrl && !isAdmin)
   const queryClient = useQueryClient()
   const visibility = list.visibility as Visibility
   const url = window.location.origin + listHref(list.id)
@@ -81,14 +84,16 @@ export function ListShareButton({ list }: { list: TrickList }) {
               disabled={setVisibility.isPending}
               data={[
                 { value: 'private', label: 'Private' },
-                { value: 'shared', label: 'Shared by link', disabled: isGuest },
-                { value: 'public', label: 'Public', disabled: isGuest },
+                { value: 'shared', label: 'Shared by link', disabled: isGuest || hasPrivateHeader },
+                { value: 'public', label: 'Public', disabled: isGuest || hasPrivateHeader },
               ]}
             />
             <Text size="xs" c="dimmed">
-              {visibility === 'private' && isGuest
-                ? 'Only you can see this list. Add an email to your account to share or publish lists.'
-                : visibilityNotes[visibility]}
+              {hasPrivateHeader
+                ? 'Remove the header image before sharing this list.'
+                : visibility === 'private' && isGuest
+                  ? 'Only you can see this list. Add an email to your account to share or publish lists.'
+                  : visibilityNotes[visibility]}
             </Text>
           </Stack>
           <Stack gap={2}>

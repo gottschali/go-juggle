@@ -146,7 +146,7 @@ func (q *Queries) EarnBadges(ctx context.Context, arg EarnBadgesParams) error {
 }
 
 const getPublicProfile = `-- name: GetPublicProfile :one
-SELECT p.user_id, p.bio, p.picture_url, p.signature_trick_id, p.current_projects, p.links, p.public, p.share_map, p.auto_location, p.show_badges, u.username, u.is_system
+SELECT p.user_id, p.bio, p.picture_url, p.signature_trick_id, p.current_projects, p.links, p.public, p.share_map, p.auto_location, p.show_badges, p.picture_media_id, u.username, u.is_system
 FROM user_profile p JOIN users u ON u.id = p.user_id
 WHERE u.username = $1 AND p.public AND NOT u.is_guest
 `
@@ -172,6 +172,7 @@ func (q *Queries) GetPublicProfile(ctx context.Context, username string) (GetPub
 		&i.UserProfile.ShareMap,
 		&i.UserProfile.AutoLocation,
 		&i.UserProfile.ShowBadges,
+		&i.UserProfile.PictureMediaID,
 		&i.Username,
 		&i.IsSystem,
 	)
@@ -179,7 +180,7 @@ func (q *Queries) GetPublicProfile(ctx context.Context, username string) (GetPub
 }
 
 const getUserProfile = `-- name: GetUserProfile :one
-SELECT user_id, bio, picture_url, signature_trick_id, current_projects, links, public, share_map, auto_location, show_badges FROM user_profile WHERE user_id = $1
+SELECT user_id, bio, picture_url, signature_trick_id, current_projects, links, public, share_map, auto_location, show_badges, picture_media_id FROM user_profile WHERE user_id = $1
 `
 
 func (q *Queries) GetUserProfile(ctx context.Context, userID pgtype.UUID) (UserProfile, error) {
@@ -196,6 +197,7 @@ func (q *Queries) GetUserProfile(ctx context.Context, userID pgtype.UUID) (UserP
 		&i.ShareMap,
 		&i.AutoLocation,
 		&i.ShowBadges,
+		&i.PictureMediaID,
 	)
 	return i, err
 }
@@ -290,14 +292,14 @@ func (q *Queries) PublicSessionCoordinates(ctx context.Context, userID pgtype.UU
 const putUserProfile = `-- name: PutUserProfile :one
 INSERT INTO user_profile (
     user_id, bio, picture_url, signature_trick_id, current_projects, links,
-    share_map, auto_location, show_badges
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    share_map, auto_location, show_badges, picture_media_id
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (user_id) DO UPDATE SET
     bio = EXCLUDED.bio, picture_url = EXCLUDED.picture_url,
     signature_trick_id = EXCLUDED.signature_trick_id, current_projects = EXCLUDED.current_projects,
     links = EXCLUDED.links, share_map = EXCLUDED.share_map,
-    auto_location = EXCLUDED.auto_location, show_badges = EXCLUDED.show_badges
-RETURNING user_id, bio, picture_url, signature_trick_id, current_projects, links, public, share_map, auto_location, show_badges
+    auto_location = EXCLUDED.auto_location, show_badges = EXCLUDED.show_badges, picture_media_id = EXCLUDED.picture_media_id
+RETURNING user_id, bio, picture_url, signature_trick_id, current_projects, links, public, share_map, auto_location, show_badges, picture_media_id
 `
 
 type PutUserProfileParams struct {
@@ -310,6 +312,7 @@ type PutUserProfileParams struct {
 	ShareMap         bool        `json:"share_map"`
 	AutoLocation     bool        `json:"auto_location"`
 	ShowBadges       bool        `json:"show_badges"`
+	PictureMediaID   pgtype.UUID `json:"picture_media_id"`
 }
 
 func (q *Queries) PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error) {
@@ -323,6 +326,7 @@ func (q *Queries) PutUserProfile(ctx context.Context, arg PutUserProfileParams) 
 		arg.ShareMap,
 		arg.AutoLocation,
 		arg.ShowBadges,
+		arg.PictureMediaID,
 	)
 	var i UserProfile
 	err := row.Scan(
@@ -336,6 +340,7 @@ func (q *Queries) PutUserProfile(ctx context.Context, arg PutUserProfileParams) 
 		&i.ShareMap,
 		&i.AutoLocation,
 		&i.ShowBadges,
+		&i.PictureMediaID,
 	)
 	return i, err
 }
@@ -344,7 +349,7 @@ const setProfileVisibility = `-- name: SetProfileVisibility :one
 INSERT INTO user_profile (user_id, public)
 VALUES ($1, $2)
 ON CONFLICT (user_id) DO UPDATE SET public = EXCLUDED.public
-RETURNING user_id, bio, picture_url, signature_trick_id, current_projects, links, public, share_map, auto_location, show_badges
+RETURNING user_id, bio, picture_url, signature_trick_id, current_projects, links, public, share_map, auto_location, show_badges, picture_media_id
 `
 
 type SetProfileVisibilityParams struct {
@@ -366,6 +371,7 @@ func (q *Queries) SetProfileVisibility(ctx context.Context, arg SetProfileVisibi
 		&i.ShareMap,
 		&i.AutoLocation,
 		&i.ShowBadges,
+		&i.PictureMediaID,
 	)
 	return i, err
 }
