@@ -103,7 +103,7 @@ export function SaveSiteswapsToListModal({
               <Stack gap={4}>
                 <Text size="sm">
                   These patterns went in as your existing trick for that siteswap, under its name.
-                  If one isn't the same trick, open it and change its siteswap, or fork it.
+                  If one isn't the same trick, open it and change its siteswap, or copy it.
                 </Text>
                 {saved.reused.map((r) => (
                   <Text size="sm" key={r.trickId}>

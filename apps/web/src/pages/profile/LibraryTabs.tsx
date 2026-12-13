@@ -112,7 +112,7 @@ export function ListsTab() {
         order={order}
         onOrderChange={(o: ListOrder) => void setOrder(o)}
       />
-      <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
+      <ListGroup title="Saved" lists={lists.filter((l) => l.following)} />
     </Stack>
   )
 }

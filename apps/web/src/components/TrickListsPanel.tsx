@@ -42,12 +42,12 @@ import {
   CompletedIcon,
   DeleteIcon,
   DragHandleIcon,
-  FollowersIcon,
-  ForkIcon,
+  CopyIcon,
   GoalIcon,
   MoreIcon,
   PublicIcon,
   RemoveIcon,
+  SaveToListIcon,
   SearchIcon,
   SortDescendingIcon,
 } from '../icons'
@@ -115,7 +115,7 @@ function VisibilityBadge({ list }: { list: TrickList }) {
     <Tooltip
       label={
         list.visibility === 'public'
-          ? 'Public: listed for everyone to find, follow and fork'
+          ? 'Public: listed for everyone to find, save and copy'
           : 'Shared by link: anyone with the link can see it, but it is listed nowhere'
       }
     >
@@ -134,7 +134,7 @@ function goalStats(list: TrickList): string {
 }
 
 /**
- * "12 tricks · 1/3 goals achieved · 3 followers · 1 fork", leaving out zero
+ * "12 tricks · 1/3 goals achieved · saved 3 times · 1 copy", leaving out zero
  * counts other than tricks, and the tricks too when `withTricks` is false (the
  * list's own page, whose batch actions say how many there are).
  */
@@ -143,14 +143,15 @@ function listStats(list: TrickList, withTricks = true): string {
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
-    parts.push(`${list.followerCount} ${list.followerCount === 1 ? 'follower' : 'followers'}`)
-  if (list.forkCount > 0) parts.push(`${list.forkCount} ${list.forkCount === 1 ? 'fork' : 'forks'}`)
+    parts.push(list.followerCount === 1 ? 'saved once' : `saved ${list.followerCount} times`)
+  if (list.forkCount > 0)
+    parts.push(`${list.forkCount} ${list.forkCount === 1 ? 'copy' : 'copies'}`)
   return parts.join(' · ')
 }
 
 /**
- * Signed out, a guest account first (as "New list" starts one), so following
- * or forking needs no sign up: the guest's lists stay in this browser until
+ * Signed out, a guest account first (as "New list" starts one), so saving
+ * or copying a list needs no sign up: the guest's lists stay in this browser until
  * they add an email.
  */
 function useEnsureSession() {
@@ -163,7 +164,10 @@ function useEnsureSession() {
   }
 }
 
-/** Follow / Following toggle for someone else's public list. */
+/**
+ * Save / Saved toggle for someone else's public list: it then sits under
+ * Saved in the user's lists, as its owner keeps changing it.
+ */
 function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
   const queryClient = useQueryClient()
   const ensureSession = useEnsureSession()
@@ -181,16 +185,16 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
     <Button
       size={size}
       variant={list.following ? 'light' : 'filled'}
-      leftSection={<FollowersIcon size={12} />}
+      leftSection={<SaveToListIcon size={12} />}
       loading={toggle.isPending}
       onClick={(e: MouseEvent) => {
-        // Cards are links: following from one must not open it.
+        // Cards are links: saving from one must not open it.
         e.preventDefault()
         e.stopPropagation()
         toggle.mutate()
       }}
     >
-      {list.following ? 'Following' : 'Follow'}
+      {list.following ? 'Saved' : 'Save'}
     </Button>
   )
 }
@@ -295,7 +299,7 @@ const DISCOVER_PAGE_SIZE = 12
 
 /**
  * The public lists, the built-in ones among them, a page at a time: the
- * most popular (built-in first, then followers plus forks) or the newest
+ * most popular (built-in first, then saves plus copies) or the newest
  * first, filtered by name. The user's own lists are above, not here.
  */
 function PublicLists() {
@@ -422,7 +426,7 @@ function ListsOverview() {
               onOrderChange={(o) => void setOrder(o)}
             />
           ) : null}
-          <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
+          <ListGroup title="Saved" lists={lists.filter((l) => l.following)} />
         </>
       ) : null}
       <PublicLists />
@@ -824,11 +828,11 @@ function ForkButton({ list }: { list: TrickList }) {
       <Button
         size="xs"
         variant="light"
-        leftSection={<ForkIcon size={14} />}
+        leftSection={<CopyIcon size={14} />}
         onClick={() => fork.mutate()}
         loading={fork.isPending}
       >
-        Fork
+        Copy
       </Button>
     </Tooltip>
   )
@@ -947,7 +951,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             ) : null}
             {list.forkedFrom ? (
               <Text size="xs" c="dimmed">
-                Forked from{' '}
+                Copied from{' '}
                 <Anchor component={Link} to={listHref(list.forkedFrom.id)} size="xs">
                   {list.forkedFrom.name}
                 </Anchor>
@@ -973,8 +977,8 @@ function ListsOrDetail() {
 }
 
 /**
- * Trick lists (#9): the user's library (own, followed, and built-in lists),
- * a paginated directory of other users' public lists to follow or fork,
+ * Trick lists (#9): the user's library (own, saved, and built-in lists),
+ * a paginated directory of other users' public lists to save or copy,
  * and a per-list page (/apps/lists/<id>) to add, remove, and drag tricks into
  * order. Only the owner can change a list. Other apps can also show
  * results here as an unsaved, temporary list (?view=temporary).

@@ -43,7 +43,7 @@ export function OrganizeSection({ withPreview }: SectionProps) {
         Juggling, or create your own
       </List.Item>
       <List.Item>
-        Create, <SectionLink to={helpHref('tricks', 'forking-a-trick')}>fork</SectionLink> and share{' '}
+        Create, <SectionLink to={helpHref('tricks', 'copying-a-trick')}>copy</SectionLink> and share{' '}
         <SectionLink to="/apps/tricks">tricks</SectionLink>
       </List.Item>
       <List.Item>

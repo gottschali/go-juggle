@@ -16,7 +16,7 @@ export function LibraryOnboarding({ onImport }: { onImport: () => void }) {
           <Title order={5}>Your library is empty</Title>
           <Text size="sm" c="dimmed" maw={460}>
             Add a trick above with a name, a siteswap or both. Or start from a public list, such as
-            the Library of Juggling, and fork the tricks you want. Or bring in the records you
+            the Library of Juggling, and copy the tricks you want. Or bring in the records you
             already keep.
           </Text>
         </Stack>
