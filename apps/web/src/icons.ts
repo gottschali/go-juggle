@@ -27,6 +27,18 @@ import { SparkleIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
 import { StarIcon } from '@phosphor-icons/react/dist/icons/Star'
 import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
 import { TrophyIcon } from '@phosphor-icons/react/dist/icons/Trophy'
+import { TriangleIcon } from '@phosphor-icons/react/dist/icons/Triangle'
+import {
+  BallPropIcon,
+  BouncePropIcon,
+  ClubPropIcon,
+  DiaboloPropIcon,
+  HoopPropIcon,
+  PlatePropIcon,
+  PoiPropIcon,
+  RingPropIcon,
+} from './components/PropIcons'
+import type { PropKind } from './lib/props'
 
 export type { Icon, IconProps } from '@phosphor-icons/react'
 
@@ -291,8 +303,21 @@ export {
   HoopPropIcon,
   BouncePropIcon,
   PlatePropIcon,
-} from './components/PropIcons'
-export { TriangleIcon as OtherPropIcon } from '@phosphor-icons/react/dist/icons/Triangle'
+  TriangleIcon as OtherPropIcon,
+}
+
+/** Each kind of prop's icon, for the prop picker and wherever a prop is shown. */
+export const propIcons: Record<PropKind, Icon> = {
+  balls: BallPropIcon,
+  clubs: ClubPropIcon,
+  rings: RingPropIcon,
+  diabolo: DiaboloPropIcon,
+  poi: PoiPropIcon,
+  hoop: HoopPropIcon,
+  bounce: BouncePropIcon,
+  plates: PlatePropIcon,
+  other: TriangleIcon,
+}
 
 /**
  * The icons a list can pick, keyed by the Phosphor name stored in
