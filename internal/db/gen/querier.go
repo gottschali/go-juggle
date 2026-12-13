@@ -75,7 +75,6 @@ type Querier interface {
 	// number on the app icon's badge (#104).
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
 	CountEdgeAttendance(ctx context.Context, userID pgtype.UUID) (CountEdgeAttendanceRow, error)
-	CountTrickListEdges(ctx context.Context, trickListID pgtype.UUID) (int64, error)
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
 	CreateAchievementShare(ctx context.Context, arg CreateAchievementShareParams) (AchievementShare, error)
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)

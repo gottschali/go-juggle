@@ -188,7 +188,7 @@ export const LearningPath: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText('Next up')).not.toHaveLength(0)
     await expect(canvas.queryByRole('button', { name: 'Drag 531 to reorder' })).toBeNull()
-    await expect(canvas.getByRole('button', { name: 'Show learning path' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Show as learning path' })).toBeVisible()
   },
 }
 
@@ -201,7 +201,7 @@ export const LearningPathGraph: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByTestId('list-pathway-graph')).toBeVisible()
     await expect(canvas.getByRole('switch', { name: 'Edit connections' })).not.toBeChecked()
-    await expect(canvas.getByRole('button', { name: 'Show learning path' })).toHaveAttribute(
+    await expect(canvas.getByRole('button', { name: 'Show as learning path' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )

@@ -70,7 +70,24 @@ func (s *ListService) Pathway(ctx context.Context, user, listID pgtype.UUID) (Pa
 	return p, nil
 }
 
+// listEdges is a list's path as its viewers see it: the stored edges
+// between live items, with the hidden ones (items whose trick was deleted,
+// which can't come back) taken out the way removing an item takes it out,
+// so a deleted trick doesn't cut the path in two.
 func listEdges(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID) ([]ListEdge, error) {
+	stored, err := storedEdges(ctx, q, listID)
+	if err != nil {
+		return nil, err
+	}
+	hidden, err := hiddenItems(ctx, q, listID)
+	if err != nil {
+		return nil, err
+	}
+	return contract(stored, hidden), nil
+}
+
+// storedEdges is a list's edges between live items, as stored.
+func storedEdges(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID) ([]ListEdge, error) {
 	rows, err := q.ListTrickListEdges(ctx, listID)
 	if err != nil {
 		return nil, fmt.Errorf("list: edges: %w", err)
@@ -80,6 +97,91 @@ func listEdges(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID) ([]Lis
 		edges[i] = ListEdge{From: r.FromItemID, To: r.ToItemID}
 	}
 	return edges, nil
+}
+
+// hiddenItems is a list's live items that nobody sees: their trick was deleted.
+func hiddenItems(ctx context.Context, q *dbgen.Queries, listID pgtype.UUID) (map[pgtype.UUID]bool, error) {
+	rows, err := q.ListOrderedTrickListItems(ctx, listID)
+	if err != nil {
+		return nil, fmt.Errorf("list: items: %w", err)
+	}
+	hidden := map[pgtype.UUID]bool{}
+	for _, row := range rows {
+		if !row.Visible {
+			hidden[row.TrickListItem.ID] = true
+		}
+	}
+	return hidden, nil
+}
+
+// contract takes items out of a path, one at a time in the order the edges
+// name them, joining what came before each to what came after it. A join
+// the rest of the path already implies is left out (a -> b -> d with
+// a -> c -> d needs no a -> d once b goes), so only what the item carried
+// is kept. A join can't close a cycle: the item already ran from each
+// predecessor to each successor.
+func contract(edges []ListEdge, gone map[pgtype.UUID]bool) []ListEdge {
+	if len(gone) == 0 {
+		return edges
+	}
+	var order []pgtype.UUID
+	seen := map[pgtype.UUID]bool{}
+	for _, e := range edges {
+		for _, id := range []pgtype.UUID{e.From, e.To} {
+			if gone[id] && !seen[id] {
+				seen[id] = true
+				order = append(order, id)
+			}
+		}
+	}
+	for _, id := range order {
+		var before, after []pgtype.UUID
+		rest := make([]ListEdge, 0, len(edges))
+		for _, e := range edges {
+			switch id {
+			case e.To:
+				before = append(before, e.From)
+			case e.From:
+				after = append(after, e.To)
+			default:
+				rest = append(rest, e)
+			}
+		}
+		for _, from := range before {
+			for _, to := range after {
+				if !reaches(rest, from, to) {
+					rest = append(rest, ListEdge{From: from, To: to})
+				}
+			}
+		}
+		edges = rest
+	}
+	return edges
+}
+
+// settleHiddenEdges writes down what listEdges reads: the hidden items'
+// edges become the joins between their neighbours, so the owner can take a
+// join away like any other edge.
+func settleHiddenEdges(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.UUID) error {
+	hidden, err := hiddenItems(ctx, q, listID)
+	if err != nil || len(hidden) == 0 {
+		return err
+	}
+	stored, err := storedEdges(ctx, q, listID)
+	if err != nil {
+		return err
+	}
+	for id := range hidden {
+		if err := q.RemoveTrickListEdgesOfItem(ctx, dbgen.RemoveTrickListEdgesOfItemParams{TrickListID: listID, FromItemID: id}); err != nil {
+			return fmt.Errorf("list: drop hidden edges: %w", err)
+		}
+	}
+	for _, e := range contract(stored, hidden) {
+		if err := addEdge(ctx, q, owner, listID, e.From, e.To); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // reaches reports whether following edges from start leads to target.
@@ -152,6 +254,10 @@ func (s *ListService) RemoveEdge(ctx context.Context, owner, listID, from, to pg
 		return err
 	}
 	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		// The edge may be a join around a hidden item, which is only read so far.
+		if err := settleHiddenEdges(ctx, q, owner, listID); err != nil {
+			return err
+		}
 		n, err := q.RemoveTrickListEdge(ctx, dbgen.RemoveTrickListEdgeParams{TrickListID: listID, FromItemID: from, ToItemID: to})
 		if err != nil {
 			return fmt.Errorf("list: remove edge: %w", err)
@@ -174,11 +280,11 @@ func (s *ListService) SetMode(ctx context.Context, owner, listID pgtype.UUID, mo
 	var list dbgen.TrickList
 	err := s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
 		if mode == dbgen.ListModePathway {
-			n, err := q.CountTrickListEdges(ctx, listID)
+			edges, err := listEdges(ctx, q, listID)
 			if err != nil {
-				return fmt.Errorf("list: count edges: %w", err)
+				return err
 			}
-			if n == 0 {
+			if len(edges) == 0 {
 				rows, err := q.ListOrderedTrickListItems(ctx, listID)
 				if err != nil {
 					return fmt.Errorf("list: items: %w", err)
@@ -236,31 +342,20 @@ func (s *ListService) Tick(ctx context.Context, user, listID, itemID pgtype.UUID
 }
 
 // dropItemEdges takes an item's edges away as it leaves a list, joining
-// what came before it to what came after, so removing a step from the
-// middle of a path doesn't cut the path in two. A join can't close a
-// cycle: the item already ran from each predecessor to each successor.
+// what came before it to what came after (see contract), so removing a
+// step from the middle of a path doesn't cut the path in two.
 func dropItemEdges(ctx context.Context, q *dbgen.Queries, owner, listID, itemID pgtype.UUID) error {
 	edges, err := listEdges(ctx, q, listID)
 	if err != nil {
 		return err
 	}
-	var before, after []pgtype.UUID
-	for _, e := range edges {
-		switch itemID {
-		case e.To:
-			before = append(before, e.From)
-		case e.From:
-			after = append(after, e.To)
-		}
-	}
 	if err := q.RemoveTrickListEdgesOfItem(ctx, dbgen.RemoveTrickListEdgesOfItemParams{TrickListID: listID, FromItemID: itemID}); err != nil {
 		return fmt.Errorf("list: drop edges: %w", err)
 	}
-	for _, from := range before {
-		for _, to := range after {
-			if err := addEdge(ctx, q, owner, listID, from, to); err != nil {
-				return err
-			}
+	for _, e := range contract(edges, map[pgtype.UUID]bool{itemID: true}) {
+		// Edges the list already has are no-ops (AddTrickListEdge's ON CONFLICT).
+		if err := addEdge(ctx, q, owner, listID, e.From, e.To); err != nil {
+			return err
 		}
 	}
 	return nil

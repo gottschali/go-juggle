@@ -249,7 +249,7 @@ export function LayoutToggle({
       {option('cards', 'Show as cards', <CardsViewIcon size={16} />)}
       {option('table', 'Show as table', <TableViewIcon size={16} />)}
       {onShowGraph
-        ? button(graphShown, 'Show learning path', <GraphViewIcon size={16} />, onShowGraph)
+        ? button(graphShown, 'Show as learning path', <GraphViewIcon size={16} />, onShowGraph)
         : null}
     </ActionIcon.Group>
   )
