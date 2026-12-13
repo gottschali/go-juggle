@@ -48,7 +48,11 @@ const meta = {
 } satisfies Meta<typeof ResponsiveDataTable<Record_>>
 
 export default meta
-type Story = StoryObj<typeof meta>
+// Typed from the component rather than `typeof meta`: StoryObj<typeof meta>
+// takes the meta's args out of every member of DataTableProps (a large
+// union), which took the type checker over two minutes and some 10 GB,
+// more than a CI runner has.
+type Story = StoryObj<typeof ResponsiveDataTable<Record_>>
 
 /** On a wide screen it's mantine-datatable's table, with the Cards / Table toggle above it. */
 export const Table: Story = {
