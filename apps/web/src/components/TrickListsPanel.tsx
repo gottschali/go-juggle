@@ -150,7 +150,8 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
 }
 
 export function ListCard({ list }: { list: TrickList }) {
-  const canFollow = !list.owned && !list.builtIn
+  // Built-in lists too: saving one keeps it under Saved in the user's lists.
+  const canFollow = !list.owned
   return (
     <Card padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
@@ -532,7 +533,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
           )
         ) : (
           <Group gap={4} wrap="nowrap">
-            {list.builtIn ? null : <FollowButton list={list} />}
+            <FollowButton list={list} />
             <ForkButton list={list} />
           </Group>
         )

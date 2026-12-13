@@ -28,7 +28,7 @@ in [Trick Lists](/apps/lists).
   with the link. Public also shows up for others to find and save.
 - **Built-in lists** ship with the app (the Library of Juggling among
   them) and head the public lists. You cannot change them, but you can
-  copy one into a list of your own, or save its tricks into your lists.
+  save one to keep it under Saved, or copy it into a list of your own.
 - **Save or copy.** Saving someone's public list keeps it under Saved in
   your lists, as they keep changing it. Copying makes a list of your own
   from it, to reorder and set goals on; their later changes don't reach it.
