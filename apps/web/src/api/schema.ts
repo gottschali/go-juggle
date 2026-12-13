@@ -1146,6 +1146,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lists/{listId}/tricks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a trick from a readable list */
+        get: operations["get-trick-from-list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media": {
         parameters: {
             query?: never;
@@ -2279,6 +2296,40 @@ export interface paths {
         post?: never;
         /** Animate a trick with the animator's defaults again */
         delete: operations["clear-trick-animation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/community-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find community alternatives to copying a trick */
+        get: operations["list-trick-community-matches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/community-merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge a community trick into another as a moderator */
+        post: operations["merge-community-tricks"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4483,6 +4534,19 @@ export interface components {
              * @description User id
              */
             id: string;
+        };
+        MergeCommunityTricksRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/MergeCommunityTricksRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The community trick that stays
+             */
+            targetId: string;
         };
         MergeGuestRequest: {
             /**
@@ -8936,6 +9000,38 @@ export interface operations {
             };
         };
     };
+    "get-trick-from-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                listId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "upload-media": {
         parameters: {
             query?: never;
@@ -11895,9 +11991,80 @@ export interface operations {
             };
         };
     };
-    "copy-trick": {
+    "list-trick-community-matches": {
+        parameters: {
+            query?: {
+                /** @description The list the trick is being read from */
+                listId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationMatchBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "merge-community-tricks": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeCommunityTricksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "copy-trick": {
+        parameters: {
+            query?: {
+                listId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12210,7 +12377,10 @@ export interface operations {
     };
     "list-trick-links": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The list the trick is being read from */
+                listId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12778,7 +12948,10 @@ export interface operations {
     };
     "list-trick-references": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The list the trick is being read from */
+                listId?: string;
+            };
             header?: never;
             path: {
                 id: string;

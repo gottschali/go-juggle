@@ -299,7 +299,9 @@ function EntryActions({
   const isNote = !isTrickEntry(entry)
   return (
     <Group gap={4} wrap="nowrap" justify="flex-end">
-      {isTrickEntry(entry) ? <AddEntryGoal list={list} entry={entry} /> : null}
+      {isTrickEntry(entry) && list.visibility !== 'public' ? (
+        <AddEntryGoal list={list} entry={entry} />
+      ) : null}
       <Menu position="bottom-end" withinPortal>
         <Tooltip label="More actions">
           <Menu.Target>
@@ -745,7 +747,13 @@ export function ListEntries({
     key: 'list-hidden-columns',
     defaultValue: ['createdAt'],
   })
-  const hasGoals = (entriesQuery.data ?? []).some((e) => e.goals.length > 0)
+  const entries =
+    list.visibility === 'public'
+      ? (entriesQuery.data ?? []).map((entry) =>
+          entry.goals.length ? { ...entry, goals: [] } : entry,
+        )
+      : (entriesQuery.data ?? [])
+  const hasGoals = entries.some((e) => e.goals.length > 0)
   // Goals only on a list that sets some, Last practiced only for a viewer with practice.
   const columns = Object.entries(listColumns).filter(
     ([key]) => (key !== 'lastPracticedAt' || loggedIn) && (key !== 'progress' || hasGoals),
@@ -758,7 +766,6 @@ export function ListEntries({
     },
   })
 
-  const entries = entriesQuery.data ?? []
   const tricks = entries.filter(isTrickEntry)
   const trickIds = tricks.map((e) => e.trick.id)
   const inListOrder = isListOrder(sort)
@@ -956,6 +963,7 @@ export function ListEntries({
       {showGraph && entriesQuery.data ? (
         !isPathway || pathwayQuery.data ? (
           <ListPathwayGraph
+            listId={list.visibility === 'shared' ? list.id : undefined}
             entries={entries}
             edges={edges}
             suggestions={pathwayQuery.data?.suggestions ?? []}
@@ -991,7 +999,14 @@ export function ListEntries({
             isTrickEntry(entry) ? (
               <Stack gap={4}>
                 <Group align="flex-start" wrap="nowrap" justify="space-between">
-                  <TrickCard row={entry} linked withoutLastPracticed />
+                  <TrickCard
+                    row={entry}
+                    linked
+                    listId={
+                      list.visibility === 'shared' && !entry.trick.community ? list.id : undefined
+                    }
+                    withoutLastPracticed
+                  />
                   {actions(entry)}
                 </Group>
                 {entry.note ? <TrickNote note={entry.note} /> : null}
@@ -1028,7 +1043,17 @@ export function ListEntries({
               render: (entry) =>
                 isTrickEntry(entry) ? (
                   <Stack gap={2}>
-                    <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" fw={500}>
+                    <Anchor
+                      component={Link}
+                      to={trickHref(
+                        entry.trick.id,
+                        list.visibility === 'shared' && !entry.trick.community
+                          ? list.id
+                          : undefined,
+                      )}
+                      size="sm"
+                      fw={500}
+                    >
                       {trickLabel(entry.trick)}
                     </Anchor>
                     {entry.note ? <TrickNote note={entry.note} /> : null}
