@@ -143,6 +143,14 @@ export const communityBox: Trick = {
   owned: false,
 }
 
+export const sharedTrick = { ...trick(9, '3', 'Learning cascade'), owned: false }
+export const sharedTrickList = {
+  ...lists[0],
+  owned: false,
+  visibility: 'shared',
+} satisfies TrickList
+export const sharedTrickMatch = { id: cascade.id, name: 'Cascade', props: 3, canUse: true }
+
 const mockTrickDetail = http.get('/tricks/{id}', ({ params, response }) => {
   const match = [trick531, cascade, trick441, millsMess, communityBox].find(
     (trick) => trick.id === params.id,

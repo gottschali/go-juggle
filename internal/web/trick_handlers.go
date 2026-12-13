@@ -163,6 +163,8 @@ type trickService interface {
 	UpdateAs(ctx context.Context, user dbgen.User, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
 	Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	MergeCommunity(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (dbgen.Trick, error)
+	SharedCommunityMatches(ctx context.Context, viewer, id pgtype.UUID) ([]service.PublicationMatch, error)
 	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error)
 	ListLinks(ctx context.Context, user, trickID pgtype.UUID) ([]dbgen.TrickLink, error)
 	AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error)
@@ -187,6 +189,15 @@ func trickBodies(ctx context.Context, tricks trickViews, viewer pgtype.UUID, lis
 		return nil, serviceErrStatus(err)
 	}
 	return mapAll(views, func(v service.TrickView) trickBody { return toTrickBody(v, viewer) }), nil
+}
+
+type trickListAccessPath struct {
+	ID     ID `path:"id"`
+	ListID ID `query:"listId" doc:"The list the trick is being read from"`
+}
+
+func toPublicationMatchBody(match service.PublicationMatch) publicationMatchBody {
+	return publicationMatchBody{ID: ID(match.ID), Name: pgText(match.Name), Props: pgInt2Optional(match.NumProps), CanUse: match.CanUse}
 }
 
 type linkBody struct {
@@ -464,6 +475,22 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-from-list",
+		Method:      http.MethodGet,
+		Path:        "/lists/{listId}/tricks/{id}",
+		Summary:     "Get a trick from a readable list",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *struct {
+		ID     ID `path:"id"`
+		ListID ID `path:"listId"`
+	}) (*output[trickBody], error) {
+		user, _ := UserFromContext(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
+		trick, err := tricks.GetDetail(ctx, user.ID, input.ID.UUID())
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
 	type trickLibraryBody struct {
 		Archived bool `json:"archived"`
 	}
@@ -524,10 +551,8 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 			return nil, serviceErrStatus(err)
 		}
 		return respond(publicationPreviewBody{
-			Name: preview.Name,
-			Matches: mapAll(preview.Matches, func(match service.PublicationMatch) publicationMatchBody {
-				return publicationMatchBody{ID: ID(match.ID), Name: pgText(match.Name), Props: pgInt2Optional(match.NumProps), CanUse: match.CanUse}
-			}),
+			Name:    preview.Name,
+			Matches: mapAll(preview.Matches, toPublicationMatchBody),
 		}), nil
 	})
 
@@ -669,6 +694,34 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "merge-community-tricks",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/community-merge",
+		Summary:     "Merge a community trick into another as a moderator",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			TargetID ID `json:"targetId" doc:"The community trick that stays"`
+		}
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.MergeCommunity(ctx, user, input.ID.UUID(), input.Body.TargetID.UUID())
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-trick-community-matches",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/community-matches",
+		Summary:     "Find community alternatives to copying a trick",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]publicationMatchBody], error) {
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
+		return renderAll(toPublicationMatchBody)(tricks.SharedCommunityMatches(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "copy-trick",
 		Method:        http.MethodPost,
 		Path:          "/tricks/{id}/copy",
@@ -676,12 +729,14 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		ID   ID `path:"id"`
-		Body struct {
+		ID     ID `path:"id"`
+		ListID ID `query:"listId"`
+		Body   struct {
 			ID NewID `json:"id" doc:"Client-generated UUIDv7 for the copy"`
 		}
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
 		trick, err := tricks.Fork(ctx, user.ID, input.ID.UUID(), input.Body.ID.UUID())
 		return respondTrick(ctx, user.ID, trick, err)
 	})
@@ -692,8 +747,9 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Path:        "/tricks/{id}/links",
 		Summary:     "List a trick's links",
 		Middlewares: optionalAuth(auth),
-	}, func(ctx context.Context, input *idPath) (*output[[]linkBody], error) {
+	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]linkBody], error) {
 		user, _ := UserFromContext(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
 		return renderAll(toLinkBody)(tricks.ListLinks(ctx, user.ID, input.ID.UUID()))
 	})
 
@@ -740,8 +796,9 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Path:        "/tricks/{id}/references",
 		Summary:     "List the references to and from a trick",
 		Middlewares: optionalAuth(auth),
-	}, func(ctx context.Context, input *idPath) (*output[[]referenceBody], error) {
+	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]referenceBody], error) {
 		user, _ := UserFromContext(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
 		return renderAll(func(r service.Reference) referenceBody {
 			direction := "outgoing"
 			if r.Incoming {

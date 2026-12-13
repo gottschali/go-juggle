@@ -53,12 +53,14 @@ function TagBadges({ tags }: { tags: Tag[] }) {
 export function TrickCard({
   row: { trick, lastPracticedAt },
   linked,
+  listId,
   tags,
   withoutLastPracticed,
   actions,
 }: {
   row: TrickRow
   linked: boolean
+  listId?: string
   tags?: ReactNode
   withoutLastPracticed?: boolean
   /** Buttons for the trick, at the end of the line of facts. */
@@ -73,7 +75,7 @@ export function TrickCard({
     <Stack gap={4}>
       <Group gap="xs" justify="space-between" wrap="nowrap">
         {linked ? (
-          <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500} truncate>
+          <Anchor component={Link} to={trickHref(trick.id, listId)} size="sm" fw={500} truncate>
             {trickLabel(trick)}
           </Anchor>
         ) : (

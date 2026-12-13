@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -68,11 +69,34 @@ func (s *TrickService) PreviewPublication(ctx context.Context, author dbgen.User
 	if !copySuffix.MatchString(name) && !copySuffix.MatchString(formatPublicationName(name)) {
 		name = formatPublicationName(name)
 	}
+	matches, err := s.publicationMatches(ctx, trick, name)
+	if err != nil {
+		return PublicationPreview{}, err
+	}
+	return PublicationPreview{Name: name, Matches: matches}, nil
+}
+
+// SharedCommunityMatches finds compatible alternatives to copying a readable trick.
+func (s *TrickService) SharedCommunityMatches(ctx context.Context, viewer, id pgtype.UUID) ([]PublicationMatch, error) {
+	trick, err := s.GetReadable(ctx, viewer, id)
+	if err != nil {
+		return nil, err
+	}
+	matches, err := s.publicationMatches(ctx, trick, formatPublicationName(trick.Name.String))
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(matches, func(match PublicationMatch) bool {
+		return !match.CanUse || match.ID == trick.ID
+	}), nil
+}
+
+func (s *TrickService) publicationMatches(ctx context.Context, trick dbgen.Trick, name string) ([]PublicationMatch, error) {
 	rows, err := s.q.ListPublicationMatches(ctx, dbgen.ListPublicationMatchesParams{
 		Name: nonEmptyText(&name), SiteswapID: trick.SiteswapID,
 	})
 	if err != nil {
-		return PublicationPreview{}, fmt.Errorf("publication: find matches: %w", err)
+		return nil, fmt.Errorf("publication: find matches: %w", err)
 	}
 	matches := make([]PublicationMatch, len(rows))
 	for i, row := range rows {
@@ -81,7 +105,7 @@ func (s *TrickService) PreviewPublication(ctx context.Context, author dbgen.User
 			CanUse:                    compatibleCommunityTrick(trick, row.SiteswapID, row.Name, row.NumProps),
 		}
 	}
-	return PublicationPreview{Name: name, Matches: matches}, nil
+	return matches, nil
 }
 
 // Publish transfers the trick to the system account and records the

@@ -26,7 +26,12 @@ export function CommunityCatalogPanel({
   filters: CommunityCatalogFilters
   onChange: (change: Partial<CommunityCatalogFilters>) => void
   /** Selects tricks for practice or a plan when embedded in the trick picker. */
-  selection?: { onPick: (trick: Trick) => void; unavailable: ReadonlySet<string> }
+  selection?: {
+    onPick: (trick: Trick) => void
+    unavailable?: ReadonlySet<string>
+    excludeId?: string
+    includeArchived?: boolean
+  }
 }) {
   const [q] = useDebouncedValue(filters.q.trim(), 250)
   const [filtering, { open, close }] = useDisclosure(false)
@@ -52,7 +57,10 @@ export function CommunityCatalogPanel({
     },
   })
 
-  const results = catalog.data?.tricks.filter(({ archived }) => !selection || !archived)
+  const results = catalog.data?.tricks.filter(
+    ({ trick, archived }) =>
+      trick.id !== selection?.excludeId && (!selection || !archived || selection.includeArchived),
+  )
 
   return (
     <Stack gap="sm">
@@ -118,7 +126,7 @@ export function CommunityCatalogPanel({
           {results.map(({ trick, inLibrary, archived }) => {
             const label = archived ? 'Restore' : 'Add'
             const actionLabel = `${label} ${trickLabel(trick)} to library`
-            const unavailable = selection?.unavailable.has(trick.id)
+            const unavailable = selection?.unavailable?.has(trick.id)
             const selectionLabel = unavailable ? 'Already added' : 'Select'
             return (
               <Paper key={trick.id} p="sm">

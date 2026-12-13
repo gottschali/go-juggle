@@ -283,10 +283,32 @@ func (s *TrickService) Get(ctx context.Context, owner, id pgtype.UUID) (dbgen.Tr
 	return s.getOwned(ctx, owner, id)
 }
 
-// GetReadable fetches public tricks, tricks the user owns, and tricks on
-// public lists or lists they own. It returns ErrNotFound for inaccessible tricks.
+type trickListAccessKey struct{}
+
+// WithTrickListAccess supplies a list ID for a trick view or private copy.
+// The actual membership and list visibility are checked before each read.
+func WithTrickListAccess(ctx context.Context, listID pgtype.UUID) context.Context {
+	return context.WithValue(ctx, trickListAccessKey{}, listID)
+}
+
+// GetReadable also checks an explicitly supplied list, without including
+// its tricks in the viewer's normal discovery queries.
 func (s *TrickService) GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error) {
-	return readableTrick(ctx, s.q, user, id)
+	trick, err := readableTrick(ctx, s.q, user, id)
+	listID, _ := ctx.Value(trickListAccessKey{}).(pgtype.UUID)
+	if !errors.Is(err, ErrNotFound) || !listID.Valid {
+		return trick, err
+	}
+	trick, err = s.q.GetTrickOnReadableList(ctx, dbgen.GetTrickOnReadableListParams{
+		TrickID: id, ListID: listID, ViewerID: user,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.Trick{}, ErrNotFound
+	}
+	if err != nil {
+		return dbgen.Trick{}, fmt.Errorf("trick: get from list: %w", err)
+	}
+	return trick, nil
 }
 
 // GetDetail resolves links to a merged trick after checking whether the

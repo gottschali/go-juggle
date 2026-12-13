@@ -91,9 +91,9 @@ export const addCommunityBasics = async (): Promise<void> => {
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
   apiClient.get('tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
 
-/** Any trick the current user can read: their own, or one on a public or own list. */
-export const fetchTrick = async (id: string): Promise<Trick> =>
-  apiClient.get(`tricks/${id}`).json<Trick>()
+/** A trick the viewer can read, including through a supplied list. */
+export const fetchTrick = async (id: string, listId?: string): Promise<Trick> =>
+  apiClient.get(listId ? `lists/${listId}/tricks/${id}` : `tricks/${id}`).json<Trick>()
 
 export const createTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
   apiClient.post('tricks', { json: { id, ...fields } }).json<Trick>()
@@ -123,6 +123,19 @@ export const mergeTricks = async (
   apiClient
     .post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 })
     .json<Trick>()
+
+export const moderateCommunityMerge = (id: string, targetId: string): Promise<Trick> =>
+  apiClient
+    .post(`tricks/${id}/community-merge`, { json: { targetId }, timeout: 60_000 })
+    .json<Trick>()
+
+const fetchSharedCommunityMatches = (
+  id: string,
+  listId?: string,
+): Promise<PublicationPreview['matches']> =>
+  apiClient
+    .get(`tricks/${id}/community-matches`, { searchParams: { listId } })
+    .json<PublicationPreview['matches']>()
 
 const fetchPublicationPreview = (id: string): Promise<PublicationPreview> =>
   apiClient.get(`tricks/${id}/publication`).json<PublicationPreview>()
@@ -159,11 +172,13 @@ export const deleteTrick = async (id: string): Promise<void> => {
 }
 
 /** Copies a readable trick, with its links, into the current user's library. */
-export const copyTrick = async (id: string, copyId: string): Promise<Trick> =>
-  apiClient.post(`tricks/${id}/copy`, { json: { id: copyId } }).json<Trick>()
+export const copyTrick = async (id: string, copyId: string, listId?: string): Promise<Trick> =>
+  apiClient
+    .post(`tricks/${id}/copy`, { json: { id: copyId }, searchParams: { listId } })
+    .json<Trick>()
 
-export const fetchTrickLinks = async (trickId: string): Promise<TrickLink[]> =>
-  apiClient.get(`tricks/${trickId}/links`).json<TrickLink[]>()
+export const fetchTrickLinks = async (trickId: string, listId?: string): Promise<TrickLink[]> =>
+  apiClient.get(`tricks/${trickId}/links`, { searchParams: { listId } }).json<TrickLink[]>()
 
 export const addTrickLink = async (
   trickId: string,
@@ -174,8 +189,13 @@ export const removeTrickLink = async (trickId: string, linkId: string): Promise<
   await apiClient.delete(`tricks/${trickId}/links/${linkId}`)
 }
 
-export const fetchTrickReferences = async (trickId: string): Promise<TrickReference[]> =>
-  apiClient.get(`tricks/${trickId}/references`).json<TrickReference[]>()
+export const fetchTrickReferences = async (
+  trickId: string,
+  listId?: string,
+): Promise<TrickReference[]> =>
+  apiClient
+    .get(`tricks/${trickId}/references`, { searchParams: { listId } })
+    .json<TrickReference[]>()
 
 // The endpoint answers 204, so there is no body to read: ky 2 throws on
 // `.json()` of an empty response where ky 1 quietly returned ''.
@@ -265,16 +285,31 @@ export const trickQueries = {
   readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
   allForTrick: (id: string) => [...key, id],
-  detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchTrick(id) }),
+  detail: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: listId ? [...key, id, 'from-list', listId] : [...key, id],
+      queryFn: () => fetchTrick(id, listId),
+    }),
+  sharedCommunityMatches: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: [...key, id, 'community-matches', listId],
+      queryFn: () => fetchSharedCommunityMatches(id, listId),
+    }),
   publication: (id: string) =>
     queryOptions({
       queryKey: [...key, id, 'publication'],
       queryFn: () => fetchPublicationPreview(id),
     }),
-  links: (id: string) =>
-    queryOptions({ queryKey: [...key, id, 'links'], queryFn: () => fetchTrickLinks(id) }),
-  references: (id: string) =>
-    queryOptions({ queryKey: [...key, id, 'references'], queryFn: () => fetchTrickReferences(id) }),
+  links: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: listId ? [...key, id, 'links', listId] : [...key, id, 'links'],
+      queryFn: () => fetchTrickLinks(id, listId),
+    }),
+  references: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: listId ? [...key, id, 'references', listId] : [...key, id, 'references'],
+      queryFn: () => fetchTrickReferences(id, listId),
+    }),
   note: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'note'], queryFn: () => fetchTrickNote(id) }),
   /** The ids of the current user's lists that hold this trick. */

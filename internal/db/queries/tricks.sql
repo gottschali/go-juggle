@@ -35,6 +35,18 @@ SELECT EXISTS (
       )
 )::boolean AS readable;
 
+-- name: GetTrickOnReadableList :one
+-- The viewer supplied this list's ID. Only live entries on that exact
+-- list grant access, and a private list still requires ownership.
+SELECT t.* FROM tricks t
+WHERE t.id = sqlc.arg(trick_id) AND t.deleted_at IS NULL AND EXISTS (
+    SELECT 1 FROM trick_list_items i
+    JOIN trick_lists l ON l.id = i.trick_list_id
+    WHERE i.trick_id = t.id AND i.trick_list_id = sqlc.arg(list_id)
+      AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+      AND (l.visibility <> 'private' OR l.user_id = sqlc.arg(viewer_id))
+);
+
 -- name: ListTricksByOwner :many
 SELECT * FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name;
 

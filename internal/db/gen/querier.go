@@ -214,6 +214,9 @@ type Querier interface {
 	GetTrickListItemByID(ctx context.Context, arg GetTrickListItemByIDParams) (TrickListItem, error)
 	GetTrickListWithOwner(ctx context.Context, arg GetTrickListWithOwnerParams) (GetTrickListWithOwnerRow, error)
 	GetTrickNote(ctx context.Context, arg GetTrickNoteParams) (TrickNote, error)
+	// The viewer supplied this list's ID. Only live entries on that exact
+	// list grant access, and a private list still requires ownership.
+	GetTrickOnReadableList(ctx context.Context, arg GetTrickOnReadableListParams) (Trick, error)
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
 	GetTrickReview(ctx context.Context, arg GetTrickReviewParams) (TrickReview, error)
 	GetTrivia(ctx context.Context, id pgtype.UUID) (Trivia, error)
@@ -259,9 +262,8 @@ type Querier interface {
 	ListEdgeEventsToPlace(ctx context.Context, attendedOnly bool) ([]EdgeEvent, error)
 	ListEdgePins(ctx context.Context, userID pgtype.UUID) ([]ListEdgePinsRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
-	// A list's goals, oldest first: what its items are aimed at. A goal whose
-	// trick was deleted drops out, like the list item for it does.
-	ListGoalsByTrickList(ctx context.Context, trickListID pgtype.UUID) ([]Goal, error)
+	// Goals visible on a private or link-shared list, oldest first.
+	ListGoalsByTrickList(ctx context.Context, arg ListGoalsByTrickListParams) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	// Only the requesting viewer's live logs for tricks on this list.
 	ListItemLastPracticed(ctx context.Context, arg ListItemLastPracticedParams) ([]ListItemLastPracticedRow, error)
@@ -372,8 +374,7 @@ type Querier interface {
 	// whose trick was deleted drops out rather than showing a dangling row.
 	// The notes between them are ListTrickListNotes.
 	ListTrickListEntries(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEntriesRow, error)
-	// Every goal of a user's that sits on one of their lists, oldest first:
-	// one query for the whole lists page.
+	// Goals on a user's private or link-shared lists, oldest first.
 	ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	// A list's live note items, in list order.

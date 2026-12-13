@@ -220,6 +220,51 @@ func (q *Queries) GetTrickByOwnerName(ctx context.Context, arg GetTrickByOwnerNa
 	return i, err
 }
 
+const getTrickOnReadableList = `-- name: GetTrickOnReadableList :one
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id FROM tricks t
+WHERE t.id = $1 AND t.deleted_at IS NULL AND EXISTS (
+    SELECT 1 FROM trick_list_items i
+    JOIN trick_lists l ON l.id = i.trick_list_id
+    WHERE i.trick_id = t.id AND i.trick_list_id = $2
+      AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+      AND (l.visibility <> 'private' OR l.user_id = $3)
+)
+`
+
+type GetTrickOnReadableListParams struct {
+	TrickID  pgtype.UUID `json:"trick_id"`
+	ListID   pgtype.UUID `json:"list_id"`
+	ViewerID pgtype.UUID `json:"viewer_id"`
+}
+
+// The viewer supplied this list's ID. Only live entries on that exact
+// list grant access, and a private list still requires ownership.
+func (q *Queries) GetTrickOnReadableList(ctx context.Context, arg GetTrickOnReadableListParams) (Trick, error) {
+	row := q.db.QueryRow(ctx, getTrickOnReadableList, arg.TrickID, arg.ListID, arg.ViewerID)
+	var i Trick
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.SiteswapID,
+		&i.Description,
+		&i.Difficulty,
+		&i.NumProps,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Animation,
+		&i.Visibility,
+		&i.PublishedBy,
+		&i.PublishedAt,
+		&i.MergedIntoID,
+	)
+	return i, err
+}
+
 const isTrickReadable = `-- name: IsTrickReadable :one
 SELECT EXISTS (
     SELECT 1 FROM tricks t

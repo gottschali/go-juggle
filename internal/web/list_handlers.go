@@ -31,9 +31,7 @@ type listBody struct {
 	FollowerCount int64        `json:"followerCount"`
 	ForkCount     int64        `json:"forkCount"`
 	ForkedFrom    *listRefBody `json:"forkedFrom,omitempty" doc:"The list this one was forked from, if the current user can still read it"`
-	// The goals set on the list's items, in the order they were set, and
-	// how far along they are. Left empty on someone else's list in the
-	// library and the directory; its own page has them.
+	// The owner's goals and progress on private and link-shared lists.
 	Goals []goalBody `json:"goals" nullable:"false"`
 	// Total counts achieved goals only; Relative averages every goal's
 	// progress, so it moves with each log.
