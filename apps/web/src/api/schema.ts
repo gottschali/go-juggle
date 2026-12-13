@@ -2888,6 +2888,11 @@ export interface components {
             page: string;
             /** Format: date-time */
             resolvedAt: string | null;
+            /**
+             * Format: uuid
+             * @description The trick this feedback is about
+             */
+            trickId?: string;
             userAgent: string;
             /** @description That account's email */
             userEmail: string | null;
@@ -3763,6 +3768,11 @@ export interface components {
             message: string;
             /** @description The app page it was sent from, e.g. /help */
             page: string;
+            /**
+             * Format: uuid
+             * @description The community trick this feedback is about
+             */
+            trickId?: string;
         };
         Flags: {
             Multiplex: boolean;
@@ -7185,8 +7195,26 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Error */
-            default: {
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

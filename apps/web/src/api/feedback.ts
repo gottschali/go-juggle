@@ -4,6 +4,7 @@ import { apiClient } from './client'
 export const sendFeedback = async (feedback: {
   id: string
   message: string
+  trickId?: string
   /** Where to answer a sender without an account; the server ignores it otherwise. */
   email?: string
   /** The app page it was sent from. */

@@ -44,6 +44,7 @@ type adminUserBody struct {
 }
 
 type adminFeedbackBody struct {
+	TrickID    *ID     `json:"trickId,omitempty" doc:"The trick this feedback is about"`
 	ID         ID      `json:"id"`
 	Message    string  `json:"message"`
 	Email      *string `json:"email" doc:"The address a sender without an account left, if any"`
@@ -155,8 +156,12 @@ func registerAdminRoutes(api huma.API, admins adminService, auth authenticator) 
 		Limit    int32 `query:"limit" minimum:"1" maximum:"500" default:"200"`
 	}) (*output[[]adminFeedbackBody], error) {
 		return renderAll(func(r service.AdminFeedbackRow) adminFeedbackBody {
+			var trickID *ID
+			if r.TrickID.Valid {
+				trickID = new(ID(r.TrickID))
+			}
 			return adminFeedbackBody{
-				ID: ID(r.ID), Message: r.Message, Email: pgText(r.Email), Username: pgText(r.Username),
+				TrickID: trickID, ID: ID(r.ID), Message: r.Message, Email: pgText(r.Email), Username: pgText(r.Username),
 				UserEmail: pgText(r.UserEmail), Page: r.Page, UserAgent: r.UserAgent,
 				CreatedAt: Time(r.CreatedAt), ResolvedAt: Time(r.ResolvedAt),
 			}

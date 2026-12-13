@@ -1,0 +1,123 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn, within } from 'storybook/test'
+import { cascade, http, signedIn, signedInAdmin } from '../../.storybook/msw-handlers'
+import { TrickDetail } from './TrickDetail'
+
+const communityTrick = {
+  ...cascade,
+  community: true,
+  owned: false,
+  description: 'Three props.',
+  difficulty: 2,
+}
+const description = 'Alternate the throws between hands.'
+const locked = 'The prop count is locked because another user has this trick in their library.'
+
+const meta = {
+  component: TrickDetail,
+  tags: ['ai-generated'],
+  parameters: { layout: 'fullscreen' },
+  args: { trickId: communityTrick.id, onDeleted: fn() },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/{id}', ({ response }) => response(200).json(communityTrick)),
+      http.get('/tricks/{id}/links', ({ response }) => response(200).json([])),
+      http.get('/tricks/{id}/references', ({ response }) => response(200).json([])),
+    )
+  },
+} satisfies Meta<typeof TrickDetail>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** The community globe sits within the trick heading, with its label on focus. */
+export const CommunityHeading: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const heading = await canvas.findByRole('heading', { name: /cascade/i })
+    const globe = within(heading).getByRole('img', { name: 'Community' })
+    await expect(canvas.queryByText('Difficulty 2/10')).toBeNull()
+    await userEvent.hover(globe)
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('tooltip', { name: 'Community' })).toBeVisible()
+  },
+}
+
+/** A registered user can report a community trick using their account's email. */
+export const ReportCommunityTrick: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      signedIn,
+      http.post('/feedback', async ({ request, response }) => {
+        const { trickId, email } = await request.json()
+        expect(trickId).toBe(communityTrick.id)
+        expect(email).toBeUndefined()
+        return response(204).empty()
+      }),
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole('button', { name: /more actions/i }))
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Suggest a change or report' }))
+    const dialog = within(await body.findByRole('dialog', { name: 'Suggest a change or report' }))
+    await expect(dialog.getByText('About Cascade')).toBeVisible()
+    await expect(await dialog.findByText(/sent with your account/i)).toBeVisible()
+    await expect(dialog.queryByLabelText('Your email')).toBeNull()
+    await userEvent.type(
+      dialog.getByRole('textbox', { name: /your feedback/i }),
+      'Please add a source.',
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Send feedback' }))
+    await expect(await dialog.findByText("Thanks, it's on its way")).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: 'Send another' }))
+  },
+}
+
+/** A moderator can correct a siteswap without changing its prop count. */
+export const EditCommunityTrick: Story = {
+  beforeEach: ({ msw }) => {
+    const trick = { ...communityTrick }
+    msw.use(
+      signedInAdmin,
+      http.get('/tricks/{id}', ({ response }) => response(200).json(trick)),
+      http.put('/tricks/{id}', async ({ request, response }) => {
+        const fields = await request.json()
+        trick.description = fields.description ?? ''
+        trick.siteswap = fields.siteswap ?? null
+        return response(200).json(trick)
+      }),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit trick' }))
+    const field = canvas.getByRole('textbox', { name: 'Description' })
+    await userEvent.clear(field)
+    await userEvent.type(field, description)
+    const siteswap = canvas.getByRole('textbox', { name: 'Siteswap' })
+    await userEvent.clear(siteswap)
+    await userEvent.type(siteswap, '441')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByRole('link', { name: '441' })).toBeVisible()
+    await expect(canvas.getByText(description, { selector: 'p' })).toBeVisible()
+  },
+}
+
+/** A different prop count is rejected when the community trick is in use. */
+export const UsedCommunityTrick: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      signedInAdmin,
+      http.put('/tricks/{id}', ({ response }) =>
+        response('default').json({ type: 'about:blank', detail: locked }, { status: 409 }),
+      ),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit trick' }))
+    const field = canvas.getByRole('textbox', { name: 'Siteswap' })
+    await userEvent.clear(field)
+    await userEvent.type(field, '4')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByText(locked)).toBeVisible()
+  },
+}

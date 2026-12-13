@@ -22,6 +22,7 @@ var (
 	ErrInvalidPublication    = errors.New("invalid community trick")
 	ErrCommunityNameTaken    = errors.New("a community trick already has that name and prop count")
 	ErrCommunityInUse        = errors.New("someone else has this trick in their library")
+	ErrCommunityPropsLocked  = errors.New("the prop count is locked because another user has this trick in their library")
 	ErrCommunityWithdrawn    = errors.New("this trick is no longer available in the community catalog")
 	ErrCommunityPatternTaken = errors.New("a community trick already uses that siteswap without a name")
 )
@@ -153,7 +154,7 @@ func (s *TrickService) WithdrawPublication(ctx context.Context, author pgtype.UU
 		if err != nil {
 			return err
 		}
-		trick, err := q.LockTrickForWithdrawal(ctx, id)
+		trick, err := q.LockLiveTrick(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -261,6 +262,23 @@ func publicationName(raw, notation string) string {
 }
 
 func validatePublication(ctx context.Context, q *dbgen.Queries, siteswapID pgtype.UUID, notation, rawName, description string) (string, string, error) {
+	name, description, err := validateCommunityText(siteswapID, notation, rawName, description)
+	if err != nil {
+		return "", "", err
+	}
+	if siteswapID.Valid {
+		variation, err := q.HasCommunityPattern(ctx, siteswapID)
+		if err != nil {
+			return "", "", fmt.Errorf("publication: check for variations: %w", err)
+		}
+		if variation && (name == "" || description == "") {
+			return "", "", fmt.Errorf("%w: give this variation a distinct name and a short description", ErrInvalidPublication)
+		}
+	}
+	return name, description, nil
+}
+
+func validateCommunityText(siteswapID pgtype.UUID, notation, rawName, description string) (string, string, error) {
 	name := publicationName(rawName, notation)
 	description = strings.TrimSpace(description)
 	switch {
@@ -283,15 +301,6 @@ func validatePublication(ctx context.Context, q *dbgen.Queries, siteswapID pgtyp
 	}
 	if utf8.RuneCountInString(description) > maxPublicationDescription {
 		return "", "", fmt.Errorf("%w: use a description of at most %d characters", ErrInvalidPublication, maxPublicationDescription)
-	}
-	if siteswapID.Valid {
-		variation, err := q.HasCommunityPattern(ctx, siteswapID)
-		if err != nil {
-			return "", "", fmt.Errorf("publication: check for variations: %w", err)
-		}
-		if variation && (name == "" || description == "") {
-			return "", "", fmt.Errorf("%w: give this variation a distinct name and a short description", ErrInvalidPublication)
-		}
 	}
 	return name, description, nil
 }

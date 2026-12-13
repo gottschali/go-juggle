@@ -39,6 +39,7 @@ func NewFeedbackService(q *dbgen.Queries, db TxBeginner) *FeedbackService {
 
 // FeedbackFields are what a sender writes, and where from.
 type FeedbackFields struct {
+	TrickID pgtype.UUID
 	Message string
 	// Email is where to answer a sender without an account, a guest included;
 	// ignored for one with an account, who is answered at its address.
@@ -111,9 +112,17 @@ func (s *FeedbackService) Submit(ctx context.Context, user dbgen.User, id pgtype
 				return err
 			}
 		}
+		if f.TrickID.Valid {
+			if _, err := q.LockReportableTrick(ctx, f.TrickID); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrNotFound
+				}
+				return err
+			}
+		}
 		var err error
 		row, err = q.CreateFeedback(ctx, dbgen.CreateFeedbackParams{
-			ID: id, UserID: user.ID, Email: optionalText(f.Email), Message: f.Message,
+			ID: id, UserID: user.ID, TrickID: f.TrickID, Email: optionalText(f.Email), Message: f.Message,
 			Page: f.Page, UserAgent: f.UserAgent, CreatedAt: requiredTimestamptz(now),
 		})
 		return err

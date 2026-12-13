@@ -157,7 +157,7 @@ type trickService interface {
 	GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
 	Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Trick, error)
 	SetAnimation(ctx context.Context, owner, id pgtype.UUID, a *service.TrickAnimation) (dbgen.Trick, error)
-	Update(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	UpdateAs(ctx context.Context, user dbgen.User, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
 	Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error)
@@ -563,7 +563,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Body TrickInput
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
-		trick, err := tricks.Update(ctx, user.ID, input.ID.UUID(), trickFields(input.Body))
+		trick, err := tricks.UpdateAs(ctx, user, input.ID.UUID(), trickFields(input.Body))
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 

@@ -67,6 +67,7 @@ type Querier interface {
 	// Takes every goal but keep off a list; the goals themselves stay on
 	// their tricks.
 	ClearTrickListGoals(ctx context.Context, arg ClearTrickListGoalsParams) error
+	CommunityTrickInUse(ctx context.Context, arg CommunityTrickInUseParams) (bool, error)
 	CompleteBadgeRecalculation(ctx context.Context, arg CompleteBadgeRecalculationParams) error
 	// Moving everything that hangs off a trick (source) onto another (target),
 	// for TrickService.Merge. Each query keeps the target's unique keys intact:
@@ -400,10 +401,11 @@ type Querier interface {
 	LockFeedbackSender(ctx context.Context, id pgtype.UUID) error
 	// Serialize with list edits, taking the list locks in a consistent order.
 	LockListsForTrickMerge(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
+	LockLiveTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	LockMediaObject(ctx context.Context, objectKey string) (string, error)
 	LockMediaOwner(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LockOwnedTrick(ctx context.Context, arg LockOwnedTrickParams) (Trick, error)
-	LockTrickForWithdrawal(ctx context.Context, id pgtype.UUID) (Trick, error)
+	LockReportableTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	// Serializes writes to a list's membership and order.
 	LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
