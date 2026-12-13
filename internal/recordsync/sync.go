@@ -77,7 +77,49 @@ func SplitName(name string) (props int, notation, modifier string) {
 			return props, cand, strings.Join(words[n:], " ")
 		}
 	}
+	if note, mod, ok := namedPattern(props, rest); ok {
+		return props, note, mod
+	}
 	return props, "", rest
+}
+
+// named maps the site's pattern names to siteswaps; a name that is a way of
+// throwing (slams, shoulder throws) or a trick has no single siteswap and is
+// left unparsed. Reverse variants share the siteswap and keep the word as
+// their modifier.
+var named = []struct {
+	name, modifier string
+	notation       func(n int) string
+}{
+	{"reverse cascade", "reverse", func(n int) string { return height(n) }},
+	{"async fountain", "", func(n int) string { return height(n) }},
+	{"sync fountain", "", func(n int) string { return "(" + height(n) + "," + height(n) + ")" }},
+	{"cascade", "", func(n int) string { return height(n) }},
+	{"shower", "", func(n int) string { return height(2*n-1) + "1" }},
+}
+
+func height(h int) string {
+	if h < 10 {
+		return strconv.Itoa(h)
+	}
+	return string(rune('a' + h - 10))
+}
+
+func namedPattern(props int, rest string) (notation, modifier string, ok bool) {
+	lower := strings.ToLower(rest)
+	for _, nm := range named {
+		after, found := strings.CutPrefix(lower, nm.name)
+		if !found || (after != "" && after[0] != ' ') {
+			continue
+		}
+		note := nm.notation(props)
+		if _, err := siteswap.New(note); err != nil {
+			return "", "", false
+		}
+		mod := strings.TrimSpace(nm.modifier + " " + strings.TrimSpace(rest[len(nm.name):]))
+		return note, strings.TrimSpace(mod), true
+	}
+	return "", "", false
 }
 
 // Build turns a parsed page into a Pattern.
@@ -99,7 +141,9 @@ func Build(e ListEntry, pg Page) Pattern {
 	default:
 		s, _ := siteswap.New(notation)
 		p.Canonical, p.Period = s.Normalized, s.Period
-		if p.Canonical != strings.ReplaceAll(notation, " ", "") {
+		if _, _, named := namedPattern(props, mod0(e.Name)); named {
+			p.Flags = append(p.Flags, "named")
+		} else if p.Canonical != strings.ReplaceAll(notation, " ", "") {
 			p.Flags = append(p.Flags, "not_normalized")
 		}
 		if p.Period > longPeriod {
@@ -231,4 +275,12 @@ func Write(path string, f File) error {
 		return err
 	}
 	return os.WriteFile(path, append(b, '\n'), 0o644)
+}
+
+// mod0 is a pattern name without its "N ball " prefix.
+func mod0(name string) string {
+	if m := propsRe.FindStringSubmatch(strings.TrimSpace(name)); m != nil {
+		return m[2]
+	}
+	return name
 }
