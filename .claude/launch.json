@@ -8,12 +8,15 @@
       "port": 6006
     },
     {
+      "name": "dev",
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["dev"],
+      "port": 5173
+    },
+    {
       "name": "server",
-      "runtimeExecutable": "go",
-      "runtimeArgs": ["run", "./cmd/server"],
-      "env": {
-        "DATABASE_URL": "postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable"
-      },
+      "runtimeExecutable": "make",
+      "runtimeArgs": ["run"],
       "port": 8080
     },
     {
