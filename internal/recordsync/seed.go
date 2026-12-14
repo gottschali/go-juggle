@@ -24,6 +24,7 @@ type SeedEntry struct {
 	Difficulty int     `json:"difficulty,omitempty"` // 1-10, the mean rounded
 	Rating     float64 `json:"rating,omitempty"`     // the unrounded mean, to order by
 	URL        string  `json:"url"`                  // the most attempted member's page
+	Pages      []int   `json:"pages"`                // the pattern pages that are this siteswap
 }
 
 // established maps the site's name for a pattern to ours, with the prop
@@ -56,7 +57,7 @@ func SeedEntries(f File) []SeedEntry {
 		if g.Jugglers < seedMinJugglers {
 			continue
 		}
-		e := SeedEntry{Siteswap: g.Canonical, Props: g.Props, Jugglers: g.Jugglers}
+		e := SeedEntry{Siteswap: g.Canonical, Props: g.Props, Jugglers: g.Jugglers, Pages: g.Members}
 		var top Pattern
 		ratings, sum := 0, 0.0
 		for _, id := range g.Members {

@@ -311,6 +311,10 @@ type Querier interface {
 	// GetOwnedTrickForSiteswap's order of preference: finding the tricks that
 	// share a pattern (rotations included) needs every notation at hand.
 	ListOwnedSiteswapTricks(ctx context.Context, ownerID pgtype.UUID) ([]ListOwnedSiteswapTricksRow, error)
+	// A siteswap alone doesn't say how it is juggled (Mills Mess writes 3 too),
+	// so records show only on a trick that is the plain pattern: one linking to
+	// its records page, or one with no name.
+	ListPatternRecordsForTrick(ctx context.Context, trickID pgtype.UUID) ([]PatternRecord, error)
 	// A session's plan in order. The tricks entries name are fetched in one
 	// go with ListTricksByIDs: a LEFT JOIN here would embed a half-empty
 	// trick row for every note and unfilled review slot.
@@ -700,6 +704,7 @@ type Querier interface {
 	// unchanged row is not touched, so the count is what actually changed.
 	UpsertEdgeAttendance(ctx context.Context, arg UpsertEdgeAttendanceParams) (int64, error)
 	UpsertEdgeEvent(ctx context.Context, arg UpsertEdgeEventParams) error
+	UpsertPatternRecord(ctx context.Context, arg UpsertPatternRecordParams) error
 	// One live criterion per (user, trick), so setting it again edits the
 	// one that is there. The partial unique index is the conflict target.
 	UpsertPracticeCriterion(ctx context.Context, arg UpsertPracticeCriterionParams) (PracticeCriterion, error)

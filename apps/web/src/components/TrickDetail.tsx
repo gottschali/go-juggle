@@ -28,6 +28,7 @@ import {
   ShareIcon,
 } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
+import { OpenPatternIn } from './OpenPatternIn'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -311,17 +312,20 @@ function TrickHeader({
 }
 
 /** The trick's siteswap, analysed: the same table as the Siteswap Info page. */
-function TrickSiteswap({ trick }: { trick: Trick }) {
+function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
   const infoQuery = useTrickSiteswapInfo(trick)
+  // A trick that links to its records page opens that one, not a search.
+  const linksQuery = useQuery(trickQueries.links(trick.id, listId))
+  const recordsUrl = linksQuery.data?.find((l) =>
+    l.url.startsWith('https://www.juggling-records.com/pattern?'),
+  )?.url
   const info = infoQuery.data
   if (!trick.siteswap || !info) return null
   return (
     <Stack gap={4}>
       <Group justify="space-between">
         <SectionTitle>Siteswap</SectionTitle>
-        <Anchor component={Link} to={siteswapHref(trick.siteswap)} size="xs">
-          Open in Siteswap Info
-        </Anchor>
+        <OpenPatternIn pattern={trick.siteswap} recordsUrl={recordsUrl} />
       </Group>
       {info.valid ? (
         <SiteswapInfoTable info={info} />
@@ -621,7 +625,7 @@ export function TrickDetail({
               <TrickReview trick={trick} />
             </>
           ) : null}
-          <TrickSiteswap trick={trick} />
+          <TrickSiteswap trick={trick} listId={listId} />
           {reporting && (
             <Modal opened title="Suggest a change or report" onClose={() => setReporting(false)}>
               <FeedbackForm trick={trick} />

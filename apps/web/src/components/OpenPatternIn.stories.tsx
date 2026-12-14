@@ -25,6 +25,19 @@ export const Opened: Story = {
   },
 }
 
+/** A trick that links to its records page opens that page, not a search. */
+export const WithRecordsPage: Story = {
+  args: { recordsUrl: 'https://www.juggling-records.com/pattern?p=1735' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open in' }))
+    const menu = within(canvasElement.ownerDocument.body)
+    await expect(await menu.findByRole('menuitem', { name: /Juggling Records/ })).toHaveAttribute(
+      'href',
+      'https://www.juggling-records.com/pattern?p=1735',
+    )
+  },
+}
+
 /** A passing pattern: passist is opened with its number of jugglers, once the pattern is analysed. */
 export const Passing: Story = {
   args: { pattern: '<3p|3p>' },

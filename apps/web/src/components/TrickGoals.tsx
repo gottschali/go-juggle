@@ -28,7 +28,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, goalQueries, unachieveGoal } from '../api/goals'
-import type { Goal, GoalStat, Metric, MetricStats, TrickRate } from '../api/types'
+import { trickQueries } from '../api/tricks'
+import type { Goal, GoalStat, Metric, MetricStats, PatternRecord, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { listHref } from '../lib/routes'
 import {
@@ -36,6 +37,7 @@ import {
   goalPresets,
   goalSummary,
   hasPreset,
+  recordPresets,
   presetReached,
   isStatGoal,
   MAX_GOAL_DESCRIPTION,
@@ -268,6 +270,92 @@ export function GoalPresets({
   stats: MetricStats[]
   rate?: TrickRate
 }) {
+  const presets = goalPresets(props).filter(
+    (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
+  )
+  if (presets.length === 0) return null
+  return <PresetButtons trickId={trickId} label="Suggested:" presets={presets} />
+}
+
+/**
+ * Targets from what other jugglers have done on the pattern
+ * (juggling-records.com), only those above the trick's own best. The record
+ * holder stays unnamed until asked for.
+ */
+export function RecordGoals({
+  trickId,
+  goals,
+  stats,
+  rate,
+}: {
+  trickId: string
+  goals: Goal[]
+  stats: MetricStats[]
+  rate?: TrickRate
+}) {
+  const recordsQuery = useQuery(trickQueries.records(trickId))
+  return (recordsQuery.data ?? []).map((record) => {
+    const presets = recordPresets(record).filter(
+      (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
+    )
+    if (presets.length === 0) return null
+    return (
+      <Stack key={record.metric} gap={2}>
+        <PresetButtons
+          trickId={trickId}
+          label={`From ${record.jugglers} jugglers:`}
+          presets={presets}
+        />
+        <RecordHolder record={record} />
+      </Stack>
+    )
+  })
+}
+
+function RecordHolder({ record }: { record: PatternRecord }) {
+  const [named, setNamed] = useState(false)
+  const from = countryName(record.holderCountry)
+  const year = record.performedOn?.slice(0, 4)
+  return (
+    <Text size="xs" c="dimmed">
+      Record by {named ? record.holder : 'a juggler'}
+      {from ? ` from ${from}` : ''}
+      {year ? `, ${year}` : ''}.{' '}
+      {named ? null : (
+        <>
+          <Anchor component="button" type="button" size="xs" onClick={() => setNamed(true)}>
+            Show name
+          </Anchor>
+          {' \u00b7 '}
+        </>
+      )}
+      <Anchor href={record.url} target="_blank" rel="noopener noreferrer" size="xs">
+        Juggling Records
+      </Anchor>
+    </Text>
+  )
+}
+
+/** The country a two-letter code stands for, else the code itself. */
+function countryName(code: string | undefined): string | undefined {
+  if (!code) return undefined
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code.toUpperCase())
+  } catch {
+    return code.toUpperCase()
+  }
+}
+
+/** One-click buttons that each create the goal they name. */
+function PresetButtons({
+  trickId,
+  label,
+  presets,
+}: {
+  trickId: string
+  label: string
+  presets: GoalPreset[]
+}) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
     meta: { tourEvent: 'goal-created' },
@@ -281,14 +369,10 @@ export function GoalPresets({
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
   })
-  const presets = goalPresets(props).filter(
-    (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
-  )
-  if (presets.length === 0) return null
   return (
     <Group gap={4}>
       <Text size="xs" c="dimmed">
-        Suggested:
+        {label}
       </Text>
       {presets.map((p) => (
         <Button

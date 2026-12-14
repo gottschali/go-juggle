@@ -207,3 +207,7 @@ func (s *Seeder) promoted(ctx context.Context, community, id pgtype.UUID) (dbgen
 	}
 	return s.Q.GetTrick(ctx, id)
 }
+
+// JugglingRecordsSeed is the embedded data, for cmd/recordsync to refresh
+// the records of the same siteswaps.
+func JugglingRecordsSeed() []byte { return jugglingRecordsJSON }
