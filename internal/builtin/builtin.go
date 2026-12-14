@@ -53,6 +53,16 @@ const (
 	libraryOfJugglingSite = "https://www.libraryofjuggling.com"
 )
 
+// Juggling Records' account owns the list of what people there juggle most.
+// Its tricks belong to the community catalog.
+const (
+	JugglingRecordsEmail    = "jugglingrecords@gojuggle.invalid"
+	JugglingRecordsUsername = "jugglingrecords"
+	jugglingRecordsBio      = "What jugglers on juggling-records.com log most, built into Go Juggle from the site's " +
+		"data. The records are theirs; this account is not run by them."
+	jugglingRecordsSite = "https://www.juggling-records.com"
+)
+
 // The built-in lists' names, unique among the system account's lists.
 const (
 	LibraryOfJugglingList  = "Library of Juggling"
@@ -65,7 +75,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "7"
+const seedVersion = "8"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -122,6 +132,7 @@ func checksum() string {
 	h.Write(libraryOfJugglingJSON)
 	h.Write(lojAnimationJSON)
 	h.Write(triviaJSON)
+	h.Write(jugglingRecordsJSON)
 	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
 	h.Write([]byte(strings.Join(fixedTags, ",")))
 	return hex.EncodeToString(h.Sum(nil))
@@ -179,11 +190,22 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("builtin: look up the Library of Juggling: %w", err)
 	}
+	records, err := s.User(ctx, JugglingRecordsEmail, "", true)
+	if err != nil {
+		return fmt.Errorf("builtin: Juggling Records account: %w", err)
+	}
+	if err := s.accountProfile(ctx, records, JugglingRecordsUsername, jugglingRecordsBio, jugglingRecordsSite); err != nil {
+		return fmt.Errorf("builtin: Juggling Records profile: %w", err)
+	}
 	if err := s.libraryOfJuggling(ctx, loj.ID, system.ID); err != nil {
 		return fmt.Errorf("builtin: Library of Juggling: %w", err)
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	// Before the generated siteswaps, so those skip what is already named here.
+	if err := s.jugglingRecords(ctx, records.ID, loj.ID, system.ID); err != nil {
+		return fmt.Errorf("builtin: Juggling Records: %w", err)
 	}
 	if err := s.seedCommunityPatterns(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: community siteswaps: %w", err)

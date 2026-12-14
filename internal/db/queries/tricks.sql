@@ -193,3 +193,22 @@ WHERE t.id = sqlc.arg(id)::uuid AND t.deleted_at IS NULL AND t.published_at IS N
         OR (lower(c.name) = lower(t.name) AND COALESCE(c.num_props, 0) = COALESCE(t.num_props, 0))
       )
   );
+
+-- name: SeedTrickStats :exec
+-- Fills a built-in trick's popularity and difficulty once. replaces is a
+-- seeded difficulty the new one may overwrite; a user's publication only
+-- gains a missing one.
+UPDATE tricks
+SET popularity = CASE WHEN popularity = 0 THEN sqlc.arg(popularity)::integer ELSE popularity END,
+    difficulty = CASE
+        WHEN difficulty IS NULL OR (published_at IS NULL AND difficulty = sqlc.narg(replaces)::smallint)
+        THEN COALESCE(sqlc.narg(difficulty)::smallint, difficulty)
+        ELSE difficulty
+    END
+WHERE id = sqlc.arg(id);
+
+-- name: KeepTrickPopularity :exec
+-- The survivor of a merge ranks at least as high as what it replaces.
+UPDATE tricks t SET popularity = GREATEST(t.popularity, s.popularity)
+FROM tricks s
+WHERE t.id = sqlc.arg(target) AND s.id = sqlc.arg(source);

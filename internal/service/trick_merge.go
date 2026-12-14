@@ -271,6 +271,9 @@ func moveTrickData(ctx context.Context, q *dbgen.Queries, owner, target, src pgt
 		{"tags", func() error { return q.DeleteTrickTagsOf(ctx, src) }},
 		{"rates", func() error { return q.MoveTrickRates(ctx, dbgen.MoveTrickRatesParams{Target: target, Source: src}) }},
 		{"rates", func() error { return q.DeleteTrickRatesOf(ctx, src) }},
+		{"popularity", func() error {
+			return q.KeepTrickPopularity(ctx, dbgen.KeepTrickPopularityParams{Target: target, Source: src})
+		}},
 		{"lists", func() error { return mergeTrickListItems(ctx, q, owner, target, src, now) }},
 		// Review state moves per user, and only where the target has
 		// none: the target is the trick that survives, so its schedule

@@ -282,7 +282,7 @@ func (q *Queries) GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalSt
 }
 
 const leastRecentlyPracticedTricks = `-- name: LeastRecentlyPracticedTricks :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, MAX(pl.performed_at)::timestamptz AS last_practiced_at,
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, MAX(pl.performed_at)::timestamptz AS last_practiced_at,
        (COUNT(DISTINCT (pl.performed_at AT TIME ZONE 'UTC')::date)
            FILTER (WHERE pl.performed_at BETWEEN now() - interval '3 months' AND now()))::int AS recent_practice_days
 FROM tricks t
@@ -363,6 +363,7 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 			&i.Trick.PublishedBy,
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
+			&i.Trick.Popularity,
 			&i.LastPracticedAt,
 			&i.RecentPracticeDays,
 		); err != nil {
