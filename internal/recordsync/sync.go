@@ -37,18 +37,22 @@ type Pattern struct {
 	Ratings    int      `json:"ratings,omitempty"`
 	AddedOn    string   `json:"added_on,omitempty"`
 	Top        []Record `json:"top,omitempty"` // the best three
+	Ladder
 	JugglerIDs []string `json:"juggler_ids,omitempty"`
 	Flags      []string `json:"flags,omitempty"`
+
+	rows []Record // the whole table, for the group's ladder
 }
 
 // Group is every plain (modifier-free) site pattern that canonicalises to
 // the same siteswap, so duplicate rotations count as one.
 type Group struct {
-	Props     int      `json:"props"`
-	Canonical string   `json:"canonical"`
-	Jugglers  int      `json:"jugglers"` // distinct across members
-	Members   []int    `json:"members"`  // pattern ids
-	Flags     []string `json:"flags,omitempty"`
+	Props     int    `json:"props"`
+	Canonical string `json:"canonical"`
+	Jugglers  int    `json:"jugglers"` // distinct across members
+	Members   []int  `json:"members"`  // pattern ids
+	Ladder
+	Flags []string `json:"flags,omitempty"`
 }
 
 // File is the JSON the scraper writes.
@@ -125,6 +129,18 @@ func namedPattern(props int, rest string) (notation, modifier string, ok bool) {
 // Build turns a parsed page into a Pattern.
 func Build(e ListEntry, pg Page) Pattern {
 	props, notation, mod := SplitName(e.Name)
+	named, fromPage := false, false
+	if _, _, ok := namedPattern(props, mod0(e.Name)); ok {
+		named = true
+	}
+	// The page's siteswap beats a guess from a name: a "shower" may be a
+	// longer variant than 51. A name that spells out its siteswap stands.
+	if (named || notation == "") && valid(pg.Siteswap, props) {
+		notation, fromPage = pg.Siteswap, true
+		if !named && isPatternName(mod) {
+			mod = ""
+		}
+	}
 	p := Pattern{
 		ID: e.ID, URL: BaseURL + "/pattern?p=" + strconv.Itoa(e.ID), Name: e.Name, Props: props,
 		Siteswap: notation, Modifier: mod, Jugglers: pg.Jugglers, Records: pg.Records,
@@ -135,13 +151,17 @@ func Build(e ListEntry, pg Page) Pattern {
 	} else {
 		p.Top = pg.Rows
 	}
+	p.rows, p.Ladder = pg.Rows, ladder(pg.Rows)
 	switch {
 	case notation == "":
 		p.Flags = append(p.Flags, "unparsed")
 	default:
 		s, _ := siteswap.New(notation)
 		p.Canonical, p.Period = s.Normalized, s.Period
-		if _, _, named := namedPattern(props, mod0(e.Name)); named {
+		if fromPage {
+			p.Flags = append(p.Flags, "page_siteswap")
+		}
+		if named {
 			p.Flags = append(p.Flags, "named")
 		} else if p.Canonical != strings.ReplaceAll(notation, " ", "") {
 			p.Flags = append(p.Flags, "not_normalized")
@@ -167,6 +187,7 @@ func Groups(ps []Pattern) []Group {
 	}
 	idx := map[key]*Group{}
 	ids := map[key]map[string]bool{}
+	rows := map[key][]Record{}
 	var order []key
 	for _, p := range ps {
 		if p.Canonical == "" || p.Modifier != "" {
@@ -180,6 +201,7 @@ func Groups(ps []Pattern) []Group {
 			order = append(order, k)
 		}
 		g.Members = append(g.Members, p.ID)
+		rows[k] = append(rows[k], p.rows...)
 		for _, j := range p.JugglerIDs {
 			ids[k][j] = true
 		}
@@ -193,6 +215,7 @@ func Groups(ps []Pattern) []Group {
 	for _, k := range order {
 		g := idx[k]
 		g.Jugglers = len(ids[k])
+		g.Ladder = ladder(rows[k])
 		if g.Jugglers < fewJugglers {
 			g.Flags = append(g.Flags, "few_jugglers")
 		}
@@ -232,7 +255,9 @@ func Run(ctx context.Context, f *Fetcher, o Options, logf *log.Logger, checkpoin
 	var entries []ListEntry
 	for _, e := range ParseList(listPage) {
 		n, _, _ := SplitName(e.Name)
-		if len(o.Props) == 0 || containsInt(o.Props, n) {
+		// Lines without a prop count are challenges ("Most catches in 1
+		// minute of ..."), not patterns.
+		if n > 0 && (len(o.Props) == 0 || containsInt(o.Props, n)) {
 			entries = append(entries, e)
 		}
 	}
