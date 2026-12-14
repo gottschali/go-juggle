@@ -1,7 +1,6 @@
 import {
   ActionIcon,
   Anchor,
-  Badge,
   Button,
   Group,
   Stack,
@@ -10,7 +9,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { BackIcon, CopyIcon, DoneIcon, SaveToListIcon } from '../icons'
+import { BackIcon, CopyIcon, DoneIcon, SaveToListIcon, WarningIcon } from '../icons'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -19,6 +18,7 @@ import type { TemporaryList } from '../lib/temporaryList'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { SiteswapLink } from './SiteswapLink'
 import { warningColor } from '../colors'
+import { StatusMark } from './StatusMark'
 
 /** "3 balls, period 5" for a vanilla pattern, '' for anything else. */
 function describePattern(pattern: string): string {
@@ -59,9 +59,13 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
             </Tooltip>
           ) : null}
           <Title order={4}>{list.title}</Title>
-          <Tooltip label="Not saved: save it as a list to keep it">
-            <Badge color={warningColor}>Unsaved</Badge>
-          </Tooltip>
+          <StatusMark
+            icon={WarningIcon}
+            color={warningColor}
+            tooltip="Not saved: save it as a list to keep it"
+          >
+            Unsaved
+          </StatusMark>
         </Group>
         <Group gap={4} wrap="nowrap">
           <Button

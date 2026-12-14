@@ -586,8 +586,6 @@
         "apps/web/src/components/ReviewQueue.tsx",
         "apps/web/src/components/SiteswapGamePanel.tsx",
         "apps/web/src/components/SiteswapStateGraph.tsx",
-        "apps/web/src/components/SyncStatus.tsx",
-        "apps/web/src/components/TemporaryListView.tsx",
         "apps/web/src/components/TrainingConstraints.tsx",
         "apps/web/src/components/TrickDetail.tsx",
         "apps/web/src/components/TrickReferences.tsx",

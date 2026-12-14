@@ -1,0 +1,14 @@
+/* The word a swipe up stamps on the card: outlined in its colour, tilted, on the page's background so it reads over a photo. */
+.stamp {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: 1;
+  padding: 4px 10px;
+  border: 3px solid currentColor;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  transform: translateX(-50%) rotate(-8deg);
+  white-space: nowrap;
+  pointer-events: none;
+}
