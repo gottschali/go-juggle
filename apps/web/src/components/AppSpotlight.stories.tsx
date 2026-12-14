@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
+import { signedIn } from '../../.storybook/msw-handlers'
 import { AdminIcon } from '../icons'
 import AppSpotlight from './AppSpotlight'
 
@@ -14,6 +15,12 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const searchField = 'Search pages, siteswaps and terms'
+
+/** The label of the group an action is in, which Mantine draws from a CSS variable. */
+const groupOf = (action: Element | null) =>
+  action
+    ?.closest<HTMLElement>('.mantine-Spotlight-actionsGroup')
+    ?.style.getPropertyValue('--spotlight-label')
 
 /** Opened with nothing typed: every page, by navigation group. */
 export const AllPages: Story = {
@@ -82,5 +89,59 @@ export const Admin: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.type(await body.findByLabelText(searchField), 'admin')
     await expect(await body.findByRole('button', { name: /^Admin/ })).toBeVisible()
+  },
+}
+
+/**
+ * Signed in, the name of one of the user's tricks: it is offered under
+ * Tricks, ready for Enter. A followed list of someone else's is not.
+ */
+export const YourTrick: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(searchField), 'mills')
+    const trick = await body.findByRole('button', { name: /^Mills' Mess/ })
+    await expect(trick).toBeVisible()
+    await expect(groupOf(trick)).toBe("'Tricks'")
+    await expect(trick).toHaveAttribute('data-selected')
+    await expect(body.queryByRole('button', { name: /^Mills Mess family/ })).toBeNull()
+  },
+}
+
+/**
+ * Signed in, words from one of the user's lists: it is offered under Lists,
+ * reached with the arrow keys and opened with Enter.
+ */
+export const YourList: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(searchField), 'basics')
+    // The highlighted word is a mark of its own, so the label is found by its text.
+    const list = (await body.findByText(/^Three-ball/)).closest('[data-action]')
+    await expect(groupOf(list)).toBe("'Lists'")
+    const actions = [...body.getAllByRole('button')].filter((b) => b.hasAttribute('data-action'))
+    const at = actions.indexOf(list as HTMLElement)
+    await expect(at).toBeGreaterThanOrEqual(0)
+    for (let i = 0; i < at; i += 1) await userEvent.keyboard('{ArrowDown}')
+    await expect(list).toHaveAttribute('data-selected')
+    // Enter opens it, which closes the search.
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(list).not.toBeInTheDocument())
+  },
+}
+
+/** Signed out, the same words find none of the lists: they are not searched. */
+export const SignedOutNoLibrary: Story = {
+  play: async ({ canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(searchField), 'basics')
+    await expect(await body.findByText('Nothing found')).toBeVisible()
+    await expect(body.queryByText(/^Three-ball/)).toBeNull()
   },
 }
