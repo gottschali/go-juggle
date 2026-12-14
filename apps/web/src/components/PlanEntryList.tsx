@@ -1,7 +1,6 @@
 import {
   ActionIcon,
   Anchor,
-  Badge,
   Button,
   Group,
   Menu,
@@ -48,9 +47,10 @@ import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { alarmColor, dangerMenuItemProps, dueColor, neutralColor, warningColor } from '../colors'
-import { BarBadge, BarEditor } from './BarEditor'
+import { BarMark, BarEditor } from './BarEditor'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
+import { StatusMark } from './StatusMark'
 
 /**
  * One ordered entry of a plan or a template: a trick to practise, a note
@@ -75,6 +75,12 @@ export interface PlanListEntry {
    * to know whether its trailing content already states the bar.
    */
   achieved?: number | null
+  /**
+   * When the alarm would ring, for a plan's entry; a template has none. A
+   * row with one has the alarm's own bell in its trailing content, so it
+   * does not say "Alarm" as well.
+   */
+  ringsAt?: number | null
 }
 
 /** What a plan entry asks for, as a new entry is created. */
@@ -266,19 +272,12 @@ function EntryRow<E extends PlanListEntry>({
       {entry.bar && entry.achieved == null ? (
         // A running plan's entry shows its progress bar instead, which opens
         // the bar to change.
-        <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} />
+        <BarMark bar={entry.bar} fromOverride={entry.fromOverride} />
       ) : null}
-      {entry.alarm ? (
-        <Tooltip label="Rings when the time is up">
-          <Badge
-            size="sm"
-            color={alarmColor}
-            leftSection={<AlarmIcon size={11} />}
-            aria-label="Has an alarm"
-          >
-            Alarm
-          </Badge>
-        </Tooltip>
+      {entry.alarm && entry.ringsAt == null ? (
+        <StatusMark icon={AlarmIcon} color={alarmColor} tooltip="Rings when the time is up">
+          Alarm
+        </StatusMark>
       ) : null}
       {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
       {editable ? (
