@@ -4,11 +4,13 @@ Instructions for the React frontend (`apps/web`), on top of the root `AGENTS.md`
 
 ## Running it
 
-Frontend development uses the Vite dev server with hot reload, proxying `/api` to the Go backend on :8080.
+Frontend development uses the Vite dev server with hot reload, proxying `/api` to the Go backend on :8080 (`VITE_BACKEND_PORT` for another).
 
 ```bash
-cd apps/web && pnpm run dev   # http://localhost:5173 (run `make run` alongside)
+make dev   # the database, the Go server and Vite together: http://localhost:5173
 ```
+
+`.claude/launch.json` has it as the `dev` preview.
 
 Storybook shows components in isolation, with the app's providers and theme (`apps/web/.storybook/preview.tsx`) and the API mocked by MSW (`.storybook/msw-handlers.ts`), so it needs no backend. Stories sit next to their component (`Foo.stories.tsx`). `.claude/launch.json` has a `storybook` preview for showing UI changes on a PR.
 

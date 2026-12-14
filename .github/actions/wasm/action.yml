@@ -12,7 +12,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: apps/web/public/wasm
-        key: wasm-${{ runner.os }}-${{ hashFiles('pkg/**/*.go', 'pkg/siteswap/grammar.peg', 'cmd/wasm-siteswap/**', 'go.mod', 'go.sum', 'scripts/tinygo.sh', 'Makefile') }}
+        key: wasm-${{ runner.os }}-${{ hashFiles('pkg/**/*.go', 'pkg/siteswap/grammar.peg', 'internal/siteswapsvc/**', 'cmd/wasm-siteswap/**', 'go.mod', 'go.sum', 'scripts/tinygo.sh', 'Makefile') }}
 
     # TinyGo builds with the Go toolchain; it is set up only when the module
     # has to be built, so a cached module costs no Go setup at all.

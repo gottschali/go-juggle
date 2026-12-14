@@ -38,7 +38,8 @@ worktree gets a pair of its own, suffixed with its name, so that one branch's
 migrations don't break another's.
 
 Commands act on DATABASE_URL when set (also read from .env), otherwise on the
-container's dev database. --test targets the test database instead.`,
+container's dev database. --test targets the test database instead:
+TEST_DATABASE_URL when set, otherwise the test database on the dev one's server.`,
 	SilenceUsage: true,
 }
 
@@ -62,33 +63,31 @@ var upCmd = &cobra.Command{
 				return err
 			}
 		}
-		name, err := databaseName(dev)
-		if err != nil {
-			return err
-		}
-		created, err := createDatabase(ctx, dev, name, false)
-		if err != nil {
-			return err
-		}
-		test, err := databaseName(databaseURL(true))
-		if err != nil {
-			return err
-		}
-		if _, err := createDatabase(ctx, dev, test, false); err != nil {
-			return err
-		}
-		for _, dsn := range []string{dev, databaseURL(true)} {
+		test := databaseURL(true)
+		for _, dsn := range []string{dev, test} {
+			name, err := databaseName(dsn)
+			if err != nil {
+				return err
+			}
+			if _, err := createDatabase(ctx, dsn, name, false); err != nil {
+				return err
+			}
 			if err := migrate(ctx, dsn, "up"); err != nil {
 				return err
 			}
 		}
-		// A worktree's new database gets the same logins and examples.
-		if created {
+		// A database without the dev logins gets them and the examples:
+		// a worktree's new one, or one made by scripts/with-postgres.
+		ok, err := seeded(ctx, dev)
+		if err != nil {
+			return err
+		}
+		if !ok {
 			if err := devseed.Run(ctx, dev); err != nil {
 				return err
 			}
 		}
-		fmt.Printf("dev:  %s\ntest: %s\n", redact(dev), redact(databaseURL(true)))
+		fmt.Printf("dev:  %s\ntest: %s\n", redact(dev), redact(test))
 		return nil
 	},
 }
@@ -236,8 +235,12 @@ func main() {
 }
 
 // databaseURL is DATABASE_URL, or the container's dev database when unset;
-// with test set, the same server's test database.
+// with test set, TEST_DATABASE_URL, or else the dev database's server's test
+// database.
 func databaseURL(test bool) string {
+	if dsn := os.Getenv("TEST_DATABASE_URL"); test && dsn != "" {
+		return dsn
+	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		dsn = fmt.Sprintf("postgres://%s:%s@localhost:%s/%s?sslmode=disable",
@@ -311,6 +314,21 @@ func reachable(ctx context.Context, dsn string) bool {
 	}
 	_ = conn.Close(ctx)
 	return true
+}
+
+// seeded reports whether the migrated database at dsn has the dev logins.
+func seeded(ctx context.Context, dsn string) (bool, error) {
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return false, fmt.Errorf("connect: %w", err)
+	}
+	defer func() { _ = conn.Close(ctx) }()
+	var ok bool
+	const query = "SELECT EXISTS (SELECT 1 FROM users WHERE email = $1)"
+	if err := conn.QueryRow(ctx, query, devseed.TestUsers[0].Email).Scan(&ok); err != nil {
+		return false, fmt.Errorf("look for the dev logins: %w", err)
+	}
+	return ok, nil
 }
 
 // createDatabase creates name on dsn's server if missing, and reports

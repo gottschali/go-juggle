@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
+.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
 
 WASM_DIR := apps/web/public/wasm
 # The dev container's databases, a pair per git worktree (cmd/devdb). Only
@@ -72,8 +72,21 @@ run: $(if $(filter file,$(origin DATABASE_URL)),db-up,$(if $(DATABASE_URL),db-up
 	go build -o bin/server ./cmd/server
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" exec bin/server
 
+# Day-to-day development: the server on this worktree's database (`make run`)
+# and the Vite dev server with hot reload, side by side; Ctrl-C stops both.
+# Builds no production frontend, and the wasm module only when its sources
+# changed. Open the URL Vite prints (5173, or the next free port). A second
+# worktree at the same time takes another server port: `make dev PORT=8123`.
+dev: wasm
+	pnpm install
+	$(MAKE) -j2 run vite
+
+# The Vite dev server alone, proxying /api to the server on PORT.
+vite:
+	cd apps/web && VITE_BACKEND_PORT="$(PORT)" pnpm run dev
+
 # The app as it is deployed: the frontend built fresh, served by the Go
-# server. For checking a change in the browser without the Vite dev server.
+# server. For checking a production build; `make dev` for working on it.
 serve: frontend run
 
 frontend: wasm
@@ -87,11 +100,21 @@ frontend: wasm
 # dev and copies them into the production build. TinyGo's stacks do not grow, and
 # the searches recurse as deep as a pattern is long, so 512KB is enough for the
 # longest pattern the prime search can be asked for.
-wasm:
+#
+# The build takes the better part of a minute, so it runs only when a file it
+# is built from changed (`make -B wasm` forces it). WASM_SRC is the packages
+# cmd/wasm-siteswap imports; widen it when it imports another internal one.
+WASM_SRC = $(shell find pkg internal/siteswapsvc cmd/wasm-siteswap -name '*.go' ! -name '*_test.go') \
+	go.mod go.sum scripts/tinygo.sh
+
+wasm: $(WASM_DIR)/siteswap.wasm
+
+$(WASM_DIR)/siteswap.wasm: $(WASM_SRC)
 	mkdir -p $(WASM_DIR)
-	scripts/tinygo.sh build -target=wasm -no-debug -opt=2 -stack-size=512KB -o $(WASM_DIR)/siteswap.wasm ./cmd/wasm-siteswap
+	scripts/tinygo.sh build -target=wasm -no-debug -opt=2 -stack-size=512KB -o $@.tmp ./cmd/wasm-siteswap
 	cp -f "$$(scripts/tinygo.sh env TINYGOROOT)/targets/wasm_exec.js" $(WASM_DIR)/wasm_exec.js
 	chmod u+w $(WASM_DIR)/wasm_exec.js
+	mv $@.tmp $@
 
 install:
 	go install ./cmd/siteswap-cli
