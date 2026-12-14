@@ -7,10 +7,11 @@
 // -seed also writes the popular siteswaps the app seeds its catalog from,
 // internal/builtin/data/jugglingrecords.json.
 //
-//	recordsync import [-delay 5s] [-limit N]
+//	recordsync import [-delay 5s] [-limit N] [-cache DIR] [-max-age D] [-out FILE]
 //
 // import refreshes the records of the seeded siteswaps in DATABASE_URL; the
-// image carries the binary, for a weekly scheduled job.
+// image carries the binary, for a weekly scheduled job. -out writes them to
+// a file instead: the dev seed's snapshot.
 //
 // One request every -delay (default 5s), robots.txt obeyed, every page cached
 // on disk for -max-age (default a week), so a re-run resumes where an
