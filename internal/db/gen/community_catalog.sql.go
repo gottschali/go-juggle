@@ -64,7 +64,7 @@ func (q *Queries) AddCommunityTrickToLibrary(ctx context.Context, arg AddCommuni
 }
 
 const listCommunityCatalog = `-- name: ListCommunityCatalog :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id,
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity,
        (l.trick_id IS NOT NULL)::boolean AS in_library,
        (l.archived_at IS NOT NULL)::boolean AS archived
 FROM tricks t
@@ -78,7 +78,7 @@ WHERE t.visibility = 'public' AND t.deleted_at IS NULL
        OR COALESCE(s.num_props, t.num_props) = ANY($3::smallint[]))
   AND ($4::smallint = 0 OR t.difficulty >= $4::smallint)
   AND ($5::smallint = 0 OR t.difficulty <= $5::smallint)
-ORDER BY (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
+ORDER BY t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
          (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
 LIMIT $7::int OFFSET $6::int
 `
@@ -100,6 +100,7 @@ type ListCommunityCatalogRow struct {
 }
 
 // The membership count sorts results without disclosing individual or total use.
+// One of our users counts as much as ten jugglers elsewhere (popularity).
 func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error) {
 	rows, err := q.db.Query(ctx, listCommunityCatalog,
 		arg.ViewerID,
@@ -136,6 +137,7 @@ func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCat
 			&i.Trick.PublishedBy,
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
+			&i.Trick.Popularity,
 			&i.InLibrary,
 			&i.Archived,
 		); err != nil {

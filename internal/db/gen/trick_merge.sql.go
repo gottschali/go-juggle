@@ -407,7 +407,7 @@ func (q *Queries) ListUsersWithMergedGoals(ctx context.Context, sources []pgtype
 }
 
 const lockCommunityTrick = `-- name: LockCommunityTrick :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR NO KEY UPDATE
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
 // Serialize merges that might fold the same reader's data into this entry.
@@ -433,6 +433,7 @@ func (q *Queries) LockCommunityTrick(ctx context.Context, id pgtype.UUID) (Trick
 		&i.PublishedBy,
 		&i.PublishedAt,
 		&i.MergedIntoID,
+		&i.Popularity,
 	)
 	return i, err
 }

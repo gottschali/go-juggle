@@ -2,7 +2,10 @@
 // JSON file (#320): per pattern its canonical siteswap, modifier text,
 // number of distinct jugglers and the top three records.
 //
-//	recordsync [-props 3,4,5] [-limit N] [-delay 5s] [-cache DIR] [-out FILE]
+//	recordsync [-props 3,4,5] [-limit N] [-delay 5s] [-cache DIR] [-out FILE] [-seed FILE]
+//
+// -seed also writes the popular siteswaps the app seeds its catalog from,
+// internal/builtin/data/jugglingrecords.json.
 //
 // One request every -delay (default 5s), robots.txt obeyed, every page cached
 // on disk for -max-age (default a week), so a re-run resumes where an
@@ -31,10 +34,11 @@ func main() {
 	cache := flag.String("cache", ".cache/recordsync", "directory for raw pages")
 	maxAge := flag.Duration("max-age", 7*24*time.Hour, "refetch cached pages older than this")
 	out := flag.String("out", "juggling-records.json", "output file")
+	seed := flag.String("seed", "", "also write the popular siteswaps to seed to this file")
 	flag.Parse()
 
 	var counts []int
-	for _, s := range strings.Split(*props, ",") {
+	for s := range strings.SplitSeq(*props, ",") {
 		if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
 			counts = append(counts, n)
 		}
@@ -54,6 +58,11 @@ func main() {
 	}
 	if err != nil {
 		log.Fatal(err)
+	}
+	if *seed != "" {
+		if err := recordsync.WriteSeed(*seed, recordsync.SeedEntries(res)); err != nil {
+			log.Fatal(err)
+		}
 	}
 	lg.Printf("wrote %d patterns, %d groups to %s", len(res.Patterns), len(res.Groups), *out)
 }

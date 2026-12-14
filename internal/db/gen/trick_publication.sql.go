@@ -201,7 +201,7 @@ func (q *Queries) ListPublicationMatches(ctx context.Context, arg ListPublicatio
 }
 
 const lockLiveTrick = `-- name: LockLiveTrick :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id FROM tricks WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity FROM tricks WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
 func (q *Queries) LockLiveTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
@@ -226,6 +226,7 @@ func (q *Queries) LockLiveTrick(ctx context.Context, id pgtype.UUID) (Trick, err
 		&i.PublishedBy,
 		&i.PublishedAt,
 		&i.MergedIntoID,
+		&i.Popularity,
 	)
 	return i, err
 }
@@ -237,7 +238,7 @@ SET owner_id = $1, created_by = $1, updated_by = $1,
     visibility = 'public', published_by = $5, published_at = $6,
     updated_at = $6
 WHERE id = $7 AND owner_id = $5 AND visibility = 'private' AND deleted_at IS NULL
-RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id
+RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity
 `
 
 type PublishTrickParams struct {
@@ -280,6 +281,7 @@ func (q *Queries) PublishTrick(ctx context.Context, arg PublishTrickParams) (Tri
 		&i.PublishedBy,
 		&i.PublishedAt,
 		&i.MergedIntoID,
+		&i.Popularity,
 	)
 	return i, err
 }
@@ -356,7 +358,7 @@ SET owner_id = $1, created_by = $1, updated_by = $1,
     visibility = 'private', published_by = NULL, updated_at = $2
 WHERE id = $3 AND published_by = $1
   AND visibility = 'public' AND deleted_at IS NULL
-RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id
+RETURNING id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity
 `
 
 type WithdrawTrickPublicationParams struct {
@@ -389,6 +391,7 @@ func (q *Queries) WithdrawTrickPublication(ctx context.Context, arg WithdrawTric
 		&i.PublishedBy,
 		&i.PublishedAt,
 		&i.MergedIntoID,
+		&i.Popularity,
 	)
 	return i, err
 }
