@@ -10,6 +10,7 @@ import {
   fetchTrickStats,
 } from './practice'
 import { fetchTrickRate } from './rate'
+import { fetchTrickRecords } from './records'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
   CommunityCatalog,
@@ -350,6 +351,8 @@ export const trickQueries = {
   /** The catches-per-minute rate a duration and a catch count convert at (#203). */
   rate: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'rate'], queryFn: () => fetchTrickRate(id) }),
+  records: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'records'], queryFn: () => fetchTrickRecords(id) }),
   samePattern: (siteswap: string) =>
     queryOptions({
       queryKey: [...key, 'same-pattern', siteswap],

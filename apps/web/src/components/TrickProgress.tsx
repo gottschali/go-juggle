@@ -11,7 +11,7 @@ import { HelpLink } from './HelpLink'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { LogPracticeForm } from './LogPracticeForm'
 import { accentColor, themeVar } from '../colors'
-import { CreateGoalForm, GoalPresets, GoalRow } from './TrickGoals'
+import { CreateGoalForm, GoalPresets, GoalRow, RecordGoals } from './TrickGoals'
 import { TrickRateLine, TrickRecordCard } from './TrickRecords'
 
 // recharts is big, so the chart loads when it is first opened.
@@ -164,6 +164,14 @@ export function TrickProgress({
           stats={stats}
           rate={rateQuery.data}
         />
+        {siteswap ? (
+          <RecordGoals
+            trickId={trickId}
+            goals={goalsQuery.data ?? []}
+            stats={stats}
+            rate={rateQuery.data}
+          />
+        ) : null}
         <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} />
       </Stack>
     </>

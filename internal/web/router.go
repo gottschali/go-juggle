@@ -157,6 +157,7 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 
 		registerAuthRoutes(api, auth, settings, service.NewGuestMergeService(deps.Queries, deps.DB))
 		registerTrickRoutes(api, tricks, lists, auth)
+		registerRecordRoute(api, tricks, auth)
 		registerListRoutes(api, lists, tricks, auth)
 		registerTagRoutes(api, service.NewTagService(deps.Queries), auth)
 		registerPracticeRoutes(api, sessions, service.NewPracticeLogService(deps.Queries, deps.DB), auth)

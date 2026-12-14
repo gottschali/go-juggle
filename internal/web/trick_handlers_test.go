@@ -120,6 +120,10 @@ func (f *fakeTricks) LibraryEntry(context.Context, pgtype.UUID, pgtype.UUID) (db
 	return dbgen.TrickLibrary{}, f.err
 }
 
+func (f *fakeTricks) Records(context.Context, pgtype.UUID, pgtype.UUID) ([]dbgen.PatternRecord, error) {
+	return nil, f.err
+}
+
 func (f *fakeTricks) HasData(context.Context, pgtype.UUID, pgtype.UUID) (bool, error) {
 	return false, f.err
 }

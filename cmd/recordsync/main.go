@@ -7,6 +7,11 @@
 // -seed also writes the popular siteswaps the app seeds its catalog from,
 // internal/builtin/data/jugglingrecords.json.
 //
+//	recordsync import [-delay 5s] [-limit N]
+//
+// import refreshes the records of the seeded siteswaps in DATABASE_URL; the
+// image carries the binary, for a weekly scheduled job.
+//
 // One request every -delay (default 5s), robots.txt obeyed, every page cached
 // on disk for -max-age (default a week), so a re-run resumes where an
 // interrupted one stopped and a weekly cron refetches only stale pages.
@@ -20,6 +25,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/gottschali/go-juggle/internal/recordsync"
@@ -28,6 +34,14 @@ import (
 const userAgent = "GoJuggleRecordSync/1.0 (+https://github.com/gottschali/go-juggle; weekly ball-record index for a juggling goal app)"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "import" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := importRecords(ctx, os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	props := flag.String("props", "", "comma-separated prop counts (default all)")
 	limit := flag.Int("limit", 0, "stop after N patterns (0 for all)")
 	delay := flag.Duration("delay", 5*time.Second, "pause between requests")

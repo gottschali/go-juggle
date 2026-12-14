@@ -198,6 +198,7 @@ export type MetricStats = Schemas['MetricStatsBody']
 /** The rate that converts between a duration and a catch count for one trick, and where it comes from. */
 export type TrickRate = Schemas['TrickRateBody']
 export type RateSource = TrickRate['source']
+export type PatternRecord = Schemas['PatternRecordBody']
 /** A trick's pattern siblings: the user's other tricks for the same throw sequence, and the record over all of them. */
 export type PatternStats = Schemas['PatternStatsBody']
 export type SuggestedTrick = Schemas['SuggestedTrickBody']

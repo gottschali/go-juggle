@@ -961,6 +961,21 @@ type MediaObject struct {
 	UnreferencedSince pgtype.Timestamptz `json:"unreferenced_since"`
 }
 
+type PatternRecord struct {
+	SiteswapID    pgtype.UUID        `json:"siteswap_id"`
+	Source        string             `json:"source"`
+	Metric        Metric             `json:"metric"`
+	Jugglers      int32              `json:"jugglers"`
+	Median        int32              `json:"median"`
+	P75           int32              `json:"p75"`
+	Best          int32              `json:"best"`
+	Holder        string             `json:"holder"`
+	HolderCountry pgtype.Text        `json:"holder_country"`
+	PerformedOn   pgtype.Date        `json:"performed_on"`
+	Url           string             `json:"url"`
+	FetchedAt     pgtype.Timestamptz `json:"fetched_at"`
+}
+
 type PlanItem struct {
 	ID          pgtype.UUID        `json:"id"`
 	SessionID   pgtype.UUID        `json:"session_id"`
