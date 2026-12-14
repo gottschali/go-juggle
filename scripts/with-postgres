@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Runs a command against a throwaway Postgres made from the installed server
+# binaries, with DATABASE_URL and TEST_DATABASE_URL pointing at it, and
+# removes the server afterwards. No container, no root and no network beyond
+# this machine, so it also works inside a sandbox (Claude Code, Codex, ...).
+#
+#   scripts/with-postgres make test
+#   scripts/with-postgres go test ./internal/service/
+#
+# The server runs in UTC, as CI's and the dev container do. It is whatever
+# version is installed here; CI's postgres:17 has the last word.
+set -euo pipefail
+
+if [ $# -eq 0 ]; then
+    echo "usage: scripts/with-postgres <command> [args...]" >&2
+    exit 2
+fi
+
+bin=""
+if command -v initdb >/dev/null 2>&1; then
+    bin=$(dirname "$(command -v initdb)")
+else
+    for d in /usr/lib/postgresql/*/bin /usr/pgsql-*/bin \
+        /opt/homebrew/opt/postgresql*/bin /usr/local/opt/postgresql*/bin; do
+        # Later matches win: the globs list versions in ascending order.
+        [ -x "$d/initdb" ] && bin=$d
+    done
+fi
+if [ -z "$bin" ]; then
+    echo "with-postgres: no initdb found. Install the Postgres server (Debian: apt install postgresql)," >&2
+    echo "or use the container instead: make db-up." >&2
+    exit 1
+fi
+
+# Short, so that a socket in it stays within the 107-byte path limit.
+dir=$(mktemp -d "${TMPDIR:-/tmp}/pg.XXXXXX")
+cleanup() {
+    [ -f "$dir/data/postmaster.pid" ] && "$bin/pg_ctl" -D "$dir/data" -m immediate -w stop >/dev/null 2>&1
+    rm -rf "$dir"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if ! "$bin/initdb" -D "$dir/data" -U juggle --auth=trust -E UTF8 --locale=C --no-sync >"$dir/log" 2>&1; then
+    cat "$dir/log" >&2
+    exit 1
+fi
+
+# start <port> <listen_addresses> <socket directory>
+start() {
+    "$bin/pg_ctl" -D "$dir/data" -l "$dir/log" -w -t 30 start -o "-p $1 \
+        -c listen_addresses='$2' -c unix_socket_directories='$3' \
+        -c timezone=UTC -c log_timezone=UTC -c fsync=off -c max_connections=200" >/dev/null 2>&1
+}
+
+# TCP on a free port; a sandbox that forbids TCP gets a unix socket.
+host=""
+if [ -z "${WITH_POSTGRES_SOCKET:-}" ]; then
+    for _ in 1 2 3; do
+        port=$((20000 + RANDOM % 20000))
+        if start "$port" localhost ""; then
+            host=localhost
+            break
+        fi
+    done
+fi
+if [ -z "$host" ]; then
+    port=5432
+    if ! start "$port" "" "$dir"; then
+        echo "with-postgres: the server did not start:" >&2
+        cat "$dir/log" >&2
+        exit 1
+    fi
+    host=$dir
+fi
+
+for db in juggle juggle_test; do
+    "$bin/createdb" -h "$host" -p "$port" -U juggle "$db"
+done
+
+url() {
+    if [ "$host" = localhost ]; then
+        echo "postgres://juggle@localhost:$port/$1?sslmode=disable"
+    else
+        echo "postgres:///$1?host=$host&port=$port&user=juggle&sslmode=disable"
+    fi
+}
+DATABASE_URL=$(url juggle) TEST_DATABASE_URL=$(url juggle_test) "$@"

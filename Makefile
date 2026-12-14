@@ -1,8 +1,10 @@
 .PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
 
 WASM_DIR := apps/web/public/wasm
-DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
-TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
+# The dev container's databases, a pair per git worktree (cmd/devdb). Only
+# evaluated by the targets that use them.
+DATABASE_URL ?= $(shell go run ./cmd/devdb url)
+TEST_DATABASE_URL ?= $(shell go run ./cmd/devdb url --test)
 PORT ?= 8080
 MEDIA_DIR ?= ./local/media
 # Pin sqlc in its own modfile to keep its parser dependencies out of go.mod.
@@ -63,7 +65,9 @@ e2e: wasm db-up
 # `make run DATABASE_URL=` runs without Postgres, serving only the siteswap
 # endpoints. The binary is run directly rather than through `go run`, so
 # Ctrl-C (or killing make) stops the server itself and frees the port.
-run: $(if $(DATABASE_URL),db-up)
+# Without the origin test, make would evaluate the default URL just to
+# parse this line.
+run: $(if $(filter file,$(origin DATABASE_URL)),db-up,$(if $(DATABASE_URL),db-up))
 	mkdir -p bin
 	go build -o bin/server ./cmd/server
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" exec bin/server
