@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -152,8 +153,8 @@ func Build(e ListEntry, pg Page) Pattern {
 		p.Top = pg.Rows
 	}
 	p.rows, p.Ladder = pg.Rows, ladder(pg.Rows)
-	switch {
-	case notation == "":
+	switch notation {
+	case "":
 		p.Flags = append(p.Flags, "unparsed")
 	default:
 		s, _ := siteswap.New(notation)
@@ -231,12 +232,7 @@ func Groups(ps []Pattern) []Group {
 }
 
 func contains(s []string, v string) bool {
-	for _, x := range s {
-		if x == v {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(s, v)
 }
 
 // Options narrow a run; the zero value is the whole ball catalogue.
@@ -285,12 +281,7 @@ func Run(ctx context.Context, f *Fetcher, o Options, logf *log.Logger, checkpoin
 }
 
 func containsInt(s []int, v int) bool {
-	for _, x := range s {
-		if x == v {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(s, v)
 }
 
 // Write saves f as indented JSON.

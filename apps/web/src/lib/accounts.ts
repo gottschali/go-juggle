@@ -10,6 +10,7 @@ import libraryOfJugglingIcon from '../assets/accounts/library-of-juggling.webp'
 const builtInAccounts: Record<string, { name: string; logo?: boolean; icon?: string }> = {
   gojuggle: { name: 'Go Juggle', logo: true },
   libraryofjuggling: { name: 'Library of Juggling', icon: libraryOfJugglingIcon },
+  jugglingrecords: { name: 'Juggling Records' },
 }
 
 /** What an account is called: a built-in account's name, else the username. */

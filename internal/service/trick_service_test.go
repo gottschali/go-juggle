@@ -466,6 +466,7 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 // silently leaves a new column behind, or takes one it should not (a share
 // token, say).
 var forkColumns = map[string]string{
+	"Popularity":   "it ranks the community trick, not a copy of it",
 	"SiteswapID":   "",
 	"Description":  "",
 	"Difficulty":   "",

@@ -52,15 +52,18 @@ func TestSeedCommunityPreservesExistingPatterns(t *testing.T) {
 			continue
 		}
 		saved := must.OK(q.GetSiteswap(ctx, entry.Trick.SiteswapID))(t)
+		assert.False(t, seen[saved.Notation], "%s", saved.Notation)
+		seen[saved.Notation] = true
+		if entry.Trick.Popularity > 0 {
+			continue // from Juggling Records, which isn't bound to the generator's range
+		}
 		facts := must.OK(siteswap.New(saved.Notation))(t)
 		assert.True(t, facts.IsPrime, "%s", saved.Notation)
 		assert.False(t, facts.Flags.Sync, "%s", saved.Notation)
-		assert.False(t, seen[saved.Notation], "%s", saved.Notation)
 		assert.LessOrEqual(t, facts.Period, communityMaxPeriod, "%s", saved.Notation)
 		assert.LessOrEqual(t, int(facts.MaxHeight), communityMaxHeight, "%s", saved.Notation)
 		assert.GreaterOrEqual(t, facts.Props, communityMinProps, "%s", saved.Notation)
 		assert.LessOrEqual(t, facts.Props, communityMaxProps, "%s", saved.Notation)
-		seen[saved.Notation] = true
 	}
 	assert.True(t, seen["441"])
 	assert.False(t, seen["51"], "an existing published name already represents the pattern")
