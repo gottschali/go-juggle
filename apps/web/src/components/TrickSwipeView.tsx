@@ -17,12 +17,13 @@ import { useReducedMotion, useWindowEvent } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { copyTrick, trickLabel, trickQueries } from '../api/tricks'
+import { addCommunityTrick, copyTrick, trickLabel, trickQueries } from '../api/tricks'
 import type { ListEntry, Trick } from '../api/types'
 import { difficultyColor, experimentalColor, likeColor, neutralColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { NextIcon, PreviousIcon, SaveTrickIcon } from '../icons'
 import { fromTrickAnimation } from '../lib/animatorSettings'
+import { invalidateTrickLibrary } from '../lib/invalidate'
 import { isImageUrl, isOnWhite } from '../lib/media'
 import { trickHref } from '../lib/routes'
 import { isDragging, swipeAction, type SwipeAction } from '../lib/swipe'
@@ -41,40 +42,39 @@ const leaveTransform: Record<SwipeAction, string> = {
   save: 'translateY(-120vh)',
 }
 
-/**
- * Saving a trick from the swipe view: a shared trick (from a public or
- * built-in list) is copied into the user's library, the same copy as
- * "Copy to my library" on its page, without leaving the view. Signed out,
- * the first save starts a guest account, like any first write. A trick
- * already in the library (the user's own, one saved here, or one of theirs
- * by the same name, which is what an earlier copy is called) is not copied
- * again.
- */
-function useSaveTrick() {
+/** Saves the community entry or copies a trick shared through the list. */
+function useSaveTrick(listId?: string) {
   const queryClient = useQueryClient()
   const loggedIn = Boolean(useCurrentUser().data)
-  const own = useQuery({ ...trickQueries.list(), enabled: loggedIn })
-  // The shared tricks saved here, by id, with their copy's id.
-  const [copies, setCopies] = useState<Record<string, string>>({})
-  const [lastSaved, setLastSaved] = useState<{ trick: Trick; copyId: string } | null>(null)
+  const library = useQuery({ ...trickQueries.library(), enabled: loggedIn })
+  const [savedIds, setSavedIds] = useState<Record<string, string>>({})
+  const [lastSaved, setLastSaved] = useState<{ trick: Trick; savedId: string } | null>(null)
   const save = useMutation({
-    mutationFn: (trick: Trick) => copyTrick(trick.id, uuidv7()),
-    onSuccess: (copy, trick) => {
-      setCopies((c) => ({ ...c, [trick.id]: copy.id }))
-      setLastSaved({ trick, copyId: copy.id })
-      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+    mutationFn: async (trick: Trick) => {
+      if (trick.community) {
+        await addCommunityTrick(trick.id)
+        return trick.id
+      }
+      return (await copyTrick(trick.id, uuidv7(), listId)).id
+    },
+    onSuccess: (savedId, trick) => {
+      setSavedIds((ids) => ({ ...ids, [trick.id]: savedId }))
+      setLastSaved({ trick, savedId })
+      invalidateTrickLibrary(queryClient)
     },
     // Signed out, the first save starts a guest account (lib/session.ts).
     meta: { startsGuest: true, errorTitle: 'Could not save the trick' },
   })
   const inLibrary = (trick: Trick) =>
     trick.owned ||
-    trick.id in copies ||
-    (own.data ?? []).some((t) => t.owned && trickLabel(t) === trickLabel(trick))
+    trick.id in savedIds ||
+    (library.data ?? []).some((t) =>
+      trick.community ? t.id === trick.id : t.owned && trickLabel(t) === trickLabel(trick),
+    )
   return {
     loggedIn,
     inLibrary,
-    /** The trick saved last, and its copy in the library, to say so. */
+    /** The trick saved last and the library entry it opens. */
     lastSaved,
     save: (trick: Trick) => {
       if (!inLibrary(trick)) save.mutate(trick)
@@ -86,8 +86,8 @@ function useSaveTrick() {
  * The trick's GIF or picture, if one of its links is one; else (or when it
  * fails to load) its pattern animated.
  */
-function TrickMedia({ trick }: { trick: Trick }) {
-  const linksQuery = useQuery(trickQueries.links(trick.id))
+function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
+  const linksQuery = useQuery(trickQueries.links(trick.id, listId))
   const [failed, setFailed] = useState<string | null>(null)
   const media = (linksQuery.data ?? []).find((l) => l.kind === 'media' && isImageUrl(l.url))
   if (media && failed !== media.url) {
@@ -120,11 +120,11 @@ type TrickEntry = ListEntry & { trick: Trick }
 const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
 
 /** One trick, as the card on top of the pile: what it is, and what the list says about it. */
-function TrickSwipeCard({ entry }: { entry: TrickEntry }) {
+function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string }) {
   const { trick } = entry
   return (
     <Stack gap="sm" justify="center" h="100%">
-      <TrickMedia trick={trick} />
+      <TrickMedia trick={trick} listId={listId} />
       <Title order={2} size="h3">
         {trickLabel(trick)}
       </Title>
@@ -155,7 +155,7 @@ function TrickSwipeCard({ entry }: { entry: TrickEntry }) {
           {trick.description}
         </Text>
       ) : null}
-      <Anchor component={Link} to={trickHref(trick.id)} size="sm">
+      <Anchor component={Link} to={trickHref(trick.id, listId)} size="sm">
         Open the trick
       </Anchor>
     </Stack>
@@ -213,11 +213,13 @@ interface Drag {
  */
 export function TrickSwipeView({
   title,
+  listId,
   entries,
   onClose,
 }: {
   /** The list's name, for the header. */
   title: string
+  listId?: string
   /** The list's items; its notes between the tricks are left out. */
   entries: ListEntry[]
   onClose: () => void
@@ -227,7 +229,7 @@ export function TrickSwipeView({
   const [leaving, setLeaving] = useState<SwipeAction | null>(null)
   const suppressClick = useRef(false)
   const reduceMotion = useReducedMotion()
-  const saver = useSaveTrick()
+  const saver = useSaveTrick(listId)
 
   // The list may lose items under the view (removed in another tab).
   const tricks = entries.filter(isTrickEntry)
@@ -335,7 +337,7 @@ export function TrickSwipeView({
                 {' · '}
                 <Anchor
                   component={Link}
-                  to={trickHref(lastSaved.copyId)}
+                  to={trickHref(lastSaved.savedId)}
                   size="xs"
                   underline="always"
                 >
@@ -390,7 +392,7 @@ export function TrickSwipeView({
                   Save
                 </Badge>
               ) : null}
-              <TrickSwipeCard entry={entry} />
+              <TrickSwipeCard entry={entry} listId={entry.trick.community ? undefined : listId} />
             </Card>
           ) : (
             <EndOfList count={tricks.length} onRestart={() => setIndex(0)} onClose={onClose} />

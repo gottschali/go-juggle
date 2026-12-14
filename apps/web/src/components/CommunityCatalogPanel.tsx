@@ -8,12 +8,10 @@ import {
   type CommunityCatalogFilters,
 } from '../api/tricks'
 import type { Trick } from '../api/types'
-import { useCurrentUser } from '../hooks/useCurrentUser'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { ErrorAlert } from './ErrorAlert'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterSearch } from './filters/FilterSearch'
-import { StartGuestButton } from './StartGuestButton'
 import { TrickFilterToolbar } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
 
@@ -36,12 +34,11 @@ export function CommunityCatalogPanel({
   const [q] = useDebouncedValue(filters.q.trim(), 250)
   const [filtering, { open, close }] = useDisclosure(false)
   const queryClient = useQueryClient()
-  const user = useCurrentUser().data
   const options = trickQueries.community({ ...filters, q })
   const catalog = useQuery({ ...options, placeholderData: keepPreviousData })
   const add = useMutation({
     mutationFn: addCommunityTrick,
-    meta: { errorTitle: 'Could not add trick' },
+    meta: { errorTitle: 'Could not add trick', startsGuest: true },
     onSuccess: (_, id) => {
       queryClient.setQueryData(
         options.queryKey,
@@ -151,20 +148,12 @@ export function CommunityCatalogPanel({
                       <Text size="xs" c="dimmed">
                         In library
                       </Text>
-                    ) : user === null ? (
-                      <StartGuestButton
-                        label={label}
-                        aria-label={actionLabel}
-                        variant="default"
-                        onStarted={() => add.mutate(trick.id)}
-                        disabled={add.isPending || catalog.isPlaceholderData}
-                      />
                     ) : (
                       <Button
                         size="xs"
                         variant="default"
                         aria-label={actionLabel}
-                        disabled={!user || add.isPending || catalog.isPlaceholderData}
+                        disabled={add.isPending || catalog.isPlaceholderData}
                         loading={add.isPending && add.variables === trick.id}
                         onClick={() => add.mutate(trick.id)}
                       >

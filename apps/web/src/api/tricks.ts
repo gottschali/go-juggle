@@ -276,13 +276,15 @@ export const trickQueries = {
       ),
     }),
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
-  library: () => queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
+  library: () =>
+    queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
   community: (filters: CommunityCatalogFilters, pageSize = communityPageSize) =>
     queryOptions({
       queryKey: [...key, 'community', filters, pageSize],
       queryFn: ({ signal }) => fetchCommunityCatalog(filters, pageSize, signal),
     }),
-  archive: () => queryOptions({ queryKey: [...key, 'archive'], queryFn: signedInRead([], fetchArchivedTricks) }),
+  archive: () =>
+    queryOptions({ queryKey: [...key, 'archive'], queryFn: signedInRead([], fetchArchivedTricks) }),
   libraryEntry: (id: string) =>
     queryOptions({
       queryKey: [...key, id, 'library'],

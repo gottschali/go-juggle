@@ -304,6 +304,8 @@ func TestTrickRoutes(t *testing.T) {
 		{name: "a name in use", method: post, path: "/tricks",
 			body: map[string]any{"id": testTrick, "name": "Cascade"}, status: http.StatusConflict,
 			calls: []string{"Create " + testTrick + " Cascade  -"}, err: service.ErrTrickNameTaken},
+		{name: "shared community matches signed out", method: get, path: trick + "/community-matches?listId=" + other,
+			status: http.StatusOK, noAuth: true, calls: []string{"SharedCommunityMatches " + testTrick}},
 		{name: "unpublish a trick", method: http.MethodDelete, path: trick + "/publication",
 			status: http.StatusOK, calls: []string{"WithdrawPublication " + testTrick}},
 		{name: "unpublish a trick others use", method: http.MethodDelete, path: trick + "/publication",
