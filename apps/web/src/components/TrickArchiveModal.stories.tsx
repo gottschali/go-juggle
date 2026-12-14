@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { cascade, http } from '../../.storybook/msw-handlers'
+import { cascade, http, signedIn } from '../../.storybook/msw-handlers'
 import { TrickArchiveModal } from './TrickArchiveModal'
 
 const meta = {
@@ -8,6 +8,9 @@ const meta = {
   tags: ['ai-generated'],
   parameters: { layout: 'fullscreen' },
   args: { onClose: fn() },
+  beforeEach: ({ msw }) => {
+    msw.use(signedIn)
+  },
 } satisfies Meta<typeof TrickArchiveModal>
 
 export default meta
