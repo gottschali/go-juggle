@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Badge,
   Button,
   Group,
   Modal,
@@ -27,6 +26,7 @@ import { uuidv7 } from '../lib/uuid'
 import { achievedColor, partialColor, partialTextColor } from '../colors'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { LoginButton } from './LoginButton'
+import { StatusMark } from './StatusMark'
 
 /**
  * Creates the challenge list (unless it exists) and sets a custom goal
@@ -245,20 +245,13 @@ export function ChallengeStatusCell({
   return (
     <Group gap={6} wrap="nowrap" data-testid={`challenge-status-${entryKey}`}>
       {status === 'done' ? (
-        <Badge
-          color={achievedColor}
-          variant="filled"
-          size="sm"
-          leftSection={<CompletedIcon size={11} />}
-        >
+        <StatusMark icon={CompletedIcon} color={achievedColor}>
           Done
-        </Badge>
+        </StatusMark>
       ) : status === 'partial' ? (
-        <Tooltip label="A rotation of this siteswap is done">
-          <Badge color={achievedColor} size="sm">
-            Rotation
-          </Badge>
-        </Tooltip>
+        <StatusMark color={achievedColor} tooltip="A rotation of this siteswap is done">
+          Rotation
+        </StatusMark>
       ) : null}
       {goal && status !== 'done' ? (
         <>
