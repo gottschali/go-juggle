@@ -1,4 +1,4 @@
-import { Badge, Box, Tooltip, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Badge, Box, Tooltip, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import type { ReactNode } from 'react'
 import { ExperimentalIcon } from '../icons'
@@ -76,6 +76,51 @@ export function BetaMark({
             Beta
           </StatusMark>
         </UnstyledButton>
+      </Tooltip>
+      <FeedbackModal opened={opened} onClose={close} />
+    </>
+  )
+}
+
+/**
+ * The Beta badge after the app's name in the header: the app as a whole is
+ * still early and much of it is moving. On a phone only its flask, where the
+ * header is full. A click opens the feedback dialog, as every beta mark's
+ * does.
+ */
+export function AppBetaMark() {
+  const [opened, { open, close }] = useDisclosure(false)
+  const tooltip =
+    "Go Juggle is still early: much is moving. Click to tell us what you think or what doesn't work"
+  return (
+    <>
+      <Tooltip label={tooltip} multiline maw={280}>
+        <Badge
+          component="button"
+          type="button"
+          visibleFrom="sm"
+          className={classes.appMark}
+          leftSection={<ExperimentalIcon size={10} />}
+          color={experimentalColor}
+          variant="filled"
+          size="xs"
+          radius="sm"
+          onClick={open}
+          aria-label="Beta: send feedback"
+        >
+          Beta
+        </Badge>
+      </Tooltip>
+      <Tooltip label={tooltip} multiline maw={280}>
+        <ActionIcon
+          hiddenFrom="sm"
+          variant="transparent"
+          c={experimentalColor}
+          onClick={open}
+          aria-label="Beta: send feedback"
+        >
+          <ExperimentalIcon size={18} />
+        </ActionIcon>
       </Tooltip>
       <FeedbackModal opened={opened} onClose={close} />
     </>
