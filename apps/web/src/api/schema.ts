@@ -4793,7 +4793,6 @@ export interface components {
              * @description The record, in catches or seconds
              */
             best: number;
-            holder: string;
             /** @description Two or three letter country code */
             holderCountry?: string;
             /**
