@@ -48,7 +48,6 @@ import { EntityPage } from './entity/EntityPage'
 import { useEntityActions } from './entity/model'
 import { trickModel } from './entity/models'
 import { LoginButton } from './LoginButton'
-import { StartGuestButton } from './StartGuestButton'
 import { MergeWithTricksModal } from './MergeWithTricksModal'
 import { CommunityMergeModal } from './CommunityMergeModal'
 import { SaveSharedTrickModal } from './SaveSharedTrickModal'
@@ -332,7 +331,7 @@ function CopyTrickMenuItem({ trick, listId }: { trick: Trick; listId?: string })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
-    meta: { tourEvent: 'trick-copied', errorTitle: 'Could not copy the trick' },
+    meta: { tourEvent: 'trick-copied', errorTitle: 'Could not copy the trick', startsGuest: true },
     mutationFn: () => copyTrick(trick.id, uuidv7(), listId),
     onSuccess: (copied) => {
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
@@ -405,7 +404,7 @@ export function TrickDetail({
     invalidateTrickLibrary(queryClient)
   }
   const saveToLibrary = useMutation({
-    meta: { errorTitle: 'Could not save the trick', tourEvent: 'trick-saved' },
+    meta: { errorTitle: 'Could not save the trick', tourEvent: 'trick-saved', startsGuest: true },
     mutationFn: async () => {
       if (trickQuery.data?.community) {
         await addCommunityTrick(trickId)
@@ -471,28 +470,16 @@ export function TrickDetail({
                 <SaveToListMenu trickId={trick.id} />
               )}
             </>
-          ) : personalTrick ? (
-            <StartGuestButton
-              label="Save"
-              onStarted={
-                trick.community
-                  ? () => {
-                      saveToLibrary.mutate()
-                    }
-                  : undefined
-              }
-            />
-          ) : loggedIn ? (
+          ) : (
             <Button
               size="xs"
               leftSection={<SaveToListIcon size={14} />}
-              onClick={() => setSavingShared(true)}
+              onClick={() => (trick.community ? saveToLibrary.mutate() : setSavingShared(true))}
+              loading={saveToLibrary.isPending}
               data-tour="copy-trick"
             >
               Save
             </Button>
-          ) : (
-            <StartGuestButton label="Save" onStarted={() => setSavingShared(true)} />
           )}
         </>
       )}

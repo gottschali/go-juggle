@@ -67,7 +67,7 @@ Public names that already break the rules are listed once by a script for the mo
 
 ### 3. Readability
 
-A user can read a trick if they own it, it is public, or it is on a list they may open. A trick link from a link-only list carries the list ID. The server checks that the trick still belongs to that readable list. Those tricks stay out of global search and the readable-trick picker. Personal data (logs, goals, notes) attaches only to the user's own tricks and public ones. From a shared list, "Add to my library" offers the community match first and a private copy second. This fixes the shared-list bug in #367 without publishing anything.
+A user can read a trick if they own it, it is public, or it is on a list they may open. A trick link from a link-only list carries the list ID. The server checks that the trick still belongs to that readable list. Adding a private trick to a public list grants read access through the list. It keeps its owner and stays outside the community catalog. Link-only tricks stay out of global search and the readable-trick picker. Personal data (logs, goals, notes) attaches only to the user's own tricks and public ones. From a shared list, "Add to my library" offers the community match first and a private copy second. This fixes the shared-list bug in #367 without publishing anything.
 
 Link-only lists include the owner’s list goals and progress. Public lists hide both, and changing the list back to link-only restores their display.
 
@@ -90,7 +90,7 @@ The author is told that moderators may edit or merge the public entry, and that 
 
 The same dialog serves "Use community version" in a private trick's menu, and the nudge shown when someone creates a trick whose name or siteswap already exists in the catalog.
 
-An author can unpublish only while no other user has the trick in their library, including archived entries. Unpublishing restores private ownership of the same trick and keeps its list entries. A list the author shares can still make the trick readable. If restoring ownership would exceed the personal quota or collide with a private name or unnamed siteswap, the trick stays public until the author resolves the conflict. While other people have it in their libraries, the author can archive their own entry. Moderators can retire or merge community entries. A moderator can always retire or merge it.
+An author can unpublish only while no other user has the trick in their library, including archived entries. Unpublishing restores private ownership of the same trick and keeps its list entries. A list the author shares can still make the trick readable. If restoring ownership would exceed the personal quota or collide with a private name or unnamed siteswap, the trick stays public until the author resolves the conflict. While other people have it in their libraries, the author can archive their own entry. Moderators can merge community entries. The merge retires the source and redirects its old links.
 
 The existing #243 quotas apply to personal storage and feedback. Publishing requires a registered account. Start with 10 successful publications per account in a rolling 24-hour window. Count successful transitions to public, including republications. Unpublishing and retirement leave the count intact. A merge into an existing community trick uses no publishing slot.
 
@@ -118,7 +118,7 @@ List entries are merged within each list. When only the source has an entry, kee
 
 Popularity is the number of distinct users with the trick in their library, computed in the query, used for sorting and never displayed as a number. The catalog sorts by it by default, and the long tail is reachable through search. A "trending" sort (recent additions and logs, recomputed periodically or materialised) is a followup and could lead the catalog as a differentiator.
 
-The initial generated catalog covers prime vanilla patterns with two to five props, a maximum throw of seven and a period of up to four. The seed skips patterns already represented by a public trick. It promotes existing built-in siteswap-only tricks in place, preserving their IDs and history. Generated entries use the usual siteswap analysis, including composition data from #291. At equal popularity, named tricks come first. The system-owned Juggling basics list is the starter set. It reuses and publishes the built-in Cascade, Columns, Reverse Cascade and Fountain.
+The initial generated catalog covers prime vanilla patterns with two to five props, a maximum throw of seven and a period of up to four. The seed skips patterns already represented by a public trick. It promotes existing built-in siteswap-only tricks in place, preserving their IDs and history. Generated entries use the usual siteswap analysis, including composition data from #291. At equal popularity, named tricks come first. The Go Juggle account owns the Juggling basics list and its four published starters, Cascade, Columns, Reverse Cascade and Fountain. The Library of Juggling account owns its list and the other imported tricks. Its list references the same starter IDs and their source links still credit the Library of Juggling.
 
 ### 10. Existing data
 
@@ -141,7 +141,7 @@ Only a handful of tricks are user-created in production, so the migration adds t
 
 **The author of a public trick** sees "Community" and their credit, and does not lose their own logs and notes.
 
-Wording on screen: "Community" and "Only you", and "Make my own version" instead of "fork".
+The trick screen uses "Community", "Only you", and "Copy to my library".
 
 ## Edge cases and hazards
 
@@ -162,6 +162,8 @@ Wording on screen: "Community" and "Only you", and "Make my own version" instead
 ## Deferred
 
 - Personalized onboarding can later ask what the juggler wants to learn and how many props they already juggle, then suggest tricks from the catalog.
+
+- Standalone moderator retirement and moderator editing of community links, references, and animations. Admins can edit the trick metadata and merge duplicates.
 
 - Structured suggestions and a moderation queue, revision history with diffs, a moderator role beyond admin, aliases for names, a "trending" sort, a prop switch on logs, per-prop goals and records.
 

@@ -165,7 +165,7 @@ export const SharedListVisitor: Story = {
     await expect(canvas.getByRole('button', { name: /^Save$/ })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: /more actions/i }))
     const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))
-    await expect(await menu.findByRole('menuitem', { name: 'Make a private copy' })).toBeVisible()
+    await expect(await menu.findByRole('menuitem', { name: 'Copy to my library' })).toBeVisible()
     await userEvent.keyboard('{Escape}')
   },
 }

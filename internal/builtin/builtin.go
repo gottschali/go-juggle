@@ -39,7 +39,7 @@ const SystemEmail = service.SystemAccountEmail
 const SystemUsername = "gojuggle"
 
 // systemBio is what the system account's profile says about it.
-const systemBio = "The lists that come with Go Juggle: the common 3-ball siteswaps, and more to come."
+const systemBio = "Go Juggle’s community trick catalog and built-in lists, including Juggling basics and the common 3-ball siteswaps."
 
 // The Library of Juggling's account owns that built-in list and its tricks,
 // so they credit the site they come from rather than Go Juggle. Like the
@@ -65,7 +65,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "6"
+const seedVersion = "7"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -179,7 +179,7 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("builtin: look up the Library of Juggling: %w", err)
 	}
-	if err := s.libraryOfJuggling(ctx, loj.ID); err != nil {
+	if err := s.libraryOfJuggling(ctx, loj.ID, system.ID); err != nil {
 		return fmt.Errorf("builtin: Library of Juggling: %w", err)
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
@@ -398,7 +398,7 @@ func (s *Seeder) List(
 // holding them. Only factual metadata is imported: the site's
 // descriptions are its authors' prose, so each trick links back to its
 // page instead.
-func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) error {
+func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtype.UUID) error {
 	var data struct {
 		Tricks []lojTrick `json:"tricks"`
 	}
@@ -432,11 +432,11 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 		}
 		trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
-			OwnerID: system, Name: t.Name, SourceUrl: t.URL,
+			OwnerID: library, Community: community, Name: t.Name, SourceUrl: t.URL,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			props := t.Props
-			trick, err = s.Trick(ctx, system, t.Name, siteswapID, t.Difficulty, &props)
+			trick, err = s.Trick(ctx, library, t.Name, siteswapID, t.Difficulty, &props)
 			if err != nil {
 				return err
 			}
@@ -471,15 +471,11 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindSource, Url: tut.URL, Label: Text(label)})
 		}
-		n, err := s.links(ctx, system, trick.ID, existing, want)
+		n, err := s.links(ctx, library, trick.ID, existing, want)
 		if err != nil {
 			return fmt.Errorf("links of %q: %w", t.Name, err)
 		}
 		links += n
-	}
-
-	if err := s.seedCommunityBasics(ctx, system, ids); err != nil {
-		return fmt.Errorf("community basics: %w", err)
 	}
 
 	// Edges go in once every trick exists.
@@ -500,7 +496,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 			id := NewUUID()
 			if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
-				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: system,
+				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: library,
 			}); err != nil {
 				return fmt.Errorf("reference %s -> %s: %w", t.Slug, slug, err)
 			}
@@ -528,10 +524,13 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 		log.Printf("Library of Juggling: created %d tricks, %d links, %d references", created, links, refs)
 	}
 
-	if err := s.List(ctx, system, LibraryOfJugglingList,
+	if err := s.List(ctx, library, LibraryOfJugglingList,
 		"Tricks from libraryofjuggling.com, with links to each trick's tutorial and animation.",
 		"BookOpen", dbgen.ListVisibilityPublic, order); err != nil {
 		return err
+	}
+	if err := s.seedCommunityBasics(ctx, community, ids); err != nil {
+		return fmt.Errorf("community basics: %w", err)
 	}
 	var prerequisites [][2]pgtype.UUID
 	for _, t := range data.Tricks {
@@ -541,7 +540,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 		}
 	}
-	return s.learningPath(ctx, system, LibraryOfJugglingList, prerequisites)
+	return s.learningPath(ctx, library, LibraryOfJugglingList, prerequisites)
 }
 
 // learningPath makes a built-in list a learning path whose connections are

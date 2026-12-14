@@ -241,7 +241,7 @@ WITH moved AS (
     RETURNING l.id
 )
 UPDATE tricks t SET owner_id = $1, updated_at = now(), updated_by = $1
-WHERE t.owner_id = $2 AND t.name IS NOT NULL
+WHERE t.owner_id = $2 AND t.name IS NOT NULL AND t.visibility = 'private'
   AND t.id IN (SELECT i.trick_id FROM trick_list_items i JOIN moved m ON m.id = i.trick_list_id)
 `
 
