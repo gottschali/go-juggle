@@ -42,3 +42,10 @@ SET archived_at = CASE WHEN sqlc.arg(archived)::boolean THEN COALESCE(l.archived
 FROM eligible t
 WHERE l.user_id = sqlc.arg(user_id)::uuid AND l.trick_id = t.id
 RETURNING l.*;
+
+-- name: HasTrickData :one
+-- Whether user keeps anything on a trick: logs, goals, notes, tags and so on.
+SELECT EXISTS (
+    SELECT 1 FROM trick_library_usage
+    WHERE user_id = sqlc.arg(user_id)::uuid AND trick_id = sqlc.arg(trick_id)::uuid
+);

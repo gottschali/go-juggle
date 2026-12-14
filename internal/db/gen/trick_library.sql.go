@@ -56,6 +56,26 @@ func (q *Queries) GetTrickLibraryEntry(ctx context.Context, arg GetTrickLibraryE
 	return i, err
 }
 
+const hasTrickData = `-- name: HasTrickData :one
+SELECT EXISTS (
+    SELECT 1 FROM trick_library_usage
+    WHERE user_id = $1::uuid AND trick_id = $2::uuid
+)
+`
+
+type HasTrickDataParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	TrickID pgtype.UUID `json:"trick_id"`
+}
+
+// Whether user keeps anything on a trick: logs, goals, notes, tags and so on.
+func (q *Queries) HasTrickData(ctx context.Context, arg HasTrickDataParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasTrickData, arg.UserID, arg.TrickID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const mergeTrickLibrary = `-- name: MergeTrickLibrary :exec
 WITH source_entries AS (
     DELETE FROM trick_library WHERE trick_id = $2::uuid

@@ -16,6 +16,7 @@ type TrickBody struct {
 	PublisherPictureURL    string          `json:"publisherPictureUrl,omitempty"`
 	PublishedAt            *Time           `json:"publishedAt,omitempty" doc:"When this trick was published to the catalog"`
 	Owned                  bool            `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
+	HasMyData              bool            `json:"hasMyData,omitempty" doc:"On a single trick that is neither the viewer's nor the community's: whether they keep logs, notes or goals on it"`
 	CreatedAt              Time            `json:"createdAt"`
 	UpdatedAt              Time            `json:"updatedAt"`
 	Pattern                *TrickPattern   `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`

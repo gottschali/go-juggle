@@ -120,6 +120,10 @@ func (f *fakeTricks) LibraryEntry(context.Context, pgtype.UUID, pgtype.UUID) (db
 	return dbgen.TrickLibrary{}, f.err
 }
 
+func (f *fakeTricks) HasData(context.Context, pgtype.UUID, pgtype.UUID) (bool, error) {
+	return false, f.err
+}
+
 func (f *fakeTricks) SetLibraryArchived(_ context.Context, _, _ pgtype.UUID, archived bool) (dbgen.TrickLibrary, error) {
 	return dbgen.TrickLibrary{ArchivedAt: pgtype.Timestamptz{Valid: archived}}, f.err
 }

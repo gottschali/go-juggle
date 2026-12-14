@@ -417,6 +417,8 @@ export function TrickDetail({
   const loggedIn = Boolean(user)
   const personalTrick = Boolean(trickQuery.data?.owned || trickQuery.data?.community)
   const canPractice = loggedIn && personalTrick
+  // A shared trick practised earlier keeps showing what was recorded on it.
+  const showPersonal = canPractice || (loggedIn && Boolean(trickQuery.data?.hasMyData))
   const queryClient = useQueryClient()
   const { data: membership, isPending: membershipPending } = useQuery({
     ...trickQueries.libraryEntry(trickId),
@@ -605,14 +607,14 @@ export function TrickDetail({
               motion={fromTrickAnimation(trick.animation)}
               size={144}
             >
-              <TrickHeader trick={trick} loggedIn={canPractice} listId={listId} />
+              <TrickHeader trick={trick} loggedIn={showPersonal} listId={listId} />
             </WithPatternPreview>
           )}
           {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} editing={editing} listId={listId} />
           <TrickReferences trick={trick} editing={editing} listId={listId} />
           {canPractice ? <SamePatternTricks trick={trick} /> : null}
-          {canPractice ? (
+          {showPersonal ? (
             <>
               <TrickNoteSection trickId={trick.id} />
               <TrickProgress trickId={trick.id} props={trick.props} siteswap={trick.siteswap} />
