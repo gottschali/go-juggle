@@ -196,7 +196,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
         )}
       </Group>
 
-      <ExperimentalRibbon label="Beta">
+      <ExperimentalRibbon>
         <Box className={classes.stage} h={STAGE_HEIGHT}>
           <PatternAnimator
             key={pattern}

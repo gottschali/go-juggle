@@ -6,6 +6,6 @@
   position: absolute;
   right: 0rem;
   z-index: 2;
-  pointer-events: none;
+  cursor: pointer;
   letter-spacing: 0.04em;
 }

@@ -6,7 +6,6 @@ import {
   Button,
   Group,
   Menu,
-  Modal,
   NumberInput,
   Stack,
   Text,
@@ -34,7 +33,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
-import { FeedbackForm } from './FeedbackForm'
+import { FeedbackModal } from './FeedbackForm'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
@@ -234,14 +233,18 @@ function TrickHeader({
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
-            <Badge
-              size="xl"
-              radius="sm"
-              variant="filled"
-              leftSection={<PropCountIcon count={props} size={16} />}
+            <Group
+              gap={4}
+              wrap="nowrap"
+              c="dimmed"
+              role="img"
+              aria-label={`${props} ${props === 1 ? 'prop' : 'props'}`}
             >
-              {props}
-            </Badge>
+              <PropCountIcon count={props} size={20} />
+              <Text fw={700} size="lg" c="inherit">
+                {props}
+              </Text>
+            </Group>
           </Tooltip>
         ) : null}
         <Title order={3} style={{ overflowWrap: 'anywhere' }}>
@@ -640,11 +643,12 @@ export function TrickDetail({
           ) : null}
           <TrickSiteswap trick={trick} listId={listId} />
           {editing ? null : <TrickOwnerCredit trick={trick} />}
-          {reporting && (
-            <Modal opened title="Suggest a change or report" onClose={() => setReporting(false)}>
-              <FeedbackForm trick={trick} />
-            </Modal>
-          )}
+          <FeedbackModal
+            opened={reporting}
+            title="Suggest a change or report"
+            trick={trick}
+            onClose={() => setReporting(false)}
+          />
           {communityAction === 'unpublish' ? (
             <UnpublishTrickModal trick={trick} onClose={() => setCommunityAction(null)} />
           ) : communityAction ? (

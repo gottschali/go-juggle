@@ -19,7 +19,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addCommunityTrick, copyTrick, trickLabel, trickQueries } from '../api/tricks'
 import type { ListEntry, Trick } from '../api/types'
-import { difficultyColor, experimentalColor, likeColor, neutralColor } from '../colors'
+import { likeColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { NextIcon, PreviousIcon, SaveTrickIcon } from '../icons'
 import { fromTrickAnimation } from '../lib/animatorSettings'
@@ -30,7 +30,9 @@ import { isDragging, swipeAction, type SwipeAction } from '../lib/swipe'
 import { uuidv7 } from '../lib/uuid'
 import { PatternPreview } from './PatternPreview'
 import { SaveToListMenu } from './SaveToListMenu'
+import { BetaMark } from './ExperimentalRibbon'
 import mediaClasses from './TrickMedia.module.css'
+import classes from './TrickSwipeView.module.css'
 
 /** How long a card takes to fly off once swiped. */
 const LEAVE_MS = 220
@@ -122,27 +124,26 @@ const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
 /** One trick, as the card on top of the pile: what it is, and what the list says about it. */
 function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string }) {
   const { trick } = entry
+  const facts = [
+    trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
+    trick.difficulty != null ? `difficulty ${trick.difficulty}/10` : null,
+  ].filter(Boolean)
   return (
     <Stack gap="sm" justify="center" h="100%">
       <TrickMedia trick={trick} listId={listId} />
       <Title order={2} size="h3">
         {trickLabel(trick)}
       </Title>
-      <Group gap={6}>
+      <Group gap="xs">
         {trick.siteswap && trick.siteswap !== trickLabel(trick) ? (
           <Badge variant="outline" size="lg" tt="none">
             {trick.siteswap}
           </Badge>
         ) : null}
-        {trick.props != null ? (
-          <Badge size="lg" color={neutralColor}>
-            {trick.props} {trick.props === 1 ? 'prop' : 'props'}
-          </Badge>
-        ) : null}
-        {trick.difficulty != null ? (
-          <Badge size="lg" color={difficultyColor}>
-            Difficulty {trick.difficulty}/10
-          </Badge>
+        {facts.length > 0 ? (
+          <Text size="sm" c="dimmed">
+            {facts.join(' · ')}
+          </Text>
         ) : null}
       </Group>
       {entry.note ? (
@@ -225,6 +226,8 @@ export function TrickSwipeView({
   onClose: () => void
 }) {
   const [index, setIndex] = useState(0)
+  // While the Beta mark's feedback dialog is open, its Escape is the dialog's.
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [leaving, setLeaving] = useState<SwipeAction | null>(null)
   const suppressClick = useRef(false)
@@ -307,17 +310,14 @@ export function TrickSwipeView({
     <Modal
       opened
       onClose={onClose}
+      closeOnEscape={!feedbackOpen}
       fullScreen
       title={
         <Group gap="xs" wrap="nowrap" miw={0}>
           <Text fw={500} truncate>
             {title}
           </Text>
-          <Tooltip label="An experiment: tell us what you think of swiping through a list">
-            <Badge color={experimentalColor} style={{ flexShrink: 0 }}>
-              Experiment
-            </Badge>
-          </Tooltip>
+          <BetaMark onOpenChange={setFeedbackOpen} />
         </Group>
       }
       styles={{
@@ -379,18 +379,12 @@ export function TrickSwipeView({
               }}
             >
               {pending === 'save' ? (
-                <Badge
-                  pos="absolute"
-                  top={12}
-                  right={12}
-                  size="xl"
-                  color={likeColor}
-                  variant="filled"
-                  leftSection={<SaveTrickIcon size={16} weight="fill" />}
-                  style={{ zIndex: 1 }}
-                >
-                  {entry.trick.community ? 'Add' : 'Copy to my library'}
-                </Badge>
+                <Group className={classes.stamp} gap={6} wrap="nowrap" c={likeColor}>
+                  <SaveTrickIcon size={22} weight="fill" aria-hidden />
+                  <Text fw={800} size="lg" c="inherit">
+                    {entry.trick.community ? 'Add' : 'Copy to my library'}
+                  </Text>
+                </Group>
               ) : null}
               <TrickSwipeCard entry={entry} listId={entry.trick.community ? undefined : listId} />
             </Card>
