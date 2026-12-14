@@ -1,5 +1,6 @@
 -- name: ListCommunityCatalog :many
 -- The membership count sorts results without disclosing individual or total use.
+-- One of our users counts as much as ten jugglers elsewhere (popularity).
 SELECT sqlc.embed(t),
        (l.trick_id IS NOT NULL)::boolean AS in_library,
        (l.archived_at IS NOT NULL)::boolean AS archived
@@ -14,7 +15,7 @@ WHERE t.visibility = 'public' AND t.deleted_at IS NULL
        OR COALESCE(s.num_props, t.num_props) = ANY(sqlc.arg(props)::smallint[]))
   AND (sqlc.arg(min_difficulty)::smallint = 0 OR t.difficulty >= sqlc.arg(min_difficulty)::smallint)
   AND (sqlc.arg(max_difficulty)::smallint = 0 OR t.difficulty <= sqlc.arg(max_difficulty)::smallint)
-ORDER BY (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
+ORDER BY t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
          (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
 LIMIT sqlc.arg(row_limit)::int OFFSET sqlc.arg(row_offset)::int;
 

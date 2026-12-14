@@ -1174,6 +1174,7 @@ type Trick struct {
 	PublishedBy  pgtype.UUID        `json:"published_by"`
 	PublishedAt  pgtype.Timestamptz `json:"published_at"`
 	MergedIntoID pgtype.UUID        `json:"merged_into_id"`
+	Popularity   int32              `json:"popularity"`
 }
 
 type TrickLibrary struct {

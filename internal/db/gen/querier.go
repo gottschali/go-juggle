@@ -241,6 +241,8 @@ type Querier interface {
 	// A user can read their own tricks, public tricks, and tricks on their
 	// own or public lists. Ownership and per-user data are checked separately.
 	IsTrickReadable(ctx context.Context, arg IsTrickReadableParams) (bool, error)
+	// The survivor of a merge ranks at least as high as what it replaces.
+	KeepTrickPopularity(ctx context.Context, arg KeepTrickPopularityParams) error
 	// The last live position in a session's plan, for appending.
 	LastPlanItemPosition(ctx context.Context, sessionID pgtype.UUID) (string, error)
 	LastTemplateItemPosition(ctx context.Context, templateID pgtype.UUID) (string, error)
@@ -257,6 +259,7 @@ type Querier interface {
 	// the picker doesn't.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	// The membership count sorts results without disclosing individual or total use.
+	// One of our users counts as much as ten jugglers elsewhere (popularity).
 	ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error)
 	ListCommunityPropCounts(ctx context.Context) ([]int16, error)
 	ListEdgeEventIDs(ctx context.Context) ([]int32, error)
@@ -530,6 +533,10 @@ type Querier interface {
 	RevokeAchievementShare(ctx context.Context, arg RevokeAchievementShareParams) (int64, error)
 	// Writes the schedule a grade produced. Creates the row on first grade.
 	ScheduleTrickReview(ctx context.Context, arg ScheduleTrickReviewParams) (TrickReview, error)
+	// Fills a built-in trick's popularity and difficulty once. replaces is a
+	// seeded difficulty the new one may overwrite; a user's publication only
+	// gains a missing one.
+	SeedTrickStats(ctx context.Context, arg SeedTrickStatsParams) error
 	// The user's best value per session on a trick since a given time: what
 	// a criterion is suggested from. A session-less log counts as its own
 	// session, so a quick log is not lost. The median of these is a bar the
