@@ -12,7 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BlogByline, BlogPostBadges, BlogTags } from '../components/blog/BlogPostMeta'
+import { BlogByline, BlogPostStatus, BlogTags } from '../components/blog/BlogPostMeta'
 import { BlogRelated } from '../components/blog/BlogRelated'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { ShareButton } from '../components/ShareButton'
@@ -81,7 +81,7 @@ export default function BlogPostPage() {
           <Anchor component={Link} to={blogHref()} size="sm">
             Blog
           </Anchor>
-          <BlogPostBadges post={post} />
+          <BlogPostStatus post={post} />
           <BlogTags tags={post.tags} />
         </Group>
         {body.isLoading ? <Loader /> : null}

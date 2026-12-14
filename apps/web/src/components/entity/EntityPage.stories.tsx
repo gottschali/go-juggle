@@ -1,12 +1,14 @@
-import { Badge, Button, Menu, Text } from '@mantine/core'
+import { Button, Menu, Text } from '@mantine/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import { routines } from '../../../.storybook/msw-handlers'
+import { plannedColor } from '../../colors'
 import { ForkIcon } from '../../icons'
 import { ListIcon } from '../ListIcon'
 import { TemplateForm } from '../TemplateForm'
 import { EntityPage } from './EntityPage'
 import { templateModel } from './models'
+import { StatusMark } from '../StatusMark'
 
 const routine = routines[0]
 
@@ -82,7 +84,7 @@ export const ExtraMenuItems: Story = {
 export const ManyActions: Story = {
   args: {
     title: () => 'Morning warm-up before the long Saturday practice at the park',
-    badges: () => <Badge>Planned</Badge>,
+    badges: () => <StatusMark color={plannedColor}>Planned</StatusMark>,
     actions: () => (
       <>
         <Button size="xs" variant="light">
