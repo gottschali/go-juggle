@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { listEntries, sharedListEntries, signedIn } from '../../.storybook/msw-handlers'
+import {
+  communityBox,
+  http,
+  listEntries,
+  sharedListEntries,
+  sharedTrickList,
+  signedIn,
+} from '../../.storybook/msw-handlers'
+import { trickHref } from '../lib/routes'
 import { TrickSwipeView } from './TrickSwipeView'
 
 const meta = {
@@ -19,15 +27,50 @@ type Story = StoryObj<typeof meta>
  * saying what was saved.
  */
 export const SavingASharedTrick: Story = {
+  args: { listId: sharedTrickList.id },
   beforeEach: ({ msw }) => {
-    msw.use(signedIn)
+    msw.use(
+      signedIn,
+      http.post('/tricks/{id}/copy', async ({ request, response }) => {
+        const { id } = await request.json()
+        expect(new URL(request.url).searchParams.get('listId')).toBe(sharedTrickList.id)
+        return response(201).json({ ...sharedListEntries[0].trick!, id, owned: true })
+      }),
+    )
   },
   play: async ({ canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body)
     await expect(await page.findByText('1 of 3')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Open the trick' })).toHaveAttribute(
+      'href',
+      trickHref(sharedListEntries[0].trick!.id, sharedTrickList.id),
+    )
     await userEvent.click(page.getByRole('button', { name: 'Save Shower to your library' }))
     await expect(await page.findByText('2 of 3')).toBeVisible()
     await waitFor(() => expect(page.getByRole('status')).toHaveTextContent('Saved Shower'))
+  },
+}
+
+/** Saving a catalog trick from a list opens the same community entry. */
+export const SavingACommunityTrick: Story = {
+  args: { entries: [{ ...sharedListEntries[0], trick: communityBox }] },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      signedIn,
+      http.post('/tricks/{id}/library', ({ params, response }) => {
+        expect(params.id).toBe(communityBox.id)
+        return response(204).empty()
+      }),
+    )
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await page.findByRole('button', { name: 'Save Box to your library' }))
+    const saved = within(page.getByRole('status'))
+    await expect(await saved.findByRole('link', { name: 'Open' })).toHaveAttribute(
+      'href',
+      trickHref(communityBox.id),
+    )
   },
 }
 
@@ -49,7 +92,7 @@ export const OwnList: Story = {
       'aria-pressed',
       'true',
     )
-    await expect(await page.findByRole('button', { name: /^Lists/ })).toBeVisible()
+    await expect(await page.findByRole('button', { name: /^Saved/ })).toBeVisible()
   },
 }
 

@@ -82,7 +82,10 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 
 	public := shareOnList(t, lists, owner.ID, trick.ID, dbgen.ListVisibilityPublic)
-	must.OK(tricks.GetReadable(ctx, reader.ID, trick.ID))(t, "GetReadable via a public list")
+	shared := must.OK(tricks.GetReadable(ctx, pgtype.UUID{}, trick.ID))(t, "signed out via a public list")
+	assert.Equal(t, owner.ID, shared.OwnerID)
+	assert.Equal(t, dbgen.TrickVisibilityPrivate, shared.Visibility)
+	assert.Empty(t, must.OK(tricks.CommunityCatalog(ctx, reader.ID, CommunityCatalogParams{Search: "mills-mess"}))(t))
 
 	// Reading doesn't grant writing.
 	_, err = tricks.Rename(ctx, reader.ID, trick.ID, "hijacked")
@@ -91,7 +94,8 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	require.ErrorIs(t, err, ErrForbidden)
 
 	// Access goes away with the list.
-	require.NoError(t, lists.Delete(ctx, owner.ID, public.ID), "delete public list")
+	visibility := dbgen.ListVisibilityPrivate
+	must.OK(lists.Update(ctx, owner.ID, public.ID, ListPatch{Visibility: &visibility}))(t, "make the public list private")
 	_, err = tricks.GetReadable(ctx, reader.ID, trick.ID)
 	require.ErrorIs(t, err, ErrNotFound)
 	_ = private
@@ -537,7 +541,9 @@ func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
 	})
 	require.ErrorIs(t, err, ErrNotFound)
 
-	matches := must.OK(s.SharedCommunityMatches(scoped, reader.ID, private.ID))(t)
+	_, err = s.SharedCommunityMatches(ctx, pgtype.UUID{}, private.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	matches := must.OK(s.SharedCommunityMatches(scoped, pgtype.UUID{}, private.ID))(t)
 	require.Len(t, matches, 1)
 	assert.Equal(t, cascade.ID, matches[0].ID)
 	copied := must.OK(s.Fork(scoped, reader.ID, private.ID, newTestUUID(t)))(t)

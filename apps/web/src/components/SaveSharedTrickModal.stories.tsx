@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { http, sharedTrick, sharedTrickList, sharedTrickMatch } from '../../.storybook/msw-handlers'
+import {
+  guestUser,
+  http,
+  sharedTrick,
+  sharedTrickList,
+  sharedTrickMatch,
+  signedIn,
+} from '../../.storybook/msw-handlers'
 import { SaveSharedTrickModal } from './SaveSharedTrickModal'
 
 const meta = {
@@ -13,15 +20,24 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A reader with one match can save the community entry directly. */
+/** A visitor can preview a match and save it as their first guest action. */
 export const CommunityMatch: Story = {
   beforeEach: ({ msw }) => {
+    let guest = false
     msw.use(
+      http.get('/auth/me', ({ response }) =>
+        guest ? response(200).json(guestUser) : response(204).empty(),
+      ),
+      http.post('/auth/guest', ({ response }) => {
+        guest = true
+        return response(200).json({ id: guestUser.id, email: '' })
+      }),
       http.get('/tricks/{id}/community-matches', ({ request, response }) => {
         expect(new URL(request.url).searchParams.get('listId')).toBe(sharedTrickList.id)
         return response(200).json([sharedTrickMatch])
       }),
       http.post('/tricks/{id}/library', ({ params, response }) => {
+        expect(guest).toBe(true)
         expect(params.id).toBe(sharedTrickMatch.id)
         return response(204).empty()
       }),
@@ -42,6 +58,7 @@ export const CommunityMatch: Story = {
 export const PrivateCopy: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
+      signedIn,
       http.get('/tricks/{id}/community-matches', ({ response }) => response(200).json([])),
       http.post('/tricks/{id}/copy', async ({ request, response }) => {
         expect(new URL(request.url).searchParams.get('listId')).toBe(sharedTrickList.id)

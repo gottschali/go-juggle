@@ -58,6 +58,7 @@ export const SearchCommunity: Story = {
   },
   play: async ({ canvas, canvasElement, userEvent, args }) => {
     const input = canvas.getByRole('textbox', { name: 'Trick' })
+    await userEvent.click(input)
     await userEvent.type(input, 'Box')
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('option', { name: 'Search community' }))
@@ -77,6 +78,7 @@ export const SearchCommunity: Story = {
 export const FrequentSuggestions: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
+      signedIn,
       http.get('/tricks/least-recent', ({ response }) => response(200).json(frequentSuggestions)),
     )
   },

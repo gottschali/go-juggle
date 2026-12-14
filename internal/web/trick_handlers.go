@@ -748,10 +748,11 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks/{id}/community-matches",
 		Summary:     "Find community alternatives to copying a trick",
-		Middlewares: requireAuth(api, auth),
+		Middlewares: optionalAuth(auth),
 	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]publicationMatchBody], error) {
 		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
-		return renderAll(toPublicationMatchBody)(tricks.SharedCommunityMatches(ctx, currentUser(ctx).ID, input.ID.UUID()))
+		user, _ := UserFromContext(ctx)
+		return renderAll(toPublicationMatchBody)(tricks.SharedCommunityMatches(ctx, user.ID, input.ID.UUID()))
 	})
 
 	huma.Register(api, huma.Operation{
