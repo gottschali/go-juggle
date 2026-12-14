@@ -164,6 +164,7 @@ type trickService interface {
 	AddCommunityTrick(ctx context.Context, viewer, id pgtype.UUID) error
 	AddCommunityBasics(ctx context.Context, viewer pgtype.UUID) error
 	LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error)
+	HasData(ctx context.Context, user, id pgtype.UUID) (bool, error)
 	SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error)
 	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error)
@@ -269,6 +270,17 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 			return nil, serviceErrStatus(err)
 		}
 		return respond(toTrickBody(view, viewer)), nil
+	}
+	// A trick's own page also says whether the viewer keeps data on it.
+	respondDetail := func(ctx context.Context, viewer pgtype.UUID, t dbgen.Trick, err error) (*output[trickBody], error) {
+		res, err := respondTrick(ctx, viewer, t, err)
+		if err != nil || !viewer.Valid || res.Body.Owned || res.Body.Community {
+			return res, err
+		}
+		if res.Body.HasMyData, err = tricks.HasData(ctx, viewer, t.ID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return res, nil
 	}
 
 	huma.Register(api, huma.Operation{
@@ -498,7 +510,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
 		user, _ := UserFromContext(ctx)
 		trick, err := tricks.GetDetail(ctx, user.ID, input.ID.UUID())
-		return respondTrick(ctx, user.ID, trick, err)
+		return respondDetail(ctx, user.ID, trick, err)
 	})
 
 	huma.Register(api, huma.Operation{
@@ -511,7 +523,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		user, _ := UserFromContext(ctx)
 		ctx = service.WithTrickListAccess(ctx, input.ID.UUID())
 		trick, err := tricks.GetDetail(ctx, user.ID, input.TrickID.UUID())
-		return respondTrick(ctx, user.ID, trick, err)
+		return respondDetail(ctx, user.ID, trick, err)
 	})
 
 	type trickLibraryBody struct {

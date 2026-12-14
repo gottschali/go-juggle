@@ -328,6 +328,21 @@ func importPropsMatches(props int, candidates []dbgen.Trick) []dbgen.Trick {
 	return matching
 }
 
+// loggedResults is the keys of what user has logged on a trick.
+func (s *ImportService) loggedResults(ctx context.Context, user, trickID pgtype.UUID, loc *time.Location) (map[string]bool, error) {
+	logged, err := s.q.ListLogsByTrick(ctx, dbgen.ListLogsByTrickParams{TrickID: trickID, UserID: user, Limit: 10000})
+	if err != nil {
+		return nil, fmt.Errorf("import: list logs: %w", err)
+	}
+	have := map[string]bool{}
+	for _, l := range logged {
+		if v := numericToFloat64(l.MaxValue); v != nil {
+			have[logKey(l.Metric, *v, l.PerformedAt.Time, loc)] = true
+		}
+	}
+	return have, nil
+}
+
 // Plan groups records by trick, prefers an unambiguous community match, and
 // marks results already logged against the selected trick. Nothing is written.
 func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []ImportRecord, skipped []ImportSkip, loc *time.Location) (ImportPlan, error) {
@@ -413,33 +428,42 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 	for i := range plan.Tricks {
 		trick := &plan.Tricks[i]
 		key := keys[i]
-		if match := matchPracticeImport(key, byPattern, byCommunityName); match != nil {
+		var owned dbgen.Trick
+		if t, ok := byName[strings.ToLower(trick.Name)]; ok {
+			owned = t
+		} else if key.pattern != "" {
+			if owned, err = findForSiteswap(ctx, s.q, owner, key.pattern); err != nil {
+				return ImportPlan{}, err
+			}
+		}
+		match := matchPracticeImport(key, byPattern, byCommunityName)
+
+		// A community match wins, unless the records already went into the
+		// user's own trick: importing them elsewhere would log them twice.
+		var have map[string]bool
+		if match != nil {
+			if have, err = s.loggedResults(ctx, owner, match.ID, loc); err != nil {
+				return ImportPlan{}, err
+			}
+		}
+		// Another pattern-mate of a named record isn't its history.
+		named, byItsName := byName[strings.ToLower(trick.Name)]
+		if owned.ID.Valid && len(have) == 0 && (match == nil || (byItsName && named.ID == owned.ID) || key.name == "") {
+			ownLogs, err := s.loggedResults(ctx, owner, owned.ID, loc)
+			if err != nil {
+				return ImportPlan{}, err
+			}
+			if match == nil || len(ownLogs) > 0 {
+				match, have = nil, ownLogs
+				trick.Existing, trick.ExistingName = owned.ID, owned.Name.String
+			}
+		}
+		if match != nil {
 			trick.Existing, trick.ExistingName = match.ID, match.Name.String
 			trick.Siteswap = notationByID[match.ID]
 			trick.Community = true
 			if !match.Name.Valid {
 				trick.ExistingName = trick.Siteswap
-			}
-		} else if owned, ok := byName[strings.ToLower(trick.Name)]; ok {
-			trick.Existing, trick.ExistingName = owned.ID, owned.Name.String
-		} else if key.pattern != "" {
-			owned, err := findForSiteswap(ctx, s.q, owner, key.pattern)
-			if err != nil {
-				return ImportPlan{}, err
-			}
-			trick.Existing, trick.ExistingName = owned.ID, owned.Name.String
-		}
-		if !trick.Existing.Valid {
-			continue
-		}
-		logged, err := s.q.ListLogsByTrick(ctx, dbgen.ListLogsByTrickParams{TrickID: trick.Existing, UserID: owner, Limit: 10000})
-		if err != nil {
-			return ImportPlan{}, fmt.Errorf("import: list logs: %w", err)
-		}
-		have := map[string]bool{}
-		for _, l := range logged {
-			if v := numericToFloat64(l.MaxValue); v != nil {
-				have[logKey(l.Metric, *v, l.PerformedAt.Time, loc)] = true
 			}
 		}
 		for j := range trick.Logs {

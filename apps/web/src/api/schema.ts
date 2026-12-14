@@ -5947,6 +5947,8 @@ export interface components {
              * @description Published difficulty, 1-10
              */
             difficulty: number | null;
+            /** @description On a single trick that is neither the viewer's nor the community's: whether they keep logs, notes or goals on it */
+            hasMyData?: boolean;
             /** Format: uuid */
             id: string;
             name: string | null;
