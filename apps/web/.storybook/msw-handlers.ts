@@ -788,6 +788,7 @@ export const mswHandlers = [
     response(200).json([trick531, cascade, trick441, millsMess]),
   ),
   http.get('/tricks/{id}/links', ({ response }) => response(200).json([])),
+  http.get('/tricks/{id}/records', ({ response }) => response(200).json({ records: [] })),
   http.post('/tricks/{id}/copy', async ({ request, response }) =>
     response(201).json({ ...trick531, id: (await request.json()).id, owned: true }),
   ),

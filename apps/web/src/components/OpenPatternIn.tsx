@@ -15,6 +15,8 @@ interface OpenPatternInProps {
   pattern: string
   /** An app (its registry id) to leave out of the list, the one the menu is in. */
   without?: string
+  /** The pattern's own page on Juggling Records, opened in place of a search there. */
+  recordsUrl?: string
   /**
    * Open at this point of the page, with no button, until `onClose`: a right
    * click on a pattern's link. Left out, the menu hangs from an "Open in" button.
@@ -29,7 +31,7 @@ interface OpenPatternInProps {
  * (the game takes no sync pattern) is greyed out, saying why. Hangs from a
  * button, or opens at the cursor for a right click on a `SiteswapLink`.
  */
-export function OpenPatternIn({ pattern, without, at }: OpenPatternInProps) {
+export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternInProps) {
   // The analysis is cached, so a pattern shown with its info costs nothing.
   const { info } = useDetectedSiteswap(pattern, 0)
   const needed = info ? featuresOf(info) : []
@@ -68,7 +70,10 @@ export function OpenPatternIn({ pattern, without, at }: OpenPatternInProps) {
           onNavigate={close}
           item={{
             component: 'a',
-            href: site.href(pattern, jugglers),
+            href:
+              site.id === 'juggling-records' && recordsUrl
+                ? recordsUrl
+                : site.href(pattern, jugglers),
             target: '_blank',
             rel: 'noopener noreferrer',
           }}

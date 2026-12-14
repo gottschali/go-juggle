@@ -2551,6 +2551,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get what jugglers on juggling-records.com have done on a trick's pattern */
+        get: operations["get-trick-records"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/references": {
         parameters: {
             query?: never;
@@ -4769,6 +4786,46 @@ export interface components {
             trickId?: string;
             /** @description That trick's name, after a rename; for nameTaken, the trick that has the name */
             trickName?: string;
+        };
+        PatternRecordBody: {
+            /**
+             * Format: int32
+             * @description The record, in catches or seconds
+             */
+            best: number;
+            holder: string;
+            /** @description Two or three letter country code */
+            holderCountry?: string;
+            /**
+             * Format: int32
+             * @description Jugglers with a result in this unit
+             */
+            jugglers: number;
+            /**
+             * Format: int32
+             * @description Catches, or seconds: half the jugglers got this far
+             */
+            median: number;
+            /** @enum {string} */
+            metric: "catches" | "duration";
+            /**
+             * Format: int32
+             * @description Catches, or seconds: a quarter of the jugglers got this far
+             */
+            p75: number;
+            /** Format: date */
+            performedOn?: string;
+            /** @description The record's page on juggling-records.com */
+            url: string;
+        };
+        PatternRecordsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PatternRecordsBody.json
+             */
+            readonly $schema?: string;
+            records: components["schemas"]["PatternRecordBody"][];
         };
         PatternStatsBody: {
             /**
@@ -12979,6 +13036,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrickRateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-trick-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternRecordsBody"];
                 };
             };
             /** @description Error */

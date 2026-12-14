@@ -102,6 +102,7 @@ const domains = {
   ],
   tricks: [
     trickQueries.all(),
+    trickQueries.records(ID),
     trickQueries.list(),
     trickQueries.readable(),
     trickQueries.allForTrick(ID),

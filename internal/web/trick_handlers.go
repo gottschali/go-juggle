@@ -165,6 +165,7 @@ type trickService interface {
 	AddCommunityBasics(ctx context.Context, viewer pgtype.UUID) error
 	LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error)
 	HasData(ctx context.Context, user, id pgtype.UUID) (bool, error)
+	Records(ctx context.Context, user, id pgtype.UUID) ([]dbgen.PatternRecord, error)
 	SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error)
 	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error)

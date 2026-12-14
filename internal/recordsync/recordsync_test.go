@@ -1,8 +1,10 @@
 package recordsync
 
 import (
+	"context"
 	"os"
 	"testing"
+	"time"
 )
 
 func TestSplitName(t *testing.T) {
@@ -106,5 +108,26 @@ func TestLadder(t *testing.T) {
 	want := Steps{Jugglers: 4, P25: 20, Median: 30, P75: 40, Best: 50}
 	if l.Seconds != nil || l.Catches == nil || *l.Catches != want {
 		t.Errorf("ladder = %+v %+v", l.Catches, l.Seconds)
+	}
+}
+
+func TestRefresh(t *testing.T) {
+	page, err := os.ReadFile("testdata/pattern-1735.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(dir+"/pattern-1735.html", page, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Served from the cache, so nothing is fetched.
+	f := &Fetcher{CacheDir: dir, MaxAge: time.Hour, BaseURL: "http://invalid.invalid"}
+	got, err := Refresh(context.Background(), f, SeedEntry{Pages: []int{1735}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := got.Seconds
+	if b == nil || b.Jugglers == 0 || b.Best < b.Median || b.Juggler == "" || b.URL == "" {
+		t.Errorf("seconds = %+v", b)
 	}
 }
