@@ -72,6 +72,7 @@ cd apps/web && pnpm run dev   # http://localhost:5173
 
 ```bash
 make db-up      # Postgres in a docker/podman container, dev + test databases, migrated
+                # (or, for tests only, without one: scripts/with-postgres make test)
 go run ./cmd/devdb seed   # test users, example tricks and lists
 go run ./cmd/devdb --help
 ```

@@ -32,17 +32,35 @@ func newContainer(engine, port string) (*container, error) {
 		engine = os.Getenv("CONTAINER_ENGINE")
 	}
 	if engine == "" {
-		for _, candidate := range []string{"docker", "podman"} {
-			if _, err := exec.LookPath(candidate); err == nil {
-				engine = candidate
-				break
-			}
-		}
+		engine = detectEngine(port)
 	}
 	if engine == "" {
 		return nil, errors.New("neither docker nor podman found on PATH")
 	}
 	return &container{engine: engine, port: port}, nil
+}
+
+// detectEngine picks among the installed engines: the one already running
+// the container, else the one that has it, else the first. Using the other
+// one would make a second container that fights over the port.
+func detectEngine(port string) string {
+	var installed []*container
+	for _, engine := range []string{"docker", "podman"} {
+		if _, err := exec.LookPath(engine); err == nil {
+			installed = append(installed, &container{engine: engine, port: port})
+		}
+	}
+	for _, all := range []bool{false, true} {
+		for _, c := range installed {
+			if found, err := c.find(all); err == nil && found {
+				return c.engine
+			}
+		}
+	}
+	if len(installed) == 0 {
+		return ""
+	}
+	return installed[0].engine
 }
 
 // output runs the engine with args and returns its trimmed stdout.

@@ -33,7 +33,9 @@ var rootCmd = &cobra.Command{
 	Use:   "devdb",
 	Short: "Manage the local dev Postgres",
 	Long: `devdb manages the local dev Postgres: a docker or podman container holding a
-dev database (` + devDB + `) and a test database (` + testDB + `).
+dev database (` + devDB + `) and a test database (` + testDB + `). A linked git
+worktree gets a pair of its own, suffixed with its name, so that one branch's
+migrations don't break another's.
 
 Commands act on DATABASE_URL when set (also read from .env), otherwise on the
 container's dev database. --test targets the test database instead.`,
@@ -45,23 +47,44 @@ var upCmd = &cobra.Command{
 	Short: "Start the container, create the test database, migrate both",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		c, err := newContainer(engineFlag, portFlag)
+		ctx := cmd.Context()
+		dev := databaseURL(false)
+		// A server that already answers is used as it is, whoever started it.
+		if !reachable(ctx, dev) {
+			c, err := newContainer(engineFlag, portFlag)
+			if err != nil {
+				return err
+			}
+			if err := c.start(); err != nil {
+				return err
+			}
+			if err := waitReady(ctx, maintenanceURL(dev)); err != nil {
+				return err
+			}
+		}
+		name, err := databaseName(dev)
 		if err != nil {
 			return err
 		}
-		if err := c.start(); err != nil {
+		created, err := createDatabase(ctx, dev, name, false)
+		if err != nil {
 			return err
 		}
-		ctx := cmd.Context()
-		dev := databaseURL(false)
-		if err := waitReady(ctx, dev); err != nil {
+		test, err := databaseName(databaseURL(true))
+		if err != nil {
 			return err
 		}
-		if err := createDatabase(ctx, dev, testDB, false); err != nil {
+		if _, err := createDatabase(ctx, dev, test, false); err != nil {
 			return err
 		}
 		for _, dsn := range []string{dev, databaseURL(true)} {
 			if err := migrate(ctx, dsn, "up"); err != nil {
+				return err
+			}
+		}
+		// A worktree's new database gets the same logins and examples.
+		if created {
+			if err := devseed.Run(ctx, dev); err != nil {
 				return err
 			}
 		}
@@ -152,7 +175,7 @@ var resetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if err := createDatabase(ctx, dsn, name, true); err != nil {
+		if _, err := createDatabase(ctx, dsn, name, true); err != nil {
 			return err
 		}
 		if err := migrate(ctx, dsn, "up"); err != nil {
@@ -165,6 +188,16 @@ var resetCmd = &cobra.Command{
 	},
 }
 
+var urlCmd = &cobra.Command{
+	Use:   "url",
+	Short: "Print the database's URL",
+	Args:  cobra.NoArgs,
+	RunE: func(*cobra.Command, []string) error {
+		fmt.Println(databaseURL(testFlag))
+		return nil
+	},
+}
+
 var psqlCmd = &cobra.Command{
 	Use:   "psql",
 	Short: "Open a psql shell in the container",
@@ -174,9 +207,9 @@ var psqlCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		name := devDB
-		if testFlag {
-			name = testDB
+		name, err := databaseName(databaseURL(testFlag))
+		if err != nil {
+			return err
 		}
 		return c.psql(name)
 	},
@@ -196,7 +229,7 @@ func main() {
 		"target the test database ("+testDB+") instead of the dev one")
 	resetCmd.Flags().BoolVar(&noSeedFlag, "no-seed", false, "skip seeding after migrating")
 
-	rootCmd.AddCommand(upCmd, downCmd, destroyCmd, migrateCmd, rollbackCmd, redoCmd, statusCmd, seedCmd, resetCmd, psqlCmd)
+	rootCmd.AddCommand(upCmd, downCmd, destroyCmd, migrateCmd, rollbackCmd, redoCmd, statusCmd, seedCmd, resetCmd, psqlCmd, urlCmd)
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}
@@ -207,7 +240,8 @@ func main() {
 func databaseURL(test bool) string {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
-		dsn = fmt.Sprintf("postgres://%s:%s@localhost:%s/%s?sslmode=disable", pgUser, pgPassword, portFlag, devDB)
+		dsn = fmt.Sprintf("postgres://%s:%s@localhost:%s/%s?sslmode=disable",
+			pgUser, pgPassword, portFlag, devDB+worktreeSuffix())
 	}
 	if !test {
 		return dsn
@@ -216,7 +250,7 @@ func databaseURL(test bool) string {
 	if err != nil {
 		return dsn
 	}
-	u.Path = "/" + testDB
+	u.Path = "/" + testDB + worktreeSuffix()
 	return u.String()
 }
 
@@ -257,24 +291,42 @@ func waitReady(ctx context.Context, dsn string) error {
 	}
 }
 
-// createDatabase creates name on dsn's server if missing. With recreate,
-// it drops name first, disconnecting anything still using it.
-func createDatabase(ctx context.Context, dsn, name string, recreate bool) error {
+// maintenanceURL is dsn's server's own database, there before ours are.
+func maintenanceURL(dsn string) string {
 	u, err := url.Parse(dsn)
 	if err != nil {
-		return fmt.Errorf("parse database url: %w", err)
+		return dsn
 	}
 	u.Path = "/postgres"
-	conn, err := pgx.Connect(ctx, u.String())
+	return u.String()
+}
+
+// reachable reports whether dsn's server answers.
+func reachable(ctx context.Context, dsn string) bool {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	conn, err := pgx.Connect(ctx, maintenanceURL(dsn))
 	if err != nil {
-		return fmt.Errorf("connect to maintenance database: %w", err)
+		return false
+	}
+	_ = conn.Close(ctx)
+	return true
+}
+
+// createDatabase creates name on dsn's server if missing, and reports
+// whether it did. With recreate, it drops name first, disconnecting anything
+// still using it.
+func createDatabase(ctx context.Context, dsn, name string, recreate bool) (bool, error) {
+	conn, err := pgx.Connect(ctx, maintenanceURL(dsn))
+	if err != nil {
+		return false, fmt.Errorf("connect to maintenance database: %w", err)
 	}
 	defer func() { _ = conn.Close(ctx) }()
 
 	ident := pgx.Identifier{name}.Sanitize()
 	if recreate {
 		if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+ident+" WITH (FORCE)"); err != nil {
-			return fmt.Errorf("drop database %s: %w", name, err)
+			return false, fmt.Errorf("drop database %s: %w", name, err)
 		}
 		log.Printf("dropped database %s", name)
 	}
@@ -282,16 +334,16 @@ func createDatabase(ctx context.Context, dsn, name string, recreate bool) error 
 	var exists bool
 	const existsQuery = "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)"
 	if err := conn.QueryRow(ctx, existsQuery, name).Scan(&exists); err != nil {
-		return fmt.Errorf("check database %s: %w", name, err)
+		return false, fmt.Errorf("check database %s: %w", name, err)
 	}
 	if exists {
-		return nil
+		return false, nil
 	}
 	if _, err := conn.Exec(ctx, "CREATE DATABASE "+ident); err != nil {
-		return fmt.Errorf("create database %s: %w", name, err)
+		return false, fmt.Errorf("create database %s: %w", name, err)
 	}
 	log.Printf("created database %s", name)
-	return nil
+	return true, nil
 }
 
 // migrate runs one goose operation (up, down, redo, status) against dsn.
