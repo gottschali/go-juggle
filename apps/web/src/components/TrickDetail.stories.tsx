@@ -176,6 +176,26 @@ export const SharedListVisitor: Story = {
   },
 }
 
+/** A shared trick the viewer practised earlier still shows what they recorded on it. */
+export const SharedTrickWithMyData: Story = {
+  args: { trickId: sharedTrick.id },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      signedIn,
+      http.get('/tricks/{id}', ({ response }) =>
+        response(200).json({ ...sharedTrick, hasMyData: true }),
+      ),
+      http.get('/tricks/{id}/note', ({ response }) =>
+        response(200).json({ note: 'Elbows in.', difficulty: null, updatedAt: null }),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('My notes')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: /^Add$/ })).toBeVisible()
+  },
+}
+
 /** Saving a community trick makes list and routine destinations available. */
 export const SavingToTheLibrary: Story = {
   beforeEach: ({ msw }) => {

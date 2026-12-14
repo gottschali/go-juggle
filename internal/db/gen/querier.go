@@ -234,6 +234,8 @@ type Querier interface {
 	HasCommunityPattern(ctx context.Context, siteswapID pgtype.UUID) (bool, error)
 	// Archived membership still represents past use of the community trick.
 	HasOtherTrickLibraryMembers(ctx context.Context, arg HasOtherTrickLibraryMembersParams) (bool, error)
+	// Whether user keeps anything on a trick: logs, goals, notes, tags and so on.
+	HasTrickData(ctx context.Context, arg HasTrickDataParams) (bool, error)
 	InsertMedia(ctx context.Context, arg InsertMediaParams) error
 	// Whether Postgres knows the time zone: the sweep computes each user's
 	// local day with it, and an unknown one would fail the whole sweep.
