@@ -12,7 +12,7 @@ import (
 )
 
 const listPracticeImportMatches = `-- name: ListPracticeImportMatches :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, COALESCE(s.notation, '')::text AS notation
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, COALESCE(s.notation, '')::text AS notation, COALESCE(s.num_props, t.num_props, 0)::smallint AS num_props
 FROM tricks t
 LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 WHERE t.visibility = 'public' AND t.deleted_at IS NULL
@@ -27,6 +27,7 @@ type ListPracticeImportMatchesParams struct {
 type ListPracticeImportMatchesRow struct {
 	Trick    Trick  `json:"trick"`
 	Notation string `json:"notation"`
+	NumProps int16  `json:"num_props"`
 }
 
 func (q *Queries) ListPracticeImportMatches(ctx context.Context, arg ListPracticeImportMatchesParams) ([]ListPracticeImportMatchesRow, error) {
@@ -58,6 +59,7 @@ func (q *Queries) ListPracticeImportMatches(ctx context.Context, arg ListPractic
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
 			&i.Notation,
+			&i.NumProps,
 		); err != nil {
 			return nil, err
 		}

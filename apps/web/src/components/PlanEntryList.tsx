@@ -28,7 +28,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -41,7 +41,7 @@ import {
   ReviewSlotIcon,
 } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
-import { trickLabel, trickQueries } from '../api/tricks'
+import { trickLabel } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick, TrickConstraints } from '../api/types'
 import { barPresets, entryProgress, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
@@ -62,6 +62,7 @@ export interface PlanListEntry {
   id: string
   kind: PlanEntryKind
   trickId: string | null
+  trick?: Trick
   note: string | null
   /** The bar in force, whether this entry's own or the trick's criterion. */
   bar: Bar | null
@@ -224,10 +225,7 @@ function EntryRow<E extends PlanListEntry>({
   onChanged: () => void
 }) {
   const [editingBar, setEditingBar] = useState(false)
-  const trick = useQuery({
-    ...trickQueries.detail(entry.trickId ?? ''),
-    enabled: Boolean(entry.trickId),
-  }).data
+  const trick = entry.trick
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: entry.id,
     disabled: !editable,

@@ -187,6 +187,33 @@ func TestPracticeImportPrefersCommunityAndKeepsVideosPrivate(t *testing.T) {
 		must.OK(tricks.GetNote(ctx, owner.ID, cascade.ID))(t).Note.String)
 }
 
+func TestPracticeImportMatchesNamedCommunityTrickWhenGuessDiffers(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	imports := NewImportService(q, pool)
+	tricks := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, owner := createTestUser(t, q), createTestUser(t, q)
+	for _, props := range []int16{3, 5} {
+		trick := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+			Name: new("Cascade"), NumProps: new(props),
+		}))(t)
+		must.OK(tricks.Publish(ctx, author, trick.ID, "Cascade", ""))(t)
+	}
+	date := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	records := []ImportRecord{
+		{TrickName: "3 ball Cascade", Catches: new(20.0), Date: date},
+		{TrickName: "4 ball Cascade", Catches: new(10.0), Date: date},
+		{TrickName: "Cascade", Catches: new(10.0), Date: date},
+	}
+	plan := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	require.Len(t, plan.Tricks, 3)
+	assert.True(t, plan.Tricks[0].Community)
+	assert.Equal(t, "Cascade", plan.Tricks[0].ExistingName)
+	assert.False(t, plan.Tricks[1].Existing.Valid, "a known different count cannot match")
+	assert.False(t, plan.Tricks[2].Existing.Valid, "a name shared by multiple counts is ambiguous")
+}
+
 func TestPracticeImportRejectsWithdrawnCommunityMatch(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()

@@ -35,6 +35,20 @@ SELECT EXISTS (
       )
 )::boolean AS readable;
 
+-- name: ListReadableTricksByIDs :many
+SELECT t.* FROM tricks t
+WHERE t.id = ANY(sqlc.arg(ids)::uuid[]) AND t.deleted_at IS NULL
+  AND (
+    t.owner_id = sqlc.arg(user_id)
+    OR t.visibility = 'public'
+    OR EXISTS (
+        SELECT 1 FROM trick_list_items i
+        JOIN trick_lists l ON l.id = i.trick_list_id
+        WHERE i.trick_id = t.id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND (l.visibility = 'public' OR l.user_id = sqlc.arg(user_id))
+    )
+  );
+
 -- name: GetTrickOnReadableList :one
 -- The viewer supplied this list's ID. Only live entries on that exact
 -- list grant access, and a private list still requires ownership.
@@ -59,8 +73,8 @@ WHERE l.user_id = sqlc.arg(user_id) AND t.deleted_at IS NULL
 ORDER BY t.name, t.id;
 
 -- name: ListReadableTricks :many
--- Every trick the user can read without a list link. Pickers use it to
--- offer built-in and public tricks alongside the user's.
+-- Pickers offer library members and tricks from readable lists. The graph
+-- can include the catalog as well.
 SELECT * FROM tricks t
 WHERE t.deleted_at IS NULL
   AND NOT EXISTS (
@@ -69,15 +83,18 @@ WHERE t.deleted_at IS NULL
   )
   AND (
     t.owner_id = sqlc.arg(user_id)
-    OR t.visibility = 'public'
-    OR EXISTS (
+    OR (t.visibility = 'public' AND (sqlc.arg(include_catalog)::boolean OR EXISTS (
+        SELECT 1 FROM trick_library m
+        WHERE m.user_id = sqlc.arg(user_id) AND m.trick_id = t.id
+    )))
+    OR (t.visibility <> 'public' AND EXISTS (
         SELECT 1 FROM trick_list_items i
         JOIN trick_lists l ON l.id = i.trick_list_id
         WHERE i.trick_id = t.id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
           AND (l.visibility = 'public' OR l.user_id = sqlc.arg(user_id))
-    )
+    ))
   )
-ORDER BY t.name;
+ORDER BY t.name, t.id;
 
 -- name: UpdateTrickName :one
 UPDATE tricks SET name = $2, updated_at = $3, updated_by = $4

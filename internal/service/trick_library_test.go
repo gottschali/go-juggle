@@ -31,9 +31,7 @@ func TestTrickLibraryListActivity(t *testing.T) {
 	_, err = tricks.GetReadable(ctx, reader.ID, private.ID)
 	require.ErrorIs(t, err, ErrNotFound)
 	must.OK(tricks.GetReadable(ctx, reader.ID, public.ID))(t)
-	readable := must.OK(tricks.ListReadable(ctx, reader.ID))(t)
-	require.Len(t, readable, 1)
-	assert.Equal(t, public.ID, readable[0].ID)
+	assert.Empty(t, must.OK(tricks.ListReadable(ctx, reader.ID))(t), "the picker does not preload the catalog")
 	fork := must.OK(tricks.Fork(ctx, reader.ID, public.ID, newTestUUID(t)))(t)
 	assert.Equal(t, dbgen.TrickVisibilityPrivate, fork.Visibility)
 	_, err = tricks.GetReadable(ctx, curator.ID, fork.ID)
@@ -63,6 +61,14 @@ func TestTrickLibraryListActivity(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, lookup, curator.ID, public.ID).Scan(&archived))
 	require.True(t, archived.Valid)
 	assert.True(t, at.Equal(archived.Time), "activity preserves the original archive time")
+
+	require.NoError(t, tricks.AddCommunityTrick(ctx, reader.ID, public.ID))
+	readable := must.OK(tricks.ListReadable(ctx, reader.ID))(t)
+	var ids []pgtype.UUID
+	for _, trick := range readable {
+		ids = append(ids, trick.ID)
+	}
+	assert.Contains(t, ids, public.ID)
 }
 
 func TestGuestAdoptionCombinesTrickLibrary(t *testing.T) {

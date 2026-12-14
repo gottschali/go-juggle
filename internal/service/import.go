@@ -284,33 +284,48 @@ func logKey(metric dbgen.Metric, value float64, at time.Time, loc *time.Location
 }
 
 type importMatchKey struct {
-	name    string
-	pattern string
-	props   int
+	name     string
+	pattern  string
+	props    int
+	explicit bool
 }
 
 func practiceImportKey(raw, notation string) importMatchKey {
 	pattern := CanonicalNotation(notation)
-	name := publicationName(raw, pattern)
-	key := importMatchKey{name: strings.ToLower(name), pattern: pattern}
+	name := strings.Join(strings.Fields(raw), " ")
+	key := importMatchKey{
+		name: strings.ToLower(communityMatchName(publicationName(raw, pattern))), pattern: pattern,
+		explicit: siteswap.ExplicitNotationFromName(raw) != "",
+	}
 	if prefix := propPrefix.FindStringSubmatch(name); prefix != nil {
-		key.name = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(name, prefix[0])))
 		key.props, _ = strconv.Atoi(prefix[1])
 	}
 	return key
 }
 
-func matchPracticeImport(key importMatchKey, candidates []dbgen.Trick) *dbgen.Trick {
-	if key.props == 0 || key.pattern != "" {
-		return uniqueCommunityTrick(candidates, key.name)
-	}
-	var counted []dbgen.Trick
-	for _, trick := range candidates {
-		if trick.NumProps.Valid && int(trick.NumProps.Int16) == key.props {
-			counted = append(counted, trick)
+func matchPracticeImport(key importMatchKey, byPattern, byName map[string][]dbgen.Trick) *dbgen.Trick {
+	if key.pattern != "" {
+		if match := uniqueCommunityTrick(importPropsMatches(key.props, byPattern[key.pattern]), key.name); match != nil {
+			return match
 		}
 	}
-	return uniqueCommunityTrick(counted, key.name)
+	if key.explicit || key.name == "" {
+		return nil
+	}
+	return uniqueCommunityTrick(importPropsMatches(key.props, byName[key.name]), key.name)
+}
+
+func importPropsMatches(props int, candidates []dbgen.Trick) []dbgen.Trick {
+	if props == 0 {
+		return candidates
+	}
+	var matching []dbgen.Trick
+	for _, trick := range candidates {
+		if trick.NumProps.Valid && int(trick.NumProps.Int16) == props {
+			matching = append(matching, trick)
+		}
+	}
+	return matching
 }
 
 // Plan groups records by trick, prefers an unambiguous community match, and
@@ -372,7 +387,8 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		keys[i] = key
 		if key.pattern != "" {
 			patterns = append(patterns, key.pattern)
-		} else if key.name != "" {
+		}
+		if key.name != "" && !key.explicit {
 			names = append(names, key.name)
 		}
 	}
@@ -383,6 +399,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 	byPattern, byCommunityName := map[string][]dbgen.Trick{}, map[string][]dbgen.Trick{}
 	notationByID := make(map[pgtype.UUID]string, len(rows))
 	for _, row := range rows {
+		row.Trick.NumProps = pgtype.Int2{Int16: row.NumProps, Valid: row.NumProps > 0}
 		notationByID[row.Trick.ID] = row.Notation
 		if row.Notation != "" {
 			byPattern[row.Notation] = append(byPattern[row.Notation], row.Trick)
@@ -396,11 +413,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 	for i := range plan.Tricks {
 		trick := &plan.Tricks[i]
 		key := keys[i]
-		candidates := byCommunityName[key.name]
-		if key.pattern != "" {
-			candidates = byPattern[key.pattern]
-		}
-		if match := matchPracticeImport(key, candidates); match != nil {
+		if match := matchPracticeImport(key, byPattern, byCommunityName); match != nil {
 			trick.Existing, trick.ExistingName = match.ID, match.Name.String
 			trick.Siteswap = notationByID[match.ID]
 			trick.Community = true

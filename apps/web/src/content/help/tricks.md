@@ -4,53 +4,14 @@ icon: TrickLibraryIcon
 
 # Tricks
 
-A trick is one thing you juggle: a pattern ("531"), a named trick ("Mills
-Mess"), or both. Your [library](/apps/tricks) holds the tricks you keep,
-and you can read anyone's public ones.
+In [Tricks](/apps/tricks), **My library** holds your private tricks and the community tricks you use. Search by name or siteswap, and filter by props or difficulty. Use **Advanced** in My library for more siteswap filters.
 
-## What a trick holds
+## Community
 
-A trick carries as much or as little as you want:
+Open **Community** and choose **Add** to keep a shared trick in your library. Your practice, goals, tags and notes belong to you. Choose **Copy to my library** when you want a private version you can edit.
 
-- **A siteswap**, which unlocks the pattern tools: the animator, the state
-  graph, the number of props, how many catches a round is.
-- **Props and difficulty**, for filtering and sorting your library.
-- **Links**: a video, a tutorial, the page you learned it from.
-- **Related tricks**: prerequisites, variations, "leads to". The trick
-  graph draws them.
-- **A private note and your own difficulty rating**, which only you see.
-- **[Tags](/help/tags)** and membership in your [lists](/help/lists).
+From your own trick’s menu, choose **Publish to community** to share it. Moderators can edit the public entry, and you keep credit. Choose **Use community version** to move your practice and list entries to a matching trick. On a public trick, choose **Suggest a change or report** to contact the moderators.
 
-## Searching and filtering
+## Archive
 
-Search your library by name or siteswap, and filter or sort it by props,
-difficulty and [tags](/help/tags). A pattern can be written starting from
-any of its throws, so 6631 and 1663 are the same throw sequence. Search
-finds either, and a trick's page links your other tricks for the same
-pattern and shows the record over all of them.
-
-The filter bar over the table narrows it by name or siteswap, prop count
-(any number of them at once), tags and difficulty. The code button in the
-search box reads the search as a regular expression, the same way the
-[generator](/apps/generator)'s notation filter does. **Advanced** opens the
-pattern filters, over the tricks you already have:
-
-- the **period**, as a range or as specific periods, and even or odd only;
-- the **height range**: every throw between two heights, such as nothing above a 5;
-- the **throw heights** a pattern must use or must leave out;
-- the kind (**async**, **sync**, **multiplex**, **passing**) and whether it
-  is **prime** or **excited**: include, only, or exclude;
-- the **multiplex size**, the most props one hand throws at once;
-- **conditions** for anything else: pick a fact of the pattern (its orbits,
-  whether it is scramblable, ...), a comparison and a value.
-
-These read the facts of a trick's siteswap, so a trick without one drops
-out while any of them is set.
-
-## Copying a trick
-
-Tricks from a built-in list (the Library of Juggling, say) are not yours
-to edit. Save one to a list or log practice against it and it still counts
-as yours to practise; use **Copy to my library** if you want your own version
-to change. On a trick of your own, **Make a copy** (in its menu) starts a
-second trick from it, to split one trick in two.
+Choose **Archive** from a trick’s menu to hide it from your library and practice pickers. Your practice history stays. Open **View archive** from the library menu to restore it.
