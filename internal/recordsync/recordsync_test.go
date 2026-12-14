@@ -130,4 +130,18 @@ func TestRefresh(t *testing.T) {
 	if b == nil || b.Jugglers == 0 || b.Best < b.Median || b.Juggler == "" || b.URL == "" {
 		t.Errorf("seconds = %+v", b)
 	}
+
+	// A member page added since the seed has no records yet: the others
+	// still count, and only no records anywhere is an error.
+	empty := []byte("<html><body>No one has added a record for this pattern yet!</body></html>")
+	if err := os.WriteFile(dir+"/pattern-2.html", empty, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	withEmpty, err := Refresh(context.Background(), f, SeedEntry{Pages: []int{1735, 2}})
+	if err != nil || withEmpty.Seconds == nil || *withEmpty.Seconds != *b {
+		t.Errorf("with an empty page: %+v, %v", withEmpty.Seconds, err)
+	}
+	if _, err := Refresh(context.Background(), f, SeedEntry{Pages: []int{2}}); err == nil {
+		t.Error("no records on any page: want an error")
+	}
 }
