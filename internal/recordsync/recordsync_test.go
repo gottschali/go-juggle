@@ -71,3 +71,40 @@ func TestBuildAndGroups(t *testing.T) {
 		t.Errorf("groups = %+v", g)
 	}
 }
+
+func TestParsePageTiesAndSiteswap(t *testing.T) {
+	row := func(rank, id, result string) string {
+		return `<tr ><td>` + rank + `</td><td></td><td><a href="juggler_page?j=` + id + `">J</a></td><td>` + result + `</td><td>2026-01-01</td></tr>`
+	}
+	pg := ParsePage([]byte(`new SiteswapJS("animator-canvas", "b1519131", options);<table>` +
+		row("1", "a", "90c") + row("=2", "b", "50c") + row("=2", "c", "50c") + `</table>`))
+	if pg.Siteswap != "b1519131" || len(pg.Rows) != 3 || pg.Rows[2].Rank != 2 {
+		t.Fatalf("page = %+v", pg)
+	}
+}
+
+func TestBuildUsesPageSiteswap(t *testing.T) {
+	for _, c := range []struct{ name, page, canonical, modifier string }{
+		{"4 ball shower", "b1519131", "b1519131", ""},
+		{"3 ball box", "(4,2x)*", "(4,2x)*", ""},
+		{"3 ball mills mess", "3", "3", "mills mess"},
+		{"3 ball 441", "3", "441", ""},
+		{"3 ball boston mess", "", "", "boston mess"},
+	} {
+		p := Build(ListEntry{1, c.name}, Page{Siteswap: c.page})
+		if p.Canonical != c.canonical || p.Modifier != c.modifier {
+			t.Errorf("Build(%q, %q) = %q %q, want %q %q", c.name, c.page, p.Canonical, p.Modifier, c.canonical, c.modifier)
+		}
+	}
+}
+
+func TestLadder(t *testing.T) {
+	l := ladder([]Record{
+		{JugglerID: "a", Catches: 10}, {JugglerID: "a", Catches: 40},
+		{JugglerID: "b", Catches: 20}, {JugglerID: "c", Catches: 30}, {JugglerID: "d", Catches: 50},
+	})
+	want := Steps{Jugglers: 4, P25: 20, Median: 30, P75: 40, Best: 50}
+	if l.Seconds != nil || l.Catches == nil || *l.Catches != want {
+		t.Errorf("ladder = %+v %+v", l.Catches, l.Seconds)
+	}
+}
