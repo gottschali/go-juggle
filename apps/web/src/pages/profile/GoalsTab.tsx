@@ -1,5 +1,5 @@
-import { Anchor, Badge, Group, Loader, Progress, Select, Stack, Text, Tooltip } from '@mantine/core'
-import { SortDescendingIcon } from '../../icons'
+import { Anchor, Group, Loader, Progress, Select, Stack, Text } from '@mantine/core'
+import { CompletedIcon, SortDescendingIcon } from '../../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
 import { ListIcon } from '../../components/ListIcon'
 import { listHref, trickHref } from '../../lib/routes'
 import { accentColor, achievedColor } from '../../colors'
+import { StatusMark } from '../../components/StatusMark'
 
 function GoalTrick({ goal }: { goal: Goal }) {
   return (
@@ -71,14 +72,13 @@ function GoalStatus({ goal }: { goal: Goal }) {
   }
   const achievedOn = goalAchievedOn(goal)
   return (
-    <Tooltip
-      label={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : 'Achieved'}
-      disabled={!achievedOn}
+    <StatusMark
+      icon={CompletedIcon}
+      color={achievedColor}
+      tooltip={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : undefined}
     >
-      <Badge color={achievedColor} tt="none">
-        {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
-      </Badge>
-    </Tooltip>
+      {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
+    </StatusMark>
   )
 }
 

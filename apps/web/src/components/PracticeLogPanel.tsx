@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Alert,
   Anchor,
-  Badge,
   Button,
   Group,
   Menu,
@@ -16,7 +15,7 @@ import {
 import { UnsyncedMark } from './UnsyncedMark'
 import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import {
-  FilterIcon,
+  TagIcon,
   PlayIcon,
   SessionOngoingIcon,
   SessionPausedIcon,
@@ -55,7 +54,7 @@ import { useActiveSession, useConstrainedSessionId } from '../context/activeSess
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { EntityActions } from './entity/EntityActions'
 import { practiceLogModel, sessionModel } from './entity/models'
-import { HandSideBadge } from './HandSide'
+import { HandSideLabel } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
 import { AddPastSessionButton } from './PastSessionModal'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -66,7 +65,8 @@ import { PlanEntries } from './PlanEntries'
 import { PracticePlans } from './PracticePlans'
 import { PracticeRoutines } from './PracticeRoutines'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
-import { ReviewQueue } from './ReviewQueue'
+import { ConstrainedNote, ReviewQueue } from './ReviewQueue'
+import { StatusMark } from './StatusMark'
 import { SessionControls } from './SessionControls'
 import { SessionlessLogs } from './SessionlessLogs'
 import { SignedOutNote } from './SignedOutNote'
@@ -96,17 +96,6 @@ const SUGGESTION_COUNT = 3
  * quick-log form and a snooze button that hides it for a while (a month
  * by default, set in the user's settings).
  */
-/** Says a suggestion list keeps to the running session's training constraints. */
-function ConstrainedNote() {
-  return (
-    <Tooltip label="Only tricks that keep to this session's constraints">
-      <Badge size="xs" variant="outline" leftSection={<FilterIcon size={10} />}>
-        Constrained
-      </Badge>
-    </Tooltip>
-  )
-}
-
 function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
   const queryClient = useQueryClient()
   const constrainedBy = useConstrainedSessionId()
@@ -413,7 +402,7 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
       <Table.Td>
         <Group gap={6} wrap="nowrap">
           <Text size="sm">{logValue(log)}</Text>
-          {log.side ? <HandSideBadge side={log.side} /> : null}
+          {log.side ? <HandSideLabel side={log.side} /> : null}
           <UnsyncedMark id={log.id} />
         </Group>
       </Table.Td>
@@ -535,7 +524,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
                   {location}
                 </Text>
               ) : null}
-              {session.mapTag && <Badge>{session.mapTag}</Badge>}
+              {session.mapTag && <StatusMark icon={TagIcon}>{session.mapTag}</StatusMark>}
             </Group>
           )}
         </Stack>

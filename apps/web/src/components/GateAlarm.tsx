@@ -1,9 +1,10 @@
-import { ActionIcon, Badge, Group, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, Tooltip } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { AlarmIcon, StopIcon } from '../icons'
 import { playChord, resumeAudio } from '../lib/beatAudio'
 import { formatClock, formatDuration } from '../lib/duration'
 import { alarmColor, neutralColor } from '../colors'
+import { StatusMark } from './StatusMark'
 
 /** Two tones together, twice, so the ring carries over a room with juggling in it. */
 const ALARM_TONES = [880, 1174]
@@ -56,15 +57,16 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   if (rang) {
     return (
       <Tooltip label={`${label}: the time is up`}>
-        <Badge
-          size="sm"
+        <Button
+          size="compact-xs"
+          variant="light"
           color={alarmColor}
           leftSection={<AlarmIcon size={11} />}
-          style={{ cursor: 'pointer' }}
+          aria-label={`Stop the alarm for ${label}`}
           onClick={stop}
         >
           Time
-        </Badge>
+        </Button>
       </Tooltip>
     )
   }
@@ -72,9 +74,9 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   if (endsAt !== null) {
     return (
       <Group gap={2} wrap="nowrap">
-        <Badge size="sm" color={alarmColor} leftSection={<AlarmIcon size={11} />}>
+        <StatusMark icon={AlarmIcon} color={alarmColor}>
           {formatClock(Math.max(0, (endsAt - now) / 1000))}
-        </Badge>
+        </StatusMark>
         <Tooltip label="Stop the alarm">
           <ActionIcon
             size="sm"

@@ -33,7 +33,7 @@ import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ErrorAlert } from './ErrorAlert'
 import { EditLogModal } from './EditLogModal'
-import { HandSideBadge } from './HandSide'
+import { HandSideLabel } from './HandSide'
 import { AddPastSessionButton } from './PastSessionModal'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
@@ -81,7 +81,7 @@ function LogCatches({ log }: { log: PracticeLog }) {
   return (
     <Group gap={6} wrap="nowrap">
       <Text size="sm">{catches != null ? formatMetricValue('catches', catches) : '–'}</Text>
-      {log.side ? <HandSideBadge side={log.side} /> : null}
+      {log.side ? <HandSideLabel side={log.side} /> : null}
     </Group>
   )
 }
@@ -238,7 +238,7 @@ export function LogsTable({
             {trickName ? <LogWhen log={log} size="xs" /> : <span />}
             <Group gap={6} wrap="nowrap">
               <Text size="sm">{formatLogValue(log)}</Text>
-              {log.side ? <HandSideBadge side={log.side} /> : null}
+              {log.side ? <HandSideLabel side={log.side} /> : null}
               {logRate(log) ? (
                 <Text size="xs" c="dimmed">
                   {logRate(log)}/s

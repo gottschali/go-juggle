@@ -9,7 +9,7 @@ import { AddIcon } from '../icons'
 import { formatLogValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
-import { HandSideBadge } from './HandSide'
+import { HandSideLabel } from './HandSide'
 
 /** Local midnight at the start of the day `from` falls on, and at the end of the day of `to`. */
 function dayBounds(from: string, to: string): [string, string] {
@@ -105,7 +105,7 @@ export function SessionlessLogs({
                 <Table.Td>
                   <Group gap={6} wrap="nowrap">
                     <Text size="sm">{formatLogValue(log)}</Text>
-                    {log.side ? <HandSideBadge side={log.side} /> : null}
+                    {log.side ? <HandSideLabel side={log.side} /> : null}
                   </Group>
                 </Table.Td>
                 <Table.Td w={1}>
