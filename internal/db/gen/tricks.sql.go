@@ -790,7 +790,7 @@ WHERE t.id = $3::uuid AND t.deleted_at IS NULL AND t.published_at IS NULL
     SELECT 1 FROM tricks c
     WHERE c.id <> t.id AND c.visibility = 'public' AND c.deleted_at IS NULL
       AND (
-        (t.name IS NULL AND c.siteswap_id = t.siteswap_id)
+        (t.name IS NULL AND c.name IS NULL AND c.siteswap_id = t.siteswap_id)
         OR (lower(c.name) = lower(t.name) AND COALESCE(c.num_props, 0) = COALESCE(t.num_props, 0))
       )
   )
