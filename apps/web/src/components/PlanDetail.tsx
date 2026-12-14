@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Alert,
   Anchor,
-  Badge,
   Button,
   Group,
   Menu,
@@ -15,7 +14,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
+import { OverdueIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { useOnline } from '../hooks/useOnline'
 import { planQueries, reschedulePlan, startPlan } from '../api/plans'
@@ -32,6 +31,7 @@ import { EntityPage } from './entity/EntityPage'
 import { planModel } from './entity/models'
 import { PlanEntries } from './PlanEntries'
 import { NewTemplateModal } from './TemplateForm'
+import { StatusMark } from './StatusMark'
 
 /**
  * The day a plan is for, or none for the "Up next" queue, which has no date,
@@ -123,6 +123,19 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
       />
       <ErrorText error={save.error} />
     </Stack>
+  )
+}
+
+/** Says a plan's scheduled day has passed unused. */
+export function OverdueMark() {
+  return (
+    <StatusMark
+      icon={OverdueIcon}
+      color={overdueColor}
+      tooltip="The day has passed. The plan is kept as it is and still offered first."
+    >
+      Overdue
+    </StatusMark>
   )
 }
 
@@ -242,13 +255,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
       onDeleted={onDeleted}
       title={planTitle}
       icon={(p) => (p.scheduledFor === null ? <UpNextIcon size={18} /> : <PlanIcon size={18} />)}
-      badges={(p) =>
-        planIsOverdue(p) ? (
-          <Badge size="sm" color={overdueColor}>
-            Overdue
-          </Badge>
-        ) : null
-      }
+      badges={(p) => (planIsOverdue(p) ? <OverdueMark /> : null)}
       menuItems={(p) => (
         <>
           {p.scheduledFor ? <UpNextInsteadItem plan={p} /> : null}

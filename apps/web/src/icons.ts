@@ -165,6 +165,10 @@ export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/
 export { ClipboardIcon as PasteIcon } from '@phosphor-icons/react/dist/icons/Clipboard'
 export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
 export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'
+/** When a trick's review comes around. */
+export { CalendarBlankIcon as DueIcon } from '@phosphor-icons/react/dist/icons/CalendarBlank'
+/** A plan whose day has passed unused. */
+export { CalendarXIcon as OverdueIcon } from '@phosphor-icons/react/dist/icons/CalendarX'
 export { BlueprintIcon as TemplateIcon } from '@phosphor-icons/react/dist/icons/Blueprint'
 export { StampIcon as StampTemplateIcon } from '@phosphor-icons/react/dist/icons/Stamp'
 export { ArrowsClockwiseIcon as ReviewIcon } from '@phosphor-icons/react/dist/icons/ArrowsClockwise'

@@ -1,4 +1,4 @@
-import { Badge, Chip, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
+import { Chip, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
 import { HandSideIcon } from '../icons'
 import { sideLabel, type HandRequirement, type HandSide } from '../lib/handSide'
 
@@ -13,17 +13,23 @@ export function HandSideMark({ side, size = 12 }: { side: HandSide; size?: numbe
   )
 }
 
-/** A small "L"/"R" badge for a log's or goal's side. */
-export function HandSideBadge({ side }: { side: HandSide }) {
+/** A small "L"/"R" with the hand, for a log's or goal's side. */
+export function HandSideLabel({ side }: { side: HandSide }) {
   return (
     <Tooltip label={`${sideLabel(side)} side`}>
-      <Badge
-        size="xs"
-        leftSection={<HandSideMark side={side} size={10} />}
+      <Group
+        gap={2}
+        wrap="nowrap"
+        c="dimmed"
+        role="img"
         aria-label={`${sideLabel(side)} side`}
+        style={{ flexShrink: 0 }}
       >
-        {side === 'left' ? 'L' : 'R'}
-      </Badge>
+        <HandSideMark side={side} />
+        <Text size="xs" fw={500} inherit>
+          {side === 'left' ? 'L' : 'R'}
+        </Text>
+      </Group>
     </Tooltip>
   )
 }

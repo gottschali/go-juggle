@@ -1,6 +1,6 @@
 import {
   ActionIcon,
-  Badge,
+  Box,
   Button,
   Group,
   NumberInput,
@@ -31,6 +31,7 @@ import { dailyBests, plateau, primaryMetric } from '../lib/progression'
 import { invalidateGoals } from '../lib/invalidate'
 import { errorMessage } from '../api/auth'
 import { dangerColor, plateauColor, warningTextColor } from '../colors'
+import { StatusMark } from './StatusMark'
 
 /**
  * A trick's catches-per-minute rate: what a duration and a catch count
@@ -296,7 +297,7 @@ export function TrickRecordCard({
       <Text size="xs" c="dimmed">
         Last practiced: {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : 'never'}
       </Text>
-      <PlateauBadge logs={logs} rate={rate} />
+      <PlateauMark logs={logs} rate={rate} />
     </Stack>
   )
 }
@@ -305,24 +306,19 @@ export function TrickRecordCard({
  * A flag on a trick whose record has stood for weeks of practice without
  * the days climbing towards it (#276): a cue to practise it differently.
  */
-function PlateauBadge({ logs, rate }: { logs: PracticeLog[]; rate?: TrickRate }) {
+function PlateauMark({ logs, rate }: { logs: PracticeLog[]; rate?: TrickRate }) {
   const metric = primaryMetric(logs)
   const flat = plateau(dailyBests(logs, metric, rate))
   if (!flat) return null
   return (
-    <Tooltip
-      label={`Your record of ${recordValue(metric, flat.record)} has stood since ${flat.since.toLocaleDateString()}, over ${flat.daysPractised} days of practice. Time to change how you practise it: shorter runs at a higher bar, a variation, or a break.`}
-      multiline
-      w={280}
-    >
-      <Badge
+    <Box style={{ alignSelf: 'flex-start' }} mt={4}>
+      <StatusMark
+        icon={PlateauIcon}
         color={plateauColor}
-        leftSection={<PlateauIcon size={10} />}
-        style={{ alignSelf: 'flex-start' }}
-        mt={4}
+        tooltip={`Your record of ${recordValue(metric, flat.record)} has stood since ${flat.since.toLocaleDateString()}, over ${flat.daysPractised} days of practice. Time to change how you practise it: shorter runs at a higher bar, a variation, or a break.`}
       >
         Plateau
-      </Badge>
-    </Tooltip>
+      </StatusMark>
+    </Box>
   )
 }

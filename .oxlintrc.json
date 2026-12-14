@@ -572,22 +572,15 @@
     {
       "files": [
         "apps/web/src/components/AdminAnnouncements.tsx",
-        "apps/web/src/components/AudioPracticeMode.tsx",
-        "apps/web/src/components/BarEditor.tsx",
         "apps/web/src/components/blog/BlogPostMeta.tsx",
         "apps/web/src/components/entity/EntityPage.stories.tsx",
         "apps/web/src/components/ExperimentalRibbon.tsx",
-        "apps/web/src/components/GateAlarm.tsx",
         "apps/web/src/components/GeneratorResultsTable.tsx",
-        "apps/web/src/components/HandSide.tsx",
         "apps/web/src/components/JugglingErrorPage.tsx",
         "apps/web/src/components/landing/LandingPreviews.tsx",
         "apps/web/src/components/ListEntries.tsx",
         "apps/web/src/components/ListPathwayGraph.tsx",
         "apps/web/src/components/ManageTagsModal.tsx",
-        "apps/web/src/components/PlanDetail.tsx",
-        "apps/web/src/components/PlanEntryList.tsx",
-        "apps/web/src/components/PracticeLogPanel.tsx",
         "apps/web/src/components/PracticePlans.tsx",
         "apps/web/src/components/PracticeRoutines.tsx",
         "apps/web/src/components/ReminderSettings.tsx",
@@ -601,16 +594,12 @@
         "apps/web/src/components/TemporaryListView.tsx",
         "apps/web/src/components/TrainingConstraints.tsx",
         "apps/web/src/components/TrickDetail.tsx",
-        "apps/web/src/components/TrickRecords.tsx",
         "apps/web/src/components/TrickReferences.tsx",
-        "apps/web/src/components/TrickReview.tsx",
         "apps/web/src/components/TrickSwipeView.tsx",
         "apps/web/src/components/TrickTable.tsx",
         "apps/web/src/components/TrickTags.tsx",
         "apps/web/src/pages/AdminPage.tsx",
-        "apps/web/src/pages/NotFoundPage.tsx",
-        "apps/web/src/pages/profile/GoalsTab.tsx",
-        "apps/web/src/pages/profile/ProfileBadges.tsx"
+        "apps/web/src/pages/NotFoundPage.tsx"
       ],
       "rules": {
         "local/no-badge": "off"

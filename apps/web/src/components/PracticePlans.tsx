@@ -1,14 +1,4 @@
-import {
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Popover,
-  Stack,
-  Text,
-  TextInput,
-  Tooltip,
-} from '@mantine/core'
+import { Anchor, Badge, Button, Group, Popover, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
@@ -20,9 +10,9 @@ import type { Plan } from '../api/types'
 import { planIsOverdue, planScore, planTitle } from '../lib/plan'
 import { planHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { overdueColor, plannedColor } from '../colors'
+import { plannedColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
-import { StartPlanButton } from './PlanDetail'
+import { OverdueMark, StartPlanButton } from './PlanDetail'
 
 /** How a plan's entries stand, without opening it. */
 function PlanSummary({ plan }: { plan: Plan }) {
@@ -53,13 +43,7 @@ function PlanRow({ plan }: { plan: Plan }) {
         <Anchor component={Link} to={planHref(plan.id)} size="sm" truncate>
           {planTitle(plan)}
         </Anchor>
-        {overdue ? (
-          <Tooltip label="The day has passed. The plan is kept as it is and still offered first.">
-            <Badge size="xs" color={overdueColor}>
-              Overdue
-            </Badge>
-          </Tooltip>
-        ) : null}
+        {overdue ? <OverdueMark /> : null}
         {plan.location ? (
           <Text size="xs" c="dimmed" truncate>
             {plan.location}

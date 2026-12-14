@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Checkbox,
   Chip,
@@ -14,28 +13,27 @@ import { AlarmIcon, BarIcon } from '../icons'
 import type { Bar, CriterionStat, Comparator, Metric } from '../api/types'
 import { barExact, barSummary, canRing, isLimit, statOptions, type BarPreset } from '../lib/bar'
 import { isOneSided, type HandRequirement } from '../lib/handSide'
-import { limitColor, neutralColor } from '../colors'
+import { accentColor, limitColor, neutralColor } from '../colors'
 import { HandRequirementPicker } from './HandSide'
 import { ErrorAlert } from './ErrorAlert'
 import { MetricValueInput } from './MetricValueInput'
+import { StatusMark } from './StatusMark'
 
-/** A bar as a badge: what it asks for, with the stored form in a tooltip. */
-export function BarBadge({ bar, fromOverride = false }: { bar: Bar; fromOverride?: boolean }) {
+/**
+ * A bar as the bar icon and what it asks for, with the stored form in a
+ * tooltip: in the limit colour for a budget, the accent for an entry's own.
+ */
+export function BarMark({ bar, fromOverride = false }: { bar: Bar; fromOverride?: boolean }) {
   const limit = isLimit(bar)
   const own = fromOverride ? ", this entry's own" : ''
   return (
-    <Tooltip label={`${barExact(bar)}${own}`}>
-      <Badge
-        size="sm"
-        variant={fromOverride ? 'filled' : 'light'}
-        color={limit ? limitColor : undefined}
-        leftSection={<BarIcon size={11} />}
-        style={{ textTransform: 'none' }}
-        aria-label={`Bar: ${barSummary(bar)}`}
-      >
-        {barSummary(bar, { compact: true })}
-      </Badge>
-    </Tooltip>
+    <StatusMark
+      icon={BarIcon}
+      color={limit ? limitColor : fromOverride ? accentColor : undefined}
+      tooltip={`Bar: ${barExact(bar)}${own}`}
+    >
+      {barSummary(bar, { compact: true })}
+    </StatusMark>
   )
 }
 

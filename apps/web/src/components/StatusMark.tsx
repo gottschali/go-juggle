@@ -21,10 +21,16 @@ export function StatusMark({
   const mark = (
     <Group gap={4} wrap="nowrap" c={color ?? 'dimmed'} style={{ flexShrink: 0 }}>
       {StatusIcon ? <StatusIcon size={14} aria-hidden /> : null}
-      <Text size="xs" fw={500} inherit>
+      <Text size="xs" fw={500} c="inherit">
         {children}
       </Text>
     </Group>
   )
-  return tooltip ? <Tooltip label={tooltip}>{mark}</Tooltip> : mark
+  return tooltip ? (
+    <Tooltip label={tooltip} multiline maw={280}>
+      {mark}
+    </Tooltip>
+  ) : (
+    mark
+  )
 }
