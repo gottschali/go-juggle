@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Badge,
   Button,
   Divider,
   Group,
@@ -14,7 +13,14 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { AddIcon, DropdownIcon, TrickLibraryIcon, WarningIcon } from '../icons'
+import {
+  AddIcon,
+  DropdownIcon,
+  InvalidIcon,
+  TrickLibraryIcon,
+  ValidIcon,
+  WarningIcon,
+} from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -44,6 +50,7 @@ import { SiteswapTrivia } from './SiteswapTrivia'
 import { Term } from './Term'
 import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
 import { errorMessage } from '../api/auth'
+import { StatusMark } from './StatusMark'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -269,18 +276,22 @@ export default function SiteswapInfoPanel() {
 
       {info ? (
         <Stack gap="xs">
-          {/* On a phone the actions wrap to a line of their own, so the badges keep
+          {/* On a phone the actions wrap to a line of their own, so the marks keep
               their place beside the notation instead of being squeezed. */}
           <Group gap="xs" justify="space-between">
             <Group gap="xs" wrap="nowrap">
               <Text fw={600}>{info.notation}</Text>
-              <Badge color={info.valid ? validColor : invalidColor}>
+              <StatusMark
+                icon={info.valid ? ValidIcon : InvalidIcon}
+                color={info.valid ? validColor : invalidColor}
+              >
                 <Term id="valid">{info.valid ? 'Valid' : 'Invalid'}</Term>
-              </Badge>
-              {info.normalized === info.notation ? (
-                <Badge variant="outline">
-                  <Term id="normalized">Normalized</Term>
-                </Badge>
+              </StatusMark>
+              {/* The usual case goes without saying; the table below gives the normalized form. */}
+              {info.normalized && info.normalized !== info.notation ? (
+                <StatusMark>
+                  Not <Term id="normalized">normalized</Term>
+                </StatusMark>
               ) : null}
             </Group>
             {info.valid ? (
