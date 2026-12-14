@@ -43,6 +43,7 @@ type Record struct {
 // Page is what a pattern page tells.
 type Page struct {
 	Title      string
+	Siteswap   string // the one the page animates; some pages have none
 	Jugglers   int
 	Records    int
 	Difficulty float64
@@ -58,9 +59,10 @@ var (
 	recordsRe  = regexp.MustCompile(`Number of records:\s*(\d+)`)
 	diffRe     = regexp.MustCompile(`id="difficulty-mean">([\d.]+)</span>/10 - from <span id="difficulty-number-of-ratings">(\d+)`)
 	addedRe    = regexp.MustCompile(`Added on (\d{4}-\d\d-\d\d)`)
-	rowStartRe = regexp.MustCompile(`<tr ><td[^>]*>(\d+)</td>`)
+	rowStartRe = regexp.MustCompile(`<tr ><td[^>]*>=?(\d+)</td>`) // "=5" is a tie
 	countryRe  = regexp.MustCompile(`flag-icon-([a-z]{2,3})"`)
 	jugglerRe  = regexp.MustCompile(`<a href="juggler_page\?j=([^"]+)">([^<]*)</a>`)
+	animRe     = regexp.MustCompile(`new SiteswapJS\("animator-canvas",\s*"([^"]*)"`)
 	cellRe     = regexp.MustCompile(`(?s)<td[^>]*>(.*?)</td>`)
 	tagRe      = regexp.MustCompile(`tag-icon" value="([^"]*)"`)
 	videoRe    = regexp.MustCompile(`<a href="(https?://[^"]+)"[^>]*><span[^>]*>videocam`)
@@ -76,6 +78,9 @@ func ParsePage(page []byte) Page {
 	var p Page
 	if m := titleRe.FindStringSubmatch(s); m != nil {
 		p.Title = html.UnescapeString(m[1])
+	}
+	if m := animRe.FindStringSubmatch(s); m != nil {
+		p.Siteswap = html.UnescapeString(m[1])
 	}
 	if m := jugglersRe.FindStringSubmatch(s); m != nil {
 		p.Jugglers, _ = strconv.Atoi(m[1])
@@ -120,7 +125,7 @@ func parseRow(row string) Record {
 	if len(cells) < 5 {
 		return r
 	}
-	r.Rank, _ = strconv.Atoi(strings.TrimSpace(cells[0][1]))
+	r.Rank, _ = strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(cells[0][1]), "="))
 	if m := countryRe.FindStringSubmatch(cells[1][1]); m != nil {
 		r.Country = m[1]
 	}
