@@ -120,6 +120,21 @@ export function recordPresets(
     }))
 }
 
+/**
+ * The one record to suggest from: the unit the trick was last practiced in,
+ * or for a trick with no logs, the unit more jugglers have a result in.
+ */
+export function relevantRecord<R extends Pick<PatternRecord, 'metric' | 'jugglers'>>(
+  records: R[],
+  stats: Pick<MetricStats, 'metric' | 'lastPracticedAt'>[],
+): R | undefined {
+  const practiced = (r: R) => {
+    const at = stats.find((s) => s.metric === r.metric)?.lastPracticedAt
+    return at ? Date.parse(at) : 0
+  }
+  return records.toSorted((a, b) => practiced(b) - practiced(a) || b.jugglers - a.jugglers)[0]
+}
+
 /** Whether goals already holds a goal equal to preset (which counts both sides). */
 export function hasPreset(
   goals: (Pick<Goal, 'metric' | 'stat' | 'target'> & { side?: Goal['side'] })[],
