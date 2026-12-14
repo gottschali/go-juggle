@@ -31,6 +31,7 @@ import {
   type AnimatorSettings,
 } from '../lib/animatorSettings'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
+import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
 
 // The embed shows the whole scene; layers and the camera are the full
@@ -66,13 +67,6 @@ interface AnimatorSlotProps {
 
 /** The embed starts slower than the full animator: beside a page's text, 0.75x is hectic. */
 const SLOT_SPEED = 0.5
-
-const feedbackUrl = (pattern: string) => {
-  const url = new URL('https://github.com/gottschali/go-juggle/issues/new')
-  url.searchParams.set('title', `Animator feedback: ${pattern}`)
-  url.searchParams.set('body', 'What looks wrong:\n')
-  return url.toString()
-}
 
 /**
  * Our animator's settings, behind a gear beside the prop switch: the hand
@@ -163,6 +157,7 @@ function AnimatorSettingsMenu({
 export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotProps) {
   const [playing, setPlaying] = useState(true)
   const [metronome, setMetronome] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [settings, setSettings] = useState<AnimatorSettings>({
     ...ANIMATOR_DEFAULTS,
@@ -266,9 +261,19 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
         </Box>
       </ExperimentalRibbon>
       {bare ? null : (
-        <Anchor href={feedbackUrl(pattern)} target="_blank" rel="noreferrer" size="xs" c="dimmed">
-          Something look wrong? Let us know
-        </Anchor>
+        <>
+          <Anchor
+            component="button"
+            type="button"
+            size="xs"
+            c="dimmed"
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() => setFeedbackOpen(true)}
+          >
+            Something look wrong? Let us know
+          </Anchor>
+          <FeedbackModal opened={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+        </>
       )}
     </Stack>
   )

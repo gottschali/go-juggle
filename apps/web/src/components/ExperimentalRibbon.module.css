@@ -9,3 +9,10 @@
   cursor: pointer;
   letter-spacing: 0.04em;
 }
+
+/* The badge after the app's name in the header. */
+.appMark {
+  flex-shrink: 0;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
