@@ -2,10 +2,12 @@ package builtin
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"maps"
 	"slices"
+	"strings"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -51,8 +53,16 @@ func (s *Seeder) seedCommunityPatterns(ctx context.Context, system pgtype.UUID) 
 	if err != nil {
 		return fmt.Errorf("read existing community patterns: %w", err)
 	}
+	// A variation juggled to the same siteswap ("441 Mills Mess") does not
+	// stand for the plain pattern; an unnamed trick or the plain one's name does.
+	plain, err := plainPatternNames()
+	if err != nil {
+		return err
+	}
 	for _, row := range public {
-		delete(candidates, row.Notation)
+		if !row.Trick.Name.Valid || plain[row.Notation][strings.ToLower(row.Trick.Name.String)] {
+			delete(candidates, row.Notation)
+		}
 	}
 	if len(candidates) == 0 {
 		return nil
@@ -88,6 +98,44 @@ func (s *Seeder) seedCommunityPatterns(ctx context.Context, system pgtype.UUID) 
 	}
 	log.Printf("seeded %d community siteswaps", len(candidates))
 	return nil
+}
+
+// plainPatternNames are, by canonical notation, the lowercased names a
+// trick juggling just that pattern goes by in the built-in data: the plain
+// Library of Juggling tricks and Juggling Records' named patterns.
+func plainPatternNames() (map[string]map[string]bool, error) {
+	names := make(map[string]map[string]bool)
+	add := func(notation, name string) {
+		if name == "" {
+			return
+		}
+		key := service.CanonicalNotation(notation)
+		if names[key] == nil {
+			names[key] = make(map[string]bool)
+		}
+		names[key][strings.ToLower(name)] = true
+	}
+	var loj struct {
+		Tricks []lojTrick `json:"tricks"`
+	}
+	if err := json.Unmarshal(libraryOfJugglingJSON, &loj); err != nil {
+		return nil, fmt.Errorf("parse Library of Juggling: %w", err)
+	}
+	for _, t := range loj.Tricks {
+		for notation, slug := range plainLibraryTricks {
+			if t.Slug == slug {
+				add(notation, t.Name)
+			}
+		}
+	}
+	var records []recordsEntry
+	if err := json.Unmarshal(jugglingRecordsJSON, &records); err != nil {
+		return nil, fmt.Errorf("parse Juggling Records: %w", err)
+	}
+	for _, e := range records {
+		add(e.Siteswap, e.Name)
+	}
+	return names, nil
 }
 
 func (s *Seeder) promoteCommunityTrick(ctx context.Context, system, id pgtype.UUID, description string) error {

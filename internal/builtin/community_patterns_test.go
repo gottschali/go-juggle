@@ -68,7 +68,12 @@ func TestSeedCommunityPreservesExistingPatterns(t *testing.T) {
 	assert.True(t, seen["441"])
 	assert.False(t, seen["51"], "an existing published name already represents the pattern")
 	assert.False(t, seen["3"], "the named starters already represent the pattern")
-	shower := must.OK(q.ListPublicTricksForPatterns(ctx, []string{"51"}))(t)
-	require.Len(t, shower, 1)
-	assert.Equal(t, published.ID, shower[0].Trick.ID)
+	var showers []dbgen.Trick
+	for _, row := range must.OK(q.ListPublicTricksForPatterns(ctx, []string{"51"}))(t) {
+		if row.Trick.Name.String == "Shower" {
+			showers = append(showers, row.Trick)
+		}
+	}
+	require.Len(t, showers, 1, "the Library of Juggling's Shower stays off the catalog")
+	assert.Equal(t, published.ID, showers[0].ID)
 }
