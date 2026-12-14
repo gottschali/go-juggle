@@ -41,8 +41,9 @@ const SystemUsername = "gojuggle"
 // systemBio is what the system account's profile says about it.
 const systemBio = "Go Juggle’s community trick catalog and built-in lists, including Juggling basics and the common 3-ball siteswaps."
 
-// The Library of Juggling's account owns that built-in list and its tricks,
-// so they credit the site they come from rather than Go Juggle. Like the
+// The Library of Juggling's account owns that built-in list, so it credits
+// the site it comes from rather than Go Juggle; its tricks, with their
+// source links to the site, belong to the community catalog. Like the
 // system account, it has no password and is_system makes its lists
 // built-in; its username is reserved.
 const (
@@ -75,7 +76,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "8"
+const seedVersion = "9"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -415,7 +416,7 @@ func (s *Seeder) List(
 	return nil
 }
 
-// libraryOfJuggling imports data/libraryofjuggling.json as system-owned
+// libraryOfJuggling imports data/libraryofjuggling.json as community
 // tricks with their links and reference edges, and the built-in list
 // holding them. Only factual metadata is imported: the site's
 // descriptions are its authors' prose, so each trick links back to its
@@ -465,9 +466,10 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 			created++
 		} else if err != nil {
 			return fmt.Errorf("look up trick %q: %w", t.Name, err)
-		} else if trick.Visibility == dbgen.TrickVisibilityPrivate && trick.SiteswapID != siteswapID {
+		} else if trick.SiteswapID != siteswapID {
 			// A siteswap fixed in the data (scripts/gen-libraryofjuggling.py's
-			// SITESWAP_FIXES) replaces the one the trick was seeded with.
+			// SITESWAP_FIXES) replaces the one the trick was seeded with. The
+			// lookup never returns a user's publication.
 			if err := s.Q.SetTrickSiteswap(ctx, dbgen.SetTrickSiteswapParams{ID: trick.ID, SiteswapID: siteswapID}); err != nil {
 				return fmt.Errorf("fix siteswap of %q: %w", t.Name, err)
 			}
@@ -551,8 +553,17 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		"BookOpen", dbgen.ListVisibilityPublic, order); err != nil {
 		return err
 	}
+	// The starters first, so they keep their descriptions; then the rest of
+	// the site's tricks join the catalog under the same IDs, so the list and
+	// the catalog share one Box. One whose name a community trick already
+	// has stays private on the list.
 	if err := s.seedCommunityBasics(ctx, community, ids); err != nil {
 		return fmt.Errorf("community basics: %w", err)
+	}
+	for _, id := range order {
+		if err := s.promoteCommunityTrick(ctx, community, id, ""); err != nil {
+			return fmt.Errorf("publish: %w", err)
+		}
 	}
 	var prerequisites [][2]pgtype.UUID
 	for _, t := range data.Tricks {
