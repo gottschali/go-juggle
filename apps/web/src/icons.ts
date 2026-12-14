@@ -97,6 +97,7 @@ export { SkipForwardIcon as BeatForwardIcon } from '@phosphor-icons/react/dist/i
 // Status
 export { CheckCircleIcon as ValidIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
 export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
+export { ArrowRightIcon as NextUpIcon } from '@phosphor-icons/react/dist/icons/ArrowRight'
 export { CheckIcon as SupportedIcon } from '@phosphor-icons/react/dist/icons/Check'
 export { XIcon as UnsupportedIcon } from '@phosphor-icons/react/dist/icons/X'
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
@@ -193,6 +194,7 @@ export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 export { PaletteIcon as ColorIcon } from '@phosphor-icons/react/dist/icons/Palette'
 export { HandPalmIcon as HandSideIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
 export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitMerge'
+export { ArrowsLeftRightIcon as UseCommunityVersionIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
 
 // About
 export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'

@@ -9,8 +9,10 @@ import {
   type CommunityCatalogFilters,
 } from '../api/tricks'
 import type { Trick } from '../api/types'
+import { AddIcon, DoneIcon } from '../icons'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { ErrorAlert } from './ErrorAlert'
+import stretched from './StretchedLink.module.css'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterSearch } from './filters/FilterSearch'
 import { FilterRange } from './filters/FilterRange'
@@ -122,7 +124,7 @@ export function CommunityCatalogPanel({
             const unavailable = selection?.unavailable?.has(trick.id)
             const selectionLabel = unavailable ? 'Already added' : 'Select'
             return (
-              <Paper key={trick.id} p="sm">
+              <Paper key={trick.id} p="sm" className={selection ? undefined : stretched.card}>
                 <TrickCard
                   row={{ trick, lastPracticedAt: null }}
                   linked={!selection}
@@ -141,13 +143,17 @@ export function CommunityCatalogPanel({
                         {selectionLabel}
                       </Button>
                     ) : inLibrary && !archived ? (
-                      <Text size="xs" c="dimmed">
-                        In library
-                      </Text>
+                      // As tall as the button it replaces, so the card keeps its size.
+                      <Group gap={4} h={30} wrap="nowrap" c="dimmed" style={{ flexShrink: 0 }}>
+                        <DoneIcon size={14} aria-hidden />
+                        <Text size="xs">In library</Text>
+                      </Group>
                     ) : (
                       <Button
                         size="xs"
                         variant="default"
+                        leftSection={archived ? null : <AddIcon size={14} />}
+                        style={{ flexShrink: 0 }}
                         aria-label={actionLabel}
                         disabled={add.isPending || catalog.isPlaceholderData}
                         loading={add.isPending && add.variables === trick.id}

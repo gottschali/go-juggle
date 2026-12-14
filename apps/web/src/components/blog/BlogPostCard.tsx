@@ -2,7 +2,7 @@ import { Anchor, Box, Card, Group, Image, Stack, Text, Title } from '@mantine/co
 import { Link } from 'react-router-dom'
 import type { BlogPostInfo } from '../../lib/blogPost'
 import { blogPostHref } from '../../lib/routes'
-import { BlogByline, BlogPostBadges, BlogTags } from './BlogPostMeta'
+import { BlogByline, BlogPostBadges, BlogTags, PinnedMark } from './BlogPostMeta'
 
 /** The cover, small and decorative: the title beside it says what the post is. */
 function Thumbnail({ src, size }: { src: string; size: number }) {
@@ -27,6 +27,7 @@ export function BlogPostCard({ post }: { post: BlogPostInfo }) {
               byline below keeps the card's width. */}
           <Group gap="sm" align="flex-start" wrap="nowrap">
             <Title order={3} flex={1} miw={0}>
+              {post.pinned ? <PinnedMark /> : null}
               <Anchor component={Link} to={blogPostHref(post.slug)} inherit c="inherit">
                 {post.title}
               </Anchor>

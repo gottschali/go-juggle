@@ -67,6 +67,7 @@ import {
   TableViewIcon,
 } from '../icons'
 import classes from './ResponsiveDataTable.module.css'
+import stretched from './StretchedLink.module.css'
 
 type RowExpansion<T> = {
   content: (params: { record: T; index: number; collapse: () => void }) => ReactNode
@@ -632,7 +633,7 @@ function DataCard({
       radius="md"
       p="sm"
       h="100%"
-      className={selectable ? classes.selectable : undefined}
+      className={selectable ? `${stretched.card} ${classes.selectable}` : stretched.card}
       mod={{ selected }}
       {...(selectable ? longPress : {})}
       onClickCapture={(event) => {

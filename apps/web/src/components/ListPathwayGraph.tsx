@@ -1,4 +1,4 @@
-import { Badge, Box, Group, Select, Text, UnstyledButton } from '@mantine/core'
+import { Badge, Box, Checkbox, Group, Select, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -81,6 +81,7 @@ export function ListPathwayGraph({
   editable = false,
   onAddEdge,
   onRemoveEdge,
+  tick,
 }: {
   listId?: string
   entries: ListEntry[]
@@ -91,6 +92,12 @@ export function ListPathwayGraph({
   editable?: boolean
   onAddEdge?: (from: string, to: string) => void
   onRemoveEdge?: (from: string, to: string) => void
+  /** The viewer's own "I can do this" ticks, on the items they can tick (those without goals). */
+  tick?: {
+    ticked: ReadonlySet<string>
+    canTick: (entry: ListEntry) => boolean
+    onTick: (itemId: string, ticked: boolean) => void
+  }
 }) {
   const [picked, setPicked] = useState<string | null>(null)
   // Where the pointer is over the graph, so the connection being made follows it.
@@ -320,6 +327,31 @@ export function ListPathwayGraph({
               ))
             : null}
         </svg>
+        {tick && !editable
+          ? shown.filter(tick.canTick).map((entry) => {
+              const { x, y } = pos(entry.id)
+              // Beside the item's link rather than in it, over its bottom right corner.
+              return (
+                <Tooltip key={entry.id} label="I can do this" withArrow>
+                  <Checkbox
+                    size="xs"
+                    pos="absolute"
+                    left={x + NODE_W - 24}
+                    top={y + NODE_H - 24}
+                    style={{ zIndex: 1 }}
+                    aria-label={`I can do ${nodeLabel(entry)}`}
+                    checked={tick.ticked.has(entry.id)}
+                    onChange={(e) => {
+                      // The centre follows what is next up until chosen: keep
+                      // it where it is, so ticking doesn't move the view away.
+                      if (center !== null) setChosen(center)
+                      tick.onTick(entry.id, e.currentTarget.checked)
+                    }}
+                  />
+                </Tooltip>
+              )
+            })
+          : null}
         {shown.map((entry) => {
           const { x, y } = pos(entry.id)
           const state = status.get(entry.id) ?? 'later'

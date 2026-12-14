@@ -1,7 +1,7 @@
 import {
   ActionIcon,
   Anchor,
-  Badge,
+  Box,
   Button,
   Checkbox,
   Group,
@@ -183,6 +183,19 @@ export function GoalRow({ goal }: { goal: Goal }) {
   const { achieved } = goal
   const stat = isStatGoal(goal)
   const current = goalCurrent(goal)
+  const achievedMark = (
+    <Tooltip
+      label={
+        goal.achievedAt
+          ? `Achieved: marked on ${new Date(goal.achievedAt).toLocaleDateString()}`
+          : 'Achieved: met by your logs'
+      }
+    >
+      <Box c={achievedColor} style={{ display: 'inline-flex', flexShrink: 0 }}>
+        <AchievedIcon size={16} weight="bold" role="img" aria-label="Achieved" />
+      </Box>
+    </Tooltip>
+  )
 
   return (
     <Stack gap={4}>
@@ -201,21 +214,8 @@ export function GoalRow({ goal }: { goal: Goal }) {
           <GoalListLink goal={goal} />
         </Group>
         <Group gap={4} wrap="nowrap">
-          {achieved ? (
-            <Tooltip
-              label={
-                goal.achievedAt
-                  ? `Marked achieved on ${new Date(goal.achievedAt).toLocaleDateString()}`
-                  : 'Met by your logs'
-              }
-            >
-              <Badge color={achievedColor} leftSection={<AchievedIcon size={10} />}>
-                Achieved
-              </Badge>
-            </Tooltip>
-          ) : (
-            <GoalAchieveButton goal={goal} />
-          )}
+          {/* A measured goal has its mark after its bar. */}
+          {achieved ? stat ? null : achievedMark : <GoalAchieveButton goal={goal} />}
           {goal.achievedAt ? (
             <Tooltip
               label={
@@ -243,11 +243,15 @@ export function GoalRow({ goal }: { goal: Goal }) {
         </Group>
       </Group>
       {stat ? (
-        <Progress
-          value={goal.progress * 100}
-          size="sm"
-          color={achieved ? achievedColor : openGoalColor}
-        />
+        <Group gap={6} wrap="nowrap">
+          <Progress
+            flex={1}
+            value={goal.progress * 100}
+            size="sm"
+            color={achieved ? achievedColor : openGoalColor}
+          />
+          {achieved ? achievedMark : null}
+        </Group>
       ) : null}
       {editing ? <EditGoalModal goal={goal} opened onClose={() => setEditing(false)} /> : null}
     </Stack>
