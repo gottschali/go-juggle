@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
-import { previewCommunityPracticeImport } from '../../.storybook/msw-handlers'
+import { previewCommunityPracticeImport, signedIn } from '../../.storybook/msw-handlers'
 import { ImportTricksWizard } from './ImportTricksWizard'
 
 const meta = {
@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>
 /** Review a CSV whose Cascade records match the community trick. */
 export const CommunityMatch: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(previewCommunityPracticeImport)
+    msw.use(signedIn, previewCommunityPracticeImport)
   },
   play: async ({ canvasElement, userEvent }) => {
     const modal = await within(canvasElement.ownerDocument.body).findByRole('dialog')

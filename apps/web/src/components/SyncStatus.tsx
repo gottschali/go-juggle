@@ -60,6 +60,7 @@ export function SyncStatus({
           variant="light"
           size="compact-sm"
           color={refused ? warningColor : undefined}
+          c={refused ? warningTextColor : undefined}
           leftSection={<Icon size={16} />}
           aria-label={`Sync: ${label}`}
         >
