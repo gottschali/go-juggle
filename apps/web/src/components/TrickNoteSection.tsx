@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { saveTrickNote, trickQueries } from '../api/tricks'
 import type { TrickNote } from '../api/types'
 import { DifficultyPicker } from './DifficultyPicker'
-import { PrivateBadge } from './PrivateBadge'
+import { PrivateMark } from './PrivateMark'
 import { dangerColor, neutralColor, themeVar } from '../colors'
 import { SectionTitle } from './TrickSectionTitle'
 
@@ -60,7 +60,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
                     : 'Could not save'}
               </Text>
             )}
-            <PrivateBadge tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
+            <PrivateMark tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
           </Group>
         </Group>
         {/* The rating drops below the note on a phone, rather than squeezing it. */}

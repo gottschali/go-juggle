@@ -13,6 +13,9 @@ const builtInAccounts: Record<string, { name: string; logo?: boolean; icon?: str
   jugglingrecords: { name: 'Juggling Records' },
 }
 
+/** Go Juggle's own account: the community catalog's, and its built-in tricks'. */
+export const GO_JUGGLE_USERNAME = 'gojuggle'
+
 /** What an account is called: a built-in account's name, else the username. */
 export function accountName(username: string, builtIn: boolean): string {
   return (builtIn && builtInAccounts[username]?.name) || username

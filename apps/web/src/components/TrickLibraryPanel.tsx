@@ -53,7 +53,6 @@ import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
 import { useUrlState } from '../lib/urlState'
-import { TrickTags } from './TrickTags'
 import { dangerColor, warningColor } from '../colors'
 
 /**
@@ -300,7 +299,6 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
             view={view}
             onViewChange={changeView}
             rows={rows}
-            renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
             selection={{
               selectedIds,
               onChange: setSelectedIds,

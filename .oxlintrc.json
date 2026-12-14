@@ -456,7 +456,8 @@
         "local/no-media-query-literals": "error",
         "local/no-redundant-default-props": "error",
         "local/url-state-in-pages": "error",
-        "local/no-history-api": "error"
+        "local/no-history-api": "error",
+        "local/no-badge": "error"
       },
       "plugins": [
         "react"
@@ -566,6 +567,53 @@
       ],
       "rules": {
         "local/no-query-key-literals": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/components/AdminAnnouncements.tsx",
+        "apps/web/src/components/AudioPracticeMode.tsx",
+        "apps/web/src/components/BarEditor.tsx",
+        "apps/web/src/components/blog/BlogPostMeta.tsx",
+        "apps/web/src/components/entity/EntityPage.stories.tsx",
+        "apps/web/src/components/ExperimentalRibbon.tsx",
+        "apps/web/src/components/GateAlarm.tsx",
+        "apps/web/src/components/GeneratorResultsTable.tsx",
+        "apps/web/src/components/HandSide.tsx",
+        "apps/web/src/components/JugglingErrorPage.tsx",
+        "apps/web/src/components/landing/LandingPreviews.tsx",
+        "apps/web/src/components/ListEntries.tsx",
+        "apps/web/src/components/ListPathwayGraph.tsx",
+        "apps/web/src/components/ManageTagsModal.tsx",
+        "apps/web/src/components/PlanDetail.tsx",
+        "apps/web/src/components/PlanEntryList.tsx",
+        "apps/web/src/components/PracticeLogPanel.tsx",
+        "apps/web/src/components/PracticePlans.tsx",
+        "apps/web/src/components/PracticeRoutines.tsx",
+        "apps/web/src/components/ReminderSettings.tsx",
+        "apps/web/src/components/ReviewQueue.tsx",
+        "apps/web/src/components/SiteswapChallenge.tsx",
+        "apps/web/src/components/SiteswapGamePanel.tsx",
+        "apps/web/src/components/SiteswapInfoPanel.tsx",
+        "apps/web/src/components/SiteswapStateGraph.tsx",
+        "apps/web/src/components/StateDiagramVisualizer.tsx",
+        "apps/web/src/components/SyncStatus.tsx",
+        "apps/web/src/components/TemporaryListView.tsx",
+        "apps/web/src/components/TrainingConstraints.tsx",
+        "apps/web/src/components/TrickDetail.tsx",
+        "apps/web/src/components/TrickRecords.tsx",
+        "apps/web/src/components/TrickReferences.tsx",
+        "apps/web/src/components/TrickReview.tsx",
+        "apps/web/src/components/TrickSwipeView.tsx",
+        "apps/web/src/components/TrickTable.tsx",
+        "apps/web/src/components/TrickTags.tsx",
+        "apps/web/src/pages/AdminPage.tsx",
+        "apps/web/src/pages/NotFoundPage.tsx",
+        "apps/web/src/pages/profile/GoalsTab.tsx",
+        "apps/web/src/pages/profile/ProfileBadges.tsx"
+      ],
+      "rules": {
+        "local/no-badge": "off"
       }
     }
   ]

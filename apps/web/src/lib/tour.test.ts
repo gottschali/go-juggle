@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { emitTourEvent, onTourEvent, tourSteps, type TourContext, type TourEvent } from './tour'
+import {
+  currentSubstep,
+  emitTourEvent,
+  onTourEvent,
+  stepTargets,
+  tourSteps,
+  type TourContext,
+  type TourEvent,
+} from './tour'
 
 const step = (id: string) => {
   const found = tourSteps.find((s) => s.id === id)
@@ -85,5 +93,24 @@ describe('tourSteps', () => {
       addToList.complete({ name: 'goal-listed', variables: { listId: 'l', add: false } }, ctx),
     ).toBeNull()
     expect(addToList.complete({ name: 'goal-created', data: { id: 'g1' } }, ctx)).toBeNull()
+  })
+})
+
+describe('substeps', () => {
+  const copy = step('copy-trick')
+
+  it('follow the user from the lists to a list to a trick', () => {
+    expect(currentSubstep(copy, '/apps/lists')).toBe(0)
+    expect(currentSubstep(copy, '/apps/lists/01a2-list')).toBe(1)
+    expect(currentSubstep(copy, '/apps/tricks/01a2-trick')).toBe(2)
+    expect(currentSubstep(copy, '/apps/practice')).toBe(0)
+  })
+
+  it('spotlight what the current one asks for', () => {
+    expect(stepTargets(copy, {}, '/apps/lists/01a2-list')[0]).toContain('list-entries')
+    expect(stepTargets(copy, {}, '/apps/tricks/01a2-trick')).toEqual(['[data-tour="copy-trick"]'])
+    expect(stepTargets(step('create-trick'), {}, '/apps/tricks')).toEqual(
+      step('create-trick').targets({}),
+    )
   })
 })

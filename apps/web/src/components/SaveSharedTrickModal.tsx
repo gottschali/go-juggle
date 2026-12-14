@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { addCommunityTrick, copyTrick, trickLabel, trickQueries } from '../api/tricks'
 import type { Trick, TrickLibraryEntry } from '../api/types'
+import { AddIcon } from '../icons'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
@@ -41,45 +42,38 @@ export function SaveSharedTrickModal({
   })
 
   const options = matches.data ?? []
-  const onlyMatch = options.length === 1 ? options[0] : undefined
+  const label = trickLabel(trick)
   return (
-    <Modal opened title={`Add ${trickLabel(trick)}`} onClose={onClose}>
+    <Modal opened title={`Add ${label} to your library`} onClose={onClose}>
       <Stack gap="sm">
         {matches.isPending ? <Loader aria-label="Finding community matches" /> : null}
         <ErrorAlert error={matches.error} title="Could not find community matches" />
         <ErrorAlert error={save.error} title="Could not add the trick" />
-        {onlyMatch ? (
-          <Group justify="space-between">
-            <Text size="sm">{onlyMatch.name ?? trickLabel(trick)}</Text>
-            <Button
-              size="xs"
-              aria-label={`Add ${onlyMatch.name ?? trickLabel(trick)} to library`}
-              loading={save.isPending}
-              onClick={() => save.mutate(onlyMatch.id)}
-            >
-              Add
-            </Button>
-          </Group>
-        ) : options.length > 1 ? (
+        {options.length > 0 ? (
           <>
-            <Text size="sm">Choose a community version to add.</Text>
+            <Text size="sm">
+              {options.length === 1
+                ? `${label} is in the community catalog. Add it to your library to log practice and set goals on it.`
+                : `${label} is in the community catalog more than once. Pick the one to add to your library.`}
+            </Text>
             {options.map((match) => {
-              const name = match.name ?? trickLabel(trick)
+              const name = match.name ?? label
               return (
-                <Group key={match.id} justify="space-between">
+                <Group key={match.id} justify="space-between" wrap="nowrap">
                   <Text size="sm">
                     {name}
                     {match.props ? ` · ${match.props} props` : ''}
                   </Text>
                   <Button
                     size="xs"
-                    variant="default"
-                    aria-label={`Add ${name} to library`}
+                    variant={options.length === 1 ? 'filled' : 'default'}
+                    leftSection={<AddIcon size={14} />}
+                    aria-label={`Add to library: ${name}`}
                     loading={save.isPending && save.variables === match.id}
                     disabled={save.isPending}
                     onClick={() => save.mutate(match.id)}
                   >
-                    Add
+                    Add to library
                   </Button>
                 </Group>
               )
@@ -87,7 +81,10 @@ export function SaveSharedTrickModal({
           </>
         ) : matches.isSuccess ? (
           <>
-            <Text size="sm">There’s no community match.</Text>
+            <Text size="sm">
+              {label} is not in the community catalog. Copy it to your library to log practice on
+              it; the copy is yours to edit.
+            </Text>
             <Group justify="flex-end">
               <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
                 Copy to my library

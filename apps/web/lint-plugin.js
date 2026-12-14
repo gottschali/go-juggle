@@ -262,6 +262,31 @@ export default {
         }
       },
     },
+    // Pills get everywhere and say little. A status is a word beside its icon
+    // (StatusMark), or nothing where it goes without saying (Built-in). The
+    // files that still use Badge are listed in .oxlintrc.json's no-badge
+    // override: data shown as chips (a siteswap, a tag, a count), and pills
+    // not yet replaced, which that list should shrink to the chips.
+    'no-badge': {
+      meta: {
+        type: 'suggestion',
+        docs: { description: 'say a status with StatusMark rather than a Badge pill' },
+        schema: [],
+      },
+      create(context) {
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type === 'JSXIdentifier' && node.name.name === 'Badge') {
+              context.report({
+                node,
+                message:
+                  'No pills: say a status with StatusMark (icon and word), or leave it out. A chip of data (a siteswap, a tag, a count) is an exception listed in .oxlintrc.json.',
+              })
+            }
+          },
+        }
+      },
+    },
     'no-color-literals': {
       meta: {
         type: 'problem',

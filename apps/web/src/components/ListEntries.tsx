@@ -7,7 +7,6 @@ import {
   Badge,
   Box,
   Button,
-  Checkbox,
   CloseButton,
   Group,
   Loader,
@@ -63,6 +62,8 @@ import {
   ListNoteIcon,
   MoreIcon,
   AchievedIcon,
+  CompletedIcon,
+  NextUpIcon,
   ResetIcon,
   SortIcon,
   SortDescendingIcon,
@@ -91,6 +92,7 @@ import { ListPathwayGraph } from './ListPathwayGraph'
 import { MetricValueInput } from './MetricValueInput'
 import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
+import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
 
 /** A list entry that is a trick, not a note. */
@@ -482,44 +484,25 @@ function TrickNote({ note }: { note: string }) {
 
 /**
  * Under an item of a pathway list: where the viewer stands on it (next up,
- * done), what it comes after, and for an item without goals the viewer's own
- * "I can do this" tick.
+ * done) and what it comes after. The viewer ticks what they can do in the
+ * learning path layout (ListPathwayGraph).
  */
-function PathwayHints({
-  state,
-  after,
-  ticked,
-  onTick,
-}: {
-  state: PathwayStatus
-  after: string[]
-  /** Whether the viewer ticked it; undefined where they can't (signed out, or it has goals). */
-  ticked?: boolean
-  onTick: (ticked: boolean) => void
-}) {
+function PathwayHints({ state, after }: { state: PathwayStatus; after: string[] }) {
   return (
     <Group gap="xs" wrap="wrap">
       {state === 'next' ? (
-        <Badge size="xs" color={accentColor}>
+        <StatusMark icon={NextUpIcon} color={accentColor}>
           Next up
-        </Badge>
+        </StatusMark>
       ) : state === 'done' ? (
-        <Badge size="xs" color={achievedColor}>
+        <StatusMark icon={CompletedIcon} color={achievedColor}>
           Done
-        </Badge>
+        </StatusMark>
       ) : null}
       {after.length > 0 ? (
         <Text size="xs" c="dimmed">
           After {after.join(', ')}
         </Text>
-      ) : null}
-      {ticked !== undefined ? (
-        <Checkbox
-          size="xs"
-          label="I can do this"
-          checked={ticked}
-          onChange={(e) => onTick(e.currentTarget.checked)}
-        />
       ) : null}
     </Group>
   )
@@ -815,8 +798,6 @@ export function ListEntries({
       <PathwayHints
         state={status.get(entry.id) ?? 'later'}
         after={(before.get(entry.id) ?? []).map((id) => labels.get(id) ?? '')}
-        ticked={loggedIn && entry.goals.length === 0 ? ticked.has(entry.id) : undefined}
-        onTick={(value) => tick.mutate({ itemId: entry.id, ticked: value })}
       />
     ) : null
 
@@ -837,7 +818,7 @@ export function ListEntries({
     ) : null
 
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" data-tour="list-entries">
       {list.owned ? <AddListItem listId={list.id} entries={entries} /> : null}
       {loggedIn && tricks.length > 0 ? (
         <Group gap="xs" data-testid="list-batch-actions">
@@ -984,6 +965,15 @@ export function ListEntries({
             editable={list.owned && editingEdges}
             onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
             onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
+            tick={
+              isPathway && loggedIn
+                ? {
+                    ticked,
+                    canTick: (entry) => entry.goals.length === 0,
+                    onTick: (itemId, value) => tick.mutate({ itemId, ticked: value }),
+                  }
+                : undefined
+            }
           />
         ) : pathwayQuery.isError ? null : (
           <Loader />

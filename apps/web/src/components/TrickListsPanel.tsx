@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Badge,
   Box,
   Button,
   Card,
@@ -53,7 +52,8 @@ import { ListHeaderImageModal } from './ListHeaderImageModal'
 import { PastePatternsModal } from './PastePatternsModal'
 import { EntityPage } from './entity/EntityPage'
 import { listModel } from './entity/models'
-import { PrivateBadge } from './PrivateBadge'
+import { PrivateMark } from './PrivateMark'
+import { StatusMark } from './StatusMark'
 import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TemporaryListView } from './TemporaryListView'
@@ -74,23 +74,30 @@ const libraryHeader = {
   source: 'https://commons.wikimedia.org/wiki/File:Early_Egyptian_juggling_art.jpg',
 }
 
-function VisibilityBadge({ list }: { list: TrickList }) {
-  if (list.builtIn) return <Badge>Built-in</Badge>
-  if (list.visibility === 'private') return <PrivateBadge />
+/** Who can see a list; nothing for a built-in one, which is public by nature. */
+function VisibilityMark({ list }: { list: TrickList }) {
+  if (list.builtIn) return null
+  if (list.visibility === 'private') return <PrivateMark />
   return (
-    <Tooltip
-      label={
+    <StatusMark
+      icon={PublicIcon}
+      color={sharedColor}
+      tooltip={
         list.visibility === 'public'
           ? 'Public: listed for everyone to find, save and copy'
           : 'Shared by link: anyone with the link can see it, but it is listed nowhere'
       }
     >
-      <Badge color={sharedColor} leftSection={<PublicIcon size={10} />}>
-        {list.visibility === 'public' ? 'Public' : 'By link'}
-      </Badge>
-    </Tooltip>
+      {list.visibility === 'public' ? 'Public' : 'By link'}
+    </StatusMark>
   )
 }
+
+const doneMark = (
+  <StatusMark icon={CompletedIcon} color={achievedColor}>
+    Done
+  </StatusMark>
+)
 
 /** "1/3 goals achieved", or "" for a list without goals. */
 function goalStats(list: TrickList): string {
@@ -163,13 +170,7 @@ export function ListCard({ list }: { list: TrickList }) {
               {list.name}
             </Text>
           </Group>
-          {list.completed ? (
-            <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
-              Done
-            </Badge>
-          ) : (
-            <VisibilityBadge list={list} />
-          )}
+          {list.completed ? doneMark : <VisibilityMark list={list} />}
         </Group>
         {list.description ? (
           <Text size="xs" c="dimmed" lineClamp={2}>
@@ -538,12 +539,8 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
         <>
           {/* An owner's own list gets its visibility on the Share button, and a
               built-in one says so in its credit below the title. */}
-          {list.owned || list.builtIn ? null : <VisibilityBadge list={list} />}
-          {list.completed ? (
-            <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
-              Done
-            </Badge>
-          ) : null}
+          {list.owned ? null : <VisibilityMark list={list} />}
+          {list.completed ? doneMark : null}
         </>
       )}
       actions={(list) =>

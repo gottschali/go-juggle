@@ -54,8 +54,8 @@ cascade, and Mills' Mess waits for both. A plain list previews its current order
   If both Cascade and 441 lead to 531, 531 becomes next when both are done.
 - For a step with goals, complete every goal. Practice logs count toward measured
   goals. For a custom goal, choose **Mark achieved** in the trick's menu. For a
-  step without goals on a saved path, sign in and tick **I can do this** in cards
-  or table view. This tick belongs to you. Opening a trick leaves progress alone.
+  step without goals on a saved path, sign in and tick **I can do this** on it in
+  the learning path layout. This tick belongs to you. Opening a trick leaves progress alone.
 - The **learning path layout** draws the path from top to bottom. As the owner, switch
   on **Edit connections**, pick an item, then the one that comes after it.
   Click a line to take it away. A dashed line is a prerequisite from the

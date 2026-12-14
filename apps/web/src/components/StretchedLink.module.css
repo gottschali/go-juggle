@@ -1,0 +1,25 @@
+/* A card that opens from anywhere on it: its link's ::after covers the
+   card, and the card's own controls sit above that. A checkbox is lifted by
+   its root, not its input, so its tick still draws over the box. */
+.card {
+  position: relative;
+}
+
+.card
+  :where(
+    button,
+    label,
+    [role='button'],
+    a:not(.link),
+    :global(.mantine-Checkbox-root),
+    :global(.mantine-Switch-root)
+  ) {
+  position: relative;
+  z-index: 1;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
