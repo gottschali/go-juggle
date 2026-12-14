@@ -1,6 +1,5 @@
 import {
   Alert,
-  Badge,
   Button,
   Divider,
   Group,
@@ -17,14 +16,15 @@ import { achievedColor, infoColor, neutralColor, warningColor } from '../colors'
 import type { PushDevice, PushStatus } from '../hooks/usePushDevice'
 import { NoticeIcon, NotificationsIcon, WarningIcon } from '../icons'
 import { browserTimeZone } from '../lib/push'
+import { StatusMark } from './StatusMark'
 
 const hours = Array.from({ length: 24 }, (_, h) => ({
   value: String(h),
   label: `${String(h).padStart(2, '0')}:00`,
 }))
 
-/** The badge after "This browser", for the states that have one. */
-const statusBadges: Partial<Record<PushStatus, { label: string; color: MantineColor }>> = {
+/** The status after "This browser", for the states that have one. */
+const statusMarks: Partial<Record<PushStatus, { label: string; color: MantineColor }>> = {
   on: { label: 'On', color: achievedColor },
   off: { label: 'Off', color: neutralColor },
   blocked: { label: 'Blocked', color: warningColor },
@@ -38,8 +38,8 @@ const statusBadges: Partial<Record<PushStatus, { label: string; color: MantineCo
  * browser then misses.
  */
 function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }) {
-  const badge = statusBadges[device.status]
-  if (!badge) return null
+  const mark = statusMarks[device.status]
+  if (!mark) return null
   // The switches below are the account's: other browsers still get what
   // they turn on, so say so where this one does not.
   const elsewhere = wanted ? ' Your other browsers with notifications on still get them.' : ''
@@ -49,7 +49,7 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
         <Text size="sm" fw={500}>
           This browser
         </Text>
-        <Badge color={badge.color}>{badge.label}</Badge>
+        <StatusMark color={mark.color}>{mark.label}</StatusMark>
         {device.status === 'on' ? (
           <>
             <Button

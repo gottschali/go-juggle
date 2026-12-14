@@ -1,5 +1,4 @@
-import { Badge, Button, Center, Container, Group, Paper, Stack, Text, Title } from '@mantine/core'
-import { dangerColor } from '../colors'
+import { Button, Center, Container, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { BackIcon, DashboardIcon, RetryIcon } from '../icons'
 import { describeError } from '../lib/errorReport'
 import { DroppedBalls } from './DroppedBalls'
@@ -29,13 +28,12 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
         <Stack align="center" gap="lg">
           <DroppedBalls />
           <Stack align="center" gap="xs">
-            <Badge color={dangerColor}>{status ? `Error ${status}` : 'Error'}</Badge>
             <Title order={1} size="h2" ta="center">
               We dropped the ball.
             </Title>
             <Text c="dimmed" ta="center" maw={420}>
-              Something broke mid-juggle. Trying again often helps; if it doesn't, tell us what
-              happened.
+              Something broke mid-juggle{status ? ` (error ${status})` : ''}. Trying again often
+              helps; if it doesn't, tell us what happened.
             </Text>
           </Stack>
           <Group justify="center">

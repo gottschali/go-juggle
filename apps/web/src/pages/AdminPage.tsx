@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Alert,
   Anchor,
-  Badge,
   Button,
   Code,
   CopyButton,
@@ -51,6 +50,7 @@ import { trickHref } from '../lib/routes'
 import { dangerColor, dangerMenuItemProps, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { useUrlState } from '../lib/urlState'
+import { StatusMark } from '../components/StatusMark'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -211,15 +211,11 @@ function Users({ selfId }: { selfId: string }) {
       <Text size="sm" fw={500}>
         {u.username}
       </Text>
-      {u.isAdmin ? (
-        <Badge size="xs" leftSection={<AdminIcon size={10} />}>
-          Admin
-        </Badge>
-      ) : null}
+      {u.isAdmin ? <StatusMark icon={AdminIcon}>Admin</StatusMark> : null}
       {u.bannedAt ? (
-        <Badge size="xs" color={dangerColor}>
+        <StatusMark icon={BanIcon} color={dangerColor}>
           Banned
-        </Badge>
+        </StatusMark>
       ) : null}
     </Group>
   )
