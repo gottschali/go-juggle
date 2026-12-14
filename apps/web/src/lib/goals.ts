@@ -1,4 +1,4 @@
-import type { Goal, Metric, MetricStats, TrickRate } from '../api/types'
+import type { Goal, Metric, MetricStats, TrickRate, PatternRecord } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 import { estimatedCatches, estimatedSeconds } from './rate'
@@ -57,7 +57,7 @@ export function goalLabel(goal: Goal): string {
 
 /** A ready-made goal, offered with one click. All are "best ≥ target". */
 export interface GoalPreset {
-  id: 'flash' | 'qualify' | 'catches100' | 'minute'
+  id: string
   /** For a small button: catches abbreviated "c.", as on a plan's bar badges (lib/bar). */
   label: string
   metric: Metric
@@ -93,6 +93,31 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   presets.push({ id: 'catches100', label: '100 c.', metric: 'catches', target: 100, ...best })
   presets.push({ id: 'minute', label: '1 minute', metric: 'duration', target: 60, ...best })
   return presets
+}
+
+/**
+ * The targets a record offers: what the middle juggler reached, what a
+ * quarter of them reached, and the record itself. Steps that share a number
+ * show once, under the higher name.
+ */
+export function recordPresets(
+  record: Pick<PatternRecord, 'metric' | 'median' | 'p75' | 'best'>,
+): GoalPreset[] {
+  const metric: Metric = record.metric
+  const steps = [
+    { name: 'Typical', target: record.median },
+    { name: 'Strong', target: record.p75 },
+    { name: 'Record', target: record.best },
+  ]
+  return steps
+    .filter((s, i) => steps[i + 1]?.target !== s.target)
+    .map((s) => ({
+      id: `${metric}-${s.name}`,
+      label: `${s.name} (${metric === 'duration' ? formatDuration(s.target) : `${s.target} c.`})`,
+      metric,
+      stat: 'best',
+      target: s.target,
+    }))
 }
 
 /** Whether goals already holds a goal equal to preset (which counts both sides). */

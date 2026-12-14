@@ -1018,3 +1018,15 @@ func GetOrCreateSiteswap(ctx context.Context, q *dbgen.Queries, notation string)
 	}
 	return created, nil
 }
+
+// Records lists what jugglers elsewhere have done on a trick user can read.
+func (s *TrickService) Records(ctx context.Context, user, id pgtype.UUID) ([]dbgen.PatternRecord, error) {
+	if _, err := s.GetReadable(ctx, user, id); err != nil {
+		return nil, err
+	}
+	rows, err := s.q.ListPatternRecordsForTrick(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("trick: records: %w", err)
+	}
+	return rows, nil
+}
