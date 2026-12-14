@@ -1,4 +1,4 @@
-import { Badge, Group, Stack, Text } from '@mantine/core'
+import { Group, Stack, Text } from '@mantine/core'
 import type { SortStatus } from '../lib/urlState'
 import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo } from 'react'
@@ -9,7 +9,8 @@ import { SiteswapLink } from './SiteswapLink'
 import { Term } from './Term'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
-import { neutralColor, yesColor } from '../colors'
+import { yesColor } from '../colors'
+import { StatusMark } from './StatusMark'
 
 interface GeneratorResultsTableProps {
   /** The whole (filtered) result set: the table sorts it, then shows one page. */
@@ -24,11 +25,7 @@ interface GeneratorResultsTableProps {
 }
 
 function YesNo({ value }: { value?: boolean }) {
-  return (
-    <Badge color={value ? yesColor : neutralColor} size="sm">
-      {value ? 'Yes' : 'No'}
-    </Badge>
-  )
+  return value ? <StatusMark color={yesColor}>Yes</StatusMark> : <StatusMark>No</StatusMark>
 }
 
 /** One generated siteswap as a card, for the phone layout of the table. */
@@ -63,13 +60,9 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
         {facts.join(' · ')}
       </Text>
       {traits.length > 0 ? (
-        <Group gap={4}>
-          {traits.map((t) => (
-            <Badge key={t} color={yesColor} size="xs">
-              {t}
-            </Badge>
-          ))}
-        </Group>
+        <Text size="xs" fw={500} c={yesColor}>
+          {traits.join(' · ')}
+        </Text>
       ) : null}
     </Stack>
   )

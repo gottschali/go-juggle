@@ -15,8 +15,8 @@ import {
 import { useReducedMotion } from '@mantine/hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { tagPalette, validColor } from '../../colors'
-import { TrickListsIcon } from '../../icons'
+import { sharedColor, tagPalette, validColor } from '../../colors'
+import { PublicIcon, TrickListsIcon, ValidIcon } from '../../icons'
 import {
   exampleActivity,
   exampleGenerated,
@@ -32,6 +32,7 @@ import { PracticeStreak } from '../PracticeStreak'
 import { SiteswapInfoTable } from '../SiteswapInfoTable'
 import { SiteswapLink } from '../SiteswapLink'
 import { PreviewCaption } from './LandingSection'
+import { StatusMark } from '../StatusMark'
 
 /*
  * The landing page's previews: what the tools look like, drawn from the
@@ -67,7 +68,9 @@ export function OrganizePreview() {
           <Group gap="xs">
             <TrickListsIcon size={18} />
             <Text fw={600}>3 ball basics</Text>
-            <Badge size="xs">Public</Badge>
+            <StatusMark icon={PublicIcon} color={sharedColor}>
+              Public
+            </StatusMark>
           </Group>
           {exampleList.map((trick) => (
             <Group key={trick.name} justify="space-between" wrap="nowrap" gap="xs">
@@ -155,7 +158,9 @@ function InfoPreview() {
       </form>
       <Group gap="xs">
         <Text fw={600}>{exampleInfo.notation}</Text>
-        <Badge color={validColor}>Valid</Badge>
+        <StatusMark icon={ValidIcon} color={validColor}>
+          Valid
+        </StatusMark>
       </Group>
       <SiteswapInfoTable info={exampleInfo} />
     </Stack>
