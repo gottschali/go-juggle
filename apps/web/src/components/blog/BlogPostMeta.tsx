@@ -2,11 +2,12 @@ import { Anchor, Avatar, Badge, Box, Group, Text, Tooltip } from '@mantine/core'
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { accentColor, draftColor } from '../../colors'
-import { DraftIcon, PinnedIcon, ReadingTimeIcon } from '../../icons'
+import { DraftIcon, PinnedIcon, PrivateIcon, ReadingTimeIcon, ScheduleIcon } from '../../icons'
 import { findAuthor, formatDay, isDraft, isScheduled } from '../../lib/blog'
 import type { BlogPostInfo } from '../../lib/blogPost'
 import { blogAuthorHref, blogHref } from '../../lib/routes'
 import { UserAvatar } from '../UserAvatar'
+import { StatusMark } from '../StatusMark'
 
 /**
  * On the dev server only, what sets a post apart: a draft (private),
@@ -14,7 +15,7 @@ import { UserAvatar } from '../UserAvatar'
  * can see yet never passes for one they can. Nothing for an ordinary post;
  * a pinned one has PinnedMark before its title.
  */
-export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
+export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
   const draft = isDraft(post)
   const scheduled = isScheduled(post)
   const unlistedPreview = import.meta.env.DEV && post.visibility === 'unlisted'
@@ -22,15 +23,19 @@ export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
   return (
     <Group gap={6}>
       {draft ? (
-        <Badge color={draftColor} variant="filled" leftSection={<DraftIcon size={12} />}>
+        <StatusMark icon={DraftIcon} color={draftColor}>
           Draft (dev only)
-        </Badge>
+        </StatusMark>
       ) : null}
-      {unlistedPreview ? <Badge color={draftColor}>Unlisted</Badge> : null}
+      {unlistedPreview ? (
+        <StatusMark icon={PrivateIcon} color={draftColor}>
+          Unlisted
+        </StatusMark>
+      ) : null}
       {scheduled ? (
-        <Badge color={draftColor} variant="filled" leftSection={<DraftIcon size={12} />}>
+        <StatusMark icon={ScheduleIcon} color={draftColor}>
           Scheduled for {formatDay(post.published)} (dev only)
-        </Badge>
+        </StatusMark>
       ) : null}
     </Group>
   )

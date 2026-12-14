@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Paper, Stack, Text, Textarea, TextInput, Title } from '@mantine/core'
+import { Button, Group, Paper, Stack, Text, Textarea, TextInput, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -14,6 +14,7 @@ import { AddIcon, DeleteIcon } from '../icons'
 import { relativeTime } from '../lib/relativeTime'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { StatusMark } from './StatusMark'
 
 type Status = 'scheduled' | 'live' | 'expired'
 
@@ -23,7 +24,7 @@ function statusOf(a: AdminAnnouncement, now = Date.now()): Status {
   return 'live'
 }
 
-const statusBadge: Record<Status, { label: string; color: string }> = {
+const statusMark: Record<Status, { label: string; color: string }> = {
   scheduled: { label: 'Scheduled', color: plannedColor },
   live: { label: 'Live', color: achievedColor },
   expired: { label: 'Expired', color: neutralColor },
@@ -149,9 +150,7 @@ function AnnouncementRow({
       <Stack gap={6}>
         <Group justify="space-between" wrap="nowrap" align="flex-start">
           <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-            <Badge size="sm" color={statusBadge[status].color} style={{ flexShrink: 0 }}>
-              {statusBadge[status].label}
-            </Badge>
+            <StatusMark color={statusMark[status].color}>{statusMark[status].label}</StatusMark>
             <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
               {a.title}
             </Text>
