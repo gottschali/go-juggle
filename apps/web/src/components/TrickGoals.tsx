@@ -38,6 +38,7 @@ import {
   goalSummary,
   hasPreset,
   recordPresets,
+  relevantRecord,
   presetReached,
   isStatGoal,
   MAX_GOAL_DESCRIPTION,
@@ -279,8 +280,8 @@ export function GoalPresets({
 
 /**
  * Targets from what other jugglers have done on the pattern
- * (juggling-records.com), only those above the trick's own best. The record
- * holder stays unnamed until asked for.
+ * (juggling-records.com), only those above the trick's own best, in one unit
+ * (see `relevantRecord`). The record holder stays unnamed until asked for.
  */
 export function RecordGoals({
   trickId,
@@ -294,22 +295,22 @@ export function RecordGoals({
   rate?: TrickRate
 }) {
   const recordsQuery = useQuery(trickQueries.records(trickId))
-  return (recordsQuery.data ?? []).map((record) => {
-    const presets = recordPresets(record).filter(
-      (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
-    )
-    if (presets.length === 0) return null
-    return (
-      <Stack key={record.metric} gap={2}>
-        <PresetButtons
-          trickId={trickId}
-          label={`From ${record.jugglers} jugglers:`}
-          presets={presets}
-        />
-        <RecordHolder record={record} />
-      </Stack>
-    )
-  })
+  const record = relevantRecord(recordsQuery.data ?? [], stats)
+  if (!record) return null
+  const presets = recordPresets(record).filter(
+    (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
+  )
+  if (presets.length === 0) return null
+  return (
+    <Stack gap={2}>
+      <PresetButtons
+        trickId={trickId}
+        label={`From ${record.jugglers} jugglers:`}
+        presets={presets}
+      />
+      <RecordHolder record={record} />
+    </Stack>
+  )
 }
 
 function RecordHolder({ record }: { record: PatternRecord }) {
