@@ -281,7 +281,7 @@ export function GoalPresets({
 /**
  * Targets from what other jugglers have done on the pattern
  * (juggling-records.com), only those above the trick's own best, in one unit
- * (see `relevantRecord`). The record holder stays unnamed until asked for.
+ * (see `relevantRecord`). The record holder isn't named; the link has that.
  */
 export function RecordGoals({
   trickId,
@@ -308,28 +308,18 @@ export function RecordGoals({
         label={`From ${record.jugglers} jugglers:`}
         presets={presets}
       />
-      <RecordHolder record={record} />
+      <RecordSource record={record} />
     </Stack>
   )
 }
 
-function RecordHolder({ record }: { record: PatternRecord }) {
-  const [named, setNamed] = useState(false)
+function RecordSource({ record }: { record: PatternRecord }) {
   const from = countryName(record.holderCountry)
   const year = record.performedOn?.slice(0, 4)
   return (
     <Text size="xs" c="dimmed">
-      Record by {named ? record.holder : 'a juggler'}
-      {from ? ` from ${from}` : ''}
+      Record by a juggler{from ? ` from ${from}` : ''}
       {year ? `, ${year}` : ''}.{' '}
-      {named ? null : (
-        <>
-          <Anchor component="button" type="button" size="xs" onClick={() => setNamed(true)}>
-            Show name
-          </Anchor>
-          {' \u00b7 '}
-        </>
-      )}
       <Anchor href={record.url} target="_blank" rel="noopener noreferrer" size="xs">
         Juggling Records
       </Anchor>
