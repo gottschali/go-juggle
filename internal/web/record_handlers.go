@@ -13,7 +13,6 @@ type patternRecordBody struct {
 	Median        int32  `json:"median" doc:"Catches, or seconds: half the jugglers got this far"`
 	P75           int32  `json:"p75" doc:"Catches, or seconds: a quarter of the jugglers got this far"`
 	Best          int32  `json:"best" doc:"The record, in catches or seconds"`
-	Holder        string `json:"holder"`
 	HolderCountry string `json:"holderCountry,omitempty" doc:"Two or three letter country code"`
 	PerformedOn   string `json:"performedOn,omitempty" format:"date"`
 	URL           string `json:"url" doc:"The record's page on juggling-records.com"`
@@ -40,7 +39,7 @@ func registerRecordRoute(api huma.API, tricks trickService, auth authenticator) 
 		for i, r := range rows {
 			b := patternRecordBody{
 				Metric: string(r.Metric), Jugglers: r.Jugglers, Median: r.Median, P75: r.P75, Best: r.Best,
-				Holder: r.Holder, HolderCountry: r.HolderCountry.String, URL: r.Url,
+				HolderCountry: r.HolderCountry.String, URL: r.Url,
 			}
 			if r.PerformedOn.Valid {
 				b.PerformedOn = r.PerformedOn.Time.Format("2006-01-02")
