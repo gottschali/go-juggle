@@ -112,7 +112,12 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
   // Without a plan, the trick is picked here instead.
   const [pickedTrickId, setPickedTrickId] = useState('')
   const trickId = entry?.trickId ?? pickedTrickId
-  const trick = useQuery({ ...trickQueries.detail(trickId), enabled: trickId !== '' }).data
+  // A plan entry carries its trick, which is saved for offline with the plan.
+  const fetched = useQuery({
+    ...trickQueries.detail(trickId),
+    enabled: trickId !== '' && !entry?.trick,
+  }).data
+  const trick = entry?.trick ?? fetched
 
   const [catches, setCatches] = useState<number | ''>('')
   const [side, setSide] = useState<HandSide | ''>('')

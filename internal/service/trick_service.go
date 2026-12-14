@@ -184,6 +184,16 @@ func (s *TrickService) LibraryEntry(ctx context.Context, user, id pgtype.UUID) (
 	return entry, nil
 }
 
+// HasData reports whether user keeps anything on a trick, which they go on
+// seeing when it is neither theirs nor the community's.
+func (s *TrickService) HasData(ctx context.Context, user, id pgtype.UUID) (bool, error) {
+	has, err := s.q.HasTrickData(ctx, dbgen.HasTrickDataParams{UserID: user, TrickID: id})
+	if err != nil {
+		return false, fmt.Errorf("trick: look for own data: %w", err)
+	}
+	return has, nil
+}
+
 // SetLibraryArchived archives or restores an existing membership.
 func (s *TrickService) SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error) {
 	entry, err := s.q.SetTrickLibraryArchived(ctx, dbgen.SetTrickLibraryArchivedParams{

@@ -187,6 +187,30 @@ func TestPracticeImportPrefersCommunityAndKeepsVideosPrivate(t *testing.T) {
 		must.OK(tricks.GetNote(ctx, owner.ID, cascade.ID))(t).Note.String)
 }
 
+func TestPracticeImportKeepsHistoryOnTheOwnTrick(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	imports := NewImportService(q, pool)
+	tricks := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, owner := createTestUser(t, q), createTestUser(t, q)
+	own := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: new("Cascade"), Siteswap: "3"}))(t)
+	records, _, err := ParseRecordsCSV(strings.NewReader("Trick,Catches,Date\nCascade,42,2026-10-01\n"))
+	require.NoError(t, err)
+	first := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	require.Equal(t, own.ID, first.Tricks[0].Existing)
+	must.OK(imports.Commit(ctx, owner.ID, first.Tricks, ""))(t)
+
+	// A community Cascade appears afterwards.
+	published := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), TrickFields{Name: new("Cascade"), Siteswap: "3"}))(t)
+	must.OK(tricks.Publish(ctx, author, published.ID, "Cascade", ""))(t)
+
+	again := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	assert.Equal(t, own.ID, again.Tricks[0].Existing)
+	assert.False(t, again.Tricks[0].Community)
+	assert.True(t, again.Tricks[0].Logs[0].Duplicate)
+}
+
 func TestPracticeImportMatchesNamedCommunityTrickWhenGuessDiffers(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()

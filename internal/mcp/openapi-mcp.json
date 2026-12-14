@@ -1780,6 +1780,10 @@
               "null"
             ]
           },
+          "hasMyData": {
+            "description": "On a single trick that is neither the viewer's nor the community's: whether they keep logs, notes or goals on it",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
