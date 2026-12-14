@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Badge,
   Button,
   Checkbox,
   FileInput,
@@ -20,15 +19,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
+import { StatusMark } from './StatusMark'
 import { commitPracticeImport, previewPracticeImport } from '../api/importing'
 import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
 import { goalQueries } from '../api/goals'
 import { trickQueries } from '../api/tricks'
 import type { ImportPlan, ImportResult, ImportTrick } from '../api/types'
-import { UploadIcon } from '../icons'
+import { AddIcon, UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
-import { achievedColor, neutralColor, warningColor } from '../colors'
+import { achievedColor, warningColor } from '../colors'
 
 /** One trick of the plan as the user reviews it: whether to import it, and its name and siteswap as edited. */
 interface ReviewRow {
@@ -216,9 +216,7 @@ function ReviewStep({
                     {existing ? (
                       <Group gap={6}>
                         <Text size="sm">{row.trick.existingName || row.name}</Text>
-                        <Badge size="xs" color={neutralColor}>
-                          {row.trick.community ? 'Community' : 'Existing'}
-                        </Badge>
+                        <StatusMark>{row.trick.community ? 'Community' : 'Existing'}</StatusMark>
                       </Group>
                     ) : (
                       <Group gap={6} wrap="nowrap">
@@ -229,9 +227,9 @@ function ReviewStep({
                           onChange={(e) => update(i, { name: e.currentTarget.value })}
                           flex={1}
                         />
-                        <Badge size="xs" color={achievedColor}>
+                        <StatusMark icon={AddIcon} color={achievedColor}>
                           New
-                        </Badge>
+                        </StatusMark>
                       </Group>
                     )}
                   </Table.Td>

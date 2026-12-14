@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { trickQueries, defaultCommunityFilters } from '../api/tricks'
 import { UploadIcon } from '../icons'
 import { CommunityBasicsButton } from './CommunityBasicsButton'
+import stretched from './StretchedLink.module.css'
 import { TrickCard } from './TrickTable'
 
 /** Entry points for someone opening an empty library. */
@@ -38,7 +39,7 @@ export function LibraryOnboarding({
           <Title order={5}>Try a community trick</Title>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
             {data.tricks.map(({ trick }) => (
-              <Paper key={trick.id} p="sm">
+              <Paper key={trick.id} p="sm" className={stretched.card}>
                 <TrickCard row={{ trick, lastPracticedAt: null }} linked withoutLastPracticed />
               </Paper>
             ))}

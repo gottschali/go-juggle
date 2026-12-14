@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { settingsQueries, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
-import { TourIcon } from '../icons'
+import { DoneIcon, TourIcon } from '../icons'
 import {
+  currentSubstep,
   loadTourProgress,
   onTourEvent,
+  stepTargets,
   resetTourProgress,
   saveTourProgress,
   tourSteps,
@@ -113,7 +115,7 @@ export function GuidedTour({ userId }: { userId: string }) {
   useEffect(() => {
     if (!active || !step) return
     const look = () => {
-      const found = findTarget(step.targets(progress.ctx))
+      const found = findTarget(stepTargets(step, progress.ctx, pathname))
       if (found && scrolledFor.current !== found.el) {
         // Bring a newly found element into view once, then leave scrolling to the user.
         scrolledFor.current = found.el
@@ -176,9 +178,9 @@ export function GuidedTour({ userId }: { userId: string }) {
             {header('Guided tour')}
             <Title order={4}>Welcome to Go Juggle</Title>
             <Text size="sm">
-              A short tour of the practice side: add a trick, copy one, find it, set a goal, put it
-              on a list, and log your practice. You do each step; the tour moves on once you have.
-              End it any time.
+              A short tour of the practice side: create a trick, add one from a list, find it, set a
+              goal, put it on a list, and log your practice. You do each step; the tour moves on
+              once you have. End it any time.
             </Text>
             <Group gap="xs" justify="flex-end">
               <Button size="xs" variant="subtle" onClick={end}>
@@ -195,6 +197,28 @@ export function GuidedTour({ userId }: { userId: string }) {
             <Progress value={(progress.step / tourSteps.length) * 100} size="xs" />
             <Title order={5}>{step.title}</Title>
             <Text size="sm">{step.body}</Text>
+            {step.substeps ? (
+              <Stack gap={4} component="ol" m={0} p={0} style={{ listStyle: 'none' }}>
+                {step.substeps.map((sub, i) => {
+                  const at = currentSubstep(step, pathname)
+                  return (
+                    <Group key={sub.text} component="li" gap={6} wrap="nowrap" align="flex-start">
+                      <Text size="sm" c={i < at ? 'dimmed' : undefined} w={16} ta="right">
+                        {i < at ? <DoneIcon size={14} aria-label="Done" /> : `${i + 1}.`}
+                      </Text>
+                      <Text
+                        size="sm"
+                        fw={i === at ? 600 : undefined}
+                        c={i === at ? undefined : 'dimmed'}
+                        aria-current={i === at ? 'step' : undefined}
+                      >
+                        {sub.text}
+                      </Text>
+                    </Group>
+                  )
+                })}
+              </Stack>
+            ) : null}
             <Group gap="xs" justify="flex-end">
               <Button
                 size="xs"

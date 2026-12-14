@@ -1,4 +1,4 @@
-import { Anchor, Avatar, Badge, Group, Text } from '@mantine/core'
+import { Anchor, Avatar, Badge, Box, Group, Text, Tooltip } from '@mantine/core'
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { accentColor, draftColor } from '../../colors'
@@ -9,16 +9,16 @@ import { blogAuthorHref, blogHref } from '../../lib/routes'
 import { UserAvatar } from '../UserAvatar'
 
 /**
- * What sets a post apart: pinned, and, on the dev server only, a draft
- * (private) or scheduled (published on a day to come), so a post no
- * reader can see yet never passes for one they can. Nothing for an
- * ordinary post.
+ * On the dev server only, what sets a post apart: a draft (private),
+ * unlisted, or scheduled (published on a day to come), so a post no reader
+ * can see yet never passes for one they can. Nothing for an ordinary post;
+ * a pinned one has PinnedMark before its title.
  */
 export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
   const draft = isDraft(post)
   const scheduled = isScheduled(post)
   const unlistedPreview = import.meta.env.DEV && post.visibility === 'unlisted'
-  if (!draft && !scheduled && !post.pinned && !unlistedPreview) return null
+  if (!draft && !scheduled && !unlistedPreview) return null
   return (
     <Group gap={6}>
       {draft ? (
@@ -32,12 +32,18 @@ export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
           Scheduled for {formatDay(post.published)} (dev only)
         </Badge>
       ) : null}
-      {post.pinned ? (
-        <Badge color={accentColor} leftSection={<PinnedIcon size={12} />}>
-          Pinned
-        </Badge>
-      ) : null}
     </Group>
+  )
+}
+
+/** A pin before a pinned post's title, in the title's size. */
+export function PinnedMark() {
+  return (
+    <Tooltip label="Pinned">
+      <Box component="span" c={accentColor} mr={8} style={{ verticalAlign: '-0.1em' }}>
+        <PinnedIcon size="0.9em" role="img" aria-label="Pinned" />
+      </Box>
+    </Tooltip>
   )
 }
 

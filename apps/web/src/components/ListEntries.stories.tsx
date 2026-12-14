@@ -202,7 +202,7 @@ export const Empty: Story = {
 /**
  * A learning-path list in the list view: items in a valid learning order,
  * each with what it comes after and where the viewer stands. The owner can
- * switch the path off, and an item without goals has "I can do this".
+ * switch the path off. "I can do this" is in the learning path layout only.
  */
 export const LearningPath: Story = {
   args: { list: { ...lists[0], mode: 'pathway' } },
@@ -210,17 +210,22 @@ export const LearningPath: Story = {
     await expect(await canvas.findAllByText('Next up')).not.toHaveLength(0)
     await expect(canvas.queryByRole('button', { name: 'Drag 531 to reorder' })).toBeNull()
     await expect(canvas.getByRole('button', { name: 'Show as learning path' })).toBeVisible()
+    await expect(canvas.queryByRole('checkbox', { name: /I can do/ })).toBeNull()
   },
 }
 
 /**
  * The same path as a graph, the third option of the Cards / Table toggle
- * (`?view=graph`); the owner can switch connection editing on.
+ * (`?view=graph`); the owner can switch connection editing on, and an item
+ * without goals has "I can do this".
  */
 export const LearningPathGraph: Story = {
   args: { list: { ...lists[0], mode: 'pathway' }, view: 'graph' },
   play: async ({ canvas }) => {
     await expect(await canvas.findByTestId('list-pathway-graph')).toBeVisible()
+    await expect(
+      (await canvas.findAllByRole('checkbox', { name: /^I can do / })).length,
+    ).toBeGreaterThan(0)
     await expect(canvas.getByRole('switch', { name: 'Edit connections' })).not.toBeChecked()
     await expect(canvas.getByRole('button', { name: 'Show as learning path' })).toHaveAttribute(
       'aria-pressed',

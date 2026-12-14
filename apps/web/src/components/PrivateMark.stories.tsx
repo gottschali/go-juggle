@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { PrivateBadge } from './PrivateBadge'
+import { PrivateMark } from './PrivateMark'
 
 const meta = {
-  component: PrivateBadge,
+  component: PrivateMark,
   tags: ['ai-generated'],
-} satisfies Meta<typeof PrivateBadge>
+} satisfies Meta<typeof PrivateMark>
 
 export default meta
 type Story = StoryObj<typeof meta>

@@ -21,6 +21,7 @@ import {
   ArchiveIcon,
   CopyIcon,
   MergeIcon,
+  UseCommunityVersionIcon,
   PrivateIcon,
   PublicIcon,
   ReportIcon,
@@ -67,7 +68,7 @@ import { AddToUpNextButton } from './AddToUpNextButton'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { listHref, publicProfileHref, trickHref } from '../lib/routes'
 import { AccountAvatar } from './UserAvatar'
-import { accountName } from '../lib/accounts'
+import { accountName, GO_JUGGLE_USERNAME } from '../lib/accounts'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
 import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
@@ -267,26 +268,6 @@ function TrickHeader({
             </Badge>
           </Tooltip>
         ) : null}
-        {trick.publishedBy && (
-          <Group gap={6} wrap="nowrap">
-            <AccountAvatar
-              username={trick.publishedBy}
-              builtIn={false}
-              src={trick.publisherPictureUrl}
-              size={20}
-            />
-            <Text size="xs" c="dimmed">
-              Published by{' '}
-              {trick.publisherProfilePublic ? (
-                <Anchor component={Link} to={publicProfileHref(trick.publishedBy)} size="xs">
-                  {accountName(trick.publishedBy, false)}
-                </Anchor>
-              ) : (
-                accountName(trick.publishedBy, false)
-              )}
-            </Text>
-          </Group>
-        )}
         {/* The user's own tags, right after what the trick is. */}
         {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
@@ -339,6 +320,38 @@ function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
 }
 
 /** The user's tags on the trick, editable like in the library: under the edit form, which hides the header holding them. */
+/**
+ * Whose a community trick is, at the bottom of its page as a list credits
+ * its owner under its title: the juggler who published it, or Go Juggle for
+ * one built in. Nothing on the viewer's own or a shared private trick.
+ */
+function TrickOwnerCredit({ trick }: { trick: Trick }) {
+  if (!trick.community) return null
+  const username = trick.publishedBy ?? GO_JUGGLE_USERNAME
+  const builtIn = !trick.publishedBy
+  const name = accountName(username, builtIn)
+  return (
+    <Group gap={6} wrap="nowrap" mt="md">
+      <AccountAvatar
+        username={username}
+        builtIn={builtIn}
+        src={builtIn ? undefined : trick.publisherPictureUrl}
+        size={20}
+      />
+      <Text size="xs" c="dimmed">
+        {builtIn ? 'Built into ' : 'Published by '}
+        {builtIn || trick.publisherProfilePublic ? (
+          <Anchor component={Link} to={publicProfileHref(username)} size="xs">
+            {name}
+          </Anchor>
+        ) : (
+          name
+        )}
+      </Text>
+    </Group>
+  )
+}
+
 function TrickTagsSection({ trick }: { trick: Trick }) {
   const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
   return (
@@ -540,7 +553,7 @@ export function TrickDetail({
                 Publish to community
               </Menu.Item>
               <Menu.Item
-                leftSection={<MergeIcon size={14} />}
+                leftSection={<UseCommunityVersionIcon size={14} />}
                 onClick={() => setCommunityAction('use')}
               >
                 Use community version
@@ -626,6 +639,7 @@ export function TrickDetail({
             </>
           ) : null}
           <TrickSiteswap trick={trick} listId={listId} />
+          {editing ? null : <TrickOwnerCredit trick={trick} />}
           {reporting && (
             <Modal opened title="Suggest a change or report" onClose={() => setReporting(false)}>
               <FeedbackForm trick={trick} />

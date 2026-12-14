@@ -45,7 +45,7 @@ export const CommunityMatch: Story = {
   },
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    const save = await dialog.findByRole('button', { name: 'Add Cascade to library' })
+    const save = await dialog.findByRole('button', { name: 'Add to library: Cascade' })
     await expect(
       dialog.queryByRole('button', { name: 'Copy to my library' }),
     ).not.toBeInTheDocument()
@@ -91,8 +91,8 @@ export const SeveralMatches: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await expect(
-      await dialog.findByRole('button', { name: 'Add Cascade variation to library' }),
+      await dialog.findByRole('button', { name: 'Add to library: Cascade variation' }),
     ).toBeVisible()
-    await expect(dialog.getByRole('button', { name: /^Add Cascade to library$/ })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: /^Add to library: Cascade$/ })).toBeVisible()
   },
 }
