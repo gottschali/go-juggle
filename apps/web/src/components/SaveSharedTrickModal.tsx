@@ -22,7 +22,7 @@ export function SaveSharedTrickModal({
   const navigate = useNavigate()
   const matches = useQuery(trickQueries.sharedCommunityMatches(trick.id, listId))
   const save = useMutation({
-    meta: { tourEvent: 'trick-saved', showsError: true },
+    meta: { tourEvent: 'trick-saved', showsError: true, startsGuest: true },
     mutationFn: async (communityId?: string) => {
       if (communityId) {
         await addCommunityTrick(communityId)

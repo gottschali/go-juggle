@@ -92,7 +92,7 @@ func (s *Seeder) seedCommunityPatterns(ctx context.Context, system pgtype.UUID) 
 
 func (s *Seeder) promoteCommunityTrick(ctx context.Context, system, id pgtype.UUID, description string) error {
 	promoted, err := s.Q.PromoteBuiltinCommunityTrick(ctx, dbgen.PromoteBuiltinCommunityTrickParams{
-		ID: id, Description: description,
+		ID: id, Community: system, Description: description,
 	})
 	if err != nil {
 		return err

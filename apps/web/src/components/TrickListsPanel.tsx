@@ -421,7 +421,14 @@ function ForkButton({ list }: { list: TrickList }) {
 function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) {
   const entriesQuery = useQuery(listQueries.entries(list.id))
   if (!entriesQuery.data) return null
-  return <TrickSwipeView title={list.name} entries={entriesQuery.data} onClose={onClose} />
+  return (
+    <TrickSwipeView
+      title={list.name}
+      listId={list.visibility !== 'private' ? list.id : undefined}
+      entries={entriesQuery.data}
+      onClose={onClose}
+    />
+  )
 }
 
 /**
