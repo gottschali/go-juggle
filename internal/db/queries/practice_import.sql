@@ -1,5 +1,5 @@
 -- name: ListPracticeImportMatches :many
-SELECT sqlc.embed(t), COALESCE(s.notation, '')::text AS notation
+SELECT sqlc.embed(t), COALESCE(s.notation, '')::text AS notation, COALESCE(s.num_props, t.num_props, 0)::smallint AS num_props
 FROM tricks t
 LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 WHERE t.visibility = 'public' AND t.deleted_at IS NULL

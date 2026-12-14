@@ -103,9 +103,9 @@ A "Suggest a change or report" entry in the trick's more-actions menu opens the 
 
 ### 7. Merge
 
-A private merge lets the owner pick the surviving fields. "Use community version" takes an owned private trick and an equivalent public target. When both have siteswaps, they must have the same canonical notation. If either lacks a siteswap, their names must match and their known prop counts must agree.
+A private merge lets the owner pick the surviving fields. "Use community version" takes an owned private trick and an equivalent public target. When both have siteswaps, they must have the same canonical notation. If either lacks a siteswap, their names must match and both prop counts must be known and equal.
 
-Personal data stays with each account, including for people who practiced the private trick through a shared list. The public target keeps its content and references. Links, descriptions and outgoing references from the private copy stay out of the catalog. The retired trick records `merged_into_id`. Old URLs resolve to the surviving trick for viewers who can read it. A moderator can merge one public trick into another. The target keeps its metadata and publication credit, and public links and references move with the personal data. Merges reject conflicting known prop counts and respect the prop-count lock on the retired trick.
+Personal data stays with each account, including for people who practiced the private trick through a shared list. The public target keeps its content and references. Links, descriptions and outgoing references from the private copy stay out of the catalog. References from other tricks are repointed to the surviving trick, with duplicates and self-references removed. The retired trick records `merged_into_id`. Old URLs resolve to the surviving trick for viewers who can read it. A moderator can merge one public trick into another. The target keeps its metadata and publication credit, and public links and references move with the personal data. Merges reject conflicting known prop counts and respect the prop-count lock on the retired trick.
 
 List entries are merged within each list. When only the source has an entry, keep its item ID, position, note, edges and completion ticks and point it at the surviving trick. When both have entries, keep the target entry's ID and position, append the source note if it differs from the current target note, and keep completion for each viewer who ticked either entry. Keep existing edges between surviving items. Redirect source edges to the target in original creation order, skipping duplicates, self-edges and any edge that would introduce a cycle.
 
@@ -150,7 +150,7 @@ The trick screen uses "Community", "Only you", and "Copy to my library".
 - **A merge conflicts with a user's own data** (notes on both, goals on both). The existing per-user rules apply: notes are joined, equal goals become one, and the target's rating wins unless it has none.
 - **Links on public tricks** are user-supplied URLs: render with `rel="nofollow noopener"`.
 - **Spam and abuse**: the publishing limit in section 5 and the feedback entry on every trick. Authors cannot edit a trick after publishing it, so the exposure is the moment of creation, and a junk entry with no users sorts to the bottom of the catalog.
-- **Pickers and search scale**: library first, then catalog search, never the whole catalog loaded at once.
+- **Pickers and search scale**: library first, with a bounded set of popular community suggestions and paginated catalog search. Catalog results are kept in memory.
 
 ## Considered and dropped
 

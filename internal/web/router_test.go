@@ -30,6 +30,12 @@ func TestRouterRegistersEveryRouteGroup(t *testing.T) {
 		} `json:"paths"`
 	}
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&spec))
+	listTrick := spec.Paths["/lists/{id}/tricks/{trickId}"]
+	for _, method := range []string{"get", "put", "delete"} {
+		assert.Contains(t, listTrick, method)
+	}
+	assert.NotContains(t, spec.Paths, "/lists/{listId}/tricks/{id}")
+
 	tags := map[string]bool{}
 	for _, methods := range spec.Paths {
 		for _, op := range methods {

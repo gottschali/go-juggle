@@ -493,21 +493,88 @@ WHERE t.deleted_at IS NULL
   )
   AND (
     t.owner_id = $1
+    OR (t.visibility = 'public' AND ($2::boolean OR EXISTS (
+        SELECT 1 FROM trick_library m
+        WHERE m.user_id = $1 AND m.trick_id = t.id
+    )))
+    OR (t.visibility <> 'public' AND EXISTS (
+        SELECT 1 FROM trick_list_items i
+        JOIN trick_lists l ON l.id = i.trick_list_id
+        WHERE i.trick_id = t.id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND (l.visibility = 'public' OR l.user_id = $1)
+    ))
+  )
+ORDER BY t.name, t.id
+`
+
+type ListReadableTricksParams struct {
+	UserID         pgtype.UUID `json:"user_id"`
+	IncludeCatalog bool        `json:"include_catalog"`
+}
+
+// Pickers offer library members and tricks from readable lists. The graph
+// can include the catalog as well.
+func (q *Queries) ListReadableTricks(ctx context.Context, arg ListReadableTricksParams) ([]Trick, error) {
+	rows, err := q.db.Query(ctx, listReadableTricks, arg.UserID, arg.IncludeCatalog)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Trick{}
+	for rows.Next() {
+		var i Trick
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerID,
+			&i.Name,
+			&i.SiteswapID,
+			&i.Description,
+			&i.Difficulty,
+			&i.NumProps,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Animation,
+			&i.Visibility,
+			&i.PublishedBy,
+			&i.PublishedAt,
+			&i.MergedIntoID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReadableTricksByIDs = `-- name: ListReadableTricksByIDs :many
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id FROM tricks t
+WHERE t.id = ANY($1::uuid[]) AND t.deleted_at IS NULL
+  AND (
+    t.owner_id = $2
     OR t.visibility = 'public'
     OR EXISTS (
         SELECT 1 FROM trick_list_items i
         JOIN trick_lists l ON l.id = i.trick_list_id
         WHERE i.trick_id = t.id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
-          AND (l.visibility = 'public' OR l.user_id = $1)
+          AND (l.visibility = 'public' OR l.user_id = $2)
     )
   )
-ORDER BY t.name
 `
 
-// Every trick the user can read without a list link. Pickers use it to
-// offer built-in and public tricks alongside the user's.
-func (q *Queries) ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([]Trick, error) {
-	rows, err := q.db.Query(ctx, listReadableTricks, userID)
+type ListReadableTricksByIDsParams struct {
+	Ids    []pgtype.UUID `json:"ids"`
+	UserID pgtype.UUID   `json:"user_id"`
+}
+
+func (q *Queries) ListReadableTricksByIDs(ctx context.Context, arg ListReadableTricksByIDsParams) ([]Trick, error) {
+	rows, err := q.db.Query(ctx, listReadableTricksByIDs, arg.Ids, arg.UserID)
 	if err != nil {
 		return nil, err
 	}

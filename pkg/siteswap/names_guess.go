@@ -78,6 +78,15 @@ func namedCandidates(props int) []string {
 // shower, in one hand, sync fountain, box, ...) for its prop count,
 // preferring the most specific: "4 ball sync fountain" is (4,4), not 4.
 func GuessFromName(name string) string {
+	return notationFromName(name, true)
+}
+
+// ExplicitNotationFromName reads a pattern written out in the name.
+func ExplicitNotationFromName(name string) string {
+	return notationFromName(name, false)
+}
+
+func notationFromName(name string, useFamilies bool) string {
 	props := 0
 	rest := name
 	if m := propCountPrefix.FindStringSubmatchIndex(name); m != nil {
@@ -101,7 +110,7 @@ func GuessFromName(name string) string {
 		return token
 	}
 
-	if props < 1 || props > 35 {
+	if !useFamilies || props < 1 || props > 35 {
 		return ""
 	}
 	words := nameWords(rest)

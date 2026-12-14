@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,8 +101,10 @@ type TrickView struct {
 	Siteswap      string
 	SiteswapProps int32
 	// Pattern is the siteswap's facts from the catalog; nil without one.
-	Pattern   *SiteswapFacts
-	Publisher string
+	Pattern                *SiteswapFacts
+	Publisher              string
+	PublisherProfilePublic bool
+	PublisherPictureURL    string
 }
 
 // Create adds a new trick owned by owner. Its siteswap is stored as the
@@ -197,7 +200,7 @@ func (s *TrickService) SetLibraryArchived(ctx context.Context, user, id pgtype.U
 
 // ListReadable returns tricks available in the viewer's pickers.
 func (s *TrickService) ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
-	tricks, err := s.q.ListReadableTricks(ctx, user)
+	tricks, err := s.q.ListReadableTricks(ctx, dbgen.ListReadableTricksParams{UserID: user})
 	if err != nil {
 		return nil, fmt.Errorf("trick: list readable: %w", err)
 	}
@@ -228,19 +231,23 @@ func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]Trick
 			siteswaps[r.ID] = r
 		}
 	}
-	publishers := make(map[pgtype.UUID]string, len(publisherIDs))
+	publishers := make(map[pgtype.UUID]dbgen.GetPublicationCreditsRow, len(publisherIDs))
 	if len(publisherIDs) > 0 {
 		rows, err := s.q.GetPublicationCredits(ctx, publisherIDs)
 		if err != nil {
 			return nil, fmt.Errorf("trick: publication credits: %w", err)
 		}
 		for _, row := range rows {
-			publishers[row.ID] = row.Username
+			publishers[row.ID] = row
 		}
 	}
 	views := make([]TrickView, len(tricks))
 	for i, t := range tricks {
-		views[i] = TrickView{Trick: t, Publisher: publishers[t.PublishedBy]}
+		publisher := publishers[t.PublishedBy]
+		views[i] = TrickView{
+			Trick: t, Publisher: publisher.Username,
+			PublisherProfilePublic: publisher.ProfilePublic, PublisherPictureURL: publisher.PictureUrl,
+		}
 		if ss, ok := siteswaps[t.SiteswapID]; ok {
 			facts := siteswapFacts(ss)
 			views[i].Siteswap = ss.Notation
@@ -265,6 +272,26 @@ func (s *TrickService) ViewsByID(ctx context.Context, ids []pgtype.UUID) (map[pg
 	byID := make(map[pgtype.UUID]TrickView, len(views))
 	for _, v := range views {
 		byID[v.ID] = v
+	}
+	return byID, nil
+}
+
+// readableViewsByID loads only live tricks readable by the viewer.
+func (s *TrickService) readableViewsByID(ctx context.Context, viewer pgtype.UUID, ids []pgtype.UUID) (map[pgtype.UUID]*TrickView, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	tricks, err := s.q.ListReadableTricksByIDs(ctx, dbgen.ListReadableTricksByIDsParams{UserID: viewer, Ids: ids})
+	if err != nil {
+		return nil, fmt.Errorf("trick: readable by ids: %w", err)
+	}
+	views, err := s.Views(ctx, tricks)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[pgtype.UUID]*TrickView, len(views))
+	for i := range views {
+		byID[views[i].ID] = &views[i]
 	}
 	return byID, nil
 }
@@ -680,7 +707,7 @@ type TrickGraph struct {
 // everyReadable, all of them (the built-in lists' too); otherwise those
 // touching a trick user owns. A trick is in the graph if a relation is.
 func (s *TrickService) Graph(ctx context.Context, user pgtype.UUID, everyReadable bool) (TrickGraph, error) {
-	readable, err := s.q.ListReadableTricks(ctx, user)
+	readable, err := s.q.ListReadableTricks(ctx, dbgen.ListReadableTricksParams{UserID: user, IncludeCatalog: true})
 	if err != nil {
 		return TrickGraph{}, fmt.Errorf("trick: graph: list tricks: %w", err)
 	}
@@ -725,14 +752,30 @@ func (s *TrickService) Graph(ctx context.Context, user pgtype.UUID, everyReadabl
 // AddReference records that a trick owner owns relates to another trick
 // owner can read.
 func (s *TrickService) AddReference(ctx context.Context, owner, fromID, id, toID pgtype.UUID, kind dbgen.RefKind) (dbgen.TrickReference, error) {
-	return writeOwnedTrick(ctx, s, owner, fromID, func(q *dbgen.Queries) (dbgen.TrickReference, error) {
-		if fromID == toID {
-			return dbgen.TrickReference{}, ErrSelfReference
+	if fromID == toID {
+		return dbgen.TrickReference{}, ErrSelfReference
+	}
+	var ref dbgen.TrickReference
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		// Lock both ends in the same order as a merge. The destination
+		// must still be readable after any in-flight merge commits.
+		for _, trickID := range slices.SortedFunc(slices.Values([]pgtype.UUID{fromID, toID}), compareUUIDs) {
+			if trickID == fromID {
+				if _, err := lockOwnedTrick(ctx, q, owner, fromID); err != nil {
+					return err
+				}
+			} else if _, err := q.LockLiveTrick(ctx, toID); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return ErrNotFound
+				}
+				return fmt.Errorf("trick: lock reference target: %w", err)
+			}
 		}
 		if _, err := readableTrick(ctx, q, owner, toID); err != nil {
-			return dbgen.TrickReference{}, err
+			return err
 		}
-		ref, err := q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
+		var err error
+		ref, err = q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
 			ID:          id,
 			FromTrickID: fromID,
 			ToTrickID:   toID,
@@ -741,10 +784,11 @@ func (s *TrickService) AddReference(ctx context.Context, owner, fromID, id, toID
 			CreatedBy:   owner,
 		})
 		if err != nil {
-			return dbgen.TrickReference{}, dbError("trick: add reference", err)
+			return dbError("trick: add reference", err)
 		}
-		return ref, nil
+		return nil
 	})
+	return ref, err
 }
 
 // RemoveReference soft-deletes a reference from a trick owner owns.

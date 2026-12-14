@@ -4,7 +4,7 @@ import { authQueries } from '../api/auth'
 import { practiceQueries } from '../api/practice'
 import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
-import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
+import { ALL_TRICKS_LIMIT, defaultCommunityFilters, trickQueries } from '../api/tricks'
 import { listQueries } from '../api/lists'
 import { isPersistedQuery, keepPersistedQueries, MAX_KEPT_TRICKS } from './persistedQueries'
 
@@ -20,7 +20,6 @@ describe('isPersistedQuery', () => {
       tagQueries.assignments().queryKey,
       trickQueries.list().queryKey,
       trickQueries.library().queryKey,
-      trickQueries.readable().queryKey,
       tagQueries.list().queryKey,
       listQueries.list().queryKey,
       statsQueries.summary().queryKey,
@@ -41,6 +40,8 @@ describe('isPersistedQuery', () => {
       statsQueries.all(),
       trickQueries.logs(ID).queryKey,
       trickQueries.graph('owned').queryKey,
+      trickQueries.readable().queryKey,
+      trickQueries.community(defaultCommunityFilters, 12).queryKey,
     ]) {
       expect(isPersistedQuery(key), JSON.stringify(key)).toBe(false)
     }

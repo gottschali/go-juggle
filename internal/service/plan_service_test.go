@@ -248,6 +248,30 @@ func TestPlanService_EntriesAreOrderedAndMovable(t *testing.T) {
 	assert.Equal(t, ids[2], got[0])
 }
 
+func TestPlanService_EntriesIncludeOnlyReadableTricks(t *testing.T) {
+	f := newPlanFixture(t)
+	plan := must.OK(f.plans.UpNext(f.ctx, f.owner))(t)
+	other := must.OK(f.plans.tricks.Create(f.ctx, f.owner, newTestUUID(t), TrickFields{
+		Siteswap: "441",
+	}))(t)
+	for _, id := range []pgtype.UUID{f.trick, other.ID, f.trick} {
+		must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+			Kind: dbgen.PlanItemKindTrick, TrickID: &id,
+		}))(t)
+	}
+	views := must.OK(f.plans.Entries(f.ctx, f.owner, plan.ID))(t)
+	require.Len(t, views, 3)
+	require.NotNil(t, views[0].Trick)
+	require.NotNil(t, views[1].Trick)
+	assert.Equal(t, f.trick, views[0].Trick.ID)
+	assert.Equal(t, "441", views[1].Trick.Siteswap)
+	assert.Same(t, views[0].Trick, views[2].Trick)
+	require.NoError(t, f.plans.tricks.Delete(f.ctx, f.owner, other.ID))
+	views = must.OK(f.plans.Entries(f.ctx, f.owner, plan.ID))(t)
+	require.Len(t, views, 3)
+	assert.Nil(t, views[1].Trick)
+}
+
 func TestPlanService_PlansStayOutOfTheSessionHistory(t *testing.T) {
 	f := newPlanFixture(t)
 	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)

@@ -43,27 +43,26 @@ export function SaveSharedTrickModal({
   const options = matches.data ?? []
   const onlyMatch = options.length === 1 ? options[0] : undefined
   return (
-    <Modal opened title={`Save ${trickLabel(trick)}`} onClose={onClose}>
+    <Modal opened title={`Add ${trickLabel(trick)}`} onClose={onClose}>
       <Stack gap="sm">
         {matches.isPending ? <Loader aria-label="Finding community matches" /> : null}
         <ErrorAlert error={matches.error} title="Could not find community matches" />
-        <ErrorAlert error={save.error} title="Could not save the trick" />
+        <ErrorAlert error={save.error} title="Could not add the trick" />
         {onlyMatch ? (
-          <Group justify="flex-end">
+          <Group justify="space-between">
+            <Text size="sm">{onlyMatch.name ?? trickLabel(trick)}</Text>
             <Button
-              h="auto"
-              mih={36}
-              py={6}
-              styles={{ label: { whiteSpace: 'normal' } }}
+              size="xs"
+              aria-label={`Add ${onlyMatch.name ?? trickLabel(trick)} to library`}
               loading={save.isPending}
               onClick={() => save.mutate(onlyMatch.id)}
             >
-              Save {onlyMatch.name ?? trickLabel(trick)} from the community
+              Add
             </Button>
           </Group>
         ) : options.length > 1 ? (
           <>
-            <Text size="sm">Choose a community version to save.</Text>
+            <Text size="sm">Choose a community version to add.</Text>
             {options.map((match) => {
               const name = match.name ?? trickLabel(trick)
               return (
@@ -75,12 +74,12 @@ export function SaveSharedTrickModal({
                   <Button
                     size="xs"
                     variant="default"
-                    aria-label={`Save ${name}`}
+                    aria-label={`Add ${name} to library`}
                     loading={save.isPending && save.variables === match.id}
                     disabled={save.isPending}
                     onClick={() => save.mutate(match.id)}
                   >
-                    Save
+                    Add
                   </Button>
                 </Group>
               )
@@ -88,10 +87,10 @@ export function SaveSharedTrickModal({
           </>
         ) : matches.isSuccess ? (
           <>
-            <Text size="sm">There’s no community match. You can save a private copy.</Text>
+            <Text size="sm">There’s no community match.</Text>
             <Group justify="flex-end">
               <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
-                Make a private copy
+                Copy to my library
               </Button>
             </Group>
           </>

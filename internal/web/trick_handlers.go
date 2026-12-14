@@ -65,22 +65,24 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		publishedAt = new(Time(t.PublishedAt))
 	}
 	return trickBody{
-		Community:         community,
-		ViewerIsPublisher: community && t.PublishedBy.Valid && t.PublishedBy == viewer,
-		PublishedBy:       t.Publisher,
-		PublishedAt:       publishedAt,
-		Props:             props,
-		ID:                ID(t.ID),
-		Name:              pgText(t.Name),
-		Siteswap:          siteswap,
-		Description:       pgText(t.Description),
-		Difficulty:        pgInt2Optional(t.Difficulty),
-		NumProps:          pgInt2Optional(t.NumProps),
-		Owned:             t.OwnerID == viewer,
-		CreatedAt:         Time(t.CreatedAt),
-		UpdatedAt:         Time(t.UpdatedAt),
-		Pattern:           toTrickPattern(t.Pattern),
-		Animation:         service.DecodeAnimation(t.Animation),
+		Community:              community,
+		ViewerIsPublisher:      community && t.PublishedBy.Valid && t.PublishedBy == viewer,
+		PublishedBy:            t.Publisher,
+		PublisherProfilePublic: t.PublisherProfilePublic,
+		PublisherPictureURL:    t.PublisherPictureURL,
+		PublishedAt:            publishedAt,
+		Props:                  props,
+		ID:                     ID(t.ID),
+		Name:                   pgText(t.Name),
+		Siteswap:               siteswap,
+		Description:            pgText(t.Description),
+		Difficulty:             pgInt2Optional(t.Difficulty),
+		NumProps:               pgInt2Optional(t.NumProps),
+		Owned:                  t.OwnerID == viewer,
+		CreatedAt:              Time(t.CreatedAt),
+		UpdatedAt:              Time(t.UpdatedAt),
+		Pattern:                toTrickPattern(t.Pattern),
+		Animation:              service.DecodeAnimation(t.Animation),
 	}
 }
 
@@ -157,6 +159,7 @@ type trickService interface {
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
 	Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	CommunityPropCounts(ctx context.Context) ([]int16, error)
 	CommunityCatalog(ctx context.Context, viewer pgtype.UUID, p service.CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error)
 	AddCommunityTrick(ctx context.Context, viewer, id pgtype.UUID) error
 	AddCommunityBasics(ctx context.Context, viewer pgtype.UUID) error
@@ -208,7 +211,7 @@ type trickListAccessPath struct {
 }
 
 func toPublicationMatchBody(match service.PublicationMatch) publicationMatchBody {
-	return publicationMatchBody{ID: ID(match.ID), Name: pgText(match.Name), Props: pgInt2Optional(match.NumProps), CanUse: match.CanUse}
+	return publicationMatchBody{ID: ID(match.ID), Name: pgText(match.Name), Props: pgInt2Optional(pgtype.Int2{Int16: match.NumProps, Valid: match.NumProps > 0}), CanUse: match.CanUse}
 }
 
 type linkBody struct {
@@ -320,8 +323,9 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Archived  bool      `json:"archived"`
 	}
 	type communityCatalogBody struct {
-		Tricks  []communityCatalogItem `json:"tricks" nullable:"false"`
-		HasMore bool                   `json:"hasMore"`
+		Tricks     []communityCatalogItem `json:"tricks" nullable:"false"`
+		HasMore    bool                   `json:"hasMore"`
+		PropCounts []int16                `json:"propCounts,omitempty"`
 	}
 
 	huma.Register(api, huma.Operation{
@@ -331,15 +335,22 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Summary:     "Browse the community catalog by popularity",
 		Middlewares: optionalAuth(auth),
 	}, func(ctx context.Context, input *struct {
-		Search     string `query:"q" maxLength:"100" doc:"Search by name or notation"`
-		Props      int16  `query:"props" minimum:"0" doc:"Prop count, or zero for any"`
-		Difficulty int16  `query:"difficulty" minimum:"0" maximum:"10" doc:"Difficulty, or zero for any"`
-		Limit      int32  `query:"limit" minimum:"1" maximum:"100" default:"24"`
-		Offset     int32  `query:"offset" minimum:"0" default:"0"`
+		Search     string  `query:"q" maxLength:"100" doc:"Search by name or notation"`
+		Props      []int16 `query:"props" doc:"Comma-separated prop counts"`
+		Difficulty []int16 `query:"difficulty" maxItems:"2" doc:"One difficulty or an inclusive minimum and maximum"`
+		Limit      int32   `query:"limit" minimum:"1" maximum:"100" default:"24"`
+		Offset     int32   `query:"offset" minimum:"0" default:"0"`
 	}) (*output[communityCatalogBody], error) {
 		user, _ := UserFromContext(ctx)
+		var minDifficulty, maxDifficulty int16
+		if n := len(input.Difficulty); n > 0 {
+			minDifficulty, maxDifficulty = input.Difficulty[0], input.Difficulty[n-1]
+			if minDifficulty < 1 || maxDifficulty > 10 || minDifficulty > maxDifficulty {
+				return nil, huma.Error422UnprocessableEntity("difficulty must be an increasing range from 1 to 10")
+			}
+		}
 		rows, err := tricks.CommunityCatalog(ctx, user.ID, service.CommunityCatalogParams{
-			Search: input.Search, Props: input.Props, Difficulty: input.Difficulty,
+			Search: input.Search, Props: input.Props, MinDifficulty: minDifficulty, MaxDifficulty: maxDifficulty,
 			Limit: input.Limit + 1, Offset: input.Offset,
 		})
 		if err != nil {
@@ -359,7 +370,11 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		for i, body := range bodies {
 			items[i] = communityCatalogItem{Trick: body, InLibrary: rows[i].InLibrary, Archived: rows[i].Archived}
 		}
-		return respond(communityCatalogBody{Tricks: items, HasMore: hasMore}), nil
+		counts, err := tricks.CommunityPropCounts(ctx)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(communityCatalogBody{Tricks: items, HasMore: hasMore, PropCounts: counts}), nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -489,16 +504,13 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	huma.Register(api, huma.Operation{
 		OperationID: "get-trick-from-list",
 		Method:      http.MethodGet,
-		Path:        "/lists/{listId}/tricks/{id}",
+		Path:        "/lists/{id}/tricks/{trickId}",
 		Summary:     "Get a trick from a readable list",
 		Middlewares: optionalAuth(auth),
-	}, func(ctx context.Context, input *struct {
-		ID     ID `path:"id"`
-		ListID ID `path:"listId"`
-	}) (*output[trickBody], error) {
+	}, func(ctx context.Context, input *listTrickPath) (*output[trickBody], error) {
 		user, _ := UserFromContext(ctx)
-		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
-		trick, err := tricks.GetDetail(ctx, user.ID, input.ID.UUID())
+		ctx = service.WithTrickListAccess(ctx, input.ID.UUID())
+		trick, err := tricks.GetDetail(ctx, user.ID, input.TrickID.UUID())
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 

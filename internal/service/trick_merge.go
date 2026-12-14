@@ -115,26 +115,42 @@ func (s *TrickService) UseCommunity(ctx context.Context, owner, source, target p
 			return fmt.Errorf("community merge: lock lists: %w", err)
 		}
 		var private dbgen.Trick
+		ids := []pgtype.UUID{target}
 		if !previous.Valid {
-			private, err = lockOwnedTrick(ctx, q, owner, source)
+			ids = append(ids, source)
+			slices.SortFunc(ids, compareUUIDs)
+		}
+		for _, id := range ids {
+			if id == source {
+				private, err = lockOwnedTrick(ctx, q, owner, source)
+				if err != nil {
+					return err
+				}
+				if private.Visibility != dbgen.TrickVisibilityPrivate {
+					return ErrForbidden
+				}
+				continue
+			}
+			community, err = q.LockCommunityTrick(ctx, target)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
 			if err != nil {
-				return err
+				return fmt.Errorf("community merge: lock target: %w", err)
 			}
-			if private.Visibility != dbgen.TrickVisibilityPrivate {
-				return ErrForbidden
-			}
-		}
-		community, err = q.LockCommunityTrick(ctx, target)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return fmt.Errorf("community merge: lock target: %w", err)
 		}
 		if previous.Valid {
 			return nil
 		}
-		if !compatibleCommunityTrick(private, community.SiteswapID, community.Name, community.NumProps) {
+		props, err := effectiveTrickProps(ctx, q, private)
+		if err != nil {
+			return err
+		}
+		targetProps, err := effectiveTrickProps(ctx, q, community)
+		if err != nil {
+			return err
+		}
+		if !compatibleCommunityTrick(private, props, community.SiteswapID, community.Name, targetProps) {
 			return fmt.Errorf("%w: choose a community trick with the same siteswap or name and prop count", ErrInvalidMerge)
 		}
 		return mergeTrickData(ctx, q, owner, target, []pgtype.UUID{source}, requiredTimestamptz(time.Now()), false)
@@ -145,16 +161,31 @@ func (s *TrickService) UseCommunity(ctx context.Context, owner, source, target p
 	return community, nil
 }
 
-func compatibleCommunityTrick(source dbgen.Trick, siteswap pgtype.UUID, name pgtype.Text, props pgtype.Int2) bool {
+// effectiveTrickProps uses the parsed pattern when one is attached.
+func effectiveTrickProps(ctx context.Context, q *dbgen.Queries, trick dbgen.Trick) (pgtype.Int2, error) {
+	if !trick.SiteswapID.Valid {
+		return trick.NumProps, nil
+	}
+	pattern, err := publicationPattern(ctx, q, trick.SiteswapID)
+	return pgtype.Int2{Int16: int16(pattern.NumProps), Valid: pattern.NumProps > 0}, err
+}
+
+func compatibleCommunityTrick(source dbgen.Trick, sourceProps pgtype.Int2, siteswap pgtype.UUID, name pgtype.Text, props pgtype.Int2) bool {
+	if source.NumProps.Valid && sourceProps.Valid && source.NumProps != sourceProps {
+		return false
+	}
+	if sourceProps.Valid && props.Valid && sourceProps != props {
+		return false
+	}
 	if source.SiteswapID.Valid && siteswap.Valid {
 		return source.SiteswapID == siteswap
 	}
-	return source.Name.Valid && name.Valid && strings.EqualFold(formatPublicationName(source.Name.String), name.String) &&
-		(!source.NumProps.Valid || !props.Valid || source.NumProps.Int16 == props.Int16)
+	return source.Name.Valid && name.Valid && strings.EqualFold(communityMatchName(source.Name.String), name.String) &&
+		sourceProps.Valid && props.Valid
 }
 
 // mergeTrickData moves personal data per user and retires the duplicates.
-// Only a merge into another private trick carries links and references over.
+// A private-to-community merge only redirects incoming references.
 func mergeTrickData(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, sources []pgtype.UUID, now pgtype.Timestamptz, moveRelationships bool) error {
 	goalUsers, err := q.ListUsersWithMergedGoals(ctx, sources)
 	if err != nil {
@@ -176,6 +207,13 @@ func mergeTrickData(ctx context.Context, q *dbgen.Queries, owner, target pgtype.
 		if moveRelationships {
 			if err := moveTrickRelationships(ctx, q, owner, target, src, now); err != nil {
 				return err
+			}
+		} else {
+			if err := q.RepointIncomingTrickReferences(ctx, dbgen.RepointIncomingTrickReferencesParams{Source: src, Target: target}); err != nil {
+				return fmt.Errorf("trick merge: redirect incoming references: %w", err)
+			}
+			if err := q.SoftDeleteTrickReferencesOf(ctx, dbgen.SoftDeleteTrickReferencesOfParams{FromTrickID: src, DeletedAt: now, DeletedBy: owner}); err != nil {
+				return fmt.Errorf("trick merge: remove remaining references: %w", err)
 			}
 		}
 		if err := moveTrickData(ctx, q, owner, target, src, now); err != nil {
@@ -246,22 +284,22 @@ func moveTrickData(ctx context.Context, q *dbgen.Queries, owner, target, src pgt
 			return q.MoveTrickReviewEvents(ctx, dbgen.MoveTrickReviewEventsParams{Target: target, Source: src})
 		}},
 		{"criteria", func() error {
-			return q.MoveTrickCriteria(ctx, dbgen.MoveTrickCriteriaParams{Target: target, Source: src, Now: now, UserID: owner})
+			return q.MoveTrickCriteria(ctx, dbgen.MoveTrickCriteriaParams{Target: target, Source: src, Now: now})
 		}},
 		{"criteria", func() error {
 			return q.SoftDeleteTrickCriteriaOf(ctx, dbgen.SoftDeleteTrickCriteriaOfParams{TrickID: src, DeletedAt: now, DeletedBy: owner})
 		}},
 		{"plans", func() error {
-			return q.MoveTrickPlanItems(ctx, dbgen.MoveTrickPlanItemsParams{Target: target, Source: src, Now: now, UserID: owner})
+			return q.MoveTrickPlanItems(ctx, dbgen.MoveTrickPlanItemsParams{Target: target, Source: src, Now: now})
 		}},
 		{"templates", func() error {
-			return q.MoveTrickTemplateItems(ctx, dbgen.MoveTrickTemplateItemsParams{Target: target, Source: src, Now: now, UserID: owner})
+			return q.MoveTrickTemplateItems(ctx, dbgen.MoveTrickTemplateItemsParams{Target: target, Source: src, Now: now})
 		}},
 		{"goals", func() error {
-			return q.MoveTrickGoals(ctx, dbgen.MoveTrickGoalsParams{Target: target, Source: src, Now: now, UserID: owner})
+			return q.MoveTrickGoals(ctx, dbgen.MoveTrickGoalsParams{Target: target, Source: src, Now: now})
 		}},
 		{"logs", func() error {
-			return q.MoveTrickLogs(ctx, dbgen.MoveTrickLogsParams{Target: target, Source: src, Now: now, UserID: owner})
+			return q.MoveTrickLogs(ctx, dbgen.MoveTrickLogsParams{Target: target, Source: src, Now: now})
 		}},
 	}
 	for _, step := range steps {
@@ -278,11 +316,11 @@ func mergeTrickListItems(ctx context.Context, q *dbgen.Queries, owner, target, s
 	if err := q.DropTrickListTombstones(ctx, dbgen.DropTrickListTombstonesParams{Target: target, Source: source}); err != nil {
 		return err
 	}
-	if err := q.MoveTrickListItems(ctx, dbgen.MoveTrickListItemsParams{Target: target, Source: source, Now: now, UserID: owner}); err != nil {
+	if err := q.MoveTrickListItems(ctx, dbgen.MoveTrickListItemsParams{Target: target, Source: source, Now: now}); err != nil {
 		return err
 	}
 	duplicates, err := q.MergeDuplicateTrickListNotes(ctx, dbgen.MergeDuplicateTrickListNotesParams{
-		Target: target, Source: source, Now: now, UserID: owner,
+		Target: target, Source: source, Now: now,
 	})
 	if err != nil {
 		return err
@@ -414,7 +452,7 @@ func foldLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, 
 		seconds = nil
 	}
 	params := dbgen.SetMergedLogParams{
-		ID: group[keep].ID, TrickID: target, Attempts: attempts, PerformedAt: performedAt, UpdatedAt: now, UpdatedBy: owner,
+		ID: group[keep].ID, TrickID: target, Attempts: attempts, PerformedAt: performedAt, UpdatedAt: now,
 	}
 	for _, v := range []struct {
 		dst *pgtype.Numeric

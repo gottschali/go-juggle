@@ -18,10 +18,12 @@ import {
 import { useForm } from '@mantine/form'
 import {
   AnimatorIcon,
+  ArchiveIcon,
   CopyIcon,
   MergeIcon,
   PrivateIcon,
   PublicIcon,
+  ReportIcon,
   SaveToListIcon,
   ShareIcon,
 } from '../icons'
@@ -62,7 +64,9 @@ import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { invalidateTrickLibrary } from '../lib/invalidate'
-import { listHref, trickHref } from '../lib/routes'
+import { listHref, publicProfileHref, trickHref } from '../lib/routes'
+import { AccountAvatar } from './UserAvatar'
+import { accountName } from '../lib/accounts'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
 import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
@@ -262,7 +266,26 @@ function TrickHeader({
             </Badge>
           </Tooltip>
         ) : null}
-        {trick.publishedBy && <Text size="sm">Published by @{trick.publishedBy}</Text>}
+        {trick.publishedBy && (
+          <Group gap={6} wrap="nowrap">
+            <AccountAvatar
+              username={trick.publishedBy}
+              builtIn={false}
+              src={trick.publisherPictureUrl}
+              size={20}
+            />
+            <Text size="xs" c="dimmed">
+              Published by{' '}
+              {trick.publisherProfilePublic ? (
+                <Anchor component={Link} to={publicProfileHref(trick.publishedBy)} size="xs">
+                  {accountName(trick.publishedBy, false)}
+                </Anchor>
+              ) : (
+                accountName(trick.publishedBy, false)
+              )}
+            </Text>
+          </Group>
+        )}
         {/* The user's own tags, right after what the trick is. */}
         {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
@@ -454,7 +477,7 @@ export function TrickDetail({
               <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
               {membershipPending && trick.community ? (
                 <Button size="xs" loading aria-label="Checking your library">
-                  Save
+                  Add
                 </Button>
               ) : membership?.archived || (trick.community && !membership) ? (
                 <Button
@@ -464,7 +487,7 @@ export function TrickDetail({
                   loading={saveToLibrary.isPending}
                   data-tour="copy-trick"
                 >
-                  {membership?.archived ? 'Restore to library' : 'Save'}
+                  {membership?.archived ? 'Restore to library' : 'Add'}
                 </Button>
               ) : (
                 <SaveToListMenu trickId={trick.id} />
@@ -478,7 +501,7 @@ export function TrickDetail({
               loading={saveToLibrary.isPending}
               data-tour="copy-trick"
             >
-              Save
+              Add
             </Button>
           )}
         </>
@@ -524,7 +547,9 @@ export function TrickDetail({
             </Menu.Item>
           ) : null}
           {trick.community && (
-            <Menu.Item onClick={() => setReporting(true)}>Suggest a change or report</Menu.Item>
+            <Menu.Item leftSection={<ReportIcon size={14} />} onClick={() => setReporting(true)}>
+              Suggest a change or report
+            </Menu.Item>
           )}
           {trick.viewerIsPublisher && (
             <Menu.Item
@@ -535,7 +560,11 @@ export function TrickDetail({
             </Menu.Item>
           )}
           {loggedIn && membership && !membership.archived ? (
-            <Menu.Item disabled={archive.isPending} onClick={() => archive.mutate()}>
+            <Menu.Item
+              leftSection={<ArchiveIcon size={14} />}
+              disabled={archive.isPending}
+              onClick={() => archive.mutate()}
+            >
               Archive
             </Menu.Item>
           ) : null}

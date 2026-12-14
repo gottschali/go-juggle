@@ -69,7 +69,7 @@ func (s *TrickService) PreviewPublication(ctx context.Context, author dbgen.User
 	if !copySuffix.MatchString(name) && !copySuffix.MatchString(formatPublicationName(name)) {
 		name = formatPublicationName(name)
 	}
-	matches, err := s.publicationMatches(ctx, trick, name)
+	matches, err := s.publicationMatches(ctx, trick, communityMatchName(name))
 	if err != nil {
 		return PublicationPreview{}, err
 	}
@@ -82,7 +82,7 @@ func (s *TrickService) SharedCommunityMatches(ctx context.Context, viewer, id pg
 	if err != nil {
 		return nil, err
 	}
-	matches, err := s.publicationMatches(ctx, trick, formatPublicationName(trick.Name.String))
+	matches, err := s.publicationMatches(ctx, trick, communityMatchName(trick.Name.String))
 	if err != nil {
 		return nil, err
 	}
@@ -92,6 +92,10 @@ func (s *TrickService) SharedCommunityMatches(ctx context.Context, viewer, id pg
 }
 
 func (s *TrickService) publicationMatches(ctx context.Context, trick dbgen.Trick, name string) ([]PublicationMatch, error) {
+	props, err := effectiveTrickProps(ctx, s.q, trick)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.q.ListPublicationMatches(ctx, dbgen.ListPublicationMatchesParams{
 		Name: nonEmptyText(&name), SiteswapID: trick.SiteswapID,
 	})
@@ -102,7 +106,7 @@ func (s *TrickService) publicationMatches(ctx context.Context, trick dbgen.Trick
 	for i, row := range rows {
 		matches[i] = PublicationMatch{
 			ListPublicationMatchesRow: row,
-			CanUse:                    compatibleCommunityTrick(trick, row.SiteswapID, row.Name, row.NumProps),
+			CanUse:                    compatibleCommunityTrick(trick, props, row.SiteswapID, row.Name, pgtype.Int2{Int16: row.NumProps, Valid: row.NumProps > 0}),
 		}
 	}
 	return matches, nil
@@ -332,6 +336,11 @@ func validateCommunityText(siteswapID pgtype.UUID, notation, rawName, descriptio
 func firstRune(s string) rune {
 	r, _ := utf8.DecodeRuneInString(s)
 	return r
+}
+
+func communityMatchName(name string) string {
+	name = strings.Join(strings.Fields(name), " ")
+	return formatPublicationName(propPrefix.ReplaceAllString(name, ""))
 }
 
 func formatPublicationName(name string) string {
