@@ -8,12 +8,14 @@ import {
   signedIn,
   signedInAdmin,
 } from '../../.storybook/msw-handlers'
-import { listHref } from '../lib/routes'
+import { listHref, publicProfileHref } from '../lib/routes'
 import { TrickDetail } from './TrickDetail'
 
 const communityTrick = {
   ...cascade,
   community: true,
+  publishedBy: 'cascade-author',
+  publisherProfilePublic: true,
   owned: false,
   description: 'Three props.',
   difficulty: 2,
@@ -42,6 +44,10 @@ type Story = StoryObj<typeof meta>
 export const CommunityHeading: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const heading = await canvas.findByRole('heading', { name: /cascade/i })
+    await expect(canvas.getByRole('link', { name: 'cascade-author' })).toHaveAttribute(
+      'href',
+      publicProfileHref('cascade-author'),
+    )
     const globe = within(heading).getByRole('img', { name: 'Community' })
     await expect(canvas.queryByText('Difficulty 2/10')).toBeNull()
     await userEvent.hover(globe)
@@ -137,9 +143,9 @@ export const SharedListVisitor: Story = {
     msw.use(
       signedIn,
       http.get('/lists/{id}', ({ response }) => response(200).json(sharedTrickList)),
-      http.get('/lists/{listId}/tricks/{id}', ({ response, params }) => {
-        expect(params.listId).toBe(sharedTrickList.id)
-        expect(params.id).toBe(sharedTrick.id)
+      http.get('/lists/{id}/tricks/{trickId}', ({ response, params }) => {
+        expect(params.id).toBe(sharedTrickList.id)
+        expect(params.trickId).toBe(sharedTrick.id)
         return response(200).json(sharedTrick)
       }),
       http.get('/tricks/{id}/links', ({ request, response }) => {
@@ -162,7 +168,7 @@ export const SharedListVisitor: Story = {
       'href',
       listHref(sharedTrickList.id),
     )
-    await expect(canvas.getByRole('button', { name: /^Save$/ })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: /^Add$/ })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: /more actions/i }))
     const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))
     await expect(await menu.findByRole('menuitem', { name: 'Copy to my library' })).toBeVisible()
@@ -188,7 +194,7 @@ export const SavingToTheLibrary: Story = {
     )
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: /^Save$/ }))
+    await userEvent.click(await canvas.findByRole('button', { name: /^Add$/ }))
     const saved = await canvas.findByRole('button', { name: /^Saved/ }, { timeout: 5000 })
     await userEvent.click(saved)
     const menu = within(await within(canvasElement.ownerDocument.body).findByRole('menu'))

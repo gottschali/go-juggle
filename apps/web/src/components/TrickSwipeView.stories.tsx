@@ -45,9 +45,9 @@ export const SavingASharedTrick: Story = {
       'href',
       trickHref(sharedListEntries[0].trick!.id, sharedTrickList.id),
     )
-    await userEvent.click(page.getByRole('button', { name: 'Save Shower to your library' }))
+    await userEvent.click(page.getByRole('button', { name: 'Copy Shower to my library' }))
     await expect(await page.findByText('2 of 3')).toBeVisible()
-    await waitFor(() => expect(page.getByRole('status')).toHaveTextContent('Saved Shower'))
+    await waitFor(() => expect(page.getByRole('status')).toHaveTextContent('Copied Shower'))
   },
 }
 
@@ -65,7 +65,7 @@ export const SavingACommunityTrick: Story = {
   },
   play: async ({ canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await page.findByRole('button', { name: 'Save Box to your library' }))
+    await userEvent.click(await page.findByRole('button', { name: 'Add Box to library' }))
     const saved = within(page.getByRole('status'))
     await expect(await saved.findByRole('link', { name: 'Open' })).toHaveAttribute(
       'href',
@@ -88,7 +88,7 @@ export const OwnList: Story = {
     const page = within(canvasElement.ownerDocument.body)
     await expect(await page.findByText('1 of 4')).toBeVisible()
     await expect(page.getByText('Keep the 5 at eye height.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Save 531 to your library' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Copy 531 to my library' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )

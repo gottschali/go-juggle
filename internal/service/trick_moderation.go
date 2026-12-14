@@ -189,10 +189,18 @@ func (s *TrickService) PreviewCommunityMerge(ctx context.Context, moderator dbge
 }
 
 func checkCommunityMergeProps(ctx context.Context, q *dbgen.Queries, community pgtype.UUID, source, target dbgen.Trick) error {
-	if source.NumProps == target.NumProps {
+	sourceProps, err := effectiveTrickProps(ctx, q, source)
+	if err != nil {
+		return err
+	}
+	targetProps, err := effectiveTrickProps(ctx, q, target)
+	if err != nil {
+		return err
+	}
+	if sourceProps == targetProps {
 		return nil
 	}
-	if source.NumProps.Valid && target.NumProps.Valid {
+	if sourceProps.Valid && targetProps.Valid {
 		return fmt.Errorf("%w: these tricks use different prop counts", ErrInvalidMerge)
 	}
 	inUse, err := q.CommunityTrickInUse(ctx, dbgen.CommunityTrickInUseParams{

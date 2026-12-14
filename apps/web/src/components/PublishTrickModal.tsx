@@ -67,8 +67,8 @@ export function PublishTrickModal({
         <Stack gap="sm">
           <Text size="sm">
             Replace “{trickLabel(trick)}” with “{matchLabel(trick, target)}”. Practice data,
-            personal notes, tags, and list entries move to the community trick. Your private links
-            and description stay out of the community entry.
+            personal notes, tags, and list entries move to the community trick. Other tricks that
+            refer to this one will link to the community version.
           </Text>
           <ErrorAlert error={merge.error} title="Could not use the community version" />
           <Group justify="flex-end">
@@ -111,18 +111,13 @@ export function PublishTrickModal({
                   {matches.map((match) => (
                     <Text component="li" size="sm" key={match.id}>
                       <Group gap="xs" justify="space-between">
-                        <Anchor
-                          component={Link}
-                          to={trickHref(match.id)}
-                          target="_blank"
-                          rel="noopener"
-                        >
+                        <Anchor component={Link} to={trickHref(match.id)}>
                           {matchLabel(trick, match)}
                         </Anchor>
                         {match.canUse && (
                           <Button
                             type="button"
-                            size="sm"
+                            size="xs"
                             variant="subtle"
                             aria-label={`Use this version of ${matchLabel(trick, match)}`}
                             onClick={() => setTarget(match)}

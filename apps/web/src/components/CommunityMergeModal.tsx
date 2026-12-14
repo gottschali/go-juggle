@@ -7,6 +7,7 @@ import {
   trickLabel,
   trickQueries,
   type CommunityCatalogFilters,
+  defaultCommunityFilters,
 } from '../api/tricks'
 import type { CommunityMergePreview, Trick } from '../api/types'
 import { dangerColor } from '../colors'
@@ -101,10 +102,8 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
   const [target, setTarget] = useState<Trick | null>(null)
   const preview = useQuery(trickQueries.communityMergePreview(trick.id, target?.id ?? null))
   const [filters, setFilters] = useState<CommunityCatalogFilters>({
-    q: '',
-    page: 1,
-    props: trick.props ?? 0,
-    difficulty: 0,
+    ...defaultCommunityFilters,
+    props: trick.props ? [trick.props] : [],
   })
   const queryClient = useQueryClient()
   const navigate = useNavigate()

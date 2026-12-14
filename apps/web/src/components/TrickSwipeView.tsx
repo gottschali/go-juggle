@@ -333,7 +333,7 @@ export function TrickSwipeView({
           <Text size="xs" c="dimmed" role="status" truncate>
             {lastSaved ? (
               <>
-                Saved {trickLabel(lastSaved.trick)}
+                {lastSaved.trick.community ? 'Added' : 'Copied'} {trickLabel(lastSaved.trick)}
                 {' · '}
                 <Anchor
                   component={Link}
@@ -389,7 +389,7 @@ export function TrickSwipeView({
                   leftSection={<SaveTrickIcon size={16} weight="fill" />}
                   style={{ zIndex: 1 }}
                 >
-                  Save
+                  {entry.trick.community ? 'Add' : 'Copy to my library'}
                 </Badge>
               ) : null}
               <TrickSwipeCard entry={entry} listId={entry.trick.community ? undefined : listId} />
@@ -418,13 +418,23 @@ export function TrickSwipeView({
               <PreviousIcon size={22} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label={saved ? 'In your library' : 'Save to your library (or swipe up)'}>
+          <Tooltip
+            label={
+              saved
+                ? 'In your library'
+                : entry?.trick.community
+                  ? 'Add to library (or swipe up)'
+                  : 'Copy to my library (or swipe up)'
+            }
+          >
             <ActionIcon
               size={64}
               radius="xl"
               color={likeColor}
               variant={saved ? 'filled' : 'light'}
-              aria-label={`Save ${name} to your library`}
+              aria-label={
+                entry?.trick.community ? `Add ${name} to library` : `Copy ${name} to my library`
+              }
               aria-pressed={saved}
               disabled={!entry}
               onClick={() => act('save')}

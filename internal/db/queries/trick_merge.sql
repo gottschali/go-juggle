@@ -43,6 +43,18 @@ WHERE r.deleted_at IS NULL
         AND o.to_trick_id = CASE WHEN r.to_trick_id = sqlc.arg(source)::uuid THEN sqlc.arg(target)::uuid ELSE r.to_trick_id END
   );
 
+-- name: RepointIncomingTrickReferences :exec
+-- The reference belongs to the trick that names the source.
+UPDATE trick_references r
+SET to_trick_id = sqlc.arg(target)::uuid
+WHERE r.to_trick_id = sqlc.arg(source)::uuid AND r.deleted_at IS NULL
+  AND r.from_trick_id NOT IN (sqlc.arg(source)::uuid, sqlc.arg(target)::uuid)
+  AND NOT EXISTS (
+      SELECT 1 FROM trick_references existing
+      WHERE existing.deleted_at IS NULL AND existing.kind = r.kind
+        AND existing.from_trick_id = r.from_trick_id AND existing.to_trick_id = sqlc.arg(target)::uuid
+  );
+
 -- name: SoftDeleteTrickReferencesOf :exec
 UPDATE trick_references SET deleted_at = $2, deleted_by = $3
 WHERE deleted_at IS NULL AND (from_trick_id = $1 OR to_trick_id = $1);
@@ -78,7 +90,7 @@ SET note = CASE
         WHEN s.note IS NULL OR t.note = s.note THEN t.note
         ELSE concat_ws(E'\n\n', t.note, s.note)
     END,
-    updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+    updated_at = sqlc.arg(now)
 FROM trick_list_items s
 WHERE t.trick_id = sqlc.arg(target)::uuid AND s.trick_id = sqlc.arg(source)::uuid
   AND t.trick_list_id = s.trick_list_id
@@ -108,7 +120,7 @@ WHERE t.trick_id = sqlc.arg(target)::uuid AND t.deleted_at IS NOT NULL
 -- name: MoveTrickListItems :exec
 -- The source's place in each list the target isn't on yet.
 UPDATE trick_list_items s
-SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE s.trick_id = sqlc.arg(source)::uuid AND s.deleted_at IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM trick_list_items t
@@ -147,7 +159,7 @@ WHERE trick_id = sqlc.arg(source)::uuid;
 -- trick), and the target's bar is the one the user has been practicing
 -- against, so the source's only moves where there is no target bar.
 UPDATE practice_criterion c
-SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE c.trick_id = sqlc.arg(source)::uuid AND c.deleted_at IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM practice_criterion t
@@ -163,16 +175,16 @@ WHERE trick_id = $1 AND deleted_at IS NULL;
 -- defend: the same trick may appear twice in one plan, as a warmup entry
 -- and a focused one with different bars. So every entry just moves.
 UPDATE plan_item
-SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
 
 -- name: MoveTrickTemplateItems :exec
 UPDATE practice_template_item
-SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
 
 -- name: MoveTrickGoals :exec
-UPDATE goal SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+UPDATE goal SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
 
 -- name: ListLiveGoalsOfTrick :many
@@ -215,11 +227,11 @@ ORDER BY l.performed_at, l.id;
 -- Turns a log into the summary of a merged (session, metric).
 UPDATE practice_log
 SET trick_id = $2, grain = 'summary', attempts = $3, sum_value = $4, max_value = $5, min_value = $6,
-    performed_at = $7, updated_at = $8, updated_by = $9, duration_seconds = $10
+    performed_at = $7, updated_at = $8, duration_seconds = $9
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: MoveTrickLogs :exec
-UPDATE practice_log SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+UPDATE practice_log SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
 
 -- name: LockCommunityTrick :one

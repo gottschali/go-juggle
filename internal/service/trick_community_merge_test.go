@@ -33,6 +33,13 @@ func TestUseCommunityPreservesCatalogAndResolvesOldLinks(t *testing.T) {
 	list := must.OK(lists.Create(ctx, author.ID, newTestUUID(t), ListFields{Name: "Practice", Visibility: dbgen.ListVisibilityPublic}))(t)
 	require.NoError(t, lists.AddTrick(ctx, author.ID, list.ID, private.ID))
 	require.NoError(t, lists.AddTrick(ctx, author.ID, list.ID, target.ID))
+	related := must.OK(s.Create(ctx, reader.ID, newTestUUID(t), named("Next trick")))(t)
+	incoming := must.OK(s.AddReference(ctx, reader.ID, related.ID, newTestUUID(t), private.ID, dbgen.RefKindPrerequisite))(t)
+	must.OK(s.AddReference(ctx, reader.ID, related.ID, newTestUUID(t), private.ID, dbgen.RefKindRelated))(t)
+	duplicate := must.OK(s.AddReference(ctx, reader.ID, related.ID, newTestUUID(t), target.ID, dbgen.RefKindRelated))(t)
+	readerList := must.OK(lists.Create(ctx, reader.ID, newTestUUID(t), ListFields{Name: "My practice", Visibility: dbgen.ListVisibilityPrivate}))(t)
+	require.NoError(t, lists.AddTrick(ctx, reader.ID, readerList.ID, private.ID))
+	readerEntry := must.OK(lists.Entries(ctx, reader.ID, readerList.ID))(t)[0]
 	before := must.OK(lists.Entries(ctx, author.ID, list.ID))(t)
 	require.Len(t, before, 2)
 	must.OK(s.SetNote(ctx, author.ID, private.ID, new("Private copy note"), nil))(t)
@@ -50,6 +57,7 @@ func TestUseCommunityPreservesCatalogAndResolvesOldLinks(t *testing.T) {
 	log(author.ID, private.ID, 5)
 	log(author.ID, target.ID, 8)
 	readerLog := log(reader.ID, target.ID, 10)
+	log(reader.ID, private.ID, 4)
 
 	preview := must.OK(s.PreviewPublication(ctx, author, private.ID))(t)
 	require.Len(t, preview.Matches, 1)
@@ -67,6 +75,12 @@ func TestUseCommunityPreservesCatalogAndResolvesOldLinks(t *testing.T) {
 	}
 	assert.Empty(t, must.OK(s.ListLinks(ctx, author.ID, target.ID))(t))
 	assert.Empty(t, must.OK(s.ListReferences(ctx, author.ID, target.ID))(t))
+	refs := must.OK(s.ListReferences(ctx, reader.ID, related.ID))(t)
+	require.Len(t, refs, 2)
+	assert.ElementsMatch(t, []pgtype.UUID{incoming.ID, duplicate.ID}, []pgtype.UUID{refs[0].ID, refs[1].ID})
+	for _, ref := range refs {
+		assert.Equal(t, target.ID, ref.Target.ID)
+	}
 	assert.Equal(t, "My catalog note\n\nPrivate copy note", must.OK(s.GetNote(ctx, author.ID, target.ID))(t).Note.String)
 	assert.Equal(t, "Reader's note", must.OK(s.GetNote(ctx, reader.ID, target.ID))(t).Note.String)
 	assert.Equal(t, "Publisher's note", must.OK(s.GetNote(ctx, publisher.ID, target.ID))(t).Note.String)
@@ -81,12 +95,24 @@ func TestUseCommunityPreservesCatalogAndResolvesOldLinks(t *testing.T) {
 			assert.EqualValues(t, 2, got.Attempts)
 			assert.InDelta(t, 13, *numericToFloat64(got.SumValue), 0.001)
 		} else {
-			assert.Equal(t, readerLog, got)
+			assert.Equal(t, readerLog.ID, got.ID)
+			assert.Equal(t, reader.ID, got.UpdatedBy)
+			assert.InDelta(t, 14, *numericToFloat64(got.SumValue), 0.001)
 		}
 	}
 	var events int
 	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM trick_publications WHERE publisher_id = $1", author.ID).Scan(&events))
 	assert.Zero(t, events, "using the existing trick does not consume a publication")
+
+	require.NoError(t, q.DeleteUser(ctx, author.ID))
+	assert.Len(t, must.OK(s.ListReferences(ctx, reader.ID, related.ID))(t), 2)
+	remaining := must.OK(q.ListLiveLogsOfTricks(ctx, []pgtype.UUID{target.ID}))(t)
+	require.Len(t, remaining, 1)
+	assert.Equal(t, readerLog.ID, remaining[0].ID)
+	readerEntries := must.OK(lists.Entries(ctx, reader.ID, readerList.ID))(t)
+	require.Len(t, readerEntries, 1)
+	assert.Equal(t, readerEntry.ID, readerEntries[0].ID)
+	assert.Equal(t, target.ID, readerEntries[0].Trick.ID)
 }
 
 func TestUseCommunityRejectsIncompatibleAndPrivateTargets(t *testing.T) {
@@ -103,6 +129,36 @@ func TestUseCommunityRejectsIncompatibleAndPrivateTargets(t *testing.T) {
 	_, err = s.UseCommunity(ctx, author.ID, source.ID, other.ID)
 	require.ErrorIs(t, err, ErrInvalidMerge, "the same name cannot move records to a different siteswap")
 	assert.Equal(t, source.ID, must.OK(s.GetDetail(ctx, author.ID, source.ID))(t).ID)
+}
+
+func TestUseCommunityRequiresKnownMatchingPropsWithoutTwoSiteswaps(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author := createTestUser(t, q)
+	target := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+		Name: new("Cascade"), NumProps: new(int16(5)),
+	}))(t)
+	must.OK(s.Publish(ctx, author, target.ID, "Cascade", ""))(t)
+	for _, pattern := range []string{"3", ""} {
+		src := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+			Name: new("Cascade"), Siteswap: pattern,
+		}))(t)
+		preview := must.OK(s.PreviewPublication(ctx, author, src.ID))(t)
+		require.Len(t, preview.Matches, 1)
+		assert.False(t, preview.Matches[0].CanUse)
+		_, err := s.UseCommunity(ctx, author.ID, src.ID, target.ID)
+		require.ErrorIs(t, err, ErrInvalidMerge)
+		require.NoError(t, s.Delete(ctx, author.ID, src.ID))
+	}
+	src := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+		Name: new("5 ball Cascade"), Siteswap: "5",
+	}))(t)
+	preview := must.OK(s.PreviewPublication(ctx, author, src.ID))(t)
+	require.Len(t, preview.Matches, 1)
+	assert.True(t, preview.Matches[0].CanUse)
+	assert.Equal(t, target.ID, must.OK(s.UseCommunity(ctx, author.ID, src.ID, target.ID))(t).ID)
 }
 
 func TestModeratorMergeMovesPublicDataWithoutChangingTheTarget(t *testing.T) {

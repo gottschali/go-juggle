@@ -16,6 +16,7 @@ import {
 import {
   MergeIcon,
   MoreIcon,
+  ArchiveIcon,
   SettingsIcon,
   TrickGraphIcon,
   UploadIcon,
@@ -187,7 +188,12 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
             >
               Manage tags
             </Menu.Item>
-            <Menu.Item onClick={() => setArchiveOpened(true)}>View archive</Menu.Item>
+            <Menu.Item
+              leftSection={<ArchiveIcon size={14} />}
+              onClick={() => setArchiveOpened(true)}
+            >
+              View archive
+            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
       </Group>
@@ -351,8 +357,8 @@ function TrickLibraryTabs() {
   const [tab, setTab] = useUrlState('trickLibraryTab')
   const [q, setSearch] = useUrlState('search')
   const [page, setPage] = useUrlState('page')
-  const [props, setProps] = useUrlState('catalogProps')
-  const [difficulty, setDifficulty] = useUrlState('catalogDifficulty')
+  const [props, setProps] = useUrlState('trickProps')
+  const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
   const browse = () => {
     void setPage(null)
     void setTab('community')
@@ -375,6 +381,7 @@ function TrickLibraryTabs() {
       </Tabs.Panel>
       <Tabs.Panel value="community" pt="md">
         <CommunityCatalogPanel
+          help={<HelpLink topic="tricks" label="About community tricks" />}
           filters={{ q, page, props, difficulty }}
           onChange={(change) => {
             if (change.q !== undefined) void setSearch(change.q)

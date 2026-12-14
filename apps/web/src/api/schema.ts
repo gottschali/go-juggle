@@ -1129,7 +1129,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get a trick from a readable list */
+        get: operations["get-trick-from-list"];
         /**
          * Put a trick on a list
          * @description Appends the trick unless it is on the list already (Save to list). The list page adds items, tricks or notes, with add-list-item.
@@ -1141,23 +1142,6 @@ export interface paths {
          * @description Whatever its item (Save to list). The list page removes items with remove-list-item.
          */
         delete: operations["remove-list-trick"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{listId}/tricks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a trick from a readable list */
-        get: operations["get-trick-from-list"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3208,6 +3192,7 @@ export interface components {
              */
             readonly $schema?: string;
             hasMore: boolean;
+            propCounts?: number[] | null;
             tricks: components["schemas"]["CommunityCatalogItem"][];
         };
         CommunityCatalogItem: {
@@ -4885,6 +4870,7 @@ export interface components {
             ringsAt: number | null;
             /** Format: date-time */
             skippedAt: string | null;
+            trick?: components["schemas"]["TrickBody"];
             /** Format: uuid */
             trickId: string | null;
         };
@@ -5898,6 +5884,7 @@ export interface components {
             /** @enum {string} */
             kind: "trick" | "note" | "review_slot";
             note: string | null;
+            trick?: components["schemas"]["TrickBody"];
             /** Format: uuid */
             trickId: string | null;
         };
@@ -5981,6 +5968,8 @@ export interface components {
             publishedAt?: string;
             /** @description The publisher's username, while their account exists */
             publishedBy?: string;
+            publisherPictureUrl?: string;
+            publisherProfilePublic?: boolean;
             /** @description Siteswap notation, if the trick is linked to one */
             siteswap: string | null;
             /** Format: date-time */
@@ -8961,6 +8950,38 @@ export interface operations {
             };
         };
     };
+    "get-trick-from-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                trickId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "add-list-trick": {
         parameters: {
             query?: never;
@@ -9009,38 +9030,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-trick-from-list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                listId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
             };
             /** @description Error */
             default: {
@@ -11587,10 +11576,10 @@ export interface operations {
             query?: {
                 /** @description Search by name or notation */
                 q?: string;
-                /** @description Prop count, or zero for any */
-                props?: number;
-                /** @description Difficulty, or zero for any */
-                difficulty?: number;
+                /** @description Comma-separated prop counts */
+                props?: number[] | null;
+                /** @description One difficulty or an inclusive minimum and maximum */
+                difficulty?: number[] | null;
                 limit?: number;
                 offset?: number;
             };

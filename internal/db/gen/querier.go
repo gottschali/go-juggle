@@ -258,6 +258,7 @@ type Querier interface {
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	// The membership count sorts results without disclosing individual or total use.
 	ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error)
+	ListCommunityPropCounts(ctx context.Context) ([]int16, error)
 	ListEdgeEventIDs(ctx context.Context) ([]int32, error)
 	// Events without an exact place: nothing found yet, a country centroid, or
 	// a guess from another edition. Geocoding is cached, so a retry is cheap.
@@ -338,9 +339,10 @@ type Querier interface {
 	// the paste so preview cost does not grow with the whole catalog.
 	ListPublicTricksForPatterns(ctx context.Context, patterns []string) ([]ListPublicTricksForPatternsRow, error)
 	ListPublicationMatches(ctx context.Context, arg ListPublicationMatchesParams) ([]ListPublicationMatchesRow, error)
-	// Every trick the user can read without a list link. Pickers use it to
-	// offer built-in and public tricks alongside the user's.
-	ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([]Trick, error)
+	// Pickers offer library members and tricks from readable lists. The graph
+	// can include the catalog as well.
+	ListReadableTricks(ctx context.Context, arg ListReadableTricksParams) ([]Trick, error)
+	ListReadableTricksByIDs(ctx context.Context, arg ListReadableTricksByIDsParams) ([]Trick, error)
 	// A trick's incoming references (the backlinks) with the trick each one
 	// comes from. Sources that were deleted drop out.
 	ListReferenceSources(ctx context.Context, toTrickID pgtype.UUID) ([]ListReferenceSourcesRow, error)
@@ -511,6 +513,8 @@ type Querier interface {
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Moves a row to its pattern's canonical notation, while no row has it.
 	RenameSiteswap(ctx context.Context, arg RenameSiteswapParams) error
+	// The reference belongs to the trick that names the source.
+	RepointIncomingTrickReferences(ctx context.Context, arg RepointIncomingTrickReferencesParams) error
 	// Keep every previous alias pointed directly at the surviving trick.
 	RepointMergeRedirects(ctx context.Context, arg RepointMergeRedirectsParams) error
 	ResolveMergedTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)

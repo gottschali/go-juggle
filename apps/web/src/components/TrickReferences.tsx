@@ -7,7 +7,9 @@ import { AddButton } from './AddButton'
 import { ErrorText } from './ErrorAlert'
 import { addTrickReference, removeTrickReference, trickLabel, trickQueries } from '../api/tricks'
 import type { ReferenceKind, Trick, TrickReference } from '../api/types'
-import { looseOptionsFilter } from '../lib/search'
+import { useReadableTrickOptions } from '../hooks/useReadableTrickOptions'
+import { CreatableSelect } from './CreatableSelect'
+import { TrickSearchModal } from './TrickSearchModal'
 import { uuidv7 } from '../lib/uuid'
 import { trickHref } from '../lib/routes'
 import { neutralColor } from '../colors'
@@ -45,9 +47,10 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
 
 function AddReferenceForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery(trickQueries.readable())
   const [relation, setRelation] = useState(relationOptions[0])
-  const [target, setTarget] = useState<string | null>(null)
+  const [target, setTarget] = useState<Trick | null>(null)
+  const [communitySearch, setCommunitySearch] = useState<string>()
+  const tricks = useReadableTrickOptions(relation.inverse).filter((trick) => trick.id !== trickId)
 
   const add = useMutation({
     mutationFn: (otherId: string) =>
@@ -61,9 +64,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
     meta: { showsError: true },
   })
 
-  const options = (tricksQuery.data ?? [])
-    .filter((t) => t.id !== trickId && (!relation.inverse || t.owned))
-    .map((t) => ({ value: t.id, label: trickLabel(t) }))
+  const options = tricks.map((trick) => ({ value: trick.id, label: trickLabel(trick) }))
 
   return (
     <Stack gap={4}>
@@ -77,37 +78,41 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
             const next = relationOptions.find((o) => o.value === v) ?? relationOptions[0]
             setRelation(next)
             // An inverse relation only offers owned tricks.
-            if (next.inverse && !tricksQuery.data?.find((t) => t.id === target)?.owned)
-              setTarget(null)
+            if (next.inverse && !target?.owned) setTarget(null)
           }}
           data={relationOptions.map(({ value, label }) => ({ value, label }))}
           allowDeselect={false}
         />
-        <Select
-          aria-label="Related trick"
-          size="xs"
-          placeholder="Pick a trick"
-          searchable
-          filter={looseOptionsFilter}
-          limit={50}
-          nothingFoundMessage={
-            relation.inverse ? 'No matching trick of yours' : 'No matching trick'
-          }
-          data={options}
-          value={target}
-          onChange={setTarget}
-          flex={1}
-          miw={110}
-        />
+        <div style={{ flex: 1, minWidth: 110 }}>
+          <CreatableSelect
+            aria-label="Related trick"
+            size="xs"
+            placeholder="Pick a trick"
+            data={options}
+            value={target?.id ?? null}
+            selectedLabel={target ? trickLabel(target) : undefined}
+            initialLimit={32}
+            onSelect={(id) => setTarget(tricks.find((trick) => trick.id === id) ?? null)}
+            onCommunitySearch={relation.inverse ? undefined : setCommunitySearch}
+          />
+        </div>
         <AddButton
           label="Add"
           size="xs"
           variant="light"
-          onClick={() => target && add.mutate(target)}
+          onClick={() => target && add.mutate(target.id)}
           loading={add.isPending}
           disabled={!target}
         />
       </Group>
+      <TrickSearchModal
+        opened={communitySearch !== undefined}
+        onClose={() => setCommunitySearch(undefined)}
+        rows={tricks.map((trick) => ({ trick }))}
+        communitySearch={communitySearch}
+        exclude={new Set([trickId])}
+        onPick={setTarget}
+      />
       <ErrorText error={add.error} />
     </Stack>
   )

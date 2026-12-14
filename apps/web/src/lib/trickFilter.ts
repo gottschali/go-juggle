@@ -52,7 +52,8 @@ export const emptyTrickFilter: TrickFilter = {
   pattern: emptyPatternFilter,
 }
 
-const difficultyNarrows = ([lo, hi]: [number, number]) => lo > MIN_DIFFICULTY || hi < MAX_DIFFICULTY
+export const difficultyNarrows = ([lo, hi]: [number, number]) =>
+  lo > MIN_DIFFICULTY || hi < MAX_DIFFICULTY
 
 export const isFiltering = (f: TrickFilter) =>
   f.search.trim() !== '' || f.props.length > 0 || f.tagIds.length > 0 || advancedFilterCount(f) > 0

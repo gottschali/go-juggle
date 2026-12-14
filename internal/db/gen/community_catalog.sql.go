@@ -74,20 +74,23 @@ WHERE t.visibility = 'public' AND t.deleted_at IS NULL
   AND ($2::text = ''
        OR strpos(lower(t.name), lower($2::text)) > 0
        OR strpos(lower(s.notation), lower($2::text)) > 0)
-  AND ($3::smallint = 0 OR COALESCE(t.num_props, s.num_props) = $3::smallint)
-  AND ($4::smallint = 0 OR t.difficulty = $4::smallint)
+  AND (COALESCE(cardinality($3::smallint[]), 0) = 0
+       OR COALESCE(s.num_props, t.num_props) = ANY($3::smallint[]))
+  AND ($4::smallint = 0 OR t.difficulty >= $4::smallint)
+  AND ($5::smallint = 0 OR t.difficulty <= $5::smallint)
 ORDER BY (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
          (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
-LIMIT $6::int OFFSET $5::int
+LIMIT $7::int OFFSET $6::int
 `
 
 type ListCommunityCatalogParams struct {
-	ViewerID   pgtype.UUID `json:"viewer_id"`
-	Search     string      `json:"search"`
-	Props      int16       `json:"props"`
-	Difficulty int16       `json:"difficulty"`
-	RowOffset  int32       `json:"row_offset"`
-	RowLimit   int32       `json:"row_limit"`
+	ViewerID      pgtype.UUID `json:"viewer_id"`
+	Search        string      `json:"search"`
+	Props         []int16     `json:"props"`
+	MinDifficulty int16       `json:"min_difficulty"`
+	MaxDifficulty int16       `json:"max_difficulty"`
+	RowOffset     int32       `json:"row_offset"`
+	RowLimit      int32       `json:"row_limit"`
 }
 
 type ListCommunityCatalogRow struct {
@@ -102,7 +105,8 @@ func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCat
 		arg.ViewerID,
 		arg.Search,
 		arg.Props,
-		arg.Difficulty,
+		arg.MinDifficulty,
+		arg.MaxDifficulty,
 		arg.RowOffset,
 		arg.RowLimit,
 	)
@@ -138,6 +142,33 @@ func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCat
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCommunityPropCounts = `-- name: ListCommunityPropCounts :many
+SELECT DISTINCT COALESCE(s.num_props, t.num_props, 0)::smallint AS prop_count
+FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+WHERE t.visibility = 'public' AND t.deleted_at IS NULL AND COALESCE(s.num_props, t.num_props) > 0
+ORDER BY prop_count
+`
+
+func (q *Queries) ListCommunityPropCounts(ctx context.Context) ([]int16, error) {
+	rows, err := q.db.Query(ctx, listCommunityPropCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int16{}
+	for rows.Next() {
+		var prop_count int16
+		if err := rows.Scan(&prop_count); err != nil {
+			return nil, err
+		}
+		items = append(items, prop_count)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

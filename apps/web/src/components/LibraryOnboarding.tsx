@@ -1,6 +1,6 @@
 import { Button, Paper, SimpleGrid, Stack, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { trickQueries } from '../api/tricks'
+import { trickQueries, defaultCommunityFilters } from '../api/tricks'
 import { UploadIcon } from '../icons'
 import { CommunityBasicsButton } from './CommunityBasicsButton'
 import { TrickCard } from './TrickTable'
@@ -13,7 +13,7 @@ export function LibraryOnboarding({
   onImport: () => void
   onBrowse: () => void
 }) {
-  const { data } = useQuery(trickQueries.community({ q: '', page: 1, props: 0, difficulty: 0 }, 4))
+  const { data } = useQuery(trickQueries.community(defaultCommunityFilters, 4))
   return (
     <Stack gap="md">
       <Paper p="lg" radius="md">
@@ -29,7 +29,7 @@ export function LibraryOnboarding({
             Import your records
           </Button>
           <Button variant="subtle" onClick={onBrowse}>
-            Browse the catalog
+            Browse Community
           </Button>
         </Stack>
       </Paper>

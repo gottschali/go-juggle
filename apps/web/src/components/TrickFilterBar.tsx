@@ -74,15 +74,10 @@ export function TrickFilterBar({
           data-autofocus
           data-tour="trick-search"
         />
-        <MultiSelect
-          size="xs"
-          label="Props"
-          placeholder={filter.props.length ? undefined : 'Any'}
-          data={propOptions.map((n) => ({ value: String(n), label: String(n) }))}
-          value={filter.props.map(String)}
-          onChange={(values) => set({ props: values.map(Number) })}
-          flex="1 1 140px"
-          clearable
+        <TrickPropsFilter
+          value={filter.props}
+          options={propOptions}
+          onChange={(props) => set({ props })}
         />
         <MultiSelect
           size="xs"
@@ -108,6 +103,30 @@ export function TrickFilterBar({
   )
 }
 
+export function TrickPropsFilter({
+  value,
+  options,
+  onChange,
+}: {
+  value: number[]
+  options: number[]
+  onChange: (value: number[]) => void
+}) {
+  const counts = [...new Set([...options, ...value])].sort((a, b) => a - b)
+  return (
+    <MultiSelect
+      size="xs"
+      label="Props"
+      placeholder={value.length ? undefined : 'Any'}
+      data={counts.map(String)}
+      value={value.map(String)}
+      onChange={(values) => onChange(values.map(Number))}
+      flex="1 1 140px"
+      clearable
+    />
+  )
+}
+
 /** Common layout and actions for library and community trick filters. */
 export function TrickFilterToolbar({
   children,
@@ -128,7 +147,7 @@ export function TrickFilterToolbar({
       <Group gap={4} wrap="nowrap">
         <Button
           size="xs"
-          variant="default"
+          variant={advancedCount > 0 ? 'light' : 'default'}
           leftSection={<FilterIcon size={14} />}
           onClick={onAdvanced}
         >
