@@ -1,3 +1,5 @@
+import { useReadableTrickOptions } from '../hooks/useReadableTrickOptions'
+import { TrickSearchModal } from './TrickSearchModal'
 import {
   ActionIcon,
   Alert,
@@ -381,10 +383,11 @@ function EntryActions({
  */
 function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[] }) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery(trickQueries.readable())
+  const tricks = useReadableTrickOptions()
+  const [communitySearch, setCommunitySearch] = useState<string>()
   const [writing, { toggle: toggleNote, close: closeNote }] = useDisclosure(false)
   const onList = new Set(entries.filter(isTrickEntry).map((e) => e.trick.id))
-  const options = (tricksQuery.data ?? [])
+  const options = tricks
     .filter((t) => !onList.has(t.id))
     .map((t) => ({ value: t.id, label: trickLabel(t) }))
 
@@ -415,6 +418,8 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
             value={null}
             onSelect={(id) => add.mutate(id)}
             onCreate={(name) => createAndAdd.mutate(name)}
+            onCommunitySearch={setCommunitySearch}
+            initialLimit={32}
             creating={add.isPending || createAndAdd.isPending}
           />
         </Box>
@@ -441,6 +446,14 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
           }}
         />
       ) : null}
+      <TrickSearchModal
+        opened={communitySearch !== undefined}
+        onClose={() => setCommunitySearch(undefined)}
+        rows={tricks.map((trick) => ({ trick }))}
+        communitySearch={communitySearch}
+        exclude={onList}
+        onPick={(trick) => add.mutate(trick.id)}
+      />
       <ErrorText error={add.error ?? createAndAdd.error} />
     </Stack>
   )

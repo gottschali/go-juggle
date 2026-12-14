@@ -37,7 +37,7 @@ func TestCommunityCatalogAndLibrary(t *testing.T) {
 	require.Len(t, next, 1)
 	assert.Equal(t, quiet.ID, next[0].Trick.ID)
 
-	filtered := must.OK(s.CommunityCatalog(ctx, guest.ID, CommunityCatalogParams{Search: "51", Props: 3, Difficulty: 4, Limit: 10}))(t)
+	filtered := must.OK(s.CommunityCatalog(ctx, guest.ID, CommunityCatalogParams{Search: "51", Props: []int16{3, 5}, MinDifficulty: 4, MaxDifficulty: 4, Limit: 10}))(t)
 	require.Len(t, filtered, 1)
 	assert.Equal(t, popular.ID, filtered[0].Trick.ID)
 	assert.Empty(t, must.OK(s.CommunityCatalog(ctx, guest.ID, CommunityCatalogParams{Search: "Secret", Limit: 10}))(t))

@@ -78,12 +78,17 @@ func (q *Queries) GetPublicationBoundary(ctx context.Context, arg GetPublication
 }
 
 const getPublicationCredits = `-- name: GetPublicationCredits :many
-SELECT id, username FROM users WHERE id = ANY($1::uuid[])
+SELECT u.id, u.username, (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS profile_public,
+       COALESCE(CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url END, '')::text AS picture_url
+FROM users u LEFT JOIN user_profile p ON p.user_id = u.id
+WHERE u.id = ANY($1::uuid[])
 `
 
 type GetPublicationCreditsRow struct {
-	ID       pgtype.UUID `json:"id"`
-	Username string      `json:"username"`
+	ID            pgtype.UUID `json:"id"`
+	Username      string      `json:"username"`
+	ProfilePublic bool        `json:"profile_public"`
+	PictureUrl    string      `json:"picture_url"`
 }
 
 func (q *Queries) GetPublicationCredits(ctx context.Context, ids []pgtype.UUID) ([]GetPublicationCreditsRow, error) {
@@ -95,7 +100,12 @@ func (q *Queries) GetPublicationCredits(ctx context.Context, ids []pgtype.UUID) 
 	items := []GetPublicationCreditsRow{}
 	for rows.Next() {
 		var i GetPublicationCreditsRow
-		if err := rows.Scan(&i.ID, &i.Username); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Username,
+			&i.ProfilePublic,
+			&i.PictureUrl,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -140,16 +150,16 @@ func (q *Queries) HasOtherTrickLibraryMembers(ctx context.Context, arg HasOtherT
 }
 
 const listPublicationMatches = `-- name: ListPublicationMatches :many
-SELECT id, name, num_props, siteswap_id
-FROM tricks
-WHERE visibility = 'public' AND deleted_at IS NULL
+SELECT t.id, t.name, COALESCE(s.num_props, t.num_props, 0)::smallint AS num_props, t.siteswap_id
+FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+WHERE visibility = 'public' AND t.deleted_at IS NULL
   AND (
       siteswap_id = $1::uuid OR lower(name) = lower($2::text)
       OR (length($2::text) >= 3 AND starts_with(lower(name), lower($2::text)))
       OR (length(name) >= 3 AND starts_with(lower($2::text), lower(name)))
   )
 ORDER BY (siteswap_id = $1::uuid) DESC NULLS LAST,
-         (lower(name) = lower($2::text)) DESC NULLS LAST, name NULLS LAST, id
+         (lower(name) = lower($2::text)) DESC NULLS LAST, name NULLS LAST, t.id
 LIMIT 20
 `
 
@@ -161,7 +171,7 @@ type ListPublicationMatchesParams struct {
 type ListPublicationMatchesRow struct {
 	ID         pgtype.UUID `json:"id"`
 	Name       pgtype.Text `json:"name"`
-	NumProps   pgtype.Int2 `json:"num_props"`
+	NumProps   int16       `json:"num_props"`
 	SiteswapID pgtype.UUID `json:"siteswap_id"`
 }
 

@@ -2,22 +2,24 @@ package apiwire
 
 // TrickBody is a trick as the API answers with it.
 type TrickBody struct {
-	ID                ID              `json:"id"`
-	Name              *string         `json:"name"`
-	Siteswap          *string         `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
-	Description       *string         `json:"description"`
-	Difficulty        *int16          `json:"difficulty" doc:"Published difficulty, 1-10"`
-	NumProps          *int16          `json:"numProps"`
-	Props             *int16          `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
-	Community         bool            `json:"community,omitempty" doc:"Whether the trick is part of the public community catalog"`
-	ViewerIsPublisher bool            `json:"viewerIsPublisher,omitempty" doc:"Whether the current user published this community trick"`
-	PublishedBy       string          `json:"publishedBy,omitempty" doc:"The publisher's username, while their account exists"`
-	PublishedAt       *Time           `json:"publishedAt,omitempty" doc:"When this trick was published to the catalog"`
-	Owned             bool            `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
-	CreatedAt         Time            `json:"createdAt"`
-	UpdatedAt         Time            `json:"updatedAt"`
-	Pattern           *TrickPattern   `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
-	Animation         *TrickAnimation `json:"animation,omitempty" doc:"How the trick is animated; absent for the animator's defaults"`
+	ID                     ID              `json:"id"`
+	Name                   *string         `json:"name"`
+	Siteswap               *string         `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
+	Description            *string         `json:"description"`
+	Difficulty             *int16          `json:"difficulty" doc:"Published difficulty, 1-10"`
+	NumProps               *int16          `json:"numProps"`
+	Props                  *int16          `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
+	Community              bool            `json:"community,omitempty" doc:"Whether the trick is part of the public community catalog"`
+	ViewerIsPublisher      bool            `json:"viewerIsPublisher,omitempty" doc:"Whether the current user published this community trick"`
+	PublishedBy            string          `json:"publishedBy,omitempty" doc:"The publisher's username, while their account exists"`
+	PublisherProfilePublic bool            `json:"publisherProfilePublic,omitempty"`
+	PublisherPictureURL    string          `json:"publisherPictureUrl,omitempty"`
+	PublishedAt            *Time           `json:"publishedAt,omitempty" doc:"When this trick was published to the catalog"`
+	Owned                  bool            `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
+	CreatedAt              Time            `json:"createdAt"`
+	UpdatedAt              Time            `json:"updatedAt"`
+	Pattern                *TrickPattern   `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
+	Animation              *TrickAnimation `json:"animation,omitempty" doc:"How the trick is animated; absent for the animator's defaults"`
 }
 
 // TrickPattern is what a trick's siteswap is like (service.SiteswapFacts).

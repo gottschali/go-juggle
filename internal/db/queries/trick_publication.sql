@@ -10,16 +10,16 @@ ORDER BY published_at DESC OFFSET sqlc.arg(skip_rows)::int LIMIT 1;
 INSERT INTO trick_publications (id, publisher_id, published_at) VALUES ($1, $2, $3);
 
 -- name: ListPublicationMatches :many
-SELECT id, name, num_props, siteswap_id
-FROM tricks
-WHERE visibility = 'public' AND deleted_at IS NULL
+SELECT t.id, t.name, COALESCE(s.num_props, t.num_props, 0)::smallint AS num_props, t.siteswap_id
+FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+WHERE visibility = 'public' AND t.deleted_at IS NULL
   AND (
       siteswap_id = sqlc.narg(siteswap_id)::uuid OR lower(name) = lower(sqlc.narg(name)::text)
       OR (length(sqlc.narg(name)::text) >= 3 AND starts_with(lower(name), lower(sqlc.narg(name)::text)))
       OR (length(name) >= 3 AND starts_with(lower(sqlc.narg(name)::text), lower(name)))
   )
 ORDER BY (siteswap_id = sqlc.narg(siteswap_id)::uuid) DESC NULLS LAST,
-         (lower(name) = lower(sqlc.narg(name)::text)) DESC NULLS LAST, name NULLS LAST, id
+         (lower(name) = lower(sqlc.narg(name)::text)) DESC NULLS LAST, name NULLS LAST, t.id
 LIMIT 20;
 
 -- name: HasCommunityPattern :one
@@ -58,7 +58,10 @@ ON CONFLICT (user_id, trick_id) DO NOTHING;
 DELETE FROM trick_library WHERE user_id = $1 AND trick_id = $2;
 
 -- name: GetPublicationCredits :many
-SELECT id, username FROM users WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+SELECT u.id, u.username, (COALESCE(p.public, false) AND NOT u.is_guest)::boolean AS profile_public,
+       COALESCE(CASE WHEN p.public AND NOT u.is_guest THEN p.picture_url END, '')::text AS picture_url
+FROM users u LEFT JOIN user_profile p ON p.user_id = u.id
+WHERE u.id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: LockLiveTrick :one
 SELECT * FROM tricks WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE;

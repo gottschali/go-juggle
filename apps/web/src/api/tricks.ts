@@ -1,6 +1,7 @@
 import { HTTPError } from 'ky'
 import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
+import { difficultyNarrows, emptyTrickFilter } from '../lib/trickFilter'
 import { apiClient } from './client'
 import {
   fetchLeastRecentlyPracticed,
@@ -55,9 +56,16 @@ export const setTrickLibraryArchived = (
 
 export interface CommunityCatalogFilters {
   q: string
-  props: number
-  difficulty: number
+  props: number[]
+  difficulty: [number, number]
   page: number
+}
+
+export const defaultCommunityFilters: CommunityCatalogFilters = {
+  q: '',
+  props: [],
+  difficulty: emptyTrickFilter.difficulty,
+  page: 1,
 }
 
 const communityPageSize = 24
@@ -72,8 +80,8 @@ const fetchCommunityCatalog = (
       signal,
       searchParams: {
         q,
-        props,
-        difficulty,
+        props: props.filter((n) => n > 0 && n <= 32767).join(',') || undefined,
+        difficulty: difficultyNarrows(difficulty) ? difficulty.join(',') : undefined,
         limit: pageSize,
         offset: Math.min((page - 1) * pageSize, 2_147_483_647),
       },
@@ -88,7 +96,7 @@ export const addCommunityBasics = async (): Promise<void> => {
   await apiClient.post('tricks/community/basics')
 }
 
-/** The current user's tricks plus those on public lists and their own lists. */
+/** Library tricks and readable private tricks from lists. The catalog is paginated. */
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
   apiClient.get('tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
 
@@ -290,7 +298,8 @@ export const trickQueries = {
       queryKey: [...key, id, 'library'],
       queryFn: () => fetchTrickLibraryEntry(id),
     }),
-  readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
+  readable: () =>
+    queryOptions({ queryKey: [...key, 'readable-picker'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
   allForTrick: (id: string) => [...key, id],
   detail: (id: string, listId?: string) =>

@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import { cascade, communityTrickExamples, guestUser, http } from '../../.storybook/msw-handlers'
+import { defaultCommunityFilters } from '../api/tricks'
 import { CommunityCatalogPanel } from './CommunityCatalogPanel'
 
 const meta = {
   component: CommunityCatalogPanel,
   tags: ['ai-generated'],
   parameters: { layout: 'fullscreen' },
-  args: { filters: { q: '', page: 1, props: 0, difficulty: 0 }, onChange: fn() },
+  args: { filters: defaultCommunityFilters, onChange: fn() },
 } satisfies Meta<typeof CommunityCatalogPanel>
 
 export default meta

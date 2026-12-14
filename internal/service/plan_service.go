@@ -361,7 +361,9 @@ func (s *PlanService) RemoveEntry(ctx context.Context, owner, itemID pgtype.UUID
 
 // EntryView is a plan entry with where the session stands against it.
 type EntryView struct {
-	Item dbgen.PlanItem
+	Trick  *TrickView
+	Viewer pgtype.UUID
+	Item   dbgen.PlanItem
 	// Bar is the bar in force: the entry's override, else the trick's
 	// criterion. Nil when neither exists, which is an entry that simply
 	// says "practice this".
@@ -394,6 +396,10 @@ func (s *PlanService) Entries(ctx context.Context, owner, sessionID pgtype.UUID)
 			trickIDs = append(trickIDs, it.TrickID)
 		}
 	}
+	tricks, err := s.tricks.readableViewsByID(ctx, owner, trickIDs)
+	if err != nil {
+		return nil, err
+	}
 	criteria, err := s.q.ListPracticeCriteriaForTricks(ctx, dbgen.ListPracticeCriteriaForTricksParams{
 		UserID: owner, TrickIds: trickIDs,
 	})
@@ -411,7 +417,9 @@ func (s *PlanService) Entries(ctx context.Context, owner, sessionID pgtype.UUID)
 
 	views := make([]EntryView, 0, len(items))
 	for _, it := range items {
-		views = append(views, entryView(it, byTrick, stats))
+		view := entryView(it, byTrick, stats)
+		view.Trick, view.Viewer = tricks[it.TrickID], owner
+		views = append(views, view)
 	}
 	return views, nil
 }
@@ -435,7 +443,15 @@ func (s *PlanService) ViewEntry(ctx context.Context, owner pgtype.UUID, item dbg
 	if err != nil {
 		return EntryView{}, fmt.Errorf("plan: session stats: %w", err)
 	}
-	return entryView(item, criteria, stats), nil
+	view := entryView(item, criteria, stats)
+	if item.TrickID.Valid {
+		tricks, err := s.tricks.readableViewsByID(ctx, owner, []pgtype.UUID{item.TrickID})
+		if err != nil {
+			return EntryView{}, err
+		}
+		view.Trick, view.Viewer = tricks[item.TrickID], owner
+	}
+	return view, nil
 }
 
 // entryView decides an entry's bar and reads the session against it.

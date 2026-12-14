@@ -30,7 +30,8 @@ export const Picking: Story = {
 /** Community uses the same filter layout and keeps the text entered in My library. */
 export const CommunityFilters: Story = {
   play: async ({ canvasElement, userEvent }) => {
-    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole('dialog'))
     await expect(dialog.getByRole('tab', { name: 'My library' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -40,13 +41,16 @@ export const CommunityFilters: Story = {
     await userEvent.type(dialog.getByRole('textbox', { name: 'Search' }), 'Box')
     await userEvent.click(dialog.getByRole('tab', { name: 'Community' }))
     await expect(dialog.getByRole('textbox', { name: 'Search' })).toHaveValue('Box')
-    await expect(dialog.getByRole('textbox', { name: 'Props' })).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Props' })).toBeVisible()
     const catalog = within(dialog.getByRole('tabpanel', { name: 'Community' }))
     await expect(catalog.queryByLabelText('Tags')).toBeNull()
     await expect(dialog.getByRole('button', { name: 'Advanced' })).toBeVisible()
     await expect(await dialog.findByRole('button', { name: 'Select Box' })).toBeVisible()
-    await userEvent.type(catalog.getByLabelText('Props'), '4')
-    await expect(await catalog.findByText('No community tricks found.')).toBeVisible()
+    await userEvent.click(catalog.getByRole('combobox', { name: 'Props' }))
+    await userEvent.click(await body.findByRole('option', { name: /^3$/ }))
+    await userEvent.click(dialog.getByRole('tab', { name: 'My library' }))
+    await userEvent.click(dialog.getByRole('tab', { name: 'Community' }))
+    await expect(catalog.getByText('3', { exact: true })).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Clear filters' }))
     await expect(dialog.getByRole('textbox', { name: 'Search' })).toHaveValue('')
   },

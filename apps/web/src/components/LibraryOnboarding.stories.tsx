@@ -28,7 +28,7 @@ export const Empty: Story = {
     await expect(await canvas.findByRole('button', { name: 'Start with the basics' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Import your records' }))
     await expect(args.onImport).toHaveBeenCalled()
-    await userEvent.click(canvas.getByRole('button', { name: 'Browse the catalog' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Browse Community' }))
     await expect(args.onBrowse).toHaveBeenCalled()
     await expect(await canvas.findByRole('link', { name: 'Cascade' })).toHaveAttribute(
       'href',

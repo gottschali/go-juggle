@@ -13,23 +13,29 @@ import (
 
 // CommunityCatalogParams selects a page of the community catalog.
 type CommunityCatalogParams struct {
-	Search     string
-	Props      int16
-	Difficulty int16
-	Limit      int32
-	Offset     int32
+	Search        string
+	Props         []int16
+	MinDifficulty int16
+	MaxDifficulty int16
+	Limit         int32
+	Offset        int32
 }
 
 // CommunityCatalog lists public tricks by popularity with the viewer's library status.
 func (s *TrickService) CommunityCatalog(ctx context.Context, viewer pgtype.UUID, p CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error) {
 	rows, err := s.q.ListCommunityCatalog(ctx, dbgen.ListCommunityCatalogParams{
 		ViewerID: viewer, Search: strings.TrimSpace(p.Search), Props: p.Props,
-		Difficulty: p.Difficulty, RowLimit: p.Limit, RowOffset: p.Offset,
+		MinDifficulty: p.MinDifficulty, MaxDifficulty: p.MaxDifficulty, RowLimit: p.Limit, RowOffset: p.Offset,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("trick: browse community catalog: %w", err)
 	}
 	return rows, nil
+}
+
+// CommunityPropCounts lists the catalog's available prop counts.
+func (s *TrickService) CommunityPropCounts(ctx context.Context) ([]int16, error) {
+	return s.q.ListCommunityPropCounts(ctx)
 }
 
 // AddCommunityTrick adds a public trick or restores its archived membership.

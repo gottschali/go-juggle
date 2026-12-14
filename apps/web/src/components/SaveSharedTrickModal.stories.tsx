@@ -45,9 +45,9 @@ export const CommunityMatch: Story = {
   },
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    const save = await dialog.findByRole('button', { name: 'Save Cascade from the community' })
+    const save = await dialog.findByRole('button', { name: 'Add Cascade to library' })
     await expect(
-      dialog.queryByRole('button', { name: 'Make a private copy' }),
+      dialog.queryByRole('button', { name: 'Copy to my library' }),
     ).not.toBeInTheDocument()
     await userEvent.click(save)
     await waitFor(() => expect(args.onClose).toHaveBeenCalled())
@@ -69,7 +69,7 @@ export const PrivateCopy: Story = {
   },
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
-    const copy = await dialog.findByRole('button', { name: 'Make a private copy' })
+    const copy = await dialog.findByRole('button', { name: 'Copy to my library' })
     await waitFor(() => expect(copy).toBeEnabled())
     await userEvent.click(copy)
     await waitFor(() => expect(args.onClose).toHaveBeenCalled())
@@ -91,8 +91,8 @@ export const SeveralMatches: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await expect(
-      await dialog.findByRole('button', { name: 'Save Cascade variation' }),
+      await dialog.findByRole('button', { name: 'Add Cascade variation to library' }),
     ).toBeVisible()
-    await expect(dialog.getByRole('button', { name: /^Save Cascade$/ })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: /^Add Cascade to library$/ })).toBeVisible()
   },
 }

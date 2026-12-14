@@ -1,8 +1,9 @@
-import { Button, Group, Loader, NumberInput, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Button, Group, Loader, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addCommunityTrick,
+  defaultCommunityFilters,
   trickLabel,
   trickQueries,
   type CommunityCatalogFilters,
@@ -12,7 +13,9 @@ import { invalidateTrickLibrary } from '../lib/invalidate'
 import { ErrorAlert } from './ErrorAlert'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterSearch } from './filters/FilterSearch'
-import { TrickFilterToolbar } from './TrickFilterBar'
+import { FilterRange } from './filters/FilterRange'
+import { difficultyNarrows, MAX_DIFFICULTY, MIN_DIFFICULTY } from '../lib/trickFilter'
+import { TrickFilterToolbar, TrickPropsFilter } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
 
 /** A page of shared tricks that visitors and guests can use without making copies. */
@@ -20,7 +23,9 @@ export function CommunityCatalogPanel({
   filters,
   onChange,
   selection,
+  help,
 }: {
+  help?: React.ReactNode
   filters: CommunityCatalogFilters
   onChange: (change: Partial<CommunityCatalogFilters>) => void
   /** Selects tricks for practice or a plan when embedded in the trick picker. */
@@ -54,6 +59,7 @@ export function CommunityCatalogPanel({
     },
   })
 
+  const difficultyActive = difficultyNarrows(filters.difficulty)
   const results = catalog.data?.tricks.filter(
     ({ trick, archived }) =>
       trick.id !== selection?.excludeId && (!selection || !archived || selection.includeArchived),
@@ -62,10 +68,10 @@ export function CommunityCatalogPanel({
   return (
     <Stack gap="sm">
       <TrickFilterToolbar
-        advancedCount={Number(filters.difficulty > 0)}
+        advancedCount={Number(difficultyActive)}
         onAdvanced={open}
-        onClear={() => onChange({ q: '', props: 0, difficulty: 0 })}
-        canClear={Boolean(filters.q || filters.props || filters.difficulty)}
+        onClear={() => onChange(defaultCommunityFilters)}
+        canClear={Boolean(filters.q || filters.props.length || difficultyActive)}
       >
         <FilterSearch
           size="xs"
@@ -77,36 +83,26 @@ export function CommunityCatalogPanel({
           flex="2 1 240px"
           data-autofocus
         />
-        <NumberInput
-          size="xs"
-          label="Props"
-          placeholder="Any"
-          min={1}
-          max={32_767}
-          value={filters.props || ''}
-          onChange={(value) => onChange({ props: typeof value === 'number' ? value : 0 })}
-          allowDecimal={false}
-          clampBehavior="strict"
-          hideControls
-          flex="1 1 140px"
+        <TrickPropsFilter
+          value={filters.props}
+          options={catalog.data?.propCounts ?? []}
+          onChange={(props) => onChange({ props })}
         />
+        {help}
       </TrickFilterToolbar>
       <FilterDialog
         opened={filtering}
         onClose={close}
         title="Advanced filters"
-        onReset={() => onChange({ difficulty: 0 })}
-        canReset={filters.difficulty > 0}
+        onReset={() => onChange({ difficulty: defaultCommunityFilters.difficulty })}
+        canReset={difficultyActive}
       >
-        <NumberInput
+        <FilterRange
           label="Difficulty"
-          placeholder="Any"
-          min={1}
-          max={10}
-          value={filters.difficulty || ''}
-          onChange={(value) => onChange({ difficulty: typeof value === 'number' ? value : 0 })}
-          allowDecimal={false}
-          clampBehavior="strict"
+          min={MIN_DIFFICULTY}
+          max={MAX_DIFFICULTY}
+          value={filters.difficulty}
+          onChange={(difficulty) => onChange({ difficulty })}
         />
       </FilterDialog>
       {catalog.isPending && <Loader />}
@@ -121,8 +117,8 @@ export function CommunityCatalogPanel({
       {results && results.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} aria-busy={catalog.isPlaceholderData}>
           {results.map(({ trick, inLibrary, archived }) => {
-            const label = archived ? 'Restore' : 'Add'
-            const actionLabel = `${label} ${trickLabel(trick)} to library`
+            const label = archived ? 'Restore to library' : 'Add'
+            const actionLabel = `${archived ? 'Restore' : 'Add'} ${trickLabel(trick)} to library`
             const unavailable = selection?.unavailable?.has(trick.id)
             const selectionLabel = unavailable ? 'Already added' : 'Select'
             return (

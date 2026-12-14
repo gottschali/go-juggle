@@ -49,27 +49,26 @@ function TrickSearch({
     page: 1,
     pageSize: DEFAULT_TRICK_PAGE_SIZE,
   })
-  const [catalog, setCatalog] = useState<Omit<CommunityCatalogFilters, 'q'>>({
-    page: 1,
-    props: 0,
-    difficulty: 0,
-  })
-  const search = library.filter.search
+  const [catalogPage, setCatalogPage] = useState(1)
+  const { search, props, difficulty } = library.filter
   const changeLibrary = (change: Partial<TrickTableView>) => {
-    if (change.filter && change.filter.search !== search) {
-      setCatalog((current) => ({ ...current, page: 1 }))
-    }
+    if (change.filter) setCatalogPage(1)
     setLibrary((current) => ({ ...current, ...change }))
   }
-  const changeCatalog = ({ q, ...change }: Partial<CommunityCatalogFilters>) => {
-    if (q !== undefined) {
+  const changeCatalog = ({ q, props, difficulty, page }: Partial<CommunityCatalogFilters>) => {
+    if (q !== undefined || props !== undefined || difficulty !== undefined) {
       setLibrary((current) => ({
         ...current,
         page: 1,
-        filter: { ...current.filter, search: q },
+        filter: {
+          ...current.filter,
+          search: q ?? current.filter.search,
+          props: props ?? current.filter.props,
+          difficulty: difficulty ?? current.filter.difficulty,
+        },
       }))
     }
-    setCatalog((current) => ({ ...current, ...change, page: change.page ?? 1 }))
+    setCatalogPage(page ?? 1)
   }
   // Keep the existing library rows in place while adding to a plan.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
@@ -97,7 +96,7 @@ function TrickSearch({
         <Tabs.Panel value="community" pt="md">
           {tab === 'community' ? (
             <CommunityCatalogPanel
-              filters={{ ...catalog, q: search.slice(0, 100) }}
+              filters={{ q: search.slice(0, 100), props, difficulty, page: catalogPage }}
               onChange={changeCatalog}
               selection={{ onPick: pick, unavailable }}
             />

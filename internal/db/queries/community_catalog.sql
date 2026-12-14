@@ -10,11 +10,19 @@ WHERE t.visibility = 'public' AND t.deleted_at IS NULL
   AND (sqlc.arg(search)::text = ''
        OR strpos(lower(t.name), lower(sqlc.arg(search)::text)) > 0
        OR strpos(lower(s.notation), lower(sqlc.arg(search)::text)) > 0)
-  AND (sqlc.arg(props)::smallint = 0 OR COALESCE(t.num_props, s.num_props) = sqlc.arg(props)::smallint)
-  AND (sqlc.arg(difficulty)::smallint = 0 OR t.difficulty = sqlc.arg(difficulty)::smallint)
+  AND (COALESCE(cardinality(sqlc.arg(props)::smallint[]), 0) = 0
+       OR COALESCE(s.num_props, t.num_props) = ANY(sqlc.arg(props)::smallint[]))
+  AND (sqlc.arg(min_difficulty)::smallint = 0 OR t.difficulty >= sqlc.arg(min_difficulty)::smallint)
+  AND (sqlc.arg(max_difficulty)::smallint = 0 OR t.difficulty <= sqlc.arg(max_difficulty)::smallint)
 ORDER BY (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
          (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
 LIMIT sqlc.arg(row_limit)::int OFFSET sqlc.arg(row_offset)::int;
+
+-- name: ListCommunityPropCounts :many
+SELECT DISTINCT COALESCE(s.num_props, t.num_props, 0)::smallint AS prop_count
+FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+WHERE t.visibility = 'public' AND t.deleted_at IS NULL AND COALESCE(s.num_props, t.num_props) > 0
+ORDER BY prop_count;
 
 -- name: AddCommunityTrickToLibrary :one
 -- Take the same lock as a membership trigger, so withdrawal cannot race this add.

@@ -476,9 +476,9 @@ SET note = CASE
         WHEN s.note IS NULL OR t.note = s.note THEN t.note
         ELSE concat_ws(E'\n\n', t.note, s.note)
     END,
-    updated_at = $1, updated_by = $2
+    updated_at = $1
 FROM trick_list_items s
-WHERE t.trick_id = $3::uuid AND s.trick_id = $4::uuid
+WHERE t.trick_id = $2::uuid AND s.trick_id = $3::uuid
   AND t.trick_list_id = s.trick_list_id
   AND t.deleted_at IS NULL AND s.deleted_at IS NULL
 RETURNING t.trick_list_id, t.id AS target_item_id, s.id AS source_item_id
@@ -486,7 +486,6 @@ RETURNING t.trick_list_id, t.id AS target_item_id, s.id AS source_item_id
 
 type MergeDuplicateTrickListNotesParams struct {
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Target pgtype.UUID        `json:"target"`
 	Source pgtype.UUID        `json:"source"`
 }
@@ -500,12 +499,7 @@ type MergeDuplicateTrickListNotesRow struct {
 // Keep the target's item and fold in the source note. Return the item
 // IDs so the caller can also merge their completion and prerequisites.
 func (q *Queries) MergeDuplicateTrickListNotes(ctx context.Context, arg MergeDuplicateTrickListNotesParams) ([]MergeDuplicateTrickListNotesRow, error) {
-	rows, err := q.db.Query(ctx, mergeDuplicateTrickListNotes,
-		arg.Now,
-		arg.UserID,
-		arg.Target,
-		arg.Source,
-	)
+	rows, err := q.db.Query(ctx, mergeDuplicateTrickListNotes, arg.Now, arg.Target, arg.Source)
 	if err != nil {
 		return nil, err
 	}
@@ -546,8 +540,8 @@ func (q *Queries) MoveListItemTicks(ctx context.Context, arg MoveListItemTicksPa
 
 const moveTrickCriteria = `-- name: MoveTrickCriteria :exec
 UPDATE practice_criterion c
-SET trick_id = $1::uuid, updated_at = $2, updated_by = $3
-WHERE c.trick_id = $4::uuid AND c.deleted_at IS NULL
+SET trick_id = $1::uuid, updated_at = $2
+WHERE c.trick_id = $3::uuid AND c.deleted_at IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM practice_criterion t
       WHERE t.user_id = c.user_id AND t.trick_id = $1::uuid AND t.deleted_at IS NULL
@@ -557,7 +551,6 @@ WHERE c.trick_id = $4::uuid AND c.deleted_at IS NULL
 type MoveTrickCriteriaParams struct {
 	Target pgtype.UUID        `json:"target"`
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Source pgtype.UUID        `json:"source"`
 }
 
@@ -565,34 +558,23 @@ type MoveTrickCriteriaParams struct {
 // trick), and the target's bar is the one the user has been practicing
 // against, so the source's only moves where there is no target bar.
 func (q *Queries) MoveTrickCriteria(ctx context.Context, arg MoveTrickCriteriaParams) error {
-	_, err := q.db.Exec(ctx, moveTrickCriteria,
-		arg.Target,
-		arg.Now,
-		arg.UserID,
-		arg.Source,
-	)
+	_, err := q.db.Exec(ctx, moveTrickCriteria, arg.Target, arg.Now, arg.Source)
 	return err
 }
 
 const moveTrickGoals = `-- name: MoveTrickGoals :exec
-UPDATE goal SET trick_id = $1::uuid, updated_at = $2, updated_by = $3
-WHERE trick_id = $4::uuid AND deleted_at IS NULL
+UPDATE goal SET trick_id = $1::uuid, updated_at = $2
+WHERE trick_id = $3::uuid AND deleted_at IS NULL
 `
 
 type MoveTrickGoalsParams struct {
 	Target pgtype.UUID        `json:"target"`
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Source pgtype.UUID        `json:"source"`
 }
 
 func (q *Queries) MoveTrickGoals(ctx context.Context, arg MoveTrickGoalsParams) error {
-	_, err := q.db.Exec(ctx, moveTrickGoals,
-		arg.Target,
-		arg.Now,
-		arg.UserID,
-		arg.Source,
-	)
+	_, err := q.db.Exec(ctx, moveTrickGoals, arg.Target, arg.Now, arg.Source)
 	return err
 }
 
@@ -620,8 +602,8 @@ func (q *Queries) MoveTrickLinks(ctx context.Context, arg MoveTrickLinksParams) 
 
 const moveTrickListItems = `-- name: MoveTrickListItems :exec
 UPDATE trick_list_items s
-SET trick_id = $1::uuid, updated_at = $2, updated_by = $3
-WHERE s.trick_id = $4::uuid AND s.deleted_at IS NULL
+SET trick_id = $1::uuid, updated_at = $2
+WHERE s.trick_id = $3::uuid AND s.deleted_at IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM trick_list_items t
       WHERE t.trick_list_id = s.trick_list_id AND t.trick_id = $1::uuid
@@ -631,53 +613,40 @@ WHERE s.trick_id = $4::uuid AND s.deleted_at IS NULL
 type MoveTrickListItemsParams struct {
 	Target pgtype.UUID        `json:"target"`
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Source pgtype.UUID        `json:"source"`
 }
 
 // The source's place in each list the target isn't on yet.
 func (q *Queries) MoveTrickListItems(ctx context.Context, arg MoveTrickListItemsParams) error {
-	_, err := q.db.Exec(ctx, moveTrickListItems,
-		arg.Target,
-		arg.Now,
-		arg.UserID,
-		arg.Source,
-	)
+	_, err := q.db.Exec(ctx, moveTrickListItems, arg.Target, arg.Now, arg.Source)
 	return err
 }
 
 const moveTrickLogs = `-- name: MoveTrickLogs :exec
-UPDATE practice_log SET trick_id = $1::uuid, updated_at = $2, updated_by = $3
-WHERE trick_id = $4::uuid AND deleted_at IS NULL
+UPDATE practice_log SET trick_id = $1::uuid, updated_at = $2
+WHERE trick_id = $3::uuid AND deleted_at IS NULL
 `
 
 type MoveTrickLogsParams struct {
 	Target pgtype.UUID        `json:"target"`
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Source pgtype.UUID        `json:"source"`
 }
 
 func (q *Queries) MoveTrickLogs(ctx context.Context, arg MoveTrickLogsParams) error {
-	_, err := q.db.Exec(ctx, moveTrickLogs,
-		arg.Target,
-		arg.Now,
-		arg.UserID,
-		arg.Source,
-	)
+	_, err := q.db.Exec(ctx, moveTrickLogs, arg.Target, arg.Now, arg.Source)
 	return err
 }
 
 const moveTrickPlanItems = `-- name: MoveTrickPlanItems :exec
 UPDATE plan_item
-SET trick_id = $1::uuid, updated_at = $2, updated_by = $3
-WHERE trick_id = $4::uuid AND deleted_at IS NULL
+SET trick_id = $1::uuid, updated_at = $2
+WHERE trick_id = $3::uuid AND deleted_at IS NULL
 `
 
 type MoveTrickPlanItemsParams struct {
 	Target pgtype.UUID        `json:"target"`
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Source pgtype.UUID        `json:"source"`
 }
 
@@ -685,12 +654,7 @@ type MoveTrickPlanItemsParams struct {
 // defend: the same trick may appear twice in one plan, as a warmup entry
 // and a focused one with different bars. So every entry just moves.
 func (q *Queries) MoveTrickPlanItems(ctx context.Context, arg MoveTrickPlanItemsParams) error {
-	_, err := q.db.Exec(ctx, moveTrickPlanItems,
-		arg.Target,
-		arg.Now,
-		arg.UserID,
-		arg.Source,
-	)
+	_, err := q.db.Exec(ctx, moveTrickPlanItems, arg.Target, arg.Now, arg.Source)
 	return err
 }
 
@@ -786,24 +750,41 @@ func (q *Queries) MoveTrickReviews(ctx context.Context, arg MoveTrickReviewsPara
 
 const moveTrickTemplateItems = `-- name: MoveTrickTemplateItems :exec
 UPDATE practice_template_item
-SET trick_id = $1::uuid, updated_at = $2, updated_by = $3
-WHERE trick_id = $4::uuid AND deleted_at IS NULL
+SET trick_id = $1::uuid, updated_at = $2
+WHERE trick_id = $3::uuid AND deleted_at IS NULL
 `
 
 type MoveTrickTemplateItemsParams struct {
 	Target pgtype.UUID        `json:"target"`
 	Now    pgtype.Timestamptz `json:"now"`
-	UserID pgtype.UUID        `json:"user_id"`
 	Source pgtype.UUID        `json:"source"`
 }
 
 func (q *Queries) MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTemplateItemsParams) error {
-	_, err := q.db.Exec(ctx, moveTrickTemplateItems,
-		arg.Target,
-		arg.Now,
-		arg.UserID,
-		arg.Source,
-	)
+	_, err := q.db.Exec(ctx, moveTrickTemplateItems, arg.Target, arg.Now, arg.Source)
+	return err
+}
+
+const repointIncomingTrickReferences = `-- name: RepointIncomingTrickReferences :exec
+UPDATE trick_references r
+SET to_trick_id = $1::uuid
+WHERE r.to_trick_id = $2::uuid AND r.deleted_at IS NULL
+  AND r.from_trick_id NOT IN ($2::uuid, $1::uuid)
+  AND NOT EXISTS (
+      SELECT 1 FROM trick_references existing
+      WHERE existing.deleted_at IS NULL AND existing.kind = r.kind
+        AND existing.from_trick_id = r.from_trick_id AND existing.to_trick_id = $1::uuid
+  )
+`
+
+type RepointIncomingTrickReferencesParams struct {
+	Target pgtype.UUID `json:"target"`
+	Source pgtype.UUID `json:"source"`
+}
+
+// The reference belongs to the trick that names the source.
+func (q *Queries) RepointIncomingTrickReferences(ctx context.Context, arg RepointIncomingTrickReferencesParams) error {
+	_, err := q.db.Exec(ctx, repointIncomingTrickReferences, arg.Target, arg.Source)
 	return err
 }
 
@@ -861,7 +842,7 @@ func (q *Queries) RetireMergedTrick(ctx context.Context, arg RetireMergedTrickPa
 const setMergedLog = `-- name: SetMergedLog :exec
 UPDATE practice_log
 SET trick_id = $2, grain = 'summary', attempts = $3, sum_value = $4, max_value = $5, min_value = $6,
-    performed_at = $7, updated_at = $8, updated_by = $9, duration_seconds = $10
+    performed_at = $7, updated_at = $8, duration_seconds = $9
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -874,7 +855,6 @@ type SetMergedLogParams struct {
 	MinValue        pgtype.Numeric     `json:"min_value"`
 	PerformedAt     pgtype.Timestamptz `json:"performed_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy       pgtype.UUID        `json:"updated_by"`
 	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
 }
 
@@ -889,7 +869,6 @@ func (q *Queries) SetMergedLog(ctx context.Context, arg SetMergedLogParams) erro
 		arg.MinValue,
 		arg.PerformedAt,
 		arg.UpdatedAt,
-		arg.UpdatedBy,
 		arg.DurationSeconds,
 	)
 	return err

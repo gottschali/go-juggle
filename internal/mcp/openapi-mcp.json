@@ -1826,6 +1826,12 @@
             "description": "The publisher's username, while their account exists",
             "type": "string"
           },
+          "publisherPictureUrl": {
+            "type": "string"
+          },
+          "publisherProfilePublic": {
+            "type": "boolean"
+          },
           "siteswap": {
             "description": "Siteswap notation, if the trick is linked to one",
             "type": [

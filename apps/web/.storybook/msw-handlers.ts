@@ -163,8 +163,8 @@ const mockTrickDetail = http.get('/tricks/{id}', ({ params, response }) => {
 export const communityPickerCatalog = http.get('/tricks/community', ({ request, response }) => {
   const params = new URL(request.url).searchParams
   const q = params.get('q')?.toLowerCase()
-  const props = Number(params.get('props'))
-  const difficulty = Number(params.get('difficulty'))
+  const props = params.get('props')?.split(',').map(Number) ?? []
+  const [min, max = min] = params.get('difficulty')?.split(',').map(Number) ?? []
   const rows = [
     { trick: communityBox, inLibrary: false, archived: false },
     { ...communityTrickExamples[0], inLibrary: true },
@@ -173,10 +173,11 @@ export const communityPickerCatalog = http.get('/tricks/community', ({ request, 
   const tricks = rows.filter(
     ({ trick }) =>
       (!q || [trick.name, trick.siteswap].some((value) => value?.toLowerCase().includes(q))) &&
-      (!props || trick.props === props) &&
-      (!difficulty || trick.difficulty === difficulty),
+      (!props.length || (trick.props != null && props.includes(trick.props))) &&
+      (min === undefined ||
+        (trick.difficulty != null && trick.difficulty >= min && trick.difficulty <= max)),
   )
-  return response(200).json({ tricks, hasMore: false })
+  return response(200).json({ tricks, hasMore: false, propCounts: [3] })
 })
 
 /**
@@ -497,6 +498,7 @@ const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
   id: `01960000-0000-7000-8000-00000000095${n}`,
   kind: 'trick',
   trickId: t.id,
+  trick: t,
   note: null,
   bar: null,
   alarm: false,

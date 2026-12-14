@@ -88,10 +88,11 @@ func toBarBody(b *service.Bar) *barBody {
 // planEntryBody is one entry of a plan with where the session stands
 // against it.
 type planEntryBody struct {
-	ID      ID      `json:"id"`
-	Kind    string  `json:"kind" enum:"trick,note,review_slot"`
-	TrickID ID      `json:"trickId" nullable:"true"`
-	Note    *string `json:"note"`
+	Trick   *trickBody `json:"trick,omitempty"`
+	ID      ID         `json:"id"`
+	Kind    string     `json:"kind" enum:"trick,note,review_slot"`
+	TrickID ID         `json:"trickId" nullable:"true"`
+	Note    *string    `json:"note"`
 	// Bar is the bar in force, whether the entry's own or the trick's.
 	Bar          *barBody `json:"bar"`
 	FromOverride bool     `json:"fromOverride" doc:"The bar is this entry's own, not the trick's criterion"`
@@ -127,6 +128,9 @@ func toPlanEntryBody(v service.EntryView) planEntryBody {
 		p := *v.Progress
 		body.Achieved, body.Remaining = &p.Achieved, &p.Remaining
 		body.IsLimit, body.Breached = &p.Limit, &p.Breached
+	}
+	if v.Trick != nil {
+		body.Trick = new(toTrickBody(*v.Trick, v.Viewer))
 	}
 	return body
 }

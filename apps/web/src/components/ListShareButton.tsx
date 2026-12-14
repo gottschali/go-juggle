@@ -16,6 +16,7 @@ import type { TrickList } from '../api/types'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsGuest } from '../hooks/useIsGuest'
 import { CopyIcon, DoneIcon, PrivateIcon, PublicIcon } from '../icons'
+import { sharedColor } from '../colors'
 import { listHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { ShareButton } from './ShareButton'
@@ -60,7 +61,8 @@ export function ListShareButton({ list }: { list: TrickList }) {
       <Tooltip label={visibilityTooltips[visibility]}>
         <Button
           size="xs"
-          variant="default"
+          variant={visibility === 'private' ? 'light' : 'filled'}
+          color={visibility === 'private' ? undefined : sharedColor}
           leftSection={
             visibility === 'private' ? <PrivateIcon size={14} /> : <PublicIcon size={14} />
           }
