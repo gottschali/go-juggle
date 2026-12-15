@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,7 +82,10 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 
 	public := shareOnList(t, lists, owner.ID, trick.ID, dbgen.ListVisibilityPublic)
-	must.OK(tricks.GetReadable(ctx, reader.ID, trick.ID))(t, "GetReadable via a public list")
+	shared := must.OK(tricks.GetReadable(ctx, pgtype.UUID{}, trick.ID))(t, "signed out via a public list")
+	assert.Equal(t, owner.ID, shared.OwnerID)
+	assert.Equal(t, dbgen.TrickVisibilityPrivate, shared.Visibility)
+	assert.Empty(t, must.OK(tricks.CommunityCatalog(ctx, reader.ID, CommunityCatalogParams{Search: "mills-mess"}))(t))
 
 	// Reading doesn't grant writing.
 	_, err = tricks.Rename(ctx, reader.ID, trick.ID, "hijacked")
@@ -90,7 +94,8 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	require.ErrorIs(t, err, ErrForbidden)
 
 	// Access goes away with the list.
-	require.NoError(t, lists.Delete(ctx, owner.ID, public.ID), "delete public list")
+	visibility := dbgen.ListVisibilityPrivate
+	must.OK(lists.Update(ctx, owner.ID, public.ID, ListPatch{Visibility: &visibility}))(t, "make the public list private")
 	_, err = tricks.GetReadable(ctx, reader.ID, trick.ID)
 	require.ErrorIs(t, err, ErrNotFound)
 	_ = private
@@ -461,20 +466,25 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 // silently leaves a new column behind, or takes one it should not (a share
 // token, say).
 var forkColumns = map[string]string{
-	"SiteswapID":  "",
-	"Description": "",
-	"Difficulty":  "",
-	"NumProps":    "",
-	"Animation":   "",
-	"ID":          "the fork's own",
-	"OwnerID":     "the forker",
-	"Name":        "copyName keeps it unique among the forker's tricks",
-	"CreatedAt":   "now",
-	"CreatedBy":   "the forker",
-	"UpdatedAt":   "now",
-	"UpdatedBy":   "the forker",
-	"DeletedAt":   "a fork starts live",
-	"DeletedBy":   "a fork starts live",
+	"Popularity":   "it ranks the community trick, not a copy of it",
+	"SiteswapID":   "",
+	"Description":  "",
+	"Difficulty":   "",
+	"NumProps":     "",
+	"Animation":    "",
+	"ID":           "the fork's own",
+	"OwnerID":      "the forker",
+	"Name":         "copyName keeps it unique among the forker's tricks",
+	"CreatedAt":    "now",
+	"CreatedBy":    "the forker",
+	"UpdatedAt":    "now",
+	"UpdatedBy":    "the forker",
+	"DeletedAt":    "a fork starts live",
+	"DeletedBy":    "a fork starts live",
+	"Visibility":   "a fork starts private",
+	"PublishedAt":  "a fork starts unpublished",
+	"PublishedBy":  "a fork starts without publication credit",
+	"MergedIntoID": "a fork is a new trick without a merge destination",
 }
 
 func TestForkDecidesEveryColumn(t *testing.T) {
@@ -487,4 +497,64 @@ func TestForkDecidesEveryColumn(t *testing.T) {
 	for name := range forkColumns {
 		assert.True(t, columns[name], "forkColumns lists %s, which a trick no longer has", name)
 	}
+}
+
+func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	lists := NewListService(q, pool)
+	logs := NewPracticeLogService(q, pool)
+	createTestCommunity(t, q)
+	owner, reader := createTestUser(t, q), createTestUser(t, q)
+
+	private := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
+		Name: new("Learning cascade"), Siteswap: "3",
+	}))(t)
+	another := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), named("Private entry")))(t)
+	shared := must.OK(lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
+		Name: "Shared learning plan", Visibility: dbgen.ListVisibilityShared,
+	}))(t)
+	hidden := must.OK(lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
+		Name: "Hidden", Visibility: dbgen.ListVisibilityPrivate,
+	}))(t)
+	require.NoError(t, lists.AddTrick(ctx, owner.ID, shared.ID, private.ID))
+	require.NoError(t, lists.AddTrick(ctx, owner.ID, hidden.ID, another.ID))
+	must.OK(s.AddLink(ctx, owner.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/cascade", nil))(t)
+	must.OK(s.SetNote(ctx, owner.ID, private.ID, new("Personal note"), nil))(t)
+	cascade := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
+		Name: new("Cascade"), Siteswap: "3",
+	}))(t)
+	cascade = must.OK(s.Publish(ctx, owner, cascade.ID, "Cascade", ""))(t)
+
+	_, err := s.GetDetail(ctx, reader.ID, private.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	scoped := WithTrickListAccess(ctx, shared.ID)
+	assert.Equal(t, private, must.OK(s.GetDetail(scoped, pgtype.UUID{}, private.ID))(t))
+	assert.Len(t, must.OK(s.ListLinks(scoped, pgtype.UUID{}, private.ID))(t), 1)
+	_, err = s.GetDetail(scoped, reader.ID, another.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = s.GetDetail(WithTrickListAccess(ctx, hidden.ID), reader.ID, another.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = logs.Create(scoped, reader.ID, CreateLogParams{
+		ID: newTestUUID(t), TrickID: private.ID, Metric: dbgen.MetricCatches,
+		Grain: dbgen.GrainObservation, Attempts: 1, PerformedAt: time.Now(),
+	})
+	require.ErrorIs(t, err, ErrNotFound)
+
+	_, err = s.SharedCommunityMatches(ctx, pgtype.UUID{}, private.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	matches := must.OK(s.SharedCommunityMatches(scoped, pgtype.UUID{}, private.ID))(t)
+	require.Len(t, matches, 1)
+	assert.Equal(t, cascade.ID, matches[0].ID)
+	copied := must.OK(s.Fork(scoped, reader.ID, private.ID, newTestUUID(t)))(t)
+	assert.Equal(t, reader.ID, copied.OwnerID)
+	assert.Equal(t, dbgen.TrickVisibilityPrivate, copied.Visibility)
+	assert.Len(t, must.OK(s.ListLinks(ctx, reader.ID, copied.ID))(t), 1)
+	assert.False(t, must.OK(s.GetNote(ctx, reader.ID, copied.ID))(t).Note.Valid)
+
+	require.NoError(t, lists.Delete(ctx, owner.ID, shared.ID))
+	_, err = s.GetDetail(scoped, reader.ID, private.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	assert.Equal(t, copied, must.OK(s.GetDetail(ctx, reader.ID, copied.ID))(t))
 }

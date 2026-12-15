@@ -20,7 +20,7 @@ const queueIs = (entries: typeof planEntries) =>
 /** On a trick's page, a trick not in the queue yet: queueing puts it at the end. */
 export const NotQueued: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(queueIs([]))
+    msw.use(signedIn, queueIs([]))
   },
   play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByRole('button', { name: 'Queue' })).toBeVisible()
@@ -76,6 +76,7 @@ export const Compact: Story = { args: { compact: true } }
 export const Failing: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
+      signedIn,
       queueIs([]),
       http.get('/practice-plans/up-next', ({ response }) =>
         response('default').json(

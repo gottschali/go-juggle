@@ -1,19 +1,7 @@
-import {
-  Badge,
-  Button,
-  Code,
-  Container,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Button, Code, Container, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { siteswapToolsOverview } from '../appRegistry'
-import { neutralColor } from '../colors'
 import { DroppedBalls } from '../components/DroppedBalls'
 import { ErrorReport } from '../components/ErrorReport'
 import { BackIcon, DashboardIcon } from '../icons'
@@ -56,12 +44,12 @@ export default function NotFoundPage() {
       <Stack align="center" gap="lg">
         <DroppedBalls />
         <Stack align="center" gap="xs">
-          <Badge color={neutralColor}>404</Badge>
           <Title order={1} size="h2" ta="center">
             Page not found
           </Title>
           <Text c="dimmed" ta="center" maw={440}>
-            Nothing lives at <Code>{path}</Code>. The link may be old, or the address mistyped.
+            Nothing lives at <Code>{path}</Code> (error 404). The link may be old, or the address
+            mistyped.
           </Text>
         </Stack>
         <Group justify="center">

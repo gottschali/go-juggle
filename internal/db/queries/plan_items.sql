@@ -21,6 +21,17 @@ SELECT * FROM plan_item
 WHERE session_id = ANY(sqlc.arg(session_ids)::uuid[]) AND deleted_at IS NULL
 ORDER BY session_id, position;
 
+-- name: LockPracticeSessionForLog :one
+-- Determine whether the session is still active while saving a log.
+SELECT * FROM practice_session
+WHERE id = $1 AND user_id = $2 AND status <> 'planned' AND deleted_at IS NULL
+FOR NO KEY UPDATE;
+
+-- name: PlanContainsTrick :one
+SELECT EXISTS (
+    SELECT 1 FROM plan_item WHERE session_id = $1 AND trick_id = $2 AND deleted_at IS NULL
+);
+
 -- name: LastPlanItemPosition :one
 -- The last live position in a session's plan, for appending.
 SELECT position FROM plan_item

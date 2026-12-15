@@ -137,7 +137,12 @@ func (f *fakeLists) AddPatterns(
 	results := make([]service.PatternResult, len(lines))
 	for i, l := range lines {
 		results[i] = service.PatternResult{Line: l, Outcome: service.PatternCreated}
-		if !dryRun {
+		if l.Notation == "3" {
+			results[i].Outcome = service.PatternReused
+			results[i].Trick = dbgen.Trick{
+				ID: mustID(testTrick), Name: pgtype.Text{String: "Cascade", Valid: true}, Visibility: dbgen.TrickVisibilityPublic,
+			}
+		} else if !dryRun {
 			results[i].Trick = dbgen.Trick{ID: mustID(testTrick), Name: pgtype.Text{String: l.Name, Valid: l.Name != ""}}
 		}
 	}
@@ -408,6 +413,14 @@ func TestPastedPatternsBody(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
 	body = decodeBody[map[string]any](t, resp)
 	assert.Equal(t, []any{map[string]any{"notation": "441", "outcome": "created"}}, body["lines"])
+
+	resp = api.Post("/lists/"+testList+"/siteswaps", testSession,
+		map[string]any{"patterns": []map[string]any{{"notation": "3"}}, "dryRun": true})
+	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
+	body = decodeBody[map[string]any](t, resp)
+	assert.Equal(t, []any{map[string]any{
+		"notation": "3", "outcome": "reused", "trickId": testTrick, "trickName": "Cascade", "community": true,
+	}}, body["lines"])
 
 	// Notations are answered as before, without lines.
 	resp = api.Post("/lists/"+testList+"/siteswaps", testSession, map[string]any{"notations": []string{"531"}})

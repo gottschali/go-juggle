@@ -31,14 +31,14 @@ describe('urlParams', () => {
     expect(byKey.get('pattern')).toEqual(['pattern'])
     expect(byKey.get('q')).toEqual(['search'])
     expect(byKey.get('page')).toEqual(['page'])
-    expect(byKey.get('tab')).toEqual(['profileTab'])
+    expect(byKey.get('tab')).toEqual(['trickLibraryTab', 'profileTab'])
   })
 
   it('pushes a history entry only for a tab', () => {
     const pushing = Object.entries(urlParams)
       .filter(([, entry]) => (entry.parser as { history?: string }).history === 'push')
       .map(([name]) => name)
-    expect(pushing).toEqual(['profileTab'])
+    expect(pushing).toEqual(['trickLibraryTab', 'profileTab'])
   })
 
   it('reads counts from 1 up, and nothing else', () => {

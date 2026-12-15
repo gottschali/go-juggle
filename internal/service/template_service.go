@@ -137,7 +137,9 @@ func (s *TemplateService) Delete(ctx context.Context, owner, id pgtype.UUID) err
 // is no progress to report: a template has no session to read logs from,
 // which is the whole difference between it and a plan.
 type TemplateEntry struct {
-	Item dbgen.PracticeTemplateItem
+	Trick  *TrickView
+	Viewer pgtype.UUID
+	Item   dbgen.PracticeTemplateItem
 	// Bar is the entry's override, else the trick's criterion, nil when
 	// neither exists.
 	Bar *Bar
@@ -160,6 +162,10 @@ func (s *TemplateService) Entries(ctx context.Context, owner, templateID pgtype.
 			trickIDs = append(trickIDs, it.TrickID)
 		}
 	}
+	tricks, err := s.tricks.readableViewsByID(ctx, owner, trickIDs)
+	if err != nil {
+		return nil, err
+	}
 	criteria, err := s.q.ListPracticeCriteriaForTricks(ctx, dbgen.ListPracticeCriteriaForTricksParams{
 		UserID: owner, TrickIds: trickIDs,
 	})
@@ -173,6 +179,7 @@ func (s *TemplateService) Entries(ctx context.Context, owner, templateID pgtype.
 	entries := make([]TemplateEntry, len(items))
 	for i, it := range items {
 		entries[i] = templateEntry(it, byTrick)
+		entries[i].Trick, entries[i].Viewer = tricks[it.TrickID], owner
 	}
 	return entries, nil
 }
@@ -191,7 +198,15 @@ func (s *TemplateService) ViewEntry(ctx context.Context, owner pgtype.UUID, item
 			return TemplateEntry{}, fmt.Errorf("template: criterion: %w", err)
 		}
 	}
-	return templateEntry(item, criteria), nil
+	view := templateEntry(item, criteria)
+	if item.TrickID.Valid {
+		tricks, err := s.tricks.readableViewsByID(ctx, owner, []pgtype.UUID{item.TrickID})
+		if err != nil {
+			return TemplateEntry{}, err
+		}
+		view.Trick, view.Viewer = tricks[item.TrickID], owner
+	}
+	return view, nil
 }
 
 func templateEntry(it dbgen.PracticeTemplateItem, criteria map[pgtype.UUID]dbgen.PracticeCriterion) TemplateEntry {
@@ -246,7 +261,7 @@ func (s *TemplateService) addEntry(
 	}
 	item, err := q.CreateTemplateItem(ctx, params)
 	if err != nil {
-		return dbgen.PracticeTemplateItem{}, fmt.Errorf("template: add entry: %w", err)
+		return dbgen.PracticeTemplateItem{}, dbError("template: add entry", err)
 	}
 	return item, nil
 }
@@ -522,7 +537,7 @@ func (s *TemplateService) Stamp(
 				CreatedBy:  owner,
 			}
 			if _, err := q.CreatePlanItem(ctx, params); err != nil {
-				return fmt.Errorf("template: stamp entry: %w", err)
+				return dbError("template: stamp entry", err)
 			}
 		}
 		return nil

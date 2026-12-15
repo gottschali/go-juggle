@@ -40,10 +40,11 @@ var respondTemplate = render(toTemplateBody)
 // templateEntryBody is one entry of a template. The same shape as a plan
 // entry minus the progress: a template has no session to read logs from.
 type templateEntryBody struct {
-	ID      ID      `json:"id"`
-	Kind    string  `json:"kind" enum:"trick,note,review_slot"`
-	TrickID ID      `json:"trickId" nullable:"true"`
-	Note    *string `json:"note"`
+	Trick   *trickBody `json:"trick,omitempty"`
+	ID      ID         `json:"id"`
+	Kind    string     `json:"kind" enum:"trick,note,review_slot"`
+	TrickID ID         `json:"trickId" nullable:"true"`
+	Note    *string    `json:"note"`
 	// Bar is the bar in force, whether the entry's own or the trick's.
 	Bar          *barBody `json:"bar"`
 	FromOverride bool     `json:"fromOverride" doc:"The bar is this entry's own, not the trick's criterion"`
@@ -51,7 +52,7 @@ type templateEntryBody struct {
 }
 
 func toTemplateEntryBody(e service.TemplateEntry) templateEntryBody {
-	return templateEntryBody{
+	body := templateEntryBody{
 		ID:           ID(e.Item.ID),
 		Kind:         string(e.Item.Kind),
 		TrickID:      ID(e.Item.TrickID),
@@ -60,6 +61,10 @@ func toTemplateEntryBody(e service.TemplateEntry) templateEntryBody {
 		FromOverride: e.FromOverride,
 		Alarm:        e.Item.Alarm,
 	}
+	if e.Trick != nil {
+		body.Trick = new(toTrickBody(*e.Trick, e.Viewer))
+	}
+	return body
 }
 
 // createTemplateInput is a template by hand, or seeded from a session's

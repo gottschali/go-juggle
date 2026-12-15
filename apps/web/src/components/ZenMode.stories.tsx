@@ -46,7 +46,7 @@ export const Settings: Story = {
   },
 }
 
-/** A session without a plan can add its first trick after a run is logged. */
+/** Logging in a session without a plan needs no extra action. */
 export const WithoutAPlan: Story = {
   beforeEach: ({ msw }) => {
     msw.use(signedIn)
@@ -57,6 +57,7 @@ export const WithoutAPlan: Story = {
     await userEvent.click(await dialog.findByText('531', { exact: true }))
     await userEvent.type(dialog.getByRole('textbox', { name: 'Catches' }), '36')
     await userEvent.click(dialog.getByRole('button', { name: 'Log 36 catches' }))
-    await expect(await dialog.findByRole('button', { name: 'Add to session plan' })).toBeVisible()
+    await expect(await dialog.findByText('Logged 36 catches.')).toBeVisible()
+    await expect(dialog.queryByRole('button', { name: 'Add to session plan' })).toBeNull()
   },
 }

@@ -98,7 +98,7 @@ func (s *CriterionService) Set(ctx context.Context, owner, id, trickID pgtype.UU
 		CreatedBy:  owner,
 	})
 	if err != nil {
-		return dbgen.PracticeCriterion{}, fmt.Errorf("criterion: set: %w", err)
+		return dbgen.PracticeCriterion{}, dbError("criterion: set", err)
 	}
 	return c, nil
 }

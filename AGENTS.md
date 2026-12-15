@@ -12,11 +12,12 @@ This file holds what every task needs. Read the area's own file before working t
 
 ```bash
 make generate   # regenerate the peg parser (after editing grammar.peg)
-make wasm       # build the wasm module with TinyGo (scripts/tinygo.sh installs the pinned version on first use)
+make dev        # develop: the server (`make run`) and the Vite dev server with hot reload, on :5173
+make wasm       # build the wasm module with TinyGo when its sources changed (scripts/tinygo.sh installs the pinned version on first use)
 make build      # build the wasm module, bin/siteswap-cli, bin/server; typecheck every workspace package
 make test       # build wasm, then go test ./... and every workspace package's vitest suite
 make lint       # Go: golangci-lint fmt + run --fix. TypeScript: oxfmt, then oxlint
-make run        # start the server on :8080 with the dev database (starts and migrates it)
+make run        # start the server on :8080 with the dev database (starts, migrates and seeds it)
 make serve      # build the frontend, then `make run`: the app as deployed, on :8080
 make frontend   # install deps and build the web app into static/app
 make e2e        # Playwright end-to-end tests against the built app (builds it, starts the server itself)
@@ -33,7 +34,8 @@ scripts/with-postgres make test   # tests: a throwaway server for this one comma
 make db-up                        # running the app: the dev container, migrated
 ```
 
-- `scripts/with-postgres <command>` needs no container or running server, so use it for tests, and whenever `localhost:5432` or docker/podman can't be reached (as in most agent sandboxes).
+- `scripts/with-postgres <command>` needs no container or running server, so use it for tests, and whenever `localhost:5432` or docker/podman can't be reached (as in most agent sandboxes). `scripts/with-postgres make dev` runs the app on it, seeded, until Ctrl-C throws it away.
+- In a linked worktree, the browser pane's `preview_start` runs the main checkout's `.claude/launch.json` there, not this worktree's code: start `make dev` in a terminal instead (`make dev PORT=8123` beside another worktree's) and open the URL Vite prints.
 - A sandbox that forbids all sockets can't run a server at all. Codex's does by default: ask to run the command outside it, or set `network_access = true` under `[sandbox_workspace_write]` in `~/.codex/config.toml`.
 - `cmd/devdb` runs the dev container with a dev and a test database. Each linked git worktree gets its own pair, so branches can't break each other's migrations. `go run ./cmd/devdb --help` lists the rest (`url`, `reset`, `down`, `rollback`, `status`, `psql`, `destroy`; `--test` targets the test database).
 - Without `DATABASE_URL`, the Postgres-backed Go tests **skip and still report `ok`**: a plain `go test` has not run them.

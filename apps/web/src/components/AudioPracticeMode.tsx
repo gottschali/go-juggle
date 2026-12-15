@@ -1,15 +1,5 @@
-import {
-  ActionIcon,
-  Badge,
-  Button,
-  Group,
-  NumberInput,
-  Paper,
-  Stack,
-  Text,
-  Tooltip,
-} from '@mantine/core'
-import { DoneIcon, GoalIcon, PlayIcon, ResetIcon } from '../icons'
+import { ActionIcon, Button, Group, NumberInput, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import { DoneIcon, GoalIcon, PlayIcon, ResetIcon, WarningIcon } from '../icons'
 import type { AudioRun } from '@gojuggle/audio-tracker-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createPracticeSession, practiceQueries } from '../api/practice'
@@ -18,6 +8,7 @@ import { formatDuration } from '../lib/duration'
 import { uuidv7 } from '../lib/uuid'
 import { TrickPicker } from './TrickPicker'
 import { achievedColor, dangerColor, neutralColor } from '../colors'
+import { StatusMark } from './StatusMark'
 
 export type PracticeLog = ReturnType<typeof useAudioPracticeLog>
 
@@ -45,9 +36,9 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
     case 'logged':
       return (
         <Group gap={4} wrap="nowrap">
-          <Badge size="sm" color={achievedColor} leftSection={<DoneIcon size={10} />}>
+          <StatusMark icon={DoneIcon} color={achievedColor}>
             {entry.trickLabel}
-          </Badge>
+          </StatusMark>
           <Tooltip label="Undo: delete this log">
             <ActionIcon
               size="sm"
@@ -74,11 +65,9 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
     case 'failed':
       return (
         <Group gap={4} wrap="nowrap">
-          <Tooltip label={entry.error}>
-            <Badge size="sm" color={dangerColor}>
-              Not recorded
-            </Badge>
-          </Tooltip>
+          <StatusMark icon={WarningIcon} color={dangerColor} tooltip={entry.error}>
+            Not recorded
+          </StatusMark>
           <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
             Retry
           </Button>

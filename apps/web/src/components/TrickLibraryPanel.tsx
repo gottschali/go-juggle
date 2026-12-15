@@ -7,6 +7,7 @@ import {
   Loader,
   Menu,
   Stack,
+  Tabs,
   Text,
   TextInput,
   Title,
@@ -15,6 +16,7 @@ import {
 import {
   MergeIcon,
   MoreIcon,
+  ArchiveIcon,
   SettingsIcon,
   TrickGraphIcon,
   UploadIcon,
@@ -39,6 +41,8 @@ import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
 import { HelpLink } from './HelpLink'
+import { CommunityCatalogPanel } from './CommunityCatalogPanel'
+import { TrickArchiveModal } from './TrickArchiveModal'
 import { LibraryOnboarding } from './LibraryOnboarding'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
@@ -49,7 +53,6 @@ import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
 import { useUrlState } from '../lib/urlState'
-import { TrickTags } from './TrickTags'
 import { dangerColor, warningColor } from '../colors'
 
 /**
@@ -92,12 +95,13 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
   return [view, change]
 }
 
-function TrickLibrary() {
+function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
   const queryClient = useQueryClient()
   const [newTrickName, setNewTrickName] = useState('')
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
+  const [archiveOpened, setArchiveOpened] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [duplicatesOpened, setDuplicatesOpened] = useState(false)
   const [mergingSelected, setMergingSelected] = useState(false)
@@ -113,7 +117,7 @@ function TrickLibrary() {
     enabled: typedSiteswap !== '',
   })
   const samePattern = typedSiteswap !== '' ? samePatternQuery.data : undefined
-  const tricksQuery = useQuery(trickQueries.list())
+  const tricksQuery = useQuery(trickQueries.library())
   // When each trick was last practiced; shares the trick picker's cache.
   const recencyQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const rows = useMemo(() => {
@@ -125,6 +129,12 @@ function TrickLibrary() {
       lastPracticedAt: lastPracticed.get(trick.id) ?? null,
     }))
   }, [tricksQuery.data, recencyQuery.data])
+
+  const mergeSelection = (tricksQuery.data ?? []).filter(
+    (t) => t.owned && selectedIds.includes(t.id),
+  )
+  const canMergeSelection =
+    mergeSelection.length >= 2 && mergeSelection.length === selectedIds.length
 
   const createMutation = useMutation({
     meta: { tourEvent: 'trick-created', showsError: true, startsGuest: true },
@@ -177,11 +187,18 @@ function TrickLibrary() {
             >
               Manage tags
             </Menu.Item>
+            <Menu.Item
+              leftSection={<ArchiveIcon size={14} />}
+              onClick={() => setArchiveOpened(true)}
+            >
+              View archive
+            </Menu.Item>
           </Menu.Dropdown>
         </Menu>
       </Group>
       <SignedOutNote />
 
+      {archiveOpened && <TrickArchiveModal onClose={() => setArchiveOpened(false)} />}
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
       <ImportTricksWizard opened={importing} onClose={() => setImporting(false)} />
       <DuplicateTricksModal opened={duplicatesOpened} onClose={() => setDuplicatesOpened(false)} />
@@ -193,6 +210,10 @@ function TrickLibrary() {
           navigate(trickHref(trickId))
         }}
       />
+
+      {tricksQuery.data?.length === 0 && (
+        <LibraryOnboarding onImport={() => setImporting(true)} onBrowse={onBrowse} />
+      )}
 
       <Group
         component="form"
@@ -262,10 +283,10 @@ function TrickLibrary() {
 
       {tricksQuery.data && tricksQuery.data.length > 0 ? (
         <>
-          {mergingSelected ? (
+          {mergingSelected && canMergeSelection ? (
             <MergeTricksModal
               opened
-              tricks={(tricksQuery.data ?? []).filter((t) => selectedIds.includes(t.id))}
+              tricks={mergeSelection}
               onClose={() => setMergingSelected(false)}
               onMerged={(trick) => setSelectedIds([trick.id])}
             />
@@ -278,14 +299,13 @@ function TrickLibrary() {
             view={view}
             onViewChange={changeView}
             rows={rows}
-            renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
             selection={{
               selectedIds,
               onChange: setSelectedIds,
               actions: (
                 <>
                   <TrickBatchActions trickIds={selectedIds} />
-                  {selectedIds.length >= 2 ? (
+                  {canMergeSelection ? (
                     <Button
                       size="xs"
                       variant="light"
@@ -306,8 +326,6 @@ function TrickLibrary() {
             }
           />
         </>
-      ) : tricksQuery.data ? (
-        <LibraryOnboarding onImport={() => setImporting(true)} />
       ) : null}
     </Stack>
   )
@@ -315,15 +333,64 @@ function TrickLibrary() {
 
 function TrickLibraryOrDetail() {
   const { trickId } = useParams()
+  const [fromList] = useUrlState('trickFromList')
   const { leave } = useBackNavigation('/apps/tricks')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
   if (trickId) {
     // A trick's page needs no account when the trick is public.
-    return <TrickDetail key={trickId} trickId={trickId} onDeleted={leave} />
+    return (
+      <TrickDetail
+        key={`${trickId}:${fromList}`}
+        trickId={trickId}
+        listId={fromList || undefined}
+        onDeleted={leave}
+      />
+    )
   }
-  // Signed out, the library is an empty one: adding a trick starts a guest (#446).
-  return <TrickLibrary />
+  return <TrickLibraryTabs />
+}
+
+function TrickLibraryTabs() {
+  const [tab, setTab] = useUrlState('trickLibraryTab')
+  const [q, setSearch] = useUrlState('search')
+  const [page, setPage] = useUrlState('page')
+  const [props, setProps] = useUrlState('trickProps')
+  const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
+  const browse = () => {
+    void setPage(null)
+    void setTab('community')
+  }
+  return (
+    <Tabs
+      value={tab}
+      onChange={(value) => {
+        void setPage(null)
+        void setTab(value === 'community' ? 'community' : 'library')
+      }}
+      keepMounted={false}
+    >
+      <Tabs.List>
+        <Tabs.Tab value="library">My library</Tabs.Tab>
+        <Tabs.Tab value="community">Community</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="library" pt="md">
+        <TrickLibrary onBrowse={browse} />
+      </Tabs.Panel>
+      <Tabs.Panel value="community" pt="md">
+        <CommunityCatalogPanel
+          help={<HelpLink topic="tricks" label="About community tricks" />}
+          filters={{ q, page, props, difficulty }}
+          onChange={(change) => {
+            if (change.q !== undefined) void setSearch(change.q)
+            if (change.props !== undefined) void setProps(change.props)
+            if (change.difficulty !== undefined) void setDifficulty(change.difficulty)
+            void setPage(change.page ?? null)
+          }}
+        />
+      </Tabs.Panel>
+    </Tabs>
+  )
 }
 
 /**

@@ -275,7 +275,7 @@ func (s *ReviewService) SetOptedOut(ctx context.Context, owner, trickID pgtype.U
 		OptedOut: optedOut,
 		Now:      requiredTimestamptz(now),
 	}); err != nil {
-		return Review{}, fmt.Errorf("review: opt out: %w", err)
+		return Review{}, dbError("review: opt out", err)
 	}
 	return s.Get(ctx, owner, trickID, defaultReviewHistory)
 }
@@ -367,7 +367,7 @@ func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pg
 					// is already in the plan, so leave it alone.
 					continue
 				}
-				return fmt.Errorf("review: fill slot: %w", err)
+				return dbError("review: fill slot", err)
 			}
 			// A trick pulled out of "Up next" is no longer waiting: it is
 			// in this plan now.
@@ -463,7 +463,7 @@ func applyGrade(ctx context.Context, q *dbgen.Queries, g grading, now time.Time)
 		LastReviewedAt: stamp,
 		CreatedAt:      stamp,
 	}); err != nil {
-		return dbgen.TrickReviewEvent{}, fmt.Errorf("review: schedule: %w", err)
+		return dbgen.TrickReviewEvent{}, dbError("review: schedule", err)
 	}
 	achieved, err := optionalNumericFromFloat64(g.Achieved)
 	if err != nil {
@@ -495,7 +495,7 @@ func applyGrade(ctx context.Context, q *dbgen.Queries, g grading, now time.Time)
 	}
 	event, err := q.CreateTrickReviewEvent(ctx, params)
 	if err != nil {
-		return dbgen.TrickReviewEvent{}, fmt.Errorf("review: event: %w", err)
+		return dbgen.TrickReviewEvent{}, dbError("review: event", err)
 	}
 	return event, nil
 }
@@ -508,7 +508,7 @@ func (s *ReviewService) currentSchedule(ctx context.Context, q *dbgen.Queries, o
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("review: schedule: %w", err)
+		return nil, dbError("review: schedule", err)
 	}
 	return scheduleFromRow(row), nil
 }

@@ -104,6 +104,7 @@ import { SiteswapGameStage } from './SiteswapGameStage'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapReel } from './SiteswapReel'
+import { StatusMark } from './StatusMark'
 
 // The graph view pulls in the force layout, so it loads only when asked for.
 const SiteswapStateGraph = lazy(() =>
@@ -472,17 +473,20 @@ export default function SiteswapGamePanel() {
           )}
           <Group justify="space-between" gap="xs">
             <Group gap="xs">
-              <Tooltip label="The highest level you have cleared in this browser">
-                <Badge leftSection={<MilestoneIcon size={12} />}>
-                  {clearedShown > 0 ? `Best: level ${clearedShown}` : 'No level cleared yet'}
-                </Badge>
-              </Tooltip>
+              <StatusMark
+                icon={MilestoneIcon}
+                tooltip="The highest level you have cleared in this browser"
+              >
+                {clearedShown > 0 ? `Best: level ${clearedShown}` : 'No level cleared yet'}
+              </StatusMark>
               {hardcoreShown > 0 && (
-                <Tooltip label="Most levels cleared in a row on hardcore">
-                  <Badge color={dangerColor} leftSection={<StreakIcon size={12} />}>
-                    Hardcore best: {hardcoreShown}
-                  </Badge>
-                </Tooltip>
+                <StatusMark
+                  icon={StreakIcon}
+                  color={dangerColor}
+                  tooltip="Most levels cleared in a row on hardcore"
+                >
+                  Hardcore best: {hardcoreShown}
+                </StatusMark>
               )}
             </Group>
             <Tooltip
@@ -1176,10 +1180,10 @@ function GameRun({
               <ExitFullscreenIcon />
             </ActionIcon>
             {mode === 'levels' && (
-              <Badge size="lg" color={hardcore ? dangerColor : undefined}>
-                {/* In hardcore the red badge and the hearts on the stage say so. */}
-                Level {level.number}/{LEVELS.length}
-              </Badge>
+              <Text fw={700} c={hardcore ? dangerColor : undefined}>
+                {/* In hardcore the red level and the hearts on the stage say so. */}
+                Level {level.number} of {LEVELS.length}
+              </Text>
             )}
           </Group>
           {showReel && (

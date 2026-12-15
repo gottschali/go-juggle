@@ -4,11 +4,13 @@ Instructions for the React frontend (`apps/web`), on top of the root `AGENTS.md`
 
 ## Running it
 
-Frontend development uses the Vite dev server with hot reload, proxying `/api` to the Go backend on :8080.
+Frontend development uses the Vite dev server with hot reload, proxying `/api` to the Go backend on :8080 (`VITE_BACKEND_PORT` for another).
 
 ```bash
-cd apps/web && pnpm run dev   # http://localhost:5173 (run `make run` alongside)
+make dev   # the database, the Go server and Vite together: http://localhost:5173
 ```
+
+`.claude/launch.json` has it as the `dev` preview.
 
 Storybook shows components in isolation, with the app's providers and theme (`apps/web/.storybook/preview.tsx`) and the API mocked by MSW (`.storybook/msw-handlers.ts`), so it needs no backend. Stories sit next to their component (`Foo.stories.tsx`). `.claude/launch.json` has a `storybook` preview for showing UI changes on a PR.
 
@@ -21,7 +23,7 @@ cd apps/web && pnpm run test-storybook   # every story as a vitest test in headl
 
 The owner's standing design rules. Check a new or changed screen against them before showing it; they are the feedback that otherwise comes back on every review.
 
-- Apply the [UI review checklist](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb) to visible changes. Use spacing and type to group related controls. Reserve badges for states that need attention. Explain routine outcomes in plain text, and use the same wording for the same consequence. A completion check needs an accessible name. Omit duplicate visible status labels, decorative icons, taglines, and copy that repeats a control.
+- Apply the [UI review checklist](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb) to visible changes. Use spacing and type to group related controls. Reserve badges for states that need attention. Use text or an icon with a tooltip for routine metadata. Explain routine outcomes in plain text, and use the same wording for the same consequence. A completion check needs an accessible name. Omit duplicate visible status labels, decorative icons, taglines, and copy that repeats a control.
 - Use an overflow menu for secondary row actions. Name its trigger for the record, and label each command with its verb. Align repeated actions consistently across rows. Keep sorting controls together and show them only in views they affect. A display choice must preserve the underlying data.
 - Easy by default, full control for the expert: the common case needs no settings, and the rest sits one step away (a Filters dialog, an Advanced section, a Graph settings group), not on the page by default.
 - Explanations go in tooltips, not in text that always takes room. A field's explanation sits behind an info icon beside its label (`FieldLabel`, `src/components/FieldLabel.tsx`); keep a field's `description` for what the user must know before using it ("Choose a state first"). Give an icon-only control a tooltip saying what it does.

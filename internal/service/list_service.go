@@ -90,10 +90,8 @@ type ListView struct {
 	OwnerProfilePublic bool
 	OwnerPictureURL    string
 	// Goals are the goals on the list's items, with their progress, in
-	// the order they were set. They are the list owner's, so a list read
-	// by someone else shows what its owner is aiming for. Left out of
-	// other owners' lists in Library, which would need a query each: the
-	// list's own page has them.
+	// the order they were set. Goals belong to the list owner and appear
+	// on private and link-shared lists.
 	Goals []GoalView
 	// Completion summarises Goals; its Goals count is 0 for a list with
 	// none, which is also how "not loaded" reads.
@@ -102,8 +100,11 @@ type ListView struct {
 
 // withGoals attaches a list's goals and completion, reading the owner's
 // progress on each.
-func (s *ListService) withGoals(ctx context.Context, view ListView) (ListView, error) {
-	goals, err := s.goals.ListByTrickList(ctx, view.ID)
+func (s *ListService) withGoals(ctx context.Context, viewer pgtype.UUID, view ListView) (ListView, error) {
+	if view.Visibility == dbgen.ListVisibilityPublic {
+		return view, nil
+	}
+	goals, err := s.goals.ListByTrickList(ctx, viewer, view.ID)
 	if err != nil {
 		return ListView{}, err
 	}
@@ -229,9 +230,7 @@ func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView
 			OwnerName: r.OwnerUsername, OwnerProfilePublic: r.OwnerProfilePublic, OwnerPictureURL: r.OwnerPictureUrl,
 		}
 	}
-	// The user's own lists get their goals from one query; the followed
-	// and built-in ones are someone else's, and their goals wait for
-	// their page.
+	// Load goals for the user's private and link-shared lists in one query.
 	own, err := s.goals.ListOnLists(ctx, user)
 	if err != nil {
 		return nil, err
@@ -245,7 +244,7 @@ func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView
 		byList[g.TrickListID] = append(byList[g.TrickListID], g)
 	}
 	for i := range views {
-		if views[i].UserID != user {
+		if views[i].UserID != user || views[i].Visibility == dbgen.ListVisibilityPublic {
 			continue
 		}
 		views[i].Goals = byList[views[i].ID]
@@ -303,7 +302,7 @@ func (s *ListService) GetReadable(ctx context.Context, user, id pgtype.UUID) (Li
 	if row.TrickList.UserID != user && row.TrickList.Visibility == dbgen.ListVisibilityPrivate {
 		return ListView{}, ErrNotFound
 	}
-	return s.withGoals(ctx, ListView{
+	return s.withGoals(ctx, user, ListView{
 		TrickList: row.TrickList, BuiltIn: row.IsBuiltIn, ItemCount: row.ItemCount, Following: row.Following,
 		FollowerCount: row.FollowerCount, ForkCount: row.ForkCount, ForkedFromName: row.ForkedFromName,
 		OwnerName: row.OwnerUsername, OwnerProfilePublic: row.OwnerProfilePublic, OwnerPictureURL: row.OwnerPictureUrl,
@@ -401,7 +400,7 @@ func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (db
 				})
 			}
 			if err != nil {
-				return fmt.Errorf("list: fork: copy item: %w", err)
+				return dbError("list: fork: copy item", err)
 			}
 		}
 		// A pathway forks as a pathway, edges and all.
@@ -505,16 +504,12 @@ func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]List
 	if err != nil {
 		return nil, err
 	}
-	goals, err := s.goals.ListByTrickList(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	progress, err := s.goals.WithProgress(ctx, list.UserID, goals)
+	listView, err := s.withGoals(ctx, user, ListView{TrickList: list})
 	if err != nil {
 		return nil, err
 	}
 	byTrick := map[pgtype.UUID][]GoalView{}
-	for _, g := range progress {
+	for _, g := range listView.Goals {
 		byTrick[g.TrickID] = append(byTrick[g.TrickID], g)
 	}
 	lastPracticed := make(map[pgtype.UUID]pgtype.Timestamptz)
@@ -672,8 +667,10 @@ func (s *ListService) SetNote(ctx context.Context, owner, listID, itemID pgtype.
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return err
 	}
-	_, err := setListItemNote(ctx, s.q, owner, listID, itemID, strings.TrimSpace(note))
-	return err
+	return s.inListWrite(ctx, listID, func(q *dbgen.Queries) error {
+		_, err := setListItemNote(ctx, q, owner, listID, itemID, strings.TrimSpace(note))
+		return err
+	})
 }
 
 func setListItemNote(ctx context.Context, q *dbgen.Queries, owner, listID, itemID pgtype.UUID, note string) (dbgen.TrickListItem, error) {
@@ -843,7 +840,7 @@ func appendSiteswaps(ctx context.Context, q *dbgen.Queries, owner, listID pgtype
 	for i, n := range notations {
 		lines[i] = PatternLine{Notation: n}
 	}
-	results, err := planPatterns(ctx, q, owner, listID, lines)
+	results, err := planPatterns(ctx, q, owner, listID, lines, false)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -877,8 +874,7 @@ func AddedAndReused(results []PatternResult) (int, []ReusedTrick) {
 	return added, reused
 }
 
-// ReusedTrick is a named trick that a bare pattern was saved as: the
-// user's trick for that siteswap, under a name of its own.
+// ReusedTrick is an existing named trick a pattern was saved as.
 type ReusedTrick struct {
 	Siteswap string
 	Trick    dbgen.Trick

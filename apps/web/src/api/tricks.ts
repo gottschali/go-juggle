@@ -1,5 +1,7 @@
+import { HTTPError } from 'ky'
 import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
+import { difficultyNarrows, emptyTrickFilter } from '../lib/trickFilter'
 import { apiClient } from './client'
 import {
   fetchLeastRecentlyPracticed,
@@ -8,16 +10,21 @@ import {
   fetchTrickStats,
 } from './practice'
 import { fetchTrickRate } from './rate'
+import { fetchTrickRecords } from './records'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
+  CommunityCatalog,
+  CommunityMergePreview,
   LinkKind,
   PracticeFilter,
+  PublicationPreview,
   ReferenceKind,
   Trick,
   TrickAnimation,
   TrickGraph,
   TrickGroup,
   TrickInput,
+  TrickLibraryEntry,
   TrickLink,
   TrickNote,
   TrickReference,
@@ -27,13 +34,76 @@ import { signedInRead } from '../lib/session'
 /** The current user's own tricks. */
 export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
 
-/** The current user's tricks plus those on public lists and their own lists. */
+const fetchTrickLibrary = async (): Promise<Trick[]> =>
+  apiClient.get('tricks', { searchParams: { scope: 'library' } }).json<Trick[]>()
+
+const fetchArchivedTricks = (): Promise<Trick[]> =>
+  apiClient.get('tricks', { searchParams: { scope: 'archived' } }).json<Trick[]>()
+
+const fetchTrickLibraryEntry = async (id: string): Promise<TrickLibraryEntry | null> => {
+  try {
+    return await apiClient.get(`tricks/${id}/library`).json<TrickLibraryEntry>()
+  } catch (error) {
+    if (error instanceof HTTPError && error.response.status === 404) return null
+    throw error
+  }
+}
+
+export const setTrickLibraryArchived = (
+  id: string,
+  archived: boolean,
+): Promise<TrickLibraryEntry> =>
+  apiClient.put(`tricks/${id}/library`, { json: { archived } }).json<TrickLibraryEntry>()
+
+export interface CommunityCatalogFilters {
+  q: string
+  props: number[]
+  difficulty: [number, number]
+  page: number
+}
+
+export const defaultCommunityFilters: CommunityCatalogFilters = {
+  q: '',
+  props: [],
+  difficulty: emptyTrickFilter.difficulty,
+  page: 1,
+}
+
+const communityPageSize = 24
+
+const fetchCommunityCatalog = (
+  { q, props, difficulty, page }: CommunityCatalogFilters,
+  pageSize: number,
+  signal: AbortSignal,
+): Promise<CommunityCatalog> =>
+  apiClient
+    .get('tricks/community', {
+      signal,
+      searchParams: {
+        q,
+        props: props.filter((n) => n > 0 && n <= 32767).join(',') || undefined,
+        difficulty: difficultyNarrows(difficulty) ? difficulty.join(',') : undefined,
+        limit: pageSize,
+        offset: Math.min((page - 1) * pageSize, 2_147_483_647),
+      },
+    })
+    .json<CommunityCatalog>()
+
+export const addCommunityTrick = async (id: string): Promise<void> => {
+  await apiClient.post(`tricks/${id}/library`)
+}
+
+export const addCommunityBasics = async (): Promise<void> => {
+  await apiClient.post('tricks/community/basics')
+}
+
+/** Library tricks and readable private tricks from lists. The catalog is paginated. */
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
   apiClient.get('tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
 
-/** Any trick the current user can read: their own, or one on a public or own list. */
-export const fetchTrick = async (id: string): Promise<Trick> =>
-  apiClient.get(`tricks/${id}`).json<Trick>()
+/** A trick the viewer can read, including through a supplied list. */
+export const fetchTrick = async (id: string, listId?: string): Promise<Trick> =>
+  apiClient.get(listId ? `lists/${listId}/tricks/${id}` : `tricks/${id}`).json<Trick>()
 
 export const createTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
   apiClient.post('tricks', { json: { id, ...fields } }).json<Trick>()
@@ -64,6 +134,38 @@ export const mergeTricks = async (
     .post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 })
     .json<Trick>()
 
+const fetchCommunityMergePreview = (id: string, targetId: string): Promise<CommunityMergePreview> =>
+  apiClient
+    .get(`tricks/${id}/community-merge`, { searchParams: { targetId } })
+    .json<CommunityMergePreview>()
+
+export const moderateCommunityMerge = (id: string, targetId: string): Promise<Trick> =>
+  apiClient
+    .post(`tricks/${id}/community-merge`, { json: { targetId }, timeout: 60_000 })
+    .json<Trick>()
+
+const fetchSharedCommunityMatches = (
+  id: string,
+  listId?: string,
+): Promise<PublicationPreview['matches']> =>
+  apiClient
+    .get(`tricks/${id}/community-matches`, { searchParams: { listId } })
+    .json<PublicationPreview['matches']>()
+
+const fetchPublicationPreview = (id: string): Promise<PublicationPreview> =>
+  apiClient.get(`tricks/${id}/publication`).json<PublicationPreview>()
+
+export const publishTrick = (
+  id: string,
+  fields: { name: string; description: string },
+): Promise<Trick> => apiClient.post(`tricks/${id}/publication`, { json: fields }).json<Trick>()
+
+export const unpublishTrick = (id: string): Promise<Trick> =>
+  apiClient.delete(`tricks/${id}/publication`).json<Trick>()
+
+export const mergeIntoCommunityTrick = (id: string, targetId: string): Promise<Trick> =>
+  apiClient.post(`tricks/${id}/use-community`, { json: { targetId } }).json<Trick>()
+
 export const renameTrick = async (id: string, name: string): Promise<Trick> =>
   apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
 
@@ -85,11 +187,13 @@ export const deleteTrick = async (id: string): Promise<void> => {
 }
 
 /** Copies a readable trick, with its links, into the current user's library. */
-export const copyTrick = async (id: string, copyId: string): Promise<Trick> =>
-  apiClient.post(`tricks/${id}/copy`, { json: { id: copyId } }).json<Trick>()
+export const copyTrick = async (id: string, copyId: string, listId?: string): Promise<Trick> =>
+  apiClient
+    .post(`tricks/${id}/copy`, { json: { id: copyId }, searchParams: { listId } })
+    .json<Trick>()
 
-export const fetchTrickLinks = async (trickId: string): Promise<TrickLink[]> =>
-  apiClient.get(`tricks/${trickId}/links`).json<TrickLink[]>()
+export const fetchTrickLinks = async (trickId: string, listId?: string): Promise<TrickLink[]> =>
+  apiClient.get(`tricks/${trickId}/links`, { searchParams: { listId } }).json<TrickLink[]>()
 
 export const addTrickLink = async (
   trickId: string,
@@ -100,8 +204,13 @@ export const removeTrickLink = async (trickId: string, linkId: string): Promise<
   await apiClient.delete(`tricks/${trickId}/links/${linkId}`)
 }
 
-export const fetchTrickReferences = async (trickId: string): Promise<TrickReference[]> =>
-  apiClient.get(`tricks/${trickId}/references`).json<TrickReference[]>()
+export const fetchTrickReferences = async (
+  trickId: string,
+  listId?: string,
+): Promise<TrickReference[]> =>
+  apiClient
+    .get(`tricks/${trickId}/references`, { searchParams: { listId } })
+    .json<TrickReference[]>()
 
 // The endpoint answers 204, so there is no body to read: ky 2 throws on
 // `.json()` of an empty response where ky 1 quietly returned ''.
@@ -176,14 +285,55 @@ export const trickQueries = {
       ),
     }),
   list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: signedInRead([], fetchTricks) }),
-  readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
+  library: () =>
+    queryOptions({ queryKey: [...key, 'library'], queryFn: signedInRead([], fetchTrickLibrary) }),
+  community: (filters: CommunityCatalogFilters, pageSize = communityPageSize) =>
+    queryOptions({
+      queryKey: [...key, 'community', filters, pageSize],
+      queryFn: ({ signal }) => fetchCommunityCatalog(filters, pageSize, signal),
+    }),
+  archive: () =>
+    queryOptions({ queryKey: [...key, 'archive'], queryFn: signedInRead([], fetchArchivedTricks) }),
+  libraryEntry: (id: string) =>
+    queryOptions({
+      queryKey: [...key, id, 'library'],
+      queryFn: () => fetchTrickLibraryEntry(id),
+    }),
+  readable: () =>
+    queryOptions({ queryKey: [...key, 'readable-picker'], queryFn: fetchReadableTricks }),
   /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
   allForTrick: (id: string) => [...key, id],
-  detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchTrick(id) }),
-  links: (id: string) =>
-    queryOptions({ queryKey: [...key, id, 'links'], queryFn: () => fetchTrickLinks(id) }),
-  references: (id: string) =>
-    queryOptions({ queryKey: [...key, id, 'references'], queryFn: () => fetchTrickReferences(id) }),
+  detail: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: listId ? [...key, id, 'from-list', listId] : [...key, id],
+      queryFn: () => fetchTrick(id, listId),
+    }),
+  communityMergePreview: (id: string, targetId: string | null) =>
+    queryOptions({
+      queryKey: [...key, id, 'community-merge-preview', targetId],
+      queryFn: () => fetchCommunityMergePreview(id, targetId ?? ''),
+      enabled: targetId !== null,
+    }),
+  sharedCommunityMatches: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: [...key, id, 'community-matches', listId],
+      queryFn: () => fetchSharedCommunityMatches(id, listId),
+    }),
+  publication: (id: string) =>
+    queryOptions({
+      queryKey: [...key, id, 'publication'],
+      queryFn: () => fetchPublicationPreview(id),
+    }),
+  links: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: listId ? [...key, id, 'links', listId] : [...key, id, 'links'],
+      queryFn: () => fetchTrickLinks(id, listId),
+    }),
+  references: (id: string, listId?: string) =>
+    queryOptions({
+      queryKey: listId ? [...key, id, 'references', listId] : [...key, id, 'references'],
+      queryFn: () => fetchTrickReferences(id, listId),
+    }),
   note: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'note'], queryFn: () => fetchTrickNote(id) }),
   /** The ids of the current user's lists that hold this trick. */
@@ -201,6 +351,8 @@ export const trickQueries = {
   /** The catches-per-minute rate a duration and a catch count convert at (#203). */
   rate: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'rate'], queryFn: () => fetchTrickRate(id) }),
+  records: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'records'], queryFn: () => fetchTrickRecords(id) }),
   samePattern: (siteswap: string) =>
     queryOptions({
       queryKey: [...key, 'same-pattern', siteswap],

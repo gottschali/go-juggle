@@ -15,16 +15,35 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { AnimatorIcon, CopyIcon, MergeIcon, ShareIcon } from '../icons'
+import {
+  AnimatorIcon,
+  ArchiveIcon,
+  CopyIcon,
+  MergeIcon,
+  UseCommunityVersionIcon,
+  PrivateIcon,
+  PublicIcon,
+  ReportIcon,
+  SaveToListIcon,
+  ShareIcon,
+} from '../icons'
 import { PropCountIcon } from './PropCountIcon'
+import { OpenPatternIn } from './OpenPatternIn'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
+import { FeedbackModal } from './FeedbackForm'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
-import { copyTrick, trickLabel, trickQueries } from '../api/tricks'
+import {
+  addCommunityTrick,
+  copyTrick,
+  setTrickLibraryArchived,
+  trickLabel,
+  trickQueries,
+} from '../api/tricks'
 import type { Trick } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
@@ -32,8 +51,9 @@ import { EntityPage } from './entity/EntityPage'
 import { useEntityActions } from './entity/model'
 import { trickModel } from './entity/models'
 import { LoginButton } from './LoginButton'
-import { StartGuestButton } from './StartGuestButton'
 import { MergeWithTricksModal } from './MergeWithTricksModal'
+import { CommunityMergeModal } from './CommunityMergeModal'
+import { SaveSharedTrickModal } from './SaveSharedTrickModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
@@ -44,18 +64,23 @@ import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
-import { trickHref } from '../lib/routes'
+import { invalidateTrickLibrary } from '../lib/invalidate'
+import { listHref, publicProfileHref, trickHref } from '../lib/routes'
+import { AccountAvatar } from './UserAvatar'
+import { accountName, GO_JUGGLE_USERNAME } from '../lib/accounts'
 import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
-import { dangerColor, difficultyColor, neutralColor } from '../colors'
+import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { SectionTitle } from './TrickSectionTitle'
 import { TrickLinks } from './TrickLinks'
 import { SamePatternTricks, TrickReferences } from './TrickReferences'
 import { TrickNoteSection } from './TrickNoteSection'
+import { PublishTrickModal } from './PublishTrickModal'
+import { UnpublishTrickModal } from './UnpublishTrickModal'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
-/** Edits every field of an owned trick at once (the API replaces them all). */
+/** Replaces the metadata of an owned trick or a moderated community entry. */
 function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) {
   // Controlled, unlike the app's other forms: the name and the siteswap
   // fill each other in as the user types (useTrickAutofill), and an
@@ -78,12 +103,15 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
       siteswap: values.siteswap.trim() || undefined,
       description: values.description.trim() || undefined,
       difficulty: values.difficulty === '' ? undefined : values.difficulty,
-      numProps: values.numProps === '' ? undefined : values.numProps,
+      numProps:
+        values.numProps === '' || (trick.community && values.siteswap.trim())
+          ? undefined
+          : values.numProps,
     }),
   })
   useTrickAutofill({
-    name: form.values.name,
-    siteswap: form.values.siteswap,
+    name: trick.community ? '' : form.values.name,
+    siteswap: trick.community ? '' : form.values.siteswap,
     setName: (name) => form.setFieldValue('name', name),
     setSiteswap: (siteswap) => form.setFieldValue('siteswap', siteswap),
   })
@@ -108,6 +136,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
           <NumberInput
             label="Props"
             min={1}
+            disabled={Boolean(trick.community && form.values.siteswap.trim())}
             w={100}
             {...form.getInputProps('numProps')}
             onChange={(v) => form.setFieldValue('numProps', typeof v === 'number' ? v : '')}
@@ -132,7 +161,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
  * and the start of its description, the bits that say what it is at a
  * glance in a chat message.
  */
-function trickShareContent(trick: Trick) {
+function trickShareContent(trick: Trick, listId?: string) {
   const facts = [
     trick.siteswap && trick.siteswap !== trick.name ? `Siteswap ${trick.siteswap}` : null,
     trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
@@ -144,30 +173,26 @@ function trickShareContent(trick: Trick) {
   return {
     title: trickLabel(trick),
     text: [trickLabel(trick), facts.join(', '), short].filter(Boolean).join('\n'),
-    url: new URL(trickHref(trick.id), window.location.origin).href,
+    url: new URL(trickHref(trick.id, listId), window.location.origin).href,
   }
 }
 
-/**
- * Share for a trick others can open: one that is not the user's (they
- * read it through a public list), or one of theirs on a public list. A
- * private trick's link would only show strangers a "not public" page, so
- * the button says how to make it shareable instead.
- */
-function TrickShareButton({ trick }: { trick: Trick }) {
+/** Shares the public URL or the list link that makes a trick readable. */
+function TrickShareButton({ trick, listId }: { trick: Trick; listId?: string }) {
   const containing = useQuery({ ...trickQueries.lists(trick.id), enabled: trick.owned })
   const lists = useQuery({ ...listQueries.list(), enabled: trick.owned })
-  const onPublicList = (containing.data ?? []).some(
-    (id) => lists.data?.find((l) => l.id === id)?.visibility === 'public',
-  )
-  if (!trick.owned || onPublicList) {
-    return <ShareButton size={16} content={() => trickShareContent(trick)} />
+  const memberships = lists.data?.filter((list) => containing.data?.includes(list.id)) ?? []
+  const publicLink = trick.community || memberships.some((list) => list.visibility === 'public')
+  const sharedListId = memberships.find((list) => list.visibility === 'shared')?.id
+  if (publicLink || sharedListId || !trick.owned) {
+    const fromList = publicLink ? undefined : (sharedListId ?? listId)
+    return <ShareButton size={16} content={() => trickShareContent(trick, fromList)} />
   }
   return (
     <Tooltip
       multiline
       w={240}
-      label="Only you can see this trick. Put it on a public list to share it."
+      label="Only you can see this trick. Put it on a shared or public list to share it."
     >
       {/* A disabled button shows no tooltip of its own, so the wrapper carries it. */}
       <span>
@@ -187,38 +212,52 @@ function useTrickSiteswapInfo(trick: Trick) {
   })
 }
 
-function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
+function TrickHeader({
+  trick,
+  loggedIn,
+  listId,
+}: {
+  trick: Trick
+  loggedIn: boolean
+  listId?: string
+}) {
+  const shared = !trick.community && !trick.owned
+  const sourceList = useQuery({ ...listQueries.detail(listId ?? ''), enabled: shared && !!listId })
   const tagsQuery = useQuery({ ...tagQueries.forTrick(trick.id), enabled: loggedIn })
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const infoQuery = useTrickSiteswapInfo(trick)
   // The trick's own prop count wins; else the pattern's.
   const props = trick.props ?? (infoQuery.data?.valid ? infoQuery.data.props : undefined)
-  const copy = useMutation({
-    meta: { tourEvent: 'trick-copied' },
-    mutationFn: () => copyTrick(trick.id, uuidv7()),
-    onSuccess: (copied) => {
-      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
-      navigate(trickHref(copied.id), { state: { editing: true } })
-    },
-  })
 
   return (
     <Stack gap={4}>
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
-            <Badge
-              size="xl"
-              radius="sm"
-              variant="filled"
-              leftSection={<PropCountIcon count={props} size={16} />}
+            <Group
+              gap={4}
+              wrap="nowrap"
+              c="dimmed"
+              role="img"
+              aria-label={`${props} ${props === 1 ? 'prop' : 'props'}`}
             >
-              {props}
-            </Badge>
+              <PropCountIcon count={props} size={20} />
+              <Text fw={700} size="lg" c="inherit">
+                {props}
+              </Text>
+            </Group>
           </Tooltip>
         ) : null}
-        <Title order={3}>{trickLabel(trick)}</Title>
+        <Title order={3} style={{ overflowWrap: 'anywhere' }}>
+          {trickLabel(trick)}
+          {trick.community && (
+            <>
+              {'\u00a0'}
+              <Tooltip label="Community" events={{ hover: true, focus: true, touch: true }}>
+                <PublicIcon size={16} role="img" aria-label="Community" tabIndex={0} />
+              </Tooltip>
+            </>
+          )}
+        </Title>
         {trick.siteswap ? (
           <Tooltip label="Open in Siteswap Info">
             <Badge
@@ -232,64 +271,45 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Badge>
           </Tooltip>
         ) : null}
-        {trick.difficulty != null ? (
-          <Badge color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge>
-        ) : null}
-        {trick.owned ? null : (
-          <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
-            <Badge color={neutralColor}>Shared</Badge>
-          </Tooltip>
-        )}
         {/* The user's own tags, right after what the trick is. */}
         {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
+      {shared && sourceList.data ? (
+        <Text size="sm" c="dimmed">
+          From{' '}
+          <Anchor component={Link} to={listHref(sourceList.data.id)} inherit>
+            {sourceList.data.name}
+          </Anchor>
+        </Text>
+      ) : shared && (!listId || sourceList.isError) ? (
+        <Text size="sm" c="dimmed">
+          Shared through a list
+        </Text>
+      ) : null}
       {trick.description ? (
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
           {trick.description}
         </Text>
       ) : null}
-      {trick.owned || !loggedIn ? null : (
-        <Group>
-          <Tooltip
-            label="Copies this shared trick into your library: your own version, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
-            multiline
-            w={300}
-            position="bottom-start"
-          >
-            <Button
-              size="xs"
-              variant="light"
-              leftSection={<CopyIcon size={14} />}
-              onClick={() => copy.mutate()}
-              loading={copy.isPending}
-              data-tour="copy-trick"
-            >
-              Copy to my library
-            </Button>
-          </Tooltip>
-          {copy.isError ? (
-            <Text size="xs" c={dangerColor}>
-              {errorMessage(copy.error)}
-            </Text>
-          ) : null}
-        </Group>
-      )}
     </Stack>
   )
 }
 
 /** The trick's siteswap, analysed: the same table as the Siteswap Info page. */
-function TrickSiteswap({ trick }: { trick: Trick }) {
+function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
   const infoQuery = useTrickSiteswapInfo(trick)
+  // A trick that links to its records page opens that one, not a search.
+  const linksQuery = useQuery(trickQueries.links(trick.id, listId))
+  const recordsUrl = linksQuery.data?.find((l) =>
+    l.url.startsWith('https://www.juggling-records.com/pattern?'),
+  )?.url
   const info = infoQuery.data
   if (!trick.siteswap || !info) return null
   return (
     <Stack gap={4}>
       <Group justify="space-between">
         <SectionTitle>Siteswap</SectionTitle>
-        <Anchor component={Link} to={siteswapHref(trick.siteswap)} size="xs">
-          Open in Siteswap Info
-        </Anchor>
+        <OpenPatternIn pattern={trick.siteswap} recordsUrl={recordsUrl} />
       </Group>
       {info.valid ? (
         <SiteswapInfoTable info={info} />
@@ -303,6 +323,38 @@ function TrickSiteswap({ trick }: { trick: Trick }) {
 }
 
 /** The user's tags on the trick, editable like in the library: under the edit form, which hides the header holding them. */
+/**
+ * Whose a community trick is, at the bottom of its page as a list credits
+ * its owner under its title: the juggler who published it, or Go Juggle for
+ * one built in. Nothing on the viewer's own or a shared private trick.
+ */
+function TrickOwnerCredit({ trick }: { trick: Trick }) {
+  if (!trick.community) return null
+  const username = trick.publishedBy ?? GO_JUGGLE_USERNAME
+  const builtIn = !trick.publishedBy
+  const name = accountName(username, builtIn)
+  return (
+    <Group gap={6} wrap="nowrap" mt="md">
+      <AccountAvatar
+        username={username}
+        builtIn={builtIn}
+        src={builtIn ? undefined : trick.publisherPictureUrl}
+        size={20}
+      />
+      <Text size="xs" c="dimmed">
+        {builtIn ? 'Built into ' : 'Published by '}
+        {builtIn || trick.publisherProfilePublic ? (
+          <Anchor component={Link} to={publicProfileHref(username)} size="xs">
+            {name}
+          </Anchor>
+        ) : (
+          name
+        )}
+      </Text>
+    </Group>
+  )
+}
+
 function TrickTagsSection({ trick }: { trick: Trick }) {
   const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
   return (
@@ -316,16 +368,14 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
 }
 
 /**
- * Copies one of the user's own tricks, e.g. to split a trick in two, and
- * opens the copy to edit. "Make a copy" rather than a bare "Copy", which
- * reads as copying to the clipboard.
+ * Makes an editable private copy, carrying the list ID for shared tricks.
  */
-function CopyTrickMenuItem({ trick }: { trick: Trick }) {
+function CopyTrickMenuItem({ trick, listId }: { trick: Trick; listId?: string }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
-    meta: { tourEvent: 'trick-copied' },
-    mutationFn: () => copyTrick(trick.id, uuidv7()),
+    meta: { tourEvent: 'trick-copied', errorTitle: 'Could not copy the trick', startsGuest: true },
+    mutationFn: () => copyTrick(trick.id, uuidv7(), listId),
     onSuccess: (copied) => {
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       navigate(trickHref(copied.id), { state: { editing: true } })
@@ -342,7 +392,7 @@ function CopyTrickMenuItem({ trick }: { trick: Trick }) {
         onClick={() => copy.mutate()}
         disabled={copy.isPending}
       >
-        Make a copy
+        {trick.owned ? 'Make a copy' : 'Copy to my library'}
       </Menu.Item>
     </Tooltip>
   )
@@ -371,17 +421,70 @@ function MergeTrickMenuItem({ trick, onMerge }: { trick: Trick; onMerge: () => v
  * related tricks), the user's private notes and lists, and their practice.
  * Shared tricks are read-only, with Copy to my library instead of edit.
  */
-export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted: () => void }) {
-  const trickQuery = useQuery(trickQueries.detail(trickId))
+export function TrickDetail({
+  trickId,
+  listId,
+  onDeleted,
+}: {
+  trickId: string
+  listId?: string
+  onDeleted: () => void
+}) {
+  const trickQuery = useQuery(trickQueries.detail(trickId, listId))
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
-  const loggedIn = Boolean(useCurrentUser().data)
+  const user = useCurrentUser().data
+  const loggedIn = Boolean(user)
+  const personalTrick = Boolean(trickQuery.data?.owned || trickQuery.data?.community)
+  const canPractice = loggedIn && personalTrick
+  // A shared trick practised earlier keeps showing what was recorded on it.
+  const showPersonal = canPractice || (loggedIn && Boolean(trickQuery.data?.hasMyData))
+  const queryClient = useQueryClient()
+  const { data: membership, isPending: membershipPending } = useQuery({
+    ...trickQueries.libraryEntry(trickId),
+    enabled: canPractice && trickQuery.data?.id === trickId,
+  })
+  const updateLibrary = (entry: { archived: boolean }) => {
+    queryClient.setQueryData(trickQueries.libraryEntry(trickId).queryKey, entry)
+    invalidateTrickLibrary(queryClient)
+  }
+  const saveToLibrary = useMutation({
+    meta: { errorTitle: 'Could not save the trick', tourEvent: 'trick-saved', startsGuest: true },
+    mutationFn: async () => {
+      if (trickQuery.data?.community) {
+        await addCommunityTrick(trickId)
+      } else {
+        await setTrickLibraryArchived(trickId, false)
+      }
+      return { id: trickId, archived: false }
+    },
+    onSuccess: ({ archived }) => updateLibrary({ archived }),
+  })
+  const archive = useMutation({
+    meta: { errorTitle: 'Could not archive the trick' },
+    mutationFn: () => setTrickLibraryArchived(trickId, true),
+    onSuccess: updateLibrary,
+  })
   // A fresh copy opens in edit mode: it was made to be changed.
   const location = useLocation()
   const [editing, setEditing] = useState(() =>
     Boolean((location.state as { editing?: boolean } | null)?.editing),
   )
   const [merging, setMerging] = useState(false)
+  const [moderating, setModerating] = useState(false)
+  const [savingShared, setSavingShared] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const [communityAction, setCommunityAction] = useState<'publish' | 'use' | 'unpublish' | null>(
+    null,
+  )
+  if (trickQuery.data && trickQuery.data.id !== trickId) {
+    return (
+      <Navigate
+        to={trickHref(trickQuery.data.id, trickQuery.data.community ? undefined : listId)}
+        replace
+      />
+    )
+  }
 
   return (
     <EntityPage
@@ -390,20 +493,44 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
       onDeleted={onDeleted}
       actions={(trick) => (
         <>
-          <TrickShareButton trick={trick} />
-          {loggedIn ? (
+          <TrickShareButton trick={trick} listId={listId} />
+          {editing ? null : canPractice ? (
             <>
               <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
-              <SaveToListMenu trickId={trick.id} />
+              {membershipPending && trick.community ? (
+                <Button size="xs" loading aria-label="Checking your library">
+                  Add
+                </Button>
+              ) : membership?.archived || (trick.community && !membership) ? (
+                <Button
+                  size="xs"
+                  leftSection={<SaveToListIcon size={14} />}
+                  onClick={() => saveToLibrary.mutate()}
+                  loading={saveToLibrary.isPending}
+                  data-tour="copy-trick"
+                >
+                  {membership?.archived ? 'Restore to library' : 'Add'}
+                </Button>
+              ) : (
+                <SaveToListMenu trickId={trick.id} />
+              )}
             </>
           ) : (
-            <StartGuestButton label="Save or practice" />
+            <Button
+              size="xs"
+              leftSection={<SaveToListIcon size={14} />}
+              onClick={() => (trick.community ? saveToLibrary.mutate() : setSavingShared(true))}
+              loading={saveToLibrary.isPending}
+              data-tour="copy-trick"
+            >
+              Add
+            </Button>
           )}
         </>
       )}
       // The trick turns into its form in place rather than opening a modal.
       onEdit={() => setEditing(true)}
-      canEdit={(trick) => trick.owned && !editing}
+      canEdit={(trick) => !editing && (trick.owned || Boolean(trick.community && user?.isAdmin))}
       canDelete={(trick) => trick.owned}
       menuItems={(trick) => (
         <>
@@ -420,7 +547,50 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               Open in the animator
             </Menu.Item>
           ) : null}
-          {trick.owned ? <CopyTrickMenuItem trick={trick} /> : null}
+          {trick.owned && !editing && user?.isGuest === false && (
+            <>
+              <Menu.Item
+                leftSection={<PublicIcon size={14} />}
+                onClick={() => setCommunityAction('publish')}
+              >
+                Publish to community
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<UseCommunityVersionIcon size={14} />}
+                onClick={() => setCommunityAction('use')}
+              >
+                Use community version
+              </Menu.Item>
+            </>
+          )}
+          {trick.community && user?.isAdmin ? (
+            <Menu.Item leftSection={<MergeIcon size={14} />} onClick={() => setModerating(true)}>
+              Merge into community trick
+            </Menu.Item>
+          ) : null}
+          {trick.community && (
+            <Menu.Item leftSection={<ReportIcon size={14} />} onClick={() => setReporting(true)}>
+              Suggest a change or report
+            </Menu.Item>
+          )}
+          {trick.viewerIsPublisher && (
+            <Menu.Item
+              leftSection={<PrivateIcon size={14} />}
+              onClick={() => setCommunityAction('unpublish')}
+            >
+              Unpublish
+            </Menu.Item>
+          )}
+          {loggedIn && membership && !membership.archived ? (
+            <Menu.Item
+              leftSection={<ArchiveIcon size={14} />}
+              disabled={archive.isPending}
+              onClick={() => archive.mutate()}
+            >
+              Archive
+            </Menu.Item>
+          ) : null}
+          {loggedIn ? <CopyTrickMenuItem trick={trick} listId={listId} /> : null}
           {trick.owned ? (
             <MergeTrickMenuItem trick={trick} onMerge={() => setMerging(true)} />
           ) : null}
@@ -457,21 +627,47 @@ export function TrickDetail({ trickId, onDeleted }: { trickId: string; onDeleted
               motion={fromTrickAnimation(trick.animation)}
               size={144}
             >
-              <TrickHeader trick={trick} loggedIn={loggedIn} />
+              <TrickHeader trick={trick} loggedIn={showPersonal} listId={listId} />
             </WithPatternPreview>
           )}
-          {loggedIn && editing ? <TrickTagsSection trick={trick} /> : null}
-          <TrickLinks trick={trick} editing={editing} />
-          <TrickReferences trick={trick} editing={editing} />
-          {loggedIn ? <SamePatternTricks trick={trick} /> : null}
-          {loggedIn ? (
+          {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
+          <TrickLinks trick={trick} editing={editing} listId={listId} />
+          <TrickReferences trick={trick} editing={editing} listId={listId} />
+          {canPractice ? <SamePatternTricks trick={trick} /> : null}
+          {showPersonal ? (
             <>
               <TrickNoteSection trickId={trick.id} />
               <TrickProgress trickId={trick.id} props={trick.props} siteswap={trick.siteswap} />
               <TrickReview trick={trick} />
             </>
           ) : null}
-          <TrickSiteswap trick={trick} />
+          <TrickSiteswap trick={trick} listId={listId} />
+          {editing ? null : <TrickOwnerCredit trick={trick} />}
+          <FeedbackModal
+            opened={reporting}
+            title="Suggest a change or report"
+            trick={trick}
+            onClose={() => setReporting(false)}
+          />
+          {communityAction === 'unpublish' ? (
+            <UnpublishTrickModal trick={trick} onClose={() => setCommunityAction(null)} />
+          ) : communityAction ? (
+            <PublishTrickModal
+              trick={trick}
+              mode={communityAction}
+              onClose={() => setCommunityAction(null)}
+            />
+          ) : null}
+          {savingShared ? (
+            <SaveSharedTrickModal
+              trick={trick}
+              listId={listId}
+              onClose={() => setSavingShared(false)}
+            />
+          ) : null}
+          {moderating ? (
+            <CommunityMergeModal trick={trick} onClose={() => setModerating(false)} />
+          ) : null}
           {merging ? (
             <MergeWithTricksModal trick={trick} onClose={() => setMerging(false)} />
           ) : null}

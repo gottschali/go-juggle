@@ -1,10 +1,12 @@
-import { Alert, Button, Group, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { isEmail, useForm } from '@mantine/form'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
 import { sendFeedback } from '../api/feedback'
+import { trickLabel } from '../api/tricks'
+import type { Trick } from '../api/types'
 import { achievedColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { uuidv7 } from '../lib/uuid'
@@ -17,10 +19,12 @@ const MAX_MESSAGE = 5000
  * the account is attached; signed out, an address to answer at is optional.
  * For a crash with its details, the error pages have ErrorReport instead.
  */
-export function FeedbackForm() {
+export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 'siteswap'> }) {
   const { pathname } = useLocation()
-  // A guest has no address on the account to be answered at, so it is asked for one.
-  const signedIn = useCurrentUser().data?.isGuest === false
+  const { data: user } = useCurrentUser()
+  const registered = user?.isGuest === false
+  // A guest or signed-out visitor can supply a reply address once the session is known.
+  const offersEmail = user === null || user?.isGuest === true
   const [sent, setSent] = useState(false)
   const form = useForm({
     mode: 'uncontrolled',
@@ -32,7 +36,8 @@ export function FeedbackForm() {
           : value.length > MAX_MESSAGE
             ? `At most ${MAX_MESSAGE} characters`
             : null,
-      email: (value) => (signedIn || !value.trim() ? null : isEmail('Not an email address')(value)),
+      email: (value) =>
+        !offersEmail || !value.trim() ? null : isEmail('Not an email address')(value),
     },
   })
 
@@ -41,7 +46,8 @@ export function FeedbackForm() {
       sendFeedback({
         id: uuidv7(),
         message,
-        email: !signedIn && email.trim() ? email : undefined,
+        trickId: trick?.id,
+        email: offersEmail && email.trim() ? email : undefined,
         page: pathname,
       }),
     onSuccess: () => {
@@ -67,6 +73,7 @@ export function FeedbackForm() {
   return (
     <form onSubmit={form.onSubmit((values) => mutation.mutate(values))}>
       <Stack gap="xs">
+        {trick && <Text size="sm">About {trickLabel(trick)}</Text>}
         <Textarea
           label="Your feedback"
           placeholder="An idea, something that didn't work, a pattern we should know..."
@@ -77,11 +84,11 @@ export function FeedbackForm() {
           key={form.key('message')}
           {...form.getInputProps('message')}
         />
-        {signedIn ? (
+        {registered ? (
           <Text size="xs" c="dimmed">
             Sent with your account, so we can answer you.
           </Text>
-        ) : (
+        ) : offersEmail ? (
           <TextInput
             label="Your email"
             description="Optional, if you'd like an answer."
@@ -90,7 +97,7 @@ export function FeedbackForm() {
             key={form.key('email')}
             {...form.getInputProps('email')}
           />
-        )}
+        ) : null}
         <Group>
           <Button type="submit" loading={mutation.isPending}>
             Send feedback
@@ -115,5 +122,27 @@ export function FeedbackSection() {
       </Text>
       <FeedbackForm />
     </Stack>
+  )
+}
+
+/**
+ * FeedbackForm in a dialog: the one feedback dialog, opened from a menu's
+ * "Suggest a change or report", or a beta mark's click.
+ */
+export function FeedbackModal({
+  opened,
+  onClose,
+  title = 'Send feedback',
+  trick,
+}: {
+  opened: boolean
+  onClose: () => void
+  title?: string
+  trick?: Pick<Trick, 'id' | 'name' | 'siteswap'>
+}) {
+  return (
+    <Modal opened={opened} title={title} onClose={onClose}>
+      <FeedbackForm trick={trick} />
+    </Modal>
   )
 }

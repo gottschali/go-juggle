@@ -24,6 +24,7 @@ import {
   type NavItem,
 } from './appRegistry'
 import { ActiveSessionIndicator } from './components/ActiveSessionIndicator'
+import { AppBetaMark } from './components/ExperimentalRibbon'
 import { GuestMarker } from './components/GuestMarker'
 import { SyncIndicator } from './components/SyncIndicator'
 import { OwnAvatar } from './components/UserAvatar'
@@ -197,6 +198,7 @@ function App() {
                     </Title>
                   </Group>
                 </Anchor>
+                <AppBetaMark />
                 {currentApp ? (
                   <Group gap={6} wrap="nowrap" miw={0}>
                     <Text c="dimmed" aria-hidden>

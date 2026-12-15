@@ -1,6 +1,10 @@
 import { Spotlight, spotlight } from '@mantine/spotlight'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { listQueries } from '../api/lists'
+import { trickQueries } from '../api/tricks'
+import type { Trick, TrickList } from '../api/types'
 import {
   apps,
   homeLink,
@@ -9,6 +13,7 @@ import {
   type AppMeta,
   type NavItem,
 } from '../appRegistry'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import {
   AboutIcon,
@@ -24,10 +29,47 @@ import {
 import { listedPosts, matchesQuery } from '../lib/blog'
 import { searchGlossary } from '../lib/glossary'
 import { helpArticleList } from '../lib/helpArticles'
-import { blogPostHref, glossaryHref, helpHref, pageLabel, siteswapInfoHref } from '../lib/routes'
+import {
+  blogPostHref,
+  glossaryHref,
+  helpHref,
+  listHref,
+  pageLabel,
+  siteswapInfoHref,
+  trickHref,
+} from '../lib/routes'
 import classes from './AppSpotlight.module.css'
+import { ListIcon } from './ListIcon'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
+const trickLibraryApp = apps.find((app) => app.to === '/apps/tricks')!
+
+/** How many characters are typed before the user's lists and tricks are searched. */
+const MIN_LIBRARY_QUERY = 2
+
+/** The most lists, and tricks, offered for one query. */
+const MAX_LIBRARY_RESULTS = 5
+
+/**
+ * The items whose name contains the needle (lower-cased), those starting
+ * with it first, at most a few.
+ */
+function byName<T>(items: T[], name: (item: T) => string, needle: string): T[] {
+  const starts: T[] = []
+  const contains: T[] = []
+  for (const item of items) {
+    const at = name(item).toLowerCase().indexOf(needle)
+    if (at === 0) starts.push(item)
+    else if (at > 0) contains.push(item)
+  }
+  return [...starts, ...contains].slice(0, MAX_LIBRARY_RESULTS)
+}
+
+/** A trick with a name of its own, not one only named by its siteswap. */
+const isNamedTrick = (trick: Trick): trick is Trick & { name: string } =>
+  !!trick.name && trick.name.trim() !== (trick.siteswap ?? '')
+
+const ownLists = (lists: TrickList[]) => lists.filter((list) => list.owned)
 
 /**
  * The pages outside the navigation (lib/routes' documentPages, which names
@@ -75,8 +117,9 @@ const navLabel = (item: NavItem) => ('navLabel' in item && item.navLabel) || ite
 /**
  * The app-wide search, opened with Ctrl+K (Cmd+K on a Mac) or the
  * `SearchButton`: the pages of the navigation, a siteswap typed in (its
- * Siteswap Info page), the help articles, the static pages (About, Blog,
- * Changelog, Privacy, JIF), the blog's posts and the glossary's terms.
+ * Siteswap Info page), a signed-in user's own lists and named tricks, the
+ * help articles, the static pages (About, Blog, Changelog, Privacy, JIF),
+ * the blog's posts and the glossary's terms.
  * Mounted once, in the app shell, as a chunk of its own: it, the
  * spotlight's store and the glossary stay out of the first load. So the button, in the first load, asks for it
  * by counting up `openRequests` rather than calling `spotlight.open()`.
@@ -106,6 +149,37 @@ export default function AppSpotlight({
     list?.querySelector('[data-action]')?.setAttribute('data-selected', 'true')
   }, [searchedSiteswap])
   const needle = query.trim().toLowerCase()
+  // The user's own lists and named tricks, from the reads the library and
+  // the lists pages share (kept in IndexedDB, so usually already cached):
+  // asked for only once a few characters are typed, never signed out.
+  const signedIn = !!useCurrentUser().data
+  const searchLibrary = signedIn && needle.length >= MIN_LIBRARY_QUERY
+  const listsQuery = useQuery({ ...listQueries.list(), enabled: searchLibrary })
+  const tricksQuery = useQuery({ ...trickQueries.list(), enabled: searchLibrary })
+  const lists = useMemo(
+    () =>
+      searchLibrary && listsQuery.data
+        ? byName(ownLists(listsQuery.data), (list) => list.name, needle)
+        : [],
+    [searchLibrary, listsQuery.data, needle],
+  )
+  const tricks = useMemo(
+    () =>
+      searchLibrary && tricksQuery.data
+        ? byName(tricksQuery.data.filter(isNamedTrick), (trick) => trick.name, needle)
+        : [],
+    [searchLibrary, tricksQuery.data, needle],
+  )
+  // Mantine selects the first action as the query changes, before results
+  // fetched for it (the first search of a session) have arrived: once they
+  // have, select the first action if nothing is, so Enter opens it.
+  const libraryResults = lists.length + tricks.length
+  useEffect(() => {
+    if (libraryResults === 0) return
+    const list = document.getElementById(actionsListId)
+    if (!list || list.querySelector('[data-selected]')) return
+    list.querySelector('[data-action]')?.setAttribute('data-selected', 'true')
+  }, [libraryResults])
   const matches = (item: NavItem) =>
     navLabel(item).toLowerCase().includes(needle) || item.label.toLowerCase().includes(needle)
   const pages = [homeLink, ...extraPages].filter(matches)
@@ -153,6 +227,7 @@ export default function AppSpotlight({
     !searchedSiteswap &&
     pages.length +
       groups.length +
+      libraryResults +
       staticMatches.length +
       articles.length +
       posts.length +
@@ -191,6 +266,34 @@ export default function AppSpotlight({
             {items.map(pageAction)}
           </Spotlight.ActionsGroup>
         ))}
+        {lists.length > 0 ? (
+          <Spotlight.ActionsGroup label="Lists">
+            {lists.map((list) => (
+              <Spotlight.Action
+                key={list.id}
+                label={list.name}
+                description={list.itemCount === 1 ? '1 trick' : `${list.itemCount} tricks`}
+                leftSection={<ListIcon name={list.icon} size={20} />}
+                highlightQuery
+                onClick={() => void navigate(listHref(list.id))}
+              />
+            ))}
+          </Spotlight.ActionsGroup>
+        ) : null}
+        {tricks.length > 0 ? (
+          <Spotlight.ActionsGroup label="Tricks">
+            {tricks.map((trick) => (
+              <Spotlight.Action
+                key={trick.id}
+                label={trick.name}
+                description={trick.siteswap ?? undefined}
+                leftSection={<trickLibraryApp.Icon size={20} />}
+                highlightQuery
+                onClick={() => void navigate(trickHref(trick.id))}
+              />
+            ))}
+          </Spotlight.ActionsGroup>
+        ) : null}
         {articles.length > 0 ? (
           <Spotlight.ActionsGroup label="Help">
             {articles.map((article) => (

@@ -6,6 +6,8 @@ import {
   goalPresets,
   hasPreset,
   presetReached,
+  recordPresets,
+  relevantRecord,
   sortGoals,
 } from './goals'
 
@@ -115,5 +117,41 @@ describe('goalAchievedOn', () => {
     ).toBe('2026-02-01T10:00:00Z')
     expect(goalAchievedOn({ achievedAt: '2026-03-01T10:00:00Z' })).toBe('2026-03-01T10:00:00Z')
     expect(goalAchievedOn({})).toBeNull()
+  })
+})
+
+describe('recordPresets', () => {
+  it('offers the median, the upper quartile and the record', () => {
+    const presets = recordPresets({ metric: 'catches', median: 230, p75: 900, best: 8300 })
+    expect(presets.map((p) => p.label)).toEqual([
+      'Typical (230 c.)',
+      'Strong (900 c.)',
+      'Record (8300 c.)',
+    ])
+  })
+
+  it('shows steps that share a number once, under the higher name', () => {
+    const presets = recordPresets({ metric: 'duration', median: 60, p75: 90, best: 90 })
+    expect(presets.map((p) => p.label)).toEqual(['Typical (1m 00s)', 'Record (1m 30s)'])
+  })
+})
+
+describe('relevantRecord', () => {
+  const records = [
+    { metric: 'catches' as const, jugglers: 167 },
+    { metric: 'duration' as const, jugglers: 146 },
+  ]
+
+  it('takes the unit most jugglers use for a trick with no logs', () => {
+    expect(relevantRecord(records, [])?.metric).toBe('catches')
+  })
+
+  it('takes the unit the trick was last practiced in', () => {
+    const stats = [
+      { metric: 'catches' as const, lastPracticedAt: '2026-01-01T00:00:00Z' },
+      { metric: 'duration' as const, lastPracticedAt: '2026-02-01T00:00:00Z' },
+    ]
+    expect(relevantRecord(records, stats)?.metric).toBe('duration')
+    expect(relevantRecord(records, stats.slice(0, 1))?.metric).toBe('catches')
   })
 })

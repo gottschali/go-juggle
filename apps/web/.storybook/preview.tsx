@@ -16,6 +16,7 @@ import { cssVariablesResolver } from '../src/colors'
 import { ActiveSessionContext } from '../src/context/activeSession'
 import { reportMutationError } from '../src/lib/notify'
 import { configureOutbox, practiceOutbox } from '../src/lib/outbox/instance'
+import { ensureSession } from '../src/lib/session'
 import { theme } from '../src/theme'
 import { mswHandlers, signedInUser } from './msw-handlers'
 
@@ -45,6 +46,9 @@ function Providers({ route, children }: { route?: string | string[]; children: R
     () =>
       new QueryClient({
         mutationCache: new MutationCache({
+          onMutate: async (_variables, mutation, { client }) => {
+            if (mutation.meta?.startsGuest) await ensureSession(client)
+          },
           onError: (error, _variables, _context, mutation) => reportMutationError(error, mutation),
         }),
         defaultOptions: { queries: { retry: false } },

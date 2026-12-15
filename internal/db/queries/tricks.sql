@@ -9,18 +9,23 @@ RETURNING *;
 -- name: GetTrick :one
 SELECT * FROM tricks WHERE id = $1 AND deleted_at IS NULL;
 
+-- name: LockOwnedTrick :one
+SELECT * FROM tricks
+WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL
+FOR NO KEY UPDATE;
+
 -- name: GetTrickByOwnerName :one
-SELECT * FROM tricks WHERE owner_id = $1 AND name = $2 AND deleted_at IS NULL;
+SELECT * FROM tricks WHERE owner_id = $1 AND name = $2 AND deleted_at IS NULL AND visibility = 'private';
 
 -- name: IsTrickReadable :one
--- A user can read a trick they own, or any trick on a live list that is
--- public or theirs. Writing stays owner-only; this only gates reads (and
--- the per-user data hanging off a trick: notes, logs, goals, tags).
+-- A user can read their own tricks, public tricks, and tricks on their
+-- own or public lists. Ownership and per-user data are checked separately.
 SELECT EXISTS (
     SELECT 1 FROM tricks t
     WHERE t.id = sqlc.arg(trick_id) AND t.deleted_at IS NULL
       AND (
         t.owner_id = sqlc.arg(user_id)
+        OR t.visibility = 'public'
         OR EXISTS (
             SELECT 1 FROM trick_list_items i
             JOIN trick_lists l ON l.id = i.trick_list_id
@@ -30,25 +35,66 @@ SELECT EXISTS (
       )
 )::boolean AS readable;
 
--- name: ListTricksByOwner :many
-SELECT * FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name;
-
--- name: ListReadableTricks :many
--- Every trick the user can read (see IsTrickReadable): their own plus
--- those on public lists and their own lists. Pickers use it to offer
--- built-in tricks alongside the user's.
-SELECT * FROM tricks t
-WHERE t.deleted_at IS NULL
+-- name: ListReadableTricksByIDs :many
+SELECT t.* FROM tricks t
+WHERE t.id = ANY(sqlc.arg(ids)::uuid[]) AND t.deleted_at IS NULL
   AND (
     t.owner_id = sqlc.arg(user_id)
+    OR t.visibility = 'public'
     OR EXISTS (
         SELECT 1 FROM trick_list_items i
         JOIN trick_lists l ON l.id = i.trick_list_id
         WHERE i.trick_id = t.id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
           AND (l.visibility = 'public' OR l.user_id = sqlc.arg(user_id))
     )
+  );
+
+-- name: GetTrickOnReadableList :one
+-- The viewer supplied this list's ID. Only live entries on that exact
+-- list grant access, and a private list still requires ownership.
+SELECT t.* FROM tricks t
+WHERE t.id = sqlc.arg(trick_id) AND t.deleted_at IS NULL AND EXISTS (
+    SELECT 1 FROM trick_list_items i
+    JOIN trick_lists l ON l.id = i.trick_list_id
+    WHERE i.trick_id = t.id AND i.trick_list_id = sqlc.arg(list_id)
+      AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+      AND (l.visibility <> 'private' OR l.user_id = sqlc.arg(viewer_id))
+);
+
+-- name: ListTricksByOwner :many
+SELECT * FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name;
+
+-- name: ListLibraryTricks :many
+SELECT sqlc.embed(t) FROM trick_library l
+JOIN tricks t ON t.id = l.trick_id
+WHERE l.user_id = sqlc.arg(user_id) AND t.deleted_at IS NULL
+  AND (l.archived_at IS NOT NULL) = sqlc.arg(archived)::boolean
+  AND (t.owner_id = l.user_id OR t.visibility = 'public')
+ORDER BY t.name, t.id;
+
+-- name: ListReadableTricks :many
+-- Pickers offer library members and tricks from readable lists. The graph
+-- can include the catalog as well.
+SELECT * FROM tricks t
+WHERE t.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = sqlc.arg(user_id) AND l.trick_id = t.id AND l.archived_at IS NOT NULL
   )
-ORDER BY t.name;
+  AND (
+    t.owner_id = sqlc.arg(user_id)
+    OR (t.visibility = 'public' AND (sqlc.arg(include_catalog)::boolean OR EXISTS (
+        SELECT 1 FROM trick_library m
+        WHERE m.user_id = sqlc.arg(user_id) AND m.trick_id = t.id
+    )))
+    OR (t.visibility <> 'public' AND EXISTS (
+        SELECT 1 FROM trick_list_items i
+        JOIN trick_lists l ON l.id = i.trick_list_id
+        WHERE i.trick_id = t.id AND i.deleted_at IS NULL AND l.deleted_at IS NULL
+          AND (l.visibility = 'public' OR l.user_id = sqlc.arg(user_id))
+    ))
+  )
+ORDER BY t.name, t.id;
 
 -- name: UpdateTrickName :one
 UPDATE tricks SET name = $2, updated_at = $3, updated_by = $4
@@ -85,6 +131,15 @@ JOIN siteswaps s ON s.id = t.siteswap_id
 WHERE t.owner_id = $1 AND t.deleted_at IS NULL
 ORDER BY (t.name IS NULL) DESC, t.created_at;
 
+-- name: ListPublicTricksForPatterns :many
+-- The catalog uses canonical siteswap rows. Fetch only the patterns in
+-- the paste so preview cost does not grow with the whole catalog.
+SELECT s.notation, sqlc.embed(t)
+FROM siteswaps s
+JOIN tricks t ON t.siteswap_id = s.id
+WHERE s.notation = ANY(sqlc.arg(patterns)::text[])
+  AND t.visibility = 'public' AND t.deleted_at IS NULL;
+
 -- name: GetOwnedTrickForSiteswap :one
 -- The owner's trick for a siteswap, preferring the siteswap-only one (the
 -- one saving a bare pattern creates) over a named trick that happens to
@@ -110,3 +165,50 @@ UPDATE tricks SET siteswap_id = sqlc.arg(to_id) WHERE siteswap_id = sqlc.arg(fro
 -- name: SetTrickSiteswap :exec
 -- Brings a built-in trick's siteswap in line with its data.
 UPDATE tricks SET siteswap_id = $2 WHERE id = $1;
+
+-- name: GetBuiltinTrickForSeed :one
+-- User publications have a publication time even if the author deletes their account.
+SELECT t.* FROM tricks t
+LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
+    AND source.url = sqlc.arg(source_url)::text
+WHERE t.deleted_at IS NULL AND t.published_at IS NULL
+  AND (
+    (t.owner_id = sqlc.arg(owner_id)::uuid AND (t.name = sqlc.arg(name)::text OR source.id IS NOT NULL))
+    OR (t.owner_id = sqlc.arg(community)::uuid AND t.visibility = 'public' AND source.id IS NOT NULL)
+  )
+ORDER BY (source.id IS NOT NULL) DESC, t.visibility DESC, t.id
+LIMIT 1;
+
+-- name: PromoteBuiltinCommunityTrick :execrows
+UPDATE tricks t
+SET owner_id = sqlc.arg(community)::uuid, visibility = 'public',
+    description = COALESCE(t.description, NULLIF(sqlc.arg(description)::text, ''))
+WHERE t.id = sqlc.arg(id)::uuid AND t.deleted_at IS NULL AND t.published_at IS NULL
+  AND (t.visibility = 'private' OR t.owner_id <> sqlc.arg(community)::uuid)
+  AND NOT EXISTS (
+    SELECT 1 FROM tricks c
+    WHERE c.id <> t.id AND c.visibility = 'public' AND c.deleted_at IS NULL
+      AND (
+        (t.name IS NULL AND c.name IS NULL AND c.siteswap_id = t.siteswap_id)
+        OR (lower(c.name) = lower(t.name) AND COALESCE(c.num_props, 0) = COALESCE(t.num_props, 0))
+      )
+  );
+
+-- name: SeedTrickStats :exec
+-- Fills a built-in trick's popularity and difficulty once. replaces is a
+-- seeded difficulty the new one may overwrite; a user's publication only
+-- gains a missing one.
+UPDATE tricks
+SET popularity = CASE WHEN popularity = 0 THEN sqlc.arg(popularity)::integer ELSE popularity END,
+    difficulty = CASE
+        WHEN difficulty IS NULL OR (published_at IS NULL AND difficulty = sqlc.narg(replaces)::smallint)
+        THEN COALESCE(sqlc.narg(difficulty)::smallint, difficulty)
+        ELSE difficulty
+    END
+WHERE id = sqlc.arg(id);
+
+-- name: KeepTrickPopularity :exec
+-- The survivor of a merge ranks at least as high as what it replaces.
+UPDATE tricks t SET popularity = GREATEST(t.popularity, s.popularity)
+FROM tricks s
+WHERE t.id = sqlc.arg(target) AND s.id = sqlc.arg(source);

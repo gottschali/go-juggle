@@ -20,12 +20,14 @@ in [Trick Lists](/apps/lists).
   menu ("keep the throws at eye height"). Notes move like tricks.
 - **Paste many at once.** Paste patterns, in a list's menu, takes one
   pattern per line: the siteswap, then a name if you like (`441 Shower`).
-  Before anything is saved it shows what each line will do: use a trick
-  of yours with that name, give your unnamed trick for the pattern the
-  name, create a trick, or skip the line. A trick that gets a name keeps
-  its place if it already has one on the list.
+  The preview shows the existing name of a matching community trick. If a
+  line matches several community tricks, include a name to pick one. Without
+  a unique community match, the preview shows whether the line uses one of
+  your tricks, names one, creates one, or is skipped. A trick already on the
+  list keeps its place.
 - **Private, shared or public.** Private is only you. Shared is anyone
-  with the link. Public also shows up for others to find and save.
+  with the link, including your goals and their progress. Others can find
+  and save public lists. Your goals are hidden while the list is public.
 - **Built-in lists** ship with the app (the Library of Juggling among
   them) and head the public lists. You cannot change them, but you can
   save one to keep it under Saved, or copy it into a list of your own.
@@ -52,8 +54,8 @@ cascade, and Mills' Mess waits for both. A plain list previews its current order
   If both Cascade and 441 lead to 531, 531 becomes next when both are done.
 - For a step with goals, complete every goal. Practice logs count toward measured
   goals. For a custom goal, choose **Mark achieved** in the trick's menu. For a
-  step without goals on a saved path, sign in and tick **I can do this** in cards
-  or table view. This tick belongs to you. Opening a trick leaves progress alone.
+  step without goals on a saved path, sign in and tick **I can do this** on it in
+  the learning path layout. This tick belongs to you. Opening a trick leaves progress alone.
 - The **learning path layout** draws the path from top to bottom. As the owner, switch
   on **Edit connections**, pick an item, then the one that comes after it.
   Click a line to take it away. A dashed line is a prerequisite from the

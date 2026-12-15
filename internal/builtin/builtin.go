@@ -31,7 +31,7 @@ import (
 // SystemEmail is the account that owns the built-in lists (and dev's fixed
 // tags). It has no password, so nobody can log in as it. .invalid is
 // reserved (RFC 2606), so it can never collide with a real address.
-const SystemEmail = "system@gojuggle.invalid"
+const SystemEmail = service.SystemAccountEmail
 
 // SystemUsername is the system account's username: its public profile, Go
 // Juggle's own, is found under it, and the built-in lists credit it. A
@@ -39,10 +39,11 @@ const SystemEmail = "system@gojuggle.invalid"
 const SystemUsername = "gojuggle"
 
 // systemBio is what the system account's profile says about it.
-const systemBio = "The lists that come with Go Juggle: the common 3-ball siteswaps, and more to come."
+const systemBio = "Go Juggle’s community trick catalog and built-in lists, including Juggling basics and the common 3-ball siteswaps."
 
-// The Library of Juggling's account owns that built-in list and its tricks,
-// so they credit the site they come from rather than Go Juggle. Like the
+// The Library of Juggling's account owns that built-in list, so it credits
+// the site it comes from rather than Go Juggle; its tricks, with their
+// source links to the site, belong to the community catalog. Like the
 // system account, it has no password and is_system makes its lists
 // built-in; its username is reserved.
 const (
@@ -51,6 +52,16 @@ const (
 	libraryOfJugglingBio      = "Tricks from libraryofjuggling.com, the long-standing tutorial site, built into Go Juggle " +
 		"with a link to each trick's tutorial and animation. The tutorials and animations are theirs."
 	libraryOfJugglingSite = "https://www.libraryofjuggling.com"
+)
+
+// Juggling Records' account owns the list of what people there juggle most.
+// Its tricks belong to the community catalog.
+const (
+	JugglingRecordsEmail    = "jugglingrecords@gojuggle.invalid"
+	JugglingRecordsUsername = "jugglingrecords"
+	jugglingRecordsBio      = "What jugglers on juggling-records.com log most, built into Go Juggle from the site's " +
+		"data. The records are theirs; this account is not run by them."
+	jugglingRecordsSite = "https://www.juggling-records.com"
 )
 
 // The built-in lists' names, unique among the system account's lists.
@@ -65,7 +76,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "6"
+const seedVersion = "9"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -77,6 +88,14 @@ var fixedTags []string
 var threeBallSiteswaps = []string{
 	"3", "51", "423", "441", "531", "4413", "5313", "42423", "50505",
 	"52512", "52440", "55500", "45141", "61251", "7131", "4440", "6316131",
+}
+
+// communityStarters reuses the built-in tricks, including their demonstrations and sources.
+var communityStarters = []struct{ slug, description string }{
+	{"3balltricks/Cascade", "Alternate throws between hands, letting each ball cross in front of you."},
+	{"3balltricks/Columns", "Keep the balls in separate lanes and throw straight up. Two rise together while the third comes down."},
+	{"3balltricks/ReverseCascade", "Throw each ball over the incoming one so it travels around the outside of the pattern."},
+	{"4balltricks/Fountain", "Juggle two balls in each hand. Keep each pair on its own side."},
 }
 
 //go:embed data/libraryofjuggling.json
@@ -114,6 +133,7 @@ func checksum() string {
 	h.Write(libraryOfJugglingJSON)
 	h.Write(lojAnimationJSON)
 	h.Write(triviaJSON)
+	h.Write(jugglingRecordsJSON)
 	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
 	h.Write([]byte(strings.Join(fixedTags, ",")))
 	return hex.EncodeToString(h.Sum(nil))
@@ -149,6 +169,9 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	if err != nil {
 		return fmt.Errorf("builtin: system account: %w", err)
 	}
+	if _, err := qtx.LockAccountUsage(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: lock the community account: %w", err)
+	}
 	if err := s.accountProfile(ctx, system, SystemUsername, systemBio, "https://juggle.ch"); err != nil {
 		return fmt.Errorf("builtin: system profile: %w", err)
 	}
@@ -168,11 +191,25 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("builtin: look up the Library of Juggling: %w", err)
 	}
-	if err := s.libraryOfJuggling(ctx, loj.ID); err != nil {
+	records, err := s.User(ctx, JugglingRecordsEmail, "", true)
+	if err != nil {
+		return fmt.Errorf("builtin: Juggling Records account: %w", err)
+	}
+	if err := s.accountProfile(ctx, records, JugglingRecordsUsername, jugglingRecordsBio, jugglingRecordsSite); err != nil {
+		return fmt.Errorf("builtin: Juggling Records profile: %w", err)
+	}
+	if err := s.libraryOfJuggling(ctx, loj.ID, system.ID); err != nil {
 		return fmt.Errorf("builtin: Library of Juggling: %w", err)
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	// Before the generated siteswaps, so those skip what is already named here.
+	if err := s.jugglingRecords(ctx, records.ID, loj.ID, system.ID); err != nil {
+		return fmt.Errorf("builtin: Juggling Records: %w", err)
+	}
+	if err := s.seedCommunityPatterns(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: community siteswaps: %w", err)
 	}
 	if err := s.trivia(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: trivia: %w", err)
@@ -379,12 +416,12 @@ func (s *Seeder) List(
 	return nil
 }
 
-// libraryOfJuggling imports data/libraryofjuggling.json as system-owned
+// libraryOfJuggling imports data/libraryofjuggling.json as community
 // tricks with their links and reference edges, and the built-in list
 // holding them. Only factual metadata is imported: the site's
 // descriptions are its authors' prose, so each trick links back to its
 // page instead.
-func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) error {
+func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtype.UUID) error {
 	var data struct {
 		Tricks []lojTrick `json:"tricks"`
 	}
@@ -417,12 +454,12 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 				return err
 			}
 		}
-		trick, err := s.Q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
-			OwnerID: system, Name: pgtype.Text{String: t.Name, Valid: true},
+		trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
+			OwnerID: library, Community: community, Name: t.Name, SourceUrl: t.URL,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			props := t.Props
-			trick, err = s.Trick(ctx, system, t.Name, siteswapID, t.Difficulty, &props)
+			trick, err = s.Trick(ctx, library, t.Name, siteswapID, t.Difficulty, &props)
 			if err != nil {
 				return err
 			}
@@ -431,7 +468,8 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			return fmt.Errorf("look up trick %q: %w", t.Name, err)
 		} else if trick.SiteswapID != siteswapID {
 			// A siteswap fixed in the data (scripts/gen-libraryofjuggling.py's
-			// SITESWAP_FIXES) replaces the one the trick was seeded with.
+			// SITESWAP_FIXES) replaces the one the trick was seeded with. The
+			// lookup never returns a user's publication.
 			if err := s.Q.SetTrickSiteswap(ctx, dbgen.SetTrickSiteswapParams{ID: trick.ID, SiteswapID: siteswapID}); err != nil {
 				return fmt.Errorf("fix siteswap of %q: %w", t.Name, err)
 			}
@@ -457,7 +495,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindSource, Url: tut.URL, Label: Text(label)})
 		}
-		n, err := s.links(ctx, system, trick.ID, existing, want)
+		n, err := s.links(ctx, library, trick.ID, existing, want)
 		if err != nil {
 			return fmt.Errorf("links of %q: %w", t.Name, err)
 		}
@@ -482,7 +520,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 			id := NewUUID()
 			if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
-				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: system,
+				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: library,
 			}); err != nil {
 				return fmt.Errorf("reference %s -> %s: %w", t.Slug, slug, err)
 			}
@@ -510,10 +548,22 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 		log.Printf("Library of Juggling: created %d tricks, %d links, %d references", created, links, refs)
 	}
 
-	if err := s.List(ctx, system, LibraryOfJugglingList,
+	if err := s.List(ctx, library, LibraryOfJugglingList,
 		"Tricks from libraryofjuggling.com, with links to each trick's tutorial and animation.",
 		"BookOpen", dbgen.ListVisibilityPublic, order); err != nil {
 		return err
+	}
+	// The starters first, so they keep their descriptions; then the rest of
+	// the site's tricks join the catalog under the same IDs, so the list and
+	// the catalog share one Box. One whose name a community trick already
+	// has stays private on the list.
+	if err := s.seedCommunityBasics(ctx, community, ids); err != nil {
+		return fmt.Errorf("community basics: %w", err)
+	}
+	for _, id := range order {
+		if err := s.promoteCommunityTrick(ctx, community, id, ""); err != nil {
+			return fmt.Errorf("publish: %w", err)
+		}
 	}
 	var prerequisites [][2]pgtype.UUID
 	for _, t := range data.Tricks {
@@ -523,7 +573,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			}
 		}
 	}
-	return s.learningPath(ctx, system, LibraryOfJugglingList, prerequisites)
+	return s.learningPath(ctx, library, LibraryOfJugglingList, prerequisites)
 }
 
 // learningPath makes a built-in list a learning path whose connections are
@@ -641,8 +691,28 @@ func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing
 	return added, nil
 }
 
-// threeBallSiteswaps seeds the "3-ball siteswaps" built-in list: one
-// nameless, siteswap-only trick per pattern.
+func (s *Seeder) seedCommunityBasics(ctx context.Context, system pgtype.UUID, ids map[string]pgtype.UUID) error {
+	basics := make([]pgtype.UUID, 0, len(communityStarters))
+	for _, starter := range communityStarters {
+		id := ids[starter.slug]
+		if !id.Valid {
+			return fmt.Errorf("missing built-in starter %q", starter.slug)
+		}
+		if err := s.promoteCommunityTrick(ctx, system, id, starter.description); err != nil {
+			return fmt.Errorf("promote %q: %w", starter.slug, err)
+		}
+		trick, err := s.Q.GetTrick(ctx, id)
+		if err != nil {
+			return err
+		}
+		if trick.Visibility == dbgen.TrickVisibilityPublic {
+			basics = append(basics, id)
+		}
+	}
+	return s.List(ctx, system, service.CommunityBasicsList, "Start with a few patterns and build from there.", "", dbgen.ListVisibilityPublic, basics)
+}
+
+// threeBallSiteswaps seeds a list with one plain trick per notation.
 func (s *Seeder) threeBallSiteswaps(ctx context.Context, system pgtype.UUID) error {
 	existing, err := s.Q.ListTricksByOwner(ctx, system)
 	if err != nil {

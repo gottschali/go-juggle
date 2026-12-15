@@ -59,19 +59,30 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		n := int16(t.SiteswapProps)
 		props = &n
 	}
+	community := t.Visibility == dbgen.TrickVisibilityPublic
+	var publishedAt *Time
+	if community && t.PublishedAt.Valid {
+		publishedAt = new(Time(t.PublishedAt))
+	}
 	return trickBody{
-		Props:       props,
-		ID:          ID(t.ID),
-		Name:        pgText(t.Name),
-		Siteswap:    siteswap,
-		Description: pgText(t.Description),
-		Difficulty:  pgInt2Optional(t.Difficulty),
-		NumProps:    pgInt2Optional(t.NumProps),
-		Owned:       t.OwnerID == viewer,
-		CreatedAt:   Time(t.CreatedAt),
-		UpdatedAt:   Time(t.UpdatedAt),
-		Pattern:     toTrickPattern(t.Pattern),
-		Animation:   service.DecodeAnimation(t.Animation),
+		Community:              community,
+		ViewerIsPublisher:      community && t.PublishedBy.Valid && t.PublishedBy == viewer,
+		PublishedBy:            t.Publisher,
+		PublisherProfilePublic: t.PublisherProfilePublic,
+		PublisherPictureURL:    t.PublisherPictureURL,
+		PublishedAt:            publishedAt,
+		Props:                  props,
+		ID:                     ID(t.ID),
+		Name:                   pgText(t.Name),
+		Siteswap:               siteswap,
+		Description:            pgText(t.Description),
+		Difficulty:             pgInt2Optional(t.Difficulty),
+		NumProps:               pgInt2Optional(t.NumProps),
+		Owned:                  t.OwnerID == viewer,
+		CreatedAt:              Time(t.CreatedAt),
+		UpdatedAt:              Time(t.UpdatedAt),
+		Pattern:                toTrickPattern(t.Pattern),
+		Animation:              service.DecodeAnimation(t.Animation),
 	}
 }
 
@@ -101,6 +112,28 @@ func trickFields(b TrickInput) service.TrickFields {
 	}
 }
 
+type communityMergePreviewBody struct {
+	Source              trickBody `json:"source"`
+	Target              trickBody `json:"target"`
+	Links               int64     `json:"links"`
+	References          int64     `json:"references"`
+	ListEntries         int64     `json:"listEntries"`
+	CombinedListEntries int64     `json:"combinedListEntries"`
+	PracticeRecords     int64     `json:"practiceRecords"`
+}
+
+type publicationMatchBody struct {
+	ID     ID      `json:"id"`
+	Name   *string `json:"name"`
+	Props  *int16  `json:"props"`
+	CanUse bool    `json:"canUse,omitempty" doc:"Whether this entry can replace the private trick"`
+}
+
+type publicationPreviewBody struct {
+	Name    string                 `json:"name" doc:"Suggested public name"`
+	Matches []publicationMatchBody `json:"matches" nullable:"false" doc:"Public tricks with the same siteswap or a similar name"`
+}
+
 // trickGroupBody is tricks that share a pattern.
 type trickGroupBody struct {
 	Pattern string      `json:"pattern" doc:"The canonical rotation their siteswaps share"`
@@ -117,8 +150,23 @@ type trickViews interface {
 type trickService interface {
 	trickViews
 	View(ctx context.Context, trick dbgen.Trick) (service.TrickView, error)
+	PreviewPublication(ctx context.Context, author dbgen.User, id pgtype.UUID) (service.PublicationPreview, error)
+	UseCommunity(ctx context.Context, owner, source, target pgtype.UUID) (dbgen.Trick, error)
+	GetDetail(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
+	Publish(ctx context.Context, author dbgen.User, id pgtype.UUID, name, description string) (dbgen.Trick, error)
+	WithdrawPublication(ctx context.Context, author, id pgtype.UUID) (dbgen.Trick, error)
 	Create(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
+	Library(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	CommunityPropCounts(ctx context.Context) ([]int16, error)
+	CommunityCatalog(ctx context.Context, viewer pgtype.UUID, p service.CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error)
+	AddCommunityTrick(ctx context.Context, viewer, id pgtype.UUID) error
+	AddCommunityBasics(ctx context.Context, viewer pgtype.UUID) error
+	LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error)
+	HasData(ctx context.Context, user, id pgtype.UUID) (bool, error)
+	Records(ctx context.Context, user, id pgtype.UUID) ([]dbgen.PatternRecord, error)
+	SetLibraryArchived(ctx context.Context, user, id pgtype.UUID, archived bool) (dbgen.TrickLibrary, error)
 	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error)
 	SamePattern(ctx context.Context, owner pgtype.UUID, notation string) ([]dbgen.Trick, error)
@@ -127,9 +175,12 @@ type trickService interface {
 	GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
 	Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Trick, error)
 	SetAnimation(ctx context.Context, owner, id pgtype.UUID, a *service.TrickAnimation) (dbgen.Trick, error)
-	Update(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	UpdateAs(ctx context.Context, user dbgen.User, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
 	Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	PreviewCommunityMerge(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (service.CommunityMergePreview, error)
+	MergeCommunity(ctx context.Context, moderator dbgen.User, source, target pgtype.UUID) (dbgen.Trick, error)
+	SharedCommunityMatches(ctx context.Context, viewer, id pgtype.UUID) ([]service.PublicationMatch, error)
 	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error)
 	ListLinks(ctx context.Context, user, trickID pgtype.UUID) ([]dbgen.TrickLink, error)
 	AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error)
@@ -154,6 +205,15 @@ func trickBodies(ctx context.Context, tricks trickViews, viewer pgtype.UUID, lis
 		return nil, serviceErrStatus(err)
 	}
 	return mapAll(views, func(v service.TrickView) trickBody { return toTrickBody(v, viewer) }), nil
+}
+
+type trickListAccessPath struct {
+	ID     ID `path:"id"`
+	ListID ID `query:"listId" doc:"The list the trick is being read from"`
+}
+
+func toPublicationMatchBody(match service.PublicationMatch) publicationMatchBody {
+	return publicationMatchBody{ID: ID(match.ID), Name: pgText(match.Name), Props: pgInt2Optional(pgtype.Int2{Int16: match.NumProps, Valid: match.NumProps > 0}), CanUse: match.CanUse}
 }
 
 type linkBody struct {
@@ -212,6 +272,17 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		}
 		return respond(toTrickBody(view, viewer)), nil
 	}
+	// A trick's own page also says whether the viewer keeps data on it.
+	respondDetail := func(ctx context.Context, viewer pgtype.UUID, t dbgen.Trick, err error) (*output[trickBody], error) {
+		res, err := respondTrick(ctx, viewer, t, err)
+		if err != nil || !viewer.Valid || res.Body.Owned || res.Body.Community {
+			return res, err
+		}
+		if res.Body.HasMyData, err = tricks.HasData(ctx, viewer, t.ID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return res, nil
+	}
 
 	huma.Register(api, huma.Operation{
 		OperationID:   "create-trick",
@@ -232,15 +303,20 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		OperationID: "list-tricks",
 		Method:      http.MethodGet,
 		Path:        "/tricks",
-		Summary:     "List the tricks the user owns or can read",
-		Description: "Requires Bearer authentication. Lists the signed-in user's tricks (or all tricks readable via public/shared lists when scope=readable).",
+		Summary:     "List owned, library, or readable tricks",
+		Description: "Requires Bearer authentication. Defaults to the signed-in user's own tricks.",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		Scope string `query:"scope" enum:"owned,readable" default:"owned" doc:"owned: the user's own tricks; readable: also those on public lists and the user's lists"`
+		Scope string `query:"scope" enum:"owned,library,archived,readable" default:"owned" doc:"owned: the user's own tricks. library: the user's active library. archived: the user's archive. readable: readable tricks available in pickers"`
 	}) (*output[[]trickBody], error) {
 		user := currentUser(ctx)
 		load := tricks.List
-		if input.Scope == "readable" {
+		switch input.Scope {
+		case "library":
+			load = tricks.Library
+		case "archived":
+			load = tricks.ArchivedLibrary
+		case "readable":
 			load = tricks.ListReadable
 		}
 		list, err := load(ctx, user.ID)
@@ -252,6 +328,77 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 			return nil, err
 		}
 		return respond(body), nil
+	})
+
+	type communityCatalogItem struct {
+		Trick     trickBody `json:"trick"`
+		InLibrary bool      `json:"inLibrary" doc:"The viewer has a membership, which may be archived"`
+		Archived  bool      `json:"archived"`
+	}
+	type communityCatalogBody struct {
+		Tricks     []communityCatalogItem `json:"tricks" nullable:"false"`
+		HasMore    bool                   `json:"hasMore"`
+		PropCounts []int16                `json:"propCounts,omitempty"`
+	}
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-community-tricks",
+		Method:      http.MethodGet,
+		Path:        "/tricks/community",
+		Summary:     "Browse the community catalog by popularity",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *struct {
+		Search     string  `query:"q" maxLength:"100" doc:"Search by name or notation"`
+		Props      []int16 `query:"props" doc:"Comma-separated prop counts"`
+		Difficulty []int16 `query:"difficulty" maxItems:"2" doc:"One difficulty or an inclusive minimum and maximum"`
+		Limit      int32   `query:"limit" minimum:"1" maximum:"100" default:"24"`
+		Offset     int32   `query:"offset" minimum:"0" default:"0"`
+	}) (*output[communityCatalogBody], error) {
+		user, _ := UserFromContext(ctx)
+		var minDifficulty, maxDifficulty int16
+		if n := len(input.Difficulty); n > 0 {
+			minDifficulty, maxDifficulty = input.Difficulty[0], input.Difficulty[n-1]
+			if minDifficulty < 1 || maxDifficulty > 10 || minDifficulty > maxDifficulty {
+				return nil, huma.Error422UnprocessableEntity("difficulty must be an increasing range from 1 to 10")
+			}
+		}
+		rows, err := tricks.CommunityCatalog(ctx, user.ID, service.CommunityCatalogParams{
+			Search: input.Search, Props: input.Props, MinDifficulty: minDifficulty, MaxDifficulty: maxDifficulty,
+			Limit: input.Limit + 1, Offset: input.Offset,
+		})
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		hasMore := len(rows) > int(input.Limit)
+		if hasMore {
+			rows = rows[:input.Limit]
+		}
+		bodies, err := trickBodies(ctx, tricks, user.ID, mapAll(rows, func(r dbgen.ListCommunityCatalogRow) dbgen.Trick {
+			return r.Trick
+		}))
+		if err != nil {
+			return nil, err
+		}
+		items := make([]communityCatalogItem, len(bodies))
+		for i, body := range bodies {
+			items[i] = communityCatalogItem{Trick: body, InLibrary: rows[i].InLibrary, Archived: rows[i].Archived}
+		}
+		counts, err := tricks.CommunityPropCounts(ctx)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(communityCatalogBody{Tricks: items, HasMore: hasMore, PropCounts: counts}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "add-community-basics",
+		Method:      http.MethodPost,
+		Path:        "/tricks/community/basics",
+		Summary:     "Add the community starter tricks to the library",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
+		return done(tricks.AddCommunityBasics(ctx, currentUser(ctx).ID))
 	})
 
 	// The user's own trick for a pattern, if they have one: lets pattern
@@ -358,12 +505,139 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Method:      http.MethodGet,
 		Path:        "/tricks/{id}",
 		Summary:     "Get a trick",
-		Description: "Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.",
+		Description: "Returns a readable trick by UUID. A merged trick resolves to the surviving trick if the caller can read it.",
 		Middlewares: optionalAuth(auth),
 		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
 		user, _ := UserFromContext(ctx)
-		trick, err := tricks.GetReadable(ctx, user.ID, input.ID.UUID())
+		trick, err := tricks.GetDetail(ctx, user.ID, input.ID.UUID())
+		return respondDetail(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-from-list",
+		Method:      http.MethodGet,
+		Path:        "/lists/{id}/tricks/{trickId}",
+		Summary:     "Get a trick from a readable list",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *listTrickPath) (*output[trickBody], error) {
+		user, _ := UserFromContext(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ID.UUID())
+		trick, err := tricks.GetDetail(ctx, user.ID, input.TrickID.UUID())
+		return respondDetail(ctx, user.ID, trick, err)
+	})
+
+	type trickLibraryBody struct {
+		Archived bool `json:"archived"`
+	}
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-library-entry",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/library",
+		Summary:     "Get the viewer's library entry for a trick",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickLibraryBody], error) {
+		entry, err := tricks.LibraryEntry(ctx, currentUser(ctx).ID, input.ID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(trickLibraryBody{Archived: entry.ArchivedAt.Valid}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "add-community-trick-to-library",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/library",
+		Summary:     "Add a community trick to the library or restore it from the archive",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(tricks.AddCommunityTrick(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-trick-library-archived",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/library",
+		Summary:     "Archive or restore the viewer's existing library entry",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body trickLibraryBody
+	}) (*output[trickLibraryBody], error) {
+		entry, err := tricks.SetLibraryArchived(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Archived)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(trickLibraryBody{Archived: entry.ArchivedAt.Valid}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "preview-trick-publication",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/publication",
+		Summary:     "Preview publication and find community matches",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[publicationPreviewBody], error) {
+		preview, err := tricks.PreviewPublication(ctx, currentUser(ctx), input.ID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(publicationPreviewBody{
+			Name:    preview.Name,
+			Matches: mapAll(preview.Matches, toPublicationMatchBody),
+		}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "publish-trick",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/publication",
+		Summary:     "Publish a trick to the community catalog",
+		Errors:      []int{http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusTooManyRequests},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			Name        string `json:"name" maxLength:"256" doc:"Proposed community name. Can be empty for a siteswap-only trick"`
+			Description string `json:"description" maxLength:"500" doc:"Public description. Required for a variation"`
+		}
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.Publish(ctx, user, input.ID.UUID(), input.Body.Name, input.Body.Description)
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "unpublish-trick",
+		Method:      http.MethodDelete,
+		Path:        "/tricks/{id}/publication",
+		Summary:     "Return a published trick to its private owner",
+		Errors:      []int{http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.WithdrawPublication(ctx, user.ID, input.ID.UUID())
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "use-community-trick",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/use-community",
+		Summary:     "Replace a private trick with its community version",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			TargetID ID `json:"targetId" doc:"The community trick to keep"`
+		}
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.UseCommunity(ctx, user.ID, input.ID.UUID(), input.Body.TargetID.UUID())
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 
@@ -423,7 +697,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Body TrickInput
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
-		trick, err := tricks.Update(ctx, user.ID, input.ID.UUID(), trickFields(input.Body))
+		trick, err := tricks.UpdateAs(ctx, user, input.ID.UUID(), trickFields(input.Body))
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 
@@ -456,6 +730,57 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "preview-community-merge",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/community-merge",
+		Summary:     "Preview a community trick merge as a moderator",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID       ID `path:"id"`
+		TargetID ID `query:"targetId" required:"true" doc:"The community trick that stays"`
+	}) (*output[communityMergePreviewBody], error) {
+		user := currentUser(ctx)
+		preview, err := tricks.PreviewCommunityMerge(ctx, user, input.ID.UUID(), input.TargetID.UUID())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(communityMergePreviewBody{
+			Source: toTrickBody(preview.Source, user.ID), Target: toTrickBody(preview.Target, user.ID),
+			Links: preview.Impact.Links, References: preview.Impact.TrickReferences, ListEntries: preview.Impact.ListEntries,
+			CombinedListEntries: preview.Impact.CombinedListEntries, PracticeRecords: preview.Impact.PracticeRecords,
+		}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "merge-community-tricks",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/community-merge",
+		Summary:     "Merge a community trick into another as a moderator",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body struct {
+			TargetID ID `json:"targetId" doc:"The community trick that stays"`
+		}
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.MergeCommunity(ctx, user, input.ID.UUID(), input.Body.TargetID.UUID())
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-trick-community-matches",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/community-matches",
+		Summary:     "Find community alternatives to copying a trick",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]publicationMatchBody], error) {
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
+		user, _ := UserFromContext(ctx)
+		return renderAll(toPublicationMatchBody)(tricks.SharedCommunityMatches(ctx, user.ID, input.ID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "copy-trick",
 		Method:        http.MethodPost,
 		Path:          "/tricks/{id}/copy",
@@ -463,12 +788,14 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		ID   ID `path:"id"`
-		Body struct {
+		ID     ID `path:"id"`
+		ListID ID `query:"listId"`
+		Body   struct {
 			ID NewID `json:"id" doc:"Client-generated UUIDv7 for the copy"`
 		}
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
 		trick, err := tricks.Fork(ctx, user.ID, input.ID.UUID(), input.Body.ID.UUID())
 		return respondTrick(ctx, user.ID, trick, err)
 	})
@@ -479,8 +806,9 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Path:        "/tricks/{id}/links",
 		Summary:     "List a trick's links",
 		Middlewares: optionalAuth(auth),
-	}, func(ctx context.Context, input *idPath) (*output[[]linkBody], error) {
+	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]linkBody], error) {
 		user, _ := UserFromContext(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
 		return renderAll(toLinkBody)(tricks.ListLinks(ctx, user.ID, input.ID.UUID()))
 	})
 
@@ -527,8 +855,9 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		Path:        "/tricks/{id}/references",
 		Summary:     "List the references to and from a trick",
 		Middlewares: optionalAuth(auth),
-	}, func(ctx context.Context, input *idPath) (*output[[]referenceBody], error) {
+	}, func(ctx context.Context, input *trickListAccessPath) (*output[[]referenceBody], error) {
 		user, _ := UserFromContext(ctx)
+		ctx = service.WithTrickListAccess(ctx, input.ListID.UUID())
 		return renderAll(func(r service.Reference) referenceBody {
 			direction := "outgoing"
 			if r.Incoming {

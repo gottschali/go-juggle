@@ -155,6 +155,8 @@ export type TransformResult = Omit<Schemas['TransformResult'], '$schema'>
 /** One beat of a pattern, as the reel, the metronome and the card builder read it. */
 export type BeatToken = Schemas['BeatToken']
 export type Trick = Schemas['TrickBody']
+export type CommunityCatalog = Schemas['CommunityCatalogBody']
+export type TrickLibraryEntry = Schemas['TrickLibraryBody']
 /** How a trick is animated: any of the animator's settings, the rest at their defaults. */
 export type TrickAnimation = Schemas['TrickAnimation']
 /** What a trick's siteswap is like, from the server's siteswap catalog. */
@@ -163,6 +165,8 @@ export type TrickPattern = Schemas['TrickPattern']
 export type TrickConstraints = Schemas['TrickConstraints']
 /** Tricks that share a pattern: their siteswaps are rotations of `pattern`. */
 export type TrickGroup = Schemas['TrickGroupBody']
+export type PublicationPreview = Schemas['PublicationPreviewBody']
+export type CommunityMergePreview = Schemas['CommunityMergePreviewBody']
 export type TrickInput = Omit<Schemas['TrickInput'], '$schema'>
 export type TrickLink = Schemas['LinkBody']
 export type LinkKind = TrickLink['kind']
@@ -194,6 +198,7 @@ export type MetricStats = Schemas['MetricStatsBody']
 /** The rate that converts between a duration and a catch count for one trick, and where it comes from. */
 export type TrickRate = Schemas['TrickRateBody']
 export type RateSource = TrickRate['source']
+export type PatternRecord = Schemas['PatternRecordBody']
 /** A trick's pattern siblings: the user's other tricks for the same throw sequence, and the record over all of them. */
 export type PatternStats = Schemas['PatternStatsBody']
 export type SuggestedTrick = Schemas['SuggestedTrickBody']

@@ -566,6 +566,17 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 	var log dbgen.PracticeLog
 	err = inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		var err error
+		if session.ID.Valid {
+			session, err = q.LockPracticeSessionForLog(ctx, dbgen.LockPracticeSessionForLogParams{
+				ID: session.ID, UserID: owner,
+			})
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
+				return fmt.Errorf("practice log: lock session: %w", err)
+			}
+		}
 		log, err = q.CreateLog(ctx, dbgen.CreateLogParams{
 			ID:              p.ID,
 			UserID:          owner,
@@ -583,7 +594,10 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 			Side:            p.Side,
 			DurationSeconds: durationSeconds,
 		})
-		return err
+		if err != nil || session.Status != dbgen.SessionStatusActive || p.PerformedAt.Before(session.StartedAt.Time) {
+			return err
+		}
+		return rememberLoggedTrickInPlan(ctx, q, log)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The id is taken: a replay of this create if it is the owner's
@@ -614,6 +628,26 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		}
 	}
 	return log, nil
+}
+
+func rememberLoggedTrickInPlan(ctx context.Context, q *dbgen.Queries, log dbgen.PracticeLog) error {
+	hasTrick, err := q.PlanContainsTrick(ctx, dbgen.PlanContainsTrickParams{
+		SessionID: log.SessionID, TrickID: log.TrickID,
+	})
+	if err != nil {
+		return fmt.Errorf("practice log: check session plan: %w", err)
+	}
+	if hasTrick {
+		return nil
+	}
+	_, err = appendPlanItem(ctx, q, dbgen.CreatePlanItemParams{
+		ID: newV7(), SessionID: log.SessionID, Kind: dbgen.PlanItemKindTrick,
+		TrickID: log.TrickID, CreatedAt: log.CreatedAt, CreatedBy: log.UserID,
+	})
+	if err != nil {
+		return fmt.Errorf("practice log: add trick to session plan: %w", err)
+	}
+	return nil
 }
 
 // ListBySession lists the live logs of a session owner owns, in

@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { http, listEntries, lists, signedIn } from '../../.storybook/msw-handlers'
+import {
+  http,
+  listEntries,
+  lists,
+  sharedTrick,
+  sharedTrickList,
+  signedIn,
+} from '../../.storybook/msw-handlers'
+import { trickHref } from '../lib/routes'
 import { ListEntries } from './ListEntries'
 
 /** Each story starts from the device's default layout, and leaves it so. */
@@ -194,7 +202,7 @@ export const Empty: Story = {
 /**
  * A learning-path list in the list view: items in a valid learning order,
  * each with what it comes after and where the viewer stands. The owner can
- * switch the path off, and an item without goals has "I can do this".
+ * switch the path off. "I can do this" is in the learning path layout only.
  */
 export const LearningPath: Story = {
   args: { list: { ...lists[0], mode: 'pathway' } },
@@ -202,17 +210,22 @@ export const LearningPath: Story = {
     await expect(await canvas.findAllByText('Next up')).not.toHaveLength(0)
     await expect(canvas.queryByRole('button', { name: 'Drag 531 to reorder' })).toBeNull()
     await expect(canvas.getByRole('button', { name: 'Show as learning path' })).toBeVisible()
+    await expect(canvas.queryByRole('checkbox', { name: /I can do/ })).toBeNull()
   },
 }
 
 /**
  * The same path as a graph, the third option of the Cards / Table toggle
- * (`?view=graph`); the owner can switch connection editing on.
+ * (`?view=graph`); the owner can switch connection editing on, and an item
+ * without goals has "I can do this".
  */
 export const LearningPathGraph: Story = {
   args: { list: { ...lists[0], mode: 'pathway' }, view: 'graph' },
   play: async ({ canvas }) => {
     await expect(await canvas.findByTestId('list-pathway-graph')).toBeVisible()
+    await expect(
+      (await canvas.findAllByRole('checkbox', { name: /^I can do / })).length,
+    ).toBeGreaterThan(0)
     await expect(canvas.getByRole('switch', { name: 'Edit connections' })).not.toBeChecked()
     await expect(canvas.getByRole('button', { name: 'Show as learning path' })).toHaveAttribute(
       'aria-pressed',
@@ -222,5 +235,37 @@ export const LearningPathGraph: Story = {
       'aria-pressed',
       'false',
     )
+  },
+}
+
+/** A trick link from a shared list carries the list along to the trick page. */
+export const SharedListTrickLink: Story = {
+  args: { list: sharedTrickList },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/lists/{id}/items', ({ response }) =>
+        response(200).json(
+          listEntries
+            .filter((entry) => entry.trick)
+            .slice(0, 1)
+            .map((entry) => ({ ...entry, trick: sharedTrick, goals: [] })),
+        ),
+      ),
+    )
+    return clearStoredLayout()
+  },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole('link', { name: 'Learning cascade' })
+    await expect(link).toHaveAttribute('href', trickHref(sharedTrick.id, sharedTrickList.id))
+  },
+}
+
+/** Making a list public hides its goals even while the previous entries are cached. */
+export const PublicList: Story = {
+  args: { list: { ...lists[0], visibility: 'public' } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('link', { name: '531' })).toBeVisible()
+    await expect(canvas.queryByText('Qualify 531 in front of the club')).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: /set a goal/i })).not.toBeInTheDocument()
   },
 }

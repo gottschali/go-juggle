@@ -1,43 +1,54 @@
-import { Anchor, Avatar, Badge, Group, Text } from '@mantine/core'
+import { Anchor, Avatar, Badge, Box, Group, Text, Tooltip } from '@mantine/core'
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { accentColor, draftColor } from '../../colors'
-import { DraftIcon, PinnedIcon, ReadingTimeIcon } from '../../icons'
+import { DraftIcon, PinnedIcon, PrivateIcon, ReadingTimeIcon, ScheduleIcon } from '../../icons'
 import { findAuthor, formatDay, isDraft, isScheduled } from '../../lib/blog'
 import type { BlogPostInfo } from '../../lib/blogPost'
 import { blogAuthorHref, blogHref } from '../../lib/routes'
 import { UserAvatar } from '../UserAvatar'
+import { StatusMark } from '../StatusMark'
 
 /**
- * What sets a post apart: pinned, and, on the dev server only, a draft
- * (private) or scheduled (published on a day to come), so a post no
- * reader can see yet never passes for one they can. Nothing for an
- * ordinary post.
+ * On the dev server only, what sets a post apart: a draft (private),
+ * unlisted, or scheduled (published on a day to come), so a post no reader
+ * can see yet never passes for one they can. Nothing for an ordinary post;
+ * a pinned one has PinnedMark before its title.
  */
-export function BlogPostBadges({ post }: { post: BlogPostInfo }) {
+export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
   const draft = isDraft(post)
   const scheduled = isScheduled(post)
   const unlistedPreview = import.meta.env.DEV && post.visibility === 'unlisted'
-  if (!draft && !scheduled && !post.pinned && !unlistedPreview) return null
+  if (!draft && !scheduled && !unlistedPreview) return null
   return (
     <Group gap={6}>
       {draft ? (
-        <Badge color={draftColor} variant="filled" leftSection={<DraftIcon size={12} />}>
+        <StatusMark icon={DraftIcon} color={draftColor}>
           Draft (dev only)
-        </Badge>
+        </StatusMark>
       ) : null}
-      {unlistedPreview ? <Badge color={draftColor}>Unlisted</Badge> : null}
+      {unlistedPreview ? (
+        <StatusMark icon={PrivateIcon} color={draftColor}>
+          Unlisted
+        </StatusMark>
+      ) : null}
       {scheduled ? (
-        <Badge color={draftColor} variant="filled" leftSection={<DraftIcon size={12} />}>
+        <StatusMark icon={ScheduleIcon} color={draftColor}>
           Scheduled for {formatDay(post.published)} (dev only)
-        </Badge>
-      ) : null}
-      {post.pinned ? (
-        <Badge color={accentColor} leftSection={<PinnedIcon size={12} />}>
-          Pinned
-        </Badge>
+        </StatusMark>
       ) : null}
     </Group>
+  )
+}
+
+/** A pin before a pinned post's title, in the title's size. */
+export function PinnedMark() {
+  return (
+    <Tooltip label="Pinned">
+      <Box component="span" c={accentColor} mr={8} style={{ verticalAlign: '-0.1em' }}>
+        <PinnedIcon size="0.9em" role="img" aria-label="Pinned" />
+      </Box>
+    </Tooltip>
   )
 }
 

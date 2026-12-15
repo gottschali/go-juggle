@@ -1,7 +1,8 @@
-import { Badge, Button, Group, Popover, Stack, Text } from '@mantine/core'
+import { Button, Group, Popover, Stack, Text } from '@mantine/core'
 import { warningColor, warningTextColor } from '../colors'
 import { OfflineIcon, PendingSyncIcon, SyncFailedIcon } from '../icons'
 import type { OutboxEntry, OutboxOp } from '../lib/outbox/types'
+import { StatusMark } from './StatusMark'
 
 const opLabels: Record<OutboxOp, string> = {
   'session.create': 'Started a session',
@@ -60,6 +61,7 @@ export function SyncStatus({
           variant="light"
           size="compact-sm"
           color={refused ? warningColor : undefined}
+          c={refused ? warningTextColor : undefined}
           leftSection={<Icon size={16} />}
           aria-label={`Sync: ${label}`}
         >
@@ -87,9 +89,9 @@ export function SyncStatus({
           {parked.map((entry) => (
             <Stack key={entry.seq} gap={4}>
               <Group gap={6} wrap="nowrap" align="flex-start">
-                <Badge color={warningColor} size="sm">
+                <StatusMark icon={SyncFailedIcon} color={warningColor}>
                   Not synced
-                </Badge>
+                </StatusMark>
                 <Text size="sm">{describeEntry(entry)}</Text>
               </Group>
               <Text size="xs" c={warningTextColor}>

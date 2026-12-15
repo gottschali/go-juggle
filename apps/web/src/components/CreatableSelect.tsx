@@ -22,8 +22,10 @@ interface CreatableSelectOption {
 interface CreatableSelectProps {
   data: CreatableSelectOption[]
   value: string | null
+  /** Display a selection that is outside the local options. */
+  selectedLabel?: string
   onSelect: (value: string) => void
-  onCreate: (name: string) => void
+  onCreate?: (name: string) => void
   placeholder?: string
   /** The field's name for a screen reader: there is no visible label, and a placeholder is not one. */
   'aria-label': string
@@ -33,9 +35,12 @@ interface CreatableSelectProps {
   initialLimit?: number
   /** Adds an advanced search button in the input: "Advanced" with an icon, only the icon on a phone. */
   onAdvancedSearch?: () => void
+  /** Offers a wider search when there is no exact local match. */
+  onCommunitySearch?: (search: string) => void
 }
 
 const CREATE_VALUE = '$create'
+const COMMUNITY_VALUE = '$community'
 
 /**
  * A searchable select that offers "+ Create <text>" when the typed text
@@ -46,6 +51,7 @@ const CREATE_VALUE = '$create'
 export function CreatableSelect({
   data,
   value,
+  selectedLabel,
   onSelect,
   onCreate,
   placeholder,
@@ -54,6 +60,7 @@ export function CreatableSelect({
   size,
   initialLimit,
   onAdvancedSearch,
+  onCommunitySearch,
 }: CreatableSelectProps) {
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
@@ -82,8 +89,10 @@ export function CreatableSelect({
     <Combobox
       store={combobox}
       onOptionSubmit={(val) => {
-        if (val === CREATE_VALUE) {
-          onCreate(trimmed)
+        if (val === COMMUNITY_VALUE) {
+          onCommunitySearch?.(trimmed)
+        } else if (val === CREATE_VALUE) {
+          onCreate?.(trimmed)
         } else {
           onSelect(val)
         }
@@ -96,7 +105,7 @@ export function CreatableSelect({
           size={size}
           placeholder={placeholder}
           aria-label={ariaLabel}
-          value={combobox.dropdownOpened ? search : (selected?.label ?? '')}
+          value={combobox.dropdownOpened ? search : (selected?.label ?? selectedLabel ?? '')}
           onChange={(event) => {
             combobox.openDropdown()
             combobox.updateSelectedOptionIndex()
@@ -147,10 +156,13 @@ export function CreatableSelect({
               {option.label}
             </Combobox.Option>
           ))}
-          {trimmed && !exactMatch ? (
+          {!exactMatch && onCommunitySearch ? (
+            <Combobox.Option value={COMMUNITY_VALUE}>Search community</Combobox.Option>
+          ) : null}
+          {trimmed && !exactMatch && onCreate ? (
             <Combobox.Option value={CREATE_VALUE}>+ Create &quot;{trimmed}&quot;</Combobox.Option>
           ) : null}
-          {filtered.length === 0 && (!trimmed || exactMatch) ? (
+          {filtered.length === 0 && !onCommunitySearch && (!trimmed || exactMatch || !onCreate) ? (
             <Combobox.Empty>Nothing found</Combobox.Empty>
           ) : null}
         </Combobox.Options>

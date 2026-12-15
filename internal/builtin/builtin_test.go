@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -54,14 +55,46 @@ func TestSeed(t *testing.T) {
 	lojProfile, err := q.GetPublicProfile(ctx, LibraryOfJugglingUsername)
 	require.NoError(t, err, "the Library of Juggling's profile is public")
 	assert.Equal(t, []string{libraryOfJugglingSite}, lojProfile.UserProfile.Links)
-	for name, owner := range map[string]dbgen.User{LibraryOfJugglingList: loj, ThreeBallSiteswapsList: system} {
-		minItems := map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps)}[name]
+	for name, owner := range map[string]dbgen.User{LibraryOfJugglingList: loj, ThreeBallSiteswapsList: system, service.CommunityBasicsList: system} {
+		minItems := map[string]int{LibraryOfJugglingList: 100, ThreeBallSiteswapsList: len(threeBallSiteswaps), service.CommunityBasicsList: len(communityStarters)}[name]
 		list, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: name})
 		require.NoError(t, err, "list %q", name)
 		assert.Equal(t, dbgen.ListVisibilityPublic, list.Visibility, "list %q visibility = %s, want public", name, list.Visibility)
 		items := must.OK(q.ListTrickListItems(ctx, list.ID))(t, "items of %q", name)
 		assert.GreaterOrEqual(t, len(items), minItems, "list %q has %d items, want at least %d", name, len(items), minItems)
 	}
+
+	guest, _, err := service.NewAuthService(q).CreateGuest(ctx)
+	require.NoError(t, err)
+	tricks := service.NewTrickService(q, pool)
+	firstPage := must.OK(tricks.CommunityCatalog(ctx, guest.ID, service.CommunityCatalogParams{Limit: 4}))(t)
+	require.Len(t, firstPage, 4)
+	for _, entry := range firstPage {
+		assert.True(t, entry.Trick.Name.Valid, "the empty-library preview starts with named tricks")
+	}
+	require.NoError(t, tricks.AddCommunityBasics(ctx, guest.ID))
+	require.NoError(t, tricks.AddCommunityBasics(ctx, guest.ID), "adding the basics can be retried")
+	assert.Empty(t, must.OK(tricks.List(ctx, guest.ID))(t), "guests use the shared tricks without copies")
+	library := must.OK(tricks.Library(ctx, guest.ID))(t)
+	require.Len(t, library, len(communityStarters))
+	lojList := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: loj.ID, Name: LibraryOfJugglingList}))(t)
+	lojItems := must.OK(q.ListTrickListItems(ctx, lojList.ID))(t)
+	for _, trick := range library {
+		assert.True(t, slices.ContainsFunc(lojItems, func(item dbgen.TrickListItem) bool {
+			return item.TrickID == trick.ID
+		}), "both lists use the same starter ID")
+		assert.Equal(t, dbgen.TrickVisibilityPublic, trick.Visibility)
+		assert.Equal(t, system.ID, trick.OwnerID)
+		assert.True(t, trick.Description.Valid)
+	}
+	picker := must.OK(service.NewStatsService(q).LeastRecentlyPracticed(ctx, guest.ID, 20, false))(t)
+	assert.Len(t, picker, len(communityStarters), "the practice picker offers starter tricks before the first log")
+	catches := 12.0
+	log := must.OK(service.NewPracticeLogService(q, pool).Create(ctx, guest.ID, service.CreateLogParams{
+		ID: NewUUID(), TrickID: library[0].ID, Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
+		Attempts: 1, SumValue: &catches, MaxValue: &catches, MinValue: &catches, PerformedAt: time.Now(),
+	}))(t)
+	assert.Equal(t, library[0].ID, log.TrickID, "the first log belongs to the shared trick")
 
 	tags, err := q.ListTagsForOwner(ctx, system.ID)
 	require.NoError(t, err, "tags")
@@ -164,26 +197,43 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 	pool := dbtest.NewPool(t)
 	q := dbgen.New(pool)
 	require.NoError(t, Seed(ctx, pool, q), "Seed")
-	loj := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true}))(t)
-	trick := func(name string) dbgen.Trick {
-		return must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
-			OwnerID: loj.ID, Name: Text(name),
+	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
+	trick := func(owner pgtype.UUID, name string) dbgen.Trick {
+		return must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
+			OwnerID: owner, Name: name,
 		}))(t, "%s", name)
 	}
-	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
-	assert.Nil(t, trick("Cascade").Animation, "the cascade is the animator's default")
+	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick(system.ID, "Mills Mess").Animation))
+	assert.Nil(t, trick(system.ID, "Cascade").Animation, "the cascade is the animator's default")
 
 	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "cascade"}' WHERE name = 'Mills Mess'`))(t)
 	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "windmill"}' WHERE name = 'Cascade'`))(t)
 	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
 	require.NoError(t, Seed(ctx, pool, q), "second Seed")
-	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
-	assert.Nil(t, trick("Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
+	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick(system.ID, "Mills Mess").Animation))
+	assert.Nil(t, trick(system.ID, "Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
+
+	tricks := service.NewTrickService(q, pool)
+	before := must.OK(tricks.CommunityCatalog(ctx, pgtype.UUID{}, service.CommunityCatalogParams{Limit: 200}))(t)
+	require.Greater(t, len(before), len(communityStarters))
+
+	cascade := trick(system.ID, "Cascade")
+	admin := must.OK(NewSeeder(q).User(ctx, "seed-moderator@example.test", "", false))(t)
+	admin = must.OK(q.SetUserRoleByEmail(ctx, dbgen.SetUserRoleByEmailParams{Email: admin.Email, Role: dbgen.UserRoleAdmin}))(t)
+	must.OK(tricks.UpdateAs(ctx, admin, cascade.ID, service.TrickFields{
+		Name: new("Standard Cascade"), Siteswap: "3",
+	}))(t)
+	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
+	require.NoError(t, Seed(ctx, pool, q), "reload after moderator rename")
+	assert.Equal(t, cascade.ID, trick(system.ID, "Standard Cascade").ID)
+	after := must.OK(tricks.CommunityCatalog(ctx, admin.ID, service.CommunityCatalogParams{Limit: 200}))(t)
+	assert.Len(t, after, len(before), "the seed does not duplicate a renamed starter")
 }
 
 // TestSeedHandsTheLibraryOfJugglingOver checks a database seeded before the
-// Library of Juggling had an account of its own: the list and its tricks
-// move to that account with their ids, rather than being seeded twice.
+// Library of Juggling had an account of its own: the list moves to that
+// account and its tricks join the catalog, with their ids, rather than
+// being seeded twice.
 func TestSeedHandsTheLibraryOfJugglingOver(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.NewPool(t)
@@ -192,18 +242,33 @@ func TestSeedHandsTheLibraryOfJugglingOver(t *testing.T) {
 	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
 	loj := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true}))(t)
 	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: loj.ID, Name: LibraryOfJugglingList}))(t)
-	millsMess := must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{OwnerID: loj.ID, Name: Text("Mills Mess")}))(t)
+	millsMess := must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{OwnerID: system.ID, Name: "Mills Mess"}))(t)
 
-	// As an older seed left it: everything on the system account.
+	cascade := must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{OwnerID: system.ID, Name: "Cascade"}))(t)
+	columns := must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{OwnerID: system.ID, Name: "Columns"}))(t)
+	fountain := must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{OwnerID: system.ID, Name: "Fountain"}))(t)
+
+	items := must.OK(q.ListTrickListItems(ctx, list.ID))(t)
+	// As an older seed left it: everything private on the system account.
 	must.OK(pool.Exec(ctx, "UPDATE trick_lists SET user_id = $1 WHERE id = $2", system.ID, list.ID))(t)
-	must.OK(pool.Exec(ctx, "UPDATE tricks SET owner_id = $1 WHERE owner_id = $2", system.ID, loj.ID))(t)
+	must.OK(pool.Exec(ctx, "UPDATE tricks SET visibility = 'private' WHERE id = $1", millsMess.ID))(t)
+	// Cascade was published before the transfer. Columns is still private.
+	// Fountain simulates an earlier transfer that picked up a public starter.
+	must.OK(pool.Exec(ctx, "UPDATE tricks SET visibility = 'private' WHERE id = $1", columns.ID))(t)
+	must.OK(pool.Exec(ctx, "UPDATE tricks SET owner_id = $1 WHERE id = $2", loj.ID, fountain.ID))(t)
 	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
 	require.NoError(t, Seed(ctx, pool, q), "second Seed")
 
 	moved := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: loj.ID, Name: LibraryOfJugglingList}))(t)
 	assert.Equal(t, list.ID, moved.ID, "the same list, not a second one")
-	again := must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{OwnerID: loj.ID, Name: Text("Mills Mess")}))(t)
+	again := must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{OwnerID: system.ID, Name: "Mills Mess"}))(t)
 	assert.Equal(t, millsMess.ID, again.ID, "the same trick")
+	for _, starter := range []dbgen.Trick{cascade, columns, fountain, millsMess} {
+		got := must.OK(q.GetTrick(ctx, starter.ID))(t)
+		assert.Equal(t, system.ID, got.OwnerID)
+		assert.Equal(t, dbgen.TrickVisibilityPublic, got.Visibility)
+	}
+	assert.Equal(t, items, must.OK(q.ListTrickListItems(ctx, moved.ID))(t))
 	_, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: LibraryOfJugglingList})
 	assert.ErrorIs(t, err, pgx.ErrNoRows, "nothing left behind on the system account")
 }

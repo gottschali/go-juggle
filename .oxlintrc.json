@@ -456,7 +456,8 @@
         "local/no-media-query-literals": "error",
         "local/no-redundant-default-props": "error",
         "local/url-state-in-pages": "error",
-        "local/no-history-api": "error"
+        "local/no-history-api": "error",
+        "local/no-badge": "error"
       },
       "plugins": [
         "react"
@@ -566,6 +567,30 @@
       ],
       "rules": {
         "local/no-query-key-literals": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/components/blog/BlogPostMeta.tsx",
+        "apps/web/src/components/ExperimentalRibbon.tsx",
+        "apps/web/src/components/landing/LandingPreviews.tsx",
+        "apps/web/src/components/ListEntries.tsx",
+        "apps/web/src/components/ListPathwayGraph.tsx",
+        "apps/web/src/components/ManageTagsModal.tsx",
+        "apps/web/src/components/PracticePlans.tsx",
+        "apps/web/src/components/PracticeRoutines.tsx",
+        "apps/web/src/components/ReviewQueue.tsx",
+        "apps/web/src/components/SiteswapGamePanel.tsx",
+        "apps/web/src/components/SiteswapStateGraph.tsx",
+        "apps/web/src/components/TrainingConstraints.tsx",
+        "apps/web/src/components/TrickDetail.tsx",
+        "apps/web/src/components/TrickReferences.tsx",
+        "apps/web/src/components/TrickSwipeView.tsx",
+        "apps/web/src/components/TrickTable.tsx",
+        "apps/web/src/components/TrickTags.tsx"
+      ],
+      "rules": {
+        "local/no-badge": "off"
       }
     }
   ]

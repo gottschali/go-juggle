@@ -288,14 +288,21 @@ func (q *Queries) ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickPara
 const listGoalsByTrickList = `-- name: ListGoalsByTrickList :many
 SELECT g.id, g.user_id, g.trick_id, g.metric, g.stat, g.target, g.window_sessions, g.deadline, g.achieved_at, g.created_at, g.created_by, g.updated_at, g.updated_by, g.deleted_at, g.deleted_by, g.side, g.description, g.trick_list_id, g.milestone, g.milestone_set_at FROM goal g
 JOIN tricks t ON t.id = g.trick_id
-WHERE g.trick_list_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL
+JOIN trick_lists l ON l.id = g.trick_list_id
+WHERE l.id = $1 AND l.deleted_at IS NULL
+  AND (l.visibility = 'shared' OR (l.visibility = 'private' AND l.user_id = $2))
+  AND g.deleted_at IS NULL AND t.deleted_at IS NULL
 ORDER BY g.created_at, g.id
 `
 
-// A list's goals, oldest first: what its items are aimed at. A goal whose
-// trick was deleted drops out, like the list item for it does.
-func (q *Queries) ListGoalsByTrickList(ctx context.Context, trickListID pgtype.UUID) ([]Goal, error) {
-	rows, err := q.db.Query(ctx, listGoalsByTrickList, trickListID)
+type ListGoalsByTrickListParams struct {
+	ListID   pgtype.UUID `json:"list_id"`
+	ViewerID pgtype.UUID `json:"viewer_id"`
+}
+
+// Goals visible on a private or link-shared list, oldest first.
+func (q *Queries) ListGoalsByTrickList(ctx context.Context, arg ListGoalsByTrickListParams) ([]Goal, error) {
+	rows, err := q.db.Query(ctx, listGoalsByTrickList, arg.ListID, arg.ViewerID)
 	if err != nil {
 		return nil, err
 	}
@@ -432,11 +439,11 @@ SELECT g.id, g.user_id, g.trick_id, g.metric, g.stat, g.target, g.window_session
 JOIN tricks t ON t.id = g.trick_id
 JOIN trick_lists l ON l.id = g.trick_list_id
 WHERE g.user_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL AND l.deleted_at IS NULL
+  AND l.visibility <> 'public'
 ORDER BY g.created_at, g.id
 `
 
-// Every goal of a user's that sits on one of their lists, oldest first:
-// one query for the whole lists page.
+// Goals on a user's private or link-shared lists, oldest first.
 func (q *Queries) ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error) {
 	rows, err := q.db.Query(ctx, listTrickListGoalsByUser, userID)
 	if err != nil {

@@ -12,12 +12,14 @@ import (
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // listFixture is a user with a list holding n named tricks, in order:
 // items are the tricks, itemIDs their items on the list.
 type listFixture struct {
 	q       *dbgen.Queries
+	pool    *pgxpool.Pool
 	lists   *ListService
 	tricks  *TrickService
 	owner   dbgen.User
@@ -29,7 +31,7 @@ type listFixture struct {
 func newListFixture(t *testing.T, n int) listFixture {
 	t.Helper()
 	q, pool := newTestDB(t)
-	f := listFixture{q: q, lists: NewListService(q, pool), tricks: NewTrickService(q, pool)}
+	f := listFixture{q: q, pool: pool, lists: NewListService(q, pool), tricks: NewTrickService(q, pool)}
 	ctx := context.Background()
 	f.owner = createTestUser(t, q)
 	f.list = must.OK(f.lists.Create(ctx, f.owner.ID, newTestUUID(t), ListFields{Name: "list", Visibility: dbgen.ListVisibilityPrivate}))(t, "create list")
@@ -182,6 +184,50 @@ func TestListService_MoveRebalancesWhenExhausted(t *testing.T) {
 		got, _ := f.order(t)
 		want := append([]pgtype.UUID{last}, ids[:len(ids)-1]...)
 		require.True(t, equalIDs(got, want), "move %d: order = %v, want %v", i, got, want)
+	}
+}
+
+func TestListService_GoalVisibility(t *testing.T) {
+	f := newListFixture(t, 1)
+	ctx := context.Background()
+	visitor := createTestUser(t, f.q)
+	goals := NewGoalService(f.q)
+	goal := must.OK(goals.Create(ctx, f.owner.ID, CreateGoalParams{
+		ID: newTestUUID(t), TrickID: f.items[0].ID, Description: new("Land the finishing trick"),
+	}))(t, "create goal")
+	require.NoError(t, f.lists.AddGoal(ctx, f.owner.ID, f.list.ID, goal.ID))
+	must.OK(goals.MarkAchieved(ctx, f.owner.ID, goal.ID, time.Now()))(t, "mark goal achieved")
+
+	shared, public := dbgen.ListVisibilityShared, dbgen.ListVisibilityPublic
+	for _, visibility := range []dbgen.ListVisibility{shared, public, shared} {
+		must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &visibility}))(t)
+		check := func(goals []GoalView, completion GoalCompletion) {
+			t.Helper()
+			if visibility == public {
+				assert.Empty(t, goals)
+				assert.Equal(t, GoalCompletion{}, completion)
+				return
+			}
+			require.Len(t, goals, 1)
+			assert.Equal(t, goal.ID, goals[0].ID)
+			assert.True(t, goals[0].Achieved)
+			assert.True(t, completion.Completed())
+		}
+		for _, viewer := range []pgtype.UUID{f.owner.ID, visitor.ID, {}} {
+			view := must.OK(f.lists.GetReadable(ctx, viewer, f.list.ID))(t)
+			check(view.Goals, view.Completion)
+			entries := must.OK(f.lists.Entries(ctx, viewer, f.list.ID))(t)
+			require.Len(t, entries, 1)
+			check(entries[0].Goals, goalCompletion(entries[0].Goals))
+		}
+		library := must.OK(f.lists.Library(ctx, f.owner.ID))(t)
+		for _, list := range library {
+			if list.ID == f.list.ID {
+				check(list.Goals, list.Completion)
+				break
+			}
+		}
+		require.True(t, containsList(library, f.list.ID))
 	}
 }
 

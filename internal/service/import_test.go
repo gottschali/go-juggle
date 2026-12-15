@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestParseRecordsCSV(t *testing.T) {
@@ -103,7 +104,7 @@ func TestImportService_PlanAndCommit(t *testing.T) {
 	assert.Equal(t, (ImportResult{TricksCreated: 9, TricksUpdated: 1, LogsAdded: 12, LinksAdded: 2}), result)
 	trick744, err := tricks.FindForSiteswap(ctx, owner.ID, "744")
 	require.NoError(t, err, "744's trick = %+v", trick744)
-	require.Equal(t, "5 ball 744", trick744.Name.String, "744's trick = %+v, %v", trick744, err)
+	assert.False(t, trick744.Name.Valid, "a name that only repeats the notation should be omitted")
 	tags, err := NewTagService(q).ListForTrick(ctx, trick744.ID, owner.ID)
 	require.NoError(t, err)
 	assert.Len(t, tags, 1, "new trick's tags = %+v, %v; want the import tag", tags, err)
@@ -124,4 +125,137 @@ func TestImportService_PlanAndCommit(t *testing.T) {
 	foreign := []ImportTrick{{Name: "x", Existing: existing.ID, Logs: []ImportLog{{Metric: dbgen.MetricCatches, Value: 1, PerformedAt: time.Now()}}}}
 	_, err = imports.Commit(ctx, other.ID, foreign, "")
 	assert.Error(t, err, "Commit into another user's trick was accepted")
+}
+
+func TestPracticeImportPrefersCommunityAndKeepsVideosPrivate(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	imports := NewImportService(q, pool)
+	tricks := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, owner := createTestUser(t, q), createTestUser(t, q)
+	publish := func(name, notation, description string) dbgen.Trick {
+		trick := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+			Name: new(name), Siteswap: notation,
+		}))(t)
+		return must.OK(tricks.Publish(ctx, author, trick.ID, name, description))(t)
+	}
+	cascade := publish("Cascade", "3", "")
+	publish("Reverse Cascade", "3", "Throw over each incoming ball.")
+	pattern := publish("", "531", "")
+	mills := publish("Mills Mess", "", "")
+	private := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
+		Name: new("3 ball cascade"), Siteswap: "3",
+	}))(t)
+
+	csv := "Trick,Catches,Date,Notes,Video\n" +
+		"3 ball cascade,42,2026-10-01,Keep it low,https://example.com/private\n" +
+		"3,9,2026-10-01,,\n" +
+		"3 ball 315,20,2026-10-01,,\n" +
+		"mills mess,12,2026-10-01,,\n" +
+		"3 ball test variation,7,2026-10-01,,\n"
+	records, skipped, err := ParseRecordsCSV(strings.NewReader(csv))
+	require.NoError(t, err)
+	require.Empty(t, skipped)
+	plan := must.OK(imports.Plan(ctx, owner.ID, records, skipped, time.UTC))(t)
+	require.Len(t, plan.Tricks, 5)
+	assert.Equal(t, cascade.ID, plan.Tricks[0].Existing)
+	assert.Equal(t, "Cascade", plan.Tricks[0].ExistingName)
+	assert.True(t, plan.Tricks[0].Community)
+	assert.Equal(t, private.ID, plan.Tricks[1].Existing, "ambiguous notation falls back to the personal trick")
+	assert.False(t, plan.Tricks[1].Community)
+	assert.Equal(t, pattern.ID, plan.Tricks[2].Existing)
+	assert.Equal(t, "531", plan.Tricks[2].ExistingName)
+	assert.Equal(t, mills.ID, plan.Tricks[3].Existing)
+	assert.False(t, plan.Tricks[4].Existing.Valid)
+	assert.Len(t, must.OK(tricks.Library(ctx, owner.ID))(t), 1, "preview leaves the library alone")
+
+	result := must.OK(imports.Commit(ctx, owner.ID, plan.Tricks, ""))(t)
+	assert.Equal(t, ImportResult{TricksCreated: 1, TricksUpdated: 4, LogsAdded: 5, LinksAdded: 1}, result)
+	assert.Len(t, must.OK(tricks.Library(ctx, owner.ID))(t), 5)
+	assert.Empty(t, must.OK(q.ListTrickLinks(ctx, cascade.ID))(t))
+	assert.Equal(t, "2026-10-01: Keep it low\nVideo: https://example.com/private",
+		must.OK(tricks.GetNote(ctx, owner.ID, cascade.ID))(t).Note.String)
+	assert.False(t, must.OK(tricks.GetNote(ctx, author.ID, cascade.ID))(t).Note.Valid)
+
+	again := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	assert.True(t, again.Tricks[0].Logs[0].Duplicate)
+	retry := again.Tricks[0]
+	retry.Logs = nil
+	assert.Zero(t, must.OK(imports.Commit(ctx, owner.ID, []ImportTrick{retry}, ""))(t).LinksAdded)
+	assert.Equal(t, "2026-10-01: Keep it low\nVideo: https://example.com/private",
+		must.OK(tricks.GetNote(ctx, owner.ID, cascade.ID))(t).Note.String)
+}
+
+func TestPracticeImportKeepsHistoryOnTheOwnTrick(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	imports := NewImportService(q, pool)
+	tricks := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, owner := createTestUser(t, q), createTestUser(t, q)
+	own := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: new("Cascade"), Siteswap: "3"}))(t)
+	records, _, err := ParseRecordsCSV(strings.NewReader("Trick,Catches,Date\nCascade,42,2026-10-01\n"))
+	require.NoError(t, err)
+	first := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	require.Equal(t, own.ID, first.Tricks[0].Existing)
+	must.OK(imports.Commit(ctx, owner.ID, first.Tricks, ""))(t)
+
+	// A community Cascade appears afterwards.
+	published := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), TrickFields{Name: new("Cascade"), Siteswap: "3"}))(t)
+	must.OK(tricks.Publish(ctx, author, published.ID, "Cascade", ""))(t)
+
+	again := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	assert.Equal(t, own.ID, again.Tricks[0].Existing)
+	assert.False(t, again.Tricks[0].Community)
+	assert.True(t, again.Tricks[0].Logs[0].Duplicate)
+}
+
+func TestPracticeImportMatchesNamedCommunityTrickWhenGuessDiffers(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	imports := NewImportService(q, pool)
+	tricks := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, owner := createTestUser(t, q), createTestUser(t, q)
+	for _, props := range []int16{3, 5} {
+		trick := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), TrickFields{
+			Name: new("Cascade"), NumProps: new(props),
+		}))(t)
+		must.OK(tricks.Publish(ctx, author, trick.ID, "Cascade", ""))(t)
+	}
+	date := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	records := []ImportRecord{
+		{TrickName: "3 ball Cascade", Catches: new(20.0), Date: date},
+		{TrickName: "4 ball Cascade", Catches: new(10.0), Date: date},
+		{TrickName: "Cascade", Catches: new(10.0), Date: date},
+	}
+	plan := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	require.Len(t, plan.Tricks, 3)
+	assert.True(t, plan.Tricks[0].Community)
+	assert.Equal(t, "Cascade", plan.Tricks[0].ExistingName)
+	assert.False(t, plan.Tricks[1].Existing.Valid, "a known different count cannot match")
+	assert.False(t, plan.Tricks[2].Existing.Valid, "a name shared by multiple counts is ambiguous")
+}
+
+func TestPracticeImportRejectsWithdrawnCommunityMatch(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	imports := NewImportService(q, pool)
+	tricks := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, owner := createTestUser(t, q), createTestUser(t, q)
+	trick := must.OK(tricks.Create(ctx, author.ID, newTestUUID(t), named("Windmill")))(t)
+	must.OK(tricks.Publish(ctx, author, trick.ID, "Windmill", ""))(t)
+
+	records := []ImportRecord{{TrickName: "Windmill", Catches: new(10.0), Date: time.Now()}}
+	plan := must.OK(imports.Plan(ctx, owner.ID, records, nil, time.UTC))(t)
+	require.Len(t, plan.Tricks, 1)
+	require.Equal(t, trick.ID, plan.Tricks[0].Existing)
+	must.OK(tricks.WithdrawPublication(ctx, author.ID, trick.ID))(t)
+
+	_, err := imports.Commit(ctx, owner.ID, plan.Tricks, "Imported")
+	require.ErrorIs(t, err, ErrInvalidImport)
+	assert.Empty(t, must.OK(tricks.Library(ctx, owner.ID))(t))
+	assert.Empty(t, must.OK(q.ListTagsForOwner(ctx, owner.ID))(t))
 }

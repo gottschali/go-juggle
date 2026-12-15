@@ -242,7 +242,15 @@ export const urlParams = {
   /** A state picked from the States row, pointed out in the state graph. */
   infoState: param('state', parseAsString, ''),
 
+  /** The list through which a trick was opened. */
+  trickFromList: param('fromList', parseAsString, ''),
   // Trick library (TrickTable's filters, see TrickFilter)
+  trickLibraryTab: param(
+    'tab',
+    parseAsStringLiteral(['library', 'community'] as const),
+    'library',
+    TAB,
+  ),
   trickProps: param('props', parseAsCounts, [] as number[]),
   /** Tags a trick must all carry; a tag's link (libraryHref) opens the library with one. */
   trickTags: param('tag', parseAsIds, [] as string[]),

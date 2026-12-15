@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
@@ -12,8 +13,27 @@ import (
 	"github.com/stretchr/testify/require"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/limits"
 	"github.com/gottschali/go-juggle/internal/service"
 )
+
+func TestPublicationRoutes(t *testing.T) {
+	path := "/tricks/" + testTrick + "/publication"
+	api := newTrickAPI(t, &fakeTricks{})
+	preview := api.Get(path, testSession)
+	require.Equal(t, http.StatusOK, preview.Code, "%s", preview.Body)
+	assert.Equal(t, "Cascade", decodeBody[map[string]any](t, preview)["name"])
+	body := map[string]any{"name": "Cascade", "description": "An even rhythm."}
+	saved := api.Post(path, testSession, body)
+	require.Equal(t, http.StatusOK, saved.Code, "%s", saved.Body)
+	assert.Equal(t, true, decodeBody[map[string]any](t, saved)["community"])
+
+	limited := newTrickAPI(t, &fakeTricks{err: limits.RateError{
+		Action: "publishing tricks", Scope: "for your account", Capacity: 10, Window: 24 * time.Hour, RetryAfter: time.Minute,
+	}}).Post(path, testSession, body)
+	require.Equal(t, http.StatusTooManyRequests, limited.Code, "%s", limited.Body)
+	assert.Equal(t, "60", limited.Header().Get("Retry-After"))
+}
 
 // text is s, or "-" for none, so a recorded call shows a nil pointer.
 func text(s *string) string {
@@ -39,6 +59,30 @@ func (f *fakeTricks) View(_ context.Context, t dbgen.Trick) (service.TrickView, 
 	return service.TrickView{Trick: t}, nil
 }
 
+func (f *fakeTricks) PreviewPublication(_ context.Context, _ dbgen.User, id pgtype.UUID) (service.PublicationPreview, error) {
+	f.record("PreviewPublication", id)
+	return service.PublicationPreview{Name: "Cascade"}, f.err
+}
+
+func (f *fakeTricks) GetDetail(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error) {
+	return f.GetReadable(ctx, user, id)
+}
+
+func (f *fakeTricks) WithdrawPublication(_ context.Context, author, id pgtype.UUID) (dbgen.Trick, error) {
+	f.record("WithdrawPublication", id)
+	return dbgen.Trick{ID: id, OwnerID: author, Visibility: dbgen.TrickVisibilityPrivate}, f.err
+}
+
+func (f *fakeTricks) UseCommunity(_ context.Context, _ pgtype.UUID, source, target pgtype.UUID) (dbgen.Trick, error) {
+	f.record("UseCommunity", source, target)
+	return dbgen.Trick{ID: target, Visibility: dbgen.TrickVisibilityPublic}, f.err
+}
+
+func (f *fakeTricks) Publish(_ context.Context, _ dbgen.User, id pgtype.UUID, name, description string) (dbgen.Trick, error) {
+	f.record("Publish", id, name, description)
+	return dbgen.Trick{ID: id, Visibility: dbgen.TrickVisibilityPublic}, f.err
+}
+
 func (f *fakeTricks) Create(_ context.Context, _, id pgtype.UUID, fields service.TrickFields) (dbgen.Trick, error) {
 	f.record("Create", id, text(fields.Name), fields.Siteswap, text(fields.Description))
 	return dbgen.Trick{ID: id, OwnerID: testUser}, f.err
@@ -47,6 +91,45 @@ func (f *fakeTricks) Create(_ context.Context, _, id pgtype.UUID, fields service
 func (f *fakeTricks) List(context.Context, pgtype.UUID) ([]dbgen.Trick, error) {
 	f.record("List")
 	return []dbgen.Trick{{ID: mustID(testTrick), OwnerID: testUser}}, f.err
+}
+
+func (f *fakeTricks) Library(_ context.Context, _ pgtype.UUID) ([]dbgen.Trick, error) {
+	f.record("Library")
+	return nil, f.err
+}
+
+func (f *fakeTricks) CommunityPropCounts(context.Context) ([]int16, error) {
+	return nil, nil
+}
+
+func (f *fakeTricks) CommunityCatalog(context.Context, pgtype.UUID, service.CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error) {
+	return nil, f.err
+}
+
+func (f *fakeTricks) AddCommunityTrick(context.Context, pgtype.UUID, pgtype.UUID) error {
+	return f.err
+}
+
+func (f *fakeTricks) AddCommunityBasics(context.Context, pgtype.UUID) error { return f.err }
+
+func (f *fakeTricks) ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error) {
+	return f.Library(ctx, user)
+}
+
+func (f *fakeTricks) LibraryEntry(context.Context, pgtype.UUID, pgtype.UUID) (dbgen.TrickLibrary, error) {
+	return dbgen.TrickLibrary{}, f.err
+}
+
+func (f *fakeTricks) Records(context.Context, pgtype.UUID, pgtype.UUID) ([]dbgen.PatternRecord, error) {
+	return nil, f.err
+}
+
+func (f *fakeTricks) HasData(context.Context, pgtype.UUID, pgtype.UUID) (bool, error) {
+	return false, f.err
+}
+
+func (f *fakeTricks) SetLibraryArchived(_ context.Context, _, _ pgtype.UUID, archived bool) (dbgen.TrickLibrary, error) {
+	return dbgen.TrickLibrary{ArchivedAt: pgtype.Timestamptz{Valid: archived}}, f.err
 }
 
 func (f *fakeTricks) ListReadable(context.Context, pgtype.UUID) ([]dbgen.Trick, error) {
@@ -100,7 +183,7 @@ func (f *fakeTricks) SetAnimation(_ context.Context, _, id pgtype.UUID, a *servi
 	return dbgen.Trick{ID: id, Animation: raw}, f.err
 }
 
-func (f *fakeTricks) Update(_ context.Context, _, id pgtype.UUID, fields service.TrickFields) (dbgen.Trick, error) {
+func (f *fakeTricks) UpdateAs(_ context.Context, _ dbgen.User, id pgtype.UUID, fields service.TrickFields) (dbgen.Trick, error) {
 	f.record("Update", id, text(fields.Name), fields.Siteswap)
 	return dbgen.Trick{ID: id}, f.err
 }
@@ -108,6 +191,24 @@ func (f *fakeTricks) Update(_ context.Context, _, id pgtype.UUID, fields service
 func (f *fakeTricks) Delete(_ context.Context, _, id pgtype.UUID) error {
 	f.record("Delete", id)
 	return f.err
+}
+
+func (f *fakeTricks) PreviewCommunityMerge(_ context.Context, moderator dbgen.User, source, target pgtype.UUID) (service.CommunityMergePreview, error) {
+	f.record("PreviewCommunityMerge", moderator.Role, source, target)
+	return service.CommunityMergePreview{
+		Source: service.TrickView{Trick: dbgen.Trick{ID: source}},
+		Target: service.TrickView{Trick: dbgen.Trick{ID: target}},
+	}, f.err
+}
+
+func (f *fakeTricks) MergeCommunity(_ context.Context, moderator dbgen.User, _, target pgtype.UUID) (dbgen.Trick, error) {
+	f.record("MergeCommunity", moderator.Role, target)
+	return dbgen.Trick{ID: target, Visibility: dbgen.TrickVisibilityPublic}, f.err
+}
+
+func (f *fakeTricks) SharedCommunityMatches(_ context.Context, _, id pgtype.UUID) ([]service.PublicationMatch, error) {
+	f.record("SharedCommunityMatches", id)
+	return nil, f.err
 }
 
 func (f *fakeTricks) Merge(_ context.Context, _, target pgtype.UUID, sources []pgtype.UUID, _ service.TrickFields) (dbgen.Trick, error) {
@@ -215,10 +316,23 @@ func TestTrickRoutes(t *testing.T) {
 		{name: "a name in use", method: post, path: "/tricks",
 			body: map[string]any{"id": testTrick, "name": "Cascade"}, status: http.StatusConflict,
 			calls: []string{"Create " + testTrick + " Cascade  -"}, err: service.ErrTrickNameTaken},
+		{name: "shared community matches signed out", method: get, path: trick + "/community-matches?listId=" + other,
+			status: http.StatusOK, noAuth: true, calls: []string{"SharedCommunityMatches " + testTrick}},
+		{name: "unpublish a trick", method: http.MethodDelete, path: trick + "/publication",
+			status: http.StatusOK, calls: []string{"WithdrawPublication " + testTrick}},
+		{name: "unpublish a trick others use", method: http.MethodDelete, path: trick + "/publication",
+			status: http.StatusConflict, calls: []string{"WithdrawPublication " + testTrick}, err: service.ErrCommunityInUse},
+		{name: "unpublish signed out", method: http.MethodDelete, path: trick + "/publication",
+			status: http.StatusUnauthorized, noAuth: true},
+		{name: "use the community version", method: post, path: trick + "/use-community",
+			body: map[string]any{"targetId": other}, status: http.StatusOK, calls: []string{"UseCommunity " + testTrick + " " + other}},
+		{name: "use the community version signed out", method: post, path: trick + "/use-community",
+			body: map[string]any{"targetId": other}, status: http.StatusUnauthorized, noAuth: true},
 		{name: "creating signed out", method: post, path: "/tricks", noAuth: true,
 			body: map[string]any{"id": testTrick, "name": "x"}, status: http.StatusUnauthorized},
 
 		{name: "the user's tricks", method: get, path: "/tricks", status: http.StatusOK, calls: []string{"List"}},
+		{name: "the user's active library", method: get, path: "/tricks?scope=library", status: http.StatusOK, calls: []string{"Library"}},
 		{name: "every readable trick", method: get, path: "/tricks?scope=readable", status: http.StatusOK, calls: []string{"ListReadable"}},
 		{name: "a scope that is not one", method: get, path: "/tricks?scope=all", status: http.StatusUnprocessableEntity, problem: "query.scope"},
 		{name: "listing fails", method: get, path: "/tricks", status: http.StatusInternalServerError, calls: []string{"List"},
@@ -332,6 +446,16 @@ func TestTrickRoutes(t *testing.T) {
 
 // TestTrickBodies checks what a trick is answered with: the view's
 // siteswap, and whether the viewer owns it.
+func TestScopedTrickDetailRoute(t *testing.T) {
+	fake := &fakeTricks{}
+	api := newTrickAPI(t, fake)
+	result := api.Get("/lists/" + testList + "/tricks/" + testTrick)
+	require.Equal(t, http.StatusOK, result.Code, "%s", result.Body)
+	assert.Equal(t, []string{"GetReadable false " + testTrick}, fake.calls)
+	badID := api.Get("/lists/invalid/tricks/" + testTrick)
+	assert.Equal(t, http.StatusUnprocessableEntity, badID.Code)
+}
+
 func TestTrickBodies(t *testing.T) {
 	resp := newTrickAPI(t, &fakeTricks{}).Get("/tricks", testSession)
 	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
@@ -384,4 +508,16 @@ func TestTrickAnimationOnTheWire(t *testing.T) {
 	require.NotNil(t, body.Animation)
 	assert.Equal(t, "millsmess", *body.Animation.Preset)
 	assert.Nil(t, toTrickBody(service.TrickView{}, testUser).Animation)
+}
+
+func TestCommunityMergePreviewRoute(t *testing.T) {
+	api := newTrickAPI(t, &fakeTricks{})
+	path := "/tricks/" + testTrick + "/community-merge"
+	target := "01935f3b-7c4a-7def-8123-0123456789ac"
+	got := api.Get(path+"?targetId="+target, testSession)
+	require.Equal(t, http.StatusOK, got.Code, "%s", got.Body)
+	preview := decodeBody[communityMergePreviewBody](t, got)
+	assert.Equal(t, ID(mustID(testTrick)), preview.Source.ID)
+	assert.Equal(t, ID(mustID(target)), preview.Target.ID)
+	assert.Equal(t, http.StatusUnprocessableEntity, api.Get(path, testSession).Code)
 }

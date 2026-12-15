@@ -72,7 +72,7 @@ function LinkItem({
   }
   return (
     <Group gap={4} wrap="nowrap">
-      <Anchor href={link.url} target="_blank" rel="noreferrer" size="sm" truncate>
+      <Anchor href={link.url} target="_blank" rel="nofollow noopener noreferrer" size="sm" truncate>
         {link.label ?? link.url}
       </Anchor>
       {removeButton}
@@ -154,8 +154,16 @@ function AddLinkForm({ trickId }: { trickId: string }) {
  * Removing a link and the add form are for edit mode (or the add button),
  * so a tap while reading cannot delete one.
  */
-export function TrickLinks({ trick, editing }: { trick: Trick; editing: boolean }) {
-  const linksQuery = useQuery(trickQueries.links(trick.id))
+export function TrickLinks({
+  trick,
+  editing,
+  listId,
+}: {
+  trick: Trick
+  editing: boolean
+  listId?: string
+}) {
+  const linksQuery = useQuery(trickQueries.links(trick.id, listId))
   const [adding, setAdding] = useState(false)
   const links = linksQuery.data ?? []
   const media = links.filter((l) => l.kind === 'media')

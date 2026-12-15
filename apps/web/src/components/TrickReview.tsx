@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Badge,
   Button,
   Collapse,
   Group,
@@ -17,8 +16,17 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { BarIcon, ExcludeIcon, MoveDownIcon, MoveUpIcon, ReviewIcon, SnoozeIcon } from '../icons'
+import {
+  BarIcon,
+  ExcludeIcon,
+  MoveDownIcon,
+  MoveUpIcon,
+  ReviewIcon,
+  DueIcon,
+  SnoozeIcon,
+} from '../icons'
 import { ErrorText } from './ErrorAlert'
+import { StatusMark } from './StatusMark'
 import { latestError } from '../lib/notify'
 import { criterionQueries, deleteTrickCriterion, setTrickCriterion } from '../api/criteria'
 import { snoozeTrick } from '../api/practice'
@@ -32,7 +40,7 @@ import { relativeTime } from '../lib/relativeTime'
 import { sessionHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor, dueColor, neutralColor, overdueColor, reviewGradeColors } from '../colors'
-import { BarBadge, BarEditor } from './BarEditor'
+import { BarMark, BarEditor } from './BarEditor'
 import { HelpLink } from './HelpLink'
 import { errorMessage } from '../api/auth'
 
@@ -92,7 +100,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
         <Text size="sm" fw={500}>
           The bar
         </Text>
-        {criterion ? <BarBadge bar={criterion.bar} /> : null}
+        {criterion ? <BarMark bar={criterion.bar} /> : null}
         <HelpLink
           topic="plans"
           label="What counts as having practised this trick in one session. A plan entry without a bar of its own uses this one, and the review grade is always read against it."
@@ -118,7 +126,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
               .
             </Text>
             <Group gap="xs">
-              <BarBadge bar={suggested} />
+              <BarMark bar={suggested} />
               <Button
                 size="compact-xs"
                 onClick={() => save.mutate(suggested)}
@@ -162,29 +170,31 @@ function ScheduleSummary({ review }: { review: Review }) {
   const overdue = new Date(schedule.dueAt) <= new Date()
   return (
     <Group gap="xs" wrap="wrap">
-      <Tooltip label={when(schedule.dueAt)}>
-        <Badge size="sm" color={overdue ? overdueColor : dueColor}>
-          Due {relativeTime(schedule.dueAt)}
-        </Badge>
-      </Tooltip>
+      <StatusMark
+        icon={DueIcon}
+        color={overdue ? overdueColor : dueColor}
+        tooltip={when(schedule.dueAt)}
+      >
+        Due {relativeTime(schedule.dueAt)}
+      </StatusMark>
       {schedule.intervalDays !== null ? (
         <Tooltip label="How long the last grade pushed it out">
-          <Badge size="sm" color={neutralColor}>
+          <Text size="xs" c="dimmed">
             {schedule.intervalDays} day interval
-          </Badge>
+          </Text>
         </Tooltip>
       ) : null}
       {schedule.ease !== null ? (
         <Tooltip label="How easy the algorithm thinks it is; a higher ease stretches the interval faster">
-          <Badge size="sm" color={neutralColor}>
+          <Text size="xs" c="dimmed">
             ease {schedule.ease.toFixed(2)}
-          </Badge>
+          </Text>
         </Tooltip>
       ) : null}
       {schedule.lapses > 0 ? (
-        <Badge size="sm" color={overdueColor}>
+        <StatusMark color={overdueColor}>
           {schedule.lapses} {schedule.lapses === 1 ? 'lapse' : 'lapses'}
-        </Badge>
+        </StatusMark>
       ) : null}
       {schedule.lastReviewedAt ? (
         <Text size="xs" c="dimmed">
@@ -205,9 +215,7 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
         </Text>
       </Table.Td>
       <Table.Td>
-        <Badge size="xs" color={reviewGradeColors[event.grade]}>
-          {gradeLabel[event.grade]}
-        </Badge>
+        <StatusMark color={reviewGradeColors[event.grade]}>{gradeLabel[event.grade]}</StatusMark>
       </Table.Td>
       <Table.Td>
         <Tooltip
@@ -340,7 +348,7 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
  */
 export function TrickReview({ trick }: { trick: Trick }) {
   const [opened, { toggle }] = useDisclosure(false)
-  // Loaded whether or not the section is open: the "due" badge above is
+  // Loaded whether or not the section is open: the "due" mark above is
   // the reason to show the schedule at all without unfolding the rest.
   const reviewQuery = useQuery(reviewQueries.forTrick(trick.id))
   const criterionQuery = useQuery(criterionQueries.forTrick(trick.id))
@@ -355,11 +363,11 @@ export function TrickReview({ trick }: { trick: Trick }) {
           <Text size="sm" fw={500}>
             Review and the bar
           </Text>
-          {criterion ? <BarBadge bar={criterion.bar} /> : null}
+          {criterion ? <BarMark bar={criterion.bar} /> : null}
           {review?.schedule ? (
-            <Badge size="sm" color={dueColor}>
+            <StatusMark icon={DueIcon} color={dueColor}>
               due {relativeTime(review.schedule.dueAt)}
-            </Badge>
+            </StatusMark>
           ) : null}
           {opened ? <MoveUpIcon size={14} /> : <MoveDownIcon size={14} />}
         </Group>

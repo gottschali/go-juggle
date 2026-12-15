@@ -1,5 +1,6 @@
 // Package devseed populates a dev database with test users and example
-// tags, tricks, lists, practice history, goals, and a practice template,
+// tags, tricks, lists, practice history, goals, a practice template, and
+// a snapshot of the juggling-records.com records goals are suggested from,
 // on top of the built-in data every deployment gets (internal/builtin) —
 // enough to poke at the trick library UI/API
 // without data entry by hand every time. Safe to run repeatedly: every
@@ -125,6 +126,9 @@ func Run(ctx context.Context, dsn string) error {
 		return err
 	}
 	s := &seeder{builtin.NewSeeder(q), pool, service.NewTrickService(q, pool)}
+	if err := s.patternRecords(ctx); err != nil {
+		return fmt.Errorf("seed juggling records: %w", err)
+	}
 
 	system, err := s.User(ctx, builtin.SystemEmail, "", true)
 	if err != nil {

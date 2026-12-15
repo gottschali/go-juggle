@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
-import { signedInAdmin } from '../../.storybook/msw-handlers'
+import { signedInAdmin, trick441 } from '../../.storybook/msw-handlers'
+import { trickHref } from '../lib/routes'
 import AdminPage from './AdminPage'
 
 const meta = {
@@ -27,6 +28,10 @@ export const Default: Story = {
     await expect(canvas.queryByText('The 441 animation looked wrong.')).toBeNull()
     await userEvent.click(canvas.getByRole('switch', { name: 'Show resolved' }))
     await expect(await canvas.findByText('The 441 animation looked wrong.')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Open reported trick' })).toHaveAttribute(
+      'href',
+      trickHref(trick441.id),
+    )
     await expect(canvas.getByRole('button', { name: 'Reopen' })).toBeVisible()
   },
 }

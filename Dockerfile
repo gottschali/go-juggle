@@ -47,6 +47,8 @@ COPY pkg ./pkg
 COPY static ./static
 COPY --from=frontend-builder /app/internal/mcp/ui/player.html ./internal/mcp/ui/player.html
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/server ./cmd/server
+# For a weekly scheduled job in the running container: /app/recordsync import
+RUN CGO_ENABLED=0 GOOS=linux go build -o bin/recordsync ./cmd/recordsync
 COPY --from=frontend-builder /app/static/app ./static/app
 # Final stage
 FROM alpine:latest
@@ -56,6 +58,7 @@ RUN addgroup -g 1001 -S appgroup && \
     adduser -u 1001 -S appuser -G appgroup
 WORKDIR /app
 COPY --from=builder /app/bin/server .
+COPY --from=builder /app/bin/recordsync .
 COPY --from=builder /app/static ./static
 COPY --from=wasm-builder /out ./static/app/wasm
 RUN chown -R appuser:appgroup /app

@@ -1,7 +1,6 @@
 import {
   ActionIcon,
   Alert,
-  Badge,
   Box,
   Button,
   Drawer,
@@ -21,8 +20,10 @@ import type { CellRef, DiagramCell, DiagramGrid, DiagramPath, SiteswapInfo } fro
 import { SiteswapLink } from './SiteswapLink'
 import styles from './StateDiagramVisualizer.module.css'
 import { compositeColor, primeColor, warningColor } from '../colors'
+import { CompositeIcon, PrimeIcon } from '../icons'
 import { siteswapQueries } from '../api/siteswap'
 import { Term } from './Term'
+import { StatusMark } from './StatusMark'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -409,9 +410,12 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
               {walk.discovered ? <SiteswapLink pattern={walk.discovered} /> : '(empty)'}
             </Text>
             {discoveredInfo ? (
-              <Badge color={discoveredInfo.is_prime ? primeColor : compositeColor}>
+              <StatusMark
+                icon={discoveredInfo.is_prime ? PrimeIcon : CompositeIcon}
+                color={discoveredInfo.is_prime ? primeColor : compositeColor}
+              >
                 {discoveredInfo.is_prime ? 'Prime' : 'Composite'}
-              </Badge>
+              </StatusMark>
             ) : null}
           </Group>
           <Text size="xs" c="dimmed" mt={4}>

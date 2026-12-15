@@ -1756,6 +1756,10 @@
             "$ref": "#/components/schemas/TrickAnimation",
             "description": "How the trick is animated; absent for the animator's defaults"
           },
+          "community": {
+            "description": "Whether the trick is part of the public community catalog",
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -1775,6 +1779,10 @@
               "integer",
               "null"
             ]
+          },
+          "hasMyData": {
+            "description": "On a single trick that is neither the viewer's nor the community's: whether they keep logs, notes or goals on it",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -1813,6 +1821,21 @@
               "null"
             ]
           },
+          "publishedAt": {
+            "description": "When this trick was published to the catalog",
+            "format": "date-time",
+            "type": "string"
+          },
+          "publishedBy": {
+            "description": "The publisher's username, while their account exists",
+            "type": "string"
+          },
+          "publisherPictureUrl": {
+            "type": "string"
+          },
+          "publisherProfilePublic": {
+            "type": "boolean"
+          },
           "siteswap": {
             "description": "Siteswap notation, if the trick is linked to one",
             "type": [
@@ -1823,6 +1846,10 @@
           "updatedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "viewerIsPublisher": {
+            "description": "Whether the current user published this community trick",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3207,7 +3234,7 @@
     },
     "/tricks/{id}": {
       "get": {
-        "description": "Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.",
+        "description": "Returns a readable trick by UUID. A merged trick resolves to the surviving trick if the caller can read it.",
         "operationId": "get-trick",
         "parameters": [
           {

@@ -62,22 +62,21 @@ The project is structured to clearly separate the core library from the web API:
 - The go library is shared as web assembly for reuse.
 
 
-For frontend development with hot reload, run the Vite dev server next to the backend (it proxies `/api` to :8080):
+For development with hot reload, `make dev` starts the database, the backend and the Vite dev server (which proxies `/api` to the backend) together; Ctrl-C stops them:
 
 ```bash
-cd apps/web && pnpm run dev   # http://localhost:5173
+make dev        # http://localhost:5173
 ```
 
 ### Database (local dev)
 
 ```bash
-make db-up      # Postgres in a docker/podman container, dev + test databases, migrated
-                # (or, for tests only, without one: scripts/with-postgres make test)
-go run ./cmd/devdb seed   # test users, example tricks and lists
+make db-up      # Postgres in a docker/podman container, dev + test databases, migrated and seeded
+                # (or without one: scripts/with-postgres make test, scripts/with-postgres make dev)
 go run ./cmd/devdb --help
 ```
 
-After seeding, log in as `dev@example.com` / `devpassword123` (or `test@example.com` / `testpassword123`; `admin@example.com` / `adminpassword123` is an admin).
+`make dev` and `make run` bring the database up themselves. Each git worktree gets databases of its own. Log in as `dev@example.com` / `devpassword123` (or `test@example.com` / `testpassword123`; `admin@example.com` / `adminpassword123` is an admin).
 
 
 ### Deploy with Docker

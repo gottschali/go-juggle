@@ -1,27 +1,38 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
+import { cascade, communityTrickExamples, http } from '../../.storybook/msw-handlers'
+import { trickHref } from '../lib/routes'
 import { LibraryOnboarding } from './LibraryOnboarding'
 
 const meta = {
   component: LibraryOnboarding,
   tags: ['ai-generated'],
-  args: { onImport: fn() },
+  parameters: { layout: 'fullscreen' },
+  args: { onImport: fn(), onBrowse: fn() },
 } satisfies Meta<typeof LibraryOnboarding>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/**
- * The trick library when the user has no tricks yet, shown in place of
- * the table: how to get some, with the import action large.
- */
+/** A new juggler can open a shared trick directly from the empty library. */
 export const Empty: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/community', ({ request, response }) => {
+        expect(new URL(request.url).searchParams.get('limit')).toBe('4')
+        return response(200).json({ tricks: communityTrickExamples, hasMore: true })
+      }),
+    )
+  },
   play: async ({ canvas, userEvent, args }) => {
+    await expect(await canvas.findByRole('button', { name: 'Start with the basics' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Import your records' }))
     await expect(args.onImport).toHaveBeenCalled()
-    await expect(canvas.getByRole('link', { name: 'Browse public lists' })).toHaveAttribute(
+    await userEvent.click(canvas.getByRole('button', { name: 'Browse Community' }))
+    await expect(args.onBrowse).toHaveBeenCalled()
+    await expect(await canvas.findByRole('link', { name: 'Cascade' })).toHaveAttribute(
       'href',
-      '/apps/lists',
+      trickHref(cascade.id),
     )
   },
 }

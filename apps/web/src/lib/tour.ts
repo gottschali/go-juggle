@@ -11,6 +11,7 @@ import { trickHref } from './routes'
 export type TourEventName =
   | 'trick-created'
   | 'trick-copied'
+  | 'trick-saved'
   | 'trick-updated'
   | 'library-searched'
   | 'goal-created'
@@ -53,8 +54,31 @@ export interface TourStep {
   route: (ctx: TourContext) => string
   /** Elements to spotlight, as CSS selectors: the first one on the page wins. */
   targets: (ctx: TourContext) => string[]
+  /**
+   * A step that takes a few pages, in order. The user is at the last one
+   * whose `at` matches the page; it spotlights its own targets.
+   */
+  substeps?: TourSubstep[]
   /** The context after an event that completes this step, or null if it doesn't. */
   complete: (event: TourEvent, ctx: TourContext) => TourContext | null
+}
+
+export interface TourSubstep {
+  text: string
+  at: (pathname: string) => boolean
+  targets: string[]
+}
+
+/** Where the user is within a step's substeps: the last one matching the page, else the first. */
+export function currentSubstep(step: TourStep, pathname: string): number {
+  const subs = step.substeps ?? []
+  for (let i = subs.length - 1; i >= 0; i--) if (subs[i].at(pathname)) return i
+  return 0
+}
+
+/** What a step spotlights on this page: its current substep's targets, or its own. */
+export function stepTargets(step: TourStep, ctx: TourContext, pathname: string): string[] {
+  return step.substeps ? step.substeps[currentSubstep(step, pathname)].targets : step.targets(ctx)
 }
 
 const tour = (name: string, extra = '') => `[data-tour="${name}"]${extra}`
@@ -84,12 +108,31 @@ export const tourSteps: TourStep[] = [
   },
   {
     id: 'copy-trick',
-    title: 'Copy a built-in trick',
-    body: "You don't have to start from scratch. Open a built-in list, pick a trick, and copy it to your library.",
+    title: 'Add a trick from a list',
+    body: 'Lists are full of tricks others have described. Add one to your library to practice it.',
     route: () => '/apps/lists',
     targets: () => [tour('copy-trick'), tour('builtin-lists')],
+    substeps: [
+      {
+        text: 'Open a built-in list, like Juggling basics.',
+        at: (pathname) => pathname === '/apps/lists',
+        targets: [tour('builtin-lists')],
+      },
+      {
+        text: 'Open a trick on it.',
+        at: (pathname) => /^\/apps\/lists\/[^/]+$/.test(pathname),
+        targets: [tour('list-entries', ' [data-card]'), tour('list-entries', ' tbody tr')],
+      },
+      {
+        text: 'Press Add to put it in your library.',
+        at: (pathname) => /^\/apps\/tricks\/[^/]+$/.test(pathname),
+        targets: [tour('copy-trick')],
+      },
+    ],
     complete: (event, ctx) =>
-      event.name === 'trick-copied' ? { ...ctx, trickId: idOf(event.data) } : null,
+      event.name === 'trick-saved' || event.name === 'trick-copied'
+        ? { ...ctx, trickId: idOf(event.data) }
+        : null,
   },
   {
     id: 'edit-trick',

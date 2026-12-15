@@ -14,6 +14,7 @@ import { truncate } from '../lib/text'
 import { dueColor, neutralColor, overdueColor } from '../colors'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { LogTrickButton } from './LogTrickButton'
+import { StatusMark } from './StatusMark'
 
 /** Longer trick names are cut short so the rows line up, as in the staleness suggestions. */
 const NAME_LENGTH = 25
@@ -22,32 +23,42 @@ const NAME_LENGTH = 25
 const FETCHED = 20
 
 /** How the scheduler currently rates a trick: its interval, and the lapses behind it. */
-function ScheduleBadges({ due }: { due: DueTrick }) {
+function ScheduleNote({ due }: { due: DueTrick }) {
   return (
-    <Group gap={4} wrap="nowrap">
+    <Group gap={6} wrap="nowrap">
       {due.intervalDays !== null ? (
         <Tooltip
           label={`The interval the last grade produced${due.ease !== null ? `, ease ${due.ease.toFixed(2)}` : ''}`}
         >
-          <Badge size="xs" color={dueColor}>
+          <Text size="xs" c="dimmed">
             {due.intervalDays}d
-          </Badge>
+          </Text>
         </Tooltip>
       ) : (
         <Tooltip label="Snoozed rather than graded: a due date with no interval behind it yet">
-          <Badge size="xs" color={neutralColor}>
+          <Text size="xs" c="dimmed">
             new
-          </Badge>
+          </Text>
         </Tooltip>
       )}
       {due.lapses > 0 ? (
-        <Tooltip label={`Failed ${due.lapses} ${due.lapses === 1 ? 'time' : 'times'}`}>
-          <Badge size="xs" color={overdueColor}>
-            {due.lapses}x
-          </Badge>
-        </Tooltip>
+        <StatusMark
+          color={overdueColor}
+          tooltip={`Failed ${due.lapses} ${due.lapses === 1 ? 'time' : 'times'}`}
+        >
+          {due.lapses}x
+        </StatusMark>
       ) : null}
     </Group>
+  )
+}
+
+/** Says a suggestion list keeps to the running session's training constraints. */
+export function ConstrainedNote() {
+  return (
+    <StatusMark icon={FilterIcon} tooltip="Only tricks that keep to this session's constraints">
+      Constrained
+    </StatusMark>
   )
 }
 
@@ -72,7 +83,7 @@ function DueRow({
             {short}
           </Anchor>
         </Tooltip>
-        <ScheduleBadges due={due} />
+        <ScheduleNote due={due} />
       </Group>
       {onLog ? (
         <LogTrickButton size="md" trickName={name} onLog={() => onLog(due.trick.id)} />
@@ -127,13 +138,7 @@ export function ReviewQueue({
         <Badge size="xs" color={dueColor}>
           {due.length}
         </Badge>
-        {constrainedBy ? (
-          <Tooltip label="Only tricks that keep to this session's constraints">
-            <Badge size="xs" variant="outline" leftSection={<FilterIcon size={10} />}>
-              Constrained
-            </Badge>
-          </Tooltip>
-        ) : null}
+        {constrainedBy ? <ConstrainedNote /> : null}
       </Group>
       <Stack gap={6} maw={640}>
         {shown.map((d) => (

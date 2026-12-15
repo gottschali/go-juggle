@@ -477,3 +477,41 @@ func TestPracticeSessionService_RecordPastSession(t *testing.T) {
 	session = must.OK(sessions.Edit(ctx, owner.ID, id, start, &end, &empty, nil))(t)
 	assert.False(t, session.LinkUrl.Valid)
 }
+
+func TestPracticeLogAddsTrickToActivePlan(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	sessions := NewPracticeSessionService(pool, q)
+	logs := NewPracticeLogService(q, pool)
+	tricks := NewTrickService(q, pool)
+	start := time.Now().Add(-time.Hour)
+	session := must.OK(sessions.Create(ctx, owner.ID, newTestUUID(t), start, nil, nil))(t)
+	first := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("Cascade")))(t)
+	second := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("Columns")))(t)
+	log := func(trickID pgtype.UUID, at time.Time) {
+		t.Helper()
+		must.OK(logs.Create(ctx, owner.ID, CreateLogParams{
+			ID: newTestUUID(t), SessionID: session.ID, TrickID: trickID,
+			Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
+			Attempts: 1, MaxValue: new(12.0), PerformedAt: at,
+		}))(t)
+	}
+
+	log(first.ID, start.Add(time.Minute))
+	log(first.ID, start.Add(2*time.Minute))
+	items := must.OK(q.ListPlanItems(ctx, session.ID))(t)
+	require.Len(t, items, 1)
+	assert.Equal(t, first.ID, items[0].TrickID)
+
+	log(second.ID, start.Add(3*time.Minute))
+	items = must.OK(q.ListPlanItems(ctx, session.ID))(t)
+	require.Len(t, items, 2)
+	assert.Equal(t, second.ID, items[1].TrickID)
+
+	end := start.Add(20 * time.Minute)
+	must.OK(sessions.End(ctx, owner.ID, session.ID, end))(t)
+	third := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("Shower")))(t)
+	log(third.ID, start.Add(4*time.Minute))
+	assert.Len(t, must.OK(q.ListPlanItems(ctx, session.ID))(t), 2, "an ended plan keeps its original entries")
+}

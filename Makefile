@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
+.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
 
 WASM_DIR := apps/web/public/wasm
 # The dev container's databases, a pair per git worktree (cmd/devdb). Only
@@ -74,8 +74,21 @@ run: $(if $(filter file,$(origin DATABASE_URL)),db-up,$(if $(DATABASE_URL),db-up
 	go build -o bin/server ./cmd/server
 	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" exec bin/server
 
+# Day-to-day development: the server on this worktree's database (`make run`)
+# and the Vite dev server with hot reload, side by side; Ctrl-C stops both.
+# Builds no production frontend, and the wasm module only when its sources
+# changed. Open the URL Vite prints (5173, or the next free port). A second
+# worktree at the same time takes another server port: `make dev PORT=8123`.
+dev: wasm
+	pnpm install
+	$(MAKE) -j2 run vite
+
+# The Vite dev server alone, proxying /api to the server on PORT.
+vite:
+	cd apps/web && VITE_BACKEND_PORT="$(PORT)" pnpm run dev
+
 # The app as it is deployed: the frontend built fresh, served by the Go
-# server. For checking a change in the browser without the Vite dev server.
+# server. For checking a production build; `make dev` for working on it.
 serve: frontend run
 
 frontend: wasm

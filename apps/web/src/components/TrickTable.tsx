@@ -24,6 +24,7 @@ import { trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import stretched from './StretchedLink.module.css'
 import { TrickFilterBar } from './TrickFilterBar'
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
@@ -53,12 +54,14 @@ function TagBadges({ tags }: { tags: Tag[] }) {
 export function TrickCard({
   row: { trick, lastPracticedAt },
   linked,
+  listId,
   tags,
   withoutLastPracticed,
   actions,
 }: {
   row: TrickRow
   linked: boolean
+  listId?: string
   tags?: ReactNode
   withoutLastPracticed?: boolean
   /** Buttons for the trick, at the end of the line of facts. */
@@ -73,7 +76,15 @@ export function TrickCard({
     <Stack gap={4}>
       <Group gap="xs" justify="space-between" wrap="nowrap">
         {linked ? (
-          <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500} truncate>
+          // Inside a card with stretched.card, the whole card opens the trick.
+          <Anchor
+            component={Link}
+            to={trickHref(trick.id, listId)}
+            size="sm"
+            fw={500}
+            truncate
+            className={stretched.link}
+          >
             {trickLabel(trick)}
           </Anchor>
         ) : (
@@ -104,8 +115,6 @@ interface TrickTableProps {
   rows: TrickRow[]
   /** Picks a trick by clicking its row (a search dialog); without it, names link to the trick's page. */
   onPick?: (trick: Trick) => void
-  /** Renders a row's tags in the table's column; plain badges by default. Cards always show plain badges. */
-  renderTags?: (trick: Trick, tags: Tag[]) => ReactNode
   /** Leaves out the last-practiced column, for rows that don't know it. */
   withoutLastPracticed?: boolean
   defaultSort?: DataTableSortStatus<TrickRow>
@@ -157,7 +166,6 @@ export const DEFAULT_TRICK_PAGE_SIZE = 25
 export function TrickTable({
   rows,
   onPick,
-  renderTags,
   withoutLastPracticed,
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
@@ -395,8 +403,7 @@ export function TrickTable({
             accessor: 'tags',
             title: 'Tags',
             width: 170,
-            render: ({ trick }) =>
-              renderTags ? renderTags(trick, tagsOf(trick)) : <TagBadges tags={tagsOf(trick)} />,
+            render: ({ trick }) => <TagBadges tags={tagsOf(trick)} />,
           },
           {
             accessor: 'lastPracticedAt',

@@ -1,5 +1,5 @@
 import { ActionIcon, Button, Group, MultiSelect, Stack, Text, Tooltip } from '@mantine/core'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { Tag } from '../api/types'
 import { FilterIcon, ResetIcon } from '../icons'
 import { emptyPatternFilter } from '../lib/patternFilter'
@@ -51,64 +51,47 @@ export function TrickFilterBar({
     [filter.search, filter.regex],
   )
   return (
-    <Group gap="sm" align="flex-end" wrap="wrap">
-      <FilterSearch
-        size="xs"
-        label="Search"
-        placeholder={filter.regex ? 'Regular expression' : 'Name or siteswap'}
-        value={filter.search}
-        onChange={(search) => set({ search })}
-        error={searchError}
-        regex={{ on: filter.regex, onToggle: () => set({ regex: !filter.regex }) }}
-        flex="2 1 240px"
-        data-autofocus
-        data-tour="trick-search"
-      />
-      <MultiSelect
-        size="xs"
-        label="Props"
-        placeholder={filter.props.length ? undefined : 'Any'}
-        data={propOptions.map((n) => ({ value: String(n), label: String(n) }))}
-        value={filter.props.map(String)}
-        onChange={(values) => set({ props: values.map(Number) })}
-        flex="1 1 140px"
-        clearable
-      />
-      <MultiSelect
-        size="xs"
-        label="Tags"
-        placeholder={filter.tagIds.length ? undefined : 'Any'}
-        data={tags.map((t) => ({ value: t.id, label: t.name }))}
-        value={filter.tagIds}
-        onChange={(tagIds) => set({ tagIds })}
-        flex="1 1 200px"
-        searchable
-        filter={looseOptionsFilter}
-        clearable
-      />
-      <Group gap={4} wrap="nowrap">
-        <Button
+    <>
+      <TrickFilterToolbar
+        advancedCount={advanced}
+        onAdvanced={() => setAdvancedOpened(true)}
+        onClear={() =>
+          onChange({ ...emptyTrickFilter, practice: filter.practice ? {} : undefined })
+        }
+        canClear={
+          isFiltering(filter) || Boolean(filter.practice?.record || filter.practice?.practiced)
+        }
+      >
+        <FilterSearch
           size="xs"
-          variant={advanced > 0 ? 'light' : 'default'}
-          leftSection={<FilterIcon size={14} />}
-          onClick={() => setAdvancedOpened(true)}
-        >
-          {advanced > 0 ? `Advanced (${advanced})` : 'Advanced'}
-        </Button>
-        <Tooltip label="Clear filters">
-          <ActionIcon
-            aria-label="Clear filters"
-            onClick={() =>
-              onChange({ ...emptyTrickFilter, practice: filter.practice ? {} : undefined })
-            }
-            disabled={
-              !isFiltering(filter) && !filter.practice?.record && !filter.practice?.practiced
-            }
-          >
-            <ResetIcon size={16} />
-          </ActionIcon>
-        </Tooltip>
-      </Group>
+          label="Search"
+          placeholder={filter.regex ? 'Regular expression' : 'Name or siteswap'}
+          value={filter.search}
+          onChange={(search) => set({ search })}
+          error={searchError}
+          regex={{ on: filter.regex, onToggle: () => set({ regex: !filter.regex }) }}
+          flex="2 1 240px"
+          data-autofocus
+          data-tour="trick-search"
+        />
+        <TrickPropsFilter
+          value={filter.props}
+          options={propOptions}
+          onChange={(props) => set({ props })}
+        />
+        <MultiSelect
+          size="xs"
+          label="Tags"
+          placeholder={filter.tagIds.length ? undefined : 'Any'}
+          data={tags.map((t) => ({ value: t.id, label: t.name }))}
+          value={filter.tagIds}
+          onChange={(tagIds) => set({ tagIds })}
+          flex="1 1 200px"
+          searchable
+          filter={looseOptionsFilter}
+          clearable
+        />
+      </TrickFilterToolbar>
       <TrickAdvancedFilters
         opened={advancedOpened}
         onClose={() => setAdvancedOpened(false)}
@@ -116,6 +99,66 @@ export function TrickFilterBar({
         onChange={onChange}
         maxHeight={maxHeight}
       />
+    </>
+  )
+}
+
+export function TrickPropsFilter({
+  value,
+  options,
+  onChange,
+}: {
+  value: number[]
+  options: number[]
+  onChange: (value: number[]) => void
+}) {
+  const counts = [...new Set([...options, ...value])].sort((a, b) => a - b)
+  return (
+    <MultiSelect
+      size="xs"
+      label="Props"
+      placeholder={value.length ? undefined : 'Any'}
+      data={counts.map(String)}
+      value={value.map(String)}
+      onChange={(values) => onChange(values.map(Number))}
+      flex="1 1 140px"
+      clearable
+    />
+  )
+}
+
+/** Common layout and actions for library and community trick filters. */
+export function TrickFilterToolbar({
+  children,
+  advancedCount,
+  onAdvanced,
+  onClear,
+  canClear,
+}: {
+  children: ReactNode
+  advancedCount: number
+  onAdvanced: () => void
+  onClear: () => void
+  canClear: boolean
+}) {
+  return (
+    <Group gap="sm" align="flex-end" wrap="wrap">
+      {children}
+      <Group gap={4} wrap="nowrap">
+        <Button
+          size="xs"
+          variant={advancedCount > 0 ? 'light' : 'default'}
+          leftSection={<FilterIcon size={14} />}
+          onClick={onAdvanced}
+        >
+          {advancedCount > 0 ? `Advanced (${advancedCount})` : 'Advanced'}
+        </Button>
+        <Tooltip label="Clear filters">
+          <ActionIcon aria-label="Clear filters" onClick={onClear} disabled={!canClear}>
+            <ResetIcon size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
     </Group>
   )
 }

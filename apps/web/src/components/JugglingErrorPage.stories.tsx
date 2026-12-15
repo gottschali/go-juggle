@@ -32,13 +32,13 @@ export const Crash: Story = {
   },
 }
 
-/** The router's error element, for a response a route threw: its status, in the badge and the details. */
+/** The router's error element, for a response a route threw: its status, in the explanation and the details. */
 export const RouteResponse: Story = {
   args: {
     error: { status: 403, statusText: 'Forbidden', internal: false, data: 'Not your list' },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Error 403')).toBeVisible()
+    await expect(canvas.getByText(/\(error 403\)/)).toBeVisible()
     await expect(canvas.getByText(/403 Forbidden\s+Not your list/)).toBeVisible()
   },
 }

@@ -8,7 +8,7 @@ import { AchievedIcon, RemoveIcon } from '../icons'
 import { goalSummary } from '../lib/goals'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { sessionHref, trickHref } from '../lib/routes'
-import { HandSideBadge } from './HandSide'
+import { HandSideLabel } from './HandSide'
 import { activityAchievementColor } from '../colors'
 import { MilestoneMark } from './MilestoneMark'
 
@@ -121,7 +121,7 @@ export function ActivityDay({
                   <Table.Td>
                     <Group gap={6} wrap="nowrap">
                       <Text size="sm">{formatLogValue(l)}</Text>
-                      {l.side ? <HandSideBadge side={l.side} /> : null}
+                      {l.side ? <HandSideLabel side={l.side} /> : null}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

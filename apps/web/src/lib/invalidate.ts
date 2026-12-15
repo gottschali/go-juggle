@@ -33,6 +33,13 @@ export function invalidateConstraints(queryClient: QueryClient) {
   }
 }
 
+/** Refreshes the library, pickers, and the review queue after an archive change. */
+export function invalidateTrickLibrary(queryClient: QueryClient) {
+  for (const queryKey of [trickQueries.all(), reviewQueries.all()]) {
+    void queryClient.invalidateQueries({ queryKey })
+  }
+}
+
 /** Refreshes everything computed from a trick's practice logs after one is added or removed. */
 export function invalidatePracticeData(queryClient: QueryClient, trickId: string) {
   for (const queryKey of [

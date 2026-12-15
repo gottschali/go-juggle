@@ -1129,7 +1129,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get a trick from a readable list */
+        get: operations["get-trick-from-list"];
         /**
          * Put a trick on a list
          * @description Appends the trick unless it is on the list already (Save to list). The list page adds items, tricks or notes, with add-list-item.
@@ -2102,13 +2103,47 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the tricks the user owns or can read
-         * @description Requires Bearer authentication. Lists the signed-in user's tricks (or all tricks readable via public/shared lists when scope=readable).
+         * List owned, library, or readable tricks
+         * @description Requires Bearer authentication. Defaults to the signed-in user's own tricks.
          */
         get: operations["list-tricks"];
         put?: never;
         /** Create a trick */
         post: operations["create-trick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/community": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse the community catalog by popularity */
+        get: operations["list-community-tricks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/community/basics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the community starter tricks to the library */
+        post: operations["add-community-basics"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2215,7 +2250,7 @@ export interface paths {
         };
         /**
          * Get a trick
-         * @description Returns a trick by UUID if it is on a public/built-in list or owned by the authenticated caller.
+         * @description Returns a readable trick by UUID. A merged trick resolves to the surviving trick if the caller can read it.
          */
         get: operations["get-trick"];
         /** Replace a trick's details */
@@ -2245,6 +2280,41 @@ export interface paths {
         post?: never;
         /** Animate a trick with the animator's defaults again */
         delete: operations["clear-trick-animation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/community-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find community alternatives to copying a trick */
+        get: operations["list-trick-community-matches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/community-merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview a community trick merge as a moderator */
+        get: operations["preview-community-merge"];
+        put?: never;
+        /** Merge a community trick into another as a moderator */
+        post: operations["merge-community-tricks"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2297,6 +2367,25 @@ export interface paths {
         get: operations["suggest-trick-criterion"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the viewer's library entry for a trick */
+        get: operations["get-trick-library-entry"];
+        /** Archive or restore the viewer's existing library entry */
+        put: operations["set-trick-library-archived"];
+        /** Add a community trick to the library or restore it from the archive */
+        post: operations["add-community-trick-to-library"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2424,6 +2513,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview publication and find community matches */
+        get: operations["preview-trick-publication"];
+        put?: never;
+        /** Publish a trick to the community catalog */
+        post: operations["publish-trick"];
+        /** Return a published trick to its private owner */
+        delete: operations["unpublish-trick"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/rate": {
         parameters: {
             query?: never;
@@ -2438,6 +2546,23 @@ export interface paths {
         post?: never;
         /** Clear the user's own rate for a trick */
         delete: operations["clear-trick-rate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get what jugglers on juggling-records.com have done on a trick's pattern */
+        get: operations["get-trick-records"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2599,6 +2724,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/use-community": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace a private trick with its community version */
+        post: operations["use-community-trick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trivia": {
         parameters: {
             query?: never;
@@ -2746,7 +2888,7 @@ export interface components {
             added: number;
             /** @description For a request with patterns: what was done (in a dry run, would be done) with each, in order */
             lines?: components["schemas"]["PatternLineBody"][];
-            /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
+            /** @description Appended patterns that reused a named trick for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
         };
         AddSiteswapsInputBody: {
@@ -2834,6 +2976,11 @@ export interface components {
             page: string;
             /** Format: date-time */
             resolvedAt: string | null;
+            /**
+             * Format: uuid
+             * @description The trick this feedback is about
+             */
+            trickId?: string;
             userAgent: string;
             /** @description That account's email */
             userEmail: string | null;
@@ -3053,6 +3200,43 @@ export interface components {
              */
             readonly $schema?: string;
             badges: string[] | null;
+        };
+        CommunityCatalogBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CommunityCatalogBody.json
+             */
+            readonly $schema?: string;
+            hasMore: boolean;
+            propCounts?: number[] | null;
+            tricks: components["schemas"]["CommunityCatalogItem"][];
+        };
+        CommunityCatalogItem: {
+            archived: boolean;
+            /** @description The viewer has a membership, which may be archived */
+            inLibrary: boolean;
+            trick: components["schemas"]["TrickBody"];
+        };
+        CommunityMergePreviewBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CommunityMergePreviewBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            combinedListEntries: number;
+            /** Format: int64 */
+            links: number;
+            /** Format: int64 */
+            listEntries: number;
+            /** Format: int64 */
+            practiceRecords: number;
+            /** Format: int64 */
+            references: number;
+            source: components["schemas"]["TrickBody"];
+            target: components["schemas"]["TrickBody"];
         };
         Comparison: {
             /** @enum {string} */
@@ -3709,6 +3893,11 @@ export interface components {
             message: string;
             /** @description The app page it was sent from, e.g. /help */
             page: string;
+            /**
+             * Format: uuid
+             * @description The community trick this feedback is about
+             */
+            trickId?: string;
         };
         Flags: {
             Multiplex: boolean;
@@ -4115,10 +4304,12 @@ export interface components {
             reason: string;
         };
         ImportTrickBody: {
+            /** @description The preview matched a community trick */
+            community?: boolean;
             existingName?: string;
             /**
              * Format: uuid
-             * @description The user's trick the records go to; absent to create a new trick
+             * @description The reviewed community or owned trick; absent to create a new trick
              */
             existingTrickId?: string;
             logs: components["schemas"]["ImportLogBody"][];
@@ -4127,7 +4318,7 @@ export interface components {
             notes: string[];
             /** @description Best-effort guess from the name; empty for none */
             siteswap: string;
-            /** @description Video links, added as media links */
+            /** @description Video URLs, saved in the private note on a community trick */
             videos: string[];
         };
         Item: {
@@ -4367,6 +4558,19 @@ export interface components {
              */
             id: string;
         };
+        MergeCommunityTricksRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/MergeCommunityTricksRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The community trick that stays
+             */
+            targetId: string;
+        };
         MergeGuestRequest: {
             /**
              * Format: uri
@@ -4539,7 +4743,7 @@ export interface components {
             ticked: string[];
         };
         PatternBody: {
-            /** @description The trick's name: the user's trick for the pattern by this name (ignoring case) is used, or their one unnamed trick for it is given the name, or a trick by this name is created */
+            /** @description The trick's optional name. A unique community match for the pattern and name takes precedence over the user's tricks. Names match ignoring case */
             name?: string;
             /** @example 441 */
             notation: string;
@@ -4564,12 +4768,14 @@ export interface components {
             period: components["schemas"]["PeriodConstraint"];
         };
         PatternLineBody: {
+            /** @description Whether the resolved trick is public */
+            community?: boolean;
             /** @description Why an invalid or nameTaken line is skipped */
             error?: string;
             name?: string;
             notation: string;
             /**
-             * @description reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name
+             * @description reused: an existing personal or community trick goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name
              * @enum {string}
              */
             outcome: "reused" | "renamed" | "renamedOnList" | "created" | "onList" | "repeated" | "invalid" | "nameTaken";
@@ -4580,6 +4786,45 @@ export interface components {
             trickId?: string;
             /** @description That trick's name, after a rename; for nameTaken, the trick that has the name */
             trickName?: string;
+        };
+        PatternRecordBody: {
+            /**
+             * Format: int32
+             * @description The record, in catches or seconds
+             */
+            best: number;
+            /** @description Two or three letter country code */
+            holderCountry?: string;
+            /**
+             * Format: int32
+             * @description Jugglers with a result in this unit
+             */
+            jugglers: number;
+            /**
+             * Format: int32
+             * @description Catches, or seconds: half the jugglers got this far
+             */
+            median: number;
+            /** @enum {string} */
+            metric: "catches" | "duration";
+            /**
+             * Format: int32
+             * @description Catches, or seconds: a quarter of the jugglers got this far
+             */
+            p75: number;
+            /** Format: date */
+            performedOn?: string;
+            /** @description The record's page on juggling-records.com */
+            url: string;
+        };
+        PatternRecordsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PatternRecordsBody.json
+             */
+            readonly $schema?: string;
+            records: components["schemas"]["PatternRecordBody"][];
         };
         PatternStatsBody: {
             /**
@@ -4681,6 +4926,7 @@ export interface components {
             ringsAt: number | null;
             /** Format: date-time */
             skippedAt: string | null;
+            trick?: components["schemas"]["TrickBody"];
             /** Format: uuid */
             trickId: string | null;
         };
@@ -4916,6 +5162,39 @@ export interface components {
             signatureTrick?: components["schemas"]["SignatureTrickBody"];
             stats: components["schemas"]["HighlightsBody"];
             username: string;
+        };
+        PublicationMatchBody: {
+            /** @description Whether this entry can replace the private trick */
+            canUse?: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+            /** Format: int32 */
+            props: number | null;
+        };
+        PublicationPreviewBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PublicationPreviewBody.json
+             */
+            readonly $schema?: string;
+            /** @description Public tricks with the same siteswap or a similar name */
+            matches: components["schemas"]["PublicationMatchBody"][];
+            /** @description Suggested public name */
+            name: string;
+        };
+        PublishTrickRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PublishTrickRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Public description. Required for a variation */
+            description: string;
+            /** @description Proposed community name. Can be empty for a siteswap-only trick */
+            name: string;
         };
         PushKeyBody: {
             /**
@@ -5596,6 +5875,11 @@ export interface components {
         SuggestedTrickBody: {
             /** Format: date-time */
             lastPracticedAt: string | null;
+            /**
+             * Format: int32
+             * @description Distinct UTC days the trick was practiced in the last three months
+             */
+            recentPracticeDays?: number;
             trick: components["schemas"]["TrickBody"];
         };
         TagAssignmentBody: {
@@ -5656,6 +5940,7 @@ export interface components {
             /** @enum {string} */
             kind: "trick" | "note" | "review_slot";
             note: string | null;
+            trick?: components["schemas"]["TrickBody"];
             /** Format: uuid */
             trickId: string | null;
         };
@@ -5708,6 +5993,8 @@ export interface components {
             readonly $schema?: string;
             /** @description How the trick is animated; absent for the animator's defaults */
             animation?: components["schemas"]["TrickAnimation"];
+            /** @description Whether the trick is part of the public community catalog */
+            community?: boolean;
             /** Format: date-time */
             createdAt: string;
             description: string | null;
@@ -5716,6 +6003,8 @@ export interface components {
              * @description Published difficulty, 1-10
              */
             difficulty: number | null;
+            /** @description On a single trick that is neither the viewer's nor the community's: whether they keep logs, notes or goals on it */
+            hasMyData?: boolean;
             /** Format: uuid */
             id: string;
             name: string | null;
@@ -5730,10 +6019,21 @@ export interface components {
              * @description How many props the trick takes: numProps if set, else its siteswap's prop count
              */
             props: number | null;
+            /**
+             * Format: date-time
+             * @description When this trick was published to the catalog
+             */
+            publishedAt?: string;
+            /** @description The publisher's username, while their account exists */
+            publishedBy?: string;
+            publisherPictureUrl?: string;
+            publisherProfilePublic?: boolean;
             /** @description Siteswap notation, if the trick is linked to one */
             siteswap: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Whether the current user published this community trick */
+            viewerIsPublisher?: boolean;
         };
         TrickConstraints: {
             difficulty: number[];
@@ -5794,6 +6094,15 @@ export interface components {
             numProps?: number;
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
+        };
+        TrickLibraryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TrickLibraryBody.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
         };
         TrickPattern: {
             /** Format: double */
@@ -6107,6 +6416,19 @@ export interface components {
             /** Format: uuid */
             id: string;
             url: string;
+        };
+        UseCommunityTrickRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UseCommunityTrickRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The community trick to keep
+             */
+            targetId: string;
         };
         UserOutputBody: {
             /**
@@ -7063,8 +7385,26 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Error */
-            default: {
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8655,6 +8995,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AddSiteswapsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-trick-from-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                trickId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
                 };
             };
             /** @description Error */
@@ -11195,8 +11567,8 @@ export interface operations {
     "list-tricks": {
         parameters: {
             query?: {
-                /** @description owned: the user's own tricks; readable: also those on public lists and the user's lists */
-                scope?: "owned" | "readable";
+                /** @description owned: the user's own tricks. library: the user's active library. archived: the user's archive. readable: readable tricks available in pickers */
+                scope?: "owned" | "library" | "archived" | "readable";
             };
             header?: never;
             path?: never;
@@ -11248,6 +11620,80 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-community-tricks": {
+        parameters: {
+            query?: {
+                /** @description Search by name or notation */
+                q?: string;
+                /** @description Comma-separated prop counts */
+                props?: number[] | null;
+                /** @description One difficulty or an inclusive minimum and maximum */
+                difficulty?: number[] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityCatalogBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-community-basics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11613,9 +12059,114 @@ export interface operations {
             };
         };
     };
-    "copy-trick": {
+    "list-trick-community-matches": {
+        parameters: {
+            query?: {
+                /** @description The list the trick is being read from */
+                listId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationMatchBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "preview-community-merge": {
+        parameters: {
+            query: {
+                /** @description The community trick that stays */
+                targetId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityMergePreviewBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "merge-community-tricks": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeCommunityTricksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "copy-trick": {
+        parameters: {
+            query?: {
+                listId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -11777,9 +12328,161 @@ export interface operations {
             };
         };
     };
-    "list-trick-links": {
+    "get-trick-library-entry": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickLibraryBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-trick-library-archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrickLibraryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickLibraryBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-community-trick-to-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-trick-links": {
+        parameters: {
+            query?: {
+                /** @description The list the trick is being read from */
+                listId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12070,6 +12773,184 @@ export interface operations {
             };
         };
     };
+    "preview-trick-publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationPreviewBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "publish-trick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishTrickRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "unpublish-trick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-trick-rate": {
         parameters: {
             query?: never;
@@ -12167,9 +13048,43 @@ export interface operations {
             };
         };
     };
-    "list-trick-references": {
+    "get-trick-records": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternRecordsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-trick-references": {
+        parameters: {
+            query?: {
+                /** @description The list the trick is being read from */
+                listId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -12535,6 +13450,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "use-community-trick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseCommunityTrickRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
             };
             /** @description Error */
             default: {

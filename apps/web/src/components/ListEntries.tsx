@@ -1,3 +1,5 @@
+import { useReadableTrickOptions } from '../hooks/useReadableTrickOptions'
+import { TrickSearchModal } from './TrickSearchModal'
 import {
   ActionIcon,
   Alert,
@@ -5,7 +7,6 @@ import {
   Badge,
   Box,
   Button,
-  Checkbox,
   CloseButton,
   Group,
   Loader,
@@ -61,6 +62,8 @@ import {
   ListNoteIcon,
   MoreIcon,
   AchievedIcon,
+  CompletedIcon,
+  NextUpIcon,
   ResetIcon,
   SortIcon,
   SortDescendingIcon,
@@ -89,6 +92,7 @@ import { ListPathwayGraph } from './ListPathwayGraph'
 import { MetricValueInput } from './MetricValueInput'
 import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
+import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
 
 /** A list entry that is a trick, not a note. */
@@ -299,7 +303,9 @@ function EntryActions({
   const isNote = !isTrickEntry(entry)
   return (
     <Group gap={4} wrap="nowrap" justify="flex-end">
-      {isTrickEntry(entry) ? <AddEntryGoal list={list} entry={entry} /> : null}
+      {isTrickEntry(entry) && list.visibility !== 'public' ? (
+        <AddEntryGoal list={list} entry={entry} />
+      ) : null}
       <Menu position="bottom-end" withinPortal>
         <Tooltip label="More actions">
           <Menu.Target>
@@ -379,10 +385,11 @@ function EntryActions({
  */
 function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[] }) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery(trickQueries.readable())
+  const tricks = useReadableTrickOptions()
+  const [communitySearch, setCommunitySearch] = useState<string>()
   const [writing, { toggle: toggleNote, close: closeNote }] = useDisclosure(false)
   const onList = new Set(entries.filter(isTrickEntry).map((e) => e.trick.id))
-  const options = (tricksQuery.data ?? [])
+  const options = tricks
     .filter((t) => !onList.has(t.id))
     .map((t) => ({ value: t.id, label: trickLabel(t) }))
 
@@ -413,6 +420,8 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
             value={null}
             onSelect={(id) => add.mutate(id)}
             onCreate={(name) => createAndAdd.mutate(name)}
+            onCommunitySearch={setCommunitySearch}
+            initialLimit={32}
             creating={add.isPending || createAndAdd.isPending}
           />
         </Box>
@@ -439,6 +448,14 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
           }}
         />
       ) : null}
+      <TrickSearchModal
+        opened={communitySearch !== undefined}
+        onClose={() => setCommunitySearch(undefined)}
+        rows={tricks.map((trick) => ({ trick }))}
+        communitySearch={communitySearch}
+        exclude={onList}
+        onPick={(trick) => add.mutate(trick.id)}
+      />
       <ErrorText error={add.error ?? createAndAdd.error} />
     </Stack>
   )
@@ -467,44 +484,25 @@ function TrickNote({ note }: { note: string }) {
 
 /**
  * Under an item of a pathway list: where the viewer stands on it (next up,
- * done), what it comes after, and for an item without goals the viewer's own
- * "I can do this" tick.
+ * done) and what it comes after. The viewer ticks what they can do in the
+ * learning path layout (ListPathwayGraph).
  */
-function PathwayHints({
-  state,
-  after,
-  ticked,
-  onTick,
-}: {
-  state: PathwayStatus
-  after: string[]
-  /** Whether the viewer ticked it; undefined where they can't (signed out, or it has goals). */
-  ticked?: boolean
-  onTick: (ticked: boolean) => void
-}) {
+function PathwayHints({ state, after }: { state: PathwayStatus; after: string[] }) {
   return (
     <Group gap="xs" wrap="wrap">
       {state === 'next' ? (
-        <Badge size="xs" color={accentColor}>
+        <StatusMark icon={NextUpIcon} color={accentColor}>
           Next up
-        </Badge>
+        </StatusMark>
       ) : state === 'done' ? (
-        <Badge size="xs" color={achievedColor}>
+        <StatusMark icon={CompletedIcon} color={achievedColor}>
           Done
-        </Badge>
+        </StatusMark>
       ) : null}
       {after.length > 0 ? (
         <Text size="xs" c="dimmed">
           After {after.join(', ')}
         </Text>
-      ) : null}
-      {ticked !== undefined ? (
-        <Checkbox
-          size="xs"
-          label="I can do this"
-          checked={ticked}
-          onChange={(e) => onTick(e.currentTarget.checked)}
-        />
       ) : null}
     </Group>
   )
@@ -745,7 +743,13 @@ export function ListEntries({
     key: 'list-hidden-columns',
     defaultValue: ['createdAt'],
   })
-  const hasGoals = (entriesQuery.data ?? []).some((e) => e.goals.length > 0)
+  const entries =
+    list.visibility === 'public'
+      ? (entriesQuery.data ?? []).map((entry) =>
+          entry.goals.length ? { ...entry, goals: [] } : entry,
+        )
+      : (entriesQuery.data ?? [])
+  const hasGoals = entries.some((e) => e.goals.length > 0)
   // Goals only on a list that sets some, Last practiced only for a viewer with practice.
   const columns = Object.entries(listColumns).filter(
     ([key]) => (key !== 'lastPracticedAt' || loggedIn) && (key !== 'progress' || hasGoals),
@@ -758,7 +762,6 @@ export function ListEntries({
     },
   })
 
-  const entries = entriesQuery.data ?? []
   const tricks = entries.filter(isTrickEntry)
   const trickIds = tricks.map((e) => e.trick.id)
   const inListOrder = isListOrder(sort)
@@ -795,8 +798,6 @@ export function ListEntries({
       <PathwayHints
         state={status.get(entry.id) ?? 'later'}
         after={(before.get(entry.id) ?? []).map((id) => labels.get(id) ?? '')}
-        ticked={loggedIn && entry.goals.length === 0 ? ticked.has(entry.id) : undefined}
-        onTick={(value) => tick.mutate({ itemId: entry.id, ticked: value })}
       />
     ) : null
 
@@ -817,7 +818,7 @@ export function ListEntries({
     ) : null
 
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" data-tour="list-entries">
       {list.owned ? <AddListItem listId={list.id} entries={entries} /> : null}
       {loggedIn && tricks.length > 0 ? (
         <Group gap="xs" data-testid="list-batch-actions">
@@ -956,6 +957,7 @@ export function ListEntries({
       {showGraph && entriesQuery.data ? (
         !isPathway || pathwayQuery.data ? (
           <ListPathwayGraph
+            listId={list.visibility !== 'private' ? list.id : undefined}
             entries={entries}
             edges={edges}
             suggestions={pathwayQuery.data?.suggestions ?? []}
@@ -963,6 +965,15 @@ export function ListEntries({
             editable={list.owned && editingEdges}
             onAddEdge={(from, to) => changeEdge.mutate({ from, to, add: true })}
             onRemoveEdge={(from, to) => changeEdge.mutate({ from, to, add: false })}
+            tick={
+              isPathway && loggedIn
+                ? {
+                    ticked,
+                    canTick: (entry) => entry.goals.length === 0,
+                    onTick: (itemId, value) => tick.mutate({ itemId, ticked: value }),
+                  }
+                : undefined
+            }
           />
         ) : pathwayQuery.isError ? null : (
           <Loader />
@@ -991,7 +1002,14 @@ export function ListEntries({
             isTrickEntry(entry) ? (
               <Stack gap={4}>
                 <Group align="flex-start" wrap="nowrap" justify="space-between">
-                  <TrickCard row={entry} linked withoutLastPracticed />
+                  <TrickCard
+                    row={entry}
+                    linked
+                    listId={
+                      list.visibility !== 'private' && !entry.trick.community ? list.id : undefined
+                    }
+                    withoutLastPracticed
+                  />
                   {actions(entry)}
                 </Group>
                 {entry.note ? <TrickNote note={entry.note} /> : null}
@@ -1028,7 +1046,17 @@ export function ListEntries({
               render: (entry) =>
                 isTrickEntry(entry) ? (
                   <Stack gap={2}>
-                    <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" fw={500}>
+                    <Anchor
+                      component={Link}
+                      to={trickHref(
+                        entry.trick.id,
+                        list.visibility !== 'private' && !entry.trick.community
+                          ? list.id
+                          : undefined,
+                      )}
+                      size="sm"
+                      fw={500}
+                    >
                       {trickLabel(entry.trick)}
                     </Anchor>
                     {entry.note ? <TrickNote note={entry.note} /> : null}

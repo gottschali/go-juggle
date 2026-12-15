@@ -1,0 +1,4782 @@
+[
+  {
+    "siteswap": "5",
+    "records": {
+      "catches": {
+        "jugglers": 167,
+        "p25": 58,
+        "median": 230,
+        "p75": 900,
+        "best": 8300,
+        "country": "no",
+        "date": "2016-10-29",
+        "url": "https://www.juggling-records.com/view_record?r=6534"
+      },
+      "seconds": {
+        "jugglers": 146,
+        "p25": 247,
+        "median": 417,
+        "p75": 914,
+        "best": 13485,
+        "country": "hu",
+        "date": "2026-03-11",
+        "url": "https://www.juggling-records.com/view_record?r=64458"
+      }
+    }
+  },
+  {
+    "siteswap": "3",
+    "records": {
+      "catches": {
+        "jugglers": 81,
+        "p25": 103,
+        "median": 246,
+        "p75": 1200,
+        "best": 30470,
+        "country": "us",
+        "date": "2007-11-02",
+        "url": "https://www.juggling-records.com/view_record?r=2165"
+      },
+      "seconds": {
+        "jugglers": 164,
+        "p25": 514,
+        "median": 1138,
+        "p75": 3420,
+        "best": 17715,
+        "country": "gb",
+        "date": "2004-02-12",
+        "url": "https://www.juggling-records.com/view_record?r=46847"
+      }
+    }
+  },
+  {
+    "siteswap": "7",
+    "records": {
+      "catches": {
+        "jugglers": 198,
+        "p25": 20,
+        "median": 68,
+        "p75": 177,
+        "best": 1218,
+        "country": "gb",
+        "date": "2022-07-22",
+        "url": "https://www.juggling-records.com/view_record?r=36352"
+      },
+      "seconds": {
+        "jugglers": 39,
+        "p25": 63,
+        "median": 85,
+        "p75": 155,
+        "best": 490,
+        "country": "gb",
+        "date": "2021-03-08",
+        "url": "https://www.juggling-records.com/view_record?r=20270"
+      }
+    }
+  },
+  {
+    "siteswap": "4",
+    "records": {
+      "catches": {
+        "jugglers": 92,
+        "p25": 78,
+        "median": 120,
+        "p75": 400,
+        "best": 8600,
+        "date": "2005-09-25",
+        "url": "https://www.juggling-records.com/view_record?r=3322"
+      },
+      "seconds": {
+        "jugglers": 126,
+        "p25": 190,
+        "median": 420,
+        "p75": 1133,
+        "best": 11640,
+        "country": "de",
+        "date": "2026-12-05",
+        "url": "https://www.juggling-records.com/view_record?r=71092"
+      }
+    }
+  },
+  {
+    "siteswap": "6",
+    "records": {
+      "catches": {
+        "jugglers": 180,
+        "p25": 22,
+        "median": 89,
+        "p75": 189,
+        "best": 1152,
+        "country": "nl",
+        "date": "2018-11-19",
+        "url": "https://www.juggling-records.com/view_record?r=8667"
+      },
+      "seconds": {
+        "jugglers": 30,
+        "p25": 80,
+        "median": 137,
+        "p75": 210,
+        "best": 900,
+        "country": "hu",
+        "date": "2022-05-25",
+        "url": "https://www.juggling-records.com/view_record?r=69176"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,4)",
+    "records": {
+      "catches": {
+        "jugglers": 114,
+        "p25": 58,
+        "median": 100,
+        "p75": 241,
+        "best": 8000,
+        "country": "us",
+        "date": "2026-11-11",
+        "url": "https://www.juggling-records.com/view_record?r=70601"
+      },
+      "seconds": {
+        "jugglers": 56,
+        "p25": 100,
+        "median": 184,
+        "p75": 340,
+        "best": 3602,
+        "country": "de",
+        "date": "2026-01-12",
+        "url": "https://www.juggling-records.com/view_record?r=62847"
+      }
+    }
+  },
+  {
+    "siteswap": "8",
+    "records": {
+      "catches": {
+        "jugglers": 149,
+        "p25": 12,
+        "median": 18,
+        "p75": 40,
+        "best": 204,
+        "country": "gb",
+        "date": "2024-12-01",
+        "url": "https://www.juggling-records.com/view_record?r=53617"
+      }
+    }
+  },
+  {
+    "siteswap": "9",
+    "records": {
+      "catches": {
+        "jugglers": 143,
+        "p25": 9,
+        "median": 18,
+        "p75": 33,
+        "best": 178,
+        "country": "gb",
+        "date": "2022-05-31",
+        "url": "https://www.juggling-records.com/view_record?r=35489"
+      }
+    }
+  },
+  {
+    "siteswap": "51",
+    "records": {
+      "catches": {
+        "jugglers": 88,
+        "p25": 100,
+        "median": 123,
+        "p75": 300,
+        "best": 7550,
+        "country": "fr",
+        "date": "2021-08-21",
+        "url": "https://www.juggling-records.com/view_record?r=28370"
+      },
+      "seconds": {
+        "jugglers": 65,
+        "p25": 95,
+        "median": 168,
+        "p75": 385,
+        "best": 3159,
+        "country": "by",
+        "date": "2026-11-29",
+        "url": "https://www.juggling-records.com/view_record?r=70989"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,6)",
+    "records": {
+      "catches": {
+        "jugglers": 106,
+        "p25": 14,
+        "median": 34,
+        "p75": 94,
+        "best": 1500,
+        "country": "de",
+        "date": "2022-08-29",
+        "url": "https://www.juggling-records.com/view_record?r=37127"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 60,
+        "median": 94,
+        "p75": 167,
+        "best": 335,
+        "country": "de",
+        "date": "2022-08-29",
+        "url": "https://www.juggling-records.com/view_record?r=37127"
+      }
+    }
+  },
+  {
+    "siteswap": "744",
+    "records": {
+      "catches": {
+        "jugglers": 104,
+        "p25": 71,
+        "median": 120,
+        "p75": 240,
+        "best": 7200,
+        "country": "de",
+        "date": "2023-10-12",
+        "url": "https://www.juggling-records.com/view_record?r=44663"
+      },
+      "seconds": {
+        "jugglers": 14,
+        "p25": 88,
+        "median": 110,
+        "p75": 231,
+        "best": 1800,
+        "country": "de",
+        "date": "2023-10-12",
+        "url": "https://www.juggling-records.com/view_record?r=44663"
+      }
+    }
+  },
+  {
+    "siteswap": "441",
+    "records": {
+      "catches": {
+        "jugglers": 62,
+        "p25": 100,
+        "median": 131,
+        "p75": 270,
+        "best": 2184,
+        "country": "us",
+        "date": "2025-10-18",
+        "url": "https://www.juggling-records.com/view_record?r=60938"
+      },
+      "seconds": {
+        "jugglers": 49,
+        "p25": 103,
+        "median": 160,
+        "p75": 420,
+        "best": 2820,
+        "country": "ar",
+        "date": "2022-04-28",
+        "url": "https://www.juggling-records.com/view_record?r=34977"
+      }
+    }
+  },
+  {
+    "siteswap": "71",
+    "records": {
+      "catches": {
+        "jugglers": 92,
+        "p25": 60,
+        "median": 120,
+        "p75": 220,
+        "best": 2640,
+        "country": "fr",
+        "date": "2023-05-13",
+        "url": "https://www.juggling-records.com/view_record?r=42012"
+      },
+      "seconds": {
+        "jugglers": 25,
+        "p25": 71,
+        "median": 93,
+        "p75": 183,
+        "best": 903,
+        "country": "de",
+        "date": "2026-11-10",
+        "url": "https://www.juggling-records.com/view_record?r=70576"
+      }
+    }
+  },
+  {
+    "siteswap": "(8,8)",
+    "records": {
+      "catches": {
+        "jugglers": 97,
+        "p25": 9,
+        "median": 14,
+        "p75": 18,
+        "best": 114,
+        "country": "gb",
+        "date": "2021-03-12",
+        "url": "https://www.juggling-records.com/view_record?r=20369"
+      }
+    }
+  },
+  {
+    "siteswap": "645",
+    "records": {
+      "catches": {
+        "jugglers": 85,
+        "p25": 100,
+        "median": 155,
+        "p75": 336,
+        "best": 12750,
+        "country": "de",
+        "date": "2024-08-28",
+        "url": "https://www.juggling-records.com/view_record?r=51766"
+      },
+      "seconds": {
+        "jugglers": 22,
+        "p25": 71,
+        "median": 90,
+        "p75": 334,
+        "best": 3215,
+        "country": "de",
+        "date": "2024-08-28",
+        "url": "https://www.juggling-records.com/view_record?r=51766"
+      }
+    }
+  },
+  {
+    "siteswap": "423",
+    "records": {
+      "catches": {
+        "jugglers": 53,
+        "p25": 100,
+        "median": 127,
+        "p75": 232,
+        "best": 2250,
+        "date": "2015-02-28",
+        "url": "https://www.juggling-records.com/view_record?r=5185"
+      },
+      "seconds": {
+        "jugglers": 49,
+        "p25": 124,
+        "median": 234,
+        "p75": 570,
+        "best": 5079,
+        "country": "be",
+        "date": "2022-06-12",
+        "url": "https://www.juggling-records.com/view_record?r=35668"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,4)*",
+    "records": {
+      "catches": {
+        "jugglers": 87,
+        "p25": 100,
+        "median": 150,
+        "p75": 305,
+        "best": 1400,
+        "date": "2006-08-29",
+        "url": "https://www.juggling-records.com/view_record?r=1947"
+      },
+      "seconds": {
+        "jugglers": 17,
+        "p25": 78,
+        "median": 115,
+        "p75": 390,
+        "best": 3086,
+        "country": "de",
+        "date": "2024-01-03",
+        "url": "https://www.juggling-records.com/view_record?r=45997"
+      }
+    }
+  },
+  {
+    "siteswap": "97531",
+    "records": {
+      "catches": {
+        "jugglers": 91,
+        "p25": 10,
+        "median": 50,
+        "p75": 195,
+        "best": 3095,
+        "country": "de",
+        "date": "2021-06-27",
+        "url": "https://www.juggling-records.com/view_record?r=25205"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 90,
+        "median": 205,
+        "p75": 230,
+        "best": 596,
+        "country": "de",
+        "date": "2021-06-27",
+        "url": "https://www.juggling-records.com/view_record?r=25205"
+      }
+    }
+  },
+  {
+    "siteswap": "534",
+    "records": {
+      "catches": {
+        "jugglers": 66,
+        "p25": 102,
+        "median": 147,
+        "p75": 306,
+        "best": 2250,
+        "country": "us",
+        "date": "2020-09-17",
+        "url": "https://www.juggling-records.com/view_record?r=11381"
+      },
+      "seconds": {
+        "jugglers": 31,
+        "p25": 94,
+        "median": 125,
+        "p75": 387,
+        "best": 1836,
+        "country": "de",
+        "date": "2026-11-25",
+        "url": "https://www.juggling-records.com/view_record?r=70903"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 57,
+        "p25": 100,
+        "median": 150,
+        "p75": 320,
+        "best": 4240,
+        "country": "no",
+        "date": "2023-11-27",
+        "url": "https://www.juggling-records.com/view_record?r=45264"
+      },
+      "seconds": {
+        "jugglers": 33,
+        "p25": 96,
+        "median": 147,
+        "p75": 220,
+        "best": 1860,
+        "country": "se",
+        "date": "2007-10-06",
+        "url": "https://www.juggling-records.com/view_record?r=2993"
+      }
+    }
+  },
+  {
+    "siteswap": "91",
+    "records": {
+      "catches": {
+        "jugglers": 83,
+        "p25": 36,
+        "median": 88,
+        "p75": 140,
+        "best": 630,
+        "country": "de",
+        "date": "2026-11-16",
+        "url": "https://www.juggling-records.com/view_record?r=70685"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 90,
+        "median": 96,
+        "p75": 130,
+        "best": 130,
+        "country": "de",
+        "date": "2026-11-16",
+        "url": "https://www.juggling-records.com/view_record?r=70685"
+      }
+    }
+  },
+  {
+    "siteswap": "531",
+    "records": {
+      "catches": {
+        "jugglers": 58,
+        "p25": 100,
+        "median": 105,
+        "p75": 222,
+        "best": 1872,
+        "country": "il",
+        "date": "2015-07-15",
+        "url": "https://www.juggling-records.com/view_record?r=14101"
+      },
+      "seconds": {
+        "jugglers": 30,
+        "p25": 79,
+        "median": 128,
+        "p75": 288,
+        "best": 1135,
+        "country": "ru",
+        "date": "2022-03-01",
+        "url": "https://www.juggling-records.com/view_record?r=33608"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,6x)",
+    "records": {
+      "catches": {
+        "jugglers": 68,
+        "p25": 26,
+        "median": 84,
+        "p75": 188,
+        "best": 1600,
+        "country": "de",
+        "date": "2019-06-06",
+        "url": "https://www.juggling-records.com/view_record?r=63193"
+      },
+      "seconds": {
+        "jugglers": 11,
+        "p25": 63,
+        "median": 143,
+        "p75": 465,
+        "best": 587,
+        "country": "de",
+        "date": "2026-02-16",
+        "url": "https://www.juggling-records.com/view_record?r=63846"
+      }
+    }
+  },
+  {
+    "siteswap": "633",
+    "records": {
+      "catches": {
+        "jugglers": 68,
+        "p25": 96,
+        "median": 129,
+        "p75": 200,
+        "best": 1338,
+        "country": "de",
+        "date": "2021-05-28",
+        "url": "https://www.juggling-records.com/view_record?r=24640"
+      },
+      "seconds": {
+        "jugglers": 12,
+        "p25": 60,
+        "median": 108,
+        "p75": 178,
+        "best": 278,
+        "country": "il",
+        "date": "2022-10-26",
+        "url": "https://www.juggling-records.com/view_record?r=37996"
+      }
+    }
+  },
+  {
+    "siteswap": "5551",
+    "records": {
+      "catches": {
+        "jugglers": 61,
+        "p25": 100,
+        "median": 130,
+        "p75": 252,
+        "best": 3480,
+        "country": "cl",
+        "date": "2024-01-04",
+        "url": "https://www.juggling-records.com/view_record?r=46013"
+      },
+      "seconds": {
+        "jugglers": 14,
+        "p25": 95,
+        "median": 240,
+        "p75": 367,
+        "best": 2040,
+        "country": "de",
+        "date": "2022-09-01",
+        "url": "https://www.juggling-records.com/view_record?r=37190"
+      }
+    }
+  },
+  {
+    "siteswap": "(8x,8x)",
+    "records": {
+      "catches": {
+        "jugglers": 70,
+        "p25": 10,
+        "median": 22,
+        "p75": 76,
+        "best": 312,
+        "country": "gb",
+        "date": "2023-05-13",
+        "url": "https://www.juggling-records.com/view_record?r=41994"
+      }
+    }
+  },
+  {
+    "siteswap": "552",
+    "records": {
+      "catches": {
+        "jugglers": 53,
+        "p25": 100,
+        "median": 150,
+        "p75": 200,
+        "best": 1035,
+        "country": "us",
+        "date": "2020-08-25",
+        "url": "https://www.juggling-records.com/view_record?r=10941"
+      },
+      "seconds": {
+        "jugglers": 19,
+        "p25": 147,
+        "median": 236,
+        "p75": 607,
+        "best": 3226,
+        "country": "de",
+        "date": "2026-10-23",
+        "url": "https://www.juggling-records.com/view_record?r=70121"
+      }
+    }
+  },
+  {
+    "siteswap": "756",
+    "records": {
+      "catches": {
+        "jugglers": 65,
+        "p25": 12,
+        "median": 72,
+        "p75": 130,
+        "best": 8000,
+        "country": "de",
+        "date": "2023-10-30",
+        "url": "https://www.juggling-records.com/view_record?r=44871"
+      },
+      "seconds": {
+        "jugglers": 8,
+        "p25": 79,
+        "median": 113,
+        "p75": 154,
+        "best": 1815,
+        "country": "de",
+        "date": "2023-10-30",
+        "url": "https://www.juggling-records.com/view_record?r=44871"
+      }
+    }
+  },
+  {
+    "siteswap": "66661",
+    "records": {
+      "catches": {
+        "jugglers": 66,
+        "p25": 58,
+        "median": 105,
+        "p75": 175,
+        "best": 2320,
+        "country": "de",
+        "date": "2021-08-06",
+        "url": "https://www.juggling-records.com/view_record?r=25835"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 62,
+        "median": 62,
+        "p75": 195,
+        "best": 195,
+        "country": "us",
+        "date": "2025-03-18",
+        "url": "https://www.juggling-records.com/view_record?r=56252"
+      }
+    }
+  },
+  {
+    "siteswap": "(8x,6)*",
+    "records": {
+      "catches": {
+        "jugglers": 65,
+        "p25": 14,
+        "median": 32,
+        "p75": 106,
+        "best": 520,
+        "country": "de",
+        "date": "2026-07-26",
+        "url": "https://www.juggling-records.com/view_record?r=67779"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 112,
+        "median": 112,
+        "p75": 112,
+        "best": 112,
+        "country": "de",
+        "date": "2026-07-26",
+        "url": "https://www.juggling-records.com/view_record?r=67779"
+      }
+    }
+  },
+  {
+    "siteswap": "753",
+    "records": {
+      "catches": {
+        "jugglers": 56,
+        "p25": 60,
+        "median": 102,
+        "p75": 153,
+        "best": 1850,
+        "country": "de",
+        "date": "2026-04-21",
+        "url": "https://www.juggling-records.com/view_record?r=65456"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 76,
+        "median": 92,
+        "p75": 131,
+        "best": 478,
+        "country": "de",
+        "date": "2026-04-21",
+        "url": "https://www.juggling-records.com/view_record?r=65456"
+      }
+    }
+  },
+  {
+    "siteswap": "7531",
+    "records": {
+      "catches": {
+        "jugglers": 55,
+        "p25": 20,
+        "median": 100,
+        "p75": 160,
+        "best": 1178,
+        "country": "de",
+        "date": "2013-08-30",
+        "url": "https://www.juggling-records.com/view_record?r=3310"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 91,
+        "median": 104,
+        "p75": 120,
+        "best": 900,
+        "country": "de",
+        "date": "2017-07-10",
+        "url": "https://www.juggling-records.com/view_record?r=7400"
+      }
+    }
+  },
+  {
+    "siteswap": "561",
+    "records": {
+      "catches": {
+        "jugglers": 51,
+        "p25": 102,
+        "median": 148,
+        "p75": 324,
+        "best": 6000,
+        "country": "de",
+        "date": "2021-09-11",
+        "url": "https://www.juggling-records.com/view_record?r=29856"
+      },
+      "seconds": {
+        "jugglers": 11,
+        "p25": 118,
+        "median": 137,
+        "p75": 215,
+        "best": 1200,
+        "country": "de",
+        "date": "2021-09-11",
+        "url": "https://www.juggling-records.com/view_record?r=29856"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4x)*",
+    "records": {
+      "catches": {
+        "jugglers": 55,
+        "p25": 52,
+        "median": 100,
+        "p75": 212,
+        "best": 2120,
+        "country": "de",
+        "date": "2021-12-05",
+        "url": "https://www.juggling-records.com/view_record?r=31325"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 78,
+        "median": 78,
+        "p75": 78,
+        "best": 78,
+        "country": "us",
+        "date": "2022-06-29",
+        "url": "https://www.juggling-records.com/view_record?r=35987"
+      }
+    }
+  },
+  {
+    "siteswap": "a",
+    "records": {
+      "catches": {
+        "jugglers": 55,
+        "p25": 10,
+        "median": 12,
+        "p75": 16,
+        "best": 51,
+        "country": "gb",
+        "date": "2024-05-19",
+        "url": "https://www.juggling-records.com/view_record?r=49134"
+      }
+    }
+  },
+  {
+    "siteswap": "b1",
+    "records": {
+      "catches": {
+        "jugglers": 54,
+        "p25": 13,
+        "median": 24,
+        "p75": 66,
+        "best": 160,
+        "country": "us",
+        "date": "2020-08-02",
+        "url": "https://www.juggling-records.com/view_record?r=11279"
+      }
+    }
+  },
+  {
+    "siteswap": "b97531",
+    "records": {
+      "catches": {
+        "jugglers": 52,
+        "p25": 6,
+        "median": 18,
+        "p75": 102,
+        "best": 410,
+        "country": "nl",
+        "date": "2019-08-12",
+        "url": "https://www.juggling-records.com/view_record?r=51567"
+      }
+    }
+  },
+  {
+    "siteswap": "663",
+    "records": {
+      "catches": {
+        "jugglers": 48,
+        "p25": 47,
+        "median": 108,
+        "p75": 186,
+        "best": 750,
+        "country": "jp",
+        "date": "2026-01-24",
+        "url": "https://www.juggling-records.com/view_record?r=63248"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 160,
+        "median": 160,
+        "p75": 268,
+        "best": 268,
+        "country": "de",
+        "date": "2026-04-24",
+        "url": "https://www.juggling-records.com/view_record?r=65541"
+      }
+    }
+  },
+  {
+    "siteswap": "(a,a)",
+    "records": {
+      "catches": {
+        "jugglers": 49,
+        "p25": 10,
+        "median": 10,
+        "p75": 16,
+        "best": 26,
+        "country": "gb",
+        "date": "2018-07-17",
+        "url": "https://www.juggling-records.com/view_record?r=7507"
+      }
+    }
+  },
+  {
+    "siteswap": "55550",
+    "records": {
+      "catches": {
+        "jugglers": 39,
+        "p25": 102,
+        "median": 184,
+        "p75": 225,
+        "best": 1200,
+        "country": "il",
+        "date": "2023-11-11",
+        "url": "https://www.juggling-records.com/view_record?r=45053"
+      },
+      "seconds": {
+        "jugglers": 15,
+        "p25": 89,
+        "median": 146,
+        "p75": 262,
+        "best": 1200,
+        "country": "de",
+        "date": "2021-03-14",
+        "url": "https://www.juggling-records.com/view_record?r=20492"
+      }
+    }
+  },
+  {
+    "siteswap": "771",
+    "records": {
+      "catches": {
+        "jugglers": 46,
+        "p25": 66,
+        "median": 120,
+        "p75": 224,
+        "best": 2298,
+        "country": "de",
+        "date": "2025-11-25",
+        "url": "https://www.juggling-records.com/view_record?r=61734"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 65,
+        "median": 65,
+        "p75": 90,
+        "best": 90,
+        "country": "hu",
+        "date": "2026-09-23",
+        "url": "https://www.juggling-records.com/view_record?r=69121"
+      }
+    }
+  },
+  {
+    "siteswap": "966",
+    "records": {
+      "catches": {
+        "jugglers": 44,
+        "p25": 15,
+        "median": 30,
+        "p75": 93,
+        "best": 345,
+        "country": "de",
+        "date": "2024-02-05",
+        "url": "https://www.juggling-records.com/view_record?r=46793"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 75,
+        "median": 75,
+        "p75": 75,
+        "best": 75,
+        "country": "de",
+        "date": "2024-02-05",
+        "url": "https://www.juggling-records.com/view_record?r=46793"
+      }
+    }
+  },
+  {
+    "siteswap": "(4x,4x)",
+    "records": {
+      "catches": {
+        "jugglers": 36,
+        "p25": 90,
+        "median": 164,
+        "p75": 335,
+        "best": 3020,
+        "country": "us",
+        "date": "2020-04-26",
+        "url": "https://www.juggling-records.com/view_record?r=9824"
+      },
+      "seconds": {
+        "jugglers": 13,
+        "p25": 72,
+        "median": 190,
+        "p75": 271,
+        "best": 1500,
+        "country": "de",
+        "date": "2021-04-04",
+        "url": "https://www.juggling-records.com/view_record?r=22565"
+      }
+    }
+  },
+  {
+    "siteswap": "55514",
+    "records": {
+      "catches": {
+        "jugglers": 37,
+        "p25": 100,
+        "median": 127,
+        "p75": 425,
+        "best": 5000,
+        "country": "de",
+        "date": "2026-04-01",
+        "url": "https://www.juggling-records.com/view_record?r=64998"
+      },
+      "seconds": {
+        "jugglers": 10,
+        "p25": 186,
+        "median": 209,
+        "p75": 465,
+        "best": 1181,
+        "country": "by",
+        "date": "2026-02-06",
+        "url": "https://www.juggling-records.com/view_record?r=63617"
+      }
+    }
+  },
+  {
+    "siteswap": "777771",
+    "records": {
+      "catches": {
+        "jugglers": 43,
+        "p25": 18,
+        "median": 36,
+        "p75": 105,
+        "best": 2100,
+        "country": "de",
+        "date": "2026-05-16",
+        "url": "https://www.juggling-records.com/view_record?r=65947"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 38,
+        "p25": 40,
+        "median": 102,
+        "p75": 250,
+        "best": 1010,
+        "country": "de",
+        "date": "2020-08-09",
+        "url": "https://www.juggling-records.com/view_record?r=58177"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 60,
+        "median": 72,
+        "p75": 75,
+        "best": 240,
+        "country": "de",
+        "date": "2020-08-09",
+        "url": "https://www.juggling-records.com/view_record?r=58177"
+      }
+    }
+  },
+  {
+    "siteswap": "94444",
+    "records": {
+      "catches": {
+        "jugglers": 42,
+        "p25": 25,
+        "median": 70,
+        "p75": 125,
+        "best": 1000,
+        "country": "de",
+        "date": "2026-06-30",
+        "url": "https://www.juggling-records.com/view_record?r=67238"
+      }
+    }
+  },
+  {
+    "siteswap": "855",
+    "records": {
+      "catches": {
+        "jugglers": 41,
+        "p25": 12,
+        "median": 75,
+        "p75": 186,
+        "best": 1250,
+        "country": "de",
+        "date": "2026-10-15",
+        "url": "https://www.juggling-records.com/view_record?r=69919"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 274,
+        "median": 274,
+        "p75": 274,
+        "best": 274,
+        "country": "de",
+        "date": "2026-10-15",
+        "url": "https://www.juggling-records.com/view_record?r=69919"
+      }
+    }
+  },
+  {
+    "siteswap": "[33]",
+    "records": {
+      "catches": {
+        "jugglers": 32,
+        "p25": 56,
+        "median": 144,
+        "p75": 280,
+        "best": 1490,
+        "country": "no",
+        "date": "2021-06-21",
+        "url": "https://www.juggling-records.com/view_record?r=25027"
+      },
+      "seconds": {
+        "jugglers": 14,
+        "p25": 105,
+        "median": 137,
+        "p75": 470,
+        "best": 860,
+        "country": "us",
+        "date": "1991-05-27",
+        "url": "https://www.juggling-records.com/view_record?r=39655"
+      }
+    }
+  },
+  {
+    "siteswap": "642",
+    "records": {
+      "catches": {
+        "jugglers": 38,
+        "p25": 100,
+        "median": 110,
+        "p75": 300,
+        "best": 2000,
+        "country": "de",
+        "date": "2026-06-24",
+        "url": "https://www.juggling-records.com/view_record?r=66772"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 100,
+        "median": 107,
+        "p75": 147,
+        "best": 240,
+        "country": "no",
+        "date": "2020-12-19",
+        "url": "https://www.juggling-records.com/view_record?r=15913"
+      }
+    }
+  },
+  {
+    "siteswap": "741",
+    "records": {
+      "catches": {
+        "jugglers": 36,
+        "p25": 100,
+        "median": 150,
+        "p75": 268,
+        "best": 4200,
+        "country": "de",
+        "date": "2021-09-11",
+        "url": "https://www.juggling-records.com/view_record?r=29855"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 75,
+        "median": 86,
+        "p75": 98,
+        "best": 240,
+        "country": "no",
+        "date": "2020-12-19",
+        "url": "https://www.juggling-records.com/view_record?r=15903"
+      }
+    }
+  },
+  {
+    "siteswap": "774",
+    "records": {
+      "catches": {
+        "jugglers": 37,
+        "p25": 12,
+        "median": 72,
+        "p75": 114,
+        "best": 768,
+        "country": "de",
+        "date": "2026-03-25",
+        "url": "https://www.juggling-records.com/view_record?r=64783"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 173,
+        "median": 173,
+        "p75": 173,
+        "best": 173,
+        "country": "de",
+        "date": "2026-03-25",
+        "url": "https://www.juggling-records.com/view_record?r=64783"
+      }
+    }
+  },
+  {
+    "siteswap": "45123",
+    "records": {
+      "catches": {
+        "jugglers": 25,
+        "p25": 108,
+        "median": 250,
+        "p75": 636,
+        "best": 2000,
+        "country": "gr",
+        "date": "2021-01-05",
+        "url": "https://www.juggling-records.com/view_record?r=17463"
+      },
+      "seconds": {
+        "jugglers": 15,
+        "p25": 103,
+        "median": 165,
+        "p75": 620,
+        "best": 1711,
+        "country": "ru",
+        "date": "2022-06-07",
+        "url": "https://www.juggling-records.com/view_record?r=35596"
+      }
+    }
+  },
+  {
+    "siteswap": "55050",
+    "records": {
+      "catches": {
+        "jugglers": 23,
+        "p25": 102,
+        "median": 136,
+        "p75": 495,
+        "best": 3000,
+        "country": "de",
+        "date": "2026-02-04",
+        "url": "https://www.juggling-records.com/view_record?r=63552"
+      },
+      "seconds": {
+        "jugglers": 18,
+        "p25": 105,
+        "median": 130,
+        "p75": 292,
+        "best": 1943,
+        "country": "by",
+        "date": "2026-03-27",
+        "url": "https://www.juggling-records.com/view_record?r=64949"
+      }
+    }
+  },
+  {
+    "siteswap": "7441",
+    "records": {
+      "catches": {
+        "jugglers": 36,
+        "p25": 34,
+        "median": 120,
+        "p75": 168,
+        "best": 900,
+        "country": "de",
+        "date": "2020-10-19",
+        "url": "https://www.juggling-records.com/view_record?r=13607"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 76,
+        "median": 76,
+        "p75": 76,
+        "best": 76,
+        "country": "us",
+        "date": "2022-06-08",
+        "url": "https://www.juggling-records.com/view_record?r=35615"
+      }
+    }
+  },
+  {
+    "siteswap": "b",
+    "records": {
+      "catches": {
+        "jugglers": 36,
+        "p25": 11,
+        "median": 13,
+        "p75": 15,
+        "best": 34,
+        "country": "gb",
+        "date": "2022-10-11",
+        "url": "https://www.juggling-records.com/view_record?r=37789"
+      }
+    }
+  },
+  {
+    "siteswap": "864",
+    "records": {
+      "catches": {
+        "jugglers": 35,
+        "p25": 12,
+        "median": 60,
+        "p75": 147,
+        "best": 402,
+        "country": "de",
+        "date": "2026-04-03",
+        "url": "https://www.juggling-records.com/view_record?r=65035"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 93,
+        "median": 93,
+        "p75": 93,
+        "best": 93,
+        "country": "de",
+        "date": "2026-04-03",
+        "url": "https://www.juggling-records.com/view_record?r=65035"
+      }
+    }
+  },
+  {
+    "siteswap": "9555",
+    "records": {
+      "catches": {
+        "jugglers": 34,
+        "p25": 28,
+        "median": 100,
+        "p75": 120,
+        "best": 1214,
+        "country": "de",
+        "date": "2025-07-24",
+        "url": "https://www.juggling-records.com/view_record?r=59134"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 69,
+        "median": 75,
+        "p75": 274,
+        "best": 274,
+        "country": "de",
+        "date": "2025-07-24",
+        "url": "https://www.juggling-records.com/view_record?r=59134"
+      }
+    }
+  },
+  {
+    "siteswap": "53",
+    "records": {
+      "catches": {
+        "jugglers": 28,
+        "p25": 100,
+        "median": 110,
+        "p75": 190,
+        "best": 3000,
+        "country": "de",
+        "date": "2025-01-12",
+        "url": "https://www.juggling-records.com/view_record?r=54307"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 90,
+        "median": 191,
+        "p75": 277,
+        "best": 914,
+        "country": "de",
+        "date": "2025-01-12",
+        "url": "https://www.juggling-records.com/view_record?r=54307"
+      }
+    }
+  },
+  {
+    "siteswap": "55500",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 103,
+        "median": 174,
+        "p75": 300,
+        "best": 750,
+        "date": "2015-02-28",
+        "url": "https://www.juggling-records.com/view_record?r=5189"
+      },
+      "seconds": {
+        "jugglers": 18,
+        "p25": 120,
+        "median": 180,
+        "p75": 367,
+        "best": 1139,
+        "country": "no",
+        "date": "2022-03-31",
+        "url": "https://www.juggling-records.com/view_record?r=34341"
+      }
+    }
+  },
+  {
+    "siteswap": "5671234",
+    "records": {
+      "catches": {
+        "jugglers": 28,
+        "p25": 98,
+        "median": 141,
+        "p75": 252,
+        "best": 2324,
+        "country": "de",
+        "date": "2022-03-28",
+        "url": "https://www.juggling-records.com/view_record?r=34280"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 80,
+        "median": 105,
+        "p75": 150,
+        "best": 600,
+        "country": "de",
+        "date": "2022-03-28",
+        "url": "https://www.juggling-records.com/view_record?r=34280"
+      }
+    }
+  },
+  {
+    "siteswap": "714",
+    "records": {
+      "catches": {
+        "jugglers": 28,
+        "p25": 60,
+        "median": 171,
+        "p75": 200,
+        "best": 2256,
+        "country": "de",
+        "date": "2020-06-11",
+        "url": "https://www.juggling-records.com/view_record?r=10250"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 74,
+        "median": 95,
+        "p75": 125,
+        "best": 600,
+        "country": "de",
+        "date": "2020-06-11",
+        "url": "https://www.juggling-records.com/view_record?r=10250"
+      }
+    }
+  },
+  {
+    "siteswap": "75314",
+    "records": {
+      "catches": {
+        "jugglers": 31,
+        "p25": 70,
+        "median": 127,
+        "p75": 210,
+        "best": 1160,
+        "country": "de",
+        "date": "2020-11-02",
+        "url": "https://www.juggling-records.com/view_record?r=13743"
+      }
+    }
+  },
+  {
+    "siteswap": "52512",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 104,
+        "median": 160,
+        "p75": 730,
+        "best": 4180,
+        "country": "fr",
+        "date": "2023-04-19",
+        "url": "https://www.juggling-records.com/view_record?r=41508"
+      },
+      "seconds": {
+        "jugglers": 21,
+        "p25": 140,
+        "median": 264,
+        "p75": 445,
+        "best": 900,
+        "country": "de",
+        "date": "2021-03-14",
+        "url": "https://www.juggling-records.com/view_record?r=20491"
+      }
+    }
+  },
+  {
+    "siteswap": "[44]",
+    "records": {
+      "catches": {
+        "jugglers": 30,
+        "p25": 16,
+        "median": 33,
+        "p75": 106,
+        "best": 480,
+        "country": "us",
+        "date": "1995-12-12",
+        "url": "https://www.juggling-records.com/view_record?r=39633"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 67,
+        "median": 67,
+        "p75": 67,
+        "best": 67,
+        "country": "fr",
+        "date": "2017-03-09",
+        "url": "https://www.juggling-records.com/view_record?r=15235"
+      }
+    }
+  },
+  {
+    "siteswap": "(8,8)(4,4)",
+    "records": {
+      "catches": {
+        "jugglers": 29,
+        "p25": 18,
+        "median": 62,
+        "p75": 124,
+        "best": 848,
+        "country": "gb",
+        "date": "2022-07-24",
+        "url": "https://www.juggling-records.com/view_record?r=36468"
+      }
+    }
+  },
+  {
+    "siteswap": "7777770",
+    "records": {
+      "catches": {
+        "jugglers": 29,
+        "p25": 17,
+        "median": 31,
+        "p75": 102,
+        "best": 1176,
+        "country": "de",
+        "date": "2025-11-05",
+        "url": "https://www.juggling-records.com/view_record?r=61226"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 101,
+        "median": 101,
+        "p75": 101,
+        "best": 101,
+        "country": "gb",
+        "date": "2021-08-17",
+        "url": "https://www.juggling-records.com/view_record?r=25946"
+      }
+    }
+  },
+  {
+    "siteswap": "867",
+    "records": {
+      "catches": {
+        "jugglers": 29,
+        "p25": 16,
+        "median": 60,
+        "p75": 153,
+        "best": 1040,
+        "country": "de",
+        "date": "2026-06-02",
+        "url": "https://www.juggling-records.com/view_record?r=66320"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 115,
+        "median": 115,
+        "p75": 214,
+        "best": 214,
+        "country": "de",
+        "date": "2026-06-02",
+        "url": "https://www.juggling-records.com/view_record?r=66320"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,4)(4x,0)*",
+    "records": {
+      "catches": {
+        "jugglers": 19,
+        "p25": 150,
+        "median": 309,
+        "p75": 600,
+        "best": 2463,
+        "country": "cl",
+        "date": "2024-01-20",
+        "url": "https://www.juggling-records.com/view_record?r=46423"
+      },
+      "seconds": {
+        "jugglers": 13,
+        "p25": 133,
+        "median": 191,
+        "p75": 350,
+        "best": 1874,
+        "country": "by",
+        "date": "2025-09-08",
+        "url": "https://www.juggling-records.com/view_record?r=63191"
+      }
+    }
+  },
+  {
+    "siteswap": "522",
+    "records": {
+      "catches": {
+        "jugglers": 20,
+        "p25": 100,
+        "median": 110,
+        "p75": 242,
+        "best": 3150,
+        "country": "se",
+        "date": "2016-10-23",
+        "url": "https://www.juggling-records.com/view_record?r=6220"
+      },
+      "seconds": {
+        "jugglers": 10,
+        "p25": 130,
+        "median": 145,
+        "p75": 600,
+        "best": 4616,
+        "country": "us",
+        "date": "2021-12-26",
+        "url": "https://www.juggling-records.com/view_record?r=31746"
+      }
+    }
+  },
+  {
+    "siteswap": "723",
+    "records": {
+      "catches": {
+        "jugglers": 27,
+        "p25": 32,
+        "median": 100,
+        "p75": 162,
+        "best": 1530,
+        "country": "de",
+        "date": "2020-08-07",
+        "url": "https://www.juggling-records.com/view_record?r=10604"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 65,
+        "median": 70,
+        "p75": 420,
+        "best": 420,
+        "country": "de",
+        "date": "2020-08-07",
+        "url": "https://www.juggling-records.com/view_record?r=10604"
+      }
+    }
+  },
+  {
+    "siteswap": "7333",
+    "records": {
+      "catches": {
+        "jugglers": 27,
+        "p25": 27,
+        "median": 88,
+        "p75": 104,
+        "best": 1024,
+        "country": "de",
+        "date": "2020-11-25",
+        "url": "https://www.juggling-records.com/view_record?r=14798"
+      }
+    }
+  },
+  {
+    "siteswap": "74414",
+    "records": {
+      "catches": {
+        "jugglers": 26,
+        "p25": 80,
+        "median": 110,
+        "p75": 225,
+        "best": 3200,
+        "country": "de",
+        "date": "2020-11-18",
+        "url": "https://www.juggling-records.com/view_record?r=13852"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 63,
+        "median": 67,
+        "p75": 660,
+        "best": 800,
+        "country": "de",
+        "date": "2020-11-18",
+        "url": "https://www.juggling-records.com/view_record?r=13852"
+      }
+    }
+  },
+  {
+    "siteswap": "(8,4)*",
+    "records": {
+      "catches": {
+        "jugglers": 25,
+        "p25": 24,
+        "median": 42,
+        "p75": 120,
+        "best": 359,
+        "country": "de",
+        "date": "2025-11-12",
+        "url": "https://www.juggling-records.com/view_record?r=61393"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 90,
+        "median": 90,
+        "p75": 152,
+        "best": 152,
+        "country": "no",
+        "date": "2022-03-09",
+        "url": "https://www.juggling-records.com/view_record?r=33766"
+      }
+    }
+  },
+  {
+    "siteswap": "(8x,4)(4,4)*",
+    "records": {
+      "catches": {
+        "jugglers": 26,
+        "p25": 40,
+        "median": 100,
+        "p75": 135,
+        "best": 2312,
+        "country": "de",
+        "date": "2026-09-09",
+        "url": "https://www.juggling-records.com/view_record?r=68638"
+      }
+    }
+  },
+  {
+    "siteswap": "88441",
+    "records": {
+      "catches": {
+        "jugglers": 26,
+        "p25": 10,
+        "median": 40,
+        "p75": 125,
+        "best": 550,
+        "country": "de",
+        "date": "2025-12-17",
+        "url": "https://www.juggling-records.com/view_record?r=62125"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,4)(4x,4x)",
+    "records": {
+      "catches": {
+        "jugglers": 23,
+        "p25": 100,
+        "median": 135,
+        "p75": 200,
+        "best": 3600,
+        "country": "de",
+        "date": "2021-04-17",
+        "url": "https://www.juggling-records.com/view_record?r=23270"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 155,
+        "median": 207,
+        "p75": 220,
+        "best": 900,
+        "country": "de",
+        "date": "2021-04-17",
+        "url": "https://www.juggling-records.com/view_record?r=23270"
+      }
+    }
+  },
+  {
+    "siteswap": "64514",
+    "records": {
+      "catches": {
+        "jugglers": 20,
+        "p25": 117,
+        "median": 130,
+        "p75": 240,
+        "best": 2500,
+        "country": "de",
+        "date": "2021-06-11",
+        "url": "https://www.juggling-records.com/view_record?r=24867"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 63,
+        "median": 180,
+        "p75": 193,
+        "best": 600,
+        "country": "de",
+        "date": "2021-06-11",
+        "url": "https://www.juggling-records.com/view_record?r=24867"
+      }
+    }
+  },
+  {
+    "siteswap": "660",
+    "records": {
+      "catches": {
+        "jugglers": 22,
+        "p25": 86,
+        "median": 106,
+        "p75": 122,
+        "best": 1132,
+        "country": "de",
+        "date": "2026-02-22",
+        "url": "https://www.juggling-records.com/view_record?r=64002"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 75,
+        "median": 126,
+        "p75": 365,
+        "best": 365,
+        "country": "us",
+        "date": "2022-06-22",
+        "url": "https://www.juggling-records.com/view_record?r=35889"
+      }
+    }
+  },
+  {
+    "siteswap": "75751",
+    "records": {
+      "catches": {
+        "jugglers": 25,
+        "p25": 25,
+        "median": 100,
+        "p75": 150,
+        "best": 1500,
+        "country": "de",
+        "date": "2022-08-29",
+        "url": "https://www.juggling-records.com/view_record?r=37122"
+      }
+    }
+  },
+  {
+    "siteswap": "77772",
+    "records": {
+      "catches": {
+        "jugglers": 24,
+        "p25": 16,
+        "median": 28,
+        "p75": 104,
+        "best": 2080,
+        "country": "de",
+        "date": "2026-10-03",
+        "url": "https://www.juggling-records.com/view_record?r=69528"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 64,
+        "median": 115,
+        "p75": 600,
+        "best": 600,
+        "country": "de",
+        "date": "2026-10-03",
+        "url": "https://www.juggling-records.com/view_record?r=69528"
+      }
+    }
+  },
+  {
+    "siteswap": "861",
+    "records": {
+      "catches": {
+        "jugglers": 25,
+        "p25": 38,
+        "median": 111,
+        "p75": 141,
+        "best": 840,
+        "country": "de",
+        "date": "2026-10-20",
+        "url": "https://www.juggling-records.com/view_record?r=70029"
+      }
+    }
+  },
+  {
+    "siteswap": "(ax,ax)",
+    "records": {
+      "catches": {
+        "jugglers": 24,
+        "p25": 10,
+        "median": 14,
+        "p75": 20,
+        "best": 33,
+        "country": "se",
+        "date": "2025-04-05",
+        "url": "https://www.juggling-records.com/view_record?r=56681"
+      }
+    }
+  },
+  {
+    "siteswap": "501",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 110,
+        "median": 160,
+        "p75": 253,
+        "best": 1566,
+        "country": "ru",
+        "date": "2022-01-01",
+        "url": "https://www.juggling-records.com/view_record?r=32007"
+      },
+      "seconds": {
+        "jugglers": 17,
+        "p25": 135,
+        "median": 206,
+        "p75": 349,
+        "best": 1066,
+        "country": "be",
+        "date": "2022-06-09",
+        "url": "https://www.juggling-records.com/view_record?r=35624"
+      }
+    }
+  },
+  {
+    "siteswap": "666600",
+    "records": {
+      "catches": {
+        "jugglers": 22,
+        "p25": 80,
+        "median": 108,
+        "p75": 150,
+        "best": 800,
+        "country": "il",
+        "date": "2024-08-19",
+        "url": "https://www.juggling-records.com/view_record?r=51523"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 103,
+        "median": 176,
+        "p75": 210,
+        "best": 267,
+        "country": "il",
+        "date": "2024-08-19",
+        "url": "https://www.juggling-records.com/view_record?r=51523"
+      }
+    }
+  },
+  {
+    "siteswap": "[33]33",
+    "records": {
+      "catches": {
+        "jugglers": 19,
+        "p25": 64,
+        "median": 200,
+        "p75": 576,
+        "best": 13948,
+        "country": "cl",
+        "date": "2024-01-17",
+        "url": "https://www.juggling-records.com/view_record?r=46375"
+      },
+      "seconds": {
+        "jugglers": 10,
+        "p25": 124,
+        "median": 264,
+        "p75": 776,
+        "best": 3170,
+        "country": "cl",
+        "date": "2024-01-17",
+        "url": "https://www.juggling-records.com/view_record?r=46375"
+      }
+    }
+  },
+  {
+    "siteswap": "64",
+    "records": {
+      "catches": {
+        "jugglers": 23,
+        "p25": 50,
+        "median": 103,
+        "p75": 144,
+        "best": 1000,
+        "country": "us",
+        "date": "2025-02-05",
+        "url": "https://www.juggling-records.com/view_record?r=55007"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,4)(4,0)",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 123,
+        "median": 201,
+        "p75": 579,
+        "best": 3660,
+        "country": "cl",
+        "date": "2024-01-20",
+        "url": "https://www.juggling-records.com/view_record?r=46446"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 96,
+        "median": 107,
+        "p75": 881,
+        "best": 935,
+        "country": "no",
+        "date": "2022-09-08",
+        "url": "https://www.juggling-records.com/view_record?r=37318"
+      }
+    }
+  },
+  {
+    "siteswap": "66161",
+    "records": {
+      "catches": {
+        "jugglers": 21,
+        "p25": 102,
+        "median": 125,
+        "p75": 300,
+        "best": 845,
+        "country": "us",
+        "date": "2020-12-23",
+        "url": "https://www.juggling-records.com/view_record?r=16580"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 83,
+        "median": 119,
+        "p75": 165,
+        "best": 600,
+        "country": "de",
+        "date": "2022-10-13",
+        "url": "https://www.juggling-records.com/view_record?r=38014"
+      }
+    }
+  },
+  {
+    "siteswap": "6631",
+    "records": {
+      "catches": {
+        "jugglers": 22,
+        "p25": 20,
+        "median": 100,
+        "p75": 200,
+        "best": 1200,
+        "country": "de",
+        "date": "2025-03-06",
+        "url": "https://www.juggling-records.com/view_record?r=55676"
+      }
+    }
+  },
+  {
+    "siteswap": "74464",
+    "records": {
+      "catches": {
+        "jugglers": 22,
+        "p25": 75,
+        "median": 100,
+        "p75": 140,
+        "best": 1200,
+        "country": "de",
+        "date": "2021-03-04",
+        "url": "https://www.juggling-records.com/view_record?r=20132"
+      }
+    }
+  },
+  {
+    "siteswap": "75",
+    "records": {
+      "catches": {
+        "jugglers": 21,
+        "p25": 20,
+        "median": 32,
+        "p75": 104,
+        "best": 200,
+        "country": "us",
+        "date": "2024-08-25",
+        "url": "https://www.juggling-records.com/view_record?r=51694"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 270,
+        "median": 270,
+        "p75": 270,
+        "best": 270,
+        "country": "de",
+        "date": "2020-08-24",
+        "url": "https://www.juggling-records.com/view_record?r=10898"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,6)(6,6)(0,0)",
+    "records": {
+      "catches": {
+        "jugglers": 20,
+        "p25": 104,
+        "median": 128,
+        "p75": 400,
+        "best": 1436,
+        "country": "de",
+        "date": "2026-03-12",
+        "url": "https://www.juggling-records.com/view_record?r=64518"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 127,
+        "median": 127,
+        "p75": 321,
+        "best": 321,
+        "country": "by",
+        "date": "2026-02-26",
+        "url": "https://www.juggling-records.com/view_record?r=64415"
+      }
+    }
+  },
+  {
+    "siteswap": "6451",
+    "records": {
+      "catches": {
+        "jugglers": 21,
+        "p25": 108,
+        "median": 120,
+        "p75": 433,
+        "best": 2000,
+        "country": "de",
+        "date": "2019-12-08",
+        "url": "https://www.juggling-records.com/view_record?r=9447"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,2x)(6,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 20,
+        "p25": 92,
+        "median": 138,
+        "p75": 220,
+        "best": 1000,
+        "country": "de",
+        "date": "2021-04-26",
+        "url": "https://www.juggling-records.com/view_record?r=23701"
+      }
+    }
+  },
+  {
+    "siteswap": "(8,2x)(4,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 20,
+        "median": 80,
+        "p75": 220,
+        "best": 808,
+        "country": "de",
+        "date": "2013-07-12",
+        "url": "https://www.juggling-records.com/view_record?r=3247"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 75,
+        "median": 105,
+        "p75": 770,
+        "best": 770,
+        "country": "de",
+        "date": "2022-09-09",
+        "url": "https://www.juggling-records.com/view_record?r=37331"
+      }
+    }
+  },
+  {
+    "siteswap": "([44],[44])(4,0)",
+    "records": {
+      "catches": {
+        "jugglers": 19,
+        "p25": 16,
+        "median": 101,
+        "p75": 505,
+        "best": 790,
+        "country": "de",
+        "date": "2021-10-06",
+        "url": "https://www.juggling-records.com/view_record?r=30175"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 212,
+        "median": 212,
+        "p75": 300,
+        "best": 300,
+        "country": "de",
+        "date": "2021-10-06",
+        "url": "https://www.juggling-records.com/view_record?r=30175"
+      }
+    }
+  },
+  {
+    "siteswap": "5511",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 44,
+        "median": 176,
+        "p75": 412,
+        "best": 3000,
+        "country": "de",
+        "date": "2021-02-04",
+        "url": "https://www.juggling-records.com/view_record?r=18556"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 103,
+        "median": 105,
+        "p75": 576,
+        "best": 706,
+        "country": "de",
+        "date": "2021-02-04",
+        "url": "https://www.juggling-records.com/view_record?r=18556"
+      }
+    }
+  },
+  {
+    "siteswap": "56234",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 50,
+        "median": 111,
+        "p75": 165,
+        "best": 2400,
+        "country": "de",
+        "date": "2022-01-02",
+        "url": "https://www.juggling-records.com/view_record?r=32021"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 137,
+        "median": 142,
+        "p75": 600,
+        "best": 600,
+        "country": "de",
+        "date": "2022-01-02",
+        "url": "https://www.juggling-records.com/view_record?r=32021"
+      }
+    }
+  },
+  {
+    "siteswap": "8448641",
+    "records": {
+      "catches": {
+        "jugglers": 20,
+        "p25": 42,
+        "median": 126,
+        "p75": 231,
+        "best": 1554,
+        "country": "de",
+        "date": "2022-01-10",
+        "url": "https://www.juggling-records.com/view_record?r=32253"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,2x)(4,6x)*",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 100,
+        "median": 160,
+        "p75": 228,
+        "best": 772,
+        "country": "de",
+        "date": "2012-09-17",
+        "url": "https://www.juggling-records.com/view_record?r=1145"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 122,
+        "median": 254,
+        "p75": 352,
+        "best": 352,
+        "country": "de",
+        "date": "2021-03-13",
+        "url": "https://www.juggling-records.com/view_record?r=20450"
+      }
+    }
+  },
+  {
+    "siteswap": "63551",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 70,
+        "median": 135,
+        "p75": 405,
+        "best": 1760,
+        "country": "de",
+        "date": "2022-01-02",
+        "url": "https://www.juggling-records.com/view_record?r=32030"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 60,
+        "median": 68,
+        "p75": 95,
+        "best": 95,
+        "country": "us",
+        "date": "2021-03-10",
+        "url": "https://www.juggling-records.com/view_record?r=20349"
+      }
+    }
+  },
+  {
+    "siteswap": "831",
+    "records": {
+      "catches": {
+        "jugglers": 19,
+        "p25": 36,
+        "median": 108,
+        "p75": 210,
+        "best": 1425,
+        "country": "de",
+        "date": "2013-04-04",
+        "url": "https://www.juggling-records.com/view_record?r=2614"
+      }
+    }
+  },
+  {
+    "siteswap": "d1",
+    "records": {
+      "catches": {
+        "jugglers": 19,
+        "p25": 10,
+        "median": 14,
+        "p75": 24,
+        "best": 40,
+        "country": "us",
+        "date": "1995-01-03",
+        "url": "https://www.juggling-records.com/view_record?r=39639"
+      }
+    }
+  },
+  {
+    "siteswap": "db97531",
+    "records": {
+      "catches": {
+        "jugglers": 19,
+        "p25": 7,
+        "median": 14,
+        "p75": 21,
+        "best": 70,
+        "country": "nl",
+        "date": "2021-12-01",
+        "url": "https://www.juggling-records.com/view_record?r=48679"
+      }
+    }
+  },
+  {
+    "siteswap": "(4x,2)(4,6x)",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 100,
+        "median": 150,
+        "p75": 192,
+        "best": 1200,
+        "country": "de",
+        "date": "2022-01-02",
+        "url": "https://www.juggling-records.com/view_record?r=32031"
+      }
+    }
+  },
+  {
+    "siteswap": "(c,c)",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 12,
+        "median": 12,
+        "p75": 14,
+        "best": 16,
+        "country": "se",
+        "date": "2024-07-07",
+        "url": "https://www.juggling-records.com/view_record?r=50497"
+      }
+    }
+  },
+  {
+    "siteswap": "4413",
+    "records": {
+      "catches": {
+        "jugglers": 8,
+        "p25": 100,
+        "median": 118,
+        "p75": 280,
+        "best": 2168,
+        "country": "fr",
+        "date": "2021-08-22",
+        "url": "https://www.juggling-records.com/view_record?r=28402"
+      },
+      "seconds": {
+        "jugglers": 11,
+        "p25": 121,
+        "median": 470,
+        "p75": 772,
+        "best": 912,
+        "country": "by",
+        "date": "2026-06-29",
+        "url": "https://www.juggling-records.com/view_record?r=67247"
+      }
+    }
+  },
+  {
+    "siteswap": "450",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 60,
+        "median": 178,
+        "p75": 300,
+        "best": 1200,
+        "country": "de",
+        "date": "2026-03-17",
+        "url": "https://www.juggling-records.com/view_record?r=64627"
+      },
+      "seconds": {
+        "jugglers": 8,
+        "p25": 72,
+        "median": 125,
+        "p75": 302,
+        "best": 486,
+        "country": "il",
+        "date": "2024-08-13",
+        "url": "https://www.juggling-records.com/view_record?r=51271"
+      }
+    }
+  },
+  {
+    "siteswap": "5344",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 104,
+        "median": 400,
+        "p75": 500,
+        "best": 2400,
+        "country": "de",
+        "date": "2026-03-19",
+        "url": "https://www.juggling-records.com/view_record?r=64675"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 63,
+        "median": 63,
+        "p75": 201,
+        "best": 554,
+        "country": "by",
+        "date": "2026-03-12",
+        "url": "https://www.juggling-records.com/view_record?r=64520"
+      }
+    }
+  },
+  {
+    "siteswap": "66751",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 25,
+        "median": 100,
+        "p75": 140,
+        "best": 1200,
+        "country": "de",
+        "date": "2022-11-23",
+        "url": "https://www.juggling-records.com/view_record?r=38546"
+      }
+    }
+  },
+  {
+    "siteswap": "67561",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 20,
+        "median": 100,
+        "p75": 200,
+        "best": 1300,
+        "country": "de",
+        "date": "2021-06-11",
+        "url": "https://www.juggling-records.com/view_record?r=24864"
+      }
+    }
+  },
+  {
+    "siteswap": "7707070",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 15,
+        "median": 24,
+        "p75": 80,
+        "best": 1000,
+        "country": "de",
+        "date": "2025-02-17",
+        "url": "https://www.juggling-records.com/view_record?r=55230"
+      }
+    }
+  },
+  {
+    "siteswap": "77272",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 30,
+        "median": 67,
+        "p75": 111,
+        "best": 600,
+        "country": "de",
+        "date": "2023-06-21",
+        "url": "https://www.juggling-records.com/view_record?r=42769"
+      }
+    }
+  },
+  {
+    "siteswap": "b15151",
+    "records": {
+      "catches": {
+        "jugglers": 18,
+        "p25": 36,
+        "median": 72,
+        "p75": 146,
+        "best": 300,
+        "country": "de",
+        "date": "2023-03-17",
+        "url": "https://www.juggling-records.com/view_record?r=41000"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4x)(4x,6x)*",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 104,
+        "median": 160,
+        "p75": 220,
+        "best": 1200,
+        "country": "de",
+        "date": "2025-11-15",
+        "url": "https://www.juggling-records.com/view_record?r=61487"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 119,
+        "median": 119,
+        "p75": 119,
+        "best": 119,
+        "country": "nl",
+        "date": "2026-12-02",
+        "url": "https://www.juggling-records.com/view_record?r=71036"
+      }
+    }
+  },
+  {
+    "siteswap": "1",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 15,
+        "median": 50,
+        "p75": 200,
+        "best": 705,
+        "country": "cl",
+        "date": "2023-11-23",
+        "url": "https://www.juggling-records.com/view_record?r=45229"
+      },
+      "seconds": {
+        "jugglers": 8,
+        "p25": 340,
+        "median": 3738,
+        "p75": 4725,
+        "best": 7352,
+        "country": "at",
+        "date": "2025-11-12",
+        "url": "https://www.juggling-records.com/view_record?r=61391"
+      }
+    }
+  },
+  {
+    "siteswap": "56414",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 101,
+        "median": 158,
+        "p75": 260,
+        "best": 1670,
+        "country": "de",
+        "date": "2022-11-13",
+        "url": "https://www.juggling-records.com/view_record?r=38359"
+      }
+    }
+  },
+  {
+    "siteswap": "672",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 62,
+        "median": 124,
+        "p75": 150,
+        "best": 2400,
+        "country": "de",
+        "date": "2023-06-19",
+        "url": "https://www.juggling-records.com/view_record?r=58008"
+      }
+    }
+  },
+  {
+    "siteswap": "7733",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 12,
+        "median": 31,
+        "p75": 64,
+        "best": 308,
+        "country": "de",
+        "date": "2020-11-13",
+        "url": "https://www.juggling-records.com/view_record?r=13806"
+      }
+    }
+  },
+  {
+    "siteswap": "777171",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 24,
+        "median": 100,
+        "p75": 149,
+        "best": 648,
+        "country": "de",
+        "date": "2025-04-27",
+        "url": "https://www.juggling-records.com/view_record?r=57075"
+      }
+    }
+  },
+  {
+    "siteswap": "8444",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 12,
+        "median": 80,
+        "p75": 115,
+        "best": 600,
+        "country": "de",
+        "date": "2025-11-27",
+        "url": "https://www.juggling-records.com/view_record?r=61784"
+      }
+    }
+  },
+  {
+    "siteswap": "975",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 6,
+        "median": 9,
+        "p75": 15,
+        "best": 156,
+        "country": "il",
+        "date": "2025-03-02",
+        "url": "https://www.juggling-records.com/view_record?r=55638"
+      }
+    }
+  },
+  {
+    "siteswap": "999999990",
+    "records": {
+      "catches": {
+        "jugglers": 17,
+        "p25": 8,
+        "median": 8,
+        "p75": 16,
+        "best": 112,
+        "country": "de",
+        "date": "2026-08-22",
+        "url": "https://www.juggling-records.com/view_record?r=68233"
+      }
+    }
+  },
+  {
+    "siteswap": "(4x,2)(6x,4)*",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 45,
+        "median": 120,
+        "p75": 220,
+        "best": 1280,
+        "country": "de",
+        "date": "2025-09-05",
+        "url": "https://www.juggling-records.com/view_record?r=60097"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 216,
+        "median": 216,
+        "p75": 310,
+        "best": 310,
+        "country": "de",
+        "date": "2025-09-05",
+        "url": "https://www.juggling-records.com/view_record?r=60097"
+      }
+    }
+  },
+  {
+    "siteswap": "([44],[44])(4,4)",
+    "records": {
+      "catches": {
+        "jugglers": 16,
+        "p25": 16,
+        "median": 60,
+        "p75": 128,
+        "best": 600,
+        "country": "us",
+        "date": "2025-02-19",
+        "url": "https://www.juggling-records.com/view_record?r=55277"
+      }
+    }
+  },
+  {
+    "siteswap": "4512",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 117,
+        "median": 172,
+        "p75": 672,
+        "best": 1180,
+        "country": "de",
+        "date": "2021-01-30",
+        "url": "https://www.juggling-records.com/view_record?r=18434"
+      },
+      "seconds": {
+        "jugglers": 9,
+        "p25": 143,
+        "median": 280,
+        "p75": 350,
+        "best": 592,
+        "country": "be",
+        "date": "2022-09-19",
+        "url": "https://www.juggling-records.com/view_record?r=37491"
+      }
+    }
+  },
+  {
+    "siteswap": "7777700",
+    "records": {
+      "catches": {
+        "jugglers": 16,
+        "p25": 15,
+        "median": 30,
+        "p75": 100,
+        "best": 620,
+        "country": "de",
+        "date": "2021-05-08",
+        "url": "https://www.juggling-records.com/view_record?r=24041"
+      }
+    }
+  },
+  {
+    "siteswap": "83333",
+    "records": {
+      "catches": {
+        "jugglers": 16,
+        "p25": 10,
+        "median": 40,
+        "p75": 100,
+        "best": 1650,
+        "country": "de",
+        "date": "2013-06-15",
+        "url": "https://www.juggling-records.com/view_record?r=3207"
+      }
+    }
+  },
+  {
+    "siteswap": "915",
+    "records": {
+      "catches": {
+        "jugglers": 16,
+        "p25": 60,
+        "median": 111,
+        "p75": 180,
+        "best": 690,
+        "country": "de",
+        "date": "2021-05-06",
+        "url": "https://www.juggling-records.com/view_record?r=23990"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 165,
+        "median": 165,
+        "p75": 165,
+        "best": 165,
+        "country": "de",
+        "date": "2021-05-06",
+        "url": "https://www.juggling-records.com/view_record?r=23990"
+      }
+    }
+  },
+  {
+    "siteswap": "[54]24",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 50,
+        "median": 213,
+        "p75": 408,
+        "best": 1080,
+        "country": "gb",
+        "date": "2026-06-12",
+        "url": "https://www.juggling-records.com/view_record?r=66554"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 65,
+        "median": 124,
+        "p75": 205,
+        "best": 540,
+        "country": "de",
+        "date": "2021-02-16",
+        "url": "https://www.juggling-records.com/view_record?r=19557"
+      }
+    }
+  },
+  {
+    "siteswap": "330",
+    "records": {
+      "catches": {
+        "jugglers": 6,
+        "p25": 30,
+        "median": 104,
+        "p75": 305,
+        "best": 357,
+        "country": "ru",
+        "date": "2021-06-12",
+        "url": "https://www.juggling-records.com/view_record?r=24884"
+      },
+      "seconds": {
+        "jugglers": 11,
+        "p25": 138,
+        "median": 270,
+        "p75": 699,
+        "best": 1786,
+        "country": "be",
+        "date": "2022-06-09",
+        "url": "https://www.juggling-records.com/view_record?r=35623"
+      }
+    }
+  },
+  {
+    "siteswap": "53534",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 115,
+        "median": 150,
+        "p75": 400,
+        "best": 1600,
+        "country": "de",
+        "date": "2026-08-18",
+        "url": "https://www.juggling-records.com/view_record?r=68145"
+      }
+    }
+  },
+  {
+    "siteswap": "64645",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 103,
+        "median": 120,
+        "p75": 150,
+        "best": 1500,
+        "country": "de",
+        "date": "2023-02-21",
+        "url": "https://www.juggling-records.com/view_record?r=40494"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 208,
+        "median": 208,
+        "p75": 360,
+        "best": 360,
+        "country": "de",
+        "date": "2023-02-21",
+        "url": "https://www.juggling-records.com/view_record?r=40494"
+      }
+    }
+  },
+  {
+    "siteswap": "66314",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 90,
+        "median": 140,
+        "p75": 240,
+        "best": 1040,
+        "country": "de",
+        "date": "2024-10-16",
+        "url": "https://www.juggling-records.com/view_record?r=52816"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 62,
+        "median": 90,
+        "p75": 218,
+        "best": 218,
+        "country": "de",
+        "date": "2024-10-15",
+        "url": "https://www.juggling-records.com/view_record?r=52789"
+      }
+    }
+  },
+  {
+    "siteswap": "67345",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 15,
+        "median": 100,
+        "p75": 150,
+        "best": 2420,
+        "country": "de",
+        "date": "2021-09-03",
+        "url": "https://www.juggling-records.com/view_record?r=29768"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 600,
+        "median": 600,
+        "p75": 600,
+        "best": 600,
+        "country": "de",
+        "date": "2021-09-03",
+        "url": "https://www.juggling-records.com/view_record?r=29768"
+      }
+    }
+  },
+  {
+    "siteswap": "7445",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 100,
+        "median": 135,
+        "p75": 316,
+        "best": 816,
+        "country": "de",
+        "date": "2020-04-29",
+        "url": "https://www.juggling-records.com/view_record?r=9904"
+      }
+    }
+  },
+  {
+    "siteswap": "834",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 15,
+        "median": 48,
+        "p75": 114,
+        "best": 396,
+        "country": "de",
+        "date": "2025-07-30",
+        "url": "https://www.juggling-records.com/view_record?r=59316"
+      }
+    }
+  },
+  {
+    "siteswap": "8844",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 24,
+        "median": 100,
+        "p75": 104,
+        "best": 400,
+        "country": "de",
+        "date": "2026-08-08",
+        "url": "https://www.juggling-records.com/view_record?r=67988"
+      }
+    }
+  },
+  {
+    "siteswap": "8888881",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 7,
+        "median": 14,
+        "p75": 35,
+        "best": 112,
+        "country": "gb",
+        "date": "2021-01-07",
+        "url": "https://www.juggling-records.com/view_record?r=17542"
+      }
+    }
+  },
+  {
+    "siteswap": "978",
+    "records": {
+      "catches": {
+        "jugglers": 15,
+        "p25": 10,
+        "median": 17,
+        "p75": 32,
+        "best": 250,
+        "country": "de",
+        "date": "2026-08-28",
+        "url": "https://www.juggling-records.com/view_record?r=68407"
+      }
+    }
+  },
+  {
+    "siteswap": "[33][33]3",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 94,
+        "median": 125,
+        "p75": 434,
+        "best": 1130,
+        "country": "de",
+        "date": "2021-03-04",
+        "url": "https://www.juggling-records.com/view_record?r=20138"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 158,
+        "median": 294,
+        "p75": 325,
+        "best": 430,
+        "country": "fi",
+        "date": "2024-09-14",
+        "url": "https://www.juggling-records.com/view_record?r=52139"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4)",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 35,
+        "median": 72,
+        "p75": 140,
+        "best": 500,
+        "country": "de",
+        "date": "2019-12-24",
+        "url": "https://www.juggling-records.com/view_record?r=16617"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4x)(6x,4)",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 104,
+        "median": 120,
+        "p75": 232,
+        "best": 1228,
+        "country": "de",
+        "date": "2021-12-07",
+        "url": "https://www.juggling-records.com/view_record?r=31363"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,6)(2x,2x)",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 100,
+        "median": 160,
+        "p75": 271,
+        "best": 1200,
+        "country": "de",
+        "date": "2021-03-13",
+        "url": "https://www.juggling-records.com/view_record?r=20422"
+      }
+    }
+  },
+  {
+    "siteswap": "531441",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 108,
+        "median": 288,
+        "p75": 666,
+        "best": 3600,
+        "country": "de",
+        "date": "2026-01-30",
+        "url": "https://www.juggling-records.com/view_record?r=63386"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 121,
+        "median": 145,
+        "p75": 900,
+        "best": 1050,
+        "country": "by",
+        "date": "2026-02-02",
+        "url": "https://www.juggling-records.com/view_record?r=63494"
+      }
+    }
+  },
+  {
+    "siteswap": "53444",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 110,
+        "median": 184,
+        "p75": 500,
+        "best": 2400,
+        "country": "de",
+        "date": "2026-02-22",
+        "url": "https://www.juggling-records.com/view_record?r=63983"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 85,
+        "median": 180,
+        "p75": 535,
+        "best": 535,
+        "country": "ru",
+        "date": "2024-01-27",
+        "url": "https://www.juggling-records.com/view_record?r=46596"
+      }
+    }
+  },
+  {
+    "siteswap": "5524",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 100,
+        "median": 150,
+        "p75": 300,
+        "best": 1800,
+        "country": "de",
+        "date": "2025-11-08",
+        "url": "https://www.juggling-records.com/view_record?r=61304"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 77,
+        "median": 81,
+        "p75": 442,
+        "best": 587,
+        "country": "de",
+        "date": "2025-11-08",
+        "url": "https://www.juggling-records.com/view_record?r=61304"
+      }
+    }
+  },
+  {
+    "siteswap": "666660",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 24,
+        "median": 100,
+        "p75": 126,
+        "best": 500,
+        "country": "de",
+        "date": "2025-11-26",
+        "url": "https://www.juggling-records.com/view_record?r=61758"
+      }
+    }
+  },
+  {
+    "siteswap": "74734",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 60,
+        "median": 100,
+        "p75": 142,
+        "best": 570,
+        "country": "de",
+        "date": "2025-10-29",
+        "url": "https://www.juggling-records.com/view_record?r=61080"
+      }
+    }
+  },
+  {
+    "siteswap": "945",
+    "records": {
+      "catches": {
+        "jugglers": 14,
+        "p25": 54,
+        "median": 96,
+        "p75": 118,
+        "best": 252,
+        "country": "de",
+        "date": "2026-07-06",
+        "url": "https://www.juggling-records.com/view_record?r=67368"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,2x)(4x,6)",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 100,
+        "median": 186,
+        "p75": 352,
+        "best": 1000,
+        "country": "de",
+        "date": "2025-03-28",
+        "url": "https://www.juggling-records.com/view_record?r=56423"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,2x)(6x,4)",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 120,
+        "median": 146,
+        "p75": 212,
+        "best": 832,
+        "country": "de",
+        "date": "2020-11-20",
+        "url": "https://www.juggling-records.com/view_record?r=14687"
+      }
+    }
+  },
+  {
+    "siteswap": "(4x,4x)(4x,0)*",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 150,
+        "median": 168,
+        "p75": 495,
+        "best": 1800,
+        "country": "de",
+        "date": "2021-04-20",
+        "url": "https://www.juggling-records.com/view_record?r=23413"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 165,
+        "median": 254,
+        "p75": 680,
+        "best": 680,
+        "country": "by",
+        "date": "2026-02-10",
+        "url": "https://www.juggling-records.com/view_record?r=63717"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,4x)(2x,4x)*",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 116,
+        "median": 240,
+        "p75": 340,
+        "best": 1000,
+        "country": "de",
+        "date": "2026-02-24",
+        "url": "https://www.juggling-records.com/view_record?r=64042"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 71,
+        "median": 88,
+        "p75": 92,
+        "best": 92,
+        "country": "fi",
+        "date": "2025-02-23",
+        "url": "https://www.juggling-records.com/view_record?r=55423"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,4x)(4,6x)*",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 100,
+        "median": 112,
+        "p75": 216,
+        "best": 1408,
+        "country": "de",
+        "date": "2022-11-02",
+        "url": "https://www.juggling-records.com/view_record?r=38130"
+      }
+    }
+  },
+  {
+    "siteswap": "(8,6x)*",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 14,
+        "median": 24,
+        "p75": 102,
+        "best": 351,
+        "country": "de",
+        "date": "2026-08-22",
+        "url": "https://www.juggling-records.com/view_record?r=68234"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 79,
+        "median": 79,
+        "p75": 79,
+        "best": 79,
+        "country": "de",
+        "date": "2026-08-22",
+        "url": "https://www.juggling-records.com/view_record?r=68234"
+      }
+    }
+  },
+  {
+    "siteswap": "56612",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 72,
+        "median": 120,
+        "p75": 280,
+        "best": 800,
+        "country": "de",
+        "date": "2025-05-13",
+        "url": "https://www.juggling-records.com/view_record?r=57391"
+      }
+    }
+  },
+  {
+    "siteswap": "63641",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 100,
+        "median": 240,
+        "p75": 384,
+        "best": 2005,
+        "country": "de",
+        "date": "2020-12-20",
+        "url": "https://www.juggling-records.com/view_record?r=16105"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 120,
+        "median": 125,
+        "p75": 360,
+        "best": 494,
+        "country": "de",
+        "date": "2020-12-20",
+        "url": "https://www.juggling-records.com/view_record?r=16105"
+      }
+    }
+  },
+  {
+    "siteswap": "6424",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 114,
+        "median": 147,
+        "p75": 360,
+        "best": 1000,
+        "country": "de",
+        "date": "2021-10-06",
+        "url": "https://www.juggling-records.com/view_record?r=30168"
+      }
+    }
+  },
+  {
+    "siteswap": "6662",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 12,
+        "median": 75,
+        "p75": 113,
+        "best": 354,
+        "country": "de",
+        "date": "2026-10-01",
+        "url": "https://www.juggling-records.com/view_record?r=69409"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 90,
+        "median": 90,
+        "p75": 110,
+        "best": 110,
+        "country": "de",
+        "date": "2026-10-01",
+        "url": "https://www.juggling-records.com/view_record?r=69409"
+      }
+    }
+  },
+  {
+    "siteswap": "711",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 24,
+        "median": 120,
+        "p75": 669,
+        "best": 1200,
+        "country": "de",
+        "date": "2023-06-21",
+        "url": "https://www.juggling-records.com/view_record?r=42767"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 70,
+        "median": 101,
+        "p75": 120,
+        "best": 120,
+        "country": "hu",
+        "date": "2026-09-16",
+        "url": "https://www.juggling-records.com/view_record?r=68818"
+      }
+    }
+  },
+  {
+    "siteswap": "75661",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 25,
+        "median": 45,
+        "p75": 160,
+        "best": 1570,
+        "country": "de",
+        "date": "2023-03-14",
+        "url": "https://www.juggling-records.com/view_record?r=40939"
+      }
+    }
+  },
+  {
+    "siteswap": "77722",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 45,
+        "median": 100,
+        "p75": 120,
+        "best": 1110,
+        "country": "de",
+        "date": "2021-03-09",
+        "url": "https://www.juggling-records.com/view_record?r=20317"
+      }
+    }
+  },
+  {
+    "siteswap": "801",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 78,
+        "median": 116,
+        "p75": 170,
+        "best": 1475,
+        "country": "us",
+        "date": "2022-03-12",
+        "url": "https://www.juggling-records.com/view_record?r=33853"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 120,
+        "median": 180,
+        "p75": 378,
+        "best": 540,
+        "country": "de",
+        "date": "2021-03-14",
+        "url": "https://www.juggling-records.com/view_record?r=20461"
+      }
+    }
+  },
+  {
+    "siteswap": "84445",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 65,
+        "median": 130,
+        "p75": 480,
+        "best": 1000,
+        "country": "de",
+        "date": "2022-08-26",
+        "url": "https://www.juggling-records.com/view_record?r=37081"
+      }
+    }
+  },
+  {
+    "siteswap": "b444444",
+    "records": {
+      "catches": {
+        "jugglers": 13,
+        "p25": 7,
+        "median": 21,
+        "p75": 70,
+        "best": 210,
+        "country": "de",
+        "date": "2026-10-30",
+        "url": "https://www.juggling-records.com/view_record?r=70292"
+      }
+    }
+  },
+  {
+    "siteswap": "(2x,0)(4,6x)",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 103,
+        "median": 159,
+        "p75": 396,
+        "best": 1410,
+        "country": "de",
+        "date": "2023-06-02",
+        "url": "https://www.juggling-records.com/view_record?r=42452"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 104,
+        "median": 185,
+        "p75": 320,
+        "best": 365,
+        "country": "de",
+        "date": "2023-06-02",
+        "url": "https://www.juggling-records.com/view_record?r=42452"
+      }
+    }
+  },
+  {
+    "siteswap": "(4x,2x)(2,4x)*",
+    "records": {
+      "catches": {
+        "jugglers": 6,
+        "p25": 135,
+        "median": 150,
+        "p75": 300,
+        "best": 384,
+        "country": "ru",
+        "date": "2026-12-07",
+        "url": "https://www.juggling-records.com/view_record?r=71106"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 165,
+        "median": 362,
+        "p75": 564,
+        "best": 997,
+        "country": "by",
+        "date": "2026-01-18",
+        "url": "https://www.juggling-records.com/view_record?r=63068"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4)(2,4)",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 104,
+        "median": 150,
+        "p75": 516,
+        "best": 1360,
+        "country": "by",
+        "date": "2026-02-06",
+        "url": "https://www.juggling-records.com/view_record?r=63614"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,6)(6x,2)*",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 73,
+        "median": 118,
+        "p75": 284,
+        "best": 1200,
+        "country": "de",
+        "date": "2026-07-03",
+        "url": "https://www.juggling-records.com/view_record?r=67311"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 91,
+        "median": 91,
+        "p75": 91,
+        "best": 91,
+        "country": "us",
+        "date": "2022-07-06",
+        "url": "https://www.juggling-records.com/view_record?r=36063"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,2)(2x,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 6,
+        "p25": 40,
+        "median": 63,
+        "p75": 150,
+        "best": 264,
+        "country": "gb",
+        "date": "2022-07-25",
+        "url": "https://www.juggling-records.com/view_record?r=36646"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 81,
+        "median": 83,
+        "p75": 304,
+        "best": 397,
+        "country": "by",
+        "date": "2026-03-11",
+        "url": "https://www.juggling-records.com/view_record?r=64474"
+      }
+    }
+  },
+  {
+    "siteswap": "(8,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 12,
+        "median": 32,
+        "p75": 108,
+        "best": 416,
+        "country": "gb",
+        "date": "2023-08-28",
+        "url": "https://www.juggling-records.com/view_record?r=43930"
+      }
+    }
+  },
+  {
+    "siteswap": "(ax,8)*",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 10,
+        "median": 12,
+        "p75": 28,
+        "best": 39,
+        "country": "au",
+        "date": "2021-09-15",
+        "url": "https://www.juggling-records.com/view_record?r=17187"
+      }
+    }
+  },
+  {
+    "siteswap": "45141",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 409,
+        "median": 550,
+        "p75": 1500,
+        "best": 2400,
+        "country": "de",
+        "date": "2025-12-28",
+        "url": "https://www.juggling-records.com/view_record?r=62330"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 145,
+        "median": 181,
+        "p75": 495,
+        "best": 754,
+        "country": "by",
+        "date": "2026-01-02",
+        "url": "https://www.juggling-records.com/view_record?r=62447"
+      }
+    }
+  },
+  {
+    "siteswap": "4560123",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 100,
+        "median": 159,
+        "p75": 450,
+        "best": 3000,
+        "country": "de",
+        "date": "2026-09-22",
+        "url": "https://www.juggling-records.com/view_record?r=69040"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 792,
+        "median": 792,
+        "p75": 792,
+        "best": 792,
+        "country": "de",
+        "date": "2026-09-22",
+        "url": "https://www.juggling-records.com/view_record?r=69040"
+      }
+    }
+  },
+  {
+    "siteswap": "7571",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 103,
+        "median": 110,
+        "p75": 132,
+        "best": 800,
+        "country": "de",
+        "date": "2026-07-05",
+        "url": "https://www.juggling-records.com/view_record?r=67339"
+      }
+    }
+  },
+  {
+    "siteswap": "885",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 6,
+        "median": 9,
+        "p75": 21,
+        "best": 167,
+        "country": "de",
+        "date": "2026-04-24",
+        "url": "https://www.juggling-records.com/view_record?r=65546"
+      }
+    }
+  },
+  {
+    "siteswap": "919131",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 12,
+        "median": 108,
+        "p75": 258,
+        "best": 318,
+        "country": "us",
+        "date": "2021-10-13",
+        "url": "https://www.juggling-records.com/view_record?r=30280"
+      }
+    }
+  },
+  {
+    "siteswap": "c",
+    "records": {
+      "catches": {
+        "jugglers": 12,
+        "p25": 12,
+        "median": 13,
+        "p75": 15,
+        "best": 24,
+        "country": "gb",
+        "date": "2025-02-20",
+        "url": "https://www.juggling-records.com/view_record?r=55375"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,2)",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 20,
+        "median": 110,
+        "p75": 150,
+        "best": 1500,
+        "country": "cz",
+        "date": "2023-09-04",
+        "url": "https://www.juggling-records.com/view_record?r=44115"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 70,
+        "median": 93,
+        "p75": 714,
+        "best": 833,
+        "country": "cz",
+        "date": "2023-09-04",
+        "url": "https://www.juggling-records.com/view_record?r=44115"
+      }
+    }
+  },
+  {
+    "siteswap": "(4,2x)(4,2)(4x,2)",
+    "records": {
+      "catches": {
+        "jugglers": 4,
+        "p25": 50,
+        "median": 100,
+        "p75": 100,
+        "best": 787,
+        "country": "us",
+        "date": "2019-10-18",
+        "url": "https://www.juggling-records.com/view_record?r=17294"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 176,
+        "median": 310,
+        "p75": 662,
+        "best": 1076,
+        "country": "by",
+        "date": "2026-01-20",
+        "url": "https://www.juggling-records.com/view_record?r=63142"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4)(2,4)*",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 101,
+        "median": 126,
+        "p75": 150,
+        "best": 1674,
+        "country": "de",
+        "date": "2025-12-11",
+        "url": "https://www.juggling-records.com/view_record?r=62007"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 155,
+        "median": 155,
+        "p75": 551,
+        "best": 551,
+        "country": "by",
+        "date": "2026-01-16",
+        "url": "https://www.juggling-records.com/view_record?r=62954"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,6)(6,6)(6,0)",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 50,
+        "median": 105,
+        "p75": 117,
+        "best": 500,
+        "country": "us",
+        "date": "2025-02-25",
+        "url": "https://www.juggling-records.com/view_record?r=55494"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,4)(6,8x)",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 12,
+        "median": 40,
+        "p75": 120,
+        "best": 1000,
+        "country": "de",
+        "date": "2026-11-20",
+        "url": "https://www.juggling-records.com/view_record?r=70784"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 240,
+        "median": 240,
+        "p75": 240,
+        "best": 240,
+        "country": "de",
+        "date": "2026-11-20",
+        "url": "https://www.juggling-records.com/view_record?r=70784"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,4)(8x,6)*",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 8,
+        "median": 24,
+        "p75": 195,
+        "best": 744,
+        "country": "de",
+        "date": "2023-09-29",
+        "url": "https://www.juggling-records.com/view_record?r=44465"
+      }
+    }
+  },
+  {
+    "siteswap": "([44],[44])",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 14,
+        "median": 32,
+        "p75": 184,
+        "best": 240,
+        "country": "ie",
+        "date": "2016-10-09",
+        "url": "https://www.juggling-records.com/view_record?r=21375"
+      }
+    }
+  },
+  {
+    "siteswap": "([44],[44])(4x,0)*",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 21,
+        "median": 150,
+        "p75": 320,
+        "best": 460,
+        "country": "de",
+        "date": "2026-03-16",
+        "url": "https://www.juggling-records.com/view_record?r=64597"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 102,
+        "median": 102,
+        "p75": 102,
+        "best": 102,
+        "country": "il",
+        "date": "2022-10-28",
+        "url": "https://www.juggling-records.com/view_record?r=38036"
+      }
+    }
+  },
+  {
+    "siteswap": "([44x],2)(2,[4x4])",
+    "records": {
+      "catches": {
+        "jugglers": 8,
+        "p25": 40,
+        "median": 116,
+        "p75": 450,
+        "best": 1784,
+        "country": "fi",
+        "date": "2024-08-19",
+        "url": "https://www.juggling-records.com/view_record?r=51550"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 120,
+        "median": 124,
+        "p75": 305,
+        "best": 470,
+        "country": "fi",
+        "date": "2024-08-19",
+        "url": "https://www.juggling-records.com/view_record?r=51550"
+      }
+    }
+  },
+  {
+    "siteswap": "42",
+    "records": {
+      "catches": {
+        "jugglers": 3,
+        "p25": 21,
+        "median": 21,
+        "p75": 200,
+        "best": 200,
+        "country": "it",
+        "date": "2023-02-03",
+        "url": "https://www.juggling-records.com/view_record?r=40076"
+      },
+      "seconds": {
+        "jugglers": 8,
+        "p25": 136,
+        "median": 232,
+        "p75": 628,
+        "best": 722,
+        "country": "ph",
+        "date": "2024-04-12",
+        "url": "https://www.juggling-records.com/view_record?r=48196"
+      }
+    }
+  },
+  {
+    "siteswap": "44502",
+    "records": {
+      "catches": {
+        "jugglers": 5,
+        "p25": 189,
+        "median": 201,
+        "p75": 500,
+        "best": 737,
+        "country": "us",
+        "date": "2019-10-18",
+        "url": "https://www.juggling-records.com/view_record?r=17297"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 80,
+        "median": 165,
+        "p75": 267,
+        "best": 356,
+        "country": "es",
+        "date": "2022-03-25",
+        "url": "https://www.juggling-records.com/view_record?r=34189"
+      }
+    }
+  },
+  {
+    "siteswap": "5241",
+    "records": {
+      "catches": {
+        "jugglers": 5,
+        "p25": 144,
+        "median": 400,
+        "p75": 1336,
+        "best": 1500,
+        "country": "de",
+        "date": "2021-05-27",
+        "url": "https://www.juggling-records.com/view_record?r=24634"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 73,
+        "median": 221,
+        "p75": 420,
+        "best": 580,
+        "country": "be",
+        "date": "2022-10-11",
+        "url": "https://www.juggling-records.com/view_record?r=37790"
+      }
+    }
+  },
+  {
+    "siteswap": "55613",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 100,
+        "median": 210,
+        "p75": 400,
+        "best": 1650,
+        "country": "de",
+        "date": "2022-08-24",
+        "url": "https://www.juggling-records.com/view_record?r=37046"
+      }
+    }
+  },
+  {
+    "siteswap": "5561551",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 63,
+        "median": 105,
+        "p75": 600,
+        "best": 1680,
+        "country": "de",
+        "date": "2025-04-10",
+        "url": "https://www.juggling-records.com/view_record?r=56800"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 75,
+        "median": 77,
+        "p75": 480,
+        "best": 480,
+        "country": "de",
+        "date": "2025-04-10",
+        "url": "https://www.juggling-records.com/view_record?r=56800"
+      }
+    }
+  },
+  {
+    "siteswap": "567801234",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 10,
+        "median": 28,
+        "p75": 100,
+        "best": 256,
+        "country": "de",
+        "date": "2022-08-25",
+        "url": "https://www.juggling-records.com/view_record?r=37071"
+      }
+    }
+  },
+  {
+    "siteswap": "603",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 54,
+        "median": 108,
+        "p75": 125,
+        "best": 600,
+        "country": "il",
+        "date": "2024-01-20",
+        "url": "https://www.juggling-records.com/view_record?r=46424"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 68,
+        "median": 88,
+        "p75": 95,
+        "best": 178,
+        "country": "il",
+        "date": "2024-01-20",
+        "url": "https://www.juggling-records.com/view_record?r=46424"
+      }
+    }
+  },
+  {
+    "siteswap": "63141",
+    "records": {
+      "catches": {
+        "jugglers": 8,
+        "p25": 135,
+        "median": 240,
+        "p75": 300,
+        "best": 576,
+        "country": "us",
+        "date": "2015-04-21",
+        "url": "https://www.juggling-records.com/view_record?r=5398"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 75,
+        "median": 106,
+        "p75": 328,
+        "best": 360,
+        "country": "de",
+        "date": "2026-09-21",
+        "url": "https://www.juggling-records.com/view_record?r=69008"
+      }
+    }
+  },
+  {
+    "siteswap": "64555",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 15,
+        "median": 60,
+        "p75": 120,
+        "best": 580,
+        "country": "de",
+        "date": "2023-01-29",
+        "url": "https://www.juggling-records.com/view_record?r=39850"
+      }
+    }
+  },
+  {
+    "siteswap": "75364",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 10,
+        "median": 50,
+        "p75": 250,
+        "best": 760,
+        "country": "de",
+        "date": "2025-07-03",
+        "url": "https://www.juggling-records.com/view_record?r=58681"
+      }
+    }
+  },
+  {
+    "siteswap": "7777716",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 13,
+        "median": 35,
+        "p75": 136,
+        "best": 1512,
+        "country": "de",
+        "date": "2026-08-07",
+        "url": "https://www.juggling-records.com/view_record?r=67982"
+      }
+    }
+  },
+  {
+    "siteswap": "8642",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 9,
+        "median": 35,
+        "p75": 100,
+        "best": 420,
+        "country": "de",
+        "date": "2026-10-27",
+        "url": "https://www.juggling-records.com/view_record?r=70209"
+      }
+    }
+  },
+  {
+    "siteswap": "86461",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 10,
+        "median": 100,
+        "p75": 120,
+        "best": 1190,
+        "country": "de",
+        "date": "2026-12-12",
+        "url": "https://www.juggling-records.com/view_record?r=71215"
+      }
+    }
+  },
+  {
+    "siteswap": "933",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 9,
+        "median": 30,
+        "p75": 105,
+        "best": 114,
+        "country": "de",
+        "date": "2026-02-28",
+        "url": "https://www.juggling-records.com/view_record?r=64125"
+      }
+    }
+  },
+  {
+    "siteswap": "933333",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 6,
+        "median": 7,
+        "p75": 17,
+        "best": 492,
+        "country": "de",
+        "date": "2013-07-27",
+        "url": "https://www.juggling-records.com/view_record?r=3255"
+      }
+    }
+  },
+  {
+    "siteswap": "963",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 24,
+        "median": 63,
+        "p75": 117,
+        "best": 138,
+        "country": "de",
+        "date": "2026-09-07",
+        "url": "https://www.juggling-records.com/view_record?r=68591"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 70,
+        "median": 70,
+        "p75": 70,
+        "best": 70,
+        "country": "no",
+        "date": "2022-03-07",
+        "url": "https://www.juggling-records.com/view_record?r=33739"
+      }
+    }
+  },
+  {
+    "siteswap": "9753",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 8,
+        "median": 20,
+        "p75": 64,
+        "best": 184,
+        "country": "de",
+        "date": "2025-11-21",
+        "url": "https://www.juggling-records.com/view_record?r=61650"
+      }
+    }
+  },
+  {
+    "siteswap": "99999991",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 8,
+        "median": 16,
+        "p75": 44,
+        "best": 103,
+        "country": "de",
+        "date": "2026-07-29",
+        "url": "https://www.juggling-records.com/view_record?r=67835"
+      }
+    }
+  },
+  {
+    "siteswap": "[54][22]2",
+    "records": {
+      "catches": {
+        "jugglers": 6,
+        "p25": 56,
+        "median": 108,
+        "p75": 257,
+        "best": 1190,
+        "country": "gb",
+        "date": "2026-07-19",
+        "url": "https://www.juggling-records.com/view_record?r=67669"
+      },
+      "seconds": {
+        "jugglers": 7,
+        "p25": 150,
+        "median": 222,
+        "p75": 350,
+        "best": 384,
+        "country": "ca",
+        "date": "2026-09-30",
+        "url": "https://www.juggling-records.com/view_record?r=69381"
+      }
+    }
+  },
+  {
+    "siteswap": "[55]",
+    "records": {
+      "catches": {
+        "jugglers": 11,
+        "p25": 10,
+        "median": 10,
+        "p75": 40,
+        "best": 122,
+        "country": "us",
+        "date": "2008-08-22",
+        "url": "https://www.juggling-records.com/view_record?r=39600"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4)(4x,2x)",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 184,
+        "median": 200,
+        "p75": 400,
+        "best": 1000,
+        "country": "de",
+        "date": "2022-11-13",
+        "url": "https://www.juggling-records.com/view_record?r=38358"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4)(4x,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 196,
+        "median": 220,
+        "p75": 400,
+        "best": 1000,
+        "country": "us",
+        "date": "2020-12-26",
+        "url": "https://www.juggling-records.com/view_record?r=16830"
+      },
+      "seconds": {
+        "jugglers": 4,
+        "p25": 60,
+        "median": 76,
+        "p75": 218,
+        "best": 290,
+        "country": "de",
+        "date": "2021-02-26",
+        "url": "https://www.juggling-records.com/view_record?r=19976"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,4x)(0,4)(4x,6)",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 30,
+        "median": 110,
+        "p75": 165,
+        "best": 1000,
+        "country": "de",
+        "date": "2021-11-30",
+        "url": "https://www.juggling-records.com/view_record?r=31249"
+      }
+    }
+  },
+  {
+    "siteswap": "(6,6)(6,2x)*",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 84,
+        "median": 109,
+        "p75": 268,
+        "best": 800,
+        "country": "de",
+        "date": "2026-07-04",
+        "url": "https://www.juggling-records.com/view_record?r=67330"
+      }
+    }
+  },
+  {
+    "siteswap": "(6x,6x)(6x,2)*",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 22,
+        "median": 123,
+        "p75": 342,
+        "best": 720,
+        "country": "de",
+        "date": "2026-10-23",
+        "url": "https://www.juggling-records.com/view_record?r=70110"
+      }
+    }
+  },
+  {
+    "siteswap": "([44],4)*",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 30,
+        "median": 75,
+        "p75": 111,
+        "best": 300,
+        "country": "de",
+        "date": "2021-03-05",
+        "url": "https://www.juggling-records.com/view_record?r=20168"
+      }
+    }
+  },
+  {
+    "siteswap": "44133",
+    "records": {
+      "catches": {
+        "jugglers": 5,
+        "p25": 115,
+        "median": 150,
+        "p75": 179,
+        "best": 1649,
+        "country": "ru",
+        "date": "2022-02-23",
+        "url": "https://www.juggling-records.com/view_record?r=33560"
+      },
+      "seconds": {
+        "jugglers": 6,
+        "p25": 259,
+        "median": 291,
+        "p75": 492,
+        "best": 610,
+        "country": "by",
+        "date": "2026-01-14",
+        "url": "https://www.juggling-records.com/view_record?r=62928"
+      }
+    }
+  },
+  {
+    "siteswap": "5313",
+    "records": {
+      "catches": {
+        "jugglers": 5,
+        "p25": 41,
+        "median": 308,
+        "p75": 1500,
+        "best": 1808,
+        "country": "by",
+        "date": "2026-10-28",
+        "url": "https://www.juggling-records.com/view_record?r=70298"
+      },
+      "seconds": {
+        "jugglers": 5,
+        "p25": 170,
+        "median": 181,
+        "p75": 193,
+        "best": 259,
+        "country": "ru",
+        "date": "2022-02-26",
+        "url": "https://www.juggling-records.com/view_record?r=33551"
+      }
+    }
+  },
+  {
+    "siteswap": "555504444",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 125,
+        "median": 160,
+        "p75": 384,
+        "best": 1000,
+        "country": "de",
+        "date": "2025-11-02",
+        "url": "https://www.juggling-records.com/view_record?r=61154"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 183,
+        "median": 183,
+        "p75": 285,
+        "best": 285,
+        "country": "de",
+        "date": "2025-11-02",
+        "url": "https://www.juggling-records.com/view_record?r=61154"
+      }
+    }
+  },
+  {
+    "siteswap": "56252",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 80,
+        "median": 150,
+        "p75": 385,
+        "best": 1200,
+        "country": "de",
+        "date": "2026-02-04",
+        "url": "https://www.juggling-records.com/view_record?r=63550"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 90,
+        "median": 90,
+        "p75": 90,
+        "best": 90,
+        "country": "us",
+        "date": "2021-03-27",
+        "url": "https://www.juggling-records.com/view_record?r=22076"
+      }
+    }
+  },
+  {
+    "siteswap": "5641",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 96,
+        "median": 108,
+        "p75": 144,
+        "best": 1799,
+        "country": "de",
+        "date": "2025-03-12",
+        "url": "https://www.juggling-records.com/view_record?r=55919"
+      },
+      "seconds": {
+        "jugglers": 1,
+        "p25": 180,
+        "median": 180,
+        "p75": 180,
+        "best": 180,
+        "country": "no",
+        "date": "2020-12-19",
+        "url": "https://www.juggling-records.com/view_record?r=15899"
+      }
+    }
+  },
+  {
+    "siteswap": "66611",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 10,
+        "median": 100,
+        "p75": 365,
+        "best": 1000,
+        "country": "de",
+        "date": "2026-08-06",
+        "url": "https://www.juggling-records.com/view_record?r=67968"
+      }
+    }
+  },
+  {
+    "siteswap": "67741",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 20,
+        "median": 72,
+        "p75": 155,
+        "best": 480,
+        "country": "de",
+        "date": "2025-03-13",
+        "url": "https://www.juggling-records.com/view_record?r=55986"
+      }
+    }
+  },
+  {
+    "siteswap": "678912345",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 9,
+        "median": 9,
+        "p75": 97,
+        "best": 351,
+        "country": "de",
+        "date": "2022-08-15",
+        "url": "https://www.juggling-records.com/view_record?r=36913"
+      }
+    }
+  },
+  {
+    "siteswap": "70701",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 45,
+        "median": 100,
+        "p75": 300,
+        "best": 642,
+        "country": "de",
+        "date": "2021-04-28",
+        "url": "https://www.juggling-records.com/view_record?r=23782"
+      }
+    }
+  },
+  {
+    "siteswap": "7131",
+    "records": {
+      "catches": {
+        "jugglers": 8,
+        "p25": 36,
+        "median": 100,
+        "p75": 272,
+        "best": 640,
+        "country": "de",
+        "date": "2025-09-04",
+        "url": "https://www.juggling-records.com/view_record?r=60077"
+      },
+      "seconds": {
+        "jugglers": 3,
+        "p25": 105,
+        "median": 117,
+        "p75": 309,
+        "best": 309,
+        "country": "by",
+        "date": "2025-09-11",
+        "url": "https://www.juggling-records.com/view_record?r=60177"
+      }
+    }
+  },
+  {
+    "siteswap": "73451",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 15,
+        "median": 90,
+        "p75": 150,
+        "best": 360,
+        "country": "de",
+        "date": "2021-10-02",
+        "url": "https://www.juggling-records.com/view_record?r=30098"
+      }
+    }
+  },
+  {
+    "siteswap": "7445555",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 119,
+        "median": 140,
+        "p75": 420,
+        "best": 1400,
+        "country": "de",
+        "date": "2022-07-30",
+        "url": "https://www.juggling-records.com/view_record?r=36772"
+      }
+    }
+  },
+  {
+    "siteswap": "7463",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 44,
+        "median": 102,
+        "p75": 148,
+        "best": 548,
+        "country": "de",
+        "date": "2026-02-27",
+        "url": "https://www.juggling-records.com/view_record?r=64097"
+      }
+    }
+  },
+  {
+    "siteswap": "77731",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 10,
+        "median": 10,
+        "p75": 75,
+        "best": 300,
+        "country": "de",
+        "date": "2024-09-06",
+        "url": "https://www.juggling-records.com/view_record?r=51965"
+      }
+    }
+  },
+  {
+    "siteswap": "7777000",
+    "records": {
+      "catches": {
+        "jugglers": 9,
+        "p25": 44,
+        "median": 60,
+        "p75": 100,
+        "best": 320,
+        "country": "de",
+        "date": "2021-12-28",
+        "url": "https://www.juggling-records.com/view_record?r=31818"
+      },
+      "seconds": {
+        "jugglers": 2,
+        "p25": 91,
+        "median": 91,
+        "p75": 128,
+        "best": 128,
+        "country": "de",
+        "date": "2021-12-28",
+        "url": "https://www.juggling-records.com/view_record?r=31818"
+      }
+    }
+  },
+  {
+    "siteswap": "[333]",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 12,
+        "median": 15,
+        "p75": 135,
+        "best": 273,
+        "date": "2024-07-16",
+        "url": "https://www.juggling-records.com/view_record?r=50662"
+      }
+    }
+  },
+  {
+    "siteswap": "[44][44]44",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 37,
+        "median": 78,
+        "p75": 330,
+        "best": 600,
+        "country": "us",
+        "date": "2025-02-19",
+        "url": "https://www.juggling-records.com/view_record?r=55278"
+      }
+    }
+  },
+  {
+    "siteswap": "a441441",
+    "records": {
+      "catches": {
+        "jugglers": 10,
+        "p25": 7,
+        "median": 14,
+        "p75": 112,
+        "best": 910,
+        "country": "de",
+        "date": "2013-09-18",
+        "url": "https://www.juggling-records.com/view_record?r=3742"
+      }
+    }
+  }
+]

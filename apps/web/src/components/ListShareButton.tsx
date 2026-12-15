@@ -11,12 +11,12 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { sharedColor } from '../colors'
 import { updateList, listQueries, type ListFields } from '../api/lists'
 import type { TrickList } from '../api/types'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsGuest } from '../hooks/useIsGuest'
 import { CopyIcon, DoneIcon, PrivateIcon, PublicIcon } from '../icons'
+import { sharedColor } from '../colors'
 import { listHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { ShareButton } from './ShareButton'
@@ -27,7 +27,7 @@ const visibilityNotes: Record<Visibility, string> = {
   private: 'Only you can see this list.',
   shared:
     "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere.",
-  public: 'Anyone can find this list, see the tricks and goals on it, and save or copy it.',
+  public: 'Anyone can find, save, or copy this list. Your goals are hidden.',
 }
 
 const visibilityTooltips: Record<Visibility, string> = {
@@ -61,7 +61,7 @@ export function ListShareButton({ list }: { list: TrickList }) {
       <Tooltip label={visibilityTooltips[visibility]}>
         <Button
           size="xs"
-          variant="light"
+          variant={visibility === 'private' ? 'light' : 'filled'}
           color={visibility === 'private' ? undefined : sharedColor}
           leftSection={
             visibility === 'private' ? <PrivateIcon size={14} /> : <PublicIcon size={14} />

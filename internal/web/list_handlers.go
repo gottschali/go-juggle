@@ -31,9 +31,7 @@ type listBody struct {
 	FollowerCount int64        `json:"followerCount"`
 	ForkCount     int64        `json:"forkCount"`
 	ForkedFrom    *listRefBody `json:"forkedFrom,omitempty" doc:"The list this one was forked from, if the current user can still read it"`
-	// The goals set on the list's items, in the order they were set, and
-	// how far along they are. Left empty on someone else's list in the
-	// library and the directory; its own page has them.
+	// The owner's goals and progress on private and link-shared lists.
 	Goals []goalBody `json:"goals" nullable:"false"`
 	// Total counts achieved goals only; Relative averages every goal's
 	// progress, so it moves with each log.
@@ -95,22 +93,23 @@ type discoverBody struct {
 
 type addSiteswapsBody struct {
 	Added  int               `json:"added" doc:"How many tricks were appended (in a dry run, would be); patterns already on the list are skipped"`
-	Reused []reusedTrickBody `json:"reused" nullable:"false" doc:"Appended patterns that went in as one of the user's named tricks for that siteswap"`
+	Reused []reusedTrickBody `json:"reused" nullable:"false" doc:"Appended patterns that reused a named trick for that siteswap"`
 	Lines  []patternLineBody `json:"lines,omitempty" nullable:"false" doc:"For a request with patterns: what was done (in a dry run, would be done) with each, in order"`
 }
 
 // patternBody is a pattern to put on a list, with an optional name.
 type patternBody struct {
 	Notation string `json:"notation" minLength:"1" example:"441"`
-	Name     string `json:"name,omitempty" doc:"The trick's name: the user's trick for the pattern by this name (ignoring case) is used, or their one unnamed trick for it is given the name, or a trick by this name is created"`
+	Name     string `json:"name,omitempty" doc:"The trick's optional name. A unique community match for the pattern and name takes precedence over the user's tricks. Names match ignoring case"`
 }
 
 type patternLineBody struct {
 	Notation  string `json:"notation"`
 	Name      string `json:"name,omitempty"`
-	Outcome   string `json:"outcome" enum:"reused,renamed,renamedOnList,created,onList,repeated,invalid,nameTaken" doc:"reused: one of the user's tricks goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name"`
+	Outcome   string `json:"outcome" enum:"reused,renamed,renamedOnList,created,onList,repeated,invalid,nameTaken" doc:"reused: an existing personal or community trick goes on the list; renamed: their unnamed trick for the pattern is given the name and goes on the list; renamedOnList: their unnamed trick already has a list item and is given the name; created: a new trick goes on the list; onList: the trick was on the list already; repeated: an earlier line put the trick on the list; invalid: the notation is not a siteswap; nameTaken: another of the user's tricks has the name"`
 	TrickID   *ID    `json:"trickId,omitempty" doc:"The trick the line comes to; absent for an invalid line and when the trick would be created by this dry run"`
 	TrickName string `json:"trickName,omitempty" doc:"That trick's name, after a rename; for nameTaken, the trick that has the name"`
+	Community bool   `json:"community,omitempty" doc:"Whether the resolved trick is public"`
 	Error     string `json:"error,omitempty" doc:"Why an invalid or nameTaken line is skipped"`
 }
 
@@ -281,7 +280,10 @@ func addPatterns(
 	added, reused := service.AddedAndReused(results)
 	body := addSiteswapsBody{Added: added, Reused: mapAll(reused, toReusedTrickBody), Lines: make([]patternLineBody, len(results))}
 	for i, r := range results {
-		line := patternLineBody{Notation: r.Line.Notation, Name: r.Line.Name, Outcome: string(r.Outcome), TrickName: r.Trick.Name.String}
+		line := patternLineBody{
+			Notation: r.Line.Notation, Name: r.Line.Name, Outcome: string(r.Outcome),
+			TrickName: r.Trick.Name.String, Community: r.Trick.Visibility == dbgen.TrickVisibilityPublic,
+		}
 		if r.Trick.ID.Valid {
 			id := ID(r.Trick.ID)
 			line.TrickID = &id

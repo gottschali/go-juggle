@@ -97,6 +97,7 @@ export { SkipForwardIcon as BeatForwardIcon } from '@phosphor-icons/react/dist/i
 // Status
 export { CheckCircleIcon as ValidIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
 export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
+export { ArrowRightIcon as NextUpIcon } from '@phosphor-icons/react/dist/icons/ArrowRight'
 export { CheckIcon as SupportedIcon } from '@phosphor-icons/react/dist/icons/Check'
 export { XIcon as UnsupportedIcon } from '@phosphor-icons/react/dist/icons/X'
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
@@ -164,6 +165,10 @@ export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/
 export { ClipboardIcon as PasteIcon } from '@phosphor-icons/react/dist/icons/Clipboard'
 export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
 export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'
+/** When a trick's review comes around. */
+export { CalendarBlankIcon as DueIcon } from '@phosphor-icons/react/dist/icons/CalendarBlank'
+/** A plan whose day has passed unused. */
+export { CalendarXIcon as OverdueIcon } from '@phosphor-icons/react/dist/icons/CalendarX'
 export { BlueprintIcon as TemplateIcon } from '@phosphor-icons/react/dist/icons/Blueprint'
 export { StampIcon as StampTemplateIcon } from '@phosphor-icons/react/dist/icons/Stamp'
 export { ArrowsClockwiseIcon as ReviewIcon } from '@phosphor-icons/react/dist/icons/ArrowsClockwise'
@@ -193,6 +198,7 @@ export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 export { PaletteIcon as ColorIcon } from '@phosphor-icons/react/dist/icons/Palette'
 export { HandPalmIcon as HandSideIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
 export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitMerge'
+export { ArrowsLeftRightIcon as UseCommunityVersionIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
 
 // About
 export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'
@@ -357,6 +363,7 @@ export const listIcons: Record<string, Icon> = {
 }
 
 // The error pages
+export { ArchiveIcon } from '@phosphor-icons/react/dist/icons/Archive'
 export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
 export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'

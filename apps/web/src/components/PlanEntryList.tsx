@@ -1,7 +1,6 @@
 import {
   ActionIcon,
   Anchor,
-  Badge,
   Button,
   Group,
   Menu,
@@ -28,7 +27,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -41,16 +40,17 @@ import {
   ReviewSlotIcon,
 } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
-import { trickLabel, trickQueries } from '../api/tricks'
+import { trickLabel } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick, TrickConstraints } from '../api/types'
 import { barPresets, entryProgress, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { alarmColor, dangerMenuItemProps, dueColor, neutralColor, warningColor } from '../colors'
-import { BarBadge, BarEditor } from './BarEditor'
+import { BarMark, BarEditor } from './BarEditor'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
+import { StatusMark } from './StatusMark'
 
 /**
  * One ordered entry of a plan or a template: a trick to practise, a note
@@ -62,6 +62,7 @@ export interface PlanListEntry {
   id: string
   kind: PlanEntryKind
   trickId: string | null
+  trick?: Trick
   note: string | null
   /** The bar in force, whether this entry's own or the trick's criterion. */
   bar: Bar | null
@@ -74,6 +75,12 @@ export interface PlanListEntry {
    * to know whether its trailing content already states the bar.
    */
   achieved?: number | null
+  /**
+   * When the alarm would ring, for a plan's entry; a template has none. A
+   * row with one has the alarm's own bell in its trailing content, so it
+   * does not say "Alarm" as well.
+   */
+  ringsAt?: number | null
 }
 
 /** What a plan entry asks for, as a new entry is created. */
@@ -101,7 +108,7 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   queryKey: readonly unknown[]
   api: PlanEntryApi<E>
   /** Where the session stands against the entry, and the tick button: a plan has it, a template does not. */
-  trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
+  trailing?: (entry: E, actions: { editBar: () => void; trick?: Trick }) => ReactNode
   /** More items for each entry's dots menu, between the bar and Remove; `done` refreshes the list. */
   entryMenuItems?: (entry: E, done: () => void) => ReactNode
   /** The menu's Remove item: "Remove from the plan" by default, "Remove from the routine" on a routine. */
@@ -112,12 +119,6 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   constraints?: TrickConstraints
   /** The constraints button, among the add actions. */
   constraintsControl?: ReactNode
-}
-
-/** The trick an entry names, from the tricks the user can read. */
-function useTrickLookup(): Map<string, Trick> {
-  const query = useQuery(trickQueries.readable())
-  return new Map((query.data ?? []).map((t) => [t.id, t]))
 }
 
 function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | undefined }) {
@@ -214,7 +215,6 @@ function EntryBarModal<E extends PlanListEntry>({
 
 function EntryRow<E extends PlanListEntry>({
   entry,
-  trick,
   api,
   editable,
   trailing,
@@ -223,15 +223,15 @@ function EntryRow<E extends PlanListEntry>({
   onChanged,
 }: {
   entry: E
-  trick: Trick | undefined
   api: PlanEntryApi<E>
   editable: boolean
-  trailing?: (entry: E, actions: { editBar: () => void }) => ReactNode
+  trailing?: (entry: E, actions: { editBar: () => void; trick?: Trick }) => ReactNode
   menuItems?: (entry: E, done: () => void) => ReactNode
   removeLabel: string
   onChanged: () => void
 }) {
   const [editingBar, setEditingBar] = useState(false)
+  const trick = entry.trick
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: entry.id,
     disabled: !editable,
@@ -272,21 +272,14 @@ function EntryRow<E extends PlanListEntry>({
       {entry.bar && entry.achieved == null ? (
         // A running plan's entry shows its progress bar instead, which opens
         // the bar to change.
-        <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} />
+        <BarMark bar={entry.bar} fromOverride={entry.fromOverride} />
       ) : null}
-      {entry.alarm ? (
-        <Tooltip label="Rings when the time is up">
-          <Badge
-            size="sm"
-            color={alarmColor}
-            leftSection={<AlarmIcon size={11} />}
-            aria-label="Has an alarm"
-          >
-            Alarm
-          </Badge>
-        </Tooltip>
+      {entry.alarm && entry.ringsAt == null ? (
+        <StatusMark icon={AlarmIcon} color={alarmColor} tooltip="Rings when the time is up">
+          Alarm
+        </StatusMark>
       ) : null}
-      {trailing?.(entry, { editBar: () => setEditingBar(true) })}
+      {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
       {editable ? (
         <MoreActionsMenu label={trick ? trickLabel(trick) : 'this entry'} compact>
           {entry.kind !== 'note' ? (
@@ -441,7 +434,6 @@ export function PlanEntryList<E extends PlanListEntry>({
   constraintsControl,
 }: PlanEntryListProps<E>) {
   const queryClient = useQueryClient()
-  const tricks = useTrickLookup()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -494,7 +486,6 @@ export function PlanEntryList<E extends PlanListEntry>({
                 <EntryRow
                   key={entry.id}
                   entry={entry}
-                  trick={entry.trickId ? tricks.get(entry.trickId) : undefined}
                   api={api}
                   editable={editable}
                   trailing={trailing}

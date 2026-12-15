@@ -131,6 +131,54 @@ const trick = (n: number | string, siteswap: string | null, name: string | null 
 export const cascade = trick(2, '3', 'Cascade')
 export const trick441 = trick(3, '441')
 export const millsMess = trick(4, null, "Mills' Mess")
+export const communityTrickExamples = [cascade, trick441].map((example) => ({
+  trick: { ...example, community: true, owned: false },
+  inLibrary: false,
+  archived: false,
+}))
+
+export const communityBox: Trick = {
+  ...trick(8, '(4,2x)*', 'Box'),
+  community: true,
+  owned: false,
+}
+
+export const sharedTrick = { ...trick(9, '3', 'Learning cascade'), owned: false }
+export const sharedTrickList = {
+  ...lists[0],
+  owned: false,
+  visibility: 'shared',
+} satisfies TrickList
+export const sharedTrickMatch = { id: cascade.id, name: 'Cascade', props: 3, canUse: true }
+
+const mockTrickDetail = http.get('/tricks/{id}', ({ params, response }) => {
+  const match = [trick531, cascade, trick441, millsMess, communityBox].find(
+    (trick) => trick.id === params.id,
+  )
+  return match
+    ? response(200).json(match)
+    : response('default').json({ type: 'about:blank', detail: 'Trick not found' }, { status: 404 })
+})
+
+export const communityPickerCatalog = http.get('/tricks/community', ({ request, response }) => {
+  const params = new URL(request.url).searchParams
+  const q = params.get('q')?.toLowerCase()
+  const props = params.get('props')?.split(',').map(Number) ?? []
+  const [min, max = min] = params.get('difficulty')?.split(',').map(Number) ?? []
+  const rows = [
+    { trick: communityBox, inLibrary: false, archived: false },
+    { ...communityTrickExamples[0], inLibrary: true },
+    { ...communityTrickExamples[1], inLibrary: true, archived: true },
+  ]
+  const tricks = rows.filter(
+    ({ trick }) =>
+      (!q || [trick.name, trick.siteswap].some((value) => value?.toLowerCase().includes(q))) &&
+      (!props.length || (trick.props != null && props.includes(trick.props))) &&
+      (min === undefined ||
+        (trick.difficulty != null && trick.difficulty >= min && trick.difficulty <= max)),
+  )
+  return response(200).json({ tricks, hasMore: false, propCounts: [3] })
+})
 
 /**
  * A list's items as they come for someone else's list (a built-in or
@@ -218,6 +266,27 @@ export const suggestedTricks: SuggestedTrick[] = [
   { trick: trick441, lastPracticedAt: daysAgo(9) },
   { trick: cascade, lastPracticedAt: daysAgo(3) },
   { trick: trick531, lastPracticedAt: minutesAgo(5) },
+]
+
+export const frequentSuggestions: SuggestedTrick[] = [
+  ...suggestedTricks.map((row) => ({
+    ...row,
+    recentPracticeDays: row.trick.id === cascade.id ? 24 : 1,
+  })),
+  ...[
+    'Columns',
+    'Reverse Cascade',
+    'Half Shower',
+    'Tennis',
+    'Fountain',
+    'Box',
+    'Windmill',
+    'Shower',
+  ].map((name, i) => ({
+    trick: trick((i + 32).toString(16), null, name),
+    lastPracticedAt: daysAgo(6 + i),
+    recentPracticeDays: 12 - i,
+  })),
 ]
 
 /** 441's bar is a time, so a log of catches doesn't count towards it. */
@@ -429,6 +498,7 @@ const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
   id: `01960000-0000-7000-8000-00000000095${n}`,
   kind: 'trick',
   trickId: t.id,
+  trick: t,
   note: null,
   bar: null,
   alarm: false,
@@ -562,6 +632,7 @@ export const feedbackMessages: AdminFeedback[] = [
   {
     id: '01960000-0000-7000-8000-0000000000f3',
     message: 'The 441 animation looked wrong.',
+    trickId: trick441.id,
     email: null,
     username: null,
     userEmail: null,
@@ -717,6 +788,7 @@ export const mswHandlers = [
     response(200).json([trick531, cascade, trick441, millsMess]),
   ),
   http.get('/tricks/{id}/links', ({ response }) => response(200).json([])),
+  http.get('/tricks/{id}/records', ({ response }) => response(200).json({ records: [] })),
   http.post('/tricks/{id}/copy', async ({ request, response }) =>
     response(201).json({ ...trick531, id: (await request.json()).id, owned: true }),
   ),
@@ -781,6 +853,8 @@ export const mswHandlers = [
     response(200).json({ ...statGoal, ...((await request.json()) as Partial<Goal>) }),
   ),
   http.get('/tricks/least-recent', ({ response }) => response(200).json(suggestedTricks)),
+  communityPickerCatalog,
+  mockTrickDetail,
   http.put('/tricks/{id}/snooze', ({ response }) =>
     response(200).json({ until: new Date(Date.now() + 7 * 86_400_000).toISOString() }),
   ),
@@ -838,3 +912,23 @@ export const mswHandlers = [
   http.post('/admin/announcements', ({ response }) => response(201).json(exampleAnnouncement)),
   http.delete('/admin/announcements/{id}', ({ response }) => response(204).empty()),
 ]
+
+export const previewCommunityPracticeImport = http.post(
+  '/import/practice-csv/preview',
+  ({ response }) =>
+    response(200).json({
+      tricks: [
+        {
+          name: '3 ball cascade',
+          siteswap: '3',
+          existingTrickId: cascade.id,
+          existingName: 'Cascade',
+          community: true,
+          logs: [{ metric: 'catches', value: 42, performedAt: when }],
+          videos: ['https://example.com/cascade-record'],
+          notes: [],
+        },
+      ],
+      skipped: [],
+    }),
+)

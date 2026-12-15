@@ -282,11 +282,21 @@ func (q *Queries) GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalSt
 }
 
 const leastRecentlyPracticedTricks = `-- name: LeastRecentlyPracticedTricks :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, MAX(pl.performed_at)::timestamptz AS last_practiced_at
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, MAX(pl.performed_at)::timestamptz AS last_practiced_at,
+       (COUNT(DISTINCT (pl.performed_at AT TIME ZONE 'UTC')::date)
+           FILTER (WHERE pl.performed_at BETWEEN now() - interval '3 months' AND now()))::int AS recent_practice_days
 FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = $1 AND pl.deleted_at IS NULL
 WHERE t.deleted_at IS NULL
-  AND (t.owner_id = $1 OR pl.id IS NOT NULL)
+  AND (t.owner_id = $1 OR pl.id IS NOT NULL OR EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = $1 AND l.trick_id = t.id AND l.archived_at IS NULL
+      AND t.visibility = 'public'
+  ))
+  AND NOT EXISTS (
+    SELECT 1 FROM trick_library l
+    WHERE l.user_id = $1 AND l.trick_id = t.id AND l.archived_at IS NOT NULL
+  )
   AND NOT ($2::boolean AND EXISTS (
     SELECT 1 FROM trick_review r
     WHERE r.user_id = $1 AND r.trick_id = t.id
@@ -310,13 +320,14 @@ type LeastRecentlyPracticedTricksParams struct {
 }
 
 type LeastRecentlyPracticedTricksRow struct {
-	Trick           Trick              `json:"trick"`
-	LastPracticedAt pgtype.Timestamptz `json:"last_practiced_at"`
+	Trick              Trick              `json:"trick"`
+	LastPracticedAt    pgtype.Timestamptz `json:"last_practiced_at"`
+	RecentPracticeDays int32              `json:"recent_practice_days"`
 }
 
 // The user's tricks ordered by staleness: never-logged first, then oldest
-// last-practiced. "The user's tricks" covers the ones they own plus any
-// readable trick they've logged (a built-in one, say). Backs the
+// last-practiced. Include library entries and older shared tricks the user
+// has logged. Backs the
 // practice-suggestions widget and the log form's trick picker.
 // With exclude_snoozed, tricks that are not waiting to come back are
 // left out: snoozed, opted out of review, on a schedule that isn't due
@@ -348,7 +359,13 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 			&i.Trick.DeletedAt,
 			&i.Trick.DeletedBy,
 			&i.Trick.Animation,
+			&i.Trick.Visibility,
+			&i.Trick.PublishedBy,
+			&i.Trick.PublishedAt,
+			&i.Trick.MergedIntoID,
+			&i.Trick.Popularity,
 			&i.LastPracticedAt,
+			&i.RecentPracticeDays,
 		); err != nil {
 			return nil, err
 		}
