@@ -214,6 +214,9 @@ export const SavingToTheLibrary: Story = {
     )
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
+    // Until the session check answers, the signed-out Add shows, and React
+    // replaces it once the user loads: wait for the signed-in actions.
+    await canvas.findByRole('button', { name: /^Queue/ })
     await userEvent.click(await canvas.findByRole('button', { name: /^Add$/ }))
     const saved = await canvas.findByRole('button', { name: /^Saved/ }, { timeout: 5000 })
     await userEvent.click(saved)
