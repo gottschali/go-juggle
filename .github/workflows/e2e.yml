@@ -65,14 +65,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # With a build cache of this job's own: setup-go's shared one came from
+      # another job's packages, and the server compiled from scratch.
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: ./.github/actions/go
         with:
           go-version: ${{ env.GO_VERSION }}
+          cache-key: e2e-server
 
-      # The server takes about a minute to compile, so it builds in the
-      # background while the steps below set up the frontend. Run tests
-      # waits for it.
+      # The server builds in the background while the steps below set up
+      # the frontend (about a minute when the cache has little of it). Run
+      # tests waits for it.
       - name: Build the server in the background
         run: |
           mkdir -p bin

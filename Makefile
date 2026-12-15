@@ -86,14 +86,10 @@ frontend: wasm
 # Compile the siteswap library to WebAssembly for the frontend, with TinyGo
 # (doc/adr/0005-tinygo-for-the-wasm-module.md), which scripts/tinygo.sh installs
 # on first use. The artifacts land in apps/web/public/ so Vite serves them in
-# dev and copies them into the production build. TinyGo's stacks do not grow, and
-# the searches recurse as deep as a pattern is long, so 512KB is enough for the
-# longest pattern the prime search can be asked for.
+# dev and copies them into the production build. The flags are in
+# scripts/build-wasm.sh.
 wasm:
-	mkdir -p $(WASM_DIR)
-	scripts/tinygo.sh build -target=wasm -no-debug -opt=2 -stack-size=512KB -o $(WASM_DIR)/siteswap.wasm ./cmd/wasm-siteswap
-	cp -f "$$(scripts/tinygo.sh env TINYGOROOT)/targets/wasm_exec.js" $(WASM_DIR)/wasm_exec.js
-	chmod u+w $(WASM_DIR)/wasm_exec.js
+	scripts/build-wasm.sh $(WASM_DIR)
 
 install:
 	go install ./cmd/siteswap-cli
