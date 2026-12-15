@@ -21,7 +21,10 @@ fmt:
 	golangci-lint fmt
 	pnpm run format
 
-lint: fmt
+# `run --fix` applies the Go formatters itself, so only the TypeScript side
+# is formatted first.
+lint:
+	pnpm run format
 	golangci-lint run ./... --fix
 	pnpm run lint
 
