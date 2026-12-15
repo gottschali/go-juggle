@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
+.PHONY: all generate fmt lint go-tools build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
 
 WASM_DIR := apps/web/public/wasm
 # The dev container's databases, a pair per git worktree (cmd/devdb). Only
@@ -7,18 +7,30 @@ DATABASE_URL ?= $(shell go run ./cmd/devdb url)
 TEST_DATABASE_URL ?= $(shell go run ./cmd/devdb url --test)
 PORT ?= 8080
 MEDIA_DIR ?= ./local/media
+# Keep this version in sync with the Go lint job in .github/workflows/ci.yml.
+GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT := bin/golangci-lint
 # Pin sqlc in its own modfile to keep its parser dependencies out of go.mod.
 # Bump it with:
 # `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
-SQLC := go tool -modfile=tools/sqlc.mod sqlc
+SQLC := bin/sqlc
 
 all: generate lint build test e2e
 
 generate: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
 
-fmt:
-	golangci-lint fmt
+go-tools: $(GOLANGCI_LINT) $(SQLC)
+
+$(GOLANGCI_LINT): Makefile
+	GOBIN="$(CURDIR)/bin" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+
+$(SQLC): tools/sqlc.mod tools/sqlc.sum
+	mkdir -p bin
+	go build -modfile=tools/sqlc.mod -o $@ github.com/sqlc-dev/sqlc/cmd/sqlc
+
+fmt: $(GOLANGCI_LINT)
+	$(GOLANGCI_LINT) fmt
 	pnpm run format
 
 # `run --fix` applies the Go formatters itself, so only the TypeScript side
@@ -26,6 +38,7 @@ fmt:
 lint:
 	pnpm run format
 	golangci-lint run ./... --fix
+	$(GOLANGCI_LINT) run ./... --fix
 	pnpm run lint
 
 build: wasm
@@ -132,11 +145,11 @@ examples:
 db-up:
 	go run ./cmd/devdb up
 
-sqlc:
+sqlc: $(SQLC)
 	$(SQLC) generate
 
 # Local CEL lint rules declared in sqlc.yaml. Runs fully offline against the query files
-sqlc-vet:
+sqlc-vet: $(SQLC)
 	$(SQLC) vet
 
 # Regenerates in place and asks git whether anything changed. The rm
@@ -144,7 +157,7 @@ sqlc-vet:
 # behind after its .sql query file is removed). internal/db/gen is never
 # edited by hand, so regenerating it loses nothing; a check before the
 # change is committed fails, which is the point.
-sqlc-check:
+sqlc-check: $(SQLC)
 	rm -rf internal/db/gen
 	$(SQLC) generate
 	@if [ -n "$$(git status --porcelain -- internal/db/gen)" ]; then \

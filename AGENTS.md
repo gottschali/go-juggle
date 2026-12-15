@@ -17,6 +17,7 @@ make wasm       # build the wasm module with TinyGo when its sources changed (sc
 make build      # build the wasm module, bin/siteswap-cli, bin/server; typecheck every workspace package
 make test       # build wasm, then go test ./... and every workspace package's vitest suite
 make lint       # Go: golangci-lint run --fix (formats too). TypeScript: oxfmt, then oxlint
+make go-tools   # prebuild golangci-lint and sqlc into this checkout's bin/
 make run        # start the server on :8080 with the dev database (starts, migrates and seeds it)
 make serve      # build the frontend, then `make run`: the app as deployed, on :8080
 make frontend   # install deps and build the web app into static/app
@@ -55,6 +56,8 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 ## Workflow
 
 - Do work in a dedicated git worktree on its own branch off `main`, not directly in the primary checkout. This keeps `main` clean and lets multiple tasks run side by side.
+- If a sandbox mounts `.git` read-only, create the worktree before starting the session. In the Codex app, choose Worktree and select `main` when starting the chat. In a host terminal, run `git worktree add -b chore/my-task ../go-juggle-my-task main`, then open that directory in Codex or start `claude` from its root. For an existing Codex session, approve only the Git operation that needs to write shared metadata.
+- `make lint`, `make fmt`, and the `make sqlc` targets build their tools into the current checkout's `bin/` on demand. Run `make go-tools` in a fresh worktree before starting a sandboxed session if it cannot download or build Go tools.
 - When the task is done, push the branch and open a PR (`gh pr create`) rather than merging or pushing directly to `main`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification): `<type>[optional scope]: <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, ...). When the work is tied to a GitHub issue, reference it in the footer (`Refs #93`), or with a closing keyword (`Closes #93`) if the commit/PR fully resolves it.
 - Branch names: `<type>/<issue-number>-<short-slug>` (e.g. `feat/93-uniform-commit-format`); drop the issue number when there isn't one.

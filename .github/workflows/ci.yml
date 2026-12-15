@@ -103,7 +103,7 @@ jobs:
         with:
           version: v2.15.0
 
-  # sqlc is built from source by `go tool` (about two minutes cold), so its
+  # sqlc is built from source (about two minutes cold), so its
   # modfile's checksums key the Go build cache here as well as go.sum.
   sqlc:
     needs: changes

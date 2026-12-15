@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(golangci-lint run *)"
+      "Bash(bin/golangci-lint run *)"
     ]
   },
   "hooks": {
@@ -11,7 +11,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq 'if (.tool_input.command // \"\" | test(\"\\\\bgo[ \\\\t]+vet\\\\b\")) then {hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"deny\",permissionDecisionReason:\"go vet is already integrated as the govet linter in .golangci.yml — running it standalone is redundant. Use `golangci-lint run ./...` (or `make lint`) instead.\"}} else empty end' 2>/dev/null || true"
+            "command": "jq 'if (.tool_input.command // \"\" | test(\"\\\\bgo[ \\\\t]+vet\\\\b\")) then {hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"deny\",permissionDecisionReason:\"go vet is already integrated as the govet linter in .golangci.yml. Use `make lint` or run `make bin/golangci-lint` followed by `bin/golangci-lint run ./...`.\"}} else empty end' 2>/dev/null || true"
           }
         ]
       }
