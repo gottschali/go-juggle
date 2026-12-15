@@ -1,18 +1,22 @@
 import { expect, test } from '@playwright/test'
 import { navLink } from './nav'
 
-test('home page renders the app shell and the landing page', async ({ page }) => {
-  await page.goto('/')
+test(
+  'home page renders the app shell and the landing page',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.goto('/')
 
-  await expect(page).toHaveTitle('Go Juggle')
-  await expect(page.getByRole('heading', { name: 'Go Juggle', exact: true })).toBeVisible()
-  const nav = page.getByRole('navigation')
-  await expect(nav.getByRole('link', { name: 'Info', exact: true })).toBeVisible()
-  await expect(nav.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
-  // Dev is collapsed by default.
-  await expect(nav.getByRole('link', { name: 'PLZ Siteswaps' })).toBeHidden()
-  await expect(page.getByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
-})
+    await expect(page).toHaveTitle('Go Juggle')
+    await expect(page.getByRole('heading', { name: 'Go Juggle', exact: true })).toBeVisible()
+    const nav = page.getByRole('navigation')
+    await expect(nav.getByRole('link', { name: 'Info', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
+    // Dev is collapsed by default.
+    await expect(nav.getByRole('link', { name: 'PLZ Siteswaps' })).toBeHidden()
+    await expect(page.getByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
+  },
+)
 
 test('the siteswap tools overview links every tool', async ({ page }) => {
   await page.goto('/apps/siteswap')
@@ -22,7 +26,7 @@ test('the siteswap tools overview links every tool', async ({ page }) => {
   await expect(page).toHaveURL(/\/apps\/generator$/)
 })
 
-test('navigation reaches the info page', async ({ page }) => {
+test('navigation reaches the info page', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/')
 
   await (await navLink(page, 'Info')).click()

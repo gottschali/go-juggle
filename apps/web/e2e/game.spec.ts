@@ -26,15 +26,19 @@ async function playKeys(page: Page, keys: string, beatMs: number) {
   )
 }
 
-test('the old trainer link opens the game on its pattern', async ({ page }) => {
-  await page.goto('/apps/trainer?pattern=531')
+test(
+  'the old trainer link opens the game on its pattern',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.goto('/apps/trainer?pattern=531')
 
-  await expect(page).toHaveURL(/\/apps\/game\?pattern=531/)
-  await expect(page.getByLabel('Siteswap pattern')).toHaveValue('531')
-  await expect(page.getByText('Press a key to start')).toBeVisible()
-})
+    await expect(page).toHaveURL(/\/apps\/game\?pattern=531/)
+    await expect(page.getByLabel('Siteswap pattern')).toHaveValue('531')
+    await expect(page.getByText('Press a key to start')).toBeVisible()
+  },
+)
 
-test('a pattern keyed in time is played to the end', async ({ page }) => {
+test('a pattern keyed in time is played to the end', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/apps/game?pattern=531531')
   await expect(page.getByText('Press a key to start')).toBeVisible()
 
@@ -49,7 +53,7 @@ test('a pattern keyed in time is played to the end', async ({ page }) => {
   await expect(page.getByText('Game over')).toHaveCount(0)
 })
 
-test('a wrong key ends the run and Enter starts over', async ({ page }) => {
+test('a wrong key ends the run and Enter starts over', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/apps/game?pattern=531')
   await expect(page.getByText('Press a key to start')).toBeVisible()
 
@@ -61,7 +65,7 @@ test('a wrong key ends the run and Enter starts over', async ({ page }) => {
   await expect(page.getByText('Press a key to start')).toBeVisible()
 })
 
-test('freestyle lists the patterns you close', async ({ page }) => {
+test('freestyle lists the patterns you close', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/apps/game')
   await page.getByText('Freestyle', { exact: true }).click()
   await expect(page).toHaveURL(/\/apps\/game\/freestyle$/)
@@ -74,7 +78,7 @@ test('freestyle lists the patterns you close', async ({ page }) => {
   await expect(page.getByRole('link', { name: '3', exact: true })).toBeVisible()
 })
 
-test('an invalid pattern asks for a valid one', async ({ page }) => {
+test('an invalid pattern asks for a valid one', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/apps/game')
   await page.getByText('Pattern', { exact: true }).click()
 

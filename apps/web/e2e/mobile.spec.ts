@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Phone layout checks; the mobile project runs them, the desktop one skips.
-test.skip(({ isMobile }) => !isMobile, 'phone layout only')
+// Phone layout checks (untagged, so the mobile project runs them).
 
 /**
  * True when the page is wider than the screen. A phone then either scrolls

@@ -25,12 +25,20 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    // The built app registers a service worker, which precaches the whole
+    // app (some 6 MB) in every test's fresh context and slows its first
+    // load. offline.spec.ts, which is about working offline, allows it.
+    serviceWorkers: 'block',
     screenshot: 'only-on-failure',
   },
   projects: [
+    // Each test runs in one project, not both: the phone by default, as the
+    // tighter layout, and the desktop only for what a phone has not got
+    // (tagged @desktop: keyboard play, the table layouts, the open navbar).
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      grep: /@desktop/,
     },
     {
       // A phone: below the sm breakpoint, so the navbar is a drawer and
@@ -38,8 +46,7 @@ export default defineConfig({
       // second browser.
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      // The game is played on a keyboard.
-      testIgnore: 'game.spec.ts',
+      grepInvert: /@desktop/,
     },
   ],
   webServer: {

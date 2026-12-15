@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { navLink } from './nav'
 
+// The service worker keeps the app loadable offline; the config blocks it elsewhere.
+test.use({ serviceWorkers: 'allow' })
+
 // The siteswap library runs locally as a WASM module, so everything except
 // the server-rendered graph SVG keeps working without a network connection
 // once the app (and the WASM artifact) has loaded.
@@ -50,8 +53,7 @@ test('info and generator keep working offline', async ({ page, context }) => {
 
 // The game's code is precached with every other chunk, and its state graph is
 // computed by the same WASM module, so a run needs no network either.
-test('the game keeps working offline', async ({ page, context, isMobile }) => {
-  test.skip(isMobile, 'the game is played on a keyboard')
+test('the game keeps working offline', { tag: '@desktop' }, async ({ page, context }) => {
   await page.goto('/apps/game/pattern?pattern=531')
   // The first run's graph comes from the WASM module: wait until it has loaded.
   await expect(page.getByText('Press a key to start')).toBeVisible()
