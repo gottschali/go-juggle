@@ -473,6 +473,10 @@ func (s *SiteswapService) MakeDiagramPathBounded(pattern, height string) (*sites
 // delegating to the generator. It is used by the HTTP API, while the CLI can
 // keep using GeneratePatterns for its more permissive range syntax.
 func (s *SiteswapService) GeneratePatternsBounded(ctx context.Context, params GenerateParams) (*GenerateResult, error) {
+	params, _, err := withPassingInterface(params)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := parseStrictIntInRange(params.Props, 1, 20); err != nil {
 		return nil, fmt.Errorf("invalid props: %w", err)
 	}
@@ -656,6 +660,11 @@ type GenerateParams struct {
 	StartState     string `json:"start_state"`
 	ExcludeHeights string `json:"exclude_heights"`
 	MustHeights    string `json:"must_heights"`
+	// PassingInterface, like pss, keeps the patterns that juggled four
+	// handed have an interface it matches (siteswap.PassingInterface): a
+	// symbol per beat, p for a pass, s for a self, ? for either. It fixes
+	// the period, which it fills in when it is empty.
+	PassingInterface string `json:"passing_interface"`
 	// Rhythm, as 3:2, generates the polyrhythms of that rhythm instead,
 	// with the period counted in cycles of it and the heights its whole
 	// values (ADR 0006).
@@ -695,6 +704,10 @@ func (s *SiteswapService) GeneratePatternsStream(
 func (s *SiteswapService) generate(
 	ctx context.Context, params GenerateParams, emit func([]*siteswap.Siteswap) bool,
 ) (*GenerateResult, error) {
+	params, passing, err := withPassingInterface(params)
+	if err != nil {
+		return nil, err
+	}
 	filters, err := ParseFilter(params.Filters)
 	if err != nil {
 		return nil, fmt.Errorf("invalid filters: %w", err)
@@ -766,6 +779,9 @@ func (s *SiteswapService) generate(
 	if syncFilter != FilterExclude && startState != nil {
 		return nil, fmt.Errorf("a start state is for vanilla patterns only: exclude sync ones")
 	}
+	if passing != nil && (syncFilter != FilterExclude || params.Rhythm != "" || multiplex > 1) {
+		return nil, fmt.Errorf("a passing interface is for vanilla patterns only: no sync, polyrhythm or multiplex throws")
+	}
 	// The must-include checks count throws and their sum per period, of
 	// which a sync pair has two.
 	beats := maxPeriod
@@ -812,7 +828,7 @@ func (s *SiteswapService) generate(
 		syncFilter = FilterOnly // and nothing else
 	} else if syncFilter != FilterOnly {
 		if err := generateVanilla(out, props, multiplex, minPeriod, maxPeriod, minHeight, maxHeight,
-			allowed, mustHeights, startState, filters); err != nil {
+			allowed, mustHeights, passing, startState, filters); err != nil {
 			return nil, err
 		}
 	}
@@ -847,7 +863,8 @@ func (s *SiteswapService) generate(
 // out, picking the producer that suits the parameters.
 func generateVanilla(
 	out *collector, props, multiplex, minPeriod, maxPeriod int, minHeight, maxHeight siteswap.Height,
-	allowed, mustHeights []siteswap.Height, startState *siteswap.State, filters []FilterSpec,
+	allowed, mustHeights []siteswap.Height, passing siteswap.PassingInterface,
+	startState *siteswap.State, filters []FilterSpec,
 ) error {
 	switch search, usePrimeSearch := primeSearchFor(
 		props, maxHeight, minPeriod, maxPeriod, allowed, filters,
@@ -870,7 +887,7 @@ func generateVanilla(
 		// Only prime patterns are wanted, and there are enough of them to find
 		// that walking the state graph beats generating every pattern and
 		// throwing the composite ones away.
-		out.also(vanillaOnly(mustHeightsFunc(mustHeights)))
+		out.also(vanillaOnly(mustHeightsFunc(mustHeights)), vanillaOnly(passingInterfaceFunc(passing)))
 		search = search.WithPatternFunc(func(v *siteswap.VanillaSiteswap) bool {
 			// the search roots each pattern at the lowest numbered state of
 			// its cycle; the generator reports the canonical rotation
@@ -884,6 +901,9 @@ func generateVanilla(
 		g = g.WithPeriodRange(minPeriod, maxPeriod)
 		g = g.WithHeights(allowed)
 		g = g.WithMustHeights(mustHeights)
+		if passing != nil {
+			g = g.WithPassingInterface(passing)
+		}
 		// When only single-orbit patterns are wanted, generate them directly
 		// instead of generating everything and discarding the rest. The
 		// keep predicate then passes them through unchanged.
@@ -1207,6 +1227,44 @@ func allowedHeightsFunc(allowed []siteswap.Height) func(*siteswap.Siteswap) bool
 			}
 		}
 		return true
+	}
+}
+
+// withPassingInterface reads params' passing interface, if it has one, and
+// sets the period it fixes: filled in when empty, and checked otherwise.
+func withPassingInterface(params GenerateParams) (GenerateParams, siteswap.PassingInterface, error) {
+	if params.PassingInterface == "" {
+		return params, nil, nil
+	}
+	passing, err := siteswap.ParsePassingInterface(params.PassingInterface)
+	if err != nil {
+		return params, nil, fmt.Errorf("invalid passing interface: %w", err)
+	}
+	n := len(passing)
+	if params.Period == "" {
+		params.Period = strconv.Itoa(n)
+		return params, passing, nil
+	}
+	low, high, err := ParsePeriodRange(params.Period)
+	if err != nil {
+		return params, nil, fmt.Errorf("invalid period range: %w", err)
+	}
+	if low != n || high != n {
+		return params, nil, fmt.Errorf("a passing interface of %d beats needs period %d, not %s", n, n, params.Period)
+	}
+	return params, passing, nil
+}
+
+// passingInterfaceFunc reports whether a vanilla pattern, juggled four
+// handed, has an interface passing matches; with no interface, every one
+// does.
+func passingInterfaceFunc(passing siteswap.PassingInterface) func(*siteswap.Siteswap) bool {
+	return func(ss *siteswap.Siteswap) bool {
+		if passing == nil {
+			return true
+		}
+		v, err := siteswap.NewVanilla(ss.Notation)
+		return err == nil && v.MatchesInterface(passing)
 	}
 }
 

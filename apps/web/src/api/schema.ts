@@ -484,7 +484,7 @@ export interface paths {
         };
         /**
          * Generate siteswaps
-         * @description Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, and structural filters (prime, excited, single_orbit, repeated, sync). Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').
+         * @description Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, structural filters (prime, excited, single_orbit, repeated, sync), and a four-handed passing interface. Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').
          */
         get: operations["generate-siteswaps"];
         put?: never;
@@ -7493,6 +7493,8 @@ export interface operations {
                 exclude_heights?: string;
                 /** @description Comma-separated list of throw heights that must appear (repeats require multiple occurrences) */
                 must_heights?: string;
+                /** @description Four-handed passing interface: a symbol per beat of one juggler, p if the prop arriving there is a pass (odd throw), s if a self, ? for either, like pss for the 3-count. Keeps the vanilla patterns compatible with it, matched in any rotation. Fixes the period, which must be odd; leave period out or give the same. */
+                passing_interface?: string;
                 /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync. */
                 filter?: string;
                 /** @description Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc. */

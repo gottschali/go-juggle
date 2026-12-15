@@ -265,35 +265,37 @@ func registerSiteswapRoutes(api huma.API) {
 		Method:      http.MethodGet,
 		Path:        "/generate",
 		Summary:     "Generate siteswaps",
-		Description: "Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, and structural filters (prime, excited, single_orbit, repeated, sync). Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').",
+		Description: "Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, structural filters (prime, excited, single_orbit, repeated, sync), and a four-handed passing interface. Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').",
 		Extensions:  mcpExposed,
 	}, func(ctx context.Context, input *struct {
-		Props          int    `query:"props" minimum:"1" maximum:"20" example:"4" doc:"Exact number of props/balls (1-20)"`
-		Height         string `query:"height" example:"1-7" doc:"Throw height or range (e.g. '5', '1-7', '-7'). Digits 0-9 or letters a-z for 10-35; defaults to 0 up to max(1, 2*props-1)."`
-		Period         string `query:"period" example:"3" doc:"Pattern period or range (e.g. '3', '1-5'). For sync patterns, counts pairs of beats (up to 10); for polyrhythms, counts cycles (up to 3)."`
-		Multiplex      string `query:"multiplex" example:"1" doc:"Max simultaneous throws per hand or range (e.g. '1' for vanilla/no multiplex, '2' or '1-2' to allow 2-ball multiplexes)."`
-		Rhythm         string `query:"rhythm" example:"3:2" doc:"Generate polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values"`
-		ExcludeHeights string `query:"exclude_heights" example:"1,2" doc:"Comma-separated list of throw heights to exclude (e.g. '0,1,2' to avoid zeros, zips, and holds)"`
-		MustHeights    string `query:"must_heights" example:"5,7" doc:"Comma-separated list of throw heights that must appear (repeats require multiple occurrences)"`
-		Filter         string `query:"filter" example:"prime=only,single_orbit=only" doc:"Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync."`
-		Sorters        string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc."`
-		Limit          int    `query:"limit" minimum:"1" maximum:"100000" default:"10000" example:"50" doc:"Maximum number of siteswaps to return, the best ones under sorters when given; if more match, the response is marked truncated. Use small limits like 20-100 for interactive exploration."`
+		Props            int    `query:"props" minimum:"1" maximum:"20" example:"4" doc:"Exact number of props/balls (1-20)"`
+		Height           string `query:"height" example:"1-7" doc:"Throw height or range (e.g. '5', '1-7', '-7'). Digits 0-9 or letters a-z for 10-35; defaults to 0 up to max(1, 2*props-1)."`
+		Period           string `query:"period" example:"3" doc:"Pattern period or range (e.g. '3', '1-5'). For sync patterns, counts pairs of beats (up to 10); for polyrhythms, counts cycles (up to 3)."`
+		Multiplex        string `query:"multiplex" example:"1" doc:"Max simultaneous throws per hand or range (e.g. '1' for vanilla/no multiplex, '2' or '1-2' to allow 2-ball multiplexes)."`
+		Rhythm           string `query:"rhythm" example:"3:2" doc:"Generate polyrhythms of this rhythm, faster hand first, up to 7:6; the period then counts cycles (up to 3) and the heights are whole values"`
+		ExcludeHeights   string `query:"exclude_heights" example:"1,2" doc:"Comma-separated list of throw heights to exclude (e.g. '0,1,2' to avoid zeros, zips, and holds)"`
+		MustHeights      string `query:"must_heights" example:"5,7" doc:"Comma-separated list of throw heights that must appear (repeats require multiple occurrences)"`
+		PassingInterface string `query:"passing_interface" example:"pss" doc:"Four-handed passing interface: a symbol per beat of one juggler, p if the prop arriving there is a pass (odd throw), s if a self, ? for either, like pss for the 3-count. Keeps the vanilla patterns compatible with it, matched in any rotation. Fixes the period, which must be odd; leave period out or give the same."`
+		Filter           string `query:"filter" example:"prime=only,single_orbit=only" doc:"Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns like (4x,2x) are excluded unless filter names sync."`
+		Sorters          string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Comma-separated field=dir pairs (e.g. 'difficulty=asc,notation=asc'). Fields: props, period, height, excited, prime, notation, difficulty. Directions: asc, desc."`
+		Limit            int    `query:"limit" minimum:"1" maximum:"100000" default:"10000" example:"50" doc:"Maximum number of siteswaps to return, the best ones under sorters when given; if more match, the response is marked truncated. Use small limits like 20-100 for interactive exploration."`
 	}) (*generateOutput, error) {
 		ctx, cancel := context.WithTimeout(ctx, generateTimeout)
 		defer cancel()
 
 		resp := &generateOutput{}
 		res, err := sss.GeneratePatternsBounded(ctx, siteswapsvc.GenerateParams{
-			Props:          fmt.Sprintf("%d", input.Props),
-			Height:         defaultGenerateHeight(input.Height, input.Props),
-			Period:         input.Period,
-			Multiplex:      input.Multiplex,
-			Rhythm:         input.Rhythm,
-			ExcludeHeights: input.ExcludeHeights,
-			MustHeights:    input.MustHeights,
-			Filters:        input.Filter,
-			Sorters:        input.Sorters,
-			Limit:          input.Limit,
+			Props:            fmt.Sprintf("%d", input.Props),
+			Height:           defaultGenerateHeight(input.Height, input.Props),
+			Period:           input.Period,
+			Multiplex:        input.Multiplex,
+			Rhythm:           input.Rhythm,
+			ExcludeHeights:   input.ExcludeHeights,
+			MustHeights:      input.MustHeights,
+			PassingInterface: input.PassingInterface,
+			Filters:          input.Filter,
+			Sorters:          input.Sorters,
+			Limit:            input.Limit,
 		})
 		if err != nil {
 			return nil, generateStatus(err)

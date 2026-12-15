@@ -2283,7 +2283,7 @@
     },
     "/generate": {
       "get": {
-        "description": "Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, and structural filters (prime, excited, single_orbit, repeated, sync). Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').",
+        "description": "Searches for valid siteswap patterns matching prop count, throw height range, period range, multiplex multiplicity, height filters, structural filters (prime, excited, single_orbit, repeated, sync), and a four-handed passing interface. Range parameters accept a single number ('3'), inclusive bounds ('2-5'), or upper bound ('-5').",
         "operationId": "generate-siteswaps",
         "parameters": [
           {
@@ -2376,6 +2376,19 @@
               "description": "Comma-separated list of throw heights that must appear (repeats require multiple occurrences)",
               "examples": [
                 "5,7"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Four-handed passing interface: a symbol per beat of one juggler, p if the prop arriving there is a pass (odd throw), s if a self, ? for either, like pss for the 3-count. Keeps the vanilla patterns compatible with it, matched in any rotation. Fixes the period, which must be odd; leave period out or give the same.",
+            "explode": false,
+            "in": "query",
+            "name": "passing_interface",
+            "schema": {
+              "description": "Four-handed passing interface: a symbol per beat of one juggler, p if the prop arriving there is a pass (odd throw), s if a self, ? for either, like pss for the 3-count. Keeps the vanilla patterns compatible with it, matched in any rotation. Fixes the period, which must be odd; leave period out or give the same.",
+              "examples": [
+                "pss"
               ],
               "type": "string"
             }

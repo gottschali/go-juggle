@@ -285,7 +285,7 @@ Especially for
 
 - [_Matt Hall_'s siteswap list](https://jugglesensei.net/SiteswapFun1.htm) including _Sean Gandini_'s Siteswap Cards, as test suits for the parser
 
-- [Named siteswaps](https://github.com/ckaestne/CompatSiteswaps/blob/master/named-siteswaps.txt) by _Christian Kästner_, also for tests.
+- _Christian Kästner_'s [CompatSiteswaps](https://github.com/ckaestne/CompatSiteswaps): its [named siteswaps](https://github.com/ckaestne/CompatSiteswaps/blob/master/named-siteswaps.txt), also for tests, and the four-handed passing interfaces the generator filters by.
 
 - [siteswap.js](https://github.com/neunato/siteswap.js) by _neunato_, inspiration for the siteswap api and states generation
 

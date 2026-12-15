@@ -19,6 +19,7 @@ type VanillaGenerator struct {
 	allowedHeights []Height
 	mustHeights    []Height
 	singleOrbit    bool
+	passing        PassingInterface
 	patternFunc    func(*VanillaSiteswap) bool
 }
 
@@ -67,6 +68,15 @@ func (vg VanillaGenerator) WithSingleOrbit() VanillaGenerator {
 	return vg
 }
 
+// WithPassingInterface keeps only the patterns that, juggled four handed,
+// have an interface pi matches (see PassingInterface): the compatible
+// passing patterns. The period must be the interface's length. The search
+// drops a partial pattern as soon as no rotation of pi can fit it.
+func (vg VanillaGenerator) WithPassingInterface(pi PassingInterface) VanillaGenerator {
+	vg.passing = pi
+	return vg
+}
+
 // WithPatternFunc streams every generated pattern to fn as it is produced,
 // instead of collecting them into the slice Generate returns (which stays
 // empty). Returning false from fn stops generation.
@@ -93,6 +103,9 @@ func (vg VanillaGenerator) Generate() (res []*VanillaSiteswap, err error) {
 	if vg.singleOrbit {
 		gen = generateMonorbs
 	}
+	if vg.passing != nil {
+		gen = vg.generatePassing
+	}
 	for period := vg.periodMin; period <= vg.periodMax; period++ {
 		res = append(res, gen(uint(vg.Props), uint(period), vg.allowedHeights, vg.mustHeights)...)
 	}
@@ -113,6 +126,9 @@ func (vg VanillaGenerator) validate() error {
 	if vg.allowedHeights == nil {
 		return fmt.Errorf("no heights allowed")
 	}
+	if vg.passing != nil && (vg.periodMin != len(vg.passing) || vg.periodMax != len(vg.passing)) {
+		return fmt.Errorf("a passing interface of %d beats needs period %d", len(vg.passing), len(vg.passing))
+	}
 	maxHeight := vg.allowedHeights[len(vg.allowedHeights)-1]
 	if maxHeight < Height(vg.Props) {
 		return fmt.Errorf("cannot juggle with maxHeight %d less than the number of props %d", maxHeight, vg.Props)
@@ -120,16 +136,43 @@ func (vg VanillaGenerator) validate() error {
 	return nil
 }
 
+// generatePassing is generate for patterns matching vg.passing: the search
+// prunes by it, while the single-orbit generator's patterns are checked one
+// by one.
+func (vg VanillaGenerator) generatePassing(props, period uint, allowedHeights, must []Height) []*VanillaSiteswap {
+	if vg.singleOrbit {
+		return slices.DeleteFunc(generateMonorbs(props, period, allowedHeights, must), func(s *VanillaSiteswap) bool {
+			return !s.MatchesInterface(vg.passing)
+		})
+	}
+	var res []*VanillaSiteswap
+	generateFunc(props, period, allowedHeights, must, newInterfacePruner(vg.passing), func(s *VanillaSiteswap) bool {
+		res = append(res, s)
+		return true
+	})
+	return res
+}
+
 // stream runs the generators in push mode, handing each pattern straight to
 // vg.patternFunc and stopping as soon as it declines one.
 func (vg VanillaGenerator) stream() {
-	gen := generateFunc
+	var pruner *interfacePruner
+	if vg.passing != nil {
+		pruner = newInterfacePruner(vg.passing)
+	}
+	gen := func(props, period uint, allowed, must []Height, yield func(*VanillaSiteswap) bool) {
+		generateFunc(props, period, allowed, must, pruner, yield)
+	}
 	if vg.singleOrbit {
 		gen = generateMonorbsFunc
 	}
 	running := true
 	for period := vg.periodMin; period <= vg.periodMax && running; period++ {
 		gen(uint(vg.Props), uint(period), vg.allowedHeights, vg.mustHeights, func(s *VanillaSiteswap) bool {
+			// The single-orbit generator doesn't prune by the interface.
+			if vg.singleOrbit && vg.passing != nil && !s.MatchesInterface(vg.passing) {
+				return true
+			}
 			running = vg.patternFunc(s)
 			return running
 		})
@@ -179,7 +222,7 @@ func containsMultiset(heights, must []Height) bool {
 // that have to appear (a height listed k times must appear at least k times).
 // requires len(allowedHeights) > 0
 func generate(props, period uint, allowedHeights, must []Height) (res []*VanillaSiteswap) {
-	generateFunc(props, period, allowedHeights, must, func(s *VanillaSiteswap) bool {
+	generateFunc(props, period, allowedHeights, must, nil, func(s *VanillaSiteswap) bool {
 		res = append(res, s)
 		return true
 	})
@@ -187,8 +230,11 @@ func generate(props, period uint, allowedHeights, must []Height) (res []*Vanilla
 }
 
 // generateFunc is generate in push mode: it hands each pattern to yield as it
-// is found and gives up as soon as yield returns false.
-func generateFunc(props, period uint, allowedHeights, must []Height, yield func(*VanillaSiteswap) bool) {
+// is found and gives up as soon as yield returns false. A non-nil pruner
+// leaves out the patterns its passing interface doesn't match.
+func generateFunc(
+	props, period uint, allowedHeights, must []Height, pruner *interfacePruner, yield func(*VanillaSiteswap) bool,
+) {
 	maxHeight := allowedHeights[len(allowedHeights)-1]
 	mustList, mustNeed := requiredCounts(must)
 	uncovered := len(must) // total remaining required throws (with multiplicity)
@@ -207,8 +253,8 @@ func generateFunc(props, period uint, allowedHeights, must []Height, yield func(
 	}
 
 	stopped := false
-	var gen func(depth, budget uint, covered []bool, history []Height, heightLimit Height)
-	gen = func(depth, budget uint, covered []bool, history []Height, heightLimit Height) {
+	var gen func(depth, budget uint, covered []bool, history []Height, heightLimit Height, open uint64)
+	gen = func(depth, budget uint, covered []bool, history []Height, heightLimit Height, open uint64) {
 		// Not enough beats remain to supply every still-required throw. At the
 		// leaf (depth==period) this also rejects patterns short of the multiset.
 		if int(period)-int(depth) < uncovered {
@@ -244,11 +290,17 @@ func generateFunc(props, period uint, allowedHeights, must []Height, yield func(
 			if covered[pos] {
 				continue
 			}
+			nextOpen := open
+			if pruner != nil {
+				if nextOpen = pruner.place(open, height, pos); nextOpen == 0 {
+					continue
+				}
+			}
 			covered[pos] = true
 			mi := markMust(height)
 			newHistory := append([]Height{}, history...)
 			newHistory = append(newHistory, height)
-			gen(depth+1, budget-uint(height), covered, newHistory, heightLimit)
+			gen(depth+1, budget-uint(height), covered, newHistory, heightLimit, nextOpen)
 			if mi >= 0 {
 				mustNeed[mi]++
 				uncovered++
@@ -260,7 +312,11 @@ func generateFunc(props, period uint, allowedHeights, must []Height, yield func(
 	covered := make([]bool, period)
 	history := make([]Height, 0, period)
 	budget := period * props
-	gen(0, budget, covered, history, maxHeight)
+	var open uint64
+	if pruner != nil {
+		open = pruner.all
+	}
+	gen(0, budget, covered, history, maxHeight, open)
 }
 
 // generateLift is an alternative to generate that builds vanilla siteswaps from
