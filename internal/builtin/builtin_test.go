@@ -301,3 +301,55 @@ func TestSeedLibraryOfJugglingIsALearningPath(t *testing.T) {
 	require.NoError(t, Seed(ctx, pool, q), "second Seed")
 	assert.Len(t, must.OK(q.ListTrickListEdges(ctx, list.ID))(t), len(rows))
 }
+
+// TestSeedStoresVariationsOnTheirBase checks a Library of Juggling variation
+// is stored on its base (Boston Mess lists Cherry Picker under Variations),
+// and that seeding again turns round the references older seeds stored the
+// other way, without duplicating one already the right way round.
+func TestSeedStoresVariationsOnTheirBase(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.NewPool(t)
+	q := dbgen.New(pool)
+	require.NoError(t, Seed(ctx, pool, q), "Seed")
+	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
+	trick := func(name string) pgtype.UUID {
+		return must.OK(q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{OwnerID: system.ID, Name: name}))(t, "%s", name).ID
+	}
+	bostonMess, cherryPicker := trick("Boston Mess"), trick("Cherry Picker")
+	variations := func(from pgtype.UUID) []pgtype.UUID {
+		var to []pgtype.UUID
+		for _, r := range must.OK(q.ListReferencesForTrick(ctx, from))(t) {
+			if r.Kind == dbgen.RefKindVariation {
+				to = append(to, r.ToTrickID)
+			}
+		}
+		return to
+	}
+	countVariations := func() int {
+		var n int
+		require.NoError(t, pool.QueryRow(ctx,
+			"SELECT count(*) FROM trick_references WHERE kind = 'variation' AND deleted_at IS NULL").Scan(&n))
+		return n
+	}
+	check := func(when string) {
+		assert.Contains(t, variations(bostonMess), cherryPicker, "%s: Boston Mess has Cherry Picker as a variation", when)
+		assert.NotContains(t, variations(cherryPicker), bostonMess, "%s: Cherry Picker has no variation Boston Mess", when)
+	}
+	check("fresh seed")
+	want := countVariations()
+	require.Positive(t, want)
+
+	// As a seed before version 10 left it: every variation stored on the
+	// variation, pointing at its base. Cherry Picker's has also been added
+	// the right way round since.
+	must.OK(pool.Exec(ctx, `UPDATE trick_references SET from_trick_id = to_trick_id, to_trick_id = from_trick_id
+		WHERE kind = 'variation'`))(t)
+	must.OK(q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
+		ID: NewUUID(), FromTrickID: bostonMess, ToTrickID: cherryPicker, Kind: dbgen.RefKindVariation,
+		CreatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true}, CreatedBy: system.ID,
+	}))(t)
+	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
+	require.NoError(t, Seed(ctx, pool, q), "second Seed")
+	check("reseeded")
+	assert.Equal(t, want, countVariations(), "each variation once, the right way round")
+}

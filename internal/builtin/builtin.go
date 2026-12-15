@@ -76,7 +76,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "9"
+const seedVersion = "10"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -508,50 +508,77 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		links += n
 	}
 
-	// Edges go in once every trick exists.
+	// Edges go in once every trick exists. have holds the live ones, by
+	// edgeKey, with their ids.
+	have := make(map[string]pgtype.UUID)
+	edgeKey := func(from pgtype.UUID, kind dbgen.RefKind, to pgtype.UUID) string {
+		return from.String() + " " + string(kind) + " " + to.String()
+	}
 	for _, t := range data.Tricks {
-		from := ids[t.Slug]
-		existing, err := s.Q.ListReferencesForTrick(ctx, from)
+		existing, err := s.Q.ListReferencesForTrick(ctx, ids[t.Slug])
 		if err != nil {
 			return fmt.Errorf("list references of %q: %w", t.Name, err)
 		}
-		have := make(map[string]bool, len(existing))
 		for _, r := range existing {
-			have[string(r.Kind)+r.ToTrickID.String()] = true
+			have[edgeKey(r.FromTrickID, r.Kind, r.ToTrickID)] = r.ID
 		}
-		add := func(kind dbgen.RefKind, slug string) error {
-			to, ok := ids[slug]
-			if !ok || have[string(kind)+to.String()] {
-				return nil
-			}
-			id := NewUUID()
-			if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
-				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: library,
-			}); err != nil {
-				return fmt.Errorf("reference %s -> %s: %w", t.Slug, slug, err)
-			}
-			have[string(kind)+to.String()] = true
-			refs++
+	}
+	add := func(kind dbgen.RefKind, fromSlug, toSlug string) error {
+		from, fromOK := ids[fromSlug]
+		to, toOK := ids[toSlug]
+		if !fromOK || !toOK {
 			return nil
 		}
+		if _, exists := have[edgeKey(from, kind, to)]; exists {
+			return nil
+		}
+		id := NewUUID()
+		if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
+			ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: library,
+		}); err != nil {
+			return fmt.Errorf("reference %s -> %s: %w", fromSlug, toSlug, err)
+		}
+		have[edgeKey(from, kind, to)] = id
+		refs++
+		return nil
+	}
+	flipped := 0
+	for _, t := range data.Tricks {
 		if t.VariationOf != nil {
-			if err := add(dbgen.RefKindVariation, *t.VariationOf); err != nil {
+			// A variation reference points from the base to its variation:
+			// the base lists it under Variations, the variation its base
+			// under Variation of. Seeds before version 10 stored it the other
+			// way round; that one goes.
+			if base, ok := ids[*t.VariationOf]; ok {
+				backwards := edgeKey(ids[t.Slug], dbgen.RefKindVariation, base)
+				if id, ok := have[backwards]; ok {
+					if err := s.Q.SoftDeleteTrickReference(ctx, dbgen.SoftDeleteTrickReferenceParams{
+						ID: id, DeletedAt: s.Now, DeletedBy: library,
+					}); err != nil {
+						return fmt.Errorf("drop reference %s -> %s: %w", t.Slug, *t.VariationOf, err)
+					}
+					delete(have, backwards)
+					flipped++
+				}
+			}
+			if err := add(dbgen.RefKindVariation, *t.VariationOf, t.Slug); err != nil {
 				return err
 			}
 		}
 		for _, slug := range t.Prerequisites {
-			if err := add(dbgen.RefKindPrerequisite, slug); err != nil {
+			if err := add(dbgen.RefKindPrerequisite, t.Slug, slug); err != nil {
 				return err
 			}
 		}
 		for _, slug := range t.Related {
-			if err := add(dbgen.RefKindRelated, slug); err != nil {
+			if err := add(dbgen.RefKindRelated, t.Slug, slug); err != nil {
 				return err
 			}
 		}
 	}
-	if created+links+refs > 0 {
-		log.Printf("Library of Juggling: created %d tricks, %d links, %d references", created, links, refs)
+	if created+links+refs+flipped > 0 {
+		log.Printf("Library of Juggling: created %d tricks, %d links, %d references; turned %d variations round",
+			created, links, refs, flipped)
 	}
 
 	if err := s.List(ctx, library, LibraryOfJugglingList,
