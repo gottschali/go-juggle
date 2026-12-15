@@ -109,7 +109,7 @@ func Retime(notation string, rhythm Polyrhythm) ([]*Siteswap, error) {
 					}
 					from = (from%period + period) % period
 					q.sites[from][hand] = true
-					q.add(from, hand, patternThrow{height: Height(height), to: th.to})
+					q.add(from, hand, patternThrow{height: Height(height), to: th.to, tossed: th.tossed})
 				}
 				if !ok {
 					break
@@ -138,7 +138,7 @@ func (p *pattern) twoHanded() *pattern {
 	q := newPattern(n, 2)
 	for t := range n {
 		for _, th := range p.throws[t%p.period][0] {
-			q.add(t, t%2, patternThrow{height: th.height, to: (t + int(th.height)) % 2})
+			q.add(t, t%2, patternThrow{height: th.height, to: (t + int(th.height)) % 2, tossed: th.tossed})
 		}
 	}
 	return q

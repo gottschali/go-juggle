@@ -36,6 +36,9 @@ export interface Layers {
   floor: boolean
 }
 
+/** How the juggler is drawn: simple shapes, or a rigged model. */
+export type FigureStyle = 'stick' | 'avatar'
+
 /** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
 export type PropType = 'ball' | 'ring' | 'club' | 'teapot'
 
@@ -118,14 +121,12 @@ export interface MountOpts {
   tempo: number
   /** Wall-clock playback multiplier, independent of `tempo`'s physical pace. */
   speed: number
-  walk: number
   playing: boolean
   layers: Layers
   /** Prop shape + per-orbit color palette; re-read on setOpts (geometry rebuilt only on a type change). */
   prop: PropStyle
   /** The scene's colors; re-read on setOpts. */
   palette: ScenePalette
-  follow: boolean
   overlay: boolean
   /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */
   background: string
@@ -144,10 +145,23 @@ export interface MountOpts {
    * input's beat.
    */
   onBeat?: (beat: number) => void
+  /**
+   * How the juggler is drawn: 'stick' is a figure of simple shapes, 'avatar'
+   * a rigged humanoid model (`figureUrl`), which is only fetched once it is
+   * first asked for and shows as the stick figure until it has loaded.
+   * Defaults to 'stick'; also the fallback when `figureUrl` is not set or
+   * the model fails to load.
+   */
+  figure?: FigureStyle
+  /**
+   * URL of the rigged humanoid glTF behind 'avatar' (a Mixamo-style bone
+   * set, see mannequin.ts). Read once at mount.
+   */
+  figureUrl?: string
 }
 
 /** Fixed camera viewpoints a host can cycle through. 'front' re-frames to fit the sim. */
-export type CameraView = 'front' | 'bird' | 'frog' | 'pov'
+export type CameraView = 'front' | 'side' | 'bird' | 'frog' | 'pov'
 
 export type EditorPointKind = 'thr' | 'cat' | 'carryVia' | 'emptyVia'
 
@@ -186,6 +200,16 @@ export interface WarningMarker {
   kind: string
 }
 
+/** The playback clock against the sim's loop, in beats. */
+export interface AnimatorTiming {
+  /** The clock, from the loop's start: 0 to loopBeats. */
+  beat: number
+  /** The whole loop, after which every prop is back where it began. */
+  loopBeats: number
+  /** One period of the hands' movement: the shortest stretch that repeats with the props told apart by nothing but place. */
+  pathBeats: number
+}
+
 export interface AnimatorThreeHandle {
   /**
    * Rebuilds the per-ball/trace scene objects for a new (or cleared) sim.
@@ -203,9 +227,16 @@ export interface AnimatorThreeHandle {
   /** Resets every ball's trace buffer without touching the current sim. */
   clearTraces(): void
   /** Nudges the playback clock by one beat; a no-op while playing. */
-  stepBeats(dir: 1 | -1, tempo: number): void
+  stepBeats(dir: 1 | -1): void
   /** Nudges the playback clock by a fixed small time step; a no-op while playing. */
   stepFrame(dir: 1 | -1): void
+  /**
+   * Puts the playback clock at a beat of the loop (taken modulo its length),
+   * for a host that drives the time itself; playing on moves it from there.
+   */
+  seekBeats(beats: number): void
+  /** Where the clock is, and the loop's lengths; null before there is a sim. */
+  timing(): AnimatorTiming | null
   /** Re-frames the camera on the current sim, same as the built-in double-click reset. */
   resetCamera(): void
   /** Moves the camera (damped) to a fixed preset viewpoint; 'front' re-frames on the sim like resetCamera. */

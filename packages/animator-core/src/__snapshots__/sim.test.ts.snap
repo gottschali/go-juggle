@@ -35,9 +35,9 @@ exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable 
       91.41555415015979,
     ],
     "hand0": [
-      17.898406344944156,
+      17.553314544939546,
       0,
-      106.95064587621208,
+      107.7142149601985,
     ],
     "tB": 70.5,
   },
@@ -74,9 +74,9 @@ exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable 
       199.9140624999992,
     ],
     "hand0": [
-      16.298686580560645,
+      14.20691454073628,
       0,
-      106.17078634033251,
+      106.27088075120963,
     ],
     "tB": 140.25,
   },

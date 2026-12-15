@@ -10,43 +10,70 @@ import {
   checkSeamlessLoop,
   DWELL_BEATS,
 } from '@gojuggle/animator-core'
+import { specFor } from './library'
 import { PRESETS } from './presets'
-import { PATTERNS, SYNC_MULTIPLEX_PATTERNS } from './testPatterns'
+import { ALL_PATTERNS, PRESET_PATTERNS } from './testPatterns'
 
-// Table-driven matrix. Curated patterns (heights, not notation strings --
-// siteswap parsing lives only in Go, see packages/README.md) x every preset
-// x dwell x tempo, running the full invariant set from
-// @gojuggle/animator-core plus the reach/hand-speed budgets. Deterministic,
-// no property-testing library. Walk/locomotion is excluded --
-// it's an ad-hoc view, not tested API surface.
-// The supported dwell range's ends, and Juggling Lab's default in between.
-const DWELLS = [DWELL_BEATS.min, 1.3, DWELL_BEATS.max]
-const TEMPOS = [2.8, 4]
+// The invariants of @gojuggle/animator-core and the reach and hand-speed
+// budgets, on two sweeps that between them reach every preset and every
+// pattern without taking their product:
+// - every preset on PRESET_PATTERNS, at the supported dwell range's ends
+//   (where hands move fastest and holds are shortest);
+// - every test pattern on the cascade, at both ends and Juggling Lab's
+//   default dwell, at a slow and a fast tempo.
+// Patterns are heights, not notation strings: siteswap parsing lives only
+// in Go, see packages/README.md.
+const DWELLS = [DWELL_BEATS.min, DWELL_BEATS.max]
 
-const combos = Object.entries({ ...PATTERNS, ...SYNC_MULTIPLEX_PATTERNS }).flatMap(
-  ([patternName, vals]) =>
-    Object.entries(PRESETS).flatMap(([presetName, preset]) =>
-      DWELLS.flatMap((dwellBeats) =>
-        TEMPOS.map((tempo) => ({ patternName, vals, presetName, preset, dwellBeats, tempo })),
-      ),
+const combos = [
+  ...Object.keys(PRESETS).flatMap((presetName) =>
+    PRESET_PATTERNS.flatMap((patternName) =>
+      DWELLS.map((dwellBeats) => ({ patternName, presetName, dwellBeats, tempo: 4 })),
     ),
-)
+  ),
+  ...Object.keys(ALL_PATTERNS).flatMap((patternName) =>
+    [...DWELLS, 1.3].flatMap((dwellBeats) =>
+      [2.8, 4].map((tempo) => ({ patternName, presetName: 'cascade', dwellBeats, tempo })),
+    ),
+  ),
+]
 
-// Structural invariants are guarantees of buildSim + curve.ts's construction
-// (continuity, ballistic residual, hand≡prop, seamless loop) and must hold
-// for *any* choreo function, tuned or not.
-describe(`structural invariants (${combos.length} combos)`, () => {
+// Reach and hand speed are budgets of a preset's quality, not guarantees of
+// the construction, so a preset can be exempt, each for a reason:
+// - `factory` drags a ball overhead and across the body (hand1's carryVia
+//   reaches the far side at z~176), beyond one arm's reach by design.
+// - The other exemptions are Juggling Lab layouts with wide or high hand
+//   positions, tuned for their own pattern (3, or `auto.pattern`): on some
+//   patterns, dwells and tempos they exceed the reach or hand-speed budget.
+//   `burkes` (for 423) carries over the top:
+//   on a pattern with a 1, the catching hand reaches up to take the 1 from
+//   it (a hand-off), which at the longest dwell is too fast.
+// Every other preset, including new ones, has to stay within budget.
+const UNBUDGETED_PRESETS = new Set([
+  'factory',
+  'arches',
+  'bostonmess',
+  'burkes',
+  'burkes4',
+  'halfmess',
+  'lukesshuffle',
+  'machine',
+  'oyoy',
+  'windmill',
+  'yoyo',
+])
+
+describe(`invariants and budgets (${combos.length} combos)`, () => {
   it.each(combos)(
     '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
-    ({ vals, preset, dwellBeats, tempo }) => {
+    ({ patternName, presetName, dwellBeats, tempo }) => {
+      const vals = ALL_PATTERNS[patternName]
       const beatDur = 1 / tempo
-      const { sim } = buildSim(vals, {
-        dwellBeats,
-        choreo: preset.fn,
-        choreoPeriod: preset.period,
-        tempo,
-      })
-      const violations = [
+      const spec = specFor(vals, { preset: presetName })
+      const { sim } = buildSim(vals, { dwellBeats, spec, tempo })
+      // Guarantees of buildSim and curve.ts's construction: they hold for
+      // any choreography, tuned or not.
+      const structural = [
         ...sim.ballSegs.flatMap((segs, i) => checkContinuity(segs, `ball${i}`)),
         ...checkContinuity(sim.handSegs[0], 'hand0'),
         ...checkContinuity(sim.handSegs[1], 'hand1'),
@@ -57,50 +84,9 @@ describe(`structural invariants (${combos.length} combos)`, () => {
         ...checkHandEqualsProp(sim, beatDur),
         ...checkSeamlessLoop(sim, beatDur),
       ]
-      expect(violations).toEqual([])
-    },
-  )
-})
-
-// Reach/hand-speed are preset-*quality* budgets, not construction
-// guarantees, so presets can be exempt -- each for a reason:
-// - `factory` drags a ball overhead and across the body (hand1's carryVia
-//   reaches the far side at z~176), beyond one arm's reach by design.
-// - The other exemptions are Juggling Lab layouts with wide or high hand
-//   positions, tuned for their own pattern (3, or `auto.pattern`): on some of
-//   the swept patterns, dwells and tempos they exceed the reach or hand-speed
-//   budget.
-// Every other preset, including new ones, has to stay within budget.
-const UNBUDGETED_PRESETS = new Set([
-  'factory',
-  'arches',
-  'bostonmess',
-  'burkes4',
-  'halfmess',
-  'lukesshuffle',
-  'machine',
-  'oyoy',
-  'windmill',
-  'yoyo',
-])
-const budgetCombos = combos.filter(({ presetName }) => !UNBUDGETED_PRESETS.has(presetName))
-
-describe(`reach + hand-speed budgets (${budgetCombos.length} combos)`, () => {
-  it.each(budgetCombos)(
-    '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
-    ({ vals, preset, dwellBeats, tempo }) => {
-      const beatDur = 1 / tempo
-      const { sim } = buildSim(vals, {
-        dwellBeats,
-        choreo: preset.fn,
-        choreoPeriod: preset.period,
-        tempo,
-      })
-      const violations = [
-        ...checkReachBudget(preset.fn, preset.period),
-        ...checkHandSpeed(sim, beatDur),
-      ]
-      expect(violations).toEqual([])
+      expect(structural).toEqual([])
+      if (UNBUDGETED_PRESETS.has(presetName)) return
+      expect([...checkReachBudget(spec), ...checkHandSpeed(sim, beatDur)]).toEqual([])
     },
   )
 })

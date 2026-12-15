@@ -216,6 +216,13 @@ export const orbitPalette = orbitShades.map((c) => themeVar(c))
 /** orbitPalette as literal colors: the pattern animator's props, so an orbit there reads as it does elsewhere. */
 export const animatorPropColors = orbitShades.map(themeHex)
 
+/** The hand-path plot (HandPathPlot): the right hand's path and the left's, where a hand stands still, and where each is now. */
+export const handPathColors = {
+  hands: [themeVar('blue'), themeVar('orange')] as [string, string],
+  still: themeVar('red'),
+  now: 'var(--mantine-color-text)',
+}
+
 /** orbitPalette's fallback where no themed DOM resolves it (tests): Mantine gray-6. */
 export const orbitFallbackColor = '#868e96'
 

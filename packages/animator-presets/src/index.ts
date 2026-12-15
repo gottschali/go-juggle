@@ -1,2 +1,5 @@
 export { PRESETS } from './presets'
+export { MODIFIERS, orderedModifiers, type Modifier } from './modifiers'
+export { MOVES, POSITIONS, RAISED_CM } from './moves'
+export { docOf, LIBRARY, movementOf, specFor, styleId, type MotionSettings } from './library'
 export { jlHandsRaw } from './jlHands'

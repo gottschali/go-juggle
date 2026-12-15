@@ -48,7 +48,7 @@ func TestGenerateSync(t *testing.T) {
 func bruteForceSync(props, n int, maxHeight Height, multiplex int) []string {
 	var throws []patternThrow // to is 1 for a crossing throw here
 	for h := Height(2); h <= maxHeight; h += 2 {
-		throws = append(throws, patternThrow{h, 0}, patternThrow{h, 1})
+		throws = append(throws, patternThrow{height: h, to: 0}, patternThrow{height: h, to: 1})
 	}
 	// the throws a hand can make at once: every multiset of up to
 	// multiplex of them, in order

@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/gottschali/go-juggle/internal/blobstore"
@@ -137,6 +138,21 @@ func run() error {
 	deps.MediaStore = store
 	if local, ok := store.(*blobstore.Local); ok {
 		defer func() { _ = local.Close() }()
+	}
+	// GOJUGGLE_DEV=1 (make run) adds the dev routes: the animation review
+	// saves into the repository's data file, so the server must run from
+	// the repository's root.
+	if os.Getenv("GOJUGGLE_DEV") == "1" {
+		deps.DevReviewFile = "internal/builtin/data/libraryofjuggling-animation.json"
+		if _, err := os.Stat(deps.DevReviewFile); err != nil {
+			return fmt.Errorf("GOJUGGLE_DEV=1 needs the repository's root as the working directory: %w", err)
+		}
+		cache, err := os.UserCacheDir()
+		if err != nil {
+			cache = os.TempDir()
+		}
+		deps.DevGifCache = filepath.Join(cache, "go-juggle", "loj-gifs")
+		log.Printf("Dev routes on: the animation review saves into %s", deps.DevReviewFile)
 	}
 
 	// DATABASE_URL is optional: without it, the server still serves the

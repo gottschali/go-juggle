@@ -146,6 +146,9 @@ Modifier <- <('xp' / 'px' / 'x' / 'p' / 'T')> {
     if strings.Contains(text, "x") {
         p.throws[len(p.throws)-1].X()
     }
+    if strings.Contains(text, "T") {
+        p.throws[len(p.throws)-1].T()
+    }
 } Catcher?
 
 // A pass may name the juggler who catches it, A the first: 3pC (ADR 0013).

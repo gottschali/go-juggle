@@ -20,8 +20,9 @@ import { Link } from 'react-router-dom'
 import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, propIcons, SettingsIcon } from '../icons'
 import { propLabels, type PropKind } from '../lib/props'
 import { PatternAnimator } from '@gojuggle/animator-react'
-import type { Layers, PropStyle, PropType } from '@gojuggle/animator-three'
+import type { FigureStyle, Layers, PropStyle, PropType } from '@gojuggle/animator-three'
 import { animatorPalette, animatorPropColors, neutralColor } from '../colors'
+import { AVATAR_URL, FIGURE_OPTIONS, useFigureStyle } from '../hooks/useFigureStyle'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
@@ -98,10 +99,14 @@ function AnimatorSettingsMenu({
   pattern,
   settings,
   onChange,
+  figure,
+  onFigureChange,
 }: {
   pattern: string
   settings: AnimatorSettings
   onChange: (next: AnimatorSettings) => void
+  figure: FigureStyle
+  onFigureChange: (next: FigureStyle) => void
 }) {
   const { t } = useTranslation()
   const presets = useMemo(() => presetsFor(pattern), [pattern])
@@ -117,6 +122,17 @@ function AnimatorSettingsMenu({
       </Tooltip>
       <Popover.Dropdown w={260}>
         <Stack gap="sm">
+          <Stack gap={2}>
+            <Text size="xs">Juggler</Text>
+            <SegmentedControl
+              size="xs"
+              fullWidth
+              value={figure}
+              onChange={(v) => onFigureChange(v as FigureStyle)}
+              data={FIGURE_OPTIONS}
+              aria-label="Juggler figure"
+            />
+          </Stack>
           <Select
             size="xs"
             label={t('animator.slot.handMovement')}
@@ -199,6 +215,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
     speed: SLOT_SPEED,
     ...initial,
   })
+  const [figure, setFigure] = useFigureStyle()
   const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
@@ -221,7 +238,13 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
               onChange={(v) => setSettings((s) => ({ ...s, prop: v as PropType }))}
               data={PROP_OPTIONS}
             />
-            <AnimatorSettingsMenu pattern={pattern} settings={settings} onChange={setSettings} />
+            <AnimatorSettingsMenu
+              pattern={pattern}
+              settings={settings}
+              onChange={setSettings}
+              figure={figure}
+              onFigureChange={setFigure}
+            />
           </Group>
         )}
       </Group>
@@ -230,8 +253,11 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
         <Box className={classes.stage} h={STAGE_HEIGHT}>
           <PatternAnimator
             key={pattern}
+            figure={figure}
+            figureUrl={AVATAR_URL}
             pattern={pattern}
             preset={preset}
+            modifiers={settings.modifiers}
             dwellPct={settings.dwellPct}
             tempo={settings.tempo}
             speed={settings.speed}
@@ -239,7 +265,6 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
             layers={LAYERS}
             prop={prop}
             palette={animatorPalette}
-            follow
             overlay={false}
             background={bodyColor}
             dark={colorScheme === 'dark'}

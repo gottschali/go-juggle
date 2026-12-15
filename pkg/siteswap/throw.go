@@ -114,6 +114,9 @@ type generalThrow struct {
 	// named is a pass whose catcher is written (3pC), target.juggler;
 	// an unnamed one goes to the next juggler
 	named bool
+	// tossed is a T: the prop is thrown and caught again, where a 2 without
+	// it is held in the hand.
+	tossed bool
 	// a polyrhythm's throw is its place in its hand's list (index), and
 	// its value as written, which compiling to the pattern reads
 	index   int
@@ -169,6 +172,11 @@ func (t *generalThrow) P() {
 	t.target.juggler = t.source.juggler + 1
 }
 
+// T makes the throw tossed: thrown and caught, not held.
+func (t *generalThrow) T() {
+	t.tossed = true
+}
+
 func (t generalThrow) String() string {
 	var sb strings.Builder
 	sb.WriteString(t.height.String())
@@ -180,6 +188,9 @@ func (t generalThrow) String() string {
 	}
 	if t.named {
 		sb.WriteString(jugglerLetter(t.target.juggler))
+	}
+	if t.tossed {
+		sb.WriteString("T")
 	}
 	return sb.String()
 }
