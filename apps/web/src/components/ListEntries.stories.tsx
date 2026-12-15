@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import {
+  fourHandedList,
+  fourHandedListEntries,
   http,
   listEntries,
   lists,
@@ -159,6 +161,31 @@ export const Sorted: Story = {
         direction: 'asc',
       }),
     )
+  },
+}
+
+/** In a passing list, sorting by interface brings compatible tricks together. */
+export const PassingInterfaces: Story = {
+  args: { list: fourHandedList, sort: { columnAccessor: 'passingInterface', direction: 'asc' } },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/lists/{id}/items', ({ response }) => response(200).json(fourHandedListEntries)),
+    )
+    localStorage.removeItem('list-show-passing-interface')
+    return () => localStorage.removeItem('list-show-passing-interface')
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const table = within(await canvas.findByRole('table'))
+    await expect(table.queryByRole('button', { name: /^Passing Interface/ })).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Table settings' }))
+    await userEvent.click(await body.findByRole('menuitemcheckbox', { name: 'Passing Interface' }))
+    await expect(table.getByRole('button', { name: /^Passing Interface/ })).toBeVisible()
+    await expect(table.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      '8 club pps',
+      '7 club three count',
+      'French 3 count',
+    ])
   },
 }
 

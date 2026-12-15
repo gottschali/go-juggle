@@ -79,6 +79,7 @@ import {
   topologicalOrder,
   type PathwayStatus,
 } from '../lib/pathway'
+import { formatPassingInterface } from '../lib/passingInterface'
 import { timeAgo } from '../lib/relativeTime'
 import { invalidateGoals } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
@@ -648,6 +649,7 @@ function SortBar({
 const listColumns = {
   name: 'Name',
   siteswap: 'Siteswap',
+  passingInterface: 'Passing Interface',
   props: 'Props',
   difficulty: 'Difficulty',
   progress: 'Goals',
@@ -743,16 +745,26 @@ export function ListEntries({
     key: 'list-hidden-columns',
     defaultValue: ['createdAt'],
   })
+  const [showPassingInterface, setShowPassingInterface] = useLocalStorage({
+    key: 'list-show-passing-interface',
+    defaultValue: false,
+  })
+  const columnVisible = (key: string) =>
+    key === 'passingInterface' ? showPassingInterface : !hiddenColumns.includes(key)
   const entries =
     list.visibility === 'public'
       ? (entriesQuery.data ?? []).map((entry) =>
           entry.goals.length ? { ...entry, goals: [] } : entry,
         )
       : (entriesQuery.data ?? [])
+  const hasPassingInterfaces = entries.some((entry) => Boolean(entry.passingInterface))
   const hasGoals = entries.some((e) => e.goals.length > 0)
   // Goals only on a list that sets some, Last practiced only for a viewer with practice.
   const columns = Object.entries(listColumns).filter(
-    ([key]) => (key !== 'lastPracticedAt' || loggedIn) && (key !== 'progress' || hasGoals),
+    ([key]) =>
+      (key !== 'lastPracticedAt' || loggedIn) &&
+      (key !== 'progress' || hasGoals) &&
+      (key !== 'passingInterface' || hasPassingInterfaces),
   )
   const remove = useMutation({
     mutationFn: (itemId: string) => removeListItem(list.id, itemId),
@@ -863,7 +875,7 @@ export function ListEntries({
               <Select
                 aria-label="Sort by"
                 size="xs"
-                w={128}
+                w={152}
                 allowDeselect={false}
                 data={[
                   { value: 'position', label: 'List order' },
@@ -1008,6 +1020,11 @@ export function ListEntries({
                     listId={
                       list.visibility !== 'private' && !entry.trick.community ? list.id : undefined
                     }
+                    passingInterface={
+                      showPassingInterface || sort.columnAccessor === 'passingInterface'
+                        ? entry.passingInterface
+                        : undefined
+                    }
                     withoutLastPracticed
                   />
                   {actions(entry)}
@@ -1082,6 +1099,14 @@ export function ListEntries({
                 ) : null,
             },
             {
+              accessor: 'passingInterface',
+              hidden: !hasPassingInterfaces || !showPassingInterface,
+              sortable: true,
+              title: listColumns.passingInterface,
+              render: ({ passingInterface }) =>
+                passingInterface ? formatPassingInterface(passingInterface) : null,
+            },
+            {
               accessor: 'props',
               hidden: hiddenColumns.includes('props'),
               sortable: true,
@@ -1153,12 +1178,15 @@ export function ListEntries({
                       .map(([key, label]) => (
                         <Menu.CheckboxItem
                           key={key}
-                          checked={!hiddenColumns.includes(key)}
-                          onChange={(visible) =>
-                            setHiddenColumns((prev) =>
-                              visible ? prev.filter((c) => c !== key) : [...prev, key],
-                            )
-                          }
+                          checked={columnVisible(key)}
+                          onChange={(visible) => {
+                            if (key === 'passingInterface') setShowPassingInterface(visible)
+                            else {
+                              setHiddenColumns((prev) =>
+                                visible ? prev.filter((c) => c !== key) : [...prev, key],
+                              )
+                            }
+                          }}
                         >
                           {label}
                         </Menu.CheckboxItem>

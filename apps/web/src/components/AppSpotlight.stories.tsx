@@ -94,7 +94,7 @@ export const Admin: Story = {
 
 /**
  * Signed in, the name of one of the user's tricks: it is offered under
- * Tricks, ready for Enter. A followed list of someone else's is not.
+ * Tricks, ready for Enter. The followed list appears under Lists.
  */
 export const YourTrick: Story = {
   beforeEach: ({ msw }) => {
@@ -106,8 +106,9 @@ export const YourTrick: Story = {
     const trick = await body.findByRole('button', { name: /^Mills' Mess/ })
     await expect(trick).toBeVisible()
     await expect(groupOf(trick)).toBe("'Tricks'")
-    await expect(trick).toHaveAttribute('data-selected')
-    await expect(body.queryByRole('button', { name: /^Mills Mess family/ })).toBeNull()
+    const followed = (await body.findByText(/Mess family$/)).closest('[data-action]')
+    await expect(followed).toBeVisible()
+    await expect(groupOf(followed)).toBe("'Lists'")
   },
 }
 

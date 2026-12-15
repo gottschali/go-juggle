@@ -1,4 +1,5 @@
-import { HEIGHT_EXCLUDE, heightStatesToParams, type HeightState } from './heightStates'
+import { heightStatesToParams, type HeightState } from './heightStates'
+import { formatPassingInterface } from './passingInterface'
 import type { FilterMode } from './patternFilter'
 import { throwToChar } from './siteswapNotation'
 
@@ -17,6 +18,13 @@ export interface GeneratorFilters {
   multiplex: number | string
   /** A LIMIT_OPTIONS value; '0' is no limit. */
   limit: string
+  /**
+   * Only the patterns compatible with this four-handed passing interface,
+   * `pss` (lib/passingInterface); '' for any. It fixes the period.
+   */
+  passing: string
+  /** A polyrhythm such as 3:2, or an empty string for an even rhythm. */
+  rhythm: string
 }
 
 /**
@@ -32,11 +40,10 @@ export const formatLimit = (limit: string) =>
   limit === '0' ? 'No limit' : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
 
 /**
- * What the generator starts with: prime vanilla patterns without repeats,
- * and no 0 or 2, the throws that keep a prop still.
+ * What the generator starts with: prime vanilla patterns without repeats.
  */
 export const defaultGeneratorFilters: GeneratorFilters = {
-  heights: { 0: HEIGHT_EXCLUDE, 2: HEIGHT_EXCLUDE },
+  heights: {},
   prime: 'only',
   excited: 'include',
   orbit: 'include',
@@ -44,6 +51,8 @@ export const defaultGeneratorFilters: GeneratorFilters = {
   sync: 'exclude',
   multiplex: 1,
   limit: DEFAULT_LIMIT,
+  passing: '',
+  rhythm: '',
 }
 
 /** The filter spec the API takes, `prime=only,excited=include,...`. */
@@ -87,6 +96,8 @@ export function generatorFilterCount(f: GeneratorFilters): number {
     f.sync !== d.sync,
     Number(f.multiplex) !== Number(d.multiplex),
     f.limit !== d.limit,
+    f.passing !== d.passing,
+    f.rhythm !== d.rhythm,
   ].filter(Boolean).length
 }
 
@@ -118,5 +129,7 @@ export function generatorFilterSummary(f: GeneratorFilters): string[] {
   if (mustHeights) parts.push(`With ${throws(mustHeights)}`)
   if (Number(f.multiplex) > 1) parts.push(`Multiplex up to ${f.multiplex}`)
   if (f.limit !== DEFAULT_LIMIT) parts.push(`Limit ${formatLimit(f.limit)}`)
+  if (f.rhythm) parts.push(`Rhythm ${f.rhythm}`)
+  if (f.passing) parts.push(`Passing interface ${formatPassingInterface(f.passing)}`)
   return parts
 }

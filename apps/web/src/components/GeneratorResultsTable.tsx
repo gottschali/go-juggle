@@ -1,8 +1,13 @@
 import { Group, Stack, Text } from '@mantine/core'
 import type { SortStatus } from '../lib/urlState'
-import type { DataTableSortStatus } from 'mantine-datatable'
+import {
+  useDataTableColumns,
+  type DataTableColumn,
+  type DataTableSortStatus,
+} from 'mantine-datatable'
 import { useMemo } from 'react'
 import type { GeneratedSiteswap } from '../api/types'
+import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
@@ -35,6 +40,7 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
     s.period != null ? `period ${s.period}` : null,
     s.max_height != null ? `max height ${s.max_height}` : null,
     s.multiplex && s.multiplex > 1 ? `multiplex ${s.multiplex}` : null,
+    looksLikePassing(s) ? `passing ${formatPassingInterface(s.passing_interface ?? '')}` : null,
   ].filter(Boolean)
   const traits = [
     s.is_prime ? 'Prime' : null,
@@ -92,12 +98,18 @@ export function GeneratorResultsTable({
       is_excited: (s) => Boolean(s.is_excited),
       is_single_orbit: (s) => Boolean(s.is_single_orbit),
       multiplex: (s) => s.multiplex ?? 0,
+      passing_interface: (s) => s.passing_interface ?? '',
     }
     const key = keys[sortStatus.columnAccessor] ?? keys.notation
     return [...siteswaps].sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [siteswaps, sortStatus])
 
   const records = useMemo(() => pageSliceOf(sorted, page, pageSize), [sorted, page, pageSize])
+  // Hidden columns, shown from the header's context menu, are remembered.
+  const { effectiveColumns } = useDataTableColumns<GeneratedSiteswap>({
+    key: COLUMNS_KEY,
+    columns: COLUMNS,
+  })
 
   return (
     <ResponsiveDataTable<GeneratedSiteswap>
@@ -113,82 +125,102 @@ export function GeneratorResultsTable({
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
       noRecordsText="No matching siteswaps"
-      columns={[
-        {
-          accessor: 'notation',
-          title: 'Notation',
-          sortable: true,
-          render: (s) => (
-            <>
-              <SiteswapLink pattern={s.notation} />
-              {s.entry || s.exit ? (
-                <Text size="xs" c="dimmed">
-                  {[s.entry, s.exit].filter(Boolean).join(' … ')}
-                </Text>
-              ) : null}
-            </>
-          ),
-        },
-        { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right' },
-        {
-          accessor: 'period',
-          title: (
-            <Term link={false} id="period">
-              Period
-            </Term>
-          ),
-          sortable: true,
-          textAlign: 'right',
-        },
-        { accessor: 'max_height', title: 'Max height', sortable: true, textAlign: 'right' },
-        {
-          accessor: 'difficulty',
-          title: 'Difficulty',
-          sortable: true,
-          textAlign: 'right',
-          render: (s) => (typeof s.difficulty === 'number' ? s.difficulty.toFixed(2) : ''),
-        },
-        {
-          accessor: 'is_prime',
-          title: (
-            <Term link={false} id="prime">
-              Prime
-            </Term>
-          ),
-          sortable: true,
-          render: (s) => <YesNo value={s.is_prime} />,
-        },
-        {
-          accessor: 'is_excited',
-          title: (
-            <Term link={false} id="excited">
-              Excited
-            </Term>
-          ),
-          sortable: true,
-          render: (s) => <YesNo value={s.is_excited} />,
-        },
-        {
-          accessor: 'is_single_orbit',
-          title: (
-            <Term link={false} id="monorb">
-              Single orbit
-            </Term>
-          ),
-          sortable: true,
-          render: (s) => <YesNo value={s.is_single_orbit} />,
-        },
-        {
-          accessor: 'multiplex',
-          title: (
-            <Term link={false} id="multiplex">
-              Multiplex
-            </Term>
-          ),
-          sortable: true,
-          textAlign: 'right',
-        },
-      ]}
+      storeColumnsKey={COLUMNS_KEY}
+      columns={effectiveColumns}
     />
   )
 }
+
+const COLUMNS_KEY = 'generator-results'
+
+const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
+  {
+    accessor: 'notation',
+    title: 'Notation',
+    sortable: true,
+    render: (s) => (
+      <>
+        <SiteswapLink pattern={s.notation} />
+        {s.entry || s.exit ? (
+          <Text size="xs" c="dimmed">
+            {[s.entry, s.exit].filter(Boolean).join(' … ')}
+          </Text>
+        ) : null}
+      </>
+    ),
+  },
+  { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right' },
+  {
+    accessor: 'period',
+    title: (
+      <Term link={false} id="period">
+        Period
+      </Term>
+    ),
+    sortable: true,
+    textAlign: 'right',
+  },
+  { accessor: 'max_height', title: 'Max height', sortable: true, textAlign: 'right' },
+  {
+    accessor: 'difficulty',
+    title: 'Difficulty',
+    sortable: true,
+    textAlign: 'right',
+    render: (s) => (typeof s.difficulty === 'number' ? s.difficulty.toFixed(2) : ''),
+  },
+  {
+    accessor: 'is_prime',
+    title: (
+      <Term link={false} id="prime">
+        Prime
+      </Term>
+    ),
+    sortable: true,
+    render: (s) => <YesNo value={s.is_prime} />,
+  },
+  {
+    accessor: 'is_excited',
+    title: (
+      <Term link={false} id="excited">
+        Excited
+      </Term>
+    ),
+    sortable: true,
+    render: (s) => <YesNo value={s.is_excited} />,
+  },
+  {
+    accessor: 'is_single_orbit',
+    title: (
+      <Term link={false} id="monorb">
+        Single orbit
+      </Term>
+    ),
+    sortable: true,
+    render: (s) => <YesNo value={s.is_single_orbit} />,
+  },
+  {
+    accessor: 'multiplex',
+    title: (
+      <Term link={false} id="multiplex">
+        Multiplex
+      </Term>
+    ),
+    sortable: true,
+    textAlign: 'right',
+  },
+  {
+    // Sorting by it puts the compatible patterns together. Hidden until
+    // asked for: most patterns aren't juggled four handed.
+    accessor: 'passing_interface',
+    title: 'Passing Interface',
+    sortable: true,
+    toggleable: true,
+    defaultToggle: false,
+    render: (s) =>
+      s.passing_interface ? (
+        <Text size="sm" ff="monospace">
+          {formatPassingInterface(s.passing_interface)}
+        </Text>
+      ) : null,
+  },
+]

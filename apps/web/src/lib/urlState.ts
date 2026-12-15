@@ -49,6 +49,7 @@ import {
   patternFilterToJson,
   type PatternFilter,
 } from './patternFilter'
+import { parsePassingInterface } from './passingInterface'
 import { RHYTHMS } from './polyrhythm'
 import { DEFAULT_SORTERS, parseSorters, serializeSorters, type SortCriterion } from './sortOrder'
 import { MAX_DIFFICULTY, MIN_DIFFICULTY } from './trickFilter'
@@ -122,6 +123,12 @@ const parseAsSort = createParser<SortStatus>({
 /** A rhythm of polyrhythms, `3:2`, or none (''). */
 const parseAsRhythm = createParser({
   parse: (v) => (v === '' || RHYTHMS.includes(v) ? v : null),
+  serialize: (v: string) => v,
+})
+
+/** A four-handed passing interface (`pss`), or none (''). */
+const parseAsPassingInterface = createParser({
+  parse: (v) => (v === '' || parsePassingInterface(v) ? v.toLowerCase() : null),
   serialize: (v: string) => v,
 })
 
@@ -286,12 +293,14 @@ export const urlParams = {
   generatorHeight: param('height', parseAsRange, [0, 8] as [number, number]),
   generatorPeriod: param('period', parseAsRange, [1, 5] as [number, number]),
   generatorModes: param('filter', parseAsGeneratorModes, parseGeneratorFilterSpec(null)),
-  /** A missing exclusion list uses the generator's defaults only when `must` is also absent. */
+  /** Heights to exclude from the search. */
   generatorExclude: param('exclude', parseAsString, null),
   /** Heights every pattern must throw. */
   generatorMust: param('must', parseAsString, null),
   generatorMultiplex: param('multiplex', parseAsCount, 1),
   generatorLimit: param('limit', parseAsStringLiteral(LIMIT_OPTIONS), DEFAULT_LIMIT),
+  /** Only the patterns compatible with this four-handed passing interface (`pss`). */
+  generatorPassing: param('passing', parseAsPassingInterface, ''),
   generatorSorters: param('sorters', parseAsSorters, DEFAULT_SORTERS),
   generatorView: param('view', parseAsStringLiteral(GENERATOR_VIEWS), 'list'),
   generatorPageSize: param('size', parseAsStringLiteral(PAGE_SIZES), DEFAULT_PAGE_SIZE),

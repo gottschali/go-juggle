@@ -19,6 +19,8 @@ interface FilterRangeProps {
   size?: 'xs' | 'md'
   /** Accessible names of the two handles; "Lowest <label>" and "Highest <label>" by default. */
   thumbLabels?: [string, string]
+  /** Set by something else for now, which the description should name. */
+  disabled?: boolean
 }
 
 /**
@@ -37,6 +39,7 @@ export function FilterRange({
   description,
   size = 'md',
   thumbLabels = [`Lowest ${label.toLowerCase()}`, `Highest ${label.toLowerCase()}`],
+  disabled,
 }: FilterRangeProps) {
   const textSize = size === 'xs' ? 'xs' : 'sm'
   return (
@@ -51,7 +54,7 @@ export function FilterRange({
           c={accentColor}
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
-          {format(value[0])} – {format(value[1])}
+          {disabled ? format(value[0]) : `${format(value[0])} – ${format(value[1])}`}
         </Text>
       </Group>
       <RangeSlider
@@ -64,6 +67,7 @@ export function FilterRange({
         label={null}
         thumbFromLabel={thumbLabels[0]}
         thumbToLabel={thumbLabels[1]}
+        disabled={disabled}
       />
       {description ? (
         <Text size="xs" c="dimmed" mt={2}>

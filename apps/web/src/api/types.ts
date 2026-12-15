@@ -37,6 +37,8 @@ export interface SiteswapInfo {
   /** How fast the pattern runs, for converting between a duration and a catch count. */
   catches_per_minute?: number
   inverse?: string
+  /** Juggled four handed, an odd-period pattern's passes and selves: pss for 966. */
+  passing_interface?: string
   slides?: Schemas['Siteswap']['slides']
   entry?: string
   exit?: string

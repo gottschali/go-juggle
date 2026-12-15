@@ -102,6 +102,16 @@ func (s *VanillaSiteswap) PassingInterface() (PassingInterface, error) {
 	return localInterface(global), nil
 }
 
+// normalizedPassingInterface is the interface of s in its least rotation, the
+// one compatible patterns share, or "" for an even period, which has none.
+func (s *VanillaSiteswap) normalizedPassingInterface() string {
+	pi, err := s.PassingInterface()
+	if err != nil {
+		return ""
+	}
+	return pi.Normalize().String()
+}
+
 // localInterface reorders beats of the whole pattern into the order one
 // juggler throws them: every second beat, which with an odd period passes
 // each beat once over two rounds of the pattern.

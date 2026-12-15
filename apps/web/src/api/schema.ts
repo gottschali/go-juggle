@@ -4533,6 +4533,8 @@ export interface components {
             lastPracticedAt?: string;
             /** @description A note item's text, or what the list says about its trick */
             note?: string;
+            /** @description The trick's four-handed passing interface in its least rotation, when its siteswap has one */
+            passingInterface?: string;
             /** @description Opaque sort key; send a neighbour's key back to move an item next to it */
             position: string;
             /** @description A trick item's trick; absent for a note */
@@ -5723,6 +5725,11 @@ export interface components {
              * @example 3
              */
             notation: string;
+            /**
+             * @description For a vanilla pattern of odd period, juggled four handed by two jugglers throwing in turn: whether each prop one juggler catches arrives as a pass (p) or a self (s), in its least rotation. Patterns sharing it are compatible
+             * @example pss
+             */
+            passing_interface?: string;
             /**
              * Format: int64
              * @description Period of the pattern

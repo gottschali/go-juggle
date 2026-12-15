@@ -8,6 +8,7 @@ export type ListEntrySortKey =
   | 'position'
   | 'name'
   | 'siteswap'
+  | 'passingInterface'
   | 'props'
   | 'difficulty'
   | 'lastPracticedAt'
@@ -44,6 +45,7 @@ const keys = (
   return {
     name: ofTrick((e) => trickLabel(e.trick).toLowerCase()),
     siteswap: ofTrick((e) => e.trick.siteswap || undefined),
+    passingInterface: (e) => e.passingInterface,
     props: ofTrick((e) => e.trick.props ?? undefined),
     difficulty: ofTrick((e) => e.trick.difficulty ?? undefined),
     lastPracticedAt: ofTrick((e) => {

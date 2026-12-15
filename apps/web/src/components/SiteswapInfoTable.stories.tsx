@@ -42,6 +42,31 @@ export const NotNormalized: Story = {
 }
 
 /**
+ * A pattern meant for passing, the 7-club 3-count (966): odd period, passes
+ * and selves, clubs for two. Its passing interface links to the generator's
+ * search for the patterns compatible with it.
+ */
+export const PassingInterface: Story = {
+  args: {
+    info: { ...exampleInfo, notation: '966', props: 7, passing_interface: 'pss' },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'PSS' })).toHaveAttribute(
+      'href',
+      '/apps/generator?props=7&height=0-13&passing=pss&period=3-3',
+    )
+  },
+}
+
+/** 531 has an interface too, but with three balls it isn't a passing pattern, so none shows. */
+export const NoPassingInterface: Story = {
+  args: { info: { ...exampleInfo, passing_interface: 'pss' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Passing Interface')).not.toBeInTheDocument()
+  },
+}
+
+/**
  * A polyrhythm, the 4 ball 3:2 fountain: its rhythm, its period in cycles,
  * and on hover the same pattern in sync notation.
  */

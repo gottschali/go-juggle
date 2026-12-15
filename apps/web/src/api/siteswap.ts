@@ -167,6 +167,8 @@ export interface GenerateParams {
   rhythm?: string
   /** Stop after this many patterns; 0 (or omitted) means no limit. */
   limit?: number
+  /** Only the patterns compatible with this four-handed passing interface, `pss`. */
+  passingInterface?: string
 }
 
 const generateArgs = (params: GenerateParams) =>
@@ -181,6 +183,7 @@ const generateArgs = (params: GenerateParams) =>
     multiplex: (params.multiplex ?? 1).toString(),
     rhythm: params.rhythm ?? '',
     limit: params.limit ?? 0,
+    passing_interface: params.passingInterface ?? '',
   })
 
 export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<GenerateResult> =>
