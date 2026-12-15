@@ -118,6 +118,10 @@ RETURNING *;
 -- Brings a built-in trick's animation in line with its data.
 UPDATE tricks SET animation = sqlc.narg(animation) WHERE id = $1;
 
+-- name: SetBuiltinTrickDescription :exec
+-- Brings a built-in trick's description in line with its data.
+UPDATE tricks SET description = sqlc.narg(description) WHERE id = $1;
+
 -- name: SoftDeleteTrick :exec
 UPDATE tricks SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
 

@@ -559,6 +559,8 @@ type Querier interface {
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	// Brings a built-in trick's animation in line with its data.
 	SetBuiltinTrickAnimation(ctx context.Context, arg SetBuiltinTrickAnimationParams) error
+	// Brings a built-in trick's description in line with its data.
+	SetBuiltinTrickDescription(ctx context.Context, arg SetBuiltinTrickDescriptionParams) error
 	SetFeedbackResolved(ctx context.Context, arg SetFeedbackResolvedParams) (int64, error)
 	// Moves a goal onto a list, or off every list with a NULL.
 	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
