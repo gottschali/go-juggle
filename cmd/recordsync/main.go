@@ -34,11 +34,17 @@ import (
 
 const userAgent = "GoJuggleRecordSync/1.0 (+https://github.com/gottschali/go-juggle; weekly ball-record index for a juggling goal app)"
 
+// runImport is apart from main so that stop runs before main exits with an
+// error.
+func runImport(args []string) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return importRecords(ctx, args)
+}
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "import" {
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		if err := importRecords(ctx, os.Args[2:]); err != nil {
+		if err := runImport(os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -58,26 +64,35 @@ func main() {
 			counts = append(counts, n)
 		}
 	}
+	f := &recordsync.Fetcher{UserAgent: userAgent, Delay: *delay, CacheDir: *cache, MaxAge: *maxAge}
+	if err := runSync(f, recordsync.Options{Props: counts, Limit: *limit}, *out, *seed); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// runSync is apart from main so that stop runs before main exits with an
+// error.
+func runSync(f *recordsync.Fetcher, opts recordsync.Options, out, seed string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	f := &recordsync.Fetcher{UserAgent: userAgent, Delay: *delay, CacheDir: *cache, MaxAge: *maxAge}
 	lg := log.Default()
-	res, err := recordsync.Run(ctx, f, recordsync.Options{Props: counts, Limit: *limit}, lg, func(c recordsync.File) {
-		_ = recordsync.Write(*out, c)
+	res, err := recordsync.Run(ctx, f, opts, lg, func(c recordsync.File) {
+		_ = recordsync.Write(out, c)
 	})
 	if len(res.Patterns) > 0 {
 		res.Groups = recordsync.Groups(res.Patterns)
-		if werr := recordsync.Write(*out, res); werr != nil {
-			log.Fatal(werr)
+		if werr := recordsync.Write(out, res); werr != nil {
+			return werr
 		}
 	}
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
-	if *seed != "" {
-		if err := recordsync.WriteSeed(*seed, recordsync.SeedEntries(res)); err != nil {
-			log.Fatal(err)
+	if seed != "" {
+		if err := recordsync.WriteSeed(seed, recordsync.SeedEntries(res)); err != nil {
+			return err
 		}
 	}
-	lg.Printf("wrote %d patterns, %d groups to %s", len(res.Patterns), len(res.Groups), *out)
+	lg.Printf("wrote %d patterns, %d groups to %s", len(res.Patterns), len(res.Groups), out)
+	return nil
 }

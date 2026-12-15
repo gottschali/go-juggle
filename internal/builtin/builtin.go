@@ -457,16 +457,17 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
 			OwnerID: library, Community: community, Name: t.Name, SourceUrl: t.URL,
 		})
-		if errors.Is(err, pgx.ErrNoRows) {
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
 			props := t.Props
 			trick, err = s.Trick(ctx, library, t.Name, siteswapID, t.Difficulty, &props)
 			if err != nil {
 				return err
 			}
 			created++
-		} else if err != nil {
+		case err != nil:
 			return fmt.Errorf("look up trick %q: %w", t.Name, err)
-		} else if trick.SiteswapID != siteswapID {
+		case trick.SiteswapID != siteswapID:
 			// A siteswap fixed in the data (scripts/gen-libraryofjuggling.py's
 			// SITESWAP_FIXES) replaces the one the trick was seeded with. The
 			// lookup never returns a user's publication.

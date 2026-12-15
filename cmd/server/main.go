@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -120,10 +121,18 @@ func runMediaSweep(ctx context.Context, media *service.MediaService) {
 }
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run serves until the server fails. It is apart from main so that its
+// deferred cleanup runs before main exits with an error.
+func run() error {
 	deps := web.Deps{VAPID: vapidFromEnv()}
 	store, err := blobstore.FromEnv()
 	if err != nil {
-		log.Fatalf("Failed to configure media storage: %v", err)
+		return fmt.Errorf("failed to configure media storage: %w", err)
 	}
 	deps.MediaStore = store
 	if local, ok := store.(*blobstore.Local); ok {
@@ -138,18 +147,18 @@ func main() {
 
 		migrationDB, err := sql.Open("pgx", dsn)
 		if err != nil {
-			log.Fatalf("Failed to open migration connection: %v", err)
+			return fmt.Errorf("failed to open migration connection: %w", err)
 		}
 		if err := db.Migrate(ctx, migrationDB); err != nil {
-			log.Fatalf("Failed to run migrations: %v", err)
+			return fmt.Errorf("failed to run migrations: %w", err)
 		}
 		if err := migrationDB.Close(); err != nil {
-			log.Fatalf("Failed to close migration connection: %v", err)
+			return fmt.Errorf("failed to close migration connection: %w", err)
 		}
 
 		pool, err := db.NewPool(ctx, dsn)
 		if err != nil {
-			log.Fatalf("Failed to open database pool: %v", err)
+			return fmt.Errorf("failed to open database pool: %w", err)
 		}
 		defer pool.Close()
 
@@ -205,6 +214,7 @@ func main() {
 		IdleTimeout:       120 * time.Second,
 	}
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatalf("Failed to start server: %v", err)
+		return fmt.Errorf("failed to start server: %w", err)
 	}
+	return nil
 }

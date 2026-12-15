@@ -110,6 +110,7 @@ func canMarshalToNull(t reflect.Type) bool {
 	switch t.Kind() {
 	case reflect.Pointer, reflect.Map, reflect.Slice, reflect.Interface:
 		return true
+	default:
+		return false
 	}
-	return false
 }

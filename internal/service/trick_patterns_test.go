@@ -15,7 +15,7 @@ import (
 func TestCanonicalNotation(t *testing.T) {
 	for in, want := range map[string]string{
 		"1663":   "6631",
-		" 3166 ": "6631",
+		" 3166 ": "6631", //nolint:gocritic // the padding is what this case tests
 		"6631":   "6631",
 		"144":    "441",
 		"(4,4)":  "(4,4)",

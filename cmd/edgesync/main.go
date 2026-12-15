@@ -15,6 +15,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -43,42 +44,47 @@ func main() {
 	all := fs.Bool("all", false, "place: also events nobody attends")
 	_ = fs.Parse(os.Args[2:])
 
+	if err := run(cmd, *delay, *from, *limit, *all); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run does the work of main, so its deferred cleanup runs before main
+// exits with an error.
+func run(cmd string, delay time.Duration, from, limit int, all bool) error {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
-		log.Fatal("DATABASE_URL is not set")
+		return errors.New("DATABASE_URL is not set")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	pool, err := db.NewPool(ctx, dsn)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer pool.Close()
 
 	store := edgesync.PGStore{Q: dbgen.New(pool)}
 	s := &edgesync.Syncer{
 		Store:   store,
-		Fetcher: &edgesync.Fetcher{UserAgent: userAgent, Delay: *delay},
+		Fetcher: &edgesync.Fetcher{UserAgent: userAgent, Delay: delay},
 		Geocode: &edgesync.Nominatim{UserAgent: userAgent, Cache: store, MinInterval: 1100 * time.Millisecond},
 		Log:     log.Default(),
 	}
 	switch cmd {
 	case "backfill":
 		frames := []string{"Future"}
-		for y := time.Now().Year(); y >= *from; y-- {
+		for y := time.Now().Year(); y >= from; y-- {
 			frames = append(frames, strconv.Itoa(y))
 		}
-		err = s.Backfill(ctx, frames)
+		return s.Backfill(ctx, frames)
 	case "fill":
-		err = s.FillMissing(ctx, *limit)
+		return s.FillMissing(ctx, limit)
 	case "feed":
-		err = s.Feed(ctx)
+		return s.Feed(ctx)
 	case "place":
-		err = s.PlaceAll(ctx, !*all, *limit)
+		return s.PlaceAll(ctx, !all, limit)
 	default:
-		err = fmt.Errorf("unknown command %q", cmd)
-	}
-	if err != nil {
-		log.Fatal(err)
+		return fmt.Errorf("unknown command %q", cmd)
 	}
 }

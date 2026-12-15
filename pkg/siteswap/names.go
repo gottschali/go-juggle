@@ -53,8 +53,9 @@ func nameShowerFamily(s *VanillaSiteswap) (string, bool) {
 		return base + " shower", true
 	case 3, 5:
 		return base + " half shower", true
+	default:
+		return "", false
 	}
-	return "", false
 }
 
 // nameSnake matches odd-period siteswaps that alternate a single nonzero

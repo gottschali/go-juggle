@@ -9,6 +9,7 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
 	"log"
 	"maps"
@@ -27,6 +28,14 @@ func main() {
 	serverURL := flag.String("server", "https://juggle.ch/api/v1", "server URL to include when -mcp is set")
 	flag.Parse()
 
+	if err := run(*mcpOnly, *serverURL); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run writes the spec to stdout. It is apart from main so that the test
+// server is closed before main exits with an error.
+func run(mcpOnly bool, serverURL string) error {
 	deps := web.Deps{
 		Queries: dbgen.New(nil),
 	}
@@ -35,31 +44,32 @@ func main() {
 
 	resp, err := http.Get(srv.URL + "/api/v1/openapi.json")
 	if err != nil {
-		log.Fatalf("fetch openapi spec: %v", err)
+		return fmt.Errorf("fetch openapi spec: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Fatalf("fetch openapi spec: unexpected status %s", resp.Status)
+		return fmt.Errorf("fetch openapi spec: unexpected status %s", resp.Status)
 	}
-	if !*mcpOnly {
+	if !mcpOnly {
 		if _, err := io.Copy(os.Stdout, resp.Body); err != nil {
-			log.Fatalf("write spec: %v", err)
+			return fmt.Errorf("write spec: %w", err)
 		}
-		return
+		return nil
 	}
 
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatalf("read spec: %v", err)
+		return fmt.Errorf("read spec: %w", err)
 	}
-	filtered, err := filterMCPSpec(raw, *serverURL)
+	filtered, err := filterMCPSpec(raw, serverURL)
 	if err != nil {
-		log.Fatalf("filter mcp spec: %v", err)
+		return fmt.Errorf("filter mcp spec: %w", err)
 	}
 	if _, err := os.Stdout.Write(filtered); err != nil {
-		log.Fatalf("write filtered spec: %v", err)
+		return fmt.Errorf("write filtered spec: %w", err)
 	}
+	return nil
 }
 
 var httpMethods = []string{"get", "put", "post", "delete", "patch", "options", "head", "trace"}

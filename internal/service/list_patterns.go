@@ -299,6 +299,8 @@ func (p *patternPlanner) plan(parsed parsedPatternLine) PatternResult {
 		if line.Name != "" {
 			p.byName[line.Name] = trick
 		}
+	default:
+		// Reused: the trick is taken as it is.
 	}
 	if outcome.adds() {
 		p.added[trick.ID] = true
@@ -396,6 +398,8 @@ func applyPatterns(ctx context.Context, q *dbgen.Queries, owner, listID pgtype.U
 				return dbError("list: name trick", err)
 			}
 			r.Trick = renamed
+		default:
+			// The trick already exists as it is, or the line adds nothing.
 		}
 		if !r.Outcome.adds() {
 			continue
