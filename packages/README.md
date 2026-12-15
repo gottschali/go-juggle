@@ -3,6 +3,7 @@
 TypeScript libraries the web app (`apps/web`) builds on. Each is a pnpm
 workspace package, imported by name (`@gojuggle/...`) from its TypeScript
 sources: there is no build step.
+Every package extends the root `tsconfig.base.json` and is linted by oxlint from the root `.oxlintrc.json`.
 
 | Package | Purpose |
 | --- | --- |

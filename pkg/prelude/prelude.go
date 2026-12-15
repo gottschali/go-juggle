@@ -1,5 +1,5 @@
 // Package prelude holds the few generic helpers the standard library leaves
-// out, for slices of numbers and of fmt.Stringers, and for pointers.
+// Deprecate when new Go versions include these features
 package prelude
 
 import (
