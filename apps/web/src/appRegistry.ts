@@ -16,6 +16,7 @@ import {
   PlzIcon,
   PracticeIcon,
   PracticeLogIcon,
+  ReviewIcon,
   SiteswapInfoIcon,
   SiteswapToolsIcon,
   StateGraphIcon,
@@ -231,6 +232,13 @@ export const devApps: AppMeta[] = [
     to: '/apps/audio',
     Icon: AudioCounterIcon,
     load: () => import('./components/AudioCounterPanel'),
+  }),
+  translated({
+    id: 'animation-review',
+    to: '/apps/dev/animation-review',
+    Icon: ReviewIcon,
+    load: () => import('./components/AnimationReview'),
+    fullBleed: true,
   }),
   translated({
     id: 'pattern-animator',

@@ -13,13 +13,70 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// TrickAnimation is how a trick is animated (apiwire.TrickAnimation).
-type TrickAnimation = apiwire.TrickAnimation
+// The animation's types are the API's (internal/apiwire/animation.go);
+// this file checks them and keeps them.
+type (
+	// TrickAnimation is apiwire.TrickAnimation.
+	TrickAnimation = apiwire.TrickAnimation
+	// Choreo is apiwire.Choreo.
+	Choreo = apiwire.Choreo
+	// ChoreoSlot is apiwire.ChoreoSlot.
+	ChoreoSlot = apiwire.ChoreoSlot
+	// BeatStyle is apiwire.BeatStyle.
+	BeatStyle = apiwire.BeatStyle
+)
+
+// maxChoreoCm bounds a choreography's points: further than this from the
+// juggler's feet is out of any reach.
+const maxChoreoCm = 400
+
+func validateChoreo(c Choreo) error {
+	if c.Period < 2 || c.Period > 64 || c.Period%2 != 0 {
+		return fmt.Errorf("%w: choreography period %d is not an even 2-64", ErrInvalidAnimation, c.Period)
+	}
+	if len(c.Events) != 2 {
+		return fmt.Errorf("%w: choreography has %d hands, not 2", ErrInvalidAnimation, len(c.Events))
+	}
+	point := func(p []float64) bool {
+		return len(p) == 3 && !slices.ContainsFunc(p, func(v float64) bool { return !(v >= -maxChoreoCm && v <= maxChoreoCm) })
+	}
+	for hand, slots := range c.Events {
+		if len(slots) != c.Period/2 {
+			return fmt.Errorf("%w: choreography hand %d has %d slots, not %d", ErrInvalidAnimation, hand, len(slots), c.Period/2)
+		}
+		for i, s := range slots {
+			ok := point(s.Thr) && point(s.Cat) && len(s.CarryVia) <= 8 && len(s.EmptyVia) <= 8 &&
+				!slices.ContainsFunc(s.CarryVia, func(p []float64) bool { return !point(p) }) &&
+				!slices.ContainsFunc(s.EmptyVia, func(p []float64) bool { return !point(p) })
+			for _, pose := range []*string{s.CatchPose, s.ThrowPose} {
+				ok = ok && (pose == nil || slices.Contains(handStyles, *pose))
+			}
+			if !ok {
+				return fmt.Errorf("%w: choreography hand %d slot %d is not x y z points within %d cm and poses", ErrInvalidAnimation, hand, i, maxChoreoCm)
+			}
+		}
+	}
+	return nil
+}
 
 var (
 	presetKey = regexp.MustCompile(`^[a-z0-9]{1,32}$`)
 	propTypes = []string{"ball", "ring", "club", "teapot"}
+	// multiplexStyles are animator-core's MultiplexStyle values.
+	multiplexStyles = []string{"stacked", "side"}
+	handStyles      = []string{"normal", "claw", "penguin", "inverted"}
+	throwKey        = regexp.MustCompile(`^\d{1,6}\.\d{1,3}$`)
 )
+
+// maxStyledThrows bounds Throws: a pattern's full period has no more
+// multiplex throws than this in any pattern the animator can show.
+const maxStyledThrows = 512
+
+func animationEmpty(a TrickAnimation) bool {
+	return a.Preset == nil && a.DwellPct == nil && a.Tempo == nil && a.Speed == nil &&
+		a.Prop == nil && a.Multiplex == nil && a.ThrowStyle == nil && a.CatchStyle == nil && len(a.Throws) == 0 &&
+		len(a.Modifiers) == 0 && a.Choreo == nil && len(a.Rules) == 0
+}
 
 // validate checks the same bounds the API's schema does, for the settings
 // that do not come through it (the built-in tricks' data).
@@ -36,6 +93,46 @@ func validateAnimation(a TrickAnimation) error {
 	if a.Prop != nil && !slices.Contains(propTypes, *a.Prop) {
 		return fmt.Errorf("%w: animation prop %q is not one of %v", ErrInvalidAnimation, *a.Prop, propTypes)
 	}
+	if a.Multiplex != nil && !slices.Contains(multiplexStyles, *a.Multiplex) {
+		return fmt.Errorf("%w: animation multiplex %q is not one of %v", ErrInvalidAnimation, *a.Multiplex, multiplexStyles)
+	}
+	if len(a.Throws) > maxStyledThrows {
+		return fmt.Errorf("%w: animation styles %d throws, at most %d", ErrInvalidAnimation, len(a.Throws), maxStyledThrows)
+	}
+	for name, v := range map[string]*string{"throw style": a.ThrowStyle, "catch style": a.CatchStyle} {
+		if v != nil && !slices.Contains(handStyles, *v) {
+			return fmt.Errorf("%w: animation %s %q is not one of %v", ErrInvalidAnimation, name, *v, handStyles)
+		}
+	}
+	for k, b := range a.Throws {
+		if !throwKey.MatchString(k) {
+			return fmt.Errorf("%w: animation throw %q is not a beat and index like 2.1", ErrInvalidAnimation, k)
+		}
+		for name, v := range map[string]struct {
+			val *string
+			of  []string
+		}{"multiplex": {b.Multiplex, multiplexStyles}, "throw": {b.Throw, handStyles}, "catch": {b.Catch, handStyles}} {
+			if v.val != nil && !slices.Contains(v.of, *v.val) {
+				return fmt.Errorf("%w: animation throw %q %s %q is not one of %v", ErrInvalidAnimation, k, name, *v.val, v.of)
+			}
+		}
+	}
+	if len(a.Modifiers) > 8 {
+		return fmt.Errorf("%w: animation has %d modifiers, at most 8", ErrInvalidAnimation, len(a.Modifiers))
+	}
+	for i, m := range a.Modifiers {
+		if !presetKey.MatchString(m) || slices.Contains(a.Modifiers[:i], m) {
+			return fmt.Errorf("%w: animation modifier %q is not a key, or comes twice", ErrInvalidAnimation, m)
+		}
+	}
+	if a.Choreo != nil {
+		if err := validateChoreo(*a.Choreo); err != nil {
+			return err
+		}
+	}
+	if err := validateRules(a.Rules); err != nil {
+		return err
+	}
 	if err := inRange("dwellPct", a.DwellPct, 0, 100); err != nil {
 		return err
 	}
@@ -48,7 +145,7 @@ func validateAnimation(a TrickAnimation) error {
 // EncodeAnimation is the column's value for a: NULL for none, or for one
 // that sets nothing.
 func EncodeAnimation(a *TrickAnimation) ([]byte, error) {
-	if a == nil || *a == (TrickAnimation{}) {
+	if a == nil || animationEmpty(*a) {
 		return nil, nil
 	}
 	if err := validateAnimation(*a); err != nil {

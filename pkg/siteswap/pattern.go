@@ -45,9 +45,12 @@ type pattern struct {
 }
 
 // patternThrow is one prop thrown: it lands in hand to, height beats later.
+// tossed is a throw written with a T: thrown and caught again where its
+// height alone would have it held, a 2T rather than a 2.
 type patternThrow struct {
 	height Height
 	to     int
+	tossed bool
 }
 
 func newPattern(period, hands int) *pattern {
@@ -56,6 +59,18 @@ func newPattern(period, hands int) *pattern {
 		p.throws[t] = make([][]patternThrow, hands)
 	}
 	return p
+}
+
+// anyTossed reports whether any throw is written with a T.
+func (p *pattern) anyTossed() bool {
+	for _, beat := range p.throws {
+		for _, throws := range beat {
+			if slices.ContainsFunc(throws, func(th patternThrow) bool { return th.tossed }) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // add records a throw from hand on beat; a 0 is an empty hand and adds none.
@@ -323,6 +338,9 @@ func (p *pattern) writeThrow(sb *strings.Builder, hand int, th patternThrow) {
 		if p.named(hand, th) {
 			sb.WriteString(jugglerLetter(th.to / p.handsPer))
 		}
+	}
+	if th.tossed {
+		sb.WriteString("T")
 	}
 }
 

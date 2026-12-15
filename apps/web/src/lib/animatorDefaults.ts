@@ -1,3 +1,4 @@
+import { DEFAULT_THROW_STYLE } from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
 import type { AnimatorSettings } from './animatorSettings'
 
@@ -6,10 +7,15 @@ import type { AnimatorSettings } from './animatorSettings'
 
 export const ANIMATOR_DEFAULTS: AnimatorSettings = {
   preset: 'cascade',
+  modifiers: [],
+  choreo: null,
   dwellPct: 60,
   tempo: 4,
   speed: 0.75,
   prop: 'ball',
+  style: DEFAULT_THROW_STYLE,
+  throwStyles: {},
+  rules: [],
 }
 
 /** The bounds of each numeric setting, as the controls offer them. */

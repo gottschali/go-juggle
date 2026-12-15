@@ -45,6 +45,11 @@ type Deps struct {
 	// then the server pushes nothing.
 	VAPID      *webpush.VAPID
 	MediaStore blobstore.Store
+	// DevReviewFile is the Library of Juggling animation data the review
+	// page saves into (dev_handlers.go), and DevGifCache where it keeps the
+	// GIFs it fetched: set only when the server runs for development, and
+	// without them there are no dev routes.
+	DevReviewFile, DevGifCache string
 }
 
 type healthOutput struct {
@@ -87,6 +92,10 @@ func NewHandler(deps Deps) http.Handler {
 		DisableLocalhostProtection: true,
 	})
 	mux.Handle(mcpPath, rateLimitHTTP(mcpPerIP, mcpAll, mcpCORS(mcpHandler)))
+
+	if deps.DevReviewFile != "" {
+		registerDevRoutes(mux, deps.DevReviewFile, deps.DevGifCache)
+	}
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, apiBase+"/docs", http.StatusFound)

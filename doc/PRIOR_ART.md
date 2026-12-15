@@ -113,6 +113,28 @@ and the table includes False Shower (Windmill), Robot (Machine, Factory),
 Chops, Rubenstein's Revenge, Boston Mess, 5-ball variants, etc. This replaces
 the prototype's untuned Mills Mess table in M4.
 
+### `packages/animator-presets/data/jl-jml.json`: patterns written event by event
+
+A `hands=` table is only where a JML pattern starts: the patterns Juggling Lab
+lists as `notation="jml"` were then moved event by event (positions and
+times), and some exist only that way (Clawing 423, Clawed box). 30 of the 33
+in `basic_solo.jml` and `basic_how to.jml` are copied as JML text by
+`extract-jl-jml.mjs`, with the siteswap each one is fitted onto (Martin's
+`<basepattern>` runs its parameters together, so it is given; Around the
+Pair, Shakespeare Shuffle and Simple Multiplex name none and are skipped).
+`@gojuggle/jif-io`'s `jml.ts` reads one: the symmetries make the other
+hand's events (mirrored, half a loop later) and the next loops', and the
+events are fitted onto beats, since our choreography has one event per hand
+per beat. The fit chooses how many siteswap periods the loop holds (the
+Yo-Yo's holds two), the time of beat 0, and which JML hand is our hand 0
+(Juggling Lab gives a sync pair's first throw to the left hand, our engine
+to hand 0, so a sync pattern comes out mirrored), so that throw events land
+on throwing beats with flights matching their heights. Unedited patterns fit
+exactly; hand-edited ones (Burke's, Clawing, Rubenstein's) keep throws a
+fraction of a beat off the grid. A beat with no throw event (a held 2, a 0)
+takes the hand's position at its time. Times between events are not kept:
+our via points are spaced evenly.
+
 ### Curves (`curve/SplineCurve.kt`) vs our centripetal Catmull-Rom
 
 JL does not use Catmull-Rom. Each hand path segment is a cubic with four
@@ -216,5 +238,6 @@ palette (`propColorResolved` in `frontend/src/lib/orbitColors.ts`).
 
 ```sh
 node data/animator/presets/extract-jl-hands.mjs   references/repos/jugglinglab
+node packages/animator-presets/data/extract-jl-jml.mjs references/repos/jugglinglab
 node data/animator/fixtures/extract-jml-fixtures.mjs references/repos
 ```

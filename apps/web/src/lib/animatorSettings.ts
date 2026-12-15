@@ -1,6 +1,21 @@
-import { dwellBeatsToPct } from '@gojuggle/animator-core'
+import {
+  dwellBeatsToPct,
+  parseAnchor,
+  type Anchor,
+  DEFAULT_THROW_STYLE,
+  HAND_STYLES,
+  MULTIPLEX_STYLES,
+  type ChoreoEvent,
+  type EventChoreo,
+  type HandStyle,
+  type MultiplexStyle,
+  type Rule,
+  type Vec3,
+  type ThrowStyle,
+  type ThrowStyles,
+} from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
-import { PRESETS } from '@gojuggle/animator-presets'
+import { MODIFIERS, movementOf as movementOfSettings, PRESETS } from '@gojuggle/animator-presets'
 import type { TrickAnimation } from '../api/types'
 import { ANIMATOR_DEFAULTS, ANIMATOR_RANGES, isPropType } from './animatorDefaults'
 import type { PropKind } from './props'
@@ -16,6 +31,13 @@ export { ANIMATOR_DEFAULTS, ANIMATOR_RANGES } from './animatorDefaults'
 export interface AnimatorSettings {
   /** Key into animator-presets' PRESETS: the hand movement. */
   preset: string
+  /** Keys into animator-presets' MODIFIERS applied to it, in MODIFIERS' order. */
+  modifiers: string[]
+  /**
+   * The pattern's own hand movement (a trick's), in place of the preset's,
+   * the modifiers applied to it too; null for the preset's.
+   */
+  choreo: EventChoreo | null
   /** Dwell, 0-100% of the range animator-core supports (dwellPctToBeats). */
   dwellPct: number
   /** Juggling pace, beats per second. */
@@ -23,6 +45,158 @@ export interface AnimatorSettings {
   /** Playback speed, independent of the pace. */
   speed: number
   prop: PropType
+  /** How every throw is made, unless `throwStyles` says otherwise: its multiplex layout, throw and catch. */
+  style: ThrowStyle
+  /** Per throw (animator-core's throwKey), what differs from `style`. */
+  throwStyles: Record<string, Partial<ThrowStyle>>
+  /**
+   * The trick's own rules of the choreography model (doc/adr/0015), applied
+   * after everything above: a move on chosen throws, an elbow over or under.
+   */
+  rules: Rule[]
+}
+
+const isMultiplexStyle = (v: unknown): v is MultiplexStyle =>
+  (MULTIPLEX_STYLES as readonly unknown[]).includes(v)
+
+const isHandStyle = (v: unknown): v is HandStyle => (HAND_STYLES as readonly unknown[]).includes(v)
+
+/** The valid parts of a per-throw style: the rest is left out. */
+const cleanStyle = (raw: { multiplex?: unknown; throw?: unknown; catch?: unknown }) => {
+  const out: Partial<ThrowStyle> = {}
+  if (isMultiplexStyle(raw.multiplex)) out.multiplex = raw.multiplex
+  if (isHandStyle(raw.throw)) out.throw = raw.throw
+  if (isHandStyle(raw.catch)) out.catch = raw.catch
+  return out
+}
+
+/** Per-throw styles by throw key (like "2.1"), the invalid and empty ones left out. */
+const cleanThrowStyles = (raw: Record<string, object | null | undefined>) => {
+  const out: Record<string, Partial<ThrowStyle>> = {}
+  for (const [key, style] of Object.entries(raw)) {
+    if (!/^\d+\.\d+$/.test(key) || !style) continue
+    const clean = cleanStyle(style)
+    if (Object.keys(clean).length > 0) out[key] = clean
+  }
+  return out
+}
+
+/** The per-throw styles in a URL, a JSON object by throw: {"0.1":{"throw":"claw"}}. */
+const readThrowStyles = (raw: string | null) => {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    return parsed && typeof parsed === 'object'
+      ? cleanThrowStyles(parsed as Record<string, object>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
+const writeThrowStyles = (styles: Record<string, Partial<ThrowStyle>>) =>
+  Object.keys(styles).length > 0 ? JSON.stringify(styles) : ''
+
+/**
+ * The settings as animator-core's buildSim takes them: per throw, only what
+ * differs from `style`, and of `style` only what differs from the default,
+ * so a preset's own poses (a chop, an inverted pass) show unless the trick
+ * asks for another.
+ */
+export const throwStylesOf = (s: AnimatorSettings): ThrowStyles => {
+  const overrides: Record<string, Partial<ThrowStyle>> = {}
+  for (const [key, over] of Object.entries(s.throwStyles)) {
+    const differs = Object.fromEntries(
+      Object.entries(over).filter(([k, v]) => v !== s.style[k as keyof ThrowStyle]),
+    )
+    if (Object.keys(differs).length > 0) overrides[key] = differs
+  }
+  const style = Object.fromEntries(
+    Object.entries(s.style).filter(([k, v]) => v !== DEFAULT_THROW_STYLE[k as keyof ThrowStyle]),
+  )
+  return { ...style, overrides }
+}
+
+/** The modifiers the animator has among `raw`, once each, in MODIFIERS' order. */
+export const cleanModifiers = (raw: unknown): string[] =>
+  Array.isArray(raw) ? Object.keys(MODIFIERS).filter((key) => raw.includes(key)) : []
+
+const isPoint = (v: unknown): v is Vec3 =>
+  Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x))
+
+/** A slot read as a ChoreoEvent, or null where it is not one. */
+const cleanSlot = (raw: unknown): ChoreoEvent | null => {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw as Record<string, unknown>
+  const vias = (v: unknown) => (Array.isArray(v) && v.every(isPoint) ? v : null)
+  const [carryVia, emptyVia] = [vias(s.carryVia), vias(s.emptyVia)]
+  if (!isPoint(s.thr) || !isPoint(s.cat) || !carryVia || !emptyVia) return null
+  return {
+    thr: s.thr,
+    cat: s.cat,
+    carryVia,
+    emptyVia,
+    ...(isHandStyle(s.catchPose) && { catchPose: s.catchPose }),
+    ...(isHandStyle(s.throwPose) && { throwPose: s.throwPose }),
+  }
+}
+
+/**
+ * A hand movement read as animator-core's EventChoreo: an even period and
+ * for each hand period/2 slots of points. Anything else (a stored one gone
+ * bad, a URL edited by hand) is null, the preset's movement.
+ */
+export function cleanChoreo(raw: unknown): EventChoreo | null {
+  if (!raw || typeof raw !== 'object') return null
+  const { period, events } = raw as { period?: unknown; events?: unknown }
+  if (typeof period !== 'number' || period < 2 || period > 64 || period % 2 !== 0) return null
+  if (!Array.isArray(events) || events.length !== 2) return null
+  const hands = events.map((slots: unknown) =>
+    Array.isArray(slots) && slots.length === period / 2 ? slots.map(cleanSlot) : null,
+  )
+  return hands.every((h): h is ChoreoEvent[] => !!h && h.every((s) => s !== null))
+    ? { period, events: hands }
+    : null
+}
+
+/**
+ * A trick's rules read back: the ones shaped like rules (a selector, an
+ * anchor animator-core reads, ops with a kind), the rest left out. The
+ * compiler skips what it can't apply and says so in the spec's problems.
+ */
+export function cleanRules(raw: unknown): Rule[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter((r): r is Rule => {
+    if (!r || typeof r !== 'object') return false
+    const { select, at, ops, mods } = r as Record<string, unknown>
+    return (
+      !!select &&
+      typeof select === 'object' &&
+      (at === undefined || parseAnchor(at as Anchor) !== null) &&
+      (ops === undefined ||
+        (Array.isArray(ops) && ops.every((o) => o && typeof o === 'object' && 'op' in o))) &&
+      (mods === undefined ||
+        (Array.isArray(mods) &&
+          mods.every((m) => m && typeof (m as { id?: unknown }).id === 'string')))
+    )
+  })
+}
+
+/** A trick's rules in a URL, as JSON. */
+const readRules = (raw: string | null) => {
+  try {
+    return raw ? cleanRules(JSON.parse(raw)) : []
+  } catch {
+    return []
+  }
+}
+
+/** A hand movement in a URL, as JSON. */
+const readChoreo = (raw: string | null) => {
+  try {
+    return raw ? cleanChoreo(JSON.parse(raw)) : null
+  } catch {
+    return null
+  }
 }
 
 const paramNumber = (raw: string | null, range: { min: number; max: number }, fallback: number) => {
@@ -34,13 +208,25 @@ const paramNumber = (raw: string | null, range: { min: number; max: number }, fa
 export function readAnimatorSettings(params: URLSearchParams): AnimatorSettings {
   const preset = params.get('preset')
   const prop = params.get('prop')
+  const multiplex = params.get('multiplex')
+  const throwStyle = params.get('throw')
+  const catchStyle = params.get('catch')
   const d = ANIMATOR_DEFAULTS
   return {
     preset: preset !== null && preset in PRESETS ? preset : d.preset,
+    modifiers: cleanModifiers(params.get('mods')?.split(',')),
+    choreo: readChoreo(params.get('choreo')),
     dwellPct: paramNumber(params.get('dwell'), ANIMATOR_RANGES.dwellPct, d.dwellPct),
     tempo: paramNumber(params.get('tempo'), ANIMATOR_RANGES.tempo, d.tempo),
     speed: paramNumber(params.get('speed'), ANIMATOR_RANGES.speed, d.speed),
     prop: isPropType(prop) ? prop : d.prop,
+    style: {
+      multiplex: isMultiplexStyle(multiplex) ? multiplex : d.style.multiplex,
+      throw: isHandStyle(throwStyle) ? throwStyle : d.style.throw,
+      catch: isHandStyle(catchStyle) ? catchStyle : d.style.catch,
+    },
+    throwStyles: readThrowStyles(params.get('throws')),
+    rules: readRules(params.get('rules')),
   }
 }
 
@@ -56,10 +242,17 @@ export function writeAnimatorSettings(params: URLSearchParams, s: AnimatorSettin
     else params.set(key, value)
   }
   sync('preset', s.preset, d.preset)
+  sync('mods', cleanModifiers(s.modifiers).join(','), '')
+  sync('choreo', s.choreo ? JSON.stringify(s.choreo) : '', '')
   sync('dwell', String(Math.round(s.dwellPct)), String(d.dwellPct))
   sync('tempo', String(Math.round(s.tempo * 10) / 10), String(d.tempo))
   sync('speed', String(Math.round(s.speed * 100) / 100), String(d.speed))
   sync('prop', s.prop, d.prop)
+  sync('multiplex', s.style.multiplex, d.style.multiplex)
+  sync('throw', s.style.throw, d.style.throw)
+  sync('catch', s.style.catch, d.style.catch)
+  sync('throws', writeThrowStyles(s.throwStyles), '')
+  sync('rules', s.rules.length > 0 ? JSON.stringify(s.rules) : '', '')
 }
 
 /**
@@ -73,14 +266,71 @@ export function patternAnimatorHref(pattern: string, s: AnimatorSettings, trick?
   return `/apps/pattern-animator?${params.toString()}`
 }
 
+/** Splits a sync pair's inside at its comma, not one inside a multiplex: "2x,[25,3]". */
+const splitPair = (inside: string): [string, string] | null => {
+  let depth = 0
+  for (let i = 0; i < inside.length; i++) {
+    if (inside[i] === '[') depth++
+    else if (inside[i] === ']') depth--
+    else if (inside[i] === ',' && depth === 0) return [inside.slice(0, i), inside.slice(i + 1)]
+  }
+  return null
+}
+
+/** The notation's beats: a sync pattern's pairs, an async one's throws; null for anything else. */
+const beatsOf = (s: string): string[] | null => {
+  const beats = s.startsWith('(') ? s.match(/\([^()]*\)/g) : s.match(/\[[^\]]*\]|[0-9a-z]T?/g)
+  return beats && beats.join('') === s ? beats : null
+}
+
+/**
+ * A pattern's notation, so that the ways of writing the same pattern read
+ * the same: without spaces, a sync pattern's asterisk written out as its
+ * mirrored half ((4,2x)* is (4,2x)(2x,4)), and started on the beat that
+ * writes it first in order ((4,2x)(2x,4) is (2x,4)(4,2x)). Anything it
+ * cannot take apart (passing, long heights, a polyrhythm) is left as it is.
+ */
+export function notationKey(pattern: string): string {
+  let s = pattern.replace(/\s+/g, '')
+  if (s.endsWith('*')) {
+    const pairs = beatsOf(s.slice(0, -1))
+    const mirrored = pairs?.map((p) => {
+      const halves = splitPair(p.slice(1, -1))
+      return halves ? `(${halves[1]},${halves[0]})` : null
+    })
+    if (!pairs || !mirrored?.every((m) => m !== null)) return s
+    s = pairs.join('') + mirrored.join('')
+  }
+  const beats = beatsOf(s)
+  if (!beats) return s
+  const rotations = beats.map((_, i) => [...beats.slice(i), ...beats.slice(0, i)].join(''))
+  return rotations.reduce((a, b) => (b < a ? b : a))
+}
+
 /**
  * The presets that fit `pattern`: every general one, and one written for a
- * single pattern (the factory's 42, Burke's barrage) only on that pattern.
+ * single pattern (the factory's 42, Burke's barrage) on that pattern however
+ * it is written.
  */
 export function presetsFor(pattern: string): { value: string; label: string }[] {
+  const key = notationKey(pattern)
   return Object.entries(PRESETS)
-    .filter(([, p]) => !p.auto?.pattern || p.auto.pattern === pattern)
+    .filter(([, p]) => !p.auto?.pattern || notationKey(p.auto.pattern) === key)
     .map(([value, p]) => ({ value, label: p.label }))
+}
+
+/**
+ * The hands' movement the settings animate, as a document to edit: the
+ * pattern's own or the preset's, with the modifiers drawn into it.
+ */
+export function movementOf(
+  s: Pick<AnimatorSettings, 'preset' | 'modifiers' | 'choreo'>,
+): EventChoreo {
+  return movementOfSettings({
+    preset: s.preset in PRESETS ? s.preset : ANIMATOR_DEFAULTS.preset,
+    choreo: s.choreo,
+    modifiers: s.modifiers,
+  })
 }
 
 /** The settings with another preset, and the dwell and tempo it comes with, if any. */
@@ -119,10 +369,19 @@ export function fromTrickAnimation(
   const base = { ...preset, prop: (trickProp && ANIMATOR_PROPS[trickProp]) || preset.prop }
   return {
     ...base,
+    modifiers: cleanModifiers(stored?.modifiers),
+    choreo: cleanChoreo(stored?.choreo),
     dwellPct: stored?.dwellPct ?? base.dwellPct,
     tempo: stored?.tempo ?? base.tempo,
     speed: stored?.speed ?? base.speed,
     prop: stored?.prop ?? base.prop,
+    style: {
+      multiplex: stored?.multiplex ?? base.style.multiplex,
+      throw: stored?.throwStyle ?? base.style.throw,
+      catch: stored?.catchStyle ?? base.style.catch,
+    },
+    throwStyles: stored?.throws ? cleanThrowStyles(stored.throws) : base.throwStyles,
+    rules: cleanRules(stored?.rules),
   }
 }
 
@@ -144,5 +403,15 @@ export function toTrickAnimation(
   if (Math.round(s.speed * 100) !== Math.round(base.speed * 100))
     out.speed = Math.round(s.speed * 100) / 100
   if (s.prop !== base.prop) out.prop = s.prop
+  if (s.style.multiplex !== base.style.multiplex) out.multiplex = s.style.multiplex
+  if (s.style.throw !== base.style.throw) out.throwStyle = s.style.throw
+  if (s.style.catch !== base.style.catch) out.catchStyle = s.style.catch
+  const throws = throwStylesOf(s).overrides
+  if (throws && Object.keys(throws).length > 0) out.throws = throws
+  const modifiers = cleanModifiers(s.modifiers)
+  if (modifiers.length > 0) out.modifiers = modifiers
+  if (s.choreo) out.choreo = s.choreo
+  // the wire's rules are the same JSON, its ops one shape with optional fields
+  if (s.rules.length > 0) out.rules = s.rules as NonNullable<TrickAnimation['rules']>
   return Object.keys(out).length > 0 ? out : null
 }

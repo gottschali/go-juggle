@@ -26,5 +26,6 @@ export const simInputFromLadder = (ladder: LadderInput): SimInput => ({
     to: t.to,
     prop: t.prop,
     orbit: t.orbit,
+    ...(t.tossed && { tossed: true }),
   })),
 })

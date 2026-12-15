@@ -64,8 +64,8 @@ var importColumns = map[string]importField{
 	"date":  fieldDate,
 	"notes": fieldNote, "note": fieldNote, "comment": fieldNote, "comments": fieldNote,
 	"videourl": fieldVideo, "video": fieldVideo,
-	"logged": fieldLogged,
-	"prop":   fieldProp, "proptype": fieldProp,
+	"logged":           fieldLogged,
+	practicePropColumn: fieldProp, "proptype": fieldProp,
 }
 
 // importPropWords maps a prop as files write it, singular and lowercase,

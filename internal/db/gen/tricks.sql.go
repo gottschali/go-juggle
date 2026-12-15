@@ -79,27 +79,30 @@ SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.n
 LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
     AND source.url = $1::text
 WHERE t.deleted_at IS NULL AND t.published_at IS NULL
+  AND (NOT $2::boolean OR t.name = $3::text)
   AND (
-    (t.owner_id = $2::uuid AND (t.name = $3::text OR source.id IS NOT NULL))
-    OR (t.owner_id = $4::uuid AND t.visibility = 'public' AND source.id IS NOT NULL)
+    (t.owner_id = $4::uuid AND (t.name = $3::text OR source.id IS NOT NULL))
+    OR (t.owner_id = $5::uuid AND t.visibility = 'public' AND source.id IS NOT NULL)
   )
 ORDER BY (source.id IS NOT NULL) DESC, t.visibility DESC, t.id
 LIMIT 1
 `
 
 type GetBuiltinTrickForSeedParams struct {
-	SourceUrl string      `json:"source_url"`
-	OwnerID   pgtype.UUID `json:"owner_id"`
-	Name      string      `json:"name"`
-	Community pgtype.UUID `json:"community"`
+	SourceUrl   string      `json:"source_url"`
+	RequireName bool        `json:"require_name"`
+	Name        string      `json:"name"`
+	OwnerID     pgtype.UUID `json:"owner_id"`
+	Community   pgtype.UUID `json:"community"`
 }
 
 // User publications have a publication time even if the author deletes their account.
 func (q *Queries) GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTrickForSeedParams) (Trick, error) {
 	row := q.db.QueryRow(ctx, getBuiltinTrickForSeed,
 		arg.SourceUrl,
-		arg.OwnerID,
+		arg.RequireName,
 		arg.Name,
+		arg.OwnerID,
 		arg.Community,
 	)
 	var i Trick

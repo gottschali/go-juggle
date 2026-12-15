@@ -26,6 +26,7 @@ import {
   parseAsString,
   parseAsStringLiteral,
   useQueryState,
+  useQueryStates,
   type Options,
   type SingleParserBuilder,
 } from 'nuqs'
@@ -373,6 +374,8 @@ export const urlParams = {
   animatorDebug: param('debug', parseAsSwitch, false),
   /** Opened from a trick's page: its owner can save the settings back to it. */
   animatorTrick: param('trick', parseAsString, ''),
+  /** The built-in trick currently open in the developer review. */
+  animationReviewTrick: param('trick', parseAsString, ''),
 
   // PLZ siteswaps
   plzView: param('view', parseAsStringLiteral(PLZ_VIEWS), 'plz'),
@@ -406,4 +409,19 @@ export function useUrlState<N extends UrlParamName>(
     [entry, fallbackKey],
   )
   return useQueryState(entry.key, parser) as unknown as [UrlValue<N>, SetUrlValue<UrlValue<N>>]
+}
+
+/** The choreography settings are written together while the movement editor is open. */
+const animatorChoreoParams = {
+  mods: parseAsString.withDefault(''),
+  choreo: parseAsString.withDefault(''),
+  multiplex: parseAsString.withDefault(''),
+  throw: parseAsString.withDefault(''),
+  catch: parseAsString.withDefault(''),
+  throws: parseAsString.withDefault(''),
+  rules: parseAsString.withDefault(''),
+}
+
+export function useAnimatorChoreoUrl() {
+  return useQueryStates(animatorChoreoParams)
 }

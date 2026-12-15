@@ -254,6 +254,12 @@ export { VideoCameraIcon as FrontViewIcon } from '@phosphor-icons/react/dist/ico
 export { BirdIcon as BirdViewIcon } from '@phosphor-icons/react/dist/icons/Bird'
 export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
 export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
+export { PersonIcon as SideViewIcon } from '@phosphor-icons/react/dist/icons/Person'
+export { ArrowsCounterClockwiseIcon as ReverseModifierIcon } from '@phosphor-icons/react/dist/icons/ArrowsCounterClockwise'
+export { PathIcon as ThrowMovesIcon } from '@phosphor-icons/react/dist/icons/Path'
+export { ShuffleIcon as CrossedArmsModifierIcon } from '@phosphor-icons/react/dist/icons/Shuffle'
+export { BroomIcon as SimplifyIcon } from '@phosphor-icons/react/dist/icons/Broom'
+export { ArrowsLeftRightIcon as SpreadEventsIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
 
 // The glossary's concepts: a term's `icon` (src/content/glossary) names one
 // of these, shown in its tooltip, on its page and its Lexicon card. The
@@ -411,3 +417,8 @@ export { ArchiveIcon } from '@phosphor-icons/react/dist/icons/Archive'
 export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
 export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'
+export { HandFistIcon as BeatStylesIcon } from '@phosphor-icons/react/dist/icons/HandFist'
+export { HandPalmIcon as NormalHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
+export { HandGrabbingIcon as ClawHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
+export { PenguinIcon as PenguinHandStyleIcon } from './components/PenguinIcon'
+export { HandArrowUpIcon as InvertedHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandArrowUp'

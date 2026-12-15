@@ -87,7 +87,7 @@ e2e: wasm db-up
 run: $(if $(filter file,$(origin DATABASE_URL)),db-up,$(if $(DATABASE_URL),db-up))
 	mkdir -p bin
 	go build -o bin/server ./cmd/server
-	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" exec bin/server
+	DATABASE_URL="$(DATABASE_URL)" PORT="$(PORT)" MEDIA_DIR="$(MEDIA_DIR)" GOJUGGLE_DEV="$${GOJUGGLE_DEV:-1}" exec bin/server
 
 # Day-to-day development: the server on this worktree's database (`make run`)
 # and the Vite dev server with hot reload, side by side; Ctrl-C stops both.
@@ -104,6 +104,7 @@ vite:
 
 # The app as it is deployed: the frontend built fresh, served by the Go
 # server. For checking a production build; `make dev` for working on it.
+serve: export GOJUGGLE_DEV = 0
 serve: frontend run
 
 frontend: wasm

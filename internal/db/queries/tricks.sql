@@ -184,6 +184,7 @@ SELECT t.* FROM tricks t
 LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
     AND source.url = sqlc.arg(source_url)::text
 WHERE t.deleted_at IS NULL AND t.published_at IS NULL
+  AND (NOT sqlc.arg(require_name)::boolean OR t.name = sqlc.arg(name)::text)
   AND (
     (t.owner_id = sqlc.arg(owner_id)::uuid AND (t.name = sqlc.arg(name)::text OR source.id IS NOT NULL))
     OR (t.owner_id = sqlc.arg(community)::uuid AND t.visibility = 'public' AND source.id IS NOT NULL)

@@ -9,7 +9,7 @@ import {
   type Sim,
   type SimInput,
 } from '@gojuggle/animator-core'
-import { PRESETS } from '@gojuggle/animator-presets'
+import { PRESETS, specFor } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
@@ -21,13 +21,14 @@ import { ANIMATOR_DEFAULTS, type AnimatorSettings } from './animatorSettings'
 // choreography, dwell and tempo (ANIMATOR_DEFAULTS), so a preview moves like
 // the pattern does there.
 /** What a preview takes of the animator's settings: how the hands move, and how fast. */
-export type PreviewMotion = Pick<AnimatorSettings, 'preset' | 'dwellPct' | 'tempo'>
+export type PreviewMotion = Pick<AnimatorSettings, 'preset' | 'dwellPct' | 'tempo'> &
+  Partial<Pick<AnimatorSettings, 'modifiers' | 'choreo'>>
 
 const DEFAULT_MOTION: PreviewMotion = ANIMATOR_DEFAULTS
 
 /** A motion as a query key: the one preview per pattern and motion. */
-const motionKey = ({ preset, dwellPct, tempo }: PreviewMotion) =>
-  `${preset}/${Math.round(dwellPct)}/${Math.round(tempo * 10) / 10}`
+const motionKey = ({ preset, modifiers, choreo, dwellPct, tempo }: PreviewMotion) =>
+  `${preset}/${(modifiers ?? []).join(',')}/${choreo ? JSON.stringify(choreo) : ''}/${Math.round(dwellPct)}/${Math.round(tempo * 10) / 10}`
 
 // Samples a beat when looking for how low and how wide the pattern goes,
 // and the slack (cm) for an extreme that falls between two samples.
@@ -159,13 +160,12 @@ export function buildPreview(
 ): PreviewModel | null {
   const n = input.period
   if (input.throws.length === 0) return null
-  const preset = PRESETS[motion.preset] ?? PRESETS[ANIMATOR_DEFAULTS.preset]
+  const preset = motion.preset in PRESETS ? motion.preset : ANIMATOR_DEFAULTS.preset
   const { tempo } = motion
   const beatDur = 1 / tempo
   const { sim, warnings } = buildSim(input, {
     dwellBeats: dwellPctToBeats(motion.dwellPct),
-    choreo: preset.fn,
-    choreoPeriod: preset.period,
+    spec: specFor(input, { preset, choreo: motion.choreo, modifiers: motion.modifiers }),
     tempo,
   })
   if (warnings.some((w) => w.kind === 'reach')) return null
@@ -213,7 +213,7 @@ export function buildPreview(
     ballR,
     orbits: sim.balls.map((b) => b.orbit),
     tempo,
-    preset,
+    preset: PRESETS[preset],
   }
 }
 
