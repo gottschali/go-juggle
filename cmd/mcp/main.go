@@ -5,7 +5,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -32,44 +34,54 @@ func main() {
 		DefaultToken:  os.Getenv("JUGGLE_API_TOKEN"),
 		Logger:        logger,
 	}
+	if err := run(*transport, *addr, opts); err != nil {
+		log.Fatal(err)
+	}
+}
 
+// run serves until the transport ends or the process is interrupted. It is
+// apart from main so that its deferred cleanup runs before main exits with
+// an error.
+func run(transport, addr string, opts mcpserver.Options) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	switch *transport {
+	switch transport {
 	case "stdio":
 		srv := mcpserver.NewServer(nil, opts)
 		if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil {
-			log.Fatalf("mcp stdio server: %v", err)
+			return fmt.Errorf("mcp stdio server: %w", err)
 		}
+		return nil
 	case "http":
 		if opts.DefaultToken != "" {
 			// Every caller would act as the token's owner.
-			logger.Warn("ignoring JUGGLE_API_TOKEN in http mode; callers must send their own Authorization header")
+			opts.Logger.Warn("ignoring JUGGLE_API_TOKEN in http mode; callers must send their own Authorization header")
 			opts.DefaultToken = ""
 		}
 		mux := http.NewServeMux()
 		mux.Handle("/mcp", mcpserver.NewHTTPHandler(nil, opts))
 		srv := &http.Server{
-			Addr:              *addr,
+			Addr:              addr,
 			Handler:           mux,
 			ReadHeaderTimeout: 10 * time.Second,
 			ReadTimeout:       30 * time.Second,
 			WriteTimeout:      60 * time.Second,
 			IdleTimeout:       120 * time.Second,
 		}
-		logger.Info("listening for MCP Streamable HTTP", "addr", *addr, "api", *apiURL)
+		opts.Logger.Info("listening for MCP Streamable HTTP", "addr", addr, "api", opts.APIBaseURL)
 		go func() {
 			<-ctx.Done()
 			shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			_ = srv.Shutdown(shutdownCtx)
 		}()
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("mcp http server: %v", err)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("mcp http server: %w", err)
 		}
+		return nil
 	default:
-		log.Fatalf("unknown -transport %q (expected stdio or http)", *transport)
+		return fmt.Errorf("unknown -transport %q (expected stdio or http)", transport)
 	}
 }
 

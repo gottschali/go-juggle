@@ -29,7 +29,6 @@ type SiteswapEntry struct {
 }
 
 // GenerateResult represents the result of generating siteswap patterns
-// nolint: lll
 type GenerateResult struct {
 	Count          int                  `json:"count" example:"10" doc:"Number of generated siteswaps"`
 	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`

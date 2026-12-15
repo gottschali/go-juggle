@@ -158,8 +158,9 @@ func (l *Ladder) Text(style LadderText) string {
 			return t.Prop
 		case ColorHeight:
 			return int(t.Height)
+		default:
+			return -1
 		}
-		return -1
 	}
 
 	// the arcs, longest first so that they nest

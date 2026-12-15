@@ -285,7 +285,7 @@ func (s VanillaState) Adjacent(other VanillaState) (Height, bool) {
 	//  010110...
 	// 101010  shift
 	//  01011
-	//^ 00001
+	// ^ 00001
 	// highest bit at position 5
 	n := s.shiftRight()
 	if s.isBitSet(0) {
@@ -415,7 +415,7 @@ func (s VanillaState) nextHigherState() VanillaState {
 	rightOne := s & -s
 	nextHigherOne := s + rightOne
 	rightOnesPattern := s ^ nextHigherOne
-	rightOnesPattern = rightOnesPattern / rightOne
+	rightOnesPattern /= rightOne
 	rightOnesPattern >>= 2
 	return nextHigherOne | rightOnesPattern
 }

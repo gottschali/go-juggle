@@ -100,6 +100,8 @@ func growInterval(current *ReviewSchedule, grade dbgen.ReviewGrade, ease float64
 		factor = 1.2
 	case dbgen.ReviewGradeEasy:
 		factor = ease * 1.3
+	default:
+		// Good grows by the ease itself; a fail never reaches here.
 	}
 	grown := int32(math.Round(float64(current.IntervalDays) * factor))
 	if grown <= current.IntervalDays {

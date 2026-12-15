@@ -96,10 +96,10 @@ var named = []struct {
 	name, modifier string
 	notation       func(n int) string
 }{
-	{"reverse cascade", "reverse", func(n int) string { return height(n) }},
-	{"async fountain", "", func(n int) string { return height(n) }},
+	{"reverse cascade", "reverse", height},
+	{"async fountain", "", height},
 	{"sync fountain", "", func(n int) string { return "(" + height(n) + "," + height(n) + ")" }},
-	{"cascade", "", func(n int) string { return height(n) }},
+	{"cascade", "", height},
 	{"shower", "", func(n int) string { return height(2*n-1) + "1" }},
 }
 
