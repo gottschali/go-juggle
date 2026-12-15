@@ -15,12 +15,23 @@ linters:
     - errname
     - errorlint
     - goconst
-    - revive
     - predeclared
     - unconvert
     - whitespace
     - modernize
     - testifylint
+    - gocritic
+    - exhaustive
+  settings:
+    staticcheck:
+      # The default set plus ST1003 (naming, e.g. Id -> ID) and ST1016
+      # (consistent receiver names), which stand in for revive's
+      # var-naming and receiver-naming at almost no cost: revive was the
+      # slowest linter on wall time. The doc-comment checks stay off.
+      checks: ["all", "-ST1000", "-ST1020", "-ST1021", "-ST1022"]
+    exhaustive:
+      # A switch with a default case handles the remaining values.
+      default-signifies-exhaustive: true
   exclusions:
     warn-unused: true
     generated: lax
@@ -38,9 +49,9 @@ linters:
           - goconst
 
 formatters:
+  # goimports also does everything gofmt does, so gofmt is not enabled.
   enable:
     - goimports
-    - gofmt
   exclusions:
     paths:
       - apps

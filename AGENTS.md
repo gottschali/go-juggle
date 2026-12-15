@@ -16,7 +16,7 @@ make dev        # develop: the server (`make run`) and the Vite dev server with 
 make wasm       # build the wasm module with TinyGo when its sources changed (scripts/tinygo.sh installs the pinned version on first use)
 make build      # build the wasm module, bin/siteswap-cli, bin/server; typecheck every workspace package
 make test       # build wasm, then go test ./... and every workspace package's vitest suite
-make lint       # Go: golangci-lint fmt + run --fix. TypeScript: oxfmt, then oxlint
+make lint       # Go: golangci-lint run --fix (formats too). TypeScript: oxfmt, then oxlint
 make run        # start the server on :8080 with the dev database (starts, migrates and seeds it)
 make serve      # build the frontend, then `make run`: the app as deployed, on :8080
 make frontend   # install deps and build the web app into static/app
