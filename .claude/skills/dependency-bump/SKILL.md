@@ -15,11 +15,11 @@ CI is the source of truth, but local checks now reproduce most of it: Node
 Docker build and a heavy Playwright run still belong to CI.
 
 The agent harness runs non-interactive shells, which read neither `.profile`
-nor `.bashrc`, so `node`, `pnpm` and `golangci-lint` are invisible until you
+nor `.bashrc`, so `node` and `pnpm` are invisible until you
 put them on PATH. Start any session that runs tooling with:
 
 ```sh
-export PATH="$HOME/.local/bin:$HOME/go/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Without it you get the apt Node 20 and `pnpm: command not found`.
@@ -111,7 +111,8 @@ Go bumps - all of this works and is fast:
 ```sh
 go build ./... && make wasm
 go test ./...
-golangci-lint run ./...
+make bin/golangci-lint
+bin/golangci-lint run ./...
 make ts-types                        # after any huma/API-shape bump; commit the diff
 ```
 
