@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listQueries } from '../api/lists'
 import { trickQueries } from '../api/tricks'
-import type { Trick, TrickList } from '../api/types'
+import type { Trick } from '../api/types'
 import {
   apps,
   homeLink,
@@ -69,8 +69,6 @@ function byName<T>(items: T[], name: (item: T) => string, needle: string): T[] {
 const isNamedTrick = (trick: Trick): trick is Trick & { name: string } =>
   !!trick.name && trick.name.trim() !== (trick.siteswap ?? '')
 
-const ownLists = (lists: TrickList[]) => lists.filter((list) => list.owned)
-
 /**
  * The pages outside the navigation (lib/routes' documentPages, which names
  * them): what each is for, and its icon.
@@ -117,7 +115,7 @@ const navLabel = (item: NavItem) => ('navLabel' in item && item.navLabel) || ite
 /**
  * The app-wide search, opened with Ctrl+K (Cmd+K on a Mac) or the
  * `SearchButton`: the pages of the navigation, a siteswap typed in (its
- * Siteswap Info page), a signed-in user's own lists and named tricks, the
+ * Siteswap Info page), a signed-in user's own and followed lists and named tricks, the
  * help articles, the static pages (About, Blog, Changelog, Privacy, JIF),
  * the blog's posts and the glossary's terms.
  * Mounted once, in the app shell, as a chunk of its own: it, the
@@ -149,7 +147,7 @@ export default function AppSpotlight({
     list?.querySelector('[data-action]')?.setAttribute('data-selected', 'true')
   }, [searchedSiteswap])
   const needle = query.trim().toLowerCase()
-  // The user's own lists and named tricks, from the reads the library and
+  // The user's own and followed lists and named tricks, from the reads the library and
   // the lists pages share (kept in IndexedDB, so usually already cached):
   // asked for only once a few characters are typed, never signed out.
   const signedIn = !!useCurrentUser().data
@@ -159,7 +157,11 @@ export default function AppSpotlight({
   const lists = useMemo(
     () =>
       searchLibrary && listsQuery.data
-        ? byName(ownLists(listsQuery.data), (list) => list.name, needle)
+        ? byName(
+            listsQuery.data.filter((list) => list.owned || list.following),
+            (list) => list.name,
+            needle,
+          )
         : [],
     [searchLibrary, listsQuery.data, needle],
   )

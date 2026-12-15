@@ -5,7 +5,6 @@ import {
   Group,
   Paper,
   ScrollArea,
-  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -32,7 +31,6 @@ import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
 import {
-  defaultGeneratorFilters,
   formatLimit,
   generatorFilterCount,
   generatorFilterSpec,
@@ -51,12 +49,9 @@ import { GeneratorResultsPager } from './GeneratorResultsPager'
 import { PAGE_SIZES, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/paging'
 import { serializeSorters } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
-import { RHYTHMS } from '../lib/polyrhythm'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
-
-const DEFAULT_EXCLUDE = heightStatesToParams(defaultGeneratorFilters.heights).excludeHeights
 
 /** The results table's sort until one is chosen. */
 const RESULTS_SORT = { columnAccessor: 'notation', direction: 'asc' } as const
@@ -70,8 +65,6 @@ const MAX_SYNC_PERIOD = 5
 /** The most cycles of a polyrhythm the browser generates. */
 const MAX_CYCLES = 3
 
-const EVEN = 'even'
-
 export default function SiteswapGeneratorPanel() {
   // Every setting is in the address, so back from a pattern, a reload and
   // Share all come back to the same search (src/lib/urlState.ts).
@@ -84,27 +77,31 @@ export default function SiteswapGeneratorPanel() {
   const [multiplex, setMultiplex] = useUrlState('generatorMultiplex')
   const [multiplexShown, changeMultiplex] = useNumberDraft(multiplex, (n) => void setMultiplex(n))
   const [limit, setLimit] = useUrlState('generatorLimit')
+  const [passing, setPassing] = useUrlState('generatorPassing')
+  const [rhythm, setRhythm] = useUrlState('rhythm')
+  const passingInterface = rhythm ? '' : passing
   const filters: GeneratorFilters = useMemo(
     () => ({
       ...modes,
-      heights: paramsToHeightStates(exclude ?? (must === null ? DEFAULT_EXCLUDE : ''), must ?? ''),
+      heights: paramsToHeightStates(exclude ?? '', must ?? ''),
       multiplex: multiplexShown,
       limit,
+      passing: passingInterface,
+      rhythm,
     }),
-    [modes, exclude, must, multiplexShown, limit],
+    [modes, exclude, must, multiplexShown, limit, passingInterface, rhythm],
   )
   const setFilters = (next: GeneratorFilters) => {
     const { prime, excited, orbit, repeated, sync } = next
     void setModes({ prime, excited, orbit, repeated, sync })
     const { excludeHeights, mustHeights } = heightStatesToParams(next.heights)
-    const implicitExclude = mustHeights ? '' : DEFAULT_EXCLUDE
-    void setExclude(excludeHeights === implicitExclude ? null : excludeHeights)
+    void setExclude(excludeHeights || null)
     void setMust(mustHeights || null)
     if (next.multiplex !== multiplexShown) changeMultiplex(next.multiplex)
     void setLimit(next.limit)
+    void setPassing(next.passing)
+    void setRhythm(next.rhythm)
   }
-  // A rhythm, 3:2, generates its polyrhythms; none, vanilla (and sync) patterns.
-  const [rhythm, setRhythm] = useUrlState('rhythm')
   const [filtersOpened, setFiltersOpened] = useState(false)
   const [sorters, setSorters] = useUrlState('generatorSorters')
   const [search, setSearch] = useUrlState('search')
@@ -122,8 +119,11 @@ export default function SiteswapGeneratorPanel() {
   // Asking for sync patterns lowers the longest period, so clamp rather than store.
   const withSync = filters.sync !== 'exclude'
   const maxPeriod = rhythm ? MAX_CYCLES : withSync ? MAX_SYNC_PERIOD : MAX_PERIOD
-  const periodHigh = Math.min(periodRange[1], maxPeriod)
-  const periodLow = Math.min(periodRange[0], periodHigh)
+  // The interface supplies one symbol per beat, so its length fixes the period.
+  const periodHigh = passingInterface
+    ? passingInterface.length
+    : Math.min(periodRange[1], maxPeriod)
+  const periodLow = passingInterface ? periodHigh : Math.min(periodRange[0], periodHigh)
   // Polyrhythms are generated without multiplex throws.
   const parsedMultiplex = rhythm ? 1 : Number(filters.multiplex)
   const filterCount = generatorFilterCount(filters)
@@ -149,14 +149,17 @@ export default function SiteswapGeneratorPanel() {
       period: `${periodLow}-${periodHigh}`,
       excludeHeights,
       mustHeights,
-      filter: generatorFilterSpec(filters),
+      // Sync patterns have no four-handed interface.
+      filter: generatorFilterSpec(passingInterface ? { ...filters, sync: 'exclude' } : filters),
       sorters: serializeSorters(sorters),
       multiplex: parsedMultiplex,
       rhythm: rhythm || undefined,
       limit: Number(limit),
+      passingInterface: passingInterface || undefined,
     } satisfies GenerateParams
   }, [
     hasValidInputs,
+    passingInterface,
     rhythm,
     filters,
     heightHigh,
@@ -289,35 +292,23 @@ export default function SiteswapGeneratorPanel() {
           <FilterRange
             label={rhythm ? 'Cycles' : 'Period'}
             min={1}
-            max={maxPeriod}
-            minRange={1}
+            max={passingInterface ? Math.max(maxPeriod, periodHigh) : maxPeriod}
+            minRange={passingInterface ? 0 : 1}
             value={[periodLow, periodHigh]}
             onChange={(range) => void setPeriodRange(range)}
+            disabled={Boolean(passingInterface)}
             thumbLabels={
               rhythm ? ['Fewest cycles', 'Most cycles'] : ['Shortest period', 'Longest period']
             }
             description={
-              rhythm
-                ? `Cycles of ${rhythm}, up to 3.`
-                : withSync
-                  ? 'Sync periods count pairs of throws, each two beats, so capped at 5.'
-                  : "Capped at 11 while generation runs on a single core - raise once it's faster."
+              passingInterface
+                ? 'Each passing interface tile is one beat. Add or remove tiles in Filters to change the period.'
+                : rhythm
+                  ? `Cycles of ${rhythm}, up to 3.`
+                  : withSync
+                    ? 'Sync periods count pairs of throws, each two beats, so capped at 5.'
+                    : "Capped at 11 while generation runs on a single core - raise once it's faster."
             }
-          />
-          <Select
-            label="Rhythm"
-            description={
-              rhythm
-                ? 'Polyrhythms: heights are their whole values, and no multiplex throws.'
-                : 'Both hands at one rate, or a polyrhythm.'
-            }
-            data={[
-              { value: EVEN, label: 'Both hands alike' },
-              ...RHYTHMS.map((r) => ({ value: r, label: r })),
-            ]}
-            value={rhythm || EVEN}
-            onChange={(value) => void setRhythm(value && value !== EVEN ? value : null)}
-            allowDeselect={false}
           />
         </SimpleGrid>
 

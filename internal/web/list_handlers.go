@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -158,14 +159,15 @@ type reusedTrickBody struct {
 }
 
 type listEntryBody struct {
-	ID              ID         `json:"id" doc:"The item's id, which the item routes take"`
-	Kind            string     `json:"kind" enum:"trick,note" doc:"trick: a trick on the list; note: text between the tricks"`
-	Position        string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
-	Note            string     `json:"note,omitempty" doc:"A note item's text, or what the list says about its trick"`
-	CreatedAt       time.Time  `json:"createdAt" doc:"When the item was put on the list"`
-	LastPracticedAt *time.Time `json:"lastPracticedAt,omitempty" doc:"When the viewer last practiced this trick"`
-	Trick           *trickBody `json:"trick,omitempty" doc:"A trick item's trick; absent for a note"`
-	Goals           []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
+	ID               ID         `json:"id" doc:"The item's id, which the item routes take"`
+	Kind             string     `json:"kind" enum:"trick,note" doc:"trick: a trick on the list; note: text between the tricks"`
+	Position         string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
+	Note             string     `json:"note,omitempty" doc:"A note item's text, or what the list says about its trick"`
+	CreatedAt        time.Time  `json:"createdAt" doc:"When the item was put on the list"`
+	LastPracticedAt  *time.Time `json:"lastPracticedAt,omitempty" doc:"When the viewer last practiced this trick"`
+	PassingInterface string     `json:"passingInterface,omitempty" doc:"The trick's four-handed passing interface in its least rotation, when its siteswap has one"`
+	Trick            *trickBody `json:"trick,omitempty" doc:"A trick item's trick; absent for a note"`
+	Goals            []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
 type listEdgeBody struct {
@@ -254,6 +256,13 @@ func toListEntryBody(e service.ListEntry, user pgtype.UUID, goals []goalBody) li
 	if e.Trick.ID.Valid {
 		trick := toTrickBody(e.Trick, user)
 		body.Trick = &trick
+		if e.Trick.Siteswap != "" {
+			if pattern, err := siteswap.NewVanilla(e.Trick.Siteswap); err == nil {
+				if iface, err := pattern.PassingInterface(); err == nil {
+					body.PassingInterface = iface.Normalize().String()
+				}
+			}
+		}
 	}
 	if body.Goals == nil {
 		body.Goals = []goalBody{}

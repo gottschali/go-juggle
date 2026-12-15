@@ -8,6 +8,7 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
+import { formatPassingInterface } from '../lib/passingInterface'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
@@ -57,6 +58,7 @@ export function TrickCard({
   listId,
   tags,
   withoutLastPracticed,
+  passingInterface,
   actions,
 }: {
   row: TrickRow
@@ -64,10 +66,12 @@ export function TrickCard({
   listId?: string
   tags?: ReactNode
   withoutLastPracticed?: boolean
+  passingInterface?: string
   /** Buttons for the trick, at the end of the line of facts. */
   actions?: ReactNode
 }) {
   const facts = [
+    passingInterface ? `Passing interface ${formatPassingInterface(passingInterface)}` : null,
     trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
     trick.difficulty != null ? `difficulty ${trick.difficulty}` : null,
     withoutLastPracticed ? null : lastPracticedAt ? timeAgo(lastPracticedAt) : 'never practiced',

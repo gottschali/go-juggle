@@ -7,11 +7,16 @@ import {
   LIMIT_OPTIONS,
   type GeneratorFilters,
 } from '../lib/generatorFilters'
+import { MAX_INTERFACE_LENGTH } from '../lib/passingInterface'
+import { RHYTHMS } from '../lib/polyrhythm'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterModeRadio } from './filters/FilterModeRadio'
 import { HeightFilter } from './filters/HeightFilter'
+import { PassingInterfaceInput } from './filters/PassingInterfaceInput'
 import { MultiplexInput } from './MultiplexInput'
 import { Term } from './Term'
+
+const EVEN = 'even'
 
 interface GeneratorFilterDialogProps {
   opened: boolean
@@ -25,10 +30,11 @@ interface GeneratorFilterDialogProps {
 
 /**
  * The Siteswap Generator's filters: throw heights, the kinds of pattern to
- * keep (sync ones among them), the multiplex size and the result limit. Props, period and height
+ * keep (sync ones among them), a four-handed passing interface (which sets
+ * the period), the multiplex size and the result limit. Props, period and height
  * range stay on the page, since every search needs them. Reset puts back
- * the generator's defaults (prime only, no repeats, no 0 or 2), not "no
- * filter". For filtering tricks already in a library, PatternFilterFields
+ * the generator's defaults (prime only, no repeats). For filtering tricks
+ * already in a library, PatternFilterFields
  * in the trick table's dialog is the one to use.
  */
 export function GeneratorFilterDialog({
@@ -107,7 +113,25 @@ export function GeneratorFilterDialog({
           inline
         />
       </SimpleGrid>
+      <PassingInterfaceInput
+        value={value.passing}
+        onChange={(passing) => set({ passing, rhythm: '' })}
+        maxLength={MAX_INTERFACE_LENGTH}
+      />
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        <Select
+          label="Rhythm"
+          description="Choose a polyrhythm or let both hands throw at the same rate"
+          data={[
+            { value: EVEN, label: 'Both hands alike' },
+            ...RHYTHMS.map((rhythm) => ({ value: rhythm, label: rhythm })),
+          ]}
+          value={value.rhythm || EVEN}
+          onChange={(choice) =>
+            set(choice && choice !== EVEN ? { rhythm: choice, passing: '' } : { rhythm: '' })
+          }
+          allowDeselect={false}
+        />
         <MultiplexInput value={value.multiplex} onChange={(multiplex) => set({ multiplex })} />
         <Select
           label="Result limit"

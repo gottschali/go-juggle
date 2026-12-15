@@ -1,5 +1,11 @@
-import { Group, SimpleGrid, Text, Tooltip } from '@mantine/core'
+import { Anchor, Group, SimpleGrid, Text, Tooltip } from '@mantine/core'
+import { Link } from 'react-router-dom'
 import type { SiteswapInfo } from '../api/types'
+import {
+  compatiblePatternsHref,
+  formatPassingInterface,
+  looksLikePassing,
+} from '../lib/passingInterface'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
@@ -189,6 +195,23 @@ export function SiteswapInfoTable({
           {info.inverse ? (
             <Row label="Inverse" term="inverse">
               <SiteswapLink pattern={info.inverse} />
+            </Row>
+          ) : null}
+          {/* Juggled four handed, two jugglers throwing in turn: which catches
+              are passes. Patterns that share it are compatible, so it links
+              to the generator's search for them. */}
+          {info.passing_interface && looksLikePassing(info) ? (
+            <Row label="Passing Interface">
+              <Tooltip label="Find the compatible patterns">
+                <Anchor
+                  component={Link}
+                  to={compatiblePatternsHref(info.passing_interface, info.props ?? 0)}
+                  size="sm"
+                  ff="monospace"
+                >
+                  {formatPassingInterface(info.passing_interface)}
+                </Anchor>
+              </Tooltip>
             </Row>
           ) : null}
         </>

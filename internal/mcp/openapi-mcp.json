@@ -1304,6 +1304,10 @@
             "description": "A note item's text, or what the list says about its trick",
             "type": "string"
           },
+          "passingInterface": {
+            "description": "The trick's four-handed passing interface in its least rotation, when its siteswap has one",
+            "type": "string"
+          },
           "position": {
             "description": "Opaque sort key; send a neighbour's key back to move an item next to it",
             "type": "string"
@@ -1560,6 +1564,13 @@
             "description": "Siteswap notation",
             "examples": [
               "3"
+            ],
+            "type": "string"
+          },
+          "passing_interface": {
+            "description": "For a vanilla pattern of odd period, juggled four handed by two jugglers throwing in turn: whether each prop one juggler catches arrives as a pass (p) or a self (s), in its least rotation. Patterns sharing it are compatible",
+            "examples": [
+              "pss"
             ],
             "type": "string"
           },

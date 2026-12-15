@@ -21,8 +21,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * As the generator first opens it: prime patterns without repeats, no 0
- * or 2. Nothing differs from the defaults, so Reset is greyed out.
+ * As the generator first opens it: prime patterns without repeats. Nothing differs from the defaults, so Reset is greyed out.
  */
 export const Defaults: Story = {
   play: async ({ canvasElement }) => {
@@ -30,6 +29,19 @@ export const Defaults: Story = {
       name: 'Generator filters',
     })
     await expect(within(dialog).getByRole('button', { name: 'Reset' })).toBeDisabled()
+  },
+}
+
+/** The beat picker opens inside the generator's filter sheet. */
+export const PassingInterfaceOnAPhone: Story = {
+  args: { value: { ...defaultGeneratorFilters, passing: 'pss' } },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvasElement, userEvent, args }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole('dialog', { name: 'Generator filters' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Beat 1: Pass' }))
+    await userEvent.click(await body.findByRole('menuitem', { name: /Either/ }))
+    await expect(args.onChange).toHaveBeenCalledWith({ ...args.value, passing: '?ss' })
   },
 }
 
@@ -47,6 +59,7 @@ export const Changed: Story = {
       sync: 'include',
       heights: { ...defaultGeneratorFilters.heights, 7: HEIGHT_MUST },
       multiplex: 2,
+      rhythm: '3:2',
     },
   },
   play: async ({ canvasElement, userEvent, args }) => {

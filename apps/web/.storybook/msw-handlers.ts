@@ -394,6 +394,29 @@ export const listEntries: ListEntry[] = [
   },
 ]
 
+/** A public four-handed passing list with two tricks that share an interface. */
+export const fourHandedList = {
+  ...sharedTrickList,
+  name: 'Named four-handed siteswaps',
+  visibility: 'public',
+  builtIn: true,
+  itemCount: 3,
+} satisfies TrickList
+
+export const fourHandedListEntries: ListEntry[] = [
+  { trick: trick(91, '966', '7 club three count'), passingInterface: 'pss', props: 7 },
+  { trick: trick(92, '996', '8 club pps'), passingInterface: 'pps', props: 8 },
+  { trick: trick(93, '867', 'French 3 count'), passingInterface: 'pss', props: 7 },
+].map(({ trick, passingInterface, props }, i) => ({
+  id: `01960000-0000-7000-8000-00000000092${i}`,
+  kind: 'trick',
+  position: `a${i}`,
+  createdAt: '2026-01-01T00:00:00Z',
+  goals: [],
+  passingInterface,
+  trick: { ...trick, props, owned: false },
+}))
+
 /**
  * The entries above as a learning path: the opening note, then the cascade,
  * after which 531 and 441 can be learned in either order, and Mills Mess

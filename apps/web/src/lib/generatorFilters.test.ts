@@ -15,7 +15,6 @@ describe('generator filters', () => {
       'Prime only',
       'No repeats',
       'No sync',
-      'Without 0, 2',
     ])
   })
 
@@ -23,7 +22,7 @@ describe('generator filters', () => {
     const changed = {
       ...defaultGeneratorFilters,
       prime: 'include' as const,
-      heights: { 0: HEIGHT_INCLUDE, 2: HEIGHT_INCLUDE, 11: HEIGHT_MUST },
+      heights: { 11: HEIGHT_MUST },
       multiplex: '2',
     }
     expect(generatorFilterCount(changed)).toBe(3)

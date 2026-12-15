@@ -28,6 +28,12 @@ func TestPassingInterface(t *testing.T) {
 	}
 }
 
+func TestInfoPassingInterface(t *testing.T) {
+	assert.Equal(t, "pspss", must.OK(New("86277"))(t).PassingInterface, "least rotation")
+	assert.Empty(t, must.OK(New("86"))(t).PassingInterface, "an even period has none")
+	assert.Empty(t, must.OK(New("(4,2x)(2x,4)"))(t).PassingInterface, "nor a sync pattern")
+}
+
 func TestPassingInterfaceEvenPeriod(t *testing.T) {
 	_, err := must.OK(NewVanilla("86"))(t).PassingInterface()
 	require.ErrorIs(t, err, ErrEvenFourHandedPeriod)
