@@ -8,11 +8,6 @@
 *.so
 *.dylib
 
-# Built binaries in root directory (avoid conflicts with folder names)
-/server
-/siteswap-cli
-/wasm-siteswap
-
 # Binary output directory
 /bin/
 
@@ -61,7 +56,6 @@ tmp/
 references/
 !/.claude/skills/*/references/
 
-
 # Python bytecode (tools/audio-model)
 __pycache__/
 
@@ -70,4 +64,3 @@ __pycache__/
 
 # recordsync output and page cache
 /.cache/
-/juggling-records.json
