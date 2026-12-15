@@ -3,7 +3,7 @@
 FROM golang:1.27 AS wasm-builder
 WORKDIR /app
 COPY go.mod go.sum Makefile ./
-COPY scripts/tinygo.sh ./scripts/tinygo.sh
+COPY scripts/tinygo.sh scripts/build-wasm.sh ./scripts/
 RUN go mod download
 COPY pkg ./pkg
 COPY internal ./internal

@@ -65,10 +65,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # With a build cache of this job's own: setup-go's shared one came from
+      # another job's packages, and the server compiled from scratch.
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: ./.github/actions/go
         with:
           go-version: ${{ env.GO_VERSION }}
+          cache-key: e2e-server
+
+      # The server builds in the background while the steps below set up
+      # the frontend (about a minute when the cache has little of it). Run
+      # tests waits for it.
+      - name: Build the server in the background
+        run: |
+          mkdir -p bin
+          (go build -o bin/server ./cmd/server > server-build.log 2>&1; echo $? > server-build.exit) &
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
@@ -80,25 +91,40 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 
-      # TinyGo itself and the libraries it builds on first use; nothing else
-      # would keep this from taking about a minute on every job.
-      - name: Cache TinyGo
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cache/tinygo-dist
-            ~/.cache/tinygo
-          key: tinygo-${{ runner.os }}-${{ hashFiles('scripts/tinygo.sh') }}
-
       - name: Build WASM artifact
-        run: make wasm
+        uses: ./.github/actions/wasm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Chromium is cached with its path keyed on the Playwright version, as
+      # in ci.yml's web-storybook job. No --with-deps: the runner image
+      # already has the libraries Chromium needs.
+      - name: Get Playwright version
+        id: playwright
+        working-directory: apps/web
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install Playwright browsers
         working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
+
+      # The tests run against the built app, served by the Go server.
+      - name: Build web app
+        working-directory: apps/web
+        run: pnpm run build
+
+      - name: Wait for the server build
+        run: |
+          while [ ! -f server-build.exit ]; do sleep 1; done
+          cat server-build.log
+          exit "$(cat server-build.exit)"
 
       - name: Run e2e tests
         working-directory: apps/web

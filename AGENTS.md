@@ -20,7 +20,7 @@ make lint       # Go: golangci-lint fmt + run --fix. TypeScript: oxfmt, then oxl
 make run        # start the server on :8080 with the dev database (starts, migrates and seeds it)
 make serve      # build the frontend, then `make run`: the app as deployed, on :8080
 make frontend   # install deps and build the web app into static/app
-make e2e        # Playwright end-to-end tests (starts both servers itself)
+make e2e        # Playwright end-to-end tests against the built app (builds it, starts the server itself)
 ```
 
 The TypeScript side is a pnpm workspace (`apps/*`, `packages/*`, `tools/*`); the root `package.json`'s `lint`, `typecheck`, `test` and `test:update` scripts run in every package that defines them.

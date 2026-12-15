@@ -71,8 +71,8 @@ async function scrollY(page: Page) {
   return page.evaluate<number>('window.scrollY')
 }
 
-test('back returns to where the page was scrolled', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'the table layout; the phone gets cards')
+// The table layout; the phone gets cards.
+test('back returns to where the page was scrolled', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/apps/plz?size=300')
   const rows = page.locator('tbody tr')
   await expect(rows.nth(200)).toBeVisible({ timeout: 20_000 })
@@ -112,51 +112,51 @@ test.describe('with an account', () => {
   // The trick library needs the database: `make e2e`.
   test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e)')
 
-  test('the trick library keeps its filters and sort on the way back from a trick', async ({
-    page,
-    context,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'the table layout; the phone gets cards')
-    const stamp = Date.now()
-    const registered = await context.request.post('/api/v1/auth/register', {
-      data: {
-        email: `url-state-${stamp}@example.com`,
-        username: `urlstate_${stamp}`.slice(0, 20),
-        password: 'url-state-pass-123',
-      },
-    })
-    expect(registered.ok()).toBe(true)
-    for (const [name, siteswap] of [
-      ['Cascade', '3'],
-      ['Shower', '51'],
-      ['Box', '(4,2x)(2x,4)'],
-    ]) {
-      const created = await context.request.post('/api/v1/tricks', {
-        data: { id: uuidv7(), name, siteswap },
+  // The table layout; the phone gets cards.
+  test(
+    'the trick library keeps its filters and sort on the way back from a trick',
+    { tag: '@desktop' },
+    async ({ page, context }) => {
+      const stamp = Date.now()
+      const registered = await context.request.post('/api/v1/auth/register', {
+        data: {
+          email: `url-state-${stamp}@example.com`,
+          username: `urlstate_${stamp}`.slice(0, 20),
+          password: 'url-state-pass-123',
+        },
       })
-      expect(created.ok()).toBe(true)
-    }
+      expect(registered.ok()).toBe(true)
+      for (const [name, siteswap] of [
+        ['Cascade', '3'],
+        ['Shower', '51'],
+        ['Box', '(4,2x)(2x,4)'],
+      ]) {
+        const created = await context.request.post('/api/v1/tricks', {
+          data: { id: uuidv7(), name, siteswap },
+        })
+        expect(created.ok()).toBe(true)
+      }
 
-    await page.goto('/apps/tricks')
-    // A new account is offered the guided tour; decline it.
-    await page.getByRole('button', { name: 'Not now' }).click()
-    const rows = page.locator('tbody tr')
-    await expect(rows).toHaveCount(3)
+      await page.goto('/apps/tricks')
+      // A new account is offered the guided tour; decline it.
+      await page.getByRole('button', { name: 'Not now' }).click()
+      const rows = page.locator('tbody tr')
+      await expect(rows).toHaveCount(3)
 
-    await page.getByRole('textbox', { name: 'Search' }).fill('s')
-    await page.getByRole('button', { name: 'Name' }).click() // descending
-    await expect(page).toHaveURL(/[?&]q=s/)
-    await expect(page).toHaveURL(/[?&]sort=-name/)
-    await expect(rows).toHaveCount(2)
-    await expect(rows.first()).toContainText('Shower')
+      await page.getByRole('textbox', { name: 'Search' }).fill('s')
+      await page.getByRole('button', { name: 'Name' }).click() // descending
+      await expect(page).toHaveURL(/[?&]q=s/)
+      await expect(page).toHaveURL(/[?&]sort=-name/)
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText('Shower')
 
-    await rows.first().getByRole('link', { name: 'Shower' }).click()
-    await expect(page.getByRole('heading', { name: 'Shower' })).toBeVisible()
-    await page.goBack()
+      await rows.first().getByRole('link', { name: 'Shower' }).click()
+      await expect(page.getByRole('heading', { name: 'Shower' })).toBeVisible()
+      await page.goBack()
 
-    await expect(page.getByRole('textbox', { name: 'Search' })).toHaveValue('s')
-    await expect(rows).toHaveCount(2)
-    await expect(rows.first()).toContainText('Shower')
-  })
+      await expect(page.getByRole('textbox', { name: 'Search' })).toHaveValue('s')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first()).toContainText('Shower')
+    },
+  )
 })
