@@ -134,6 +134,8 @@ func checksum() string {
 	h.Write(lojAnimationJSON)
 	h.Write(triviaJSON)
 	h.Write(jugglingRecordsJSON)
+	h.Write(fourHandedTXT)
+	h.Write(passingZoneJSON)
 	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
 	h.Write([]byte(strings.Join(fixedTags, ",")))
 	return hex.EncodeToString(h.Sum(nil))
@@ -203,6 +205,9 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	if err := s.fourHanded(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: four-handed siteswaps: %w", err)
 	}
 	// Before the generated siteswaps, so those skip what is already named here.
 	if err := s.jugglingRecords(ctx, records.ID, loj.ID, system.ID); err != nil {

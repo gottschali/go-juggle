@@ -28,6 +28,7 @@ import { StarIcon } from '@phosphor-icons/react/dist/icons/Star'
 import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
 import { TrophyIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 import { TriangleIcon } from '@phosphor-icons/react/dist/icons/Triangle'
+import { UsersThreeIcon } from '@phosphor-icons/react/dist/icons/UsersThree'
 import {
   BallPropIcon,
   BouncePropIcon,
@@ -350,6 +351,7 @@ export const listIcons: Record<string, Icon> = {
   Sparkle: SparkleIcon,
   BookOpen: BookOpenIcon,
   NumberThree: NumberThreeIcon,
+  UsersThree: UsersThreeIcon,
   NumberCircleZero: NumberCircleZeroIcon,
   NumberCircleOne: NumberCircleOneIcon,
   NumberCircleTwo: NumberCircleTwoIcon,

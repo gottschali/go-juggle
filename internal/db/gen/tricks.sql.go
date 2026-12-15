@@ -856,6 +856,21 @@ func (q *Queries) SetBuiltinTrickAnimation(ctx context.Context, arg SetBuiltinTr
 	return err
 }
 
+const setBuiltinTrickDescription = `-- name: SetBuiltinTrickDescription :exec
+UPDATE tricks SET description = $2 WHERE id = $1
+`
+
+type SetBuiltinTrickDescriptionParams struct {
+	ID          pgtype.UUID `json:"id"`
+	Description pgtype.Text `json:"description"`
+}
+
+// Brings a built-in trick's description in line with its data.
+func (q *Queries) SetBuiltinTrickDescription(ctx context.Context, arg SetBuiltinTrickDescriptionParams) error {
+	_, err := q.db.Exec(ctx, setBuiltinTrickDescription, arg.ID, arg.Description)
+	return err
+}
+
 const setTrickAnimation = `-- name: SetTrickAnimation :one
 UPDATE tricks SET animation = $4, updated_at = $2, updated_by = $3
 WHERE id = $1 AND deleted_at IS NULL
