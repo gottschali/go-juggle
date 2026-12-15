@@ -199,7 +199,7 @@ Examples:
 }
 
 func newGenerateCmd() *cobra.Command {
-	var props, height, period, multiplex, start, filter, sorters, exclude, must, syncMode, rhythm string
+	var props, height, period, multiplex, start, filter, sorters, exclude, must, syncMode, rhythm, passing string
 	var limit int
 	var showEntry, stream, asJSON bool
 	cmd := &cobra.Command{
@@ -251,6 +251,13 @@ Sorting options:
     Sync patterns throw with both hands at once. Their period is
     counted in pairs: (4x,2x) has period 1.
 
+Passing interface (--passing-interface):
+  Juggled four handed, two jugglers throw in turn: odd throws are passes,
+  even ones selfs. The interface says, a symbol per beat of one juggler,
+  whether the prop arriving there is a pass (p) or a self (s); ? leaves the
+  beat open. Patterns sharing an interface are compatible. It fixes the
+  period, which must be odd.
+
 Examples:
   generate -n 3 -p 4 -h -5                   # 3 props, period 4, heights up to 5
   generate -n 3 -p 3-5                  # 3 props, periods 3-5
@@ -264,7 +271,9 @@ Examples:
   generate --filter prime=only,excited=exclude  # Prime ground patterns
   generate -n 3 -p 1-2 -H -4 --sync     # 3 prop sync patterns of up to 2 pairs
   generate -n 3 -p 1-2 -H -4 --sync=include  # vanilla and sync patterns
-  generate -n 4 -p 1 -H -6 --rhythm 3:2      # 4 ball 3:2 polyrhythms of one cycle`,
+  generate -n 4 -p 1 -H -6 --rhythm 3:2      # 4 ball 3:2 polyrhythms of one cycle
+  generate -n 7 -H 2-9 --passing-interface pss  # 7 club patterns compatible with the 3-count
+  generate -n 7 -H 2-a --passing-interface p?s?s  # period 5, open beats`,
 		Args:        cobra.NoArgs,
 		Annotations: mirrors("exclude_heights=exclude,must_heights=must,sorters=sort", "generate-siteswaps"),
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -278,19 +287,24 @@ Examples:
 			if stream && asJSON {
 				return errors.New("--stream and --json do not go together")
 			}
+			// The interface fixes the period, unless one is asked for.
+			if passing != "" && !cmd.Flags().Changed("period") {
+				period = ""
+			}
 			params := siteswapsvc.GenerateParams{
-				Props:          props,
-				Period:         period,
-				Height:         height,
-				Multiplex:      multiplex,
-				StartState:     start,
-				ExcludeHeights: exclude,
-				MustHeights:    must,
-				Filters:        filters,
-				Sorters:        sorters,
-				Rhythm:         rhythm,
-				DisableEntries: !showEntry,
-				Limit:          limit,
+				Props:            props,
+				Period:           period,
+				PassingInterface: passing,
+				Height:           height,
+				Multiplex:        multiplex,
+				StartState:       start,
+				ExcludeHeights:   exclude,
+				MustHeights:      must,
+				Filters:          filters,
+				Sorters:          sorters,
+				Rhythm:           rhythm,
+				DisableEntries:   !showEntry,
+				Limit:            limit,
 			}
 			o := stdout(cmd)
 
@@ -354,6 +368,8 @@ Examples:
 	f.StringVar(&syncMode, "sync", "",
 		"Sync patterns: include, exclude or only; --sync alone is only (short for --filter sync=only)")
 	f.Lookup("sync").NoOptDefVal = string(siteswapsvc.FilterOnly)
+	f.StringVar(&passing, "passing-interface", "",
+		"Keep the patterns compatible with this four-handed passing interface: p pass, s self, ? either, like pss")
 	f.StringVar(&rhythm, "rhythm", "",
 		"Generate the polyrhythms of this rhythm, like 3:2; the period counts cycles")
 	addJSONFlag(cmd, &asJSON)
