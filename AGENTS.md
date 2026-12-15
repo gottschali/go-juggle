@@ -11,7 +11,7 @@ This file holds what every task needs. Read the area's own file before working t
 ## Commands
 
 ```bash
-make generate   # regenerate the peg parser (after editing grammar.peg)
+make grammar   # regenerate the peg parser (after editing grammar.peg)
 make dev        # develop: the server (`make run`) and the Vite dev server with hot reload, on :5173
 make wasm       # build the wasm module with TinyGo when its sources changed (scripts/tinygo.sh installs the pinned version on first use)
 make build      # build the wasm module, bin/siteswap-cli, bin/server; typecheck every workspace package
@@ -28,7 +28,8 @@ The TypeScript side is a pnpm workspace (`apps/*`, `packages/*`, `tools/*`); the
 
 ### Database
 
-The trick library, lists, and practice log need Postgres; the siteswap endpoints work without it. There are two ways to get one, and **never a third: don't run, start or inspect Postgres containers by hand.**
+The trick library, lists, and practice log need Postgres; the siteswap endpoints work without it.
+There are two ways to get one. Don't run, start or inspect Postgres containers by hand.
 
 ```bash
 scripts/with-postgres make test   # tests: a throwaway server for this one command
@@ -45,31 +46,61 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 
 ## Architecture
 
-- `pkg/siteswap/`: core library: parsing (`parser.go`, `grammar.peg`), validation, states, generation, diagrams, graphs. No web dependencies; importable on its own.
-- `pkg/prelude/`: the few generic slice helpers the standard library leaves out (`Sum`, `Map`, `JoinStringer`).
-- `internal/siteswapsvc/`, `internal/service/`, `internal/web/`, `internal/db/`, `internal/builtin/`, `internal/devseed/`, `internal/fracindex/`, `cmd/*`: the backend, described in `doc/agents/backend.md`. `internal/service/` is the service layer between the core library, the database, and the applications.
-- `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`. Mini apps are registered in `src/appRegistry.ts`, which holds a loader per app so each page is its own chunk; `apps/web/scripts/check-bundle-size.mjs` keeps the first load within budget. E2E tests in `apps/web/e2e/` (Playwright).
-- `packages/`: TypeScript libraries the web app builds on (the animator, JIF I/O, the audio tracker, the siteswap WASM loader); `packages/README.md` says what each one is for. Every package extends the root `tsconfig.base.json` and is linted by oxlint from the root `.oxlintrc.json`.
-- `tools/audio-model/`: Python (run with `uv`) that labels recordings and trains and evaluates the Audio Counter's model, written to `packages/audio-tracker-core/src/model.json`. Its README has the workflow. Not part of any build or CI job.
+- `pkg/siteswap/`: core library: parsing (`parser.go`, `grammar.peg`), validation, states, generation, diagrams, graphs. Importable on its own.
+- `pkg/prelude/`: reusable (often generic) Go helpers the Standard library leaves out.
+- `internal` holds various internal packages
+  - `internal/siteswapsvc/`
+  - `internal/service/` the service layer between core library, DB, and applications
+  - `internal/web/`
+  - and various other utility packages
+- `cmd/*`: the backend `server`, described in `doc/agents/backend.md`, and various utility commands.
+- `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`.
+
+- `packages/`: TypeScript libraries the web app builds on (the animator, JIF I/O, the audio tracker, the siteswap WASM loader).
+- `tools/audio-model/`: Python (run with `uv`) that labels recordings and trains and evaluates the Audio Counter's model, written to `packages/audio-tracker-core/src/model.json`.
 - `doc/adr/`: architecture decision records.
+- When working on a particular feature, consider the specific agents instructions and readme for those folders.
+- A test (`cmd/siteswap-cli/sync_test.go`) holds the CLI to the API: every siteswap operation has a command, every query parameter a flag, and `--json` the same answer.
 
 ## Workflow
 
-- Do work in a dedicated git worktree on its own branch off `main`, not directly in the primary checkout. This keeps `main` clean and lets multiple tasks run side by side.
-- If a sandbox mounts `.git` read-only, create the worktree before starting the session. In the Codex app, choose Worktree and select `main` when starting the chat. In a host terminal, run `git worktree add -b chore/my-task ../go-juggle-my-task main`, then open that directory in Codex or start `claude` from its root. For an existing Codex session, approve only the Git operation that needs to write shared metadata.
-- `make lint`, `make fmt`, and the `make sqlc` targets build their tools into the current checkout's `bin/` on demand. Run `make go-tools` in a fresh worktree before starting a sandboxed session if it cannot download or build Go tools.
-- When the task is done, push the branch and open a PR (`gh pr create`) rather than merging or pushing directly to `main`.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification): `<type>[optional scope]: <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, ...). When the work is tied to a GitHub issue, reference it in the footer (`Refs #93`), or with a closing keyword (`Closes #93`) if the commit/PR fully resolves it.
+- Use worktrees to split the sessions
+- If you are stuck repeatedly or find an unrelated issue you should report this for the user.
+- Sandbox
+  - creating the worktree before the session can avoide the issue that `.git` is ounted read-only.
+  - `make lint`, `make fmt`, and the `make sqlc` targets build their tools into the current checkout's `bin/` on demand.
+  - Run `make go-tools` in a fresh worktree before starting a sandboxed session if it cannot download or build Go tools.
+- `main` is protected, open a (draft) PR when done.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification): `<type>[optional scope]: <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, ...).
 - Branch names: `<type>/<issue-number>-<short-slug>` (e.g. `feat/93-uniform-commit-format`); drop the issue number when there isn't one.
 - PRs that resolve an issue should say so in the description with a closing keyword (`Closes #93`, `Fixes #93`) so merging auto-closes it.
 - A PR description describes what the branch actually contains. Check each claim (paths, counts, features) against the diff before writing it.
-- Agents do not write changelog entries (`apps/web/src/content/changelog.md`, the /changelog page). The owner writes them by hand before the final PR: generated entries read as slop, and every PR editing the same top of the file conflicts. Leave the file alone, and say in the PR description what a user would notice, so the owner can write the entry from it.
+- every non-trivial piece of text in the human visible UI must be human written or approved in the final PR
+  - during development it is fine, also for internal or dev-only routes.
+- Before commit run `make lint`.
+- Before push: For non-trivial changes run `make test` and `make e2e` if appropriate.
+  Test runs the Postgres-backed tests against the test database: `make db-up` first, or `scripts/with-postgres make test`.
+
+## Principles
+- **Commensurability** apply reasonable effort for the task.
+  Given an error, it makes sense to reproduce it and test it.
+  But if we are experimenting on an UI, we should not waste time on writing countless stories and tests until it is stable.
+  Also testing if applied badly costs us time in development.
+  Some small unit tests and covering edge cases make of course sense.
+  But before adding a heavy e2e test rather think about it.
+  
+- **Avoid Duplication**. Before adding something, make sure it does not exist yet. Make reusable components.
+
+- **Consisteny**. As above, make use of reusable components and proven patterns, both in the API and the UI.
+
+- **Modularity**. If you find bad architecture patterns, flag them, rather than working against them.
+
+- **Minimality**. Less is more. Perfection is when there is nothing to take away or something like this.
 
 ## Conventions
 
-- Before adding something, make sure it does not exist yet
-- Run `make test` and `make lint` before committing. `make test` runs the Postgres-backed tests against the test database: `make db-up` first, or `scripts/with-postgres make test`.
-- Generated files are never edited by hand: `grammar.peg.go` (`make generate`), `internal/db/gen/` (`make sqlc`), `apps/web/src/api/schema.ts` (`make ts-types`), `static/app/`. CI fails if `internal/db/gen` or `schema.ts` is stale (`make sqlc-check`, `make ts-types-check`).
 - Primary keys are UUIDv7 generated by the client (`apps/web/src/lib/uuid.ts`) and sent in create requests.
-- No em dashes in TypeScript code, comments or UI strings (the `gojuggle/no-em-dash` rule in `lint/gojuggle-plugin.js` enforces it).
-- TypeScript and JavaScript formatting belongs to oxfmt (`.oxfmtrc.json`: single quotes, no semicolons, 100 columns; Prettier-compatible, and it honours `// prettier-ignore`), so no diff argues about it. `pnpm run format` (part of `make lint`) writes it, `pnpm run lint` checks it, and CI fails on an unformatted file. CSS and Markdown are left alone on purpose: they are hand-aligned in places (the keyframe table in JugglingErrorPage.css, the tables in packages/README.md). The one-off reformat of the whole workspace is listed in `.git-blame-ignore-revs`, which `make hooks-install` points git at.
+- When adding new entitities or database related features it makes sense to add seed values to see them in the dev db.
+- Generated files are never edited by hand: `grammar.peg.go` (`make grammar`), `internal/db/gen/` (`make sqlc`), `apps/web/src/api/schema.ts` (`make ts-types`), `static/app/`. CI fails if `internal/db/gen` or `schema.ts` is stale (`make sqlc-check`, `make ts-types-check`).
+- No LLMesque UI patterns, e.g. `gojuggle/no-em-dash`
+- oxfmt for TypeScript.

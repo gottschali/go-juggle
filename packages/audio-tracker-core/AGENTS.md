@@ -1,4 +1,4 @@
-# CLAUDE.md: @gojuggle/audio-tracker-*
+# @gojuggle/audio-tracker-*
 
 Guide for working on the **Audio Counter**: it times juggling runs from the
 microphone, in the browser, offline.

@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint go-tools build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui hooks-install
+.PHONY: all grammar fmt lint go-tools build test test-slow cover cover-html e2e clean run dev vite serve frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check mcp-generate mcp-check mcp-ui
 
 WASM_DIR := apps/web/public/wasm
 # The dev container's databases, a pair per git worktree (cmd/devdb). Only
@@ -15,10 +15,10 @@ GOLANGCI_LINT := bin/golangci-lint
 # `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
 SQLC := bin/sqlc
 
-all: generate lint build test e2e
+all: grammar lint build test e2e
 
-generate: pkg/siteswap/grammar.peg
-	go generate ./pkg/siteswap
+grammar: pkg/siteswap/grammar.peg
+	go grammar ./pkg/siteswap
 
 go-tools: $(GOLANGCI_LINT) $(SQLC)
 
@@ -123,16 +123,6 @@ wasm:
 install:
 	go install ./cmd/siteswap-cli
 
-# Opt-in: git doesn't version hooks, so this has to be run once per
-# clone/worktree. Hooks live under the main repo's git dir, not a linked
-# worktree's, hence resolving the path via git rather than assuming .git/.
-# Same for the blame config: git won't read .git-blame-ignore-revs unless
-# the clone points at it (GitHub's blame picks it up on its own).
-hooks-install:
-	cp scripts/hooks/pre-push "$$(git rev-parse --git-path hooks)/pre-push"
-	chmod +x "$$(git rev-parse --git-path hooks)/pre-push"
-	git config blame.ignoreRevsFile .git-blame-ignore-revs
-
 examples:
 	go run ./cmd/postleitzahlen
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | dot -Tsvg -o assets/dot_3p5h.svg
@@ -154,9 +144,7 @@ sqlc-vet: $(SQLC)
 
 # Regenerates in place and asks git whether anything changed. The rm
 # catches a stale file sqlc wouldn't delete on its own (a .sql.go left
-# behind after its .sql query file is removed). internal/db/gen is never
-# edited by hand, so regenerating it loses nothing; a check before the
-# change is committed fails, which is the point.
+# behind after its .sql query file is removed).
 sqlc-check: $(SQLC)
 	rm -rf internal/db/gen
 	$(SQLC) generate
