@@ -85,7 +85,7 @@
         "typescript"
       ],
       "jsPlugins": [
-        "./lint/gojuggle-plugin.js"
+        "./tools/lint/gojuggle-plugin.js"
       ],
       "env": {
         "browser": true,
