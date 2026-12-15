@@ -55,7 +55,9 @@ cover-html: cover
 clean:
 	rm -rf bin coverage.html cover.out
 
+# Against the built app (static/app, built here), served by the Go server.
 e2e: wasm db-up
+	cd apps/web && pnpm run build
 	cd apps/web && pnpm run test:e2e
 	cd apps/web && DATABASE_URL="$(TEST_DATABASE_URL)" pnpm run test:e2e
 
