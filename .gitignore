@@ -58,6 +58,8 @@ references/
 /.agents/skills/modern-web-guidance/
 /.claude/skills/modern-web-guidance
 
+# hand-path SVGs written for debugging (apps/web/src/lib/handPaths.debug.test.ts)
+/.hand-paths/
 # Python bytecode (tools/audio-model)
 __pycache__/
 

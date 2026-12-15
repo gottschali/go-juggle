@@ -1,5 +1,5 @@
 import type { Preset } from '@gojuggle/animator-core'
-import { JL_PRESETS } from './jlPresets'
+import { JL_PRESETS, JML_PRESETS } from './jlPresets'
 
 const HAND_ROLLED: Record<string, Preset> = {
   cascade: {
@@ -31,6 +31,16 @@ const HAND_ROLLED: Record<string, Preset> = {
         emptyVia: [[s * 18, 0, 112]],
       }
     },
+  },
+  halfshower: {
+    label: 'Half shower',
+    period: 2,
+    note: "the right hand throws over the top from outside, the left catches those on its outside a little high; the other half is a cascade. After Juggling Lab's 3-Half Shower B, lowered and made one-sided from the Library of Juggling review",
+    auto: { dwell: 1, tempo: 3.572 },
+    fn: (hand) =>
+      hand === 0
+        ? { thr: [37.5, 0, 125], cat: [20, 0, 100], carryVia: [], emptyVia: [] }
+        : { thr: [-20, 0, 100], cat: [-35, 0, 110], carryVia: [], emptyVia: [] },
   },
   statue: {
     label: 'Statue',
@@ -87,8 +97,10 @@ const HAND_ROLLED: Record<string, Preset> = {
   },
 }
 
-const clashes = Object.keys(JL_PRESETS).filter((key) => key in HAND_ROLLED)
+const keys = [HAND_ROLLED, JL_PRESETS, JML_PRESETS].flatMap(Object.keys)
+const clashes = keys.filter((key, i) => keys.indexOf(key) !== i)
 if (clashes.length > 0) throw new Error(`preset keys used twice: ${clashes.join(', ')}`)
 
-// The hand-made presets, then the ones built from Juggling Lab's tables.
-export const PRESETS: Record<string, Preset> = { ...HAND_ROLLED, ...JL_PRESETS }
+// The hand-made presets, then the ones built from Juggling Lab's hands=
+// tables, then the ones from its patterns written event by event.
+export const PRESETS: Record<string, Preset> = { ...HAND_ROLLED, ...JL_PRESETS, ...JML_PRESETS }

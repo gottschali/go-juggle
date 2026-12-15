@@ -1,3 +1,4 @@
+import type { EventChoreo, SimInput } from '@gojuggle/animator-core'
 import { http as rawHttp, passthrough } from 'msw'
 import { createOpenApiHttp } from 'openapi-msw'
 import type { paths } from '../src/api/schema'
@@ -958,3 +959,35 @@ export const previewCommunityPracticeImport = http.post(
       skipped: [],
     }),
 )
+
+/**
+ * The 3 cascade as the animator reads it (SimInput, the siteswap engine's
+ * ladder over a full period), for stories that draw an animation's data
+ * without the wasm engine: each beat a hand throws a 3 to the other.
+ */
+export const cascadeInput: SimInput = {
+  period: 1,
+  fullPeriod: 6,
+  throws: Array.from({ length: 6 }, (_, beat) => ({
+    beat,
+    hand: beat % 2,
+    index: 0,
+    height: 3,
+    to: (beat + 1) % 2,
+    prop: beat % 3,
+    orbit: 0,
+  })),
+}
+
+/**
+ * The cascade's hands as a movement of a pattern's own (EventChoreo), for
+ * stories of the choreography editor: a slot a hand, the right hand's carry
+ * passing one point.
+ */
+export const cascadeMovement: EventChoreo = {
+  period: 2,
+  events: [
+    [{ thr: [7, 0, 100], cat: [33, 0, 100], carryVia: [[22, 0, 90]], emptyVia: [[22, 0, 108]] }],
+    [{ thr: [-7, 0, 100], cat: [-33, 0, 100], carryVia: [], emptyVia: [[-22, 0, 108]] }],
+  ],
+}

@@ -196,9 +196,10 @@ var syncNameMatchers = []syncNameMatcher{
 
 // name returns the name of the pattern.
 // Only plain two-handed synchronous solos are named; passing and multiplex
-// patterns are not covered yet.
+// patterns are not covered yet, nor a pattern with a tossed 2 (2T), which
+// the names' patterns hold: (4x,2T)* is not the box.
 func (p *pattern) name() string {
-	if p.handsPer != 2 || p.jugglers() != 1 || p.multiplex() > 1 || p.poly() {
+	if p.handsPer != 2 || p.jugglers() != 1 || p.multiplex() > 1 || p.poly() || p.anyTossed() {
 		return ""
 	}
 	for _, match := range syncNameMatchers {

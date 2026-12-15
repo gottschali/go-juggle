@@ -150,6 +150,7 @@
       "frontBack": "Front-back",
       "frontBackSpins": "Front-back (spins in place)",
       "frontBackWindmill": "Front-back (windmill)",
+      "sideView": "Side view (from the juggler's right)",
       "frontView": "Front view",
       "hideOrbits": "Hide orbits",
       "hotPotatoDwell": "Hot potato dwell",
@@ -1568,6 +1569,12 @@
       "changelog": "Changelog",
       "help": "Help",
       "privacy": "Privacy"
+    },
+    "animationReview": {
+      "label": "Animation review",
+      "navLabel": "Animation review",
+      "description": "Review the Library of Juggling tricks' animations, one by one -- a dev tool.",
+      "pageDescription": "Watch each Library of Juggling trick in the animator beside its GIF, change its movement and rules, and approve it or say what is wrong. Saving writes the repository's data file, through the server's dev routes (make run)."
     },
     "patternAnimator": {
       "description": "3D juggler animation engine prototype -- dev harness, not production.",

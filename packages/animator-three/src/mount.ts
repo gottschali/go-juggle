@@ -5,15 +5,22 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
-  reachingShoulder,
+  BODY,
+  type Body,
+  sampleArmLift,
+  sampleHandPose,
+  solvePose,
   sampleSeg,
   sampleTrack,
+  segmentAt,
+  segmentU,
   type Ball,
   type Segment,
   type Sim,
   type Vec3,
 } from '@gojuggle/animator-core'
-import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
+import { loadRiggedModel, type RiggedModel } from './mannequin'
+import { STICK_PALM, buildHandShape, buildJuggler, poseHandShape } from './rig'
 import type {
   AnimatorThreeHandle,
   CamState,
@@ -328,10 +335,10 @@ const dipHump = (u: number): number => Math.sin(Math.PI * Math.min(1, u * 1.5))
 
 /**
  * Prop-orientation sampler with a per-prop spin axis and spin-count mapping,
- * writing into `out`. Mirrors animator-core's sampleOrientation (flights rotate
- * linearly, carries settle to a whole turn) but substitutes the resolved
- * style's axis/turns and folds in the club catch-dip, so the same track can be
- * drawn as balls, rings or clubs without rebuilding the sim.
+ * writing into `out`: a flight turns linearly through the turns its height
+ * gives, and a held prop sits at a whole turn, plus the club catch-dip, so
+ * the same track can be drawn as balls, rings or clubs without rebuilding
+ * the sim.
  */
 function styledSpin(
   segs: Segment[],
@@ -339,23 +346,15 @@ function styledSpin(
   rp: ResolvedProp,
   out: THREE.Quaternion,
 ): THREE.Quaternion {
-  let lo = 0
-  let hi = segs.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (segs[mid].t0 <= tB) lo = mid
-    else hi = mid - 1
-  }
-  const seg = segs[lo]
+  const seg = segmentAt(segs, tB)
   if (!seg) return out.identity()
-  const u = Math.min(1, Math.max(0, (tB - seg.t0) / (seg.t1 - seg.t0)))
+  const u = segmentU(seg, tB)
   if (seg.kind === 'flight') {
-    // Core stores turns = h - 2, so recover the height and remap to our count.
-    const turns = rp.turnsForHeight((seg.spin?.turns ?? 0) + 2)
+    const turns = rp.turnsForHeight(seg.height)
     if (turns === 0) return out.identity()
     return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * turns * u)
   }
-  const turns = rp.turnsForHeight((seg.flightIn?.spin?.turns ?? 0) + 2)
+  const turns = rp.turnsForHeight(seg.flightIn?.height ?? 0)
   // Integer turns already land on a whole rotation (identity pose); the only
   // motion in the hand is the catch dip continuing the spin a little further.
   if (turns === 0 && rp.catchDip === 0) return out.identity()
@@ -367,6 +366,12 @@ function styledSpin(
  * a polyrhythm's sim runs on a finer grid, unit beats to one.
  */
 const simTempo = (sim: Sim, tempo: number) => tempo * (sim.unit ?? 1)
+
+/**
+ * The stick figure's hand is a palm shape the size of the hand shape in rig.ts,
+ * so its wrist sits as far behind and under the held prop as that shape's does.
+ */
+const STICK_BODY: Body = { ...BODY, palm: STICK_PALM.along, palmDepth: STICK_PALM.depth }
 
 /**
  * Builds the three.js scene, rig, camera controls and render loop for a
@@ -419,18 +424,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const axes = new THREE.Group()
   const axesHelper = new THREE.AxesHelper(120)
   axes.add(axesHelper)
-  const axisLabels = (
-    [
-      ['X', '#ff6b6b', [132, 0, 0]],
-      ['Y', '#51cf66', [0, 132, 0]],
-      ['Z', '#4dabf7', [0, 0, 132]],
-    ] as [string, string, [number, number, number]][]
-  ).map(([text, color, pos]) => {
+  for (const [text, color, pos] of [
+    ['X', '#ff6b6b', [132, 0, 0]],
+    ['Y', '#51cf66', [0, 132, 0]],
+    ['Z', '#4dabf7', [0, 0, 132]],
+  ] as [string, string, [number, number, number]][]) {
     const sprite = makeAxisLabel(text, color)
     sprite.position.set(...pos)
     axes.add(sprite)
-    return sprite
-  })
+  }
   axes.visible = initialOpts.debug
   scene.add(axes)
   // ThreeState.grid keeps a reference to one instance for its type; tick()
@@ -439,6 +441,25 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const grid = gridDark
 
   const rig = buildJuggler(scene, initialOpts.palette)
+  // The rigged figure is fetched the first time 'avatar' is asked for, and
+  // replaces the stick figure once it has loaded.
+  let figure: RiggedModel | null = null
+  let figureRequested = false
+  let disposed = false
+  const wantAvatar = (o: MountOpts) => o.figure === 'avatar' && !!o.figureUrl
+  const requestFigure = (o: MountOpts) => {
+    if (figureRequested || !wantAvatar(o)) return
+    figureRequested = true
+    loadRiggedModel(o.figureUrl!).then(
+      (f) => {
+        if (disposed) return f.dispose()
+        figure = f
+        scene.add(f.group)
+      },
+      (e) => console.warn('animator: avatar not loaded, keeping the stick figure', e),
+    )
+  }
+  requestFigure(initialOpts)
 
   const handMat = new THREE.MeshStandardMaterial({
     color: initialOpts.palette.hands,
@@ -455,6 +476,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     m.scale.set(0.85, 0.85, 0.5)
     scene.add(m)
     return m
+  })
+
+  // The pad above is the hand's place; its shape (palm and fingers), which
+  // the style of a catch or throw poses, is drawn with it.
+  const handShapes = [0, 1].map(() => {
+    const shape = buildHandShape(handMat)
+    scene.add(shape.group)
+    return shape
   })
 
   const T: ThreeState = { renderer, scene, camera, grid, rig, hands, balls: [], traces: [] }
@@ -476,6 +505,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // ── mutable state this instance owns for its lifetime ──
   let sim: Sim | null = null
   let opts: MountOpts = initialOpts
+  const applyBackground = () => {
+    T.scene.background = opts.overlay ? null : new THREE.Color(opts.background)
+  }
+  applyBackground()
   // Per-ball resolved appearance (shape/color/spin), parallel to T.balls;
   // recomputed on setSim and whenever the PropStyle changes.
   let propResolved: ResolvedProp[] = []
@@ -697,7 +730,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const hit = raycaster.intersectObjects([...handleMeshes.values()], false)[0]
     return (hit?.object as THREE.Mesh | undefined) ?? null
   }
-  const clock = { tSec: 0, last: null as number | null, prevTB: null as number | null }
+  // The clock counts beats into the loop, not seconds, so a tempo change
+  // only changes how fast it runs from here on: counted in seconds, the same
+  // time at a new tempo is a different beat, and the pattern jumped there.
+  const clock = { beats: 0, last: null as number | null, prevTB: null as number | null }
+  const mod = (x: number, m: number) => ((x % m) + m) % m
   // Tracks the traces layer's own on/off edge, separate from the loop-wrap
   // reset below: recording is gated on `opts.layers.traces` (tick() only
   // appends points while it's on), so toggling it off then back on used to
@@ -714,11 +751,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // these three are unfitted so they read the same across patterns:
   //  bird  -- high above, looking down at the juggling plane;
   //  frog  -- below the floor, looking up through the pattern;
-  //  pov   -- near the juggler's head (behind the plane), looking up at the apex.
+  //  pov   -- near the juggler's head (behind the plane), looking up at the apex;
+  //  side  -- from the juggler's right, level, so a drag in the editor moves a
+  //           point forward and back, which the front view can't.
   const VIEW_PRESETS: Record<
-    'bird' | 'frog' | 'pov',
+    'side' | 'bird' | 'frog' | 'pov',
     { theta: number; phi: number; radius: number; pan: [number, number, number] }
   > = {
+    side: { theta: 0, phi: 1.53, radius: 340, pan: [0, -10, 112] },
     bird: { theta: Math.PI / 2, phi: 0.32, radius: 430, pan: [0, 0, 110] },
     frog: { theta: Math.PI / 2, phi: 2.78, radius: 380, pan: [0, 0, 120] },
     pov: { theta: -Math.PI / 2, phi: 2.55, radius: 135, pan: [0, 0, 250] },
@@ -893,8 +933,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   domEl.addEventListener('contextmenu', ctx)
 
   // ── animation loop ──
-  const shoulderW = (i: number, offY: number) =>
-    new THREE.Vector3(SHOULDER[i][0], SHOULDER[i][1] + offY, SHOULDER[i][2])
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick)
     const c = cam
@@ -914,13 +952,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.renderer.render(T.scene, T.camera)
       return
     }
-    if (opts.playing) clock.tSec += dt * opts.speed
-
     const beatDur = 1 / simTempo(currentSim, opts.tempo)
-    const loopSec = currentSim.loop.len * beatDur
-    const local = ((clock.tSec % loopSec) + loopSec) % loopSec
-    const tB = currentSim.loop.start + local / beatDur
-    const offY = opts.walk * local
+    if (opts.playing) clock.beats += (dt * opts.speed) / beatDur
+    clock.beats = mod(clock.beats, currentSim.loop.len)
+    const tB = currentSim.loop.start + clock.beats
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
     const tracesJustEnabled = opts.layers.traces && !tracesWasOn
     tracesWasOn = opts.layers.traces
@@ -941,11 +976,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     // over: the old `-1` sentinel was numerically "less than" any real tB,
     // so it silently took this branch instead of being excluded).
     const prevBeat = wrapped || clock.prevTB === null ? tB : clock.prevTB
-    if (opts.playing && opts.onBeat && clock.prevTB !== null) {
+    if (opts.playing && opts.onBeat) {
       // the beats passed since the last frame, b in (prevTB, tB]: across a
-      // wrap, those up to the loop's end and those from its start
+      // wrap, those up to the loop's end and those from its start. With no
+      // last frame (a new pattern, a step), the beat it starts on, if whole.
       const { start, len } = currentSim.loop
-      const from = Math.floor(clock.prevTB) + 1
+      const from = clock.prevTB === null ? Math.ceil(tB) : Math.floor(clock.prevTB) + 1
       if (wrapped) {
         for (let b = from; b < start + len; b++) opts.onBeat(b)
         for (let b = start; b <= tB; b++) opts.onBeat(b)
@@ -953,7 +989,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         for (let b = from; b <= tB; b++) opts.onBeat(b)
       }
     }
-    clock.prevTB = tB
+    // Only played frames count: a paused one leaves the last beat ticked, so
+    // playing on from it ticks the next.
+    if (opts.playing) clock.prevTB = tB
 
     currentSim.balls.forEach((_ball, i) => {
       const tr = T.traces[i]
@@ -966,7 +1004,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           const pSub = sampleTrack(currentSim.ballSegs[i], tSub, beatDur)
           const at = tr.count * 3
           tr.arr[at] = pSub[0]
-          tr.arr[at + 1] = pSub[1] + offY
+          tr.arr[at + 1] = pSub[1]
           tr.arr[at + 2] = pSub[2]
           // Link the new point to the previous one as one Line2 segment.
           if (tr.count >= 1) {
@@ -984,7 +1022,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         tr.ib.needsUpdate = true
       }
       const p = sampleTrack(currentSim.ballSegs[i], tB, beatDur)
-      T.balls[i].position.set(p[0], p[1] + offY, p[2])
+      T.balls[i].position.set(p[0], p[1], p[2])
       T.balls[i].visible = opts.layers.props
       const rp = propResolved[i]
       if (rp?.oriented) {
@@ -994,30 +1032,51 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     })
 
     const showBody = opts.layers.body && !opts.overlay
+    const palms: [Vec3, Vec3] = [
+      [0, 0, 0],
+      [0, 0, 0],
+    ]
+    // How each hand is held at this moment (animator-core's pose.ts): a catch
+    // or throw in a claw or penguin style twists the forearm and curls the fingers.
+    const hold: [ReturnType<typeof sampleHandPose>, ReturnType<typeof sampleHandPose>] = [
+      sampleHandPose(currentSim.handSegs[0], tB),
+      sampleHandPose(currentSim.handSegs[1], tB),
+    ]
     for (const hand of [0, 1] as const) {
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
-      const target = new THREE.Vector3(p[0], p[1] + offY, p[2])
-      T.hands[hand].position.copy(target)
-      T.hands[hand].visible = opts.layers.hands
-      const arm = T.rig.arms[hand]
-      arm.upper.visible = arm.fore.visible = showBody
-      arm.shoulder.visible = showBody
-      if (showBody) {
-        // A target beyond the arm pulls the shoulder toward it (animator-core's
-        // body model; the reach check allows for the same).
-        const rest = shoulderW(hand, offY)
-        const S = new THREE.Vector3(
-          ...reachingShoulder([rest.x, rest.y, rest.z], [target.x, target.y, target.z]),
-        )
-        const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, elbowHint(hand, rest, target))
-        arm.shoulder.position.copy(S)
-        setLimb(arm.upper, S, E)
-        setLimb(arm.fore, E, Tt)
-      }
+      palms[hand] = p
+      T.hands[hand].position.set(...palms[hand])
     }
-
-    T.rig.body.position.set(0, offY, 0)
-    T.rig.body.visible = showBody
+    const avatar = wantAvatar(opts) ? figure : null
+    T.rig.setVisible(showBody && !avatar)
+    if (figure) figure.group.visible = showBody && !!avatar
+    // A target beyond an arm pulls its shoulder along (animator-core's body model, which the
+    // reach check allows for as well). The twist is in turns, positive turning
+    // hand 0's palm one way and hand 1's the other, as the pose describes both.
+    const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
+    const skeleton = solvePose(
+      {
+        hands: palms,
+        root: [0, 0, 0],
+        forearmTwist: [turn(0), turn(1)],
+        armLift: [
+          sampleArmLift(currentSim.handSegs[0], tB),
+          sampleArmLift(currentSim.handSegs[1], tB),
+        ],
+      },
+      avatar?.body ?? STICK_BODY,
+    )
+    if (showBody) {
+      if (avatar) avatar.update(skeleton, [hold[0].curl, hold[1].curl])
+      else T.rig.update(skeleton)
+    }
+    // The stick figure's hands are the shapes; the avatar has its own, so the
+    // pad that marks a hand's place is only for a figure without real hands.
+    for (const hand of [0, 1] as const) {
+      T.hands[hand].visible = opts.layers.hands && !(avatar && showBody)
+      handShapes[hand].group.visible = opts.layers.hands && showBody && !avatar
+      if (!avatar) poseHandShape(handShapes[hand], skeleton, hand, hold[hand].curl)
+    }
     const floorVisible = opts.layers.floor && !opts.overlay
     gridDark.visible = floorVisible && opts.dark
     gridLight.visible = floorVisible && !opts.dark
@@ -1027,10 +1086,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     if (opts.debug && !debugWasOn) rebuildDebugOverlay()
     debugWasOn = opts.debug
     debugGroup.visible = opts.debug && !opts.overlay
-    T.scene.background = opts.overlay ? null : new THREE.Color(opts.background)
 
-    const tgt = c.pan.clone()
-    if (opts.follow) tgt.y += offY
+    const tgt = c.pan
     T.camera.position.set(
       tgt.x + c.radius * Math.sin(c.phi) * Math.cos(c.theta),
       tgt.y + c.radius * Math.sin(c.phi) * Math.sin(c.theta),
@@ -1113,7 +1170,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         return { line, arr, inst, ib, count: 0 }
       })
       sim = next
-      clock.tSec = 0
+      clock.beats = 0
       clock.last = null
       clock.prevTB = null
       rebuildPaths()
@@ -1192,6 +1249,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       }
       const prev = opts
       opts = next
+      if (next.overlay !== prev.overlay || next.background !== prev.background) applyBackground()
+      requestFigure(next)
       // Prop appearance is decoupled from the sim: type/color/style changes
       // re-resolve per-ball appearance and update the existing ball/trace
       // meshes in place, instead of going through setSim (which would reset
@@ -1224,11 +1283,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       }
     },
 
-    stepBeats(dir, tempo) {
+    stepBeats(dir) {
       if (!sim) return
-      const beatDur = 1 / simTempo(sim, tempo)
-      const loopSec = sim.loop.len * beatDur
-      clock.tSec = (((clock.tSec + dir * beatDur) % loopSec) + loopSec) % loopSec
+      clock.beats = mod(clock.beats + dir, sim.loop.len)
       // Manual scrub, not real playback -- prevent the next tick's wrap
       // detector (tB < prevTB) from mistaking a backward step for a loop
       // restart and clearing the orbit traces. Same reset setSim() uses.
@@ -1237,9 +1294,21 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     stepFrame(dir) {
       if (!sim) return
-      const loopSec = sim.loop.len / simTempo(sim, opts.tempo)
-      clock.tSec = (((clock.tSec + dir * FRAME_STEP_SEC) % loopSec) + loopSec) % loopSec
+      clock.beats = mod(
+        clock.beats + dir * FRAME_STEP_SEC * simTempo(sim, opts.tempo),
+        sim.loop.len,
+      )
       clock.prevTB = null
+    },
+
+    seekBeats(beats) {
+      if (!sim) return
+      clock.beats = mod(beats, sim.loop.len)
+      clock.prevTB = null
+    },
+
+    timing() {
+      return sim ? { beat: clock.beats, loopBeats: sim.loop.len, pathBeats: sim.pathLen } : null
     },
 
     resetCamera() {
@@ -1270,12 +1339,29 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     },
 
     dispose() {
+      disposed = true
+      figure?.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()
       clearHandles()
       clearPaths()
       clearWarnMarkers()
       clearDebugOverlay()
+      // Everything still in the scene (props, traces, the figure, hands,
+      // grids, the axes); then the pooled parts that may not be in it.
+      scene.traverse((o) => {
+        if (o instanceof THREE.Sprite) {
+          o.material.map?.dispose()
+          o.material.dispose()
+          return
+        }
+        const { geometry, material } = o as Partial<THREE.Mesh>
+        geometry?.dispose()
+        for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+          ;(m as THREE.MeshStandardMaterial).map?.dispose()
+          m.dispose()
+        }
+      })
       dbgChordMat.dispose()
       dbgHandleMat.dispose()
       dbgRawMat.dispose()
@@ -1286,12 +1372,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       handleRimMat.dispose()
       warnTexture.dispose()
       warnMat.dispose()
-      axesHelper.geometry.dispose()
-      ;(axesHelper.material as THREE.Material).dispose()
-      for (const s of axisLabels) {
-        s.material.map?.dispose()
-        s.material.dispose()
-      }
       for (const m of Object.values(handleMats)) m.dispose()
       for (const mats of pathMats) for (const m of mats) m.dispose()
       domEl.removeEventListener('pointerdown', down)
@@ -1302,6 +1382,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       domEl.removeEventListener('dblclick', dbl)
       domEl.removeEventListener('contextmenu', ctx)
       renderer.dispose()
+      // let the browser have the context back now, not when the canvas is
+      // collected: it keeps only a few alive
+      renderer.forceContextLoss()
       el.removeChild(renderer.domElement)
     },
   }

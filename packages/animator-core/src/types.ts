@@ -1,10 +1,23 @@
+import type { HandPose, HandStyle } from './pose'
+
 export type Vec3 = [number, number, number]
 
+/**
+ * A hand's slot in a choreography: where it catches and throws, its way
+ * between them holding the prop (carryVia) and empty (emptyVia), and how it
+ * is held for the catch and the throw. The poses go with the positions, so
+ * a preset that makes a chop or an inverted pass on a slot makes it on any
+ * siteswap. A trick's own styles (ThrowStyles) take precedence over them.
+ */
 export interface ChoreoEvent {
   thr: Vec3
   cat: Vec3
   carryVia: Vec3[]
   emptyVia: Vec3[]
+  /** How the hand catches on this slot, normal unless set. */
+  catchPose?: HandStyle
+  /** How the hand throws on this slot, normal unless set. */
+  throwPose?: HandStyle
 }
 export type ChoreoFn = (hand: number, beat: number) => ChoreoEvent
 
@@ -14,10 +27,13 @@ export interface FlightSeg {
   kind: 'flight'
   p0: Vec3
   p1: Vec3
-  // Prop orientation channel: full rotations about `axis` over this
-  // flight. buildSim fills it from spinTurnsForHeight (end-over-end about
-  // the lateral axis); renderers that don't draw oriented props ignore it.
-  spin?: { axis: Vec3; turns: number }
+  // The throw's height in the pattern's beats (a polyrhythm's grid height
+  // over its unit): what a renderer reads a prop's spin from.
+  height: number
+  // Extra displacement (cm) at the flight's peak, none at either end: the
+  // flight leans out by bow * 4u(1-u). A multiplex's props are thrown at
+  // slightly different angles, so they fan out in the air.
+  bow?: Vec3
 }
 export interface CarrySeg {
   t0: number
@@ -34,13 +50,50 @@ export interface CarrySeg {
   // flights of the first, so they ride the same path.
   flightIn?: FlightSeg
   flightOut?: FlightSeg
+  // On an empty hand's way from a throw to its next catch: the flight it
+  // threw at the start and the one it catches at the end. The hand leaves
+  // the throw still moving the way the prop left and comes into the catch
+  // moving the way the prop arrives (sampled like a dwell carry, its
+  // handles damped the same way), instead of stopping at either.
+  thrownAtStart?: FlightSeg
+  caughtAtEnd?: FlightSeg
   // Props held during this carry: one for a dwell, several for a
   // multiplex, none for an empty-hand segment.
   props?: number[]
   // Where each of those props sits relative to the hand (cm), parallel to
-  // `props`: a multiplex holds its props side by side. The hand's own path
+  // `props`: a multiplex holds its props stacked or side by side (MultiplexStyle). The hand's own path
   // is the one the first of them follows, less its offset.
   offsets?: Vec3[]
+  // Where those props sit at the segment's end, when that differs from
+  // `offsets`: a held prop (a 2) moves within the hand as the hand's next
+  // throw has it in a multiplex. The props go from one to the other evenly
+  // over the segment's time.
+  offsetsTo?: Vec3[]
+  // Added to the path in proportion to the time through the segment, none
+  // at its start and all of it at its end: how a held prop's track follows
+  // its move within the hand (offsetsTo).
+  drift?: Vec3
+  // Whether `drift` and the move from `offsets` to `offsetsTo` start and end
+  // at rest (smoothstep) rather than evenly: a stacked multiplex standing up
+  // in the palm during its dwell, which must not change the props' speed
+  // where they join their flights.
+  ease?: true
+  // The hand's pose at this segment's start and end, a hand's own (see
+  // pose.ts): its catch and its throw for a dwell, its last throw and its
+  // next catch for an empty-hand segment.
+  // `grip` is how far the fingers close around the held props (0 for none).
+  pose?: { from: HandPose; to: HandPose; grip: number }
+  // How far the hand's arm is over the other (up to 1) or under it (down to
+  // -1) at this segment's start and end, where the arms cross (buildSim's
+  // armCrossing); none where they don't. The hand's path is already moved
+  // for it; the pose lifts or tucks the elbow by it.
+  arm?: [number, number]
+  // When each point of `pts` is passed, as a fraction of the segment's time
+  // (0 for the first, 1 for the last, rising): the path is timed by them
+  // instead of by the distances between the points. Set where a point
+  // follows something that moves (a prop, the other hand), which the hand
+  // has to be beside when it is.
+  times?: number[]
 }
 export type Segment = FlightSeg | CarrySeg
 
@@ -88,6 +141,12 @@ export interface SimThrow {
   prop: number
   /** The site orbit of the throw, which colours the ball. */
   orbit: number
+  /**
+   * Written with a T (2T): tossed and caught again. Without it, a throw
+   * back into its own hand at that hand's next throw (a 2) is held, not
+   * thrown.
+   */
+  tossed?: boolean
 }
 
 export interface Sim {
@@ -98,6 +157,11 @@ export interface Sim {
   // window is valid -- start + len <= end always, so callers checking looped
   // periodicity across more than one `len` can stay within [start, end].
   loop: { start: number; len: number; end: number }
+  /**
+   * Sim beats until the hands' paths repeat: their rhythm and the
+   * choreography's slots, without the props, which can take longer.
+   */
+  pathLen: number
   /** The input's unit: sim beats a beat of the pattern takes, 1 if unset. */
   unit?: number
 }

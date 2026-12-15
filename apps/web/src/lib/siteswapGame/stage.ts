@@ -127,6 +127,7 @@ export function ballPosition(
       t1: landed,
       p0: handPoints(flight.throwBeat).thr,
       p1: to.cat,
+      height: flight.landBeat - flight.throwBeat,
     }
     point = sampleSeg(seg, beat, beatSeconds)
   } else {

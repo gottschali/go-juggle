@@ -455,6 +455,9 @@ func (p *parser) Execute() {
 			if strings.Contains(text, "x") {
 				p.throws[len(p.throws)-1].X()
 			}
+			if strings.Contains(text, "T") {
+				p.throws[len(p.throws)-1].T()
+			}
 
 		case ruleAction16:
 
@@ -2336,6 +2339,9 @@ func (p *parser) Init(options ...func(*parser) error) error {
 		    }
 		    if strings.Contains(text, "x") {
 		        p.throws[len(p.throws)-1].X()
+		    }
+		    if strings.Contains(text, "T") {
+		        p.throws[len(p.throws)-1].T()
 		    }
 		}> */
 		func() bool {

@@ -3,6 +3,7 @@ import {
   G as G_CM,
   lcm,
   sampleTrack,
+  specFromChoreo,
   type ChoreoFn,
   type SimInput,
   type SimThrow,
@@ -116,6 +117,9 @@ export function simInput(heights: number[]): SimInput {
       to: (b + height) % 2,
       prop: ids.get(prop)!,
       orbit: 0,
+      // Model a short flight so the detector fixture can hide it and retain
+      // the true throw time. In normal playback a plain 2 stays in the hand.
+      ...(height === 2 && { tossed: true }),
     })
   }
   return { period, fullPeriod, throws }
@@ -148,10 +152,10 @@ export function synthClip(options: SynthOptions): SynthClip {
   } = options
   const rand = mulberry32(seed)
   const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
-  const { sim } = buildSim(simInput(heights), {
+  const input = simInput(heights)
+  const { sim } = buildSim(input, {
     dwellBeats,
-    choreo: cascade,
-    choreoPeriod: 2,
+    spec: specFromChoreo(input, cascade, 2),
     tempo,
   })
   const beatDur = 1 / tempo
@@ -172,8 +176,7 @@ export function synthClip(options: SynthOptions): SynthClip {
       heightOf.set(seg, next ? Math.round(next.t0 - seg.t0) : NaN)
     })
   }
-  // The animator tosses a 2 and a 1 low; a juggler holds the one and
-  // passes the other, out of sight in the hand.
+  // Hide the synthetic low flights to model holds or passes out of sight in the hand.
   const low = (seg: object) => (heightOf.get(seg) ?? NaN) <= 2
 
   const frames: DetectionFrame[] = []

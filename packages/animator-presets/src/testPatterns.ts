@@ -203,3 +203,14 @@ export const SYNC_MULTIPLEX_PATTERNS: Record<string, SimInput> = {
     [9, 1, 0, 1, 0, 1, 0],
   ]),
 }
+
+/**
+ * The patterns every preset is tested on: one of each kind the engine treats
+ * differently (asynchronous, with 1s and a long full period, synchronous, a
+ * multiplex). Every other test pattern is swept with the plain cascade only,
+ * since sweeping each preset over each pattern multiplies the time and finds
+ * nothing these four do not.
+ */
+export const PRESET_PATTERNS = ['3', '441', '(4,4)', '[43]23'] as const
+
+export const ALL_PATTERNS: Record<string, SimInput> = { ...PATTERNS, ...SYNC_MULTIPLEX_PATTERNS }

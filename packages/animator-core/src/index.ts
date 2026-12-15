@@ -13,7 +13,21 @@ export type {
   Preset,
 } from './types'
 export { gcd, lcm } from './math'
-export { buildSim, choreoBeat, DWELL_BEATS, MULTIPLEX_SPACING_CM, type BuildSimResult } from './sim'
+export {
+  ARM_CROSS_SHIFT,
+  buildSim,
+  DEFAULT_THROW_STYLE,
+  DWELL_BEATS,
+  INVERTED_HEIGHT_CM,
+  MULTIPLEX_SPACING_CM,
+  MULTIPLEX_SPREAD_CM,
+  MULTIPLEX_STYLES,
+  throwKey,
+  type BuildSimResult,
+  type MultiplexStyle,
+  type ThrowStyle,
+  type ThrowStyles,
+} from './sim'
 export { dwellPctToBeats, dwellBeatsToPct } from './dwell'
 export { simInputFromLadder, type LadderInput } from './ladder'
 export {
@@ -27,12 +41,90 @@ export {
   type Body,
   type BodyProportions,
 } from './body'
-export { eventsFromChoreo, choreoFromEvents, type EventChoreo } from './eventChoreo'
+export {
+  BONES,
+  JOINTS,
+  PARENT,
+  elbowHint,
+  palmUpRoll,
+  PALM_TILT,
+  restOffsets,
+  side,
+  solvePose,
+  solveTwoBone,
+  toeTipOffset,
+  type FootTarget,
+  type JointName,
+  type JointState,
+  type Pose,
+  type PoseInput,
+  type PoseRotations,
+  type PosableJoint,
+  type Side,
+} from './skeleton'
+export { qAxisAngle, qEuler, qFromTo, qInv, qMul, qRotate, QUAT_IDENTITY, type Quat } from './vec'
+export {
+  choreoFromEvents,
+  choreoPointAt,
+  eventsFromChoreo,
+  expandChoreo,
+  mirroredFrom,
+  simplifyChoreo,
+  SIMPLIFY_TOLERANCE_CM,
+  type ChoreoPoint,
+  type EventChoreo,
+} from './eventChoreo'
+export {
+  drawPaths,
+  handPaths,
+  handPathSvg,
+  PATH_VIEWS,
+  projectPoint,
+  STILL_CM_S,
+  type HandPaths,
+  type HandPathSample,
+  type PathColors,
+  type PathDrawing,
+  type PathView,
+} from './handPaths'
+export {
+  compileChoreo,
+  CROSSED_WIDTH,
+  docFromSettings,
+  HAND_OFF_GAP_CM,
+  movementOfDoc,
+  narrower,
+  parseAnchor,
+  OWN_MOVEMENT,
+  rulesFromEvents,
+  specFromChoreo,
+  type Anchor,
+  ENGINE_DEFAULTS,
+  type EngineDefault,
+  type AnimationSpec,
+  type ChoreoDoc,
+  type Library,
+  type LibraryEntry,
+  type ModRef,
+  type Op,
+  type PartAxis,
+  type Rel,
+  RELS,
+  type RelativePoint,
+  type ResolvedEvent,
+  type Rule,
+  type RuleRef,
+  type Selector,
+} from './choreoDoc'
 export {
   crEval,
   lerp3,
   sampleSeg,
   sampleTrack,
+  sampleHandPose,
+  sampleArmLift,
+  segmentAt,
+  segmentU,
   flightVel,
   carryDebug,
   type CarryDebug,
@@ -41,23 +133,30 @@ export {
   MAX_TANGENT_OFFSET_CM,
 } from './curve'
 export {
-  sampleOrientation,
-  spinTurnsForHeight,
-  SPIN_AXIS_LATERAL,
-  QUAT_IDENTITY,
-  type Quat,
-} from './orientation'
-export {
   checkContinuity,
   checkBallisticResidual,
   checkHandEqualsProp,
   checkSeamlessLoop,
   checkReachBudget,
   checkHandSpeed,
+  checkHandJumps,
+  HAND_JUMP_CM_S,
   checkCarryVelocityMatch,
   checkPropCollision,
+  checkArmClearance,
   REACH_BUDGET_CM,
   MAX_HAND_SPEED_CM_S,
   COLLISION_DIST_CM,
+  ARM_CLEARANCE_CM,
   type Violation,
 } from './invariants'
+export {
+  blendPose,
+  gripAt,
+  HAND_GRIP,
+  HAND_POSES,
+  HAND_STYLES,
+  NEUTRAL_POSE,
+  type HandPose,
+  type HandStyle,
+} from './pose'

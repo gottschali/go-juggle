@@ -103,6 +103,9 @@ var libraryOfJugglingJSON []byte
 
 // How the Library of Juggling tricks are animated, by slug: the hand
 // movement that tells Mills Mess from the cascade both write as 3 (#283).
+// Each entry also carries the choreography triage and review of #366
+// (needs, note, reviewed, comment), which decoding into
+// service.TrickAnimation skips.
 //
 //go:embed data/libraryofjuggling-animation.json
 var lojAnimationJSON []byte
@@ -455,6 +458,11 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		return fmt.Errorf("parse animations: %w", err)
 	}
 
+	// Split variants can share a tutorial URL, so those lookups also need the name.
+	sources := make(map[string]int, len(data.Tricks))
+	for _, t := range data.Tricks {
+		sources[t.URL]++
+	}
 	ids := make(map[string]pgtype.UUID, len(data.Tricks))
 	order := make([]pgtype.UUID, 0, len(data.Tricks))
 	created, links, refs := 0, 0, 0
@@ -475,6 +483,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		}
 		trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
 			OwnerID: library, Community: community, Name: t.Name, SourceUrl: t.URL,
+			RequireName: sources[t.URL] > 1,
 		})
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):

@@ -1,21 +1,26 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import {
   buildSim,
-  choreoFromEvents,
   dwellPctToBeats,
-  lcm,
+  type ThrowStyles,
   type EventChoreo,
+  type Rule,
+  type Sim,
+  type SimInput,
   type SimThrow,
   type Vec3,
   type Violation,
 } from '@gojuggle/animator-core'
-import { PRESETS } from '@gojuggle/animator-presets'
+import { PRESETS, specFor } from '@gojuggle/animator-presets'
 import {
   mount,
   DEFAULT_PALETTE,
   DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
   type CameraView,
+  type AnimatorTiming,
+  type EditorState,
+  type FigureStyle,
   type EditorPoint,
   type EditorPointKind,
   type Layers,
@@ -24,6 +29,8 @@ import {
   type WarningMarker,
 } from '@gojuggle/animator-three'
 import { parsePatternForAnimator } from './parsePattern'
+
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /** Addresses one control point inside an EventChoreo document. */
 export interface ChoreoPointRef {
@@ -48,15 +55,15 @@ export interface ChoreoEditState {
   onChange: (next: EventChoreo, changed: ChoreoPointRef) => void
 }
 
+const MARKED_KINDS = new Set(['reach', 'collision', 'arms'])
 /**
  * The spatial violations among a build's advisory warnings (reach-budget
- * control points and prop collisions), as caution markers where the problem
- * is. Non-spatial warnings (dwell-clamped) carry no position.
+ * control points, prop collisions, arms through each other), as caution
+ * markers where the problem is. Non-spatial warnings (dwell-clamped) carry no
+ * position.
  */
 const warningMarkers = (warnings: Violation[]): WarningMarker[] =>
-  warnings.flatMap((w) =>
-    w.pos && (w.kind === 'reach' || w.kind === 'collision') ? [{ pos: w.pos, kind: w.kind }] : [],
-  )
+  warnings.flatMap((w) => (w.pos && MARKED_KINDS.has(w.kind) ? [{ pos: w.pos, kind: w.kind }] : []))
 
 const pointId = (r: ChoreoPointRef) => `${r.hand}:${r.slot}:${r.kind}:${r.index}`
 const parsePointId = (id: string): ChoreoPointRef => {
@@ -176,17 +183,35 @@ export interface PatternAnimatorProps {
   pattern: string
   /** Key into @gojuggle/animator-presets' PRESETS table. */
   preset: string
+  /**
+   * A choreography of the pattern's own (a trick's), in place of `preset`'s.
+   * `preset` still names what it was made from.
+   */
+  choreo?: EventChoreo
+  /**
+   * The trick's own rules of the choreography model (a move on chosen
+   * throws, an elbow over or under), applied after the movement, the
+   * modifiers and `styles`, and also on `choreoEdit`'s document.
+   */
+  rules?: Rule[]
+  /**
+   * Keys into animator-presets' MODIFIERS, applied to the preset or `choreo`
+   * (reverse, inverted, ...). Not to `choreoEdit`'s document, which is
+   * drawn as it is edited.
+   */
+  modifiers?: string[]
   /** Dwell as a 0-100% fraction of the available catch-to-throw window. */
   dwellPct: number
   /** Physical juggling pace (beats/s); drives the sim's actual throw physics. */
   tempo: number
   /** Wall-clock playback multiplier, independent of `tempo`. Defaults to 1. */
   speed?: number
+  /** How the throws of a multiplex sit in the hand, per throw. Defaults to stacked. */
+  styles?: ThrowStyles
   playing: boolean
   layers: Layers
   /** Prop shape + per-orbit color palette. Defaults to balls with the built-in palette. */
   prop?: PropStyle
-  follow: boolean
   overlay: boolean
   /** The scene's colors (the juggler, hands, editor overlay). Defaults to animator-three's DEFAULT_PALETTE. */
   palette?: ScenePalette
@@ -200,12 +225,22 @@ export interface PatternAnimatorProps {
    * false.
    */
   debug?: boolean
+  /** How the juggler is drawn, simple shapes or a rigged model (animator-three's `figure`). Defaults to 'stick'. */
+  figure?: FigureStyle
+  /** URL of the rigged model behind `figure='avatar'`. Read at mount; the model is only fetched when first asked for. */
+  figureUrl?: string
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
   onWarnings?: (warnings: Violation[]) => void
   /** Called with the props (id + orbit) of the latest successful build, so a host can offer per-prop settings. */
   onProps?: (props: PropInfo[]) => void
+  /**
+   * Called with the latest successful build's sim and the pattern it was
+   * built from, or null when it fails: for a host that draws it another way
+   * too (the hand paths) or needs the pattern's period (the editor).
+   */
+  onSim?: (sim: Sim | null, input?: SimInput) => void
   /** Live choreography editing; overrides `preset`'s fn while present. */
   choreoEdit?: ChoreoEditState
   /**
@@ -219,6 +254,10 @@ export interface PatternAnimatorRef {
   clearTraces: () => void
   stepBeats: (dir: 1 | -1) => void
   stepFrame: (dir: 1 | -1) => void
+  /** Puts the clock at a beat of the loop, for a host that drives the time itself (see AnimatorThreeHandle.seekBeats). */
+  seekBeats: (beats: number) => void
+  /** The clock and the loop's lengths in beats; null before there is a sim. */
+  timing: () => AnimatorTiming | null
   resetCamera: () => void
   setCameraView: (view: CameraView) => void
   /** The live WebGL canvas, for host-driven video recording (`captureStream`); null before mount. */
@@ -239,27 +278,40 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     {
       pattern,
       preset,
+      choreo,
+      rules,
+      modifiers,
       dwellPct,
       tempo,
       speed = 1,
+      styles,
       playing,
       layers,
       prop = DEFAULT_PROP,
       palette = DEFAULT_PALETTE,
-      follow,
       overlay,
       background = '#0b0e14',
       dark = true,
       debug = false,
+      figure = 'stick',
+      figureUrl,
       onError,
       onWarnings,
       onProps,
+      onSim,
       choreoEdit,
       onThrows,
     },
     ref,
   ) {
     const mountRef = useRef<HTMLDivElement>(null)
+    // by value, so a caller need not memoize them
+    const stylesKey = JSON.stringify(styles ?? null)
+    const choreoKey = JSON.stringify({
+      choreo: choreo ?? null,
+      modifiers: modifiers ?? [],
+      rules: rules ?? [],
+    })
     const handleRef = useRef<AnimatorThreeHandle | null>(null)
     const tempoRef = useRef(tempo)
     tempoRef.current = tempo
@@ -270,6 +322,13 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     const editDoc = choreoEdit?.doc
     const editOnChange = choreoEdit?.onChange
     const editSelected = choreoEdit?.selected ?? null
+    // The host's callbacks, read when a build finishes rather than rebuilding
+    // when they change: a host that passes a new function each render (an
+    // inline arrow) would otherwise rebuild, and so restart the animation,
+    // on every render, and each build's callbacks render it again.
+    const callbacks = useRef({ onError, onWarnings, onProps, onSim, editOnChange })
+    callbacks.current = { onError, onWarnings, onProps, onSim, editOnChange }
+    const hasEditOnChange = editOnChange !== undefined
     // The current pattern's throws by beat, and the host's callback, read
     // by the animator's beat callback, which is set once at mount.
     const throwsRef = useRef<SimThrow[][]>([])
@@ -286,16 +345,16 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       const handle = mount(el, {
         tempo,
         speed,
-        walk: 0,
         playing,
         layers,
         prop,
         palette,
-        follow,
         overlay,
         background,
         dark,
         debug,
+        figure,
+        figureUrl,
         onBeat: onBeatRef.current,
       })
       handleRef.current = handle
@@ -310,101 +369,154 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       handleRef.current?.setOpts({
         tempo,
         speed,
-        walk: 0,
         playing,
         layers,
         prop,
         palette,
-        follow,
         overlay,
         background,
         dark,
         debug,
+        figure,
+        figureUrl,
         onBeat: onBeatRef.current,
       })
-    }, [tempo, speed, playing, layers, prop, palette, follow, overlay, background, dark, debug])
+    }, [
+      tempo,
+      speed,
+      playing,
+      layers,
+      prop,
+      palette,
+      overlay,
+      background,
+      dark,
+      debug,
+      figure,
+      figureUrl,
+    ])
 
+    // The pattern read by the engine, apart from the build, so changing the
+    // preset, the dwell or the choreography does not read it again.
+    const [parsed, setParsed] = useState<{
+      pattern: string
+      input?: SimInput
+      error?: string
+    } | null>(null)
     useEffect(() => {
       let cancelled = false
-      parsePatternForAnimator(pattern)
-        .then((input) => {
-          if (cancelled) return
-          throwsRef.current = Array.from({ length: input.fullPeriod }, (_, beat) =>
-            input.throws.filter((t) => t.beat === beat),
-          )
-          const p = PRESETS[preset]
-          // Reads the live tempo via ref rather than depending on it directly:
-          // tempo is meant to be tweaked smoothly during playback (see the
-          // setOpts effect above) without resetting traces/camera on every
-          // tick, so it isn't a dep here -- warnings just reflect whichever
-          // tempo was current at the last pattern/preset/dwell rebuild.
-          const choreo = editDoc ? choreoFromEvents(editDoc) : p.fn
-          const { sim, warnings } = buildSim(input, {
-            dwellBeats: dwellPctToBeats(dwellPct),
-            choreo,
-            choreoPeriod: editDoc ? editDoc.period : p.period,
-            tempo: tempoRef.current,
-          })
-          const buildKey = `${pattern}|${preset}|${dwellPct}`
-          const soft = editDoc != null && buildKeyRef.current === buildKey
-          buildKeyRef.current = buildKey
-          handleRef.current?.setSim(sim, { soft })
-          if (editDoc && editOnChange) {
-            handleRef.current?.setEditor({
-              points: editorPoints(editDoc),
-              // one spatial period of the hand path -- dwell clamps repeat
-              // with the pattern, control points with the choreo period
-              // (in the pattern's beats, unit sim beats each)
-              windowBeats: lcm(
-                lcm(input.period, 2 * (input.unit ?? 1)),
-                editDoc.period * (input.unit ?? 1),
-              ),
-              selectedId: editSelected ? pointId(editSelected) : null,
-              onMove: (id, pos) => {
-                const changed = parsePointId(id)
-                editOnChange(withChoreoPoint(editDoc, changed, pos), changed)
-              },
-            })
-          } else {
-            handleRef.current?.setEditor(null)
-          }
-          // Optional-call: during HMR the mounted handle can predate this
-          // method (mount() runs once); skip markers rather than throw and
-          // have the catch below blank the sim as an "Invalid pattern".
-          handleRef.current?.setWarningMarkers?.(warningMarkers(warnings))
-          onError?.(null)
-          onWarnings?.(warnings)
-          onProps?.(sim.balls.map((b) => ({ id: b.id, orbit: b.orbit })))
-        })
-        .catch((err: unknown) => {
-          if (cancelled) return
-          buildKeyRef.current = null
-          throwsRef.current = []
-          handleRef.current?.setSim(null)
-          handleRef.current?.setEditor(null)
-          onError?.(err instanceof Error ? err.message : String(err))
-        })
+      parsePatternForAnimator(pattern).then(
+        (input) => {
+          if (!cancelled) setParsed({ pattern, input })
+        },
+        (err: unknown) => {
+          if (!cancelled) setParsed({ pattern, error: errorMessage(err) })
+        },
+      )
       return () => {
         cancelled = true
       }
-    }, [
-      pattern,
-      preset,
-      dwellPct,
-      editDoc,
-      editOnChange,
-      editSelected,
-      onError,
-      onWarnings,
-      onProps,
-    ])
+    }, [pattern])
+
+    // The editor as the last build set it up, so a new selection restyles
+    // its points without building again.
+    const editorRef = useRef<Omit<EditorState, 'selectedId'> | null>(null)
+    const selectedId = editSelected ? pointId(editSelected) : null
+    const selectedIdRef = useRef(selectedId)
+    selectedIdRef.current = selectedId
+
+    useEffect(() => {
+      if (!parsed) return
+      const handle = handleRef.current
+      const { onError, onWarnings, onProps, onSim } = callbacks.current
+      const fail = (message: string) => {
+        buildKeyRef.current = null
+        throwsRef.current = []
+        editorRef.current = null
+        handle?.setSim(null)
+        handle?.setEditor(null)
+        onSim?.(null)
+        onError?.(message)
+      }
+      const { input } = parsed
+      if (!input) return fail(parsed.error ?? 'invalid pattern')
+      const p = PRESETS[preset]
+      // what the hands do: the editor's document as it is, else the
+      // pattern's own choreography or the preset's, with the modifiers on it
+      const own = JSON.parse(choreoKey) as {
+        choreo: EventChoreo | null
+        modifiers: string[]
+        rules: Rule[]
+      }
+      if (!editDoc && !own.choreo && !p) return fail(`unknown preset: ${preset}`)
+      const base = editDoc ?? own.choreo
+      let built: ReturnType<typeof buildSim>
+      try {
+        // Reads the live tempo via ref rather than depending on it directly:
+        // tempo is meant to be tweaked smoothly during playback (see the
+        // setOpts effect above) without resetting traces/camera on every
+        // tick, so it isn't a dep here -- warnings just reflect whichever
+        // tempo was current at the last pattern/preset/dwell rebuild.
+        const styles = stylesKey === 'null' ? undefined : (JSON.parse(stylesKey) as ThrowStyles)
+        built = buildSim(input, {
+          dwellBeats: dwellPctToBeats(dwellPct),
+          // the editor's document is drawn as it is, the modifiers already in it
+          spec: specFor(
+            input,
+            editDoc
+              ? { choreo: editDoc, styles, rules: own.rules }
+              : { preset, choreo: base, modifiers: own.modifiers, styles, rules: own.rules },
+          ),
+          tempo: tempoRef.current,
+        })
+      } catch (err) {
+        return fail(errorMessage(err))
+      }
+      const { sim, warnings } = built
+      throwsRef.current = Array.from({ length: input.fullPeriod }, (_, beat) =>
+        input.throws.filter((t) => t.beat === beat),
+      )
+      const buildKey = `${parsed.pattern}|${preset}|${dwellPct}|${stylesKey}|${choreoKey}`
+      const soft = editDoc != null && buildKeyRef.current === buildKey
+      buildKeyRef.current = buildKey
+      handle?.setSim(sim, { soft })
+      if (editDoc && hasEditOnChange) {
+        editorRef.current = {
+          points: editorPoints(editDoc),
+          // one spatial period of the hand path
+          windowBeats: sim.pathLen,
+          onMove: (id, pos) => {
+            const changed = parsePointId(id)
+            callbacks.current.editOnChange?.(withChoreoPoint(editDoc, changed, pos), changed)
+          },
+        }
+        handle?.setEditor({ ...editorRef.current, selectedId: selectedIdRef.current })
+      } else {
+        editorRef.current = null
+        handle?.setEditor(null)
+      }
+      // Optional-call: during HMR the mounted handle can predate this
+      // method (mount() runs once); skip markers rather than throw.
+      handle?.setWarningMarkers?.(warningMarkers(warnings))
+      onError?.(null)
+      onWarnings?.(warnings)
+      onProps?.(sim.balls.map((b) => ({ id: b.id, orbit: b.orbit })))
+      onSim?.(sim, input)
+    }, [parsed, preset, dwellPct, stylesKey, choreoKey, editDoc, hasEditOnChange])
+
+    useEffect(() => {
+      const editor = editorRef.current
+      if (editor) handleRef.current?.setEditor({ ...editor, selectedId })
+    }, [selectedId])
 
     useImperativeHandle(
       ref,
       () => ({
         clearTraces: () => handleRef.current?.clearTraces(),
-        stepBeats: (dir: 1 | -1) => handleRef.current?.stepBeats(dir, tempoRef.current),
+        stepBeats: (dir: 1 | -1) => handleRef.current?.stepBeats(dir),
         stepFrame: (dir: 1 | -1) => handleRef.current?.stepFrame(dir),
+        seekBeats: (beats: number) => handleRef.current?.seekBeats(beats),
+        timing: () => handleRef.current?.timing() ?? null,
         resetCamera: () => handleRef.current?.resetCamera(),
         setCameraView: (view: CameraView) => handleRef.current?.setCameraView(view),
         getCanvas: () => handleRef.current?.getCanvas() ?? null,
