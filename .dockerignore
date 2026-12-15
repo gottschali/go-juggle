@@ -9,6 +9,7 @@
 !go.sum
 !Makefile
 !scripts/tinygo.sh
+!scripts/build-wasm.sh
 !cmd/
 !internal/
 !pkg/
