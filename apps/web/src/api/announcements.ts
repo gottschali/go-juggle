@@ -7,7 +7,7 @@ export type Announcement = components['schemas']['AnnouncementBody']
 
 /** The announcements showing now, newest first; signed in, less the ones dismissed. */
 export const fetchAnnouncements = async (): Promise<Announcement[]> =>
-  (await apiClient.get('shared.announcements').json<Announcement[] | null>()) ?? []
+  (await apiClient.get('announcements').json<Announcement[] | null>()) ?? []
 
 /** Dismisses an announcement on every device the user signs in on. */
 export const dismissAnnouncement = async (id: string): Promise<void> => {

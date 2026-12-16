@@ -30,7 +30,7 @@ export async function uploadMedia(purpose: 'list_header', image: Blob): Promise<
   body.set('purpose', purpose)
   body.set('file', image, 'image.webp')
   const result = await apiClient
-    .post('shared.media', { body })
+    .post('media', { body })
     .json<components['schemas']['UploadMediaBody']>()
   return result.url
 }

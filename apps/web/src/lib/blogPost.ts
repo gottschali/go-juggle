@@ -51,7 +51,6 @@
 
 import { Lexer, type Token } from 'marked'
 import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'
-import i18next from 'i18next'
 
 export const visibilities = ['private', 'unlisted', 'public'] as const
 export type Visibility = (typeof visibilities)[number]
@@ -148,17 +147,8 @@ export const isLocalImage = (href: string) => !/^([a-z][a-z0-9+.-]*:|\/|#)/i.tes
  */
 export function imagePathProblem(href: string): string | undefined {
   if (!href.startsWith('images/') || href.split('/').includes('..'))
-    return i18next.t(
-      'blog.imageHrefMustBeAPathInImagesLike',
-      'image "{{href}}" must be a path in images/, like images/<slug>/cover.webp',
-      { href },
-    )
-  if (!IMAGE.test(href))
-    return i18next.t(
-      'blog.imageHrefMustBeAvifWebpPngJpgGifOrSvg',
-      'image "{{href}}" must be .avif, .webp, .png, .jpg, .gif or .svg',
-      { href },
-    )
+    return `image "${href}" must be a path in images/, like images/<slug>/cover.webp`
+  if (!IMAGE.test(href)) return `image "${href}" must be .avif, .webp, .png, .jpg, .gif or .svg`
   return undefined
 }
 
@@ -223,42 +213,24 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
   const fail = (message: string): never => {
     throw new Error(`blog/${slug}.md: ${message}`)
   }
-  if (!SLUG.test(slug))
-    fail(
-      i18next.t(
-        'shared.theFileNameMustBeLowercaseWordsJoinedBy',
-        'the file name must be lower-case words joined by hyphens',
-      ),
-    )
+  if (!SLUG.test(slug)) fail('the file name must be lower-case words joined by hyphens')
   const { fields, body: rawBody } = readFrontMatter(source, POST_KEYS, fail)
   const required = (key: string) => {
-    const value =
-      fields.get(key) ?? fail(i18next.t('blog.keyIsMissing', '"{{key}}" is missing', { key }))
-    if (value === '') fail(i18next.t('blog.keyIsEmpty', '"{{key}}" is empty', { key }))
+    const value = fields.get(key) ?? fail(`"${key}" is missing`)
+    if (value === '') fail(`"${key}" is empty`)
     return value
   }
 
   const title = required('title')
   const summary = required('summary')
-  if (!isPlain(summary))
-    fail(
-      i18next.t(
-        'blog.summaryIsPlainTextNoMarkdownHtmlOrMath',
-        '"summary" is plain text: no Markdown, HTML or math',
-      ),
-    )
+  if (!isPlain(summary)) fail('"summary" is plain text: no Markdown, HTML or math')
 
   const published = required('published')
-  if (!isDay(published))
-    fail(
-      i18next.t('blog.publishedMustBeADayAsYyyymmdd', '"published" must be a day, as YYYY-MM-DD'),
-    )
-  const updated = fields.get('blog.updated')
+  if (!isDay(published)) fail('"published" must be a day, as YYYY-MM-DD')
+  const updated = fields.get('updated')
   if (updated !== undefined) {
-    if (!isDay(updated))
-      fail(i18next.t('blog.updatedMustBeADayAsYyyymmdd', '"updated" must be a day, as YYYY-MM-DD'))
-    if (updated <= published)
-      fail(i18next.t('blog.updatedMustBeAfterPublished', '"updated" must be after "published"'))
+    if (!isDay(updated)) fail('"updated" must be a day, as YYYY-MM-DD')
+    if (updated <= published) fail('"updated" must be after "published"')
   }
 
   const authorField = required('author')
@@ -269,17 +241,11 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     } catch (error) {
       fail((error as Error).message)
     }
-    if (authors.length === 0) fail(i18next.t('blog.authorIsEmpty', '"author" is empty'))
+    if (authors.length === 0) fail('"author" is empty')
   }
   if (!authors.every((author) => AUTHOR_ID.test(author)))
-    fail(
-      i18next.t(
-        'blog.authorMustBeAnAuthorIdOrAListOfThem',
-        '"author" must be an author ID, or a list of them',
-      ),
-    )
-  if (new Set(authors).size !== authors.length)
-    fail(i18next.t('blog.authorNamesAnAuthorTwice', '"author" names an author twice'))
+    fail('"author" must be an author ID, or a list of them')
+  if (new Set(authors).size !== authors.length) fail('"author" names an author twice')
 
   /** A list key's entries, none when it is missing; each must match valid, none twice. */
   const list = (key: string, valid: RegExp, invalid: (entry: string) => string) => {
@@ -293,123 +259,57 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     }
     const bad = entries.find((entry) => !valid.test(entry))
     if (bad !== undefined) fail(invalid(bad))
-    if (new Set(entries).size !== entries.length)
-      fail(i18next.t('blog.keyNamesAnEntryTwice', '"{{key}}" names an entry twice', { key }))
+    if (new Set(entries).size !== entries.length) fail(`"${key}" names an entry twice`)
     return entries
   }
 
-  const tags = list('shared.tags', TAG, (tag) =>
-    i18next.t(
-      'blog.tagMustBeLowercaseWordsJoinedByHyphens',
-      'tag "{{tag}}" must be lower-case words joined by hyphens',
-      { tag },
-    ),
-  )
+  const tags = list('tags', TAG, (tag) => `tag "${tag}" must be lower-case words joined by hyphens`)
 
   const flag = (key: string) => {
     const value = fields.get(key) ?? 'false'
-    if (value !== 'true' && value !== 'false')
-      fail(i18next.t('blog.keyMustBeTrueOrFalse', '"{{key}}" must be true or false', { key }))
+    if (value !== 'true' && value !== 'false') fail(`"${key}" must be true or false`)
     return value === 'true'
   }
   const pinned = flag('pinned')
   const termIcons = flag('termIcons')
 
-  const visibility = (fields.get('shared.visibility') ?? 'private') as Visibility
+  const visibility = (fields.get('visibility') ?? 'private') as Visibility
   if (!visibilities.includes(visibility))
-    fail(
-      i18next.t(
-        'blog.visibilityMustBeOneOfVisibilities',
-        '"visibility" must be one of {{visibilities}}',
-        { visibilities: visibilities.join(', ') },
-      ),
-    )
+    fail(`"visibility" must be one of ${visibilities.join(', ')}`)
 
   const image = fields.get('image')
   const imageAlt = fields.get('imageAlt')
   if (image !== undefined) {
-    if (image === '') fail(i18next.t('blog.imageIsEmpty', '"image" is empty'))
+    if (image === '') fail('"image" is empty')
     const problem = imagePathProblem(image)
-    if (problem) fail(i18next.t('blog.imageProblem', '"image": {{problem}}', { problem }))
-    const alt =
-      imageAlt ||
-      fail(
-        i18next.t(
-          'blog.imagealtIsMissingSayWhatTheCoverShows',
-          '"imageAlt" is missing: say what the cover shows',
-        ),
-      )
-    if (!isPlain(alt))
-      fail(
-        i18next.t(
-          'blog.imagealtIsPlainTextNoMarkdownHtmlOrMath',
-          '"imageAlt" is plain text: no Markdown, HTML or math',
-        ),
-      )
-  } else if (imageAlt !== undefined)
-    fail(
-      i18next.t(
-        'blog.imagealtIsForACoverAddImageToo',
-        '"imageAlt" is for a cover: add "image" too',
-      ),
-    )
-  const imageCredit = fields.get('shared.imageCredit')
+    if (problem) fail(`"image": ${problem}`)
+    const alt = imageAlt || fail('"imageAlt" is missing: say what the cover shows')
+    if (!isPlain(alt)) fail('"imageAlt" is plain text: no Markdown, HTML or math')
+  } else if (imageAlt !== undefined) fail('"imageAlt" is for a cover: add "image" too')
+  const imageCredit = fields.get('imageCredit')
   if (imageCredit !== undefined) {
-    if (image === undefined)
-      fail(
-        i18next.t(
-          'blog.imagecreditIsForACoverAddImageToo',
-          '"imageCredit" is for a cover: add "image" too',
-        ),
-      )
-    if (imageCredit === '') fail(i18next.t('blog.imagecreditIsEmpty', '"imageCredit" is empty'))
+    if (image === undefined) fail('"imageCredit" is for a cover: add "image" too')
+    if (imageCredit === '') fail('"imageCredit" is empty')
     if (/[$`<>]/.test(imageCredit))
-      fail(
-        i18next.t(
-          'blog.imagecreditIsALineOfTextLinksAndEmphasis',
-          '"imageCredit" is a line of text: links and emphasis only, no HTML, code or math',
-        ),
-      )
+      fail('"imageCredit" is a line of text: links and emphasis only, no HTML, code or math')
   }
 
   const notify = fields.get('notify')
   if (notify !== undefined) {
-    if (notify === '') fail(i18next.t('blog.notifyIsEmpty', '"notify" is empty'))
-    if (!isPlain(notify))
-      fail(
-        i18next.t(
-          'blog.notifyIsPlainTextNoMarkdownHtmlOrMath',
-          '"notify" is plain text: no Markdown, HTML or math',
-        ),
-      )
-    if (notify.length > MAX_NOTIFY)
-      fail(
-        i18next.t(
-          'blog.notifyIsLongerThanMaxNotifyCharacters',
-          '"notify" is longer than {{MAX_NOTIFY}} characters',
-          { MAX_NOTIFY },
-        ),
-      )
-    if (visibility !== 'public')
-      fail(i18next.t('blog.onlyAPublicPostCanNotify', 'only a public post can "notify"'))
+    if (notify === '') fail('"notify" is empty')
+    if (!isPlain(notify)) fail('"notify" is plain text: no Markdown, HTML or math')
+    if (notify.length > MAX_NOTIFY) fail(`"notify" is longer than ${MAX_NOTIFY} characters`)
+    if (visibility !== 'public') fail('only a public post can "notify"')
   }
 
-  const related = list('shared.related', RELATED, (link) =>
-    i18next.t(
-      'blog.relatedLinkMustBeAPathInTheAppHelpOrAn',
-      'related "{{link}}" must be a path in the app (/help) or an app: link',
-      { link },
-    ),
+  const related = list(
+    'related',
+    RELATED,
+    (link) => `related "${link}" must be a path in the app (/help) or an app: link`,
   )
 
   const body = rawBody.trim()
-  if (body === '')
-    fail(
-      i18next.t(
-        'blog.thePostHasNoTextBelowItsFrontMatter',
-        'the post has no text below its front matter',
-      ),
-    )
+  if (body === '') fail('the post has no text below its front matter')
   for (const href of localImages(body)) {
     const problem = imagePathProblem(href)
     if (problem) fail(problem)
@@ -449,29 +349,20 @@ export function checkBlog(posts: BlogPostInfo[], authors: BlogAuthor[]) {
       throw new Error(`blog/${post.slug}.md: ${message}`)
     }
     for (const author of post.authors)
-      if (!known.has(author))
-        fail(
-          i18next.t(
-            'blog.noAuthorAddAnEntryInBlogauthorsts',
-            'no author "{{author}}" (add an entry in blog/authors.ts)',
-            { author },
-          ),
-        )
+      if (!known.has(author)) fail(`no author "${author}" (add an entry in blog/authors.ts)`)
     for (const link of post.related) {
       if (link !== '/blog' && !link.startsWith('/blog/') && !link.startsWith('/blog?')) continue
       if (/^\/blog(\?tag=[a-z0-9-]+)?$/.test(link)) continue
       const username = /^\/blog\/authors\/([^/?#]+)$/.exec(link)?.[1]
       if (username !== undefined) {
-        if (!known.has(username))
-          fail(i18next.t('blog.relatedLinkIsNoAuthor', 'related "{{link}}" is no author', { link }))
+        if (!known.has(username)) fail(`related "${link}" is no author`)
         continue
       }
       const slug = /^\/blog\/([a-z0-9-]+)(#[\w-]+)?$/.exec(link)?.[1]
       const target = slug === undefined ? undefined : bySlug.get(slug)
-      if (!target)
-        fail(i18next.t('blog.relatedLinkIsNoPost', 'related "{{link}}" is no post', { link }))
+      if (!target) fail(`related "${link}" is no post`)
       if (target!.visibility === 'private' && post.visibility !== 'private')
-        fail(i18next.t('blog.relatedLinkIsADraft', 'related "{{link}}" is a draft', { link }))
+        fail(`related "${link}" is a draft`)
     }
   }
 }

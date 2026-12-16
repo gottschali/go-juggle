@@ -4,7 +4,7 @@ import type { Settings } from './types'
 
 /** The current user's settings (defaults for any they never changed). */
 export const fetchSettings = async (): Promise<Settings> =>
-  apiClient.get('common:settings').json<Settings>()
+  apiClient.get('settings').json<Settings>()
 
 /** Changes the given settings and returns them all. */
 export const updateSettings = async (patch: Partial<Settings>): Promise<Settings> =>

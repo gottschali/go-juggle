@@ -314,7 +314,7 @@ export function ListGroup({
         ) : null}
       </Group>
       {lists.length === 0 ? (
-        { empty }
+        empty
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
           {shown.map((l) => (
