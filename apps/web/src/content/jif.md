@@ -1,6 +1,15 @@
 # JIF
 
-The Juggling Interchange Format (JIF) describes a juggling pattern as data: who juggles, with which hands, which props, and every throw from one hand to another over time. It comes from [passist](https://passist.org), and Go Juggle uses it to pass patterns between animators.
+The Juggling Interchange Format (JIF) is a proposed format to describe juggling patterns.
+It describes a juggling pattern as JSON data: who juggles, with which hands, which props, and every throw from one hand to another over time.
+Go Juggle uses it to pass patterns between animators,
+and to support interoperability with other tools.
+
+Other tools that support it:
+- [passist](https://passist.org)
+- [Passing Pattern Notations](https://notations.bonauer.me)
+
+It is discussed on this [mailing list](https://groups.google.com/g/juggling-interchange-format).
 
 ## Schema
 
