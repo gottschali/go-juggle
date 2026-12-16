@@ -1,5 +1,6 @@
 import type { DueTrick, ReviewGrade, ReviewSchedule } from '../api/types'
 import { achievedColor, dangerColor, partialColor, warningColor } from '../colors'
+import i18next from 'i18next'
 
 // Spaced repetition: how a schedule and its grades read as words and
 // colors, kept apart from bar.ts because a review has no bar of its own.
@@ -36,9 +37,9 @@ export function dueLabel(iso: string, now = Date.now()): string {
   const days = daysUntil(iso, now)
   if (days === 0) return 'due today'
   if (days === 1) return 'due tomorrow'
-  if (days > 1) return `due in ${days} days`
-  if (days === -1) return 'a day overdue'
-  return `${-days} days overdue`
+  if (days > 1) return i18next.t('shared.dueInDays', 'due in {{days}} days', { days })
+  if (days === -1) return i18next.t('shared.aDayOverdue', 'a day overdue')
+  return i18next.t('shared.valDaysOverdue', '{{val}} days overdue', { val: -days })
 }
 
 /** Whether a schedule says the trick is due now. */
@@ -52,6 +53,11 @@ export function scheduleSummary(
 ): string {
   const due = dueLabel(row.dueAt, now)
   return row.intervalDays
-    ? `${due}, every ${row.intervalDays} ${row.intervalDays === 1 ? 'day' : 'days'}`
+    ? i18next.t('dueEveryCountDays', {
+        defaultValue_one: '{{due}}, every {{count}} day',
+        defaultValue_other: '{{due}}, every {{count}} days',
+        count: row.intervalDays,
+        due,
+      })
     : due
 }

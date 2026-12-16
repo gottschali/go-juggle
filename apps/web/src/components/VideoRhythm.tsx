@@ -5,6 +5,7 @@ import { MetronomeIcon, StopIcon } from '../icons'
 import { resumeAudio } from '../lib/beatAudio'
 import { rhythmSchedule, type RhythmMode } from '../lib/rhythmSchedule'
 import { tick } from '../lib/siteswapGame/metronome'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Plays the throws as ticks, each pitched by its value like the trainer's
@@ -12,6 +13,7 @@ import { tick } from '../lib/siteswapGame/metronome'
  * other, the difference is the unevenness of the juggling.
  */
 export function VideoRhythm({ analysis }: { analysis: Analysis }) {
+  const { t } = useTranslation()
   const [playing, setPlaying] = useState<RhythmMode>()
   const timers = useRef<number[]>([])
   const stop = () => {
@@ -41,7 +43,7 @@ export function VideoRhythm({ analysis }: { analysis: Analysis }) {
           leftSection={playing === 'juggled' ? <StopIcon /> : <MetronomeIcon />}
           onClick={() => (playing === 'juggled' ? stop() : play('juggled'))}
         >
-          Hear it as juggled
+          {t('video.hearItAsJuggled', 'Hear it as juggled')}
         </Button>
         <Button
           variant="default"
@@ -49,12 +51,14 @@ export function VideoRhythm({ analysis }: { analysis: Analysis }) {
           leftSection={playing === 'even' ? <StopIcon /> : <MetronomeIcon />}
           onClick={() => (playing === 'even' ? stop() : play('even'))}
         >
-          Hear it on an even beat
+          {t('video.hearItOnAnEvenBeat', 'Hear it on an even beat')}
         </Button>
       </Group>
       <Text size="xs" c="dimmed">
-        A tick for every throw, higher for a higher throw. The two differ by how uneven the rhythm
-        was.
+        {t(
+          'video.aTickForEveryThrowHigherForAHigherThrow',
+          'A tick for every throw, higher for a higher throw. The two differ by how uneven the rhythm was.',
+        )}
       </Text>
     </div>
   )

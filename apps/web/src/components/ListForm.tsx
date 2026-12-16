@@ -18,6 +18,9 @@ import { useIsGuest } from '../hooks/useIsGuest'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
+import i18next from 'i18next'
 
 /** What a list form starts from: an existing list, or suggestions for a new one. */
 export interface ListFormInitial {
@@ -42,6 +45,7 @@ export function ListForm({
   error: unknown
   onSubmit: (fields: ListFields) => void
 }) {
+  const { t } = useTranslation()
   const isGuest = useIsGuest()
   const initialIcon = initial?.icon ?? ''
   // One field or the other: an emoji is shown as it is, a name picks one
@@ -58,9 +62,11 @@ export function ListForm({
       visibility: initial?.visibility ?? ('private' as ListFields['visibility']),
     },
     validate: {
-      name: isNotEmpty('Give the list a name'),
+      name: isNotEmpty(t('list.giveTheListAName', 'Give the list a name')),
       emoji: (value) =>
-        value.trim() !== '' && !isSingleGrapheme(value.trim()) ? 'One emoji or character' : null,
+        value.trim() !== '' && !isSingleGrapheme(value.trim())
+          ? t('list.oneEmojiOrCharacter', 'One emoji or character')
+          : null,
     },
     validateInputOnChange: ['emoji'],
     transformValues: (values): ListFields => ({
@@ -77,14 +83,14 @@ export function ListForm({
     <form onSubmit={form.onSubmit(onSubmit)}>
       <Stack gap="xs">
         <TextInput
-          label="Name"
+          label={t('common:name', 'Name')}
           data-autofocus
           withAsterisk
           key={form.key('name')}
           {...form.getInputProps('name')}
         />
         <Textarea
-          label="Description"
+          label={t('common:description', 'Description')}
           autosize
           minRows={2}
           key={form.key('description')}
@@ -98,7 +104,7 @@ export function ListForm({
             flex={1}
           />
           <TextInput
-            label="Or an emoji"
+            label={t('list.orAnEmoji', 'Or an emoji')}
             placeholder="🎯"
             key={form.key('emoji')}
             {...form.getInputProps('emoji')}
@@ -108,29 +114,42 @@ export function ListForm({
         </Group>
         <Stack gap={2}>
           <Text size="sm" fw={500}>
-            Visibility
+            {t('shared.visibility', 'Visibility')}
           </Text>
           <SegmentedControl
             size="xs"
             key={form.key('visibility')}
             {...form.getInputProps('visibility', { withError: false })}
             data={[
-              { value: 'private', label: 'Private' },
-              { value: 'shared', label: 'Shared by link', disabled: isGuest },
-              { value: 'public', label: 'Public', disabled: isGuest },
+              { value: 'private', label: t('shared.private', 'Private') },
+              {
+                value: 'shared',
+                label: t('list.sharedByLink', 'Shared by link'),
+                disabled: isGuest,
+              },
+              { value: 'public', label: t('shared.public', 'Public'), disabled: isGuest },
             ]}
           />
           <Text size="xs" c="dimmed">
             {visibility === 'public'
-              ? 'Anyone can find, save, or copy this list. Your goals are hidden.'
+              ? t(
+                  'list.anyoneCanFindSaveOrCopyThisListYourGoals',
+                  'Anyone can find, save, or copy this list. Your goals are hidden.',
+                )
               : visibility === 'shared'
-                ? "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere."
+                ? t(
+                    'list.anyoneWithTheListsLinkCanSeeItAndHowFar',
+                    "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere.",
+                  )
                 : isGuest
-                  ? 'Only you can see this list. Add an email to your account to share or publish lists.'
-                  : 'Only you can see this list.'}
+                  ? t(
+                      'list.onlyYouCanSeeThisListAddAnEmailToYour',
+                      'Only you can see this list. Add an email to your account to share or publish lists.',
+                    )
+                  : t('list.onlyYouCanSeeThisList', 'Only you can see this list.')}
           </Text>
         </Stack>
-        <ErrorAlert error={error} title="Could not save list" />
+        <ErrorAlert error={error} title={t('list.couldNotSaveList', 'Could not save list')} />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}
@@ -160,8 +179,11 @@ export function NewListModal({
   onClose,
   onCreated,
   initial,
-  submitLabel = 'Create list',
+  submitLabel = i18next.t('shared.createEntity', 'Create {{entity}}', {
+    entity: entityName('list', 1),
+  }),
 }: NewListModalProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: async (fields: ListFields) => {
@@ -177,7 +199,11 @@ export function NewListModal({
   })
 
   return (
-    <Modal opened={opened} onClose={onClose} title="New list">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) })}
+    >
       <ListForm
         initial={initial}
         submitLabel={submitLabel}

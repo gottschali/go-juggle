@@ -8,6 +8,7 @@ import { MergeIcon } from '../icons'
 import { trickHref } from '../lib/routes'
 import { looseOptionsFilter } from '../lib/search'
 import { MergeTricksModal } from './MergeTricksModal'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Merges a trick with others of the user's, from the trick's own page:
@@ -17,6 +18,7 @@ import { MergeTricksModal } from './MergeTricksModal'
  * usual duplicates, but any other trick of the user's can be added.
  */
 export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose: () => void }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const tricksQuery = useQuery(trickQueries.list())
   const patternQuery = useQuery({
@@ -50,15 +52,24 @@ export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose
   }
 
   return (
-    <Modal opened onClose={onClose} title={`Merge ${trickLabel(trick)} with`}>
+    <Modal
+      opened
+      onClose={onClose}
+      title={t('trick.mergeTrickLabelWith', 'Merge {{trickLabel}} with', {
+        trickLabel: trickLabel(trick),
+      })}
+    >
       <Stack gap="md">
         <MultiSelect
-          label="Tricks to merge in"
-          placeholder={chosen.length > 0 ? undefined : 'Pick tricks'}
+          label={t('trick.tricksToMergeIn', 'Tricks to merge in')}
+          placeholder={chosen.length > 0 ? undefined : t('trick.pickTricks', 'Pick tricks')}
           description={
             sameIds.length > 0
-              ? 'The tricks of the same pattern are picked for you. Add any other of yours.'
-              : 'Any of your tricks.'
+              ? t(
+                  'trick.theTricksOfTheSamePatternArePickedForYou',
+                  'The tricks of the same pattern are picked for you. Add any other of yours.',
+                )
+              : t('trick.anyOfYourTricks', 'Any of your tricks.')
           }
           data={others.map((t) => ({
             value: t.id,
@@ -68,16 +79,18 @@ export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose
           onChange={setPicked}
           searchable
           filter={looseOptionsFilter}
-          nothingFoundMessage="No other trick of yours"
+          nothingFoundMessage={t('trick.noOtherTrickOfYours', 'No other trick of yours')}
           clearable
         />
         <Text size="sm" c="dimmed">
-          You choose which one stays on the next step. Logs, goals, tags, links and list places of
-          the others move to it.
+          {t(
+            'trick.youChooseWhichOneStaysOnTheNextStepLogs',
+            'You choose which one stays on the next step. Logs, goals, tags, links and list places of the others move to it.',
+          )}
         </Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
           <Button
             leftSection={<MergeIcon size={16} />}
@@ -86,7 +99,7 @@ export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose
             // Not the picker, which would open its list over the dialog.
             data-autofocus
           >
-            Next
+            {t('common:next', 'Next')}
           </Button>
         </Group>
       </Stack>

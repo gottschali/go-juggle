@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 // Where each kind of resource's page lives. Every link to a trick, list,
 // or practice session goes through these, so the URL scheme is decided in
 // one place.
@@ -49,7 +50,15 @@ export const staticPages = [
 ]
 
 /** The pages that are neither apps nor help: the static ones, and the JIF format's page. */
-export const documentPages = [...staticPages, { to: '/jif', label: 'JIF' }]
+export const documentPages = [
+  ...staticPages,
+  {
+    to: '/jif',
+    get label() {
+      return i18next.t('shared.jif', 'JIF')
+    },
+  },
+]
 
 /** The name of one of documentPages, by its path. */
 export const pageLabel = (path: string): string | undefined =>
@@ -62,14 +71,14 @@ export const pageLabel = (path: string): string | undefined =>
  */
 export function legacyResourceHref(search: string): string | null {
   const params = new URLSearchParams(search)
-  const trick = params.get('trick')
+  const trick = params.get('shared.trick')
   if (trick) return trickHref(trick)
-  const list = params.get('list')
+  const list = params.get('shared.list')
   if (list) return listHref(list)
   // Projects became lists (#?), keeping their ids.
   const project = params.get('project')
   if (project) return listHref(project)
-  const session = params.get('session')
+  const session = params.get('shared.session')
   if (session) return sessionHref(session)
   return null
 }

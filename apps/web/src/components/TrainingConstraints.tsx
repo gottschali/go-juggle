@@ -19,6 +19,7 @@ import { FilterRange } from './filters/FilterRange'
 import { HelpLink } from './HelpLink'
 import { PatternFilterFields } from './filters/PatternFilterFields'
 import { ErrorText } from './ErrorAlert'
+import { useTranslation } from 'react-i18next'
 
 /** The prop counts a constraint offers: a solo juggler's range. */
 const PROP_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1))
@@ -49,6 +50,7 @@ export function TrainingConstraints({
   onSave,
   description = DEFAULT_DESCRIPTION,
 }: TrainingConstraintsProps) {
+  const { t } = useTranslation()
   const tagsQuery = useQuery(tagQueries.list())
   const tagName = (id: string) => tagsQuery.data?.find((t) => t.id === id)?.name
   const stored = useMemo(() => constraintsToFilter(value), [value])
@@ -62,11 +64,15 @@ export function TrainingConstraints({
           variant={count > 0 ? 'light' : 'subtle'}
           leftSection={<FilterIcon size={14} />}
           // The word is left out on a phone, so the row of plan actions fits one line.
-          aria-label={count > 0 ? `Constraints (${count})` : 'Constraints'}
+          aria-label={
+            count > 0
+              ? t('constraintsCount', 'Constraints ({{count}})', { count })
+              : t('ui.constraints', 'Constraints')
+          }
           onClick={() => setOpened(true)}
         >
           <Text component="span" inherit visibleFrom="sm">
-            Constraints
+            {t('ui.constraints', 'Constraints')}
           </Text>
           {count > 0 ? (
             <Text component="span" inherit ml={{ sm: 4 }}>
@@ -91,6 +97,7 @@ export function TrainingConstraints({
 
 /** The constraints of a session that has ended, as short phrases: nothing to change, so no button. */
 export function TrainingConstraintsSummary({ value }: { value: TrickConstraints | undefined }) {
+  const { t } = useTranslation()
   const tagsQuery = useQuery(tagQueries.list())
   const phrases = describeFilter(
     constraintsToFilter(value),
@@ -100,7 +107,7 @@ export function TrainingConstraintsSummary({ value }: { value: TrickConstraints 
   return (
     <Group gap="xs" wrap="wrap">
       <Text size="sm" c="dimmed">
-        Constraints
+        {t('ui.constraints', 'Constraints')}
       </Text>
       {phrases.map((p) => (
         <Badge key={p} size="sm" tt="none">
@@ -121,6 +128,7 @@ function TrainingConstraintsDialog({
   onClose: () => void
   onSave: (filter: TrickFilter) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState(initial)
   const [error, setError] = useState<unknown>(null)
   const [saving, setSaving] = useState(false)
@@ -146,23 +154,29 @@ function TrainingConstraintsDialog({
       onClose={onClose}
       onDone={save}
       doneLoading={saving}
-      title="Training constraints"
+      title={t('ui.trainingConstraints', 'Training constraints')}
       onReset={() => setDraft(emptyTrickFilter)}
       canReset={filterToConstraints(draft) !== undefined}
     >
       <Group gap={4} wrap="nowrap" align="flex-start">
         <Text size="sm" c="dimmed">
-          Suggestions, review slots and trick pickers keep to these.
+          {t(
+            'ui.suggestionsReviewSlotsAndTrickPickers',
+            'Suggestions, review slots and trick pickers keep to these.',
+          )}
         </Text>
         <HelpLink
           topic="constraints"
-          label="Why a session might keep to constraints, and what they change"
+          label={t(
+            'ui.whyASessionMightKeepToConstraintsAndWhat',
+            'Why a session might keep to constraints, and what they change',
+          )}
         />
       </Group>
       <Group gap="md" align="flex-end" wrap="wrap">
         <MultiSelect
-          label="Props"
-          placeholder={draft.props.length ? undefined : 'Any'}
+          label={t('shared.props', 'Props')}
+          placeholder={draft.props.length ? undefined : t('shared.any', 'Any')}
           data={PROP_OPTIONS}
           value={draft.props.map(String)}
           onChange={(values) => set({ props: values.map(Number).sort((a, b) => a - b) })}
@@ -170,8 +184,8 @@ function TrainingConstraintsDialog({
           clearable
         />
         <MultiSelect
-          label="Tags"
-          placeholder={draft.tagIds.length ? undefined : 'Any'}
+          label={t('shared.tags', 'Tags')}
+          placeholder={draft.tagIds.length ? undefined : t('shared.any', 'Any')}
           data={(tagsQuery.data ?? []).map((t) => ({ value: t.id, label: t.name }))}
           value={draft.tagIds}
           onChange={(tagIds) => set({ tagIds })}
@@ -182,7 +196,7 @@ function TrainingConstraintsDialog({
         />
         <div style={{ width: 200, paddingBottom: 6 }}>
           <FilterRange
-            label="Difficulty"
+            label={t('shared.difficulty', 'Difficulty')}
             min={MIN_DIFFICULTY}
             max={MAX_DIFFICULTY}
             value={draft.difficulty}

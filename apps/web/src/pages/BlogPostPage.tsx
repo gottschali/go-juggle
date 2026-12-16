@@ -22,6 +22,7 @@ import { renderInlineMarkdown } from '../lib/markdown'
 import { renderMath } from '../lib/math'
 import { blogHref } from '../lib/routes'
 import NotFoundPage from './NotFoundPage'
+import { useTranslation } from 'react-i18next'
 
 /**
  * One blog post: its cover image, if it has one, with its credit, its title, byline (with the day it was published, and
@@ -41,6 +42,7 @@ function shareContent(post: { title: string; summary: string }) {
 }
 
 export default function BlogPostPage() {
+  const { t } = useTranslation()
   const { slug = '' } = useParams<{ slug: string }>()
   const post = findPost(slug)
   const body = useQuery({ ...blogQueries.body(slug), enabled: Boolean(post) })
@@ -79,7 +81,7 @@ export default function BlogPostPage() {
         <BlogByline post={post} withUpdated />
         <Group gap="sm" align="center">
           <Anchor component={Link} to={blogHref()} size="sm">
-            Blog
+            {t('shared.blog', 'Blog')}
           </Anchor>
           <BlogPostStatus post={post} />
           <BlogTags tags={post.tags} />
@@ -102,8 +104,14 @@ export default function BlogPostPage() {
             pt="md"
             style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
           >
-            <Text fw={500}>Enjoyed reading this? Spread the word.</Text>
-            <ShareButton label="Share" size={16} content={() => shareContent(post)} />
+            <Text fw={500}>
+              {t('blog.enjoyedReadingThisSpreadTheWord', 'Enjoyed reading this? Spread the word.')}
+            </Text>
+            <ShareButton
+              label={t('common:share', 'Share')}
+              size={16}
+              content={() => shareContent(post)}
+            />
           </Group>
         ) : null}
         <BlogRelated related={post.related} />

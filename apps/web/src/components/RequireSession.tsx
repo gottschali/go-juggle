@@ -2,6 +2,7 @@ import { Group, Loader, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { LoginForm } from './LoginForm'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Gates children on a session: shows a loading state while the session
@@ -16,13 +17,14 @@ export function RequireSession({
   children: ReactNode
   signedOut?: ReactNode
 }) {
+  const { t } = useTranslation()
   const meQuery = useCurrentUser()
 
   if (meQuery.isLoading) {
     return (
       <Group gap="xs">
         <Loader />
-        <Text size="sm">Checking session...</Text>
+        <Text size="sm">{t('logs.checkingSession', 'Checking session...')}</Text>
       </Group>
     )
   }

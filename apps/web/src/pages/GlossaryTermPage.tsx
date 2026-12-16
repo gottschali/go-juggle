@@ -17,6 +17,7 @@ import { glossaryQueries } from '../lib/glossaryArticles'
 import { renderMath } from '../lib/math'
 import { helpHref, lexiconHref } from '../lib/routes'
 import NotFoundPage from './NotFoundPage'
+import { useTranslation } from 'react-i18next'
 
 /**
  * One glossary term: its definition, then its article if it has one, with
@@ -24,6 +25,7 @@ import NotFoundPage from './NotFoundPage'
  * here.
  */
 export default function GlossaryTermPage() {
+  const { t } = useTranslation()
   const { term: id = '' } = useParams<{ term: string }>()
   const term = glossaryTerm(id)
   const entry = useQuery({ ...glossaryQueries.entry(id), enabled: Boolean(term?.hasMore) })
@@ -35,10 +37,10 @@ export default function GlossaryTermPage() {
       <Stack gap="sm">
         <Breadcrumbs>
           <Anchor component={Link} to={helpHref()} size="sm">
-            Help
+            {t('shared.help', 'Help')}
           </Anchor>
           <Anchor component={Link} to={lexiconHref} size="sm">
-            Lexicon
+            {t('glossary.lexicon', 'Lexicon')}
           </Anchor>
         </Breadcrumbs>
         <Group gap="md" wrap="nowrap" align="center">
@@ -52,7 +54,7 @@ export default function GlossaryTermPage() {
         <Text size="lg">{term.short}</Text>
         {term.aliases.length > 0 ? (
           <Text size="sm" c="dimmed">
-            Also: {term.aliases.join(', ')}
+            {t('glossary.alsoAliases', 'Also: {{aliases}}', { aliases: term.aliases.join(', ') })}
           </Text>
         ) : null}
         {entry.isLoading ? <Loader /> : null}

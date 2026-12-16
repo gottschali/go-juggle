@@ -15,6 +15,8 @@ import {
   type PathwayStatus,
 } from '../lib/pathway'
 import { trickHref } from '../lib/routes'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const NODE_W = 176
 // Room for a two-line name and the siteswap under it.
@@ -35,7 +37,9 @@ const ringColor: Record<PathwayStatus, string> = {
 
 const statusText: Record<PathwayStatus, string> = {
   done: 'Done',
-  next: 'Next up',
+  get next() {
+    return i18next.t('list.nextUp', 'Next up')
+  },
   later: 'Later',
 }
 
@@ -99,6 +103,7 @@ export function ListPathwayGraph({
     onTick: (itemId: string, ticked: boolean) => void
   }
 }) {
+  const { t } = useTranslation()
   const [picked, setPicked] = useState<string | null>(null)
   // Where the pointer is over the graph, so the connection being made follows it.
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
@@ -175,7 +180,7 @@ export function ListPathwayGraph({
   }
   const label = (id: string) => {
     const e = byId.get(id)
-    return e ? nodeLabel(e) : 'an item'
+    return e ? nodeLabel(e) : t('list.anItem', 'an item')
   }
   const drawn = (list: PathwayEdge[]) =>
     list.filter((e) => layout.place.has(e.from) && layout.place.has(e.to))
@@ -192,11 +197,21 @@ export function ListPathwayGraph({
       {editable ? (
         <Text size="xs" c="dimmed" mb={4} aria-live="polite">
           {picked
-            ? `Choose what comes after ${label(picked)}, or choose it again (or press Escape) to cancel.`
-            : 'Choose an item, then the one that comes after it. Click a solid line to take it away.'}
+            ? t(
+                'list.chooseWhatComesAfterLabelOrChooseItAgain',
+                'Choose what comes after {{label}}, or choose it again (or press Escape) to cancel.',
+                { label: label(picked) },
+              )
+            : t(
+                'list.chooseAnItemThenTheOneThatComesAfterIt',
+                'Choose an item, then the one that comes after it. Click a solid line to take it away.',
+              )}
           {suggestions.length > 0 &&
             !picked &&
-            ' Dashed lines are prerequisites from the trick pages. Click one to add it.'}
+            t(
+              'list.dashedLinesArePrerequisitesFromTheTrick',
+              ' Dashed lines are prerequisites from the trick pages. Click one to add it.',
+            )}
         </Text>
       ) : null}
       {center !== null ? (
@@ -205,15 +220,18 @@ export function ListPathwayGraph({
             size="xs"
             w={220}
             searchable
-            aria-label="Centre the path on"
+            aria-label={t('list.centreThePathOn', 'Centre the path on')}
             allowDeselect={false}
             data={entries.map((e) => ({ value: e.id, label: nodeLabel(e) }))}
             value={center}
             onChange={(id) => id && setChosen(id)}
           />
           <Text size="xs" c="dimmed">
-            {shown.length} of {entries.length}: what leads to it and what it unlocks. Click a trick
-            to centre on it.
+            {t(
+              'list.lengthOfEntriesWhatLeadsToItAndWhatIt',
+              '{{length}} of {{entries}}: what leads to it and what it unlocks. Click a trick to centre on it.',
+              { length: shown.length, entries: entries.length },
+            )}
           </Text>
         </Group>
       ) : null}
@@ -272,7 +290,11 @@ export function ListPathwayGraph({
                   style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Take away: ${label(e.to)} after ${label(e.from)}`}
+                  aria-label={t(
+                    'list.takeAwayLabelAfterFrom',
+                    'Take away: {{label}} after {{from}}',
+                    { label: label(e.to), from: label(e.from) },
+                  )}
                   onClick={() => onRemoveEdge?.(e.from, e.to)}
                   onKeyDown={(ev) => {
                     if (ev.key === 'Enter' || ev.key === ' ') {
@@ -314,7 +336,11 @@ export function ListPathwayGraph({
                     style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
                     role="button"
                     tabIndex={0}
-                    aria-label={`Add the suggested connection: ${label(e.to)} after ${label(e.from)}`}
+                    aria-label={t(
+                      'list.addTheSuggestedConnectionLabelAfterFrom',
+                      'Add the suggested connection: {{label}} after {{from}}',
+                      { label: label(e.to), from: label(e.from) },
+                    )}
                     onClick={() => onAddEdge?.(e.from, e.to)}
                     onKeyDown={(ev) => {
                       if (ev.key === 'Enter' || ev.key === ' ') {
@@ -332,14 +358,16 @@ export function ListPathwayGraph({
               const { x, y } = pos(entry.id)
               // Beside the item's link rather than in it, over its bottom right corner.
               return (
-                <Tooltip key={entry.id} label="I can do this" withArrow>
+                <Tooltip key={entry.id} label={t('list.iCanDoThis', 'I can do this')} withArrow>
                   <Checkbox
                     size="xs"
                     pos="absolute"
                     left={x + NODE_W - 24}
                     top={y + NODE_H - 24}
                     style={{ zIndex: 1 }}
-                    aria-label={`I can do ${nodeLabel(entry)}`}
+                    aria-label={t('list.iCanDoNodeLabel', 'I can do {{nodeLabel}}', {
+                      nodeLabel: nodeLabel(entry),
+                    })}
                     checked={tick.ticked.has(entry.id)}
                     onChange={(e) => {
                       // The centre follows what is next up until chosen: keep
@@ -366,7 +394,12 @@ export function ListPathwayGraph({
                   {nodeLabel(entry)}
                 </Text>
                 {state === 'done' ? (
-                  <DoneIcon size={14} color={ringColor.done} role="img" aria-label="Done" />
+                  <DoneIcon
+                    size={14}
+                    color={ringColor.done}
+                    role="img"
+                    aria-label={t('common:done', 'Done')}
+                  />
                 ) : null}
               </Group>
               <Group gap={4} wrap="nowrap">
@@ -384,7 +417,10 @@ export function ListPathwayGraph({
                   <Text
                     size="xs"
                     c="dimmed"
-                    title="Connections outside this view: centre on it to see them"
+                    title={t(
+                      'list.connectionsOutsideThisViewCentreOnItTo',
+                      'Connections outside this view: centre on it to see them',
+                    )}
                   >
                     +{beyond}
                   </Text>
@@ -400,7 +436,10 @@ export function ListPathwayGraph({
             height: NODE_H,
             padding: '4px 8px',
             borderRadius: 'var(--mantine-radius-sm)',
-            border: `${state === 'next' || selected || centred ? 2 : 1}px solid ${selected || centred ? themeVar(accentColor) : ringColor[state]}`,
+            border: t('list.valPxSolidVal2', '{{val}}px solid {{val2}}', {
+              val: state === 'next' || selected || centred ? 2 : 1,
+              val2: selected || centred ? themeVar(accentColor) : ringColor[state],
+            }),
             background: 'var(--mantine-color-body)',
             overflow: 'hidden',
           }

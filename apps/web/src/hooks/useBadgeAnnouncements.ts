@@ -3,6 +3,7 @@ import { createElement, useEffect } from 'react'
 import { claimBadgeAnnouncements, profileQueries } from '../api/profile'
 import { practiceBadges } from '../lib/practiceBadges'
 import classes from './useBadgeAnnouncements.module.css'
+import i18next from 'i18next'
 
 /** Celebrate newly earned badges on whichever page the user is using. */
 export function useBadgeAnnouncements(userId: string | undefined) {
@@ -24,7 +25,11 @@ export function useBadgeAnnouncements(userId: string | undefined) {
       if (names.length === 0) return
       void queryClient.invalidateQueries({ queryKey: profileQueries.highlights().queryKey })
       toasts.notifications.show({
-        title: names.length === 1 ? 'Badge earned!' : 'New badges earned!',
+        title: i18next.t('newBadgesEarned', {
+          defaultValue_one: 'Badge earned!',
+          defaultValue_other: 'New badges earned!',
+          count: names.length,
+        }),
         icon: createElement(BadgeArt, {
           index: practiceBadges.findIndex(([id]) => claimed.includes(id)),
         }),

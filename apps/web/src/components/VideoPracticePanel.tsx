@@ -23,6 +23,7 @@ import { useReplay } from '../lib/practice/useReplay'
 import { BufferMeter, CameraChoice, VideoPracticeSettings } from './VideoPracticeSettings'
 import { StopButton, VideoStage } from './VideoStage'
 import classes from './VideoPractice.module.css'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Practice mode of the Video app: the camera shown a few seconds late, so
@@ -41,6 +42,7 @@ export function VideoPracticePanel({
   active: boolean
   onAnalyse: (clip: PracticeClip) => void
 }) {
+  const { t } = useTranslation()
   const phone = useIsMobile()
   const practice = usePractice(phone)
   const { phase } = practice
@@ -160,11 +162,16 @@ export function VideoPracticePanel({
       <Alert
         color={warningColor}
         icon={<WarningIcon />}
-        title="Practice is not supported in this browser"
+        title={t(
+          'video.practiceIsNotSupportedInThisBrowser',
+          'Practice is not supported in this browser',
+        )}
         maw={720}
       >
-        It needs Safari 16.4 or later on iPhone and iPad, or a recent Chrome, Edge or Firefox.
-        Please update, or open this page on another device. Analysing a video still works.
+        {t(
+          'video.itNeedsSafari164OrLaterOnIphoneAndIpadOr',
+          'It needs Safari 16.4 or later on iPhone and iPad, or a recent Chrome, Edge or Firefox. Please update, or open this page on another device. Analysing a video still works.',
+        )}
       </Alert>
     )
   }
@@ -198,15 +205,15 @@ export function VideoPracticePanel({
             <span className={`${classes.chip} ${classes.chipStrong}`}>
               <span className={live ? classes.dotLive : classes.dotReplay} />
               {live
-                ? `${practice.delay} s behind live`
+                ? t('video.delaySBehindLive', '{{delay}} s behind live', { delay: practice.delay })
                 : replay.playing
-                  ? `Replay ${replay.speed}×`
-                  : 'Paused'}
+                  ? t('video.replaySpeed2', 'Replay {{speed}}×', { speed: replay.speed })
+                  : t('video.paused', 'Paused')}
             </span>
             {stopped && (
               <span className={classes.chip}>
                 <span className={classes.dotLive} />
-                Still recording
+                {t('video.stillRecording', 'Still recording')}
               </span>
             )}
           </>
@@ -216,15 +223,21 @@ export function VideoPracticePanel({
         <>
           <CameraIcon size={40} aria-hidden />
           <Text maw={380} ta="center" className={classes.idleText}>
-            Prop the {phone ? 'phone' : 'laptop'} up where it sees you, start the camera and step
-            back. When you drop, walk over and press Stop. The drop is still on its way.
+            {t(
+              'video.videoPracticeSetupInstruction',
+              'Prop the {{device}} up where it sees you, start the camera and step back. When you drop, walk over and press Stop. The drop is still on its way.',
+              { device: phone ? t('video.phone', 'phone') : t('video.laptop', 'laptop') },
+            )}
           </Text>
         </>
       }
       live={{
         canvasRef: practice.canvasRef,
         countdown: live ? practice.delay - practice.elapsed : undefined,
-        hint: `${practice.delay} s delay · ${clockWhole(Math.min(practice.buffered, practice.keep))} kept`,
+        hint: t('video.delaySDelayClockWholeKept', '{{delay}} s delay · {{clockWhole}} kept', {
+          delay: practice.delay,
+          clockWhole: clockWhole(Math.min(practice.buffered, practice.keep)),
+        }),
         onStop: () => void practice.stop(),
       }}
       replay={
@@ -243,10 +256,10 @@ export function VideoPracticePanel({
                 loading={saving}
                 onClick={() => void save()}
               >
-                {phone ? 'Save' : 'Download'}
+                {phone ? t('common:save', 'Save') : t('video.download', 'Download')}
               </Button>
               <Button size="compact-md" leftSection={<AnalyseIcon />} onClick={analyse}>
-                Analyse
+                {t('video.analyse', 'Analyse')}
               </Button>
               <Button
                 size="compact-md"
@@ -254,7 +267,7 @@ export function VideoPracticePanel({
                 leftSection={<PlayIcon />}
                 onClick={resume}
               >
-                Live
+                {t('shared.live', 'Live')}
               </Button>
             </>
           ),
@@ -273,7 +286,7 @@ export function VideoPracticePanel({
             leftSection={<CameraIcon size={20} />}
             onClick={() => void practice.start()}
           >
-            Start camera
+            {t('video.startCamera', 'Start camera')}
           </Button>
           {practice.error && (
             <Alert color={warningColor} icon={<WarningIcon />} role="alert">
@@ -320,10 +333,10 @@ export function VideoPracticePanel({
           <Divider />
           <div className={classes.session}>
             <Text size="xs" c="dimmed">
-              Camera on for {clockWhole(practice.elapsed)}
+              {t('video.cameraOnFor', 'Camera on for')} {clockWhole(practice.elapsed)}
             </Text>
             <Anchor component="button" type="button" size="sm" onClick={practice.turnOff}>
-              Turn camera off
+              {t('video.turnCameraOff', 'Turn camera off')}
             </Anchor>
           </div>
         </>
@@ -345,9 +358,9 @@ export function VideoPracticePanel({
             p="md"
           >
             <div className={classes.sheetHead}>
-              <Text fw={700}>Settings</Text>
+              <Text fw={700}>{t('common:settings', 'Settings')}</Text>
               <Button variant="subtle" size="compact-sm" onClick={() => setSettingsOpen(false)}>
-                Close
+                {t('common:close', 'Close')}
               </Button>
             </div>
             {panelBody}
@@ -390,37 +403,38 @@ function ClipPanel({
   onSave: () => void
   onResume: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
       <Paper p="sm">
         <Stack gap="xs">
           <div className={classes.clipHead}>
-            <Text fw={600}>Clip</Text>
+            <Text fw={600}>{t('video.clip', 'Clip')}</Text>
             <Text size="sm" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {rangeText(range)}
             </Text>
           </div>
           <div className={classes.pair}>
             <Button variant="default" size="xs" onClick={onStartHere}>
-              Start here
+              {t('video.startHere', 'Start here')}
             </Button>
             <Button variant="default" size="xs" onClick={onEndHere}>
-              End here
+              {t('video.endHere', 'End here')}
             </Button>
           </div>
           <div className={classes.clipHead}>
             <Text size="xs" c="dimmed">
-              Cut on whole seconds.
+              {t('video.cutOnWholeSeconds', 'Cut on whole seconds.')}
             </Text>
             <Anchor component="button" type="button" size="xs" onClick={onSelectAll}>
-              Select all {span(Math.round(duration))}
+              {t('video.selectAll', 'Select all')} {span(Math.round(duration))}
             </Anchor>
           </div>
         </Stack>
       </Paper>
       <Stack gap="xs">
         <Button h={40} leftSection={<AnalyseIcon size={18} />} onClick={onAnalyse}>
-          Analyse this clip
+          {t('video.analyseThisClip', 'Analyse this clip')}
         </Button>
         <Button
           variant="default"
@@ -428,11 +442,13 @@ function ClipPanel({
           loading={saving}
           onClick={onSave}
         >
-          {phone ? 'Save to Photos' : 'Download MP4'}
+          {phone
+            ? t('video.saveToPhotos', 'Save to Photos')
+            : t('video.downloadMp4', 'Download MP4')}
         </Button>
         {saved && (
           <Text size="xs" c={achievedColor} role="status" className={classes.saved}>
-            <DoneIcon /> {saved} saved
+            <DoneIcon /> {t('video.saved', '{{saved}} saved', { saved })}
           </Text>
         )}
         {saveError && (
@@ -444,10 +460,14 @@ function ClipPanel({
       <Divider />
       <Stack gap={6}>
         <Button variant="default" leftSection={<PlayIcon />} onClick={onResume}>
-          Back to live
+          {t('shared.backToLive', 'Back to live')}
         </Button>
         <Text size="xs" c="dimmed">
-          Recording never stopped. This replay stays available until it is older than {span(keep)}.
+          {t(
+            'video.recordingNeverStoppedThisReplayStays',
+            'Recording never stopped. This replay stays available until it is older than',
+          )}{' '}
+          {span(keep)}.
         </Text>
       </Stack>
     </>

@@ -17,6 +17,7 @@ import { formatSessionDateTime } from '../../lib/practiceSession'
 import type { PracticeMapPoint } from '../../api/profile'
 import type { EdgePin } from '../../api/edge'
 import { sessionHref } from '../../lib/routes'
+import { useTranslation } from 'react-i18next'
 
 type Point = PracticeMapPoint & {
   sessionId?: string
@@ -46,6 +47,7 @@ function PracticePins({
   extra: PracticeMapPoint[]
   editing: boolean
 }) {
+  const { t } = useTranslation()
   const map = useMap()
   const [zoom, setZoom] = useState(map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
@@ -81,7 +83,9 @@ function PracticePins({
         interactive={sessions.length > 0}
       >
         {group.length > 1 && sessions.length > 0 && (
-          <Tooltip direction="top">{sessions.length} sessions</Tooltip>
+          <Tooltip direction="top">
+            {t('logs.lengthSessions', '{{length}} sessions', { length: sessions.length })}
+          </Tooltip>
         )}
         {sessions.length > 0 && (
           <Popup>
@@ -98,7 +102,7 @@ function PracticePins({
                   )}
                   {session.linkUrl && (
                     <Anchor href={session.linkUrl} target="_blank" rel="noreferrer" size="sm">
-                      View photo or video
+                      {t('logs.viewPhotoOrVideo', 'View photo or video')}
                     </Anchor>
                   )}
                   {session.note && (
@@ -119,6 +123,7 @@ function PracticePins({
 const noPins: EdgePin[] = []
 
 function EdgePins({ pins }: { pins: EdgePin[] }) {
+  const { t } = useTranslation()
   return pins.map((pin) => (
     <CircleMarker
       key={pin.eventId}
@@ -137,8 +142,8 @@ function EdgePins({ pins }: { pins: EdgePin[] }) {
           </Anchor>
           {pin.startDate && <Text size="sm">{pin.startDate}</Text>}
           <Text size="sm" c="dimmed">
-            Juggling Edge, {pin.role}
-            {pin.approximate && ', approximate place'}
+            {t('logs.jugglingEdgeRole', 'Juggling Edge, {{role}}', { role: pin.role })}
+            {pin.approximate && t('logs.approximatePlace', ', approximate place')}
           </Text>
         </Stack>
       </Popup>
@@ -158,6 +163,7 @@ export default function PracticeMap({
   onPick?: (point: PracticeMapPoint) => void
   nearby?: PracticeMapPoint
 }) {
+  const { t } = useTranslation()
   const first = points[0] ?? edgePins[0]
   // Leaflet reads the initial view once. Keep the user's view as they add or remove a pin.
   const [initialBounds] = useState(() =>
@@ -167,7 +173,9 @@ export default function PracticeMap({
   )
   return (
     <Stack gap="xs">
-      <Title order={4}>{onPick ? 'Place a pin' : 'Practice map'}</Title>
+      <Title order={4}>
+        {onPick ? t('logs.placeAPin', 'Place a pin') : t('shared.practiceMap', 'Practice map')}
+      </Title>
       <div className="plz-map-wrapper">
         <MapContainer
           bounds={initialBounds}

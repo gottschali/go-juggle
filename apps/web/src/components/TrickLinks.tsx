@@ -22,6 +22,8 @@ import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
 import { isImageUrl, isOnWhite } from '../lib/media'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 function LinkItem({
   trickId,
@@ -32,6 +34,7 @@ function LinkItem({
   link: TrickLink
   editable: boolean
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const remove = useMutation({
     mutationFn: () => removeTrickLink(trickId, link.id),
@@ -42,7 +45,7 @@ function LinkItem({
     <ActionIcon
       size="sm"
       color={dangerColor}
-      aria-label="Remove link"
+      aria-label={t('trick.removeLink', 'Remove link')}
       onClick={() => remove.mutate()}
       loading={remove.isPending}
     >
@@ -55,7 +58,7 @@ function LinkItem({
       <Stack gap={2}>
         <Image
           src={link.url}
-          alt={link.label ?? 'Animation'}
+          alt={link.label ?? t('trick.animation', 'Animation')}
           fit="contain"
           mah={220}
           radius="sm"
@@ -81,12 +84,16 @@ function LinkItem({
 }
 
 function AddLinkForm({ trickId }: { trickId: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: { kind: 'source' as LinkKind, url: '', label: '' },
     validate: {
-      url: matches(/^\s*https?:\/\//, 'A link starts with http:// or https://'),
+      url: matches(
+        /^\s*https?:\/\//,
+        t('trick.aLinkStartsWithHttpOrHttps', 'A link starts with http:// or https://'),
+      ),
     },
   })
 
@@ -114,19 +121,19 @@ function AddLinkForm({ trickId }: { trickId: string }) {
           <Select
             size="xs"
             w={110}
-            aria-label="Link kind"
+            aria-label={t('trick.linkKind', 'Link kind')}
             key={form.key('kind')}
             {...form.getInputProps('kind')}
             allowDeselect={false}
             data={[
-              { value: 'source', label: 'Source' },
-              { value: 'media', label: 'Media' },
+              { value: 'source', label: t('trick.source', 'Source') },
+              { value: 'media', label: t('shared.media', 'Media') },
             ]}
           />
           <TextInput
             size="xs"
             placeholder="https://..."
-            aria-label="Link URL"
+            aria-label={t('shared.linkUrl', 'Link URL')}
             key={form.key('url')}
             {...form.getInputProps('url')}
             flex={2}
@@ -134,14 +141,19 @@ function AddLinkForm({ trickId }: { trickId: string }) {
           />
           <TextInput
             size="xs"
-            placeholder="Label (optional)"
-            aria-label="Link label"
+            placeholder={t('trick.labelOptional', 'Label (optional)')}
+            aria-label={t('trick.linkLabel', 'Link label')}
             key={form.key('label')}
             {...form.getInputProps('label')}
             flex={1}
             miw={120}
           />
-          <AddButton label="Add link" size="xs" variant="light" loading={add.isPending} />
+          <AddButton
+            label={t('trick.addLink', 'Add link')}
+            size="xs"
+            variant="light"
+            loading={add.isPending}
+          />
         </Group>
         <ErrorText error={add.error} />
       </Stack>
@@ -163,6 +175,7 @@ export function TrickLinks({
   editing: boolean
   listId?: string
 }) {
+  const { t } = useTranslation()
   const linksQuery = useQuery(trickQueries.links(trick.id, listId))
   const [adding, setAdding] = useState(false)
   const links = linksQuery.data ?? []
@@ -175,15 +188,15 @@ export function TrickLinks({
     <Stack gap={4}>
       {trick.owned ? (
         <EditableSectionTitle
-          addLabel="Add a link"
+          addLabel={t('trick.addALink', 'Add a link')}
           adding={adding}
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          Links
+          {t('shared.links', 'Links')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>Links</SectionTitle>
+        <SectionTitle>{t('shared.links', 'Links')}</SectionTitle>
       )}
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
@@ -197,7 +210,7 @@ export function TrickLinks({
       ))}
       {links.length === 0 && editable ? (
         <Text size="xs" c="dimmed">
-          No links yet.
+          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('link', 0) })}
         </Text>
       ) : null}
       {trick.owned && (editing || adding) ? <AddLinkForm trickId={trick.id} /> : null}

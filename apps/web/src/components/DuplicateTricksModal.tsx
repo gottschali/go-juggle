@@ -7,6 +7,7 @@ import type { TrickGroup } from '../api/types'
 import { MergeIcon } from '../icons'
 import { trickHref } from '../lib/routes'
 import { MergeTricksModal } from './MergeTricksModal'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The user's tricks that share a pattern (1663, 3166 and 6631 are one
@@ -19,6 +20,7 @@ export function DuplicateTricksModal({
   opened: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const query = useQuery({ ...trickQueries.duplicates(), enabled: opened })
   const [merging, setMerging] = useState<TrickGroup | null>(null)
   const groups = query.data ?? []
@@ -27,20 +29,22 @@ export function DuplicateTricksModal({
       <Modal
         opened={opened && !merging}
         onClose={onClose}
-        title="Tricks of the same pattern"
+        title={t('trick.tricksOfTheSamePattern', 'Tricks of the same pattern')}
         size="lg"
       >
         {query.isLoading ? (
           <Loader />
         ) : groups.length === 0 ? (
           <Text size="sm" c="dimmed">
-            No two of your tricks share a pattern.
+            {t('trick.noTwoOfYourTricksShareAPattern', 'No two of your tricks share a pattern.')}
           </Text>
         ) : (
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              Their siteswaps are rotations of each other, so they are one pattern. Merge them to
-              keep one trick with all their logs and goals.
+              {t(
+                'trick.theirSiteswapsAreRotationsOfEachOtherSo',
+                'Their siteswaps are rotations of each other, so they are one pattern. Merge them to keep one trick with all their logs and goals.',
+              )}
             </Text>
             {groups.map((g) => (
               <Paper key={g.pattern} p="xs" radius="sm" data-testid={`duplicates-${g.pattern}`}>
@@ -68,7 +72,7 @@ export function DuplicateTricksModal({
                     leftSection={<MergeIcon size={14} />}
                     onClick={() => setMerging(g)}
                   >
-                    Merge
+                    {t('shared.merge', 'Merge')}
                   </Button>
                 </Group>
               </Paper>

@@ -1,5 +1,6 @@
 import { Code, Group, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { accentColor, themeVar } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 interface SiteswapStatesSequenceProps {
   states: string[]
@@ -18,6 +19,7 @@ export function SiteswapStatesSequence({
   onStateClick,
   activeState,
 }: SiteswapStatesSequenceProps) {
+  const { t } = useTranslation()
   if (states.length === 0) return null
   return (
     <Group gap="xs" wrap="wrap" align="center">
@@ -34,10 +36,14 @@ export function SiteswapStatesSequence({
         return (
           <Group key={i} gap="xs" align="center" wrap="nowrap">
             {onStateClick ? (
-              <Tooltip label="Show in the state graph">
+              <Tooltip label={t('ui.showInTheStateGraph', 'Show in the state graph')}>
                 <UnstyledButton
                   onClick={() => onStateClick(state)}
-                  aria-label={`Show state ${state} in the state graph`}
+                  aria-label={t(
+                    'ui.showStateInTheStateGraph',
+                    'Show state {{state}} in the state graph',
+                    { state },
+                  )}
                   aria-pressed={active}
                 >
                   {code}

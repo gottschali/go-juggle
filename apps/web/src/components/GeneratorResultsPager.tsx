@@ -1,5 +1,6 @@
 import { Group, Pagination, Select, Text } from '@mantine/core'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, pageCountOf, pageSizeOf } from '../lib/paging'
+import { useTranslation } from 'react-i18next'
 
 interface GeneratorResultsPagerProps {
   total: number
@@ -21,6 +22,7 @@ export function GeneratorResultsPager({
   pageSize,
   onPageSizeChange,
 }: GeneratorResultsPagerProps) {
+  const { t } = useTranslation()
   const size = pageSizeOf(pageSize)
   const pageCount = pageCountOf(total, size)
   const first = size <= 0 ? 1 : (page - 1) * size + 1
@@ -29,14 +31,23 @@ export function GeneratorResultsPager({
   return (
     <Group justify="space-between" gap="xs" wrap="wrap">
       <Text size="xs" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {total === 0 ? 'No results' : `Showing ${first}–${last} of ${total}`}
+        {total === 0
+          ? t('generator.noResults', 'No results')
+          : t('generator.showingFirstLastOfTotal', 'Showing {{first}}–{{last}} of {{total}}', {
+              first,
+              last,
+              total,
+            })}
       </Text>
       <Group gap="xs" wrap="nowrap">
         <Select
-          aria-label="Results per page"
+          aria-label={t('generator.resultsPerPage', 'Results per page')}
           data={PAGE_SIZES.map((value) => ({
             value,
-            label: value === 'all' ? 'All' : `${value} / page`,
+            label:
+              value === 'all'
+                ? t('generator.all', 'All')
+                : t('generator.valuePage', '{{value}} / page', { value }),
           }))}
           value={pageSize}
           onChange={(value) => onPageSizeChange(value ?? DEFAULT_PAGE_SIZE)}

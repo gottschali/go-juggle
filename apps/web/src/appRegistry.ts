@@ -27,6 +27,7 @@ import {
 } from './icons'
 import type { ComponentType } from 'react'
 import type { PatternFeature } from './lib/patternFeatures'
+import i18next from 'i18next'
 
 /**
  * Single source of truth for the mini apps: label, route, icon, descriptions,
@@ -344,24 +345,40 @@ export interface NavGroup {
 export const navGroups: NavGroup[] = [
   {
     id: 'tools',
-    label: 'Siteswap Tools',
+    get label() {
+      return i18next.t('shared.siteswapTools', 'Siteswap Tools')
+    },
     Icon: SiteswapToolsIcon,
     defaultOpened: true,
     items: [siteswapToolsOverview, ...siteswapTools],
   },
   {
     id: 'practice',
-    label: 'Practice',
+    get label() {
+      return i18next.t('shared.practice', 'Practice')
+    },
     Icon: PracticeIcon,
     defaultOpened: true,
     items: practiceApps,
   },
   {
     id: 'dev',
-    label: 'Dev',
+    get label() {
+      return i18next.t('navigation.dev', 'Dev')
+    },
     Icon: ExperimentalIcon,
     defaultOpened: false,
-    items: [{ id: 'api-docs', label: 'API Docs', href: apiDocsUrl, Icon: ApiDocsIcon }, ...devApps],
+    items: [
+      {
+        id: 'api-docs',
+        get label() {
+          return i18next.t('navigation.apiDocs', 'API Docs')
+        },
+        href: apiDocsUrl,
+        Icon: ApiDocsIcon,
+      },
+      ...devApps,
+    ],
   },
 ]
 

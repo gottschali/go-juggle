@@ -7,6 +7,7 @@ import { FeedbackSection } from '../components/FeedbackForm'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { SupportedBy } from '../components/SupportedBy'
 import { InstagramEmbed } from '../components/InstagramEmbed'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The static pages, written in Markdown under src/content. The content is
@@ -18,12 +19,16 @@ type StaticPageName = keyof typeof staticPages
 
 /** One static page, rendered from its Markdown; the about page ends with a juggling video, who supports Go Juggle and the feedback form. */
 export default function StaticPage({ name }: { name: StaticPageName }) {
+  const { t } = useTranslation()
   return (
     <Container size="sm" py="md">
       <MarkdownContent markdown={staticPages[name]} />
       {name === 'about' ? (
         <>
-          <InstagramEmbed postId="Dbk8tuHool_" title="Juggling on Instagram" />
+          <InstagramEmbed
+            postId="Dbk8tuHool_"
+            title={t('pages.jugglingOnInstagram', 'Juggling on Instagram')}
+          />
           <SupportedBy />
           <FeedbackSection />
         </>

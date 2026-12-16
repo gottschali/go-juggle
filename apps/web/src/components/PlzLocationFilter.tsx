@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { geoAdminQueries } from '../lib/plzGeo'
 import { neutralColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 export interface LocationFilterValue {
   label: string
@@ -25,6 +26,7 @@ export function PlzLocationFilter({
   radiusKm,
   onRadiusChange,
 }: PlzLocationFilterProps) {
+  const { t } = useTranslation()
   const [input, setInput] = useState('')
   const [debounced] = useDebouncedValue(input, 300)
 
@@ -47,8 +49,8 @@ export function PlzLocationFilter({
   return (
     <Group gap="xs" wrap="nowrap">
       <Autocomplete
-        placeholder="Near a place, e.g. Bern"
-        aria-label="Filter by location"
+        placeholder={t('plz.nearAPlaceEgBern', 'Near a place, e.g. Bern')}
+        aria-label={t('plz.filterByLocation', 'Filter by location')}
         value={value ? value.label : input}
         data={options}
         onChange={(next) => {
@@ -59,7 +61,7 @@ export function PlzLocationFilter({
         w={220}
       />
       <NumberInput
-        aria-label="Radius in km"
+        aria-label={t('plz.radiusInKm', 'Radius in km')}
         value={radiusKm}
         onChange={(next) => {
           if (typeof next === 'number' && next > 0) onRadiusChange(next)
@@ -73,7 +75,7 @@ export function PlzLocationFilter({
       {value ? (
         <ActionIcon
           color={neutralColor}
-          aria-label="Clear location filter"
+          aria-label={t('plz.clearLocationFilter', 'Clear location filter')}
           onClick={() => {
             setInput('')
             onChange(null)

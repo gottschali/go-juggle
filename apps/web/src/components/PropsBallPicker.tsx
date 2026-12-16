@@ -1,8 +1,10 @@
+import { lowercaseFirst } from '../lib/translationText'
 import { NumberInput } from '@mantine/core'
 import { useState } from 'react'
 import { Group, Text, UnstyledButton } from '@mantine/core'
 import { accentColor } from '../colors'
 import { ballColors, themeVar } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 // Phosphor "Sphere" fill icon - inline SVG (viewBox 0 0 256 256)
 function SphereIcon({
@@ -44,10 +46,11 @@ type InputMode = {
 type PropsBallPickerProps = (PickerMode | InputMode) & { max?: number }
 
 export function PropsBallPicker(props: PropsBallPickerProps) {
+  const { t } = useTranslation()
   const { max = 9 } = props
 
   if (props.mode === 'input') {
-    const { value, onChange, label = 'Props', min, w } = props
+    const { value, onChange, label = t('shared.props', 'Props'), min, w } = props
     return <NumberInput label={label} min={min} max={max} value={value} onChange={onChange} w={w} />
   }
 
@@ -66,13 +69,14 @@ function PickerBody({
   max: number
   ballSize: number
 }) {
+  const { t } = useTranslation()
   const [hover, setHover] = useState(0)
   const active = hover || value
 
   return (
     <div>
       <Text size="sm" fw={600} mb={7} lh={1.3}>
-        Props
+        {t('shared.props', 'Props')}
       </Text>
       <Group gap={12} align="center" wrap="nowrap">
         <Group
@@ -87,8 +91,12 @@ function PickerBody({
             return (
               <UnstyledButton
                 key={n}
-                aria-label={`${n} prop${n > 1 ? 's' : ''}`}
-                title={`${n} prop${n > 1 ? 's' : ''}`}
+                aria-label={
+                  n > 1 ? t('ui.nProps', '{{n}} props', { n }) : t('ui.nProp', '{{n}} prop', { n })
+                }
+                title={
+                  n > 1 ? t('ui.nProps', '{{n}} props', { n }) : t('ui.nProp', '{{n}} prop', { n })
+                }
                 onMouseEnter={() => setHover(n)}
                 onClick={() => onChange(n)}
                 style={{
@@ -122,7 +130,8 @@ function PickerBody({
           <Text component="span" fw={700} size="md" c={accentColor}>
             {value}
           </Text>{' '}
-          prop{value !== 1 ? 's' : ''}
+          {lowercaseFirst(t('shared.prop', 'prop'))}
+          {value !== 1 ? 's' : ''}
         </Text>
       </Group>
     </div>

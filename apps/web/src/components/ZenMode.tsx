@@ -32,6 +32,7 @@ import { HandSidePicker } from './HandSide'
 import { TrickPicker } from './TrickPicker'
 import classes from './ZenMode.module.css'
 import { errorMessage } from '../api/auth'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Keeps the screen on while mounted: a phone propped up against a wall
@@ -66,11 +67,17 @@ function useScreenWakeLock() {
 
 /** Where the session stands against the current entry's bar, as a line and a bar. */
 function EntryProgress({ entry }: { entry: PlanEntry }) {
+  const { t } = useTranslation()
   const label = entryProgress(entry)
   if (!entry.bar || label === null) return null
   const met = entryMet(entry)
   return (
-    <Stack gap={4} w={200} mx="auto" aria-label="Progress against the bar">
+    <Stack
+      gap={4}
+      w={200}
+      mx="auto"
+      aria-label={t('ui.progressAgainstTheBar', 'Progress against the bar')}
+    >
       <Text size="sm" ta="center" c={met ? achievedColor : 'dimmed'}>
         {label}
       </Text>
@@ -96,6 +103,7 @@ interface ZenPracticeProps {
 }
 
 function ZenPractice({ sessionId }: ZenPracticeProps) {
+  const { t } = useTranslation()
   useScreenWakeLock()
   const queryClient = useQueryClient()
   const { settings, setSetting } = useDurationTimerSettings()
@@ -138,7 +146,13 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
 
   const summary = [
     seconds !== null ? formatDuration(seconds) : null,
-    catches !== '' ? `${catches} ${catches === 1 ? 'catch' : 'catches'}` : null,
+    catches !== ''
+      ? t('countCatches', {
+          defaultValue_one: '{{count}} catch',
+          defaultValue_other: '{{count}} catches',
+          count: catches,
+        })
+      : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -180,16 +194,20 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
     <div className={classes.screen} {...swipe}>
       <Group justify="space-between" wrap="nowrap">
         {/* Mantine pushes the close button to the end of a header; here it leads. */}
-        <Modal.CloseButton aria-label="Close zen mode" size="lg" style={{ marginInlineStart: 0 }} />
+        <Modal.CloseButton
+          aria-label={t('ui.closeZenMode', 'Close zen mode')}
+          size="lg"
+          style={{ marginInlineStart: 0 }}
+        />
         {/* The dialog's name for a screen reader; the screen itself stays bare. */}
         <Modal.Title>
-          <VisuallyHidden>Zen mode</VisuallyHidden>
+          <VisuallyHidden>{t('shared.zenMode', 'Zen mode')}</VisuallyHidden>
         </Modal.Title>
         <ActionIcon
           size="lg"
           variant={showSettings ? 'light' : 'subtle'}
           color={neutralColor}
-          aria-label="Timer settings"
+          aria-label={t('shared.timerSettings', 'Timer settings')}
           aria-expanded={showSettings}
           onClick={() => setShowSettings((s) => !s)}
         >
@@ -203,7 +221,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
             <ActionIcon
               size="xl"
               color={neutralColor}
-              aria-label="Previous trick"
+              aria-label={t('shared.previousTrick', 'Previous trick')}
               onClick={() => step(-1)}
               disabled={trickEntries.length < 2}
             >
@@ -214,13 +232,16 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
                 {trick ? trickLabel(trick) : ' '}
               </Text>
               <Text size="xs" c="dimmed">
-                {current + 1} of {trickEntries.length} in the plan
+                {current + 1}{' '}
+                {t('ui.ofLengthInThePlan', 'of {{length}} in the plan', {
+                  length: trickEntries.length,
+                })}
               </Text>
             </Stack>
             <ActionIcon
               size="xl"
               color={neutralColor}
-              aria-label="Next trick"
+              aria-label={t('shared.nextTrick', 'Next trick')}
               onClick={() => step(1)}
               disabled={trickEntries.length < 2}
             >
@@ -260,7 +281,11 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
               <PlayIcon size={20} weight="fill" />
             )}
             <Text fz="lg" fw={600} inherit>
-              {timer.running ? 'Stop' : timer.stopped ? 'Again' : 'Start'}
+              {timer.running
+                ? t('shared.stop', 'Stop')
+                : timer.stopped
+                  ? t('ui.again', 'Again')
+                  : t('shared.start', 'Start')}
             </Text>
           </Group>
         </Stack>
@@ -270,7 +295,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
         <Stack gap="sm">
           <TimerSettingsFields settings={settings} setSetting={setSetting} size="md" />
           <Button variant="default" onClick={() => setShowSettings(false)}>
-            Done
+            {t('common:done', 'Done')}
           </Button>
         </Stack>
       ) : (
@@ -278,15 +303,19 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
           {short ? (
             <Text size="sm" c={dangerColor} ta="center">
               {settings.minimumSeconds > 1
-                ? `Shorter than the minimum of ${formatDuration(settings.minimumSeconds)}, so the time doesn't count.`
-                : 'Too short to count.'}
+                ? t(
+                    'ui.shorterThanTheMinimumOfMinimumSecondsSo',
+                    "Shorter than the minimum of {{minimumSeconds}}, so the time doesn't count.",
+                    { minimumSeconds: formatDuration(settings.minimumSeconds) },
+                  )
+                : t('shared.tooShortToCount', 'Too short to count.')}
             </Text>
           ) : null}
           <Group gap="xs" wrap="nowrap" align="flex-end">
             <NumberInput
               size="lg"
-              label="Catches"
-              placeholder="Optional"
+              label={t('shared.catchesLabel', 'Catches')}
+              placeholder={t('ui.optional', 'Optional')}
               value={catches}
               onChange={(v) => setCatches(typeof v === 'number' ? v : '')}
               min={0}
@@ -304,14 +333,16 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
               loading={log.isPending}
               disabled={!canLog}
             >
-              {summary ? `Log ${summary}` : 'Log'}
+              {summary
+                ? t('ui.logSummary', 'Log {{summary}}', { summary })
+                : t('shared.log', 'Log')}
             </Button>
             {timer.stopped || catches !== '' ? (
-              <Tooltip label="Discard this run">
+              <Tooltip label={t('ui.discardThisRun', 'Discard this run')}>
                 <ActionIcon
                   size={50}
                   variant="default"
-                  aria-label="Discard this run"
+                  aria-label={t('ui.discardThisRun', 'Discard this run')}
                   onClick={() => {
                     timer.reset()
                     setCatches('')
@@ -329,7 +360,11 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
             mih={22}
             aria-live="polite"
           >
-            {log.isError ? errorMessage(log.error) : logged ? `Logged ${logged}.` : ''}
+            {log.isError
+              ? errorMessage(log.error)
+              : logged
+                ? t('ui.logged', 'Logged {{logged}}.', { logged })
+                : ''}
           </Text>
         </Stack>
       )}

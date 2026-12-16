@@ -17,6 +17,9 @@ import {
   TREND_MIN_DAYS,
   type ProgressionWindow,
 } from '../../lib/progression'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../../lib/entityName'
+import i18next from 'i18next'
 
 interface TrickProgressionChartProps {
   /** The trick's logs, any order; the chart groups them by day. */
@@ -38,8 +41,12 @@ const DAY_MS = 86_400_000
 /** How a goal's predicted day sits with its deadline. */
 const deadlineNote = (eta: Date, deadline: Date) =>
   eta.getTime() <= deadline.getTime()
-    ? `, before its ${dateFormat.format(deadline)} deadline`
-    : `, after its ${dateFormat.format(deadline)} deadline`
+    ? i18next.t('trick.beforeItsFormatDeadline', ', before its {{format}} deadline', {
+        format: dateFormat.format(deadline),
+      })
+    : i18next.t('trick.afterItsFormatDeadline', ', after its {{format}} deadline', {
+        format: dateFormat.format(deadline),
+      })
 
 /** "359 catches" or "1m 51s". */
 const valueLabel = (metric: Metric, value: number) =>
@@ -78,6 +85,7 @@ export function TrickProgressionChart({
   truncated = false,
   height = 220,
 }: TrickProgressionChartProps) {
+  const { t } = useTranslation()
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const [metric, setMetric] = useState<Metric>(() => primaryMetric(logs))
   const [windowValue, setWindowValue] = useState<ProgressionWindow>('90')
@@ -123,7 +131,7 @@ export function TrickProgressionChart({
         <Group gap="xs">
           <SegmentedControl
             size="xs"
-            aria-label="Look back over"
+            aria-label={t('trick.lookBackOver', 'Look back over')}
             value={windowValue}
             onChange={(v) => setWindowValue(v as ProgressionWindow)}
             data={progressionWindows.map(({ value, label }) => ({ value, label }))}
@@ -131,30 +139,32 @@ export function TrickProgressionChart({
           {canSwitch ? (
             <SegmentedControl
               size="xs"
-              aria-label="Read runs as"
+              aria-label={t('trick.readRunsAs', 'Read runs as')}
               value={metric}
               onChange={(v) => setMetric(v as Metric)}
               data={[
-                { value: 'catches', label: 'Catches' },
-                { value: 'duration', label: 'Time' },
+                { value: 'catches', label: t('shared.catchesLabel', 'Catches') },
+                { value: 'duration', label: t('shared.time', 'Time') },
               ]}
             />
           ) : null}
         </Group>
         <SegmentedControl
           size="xs"
-          aria-label="Show as"
+          aria-label={t('trick.showAs', 'Show as')}
           value={view}
           onChange={(v) => setView(v as 'chart' | 'table')}
           data={[
-            { value: 'chart', label: 'Chart' },
-            { value: 'table', label: 'Table' },
+            { value: 'chart', label: t('shared.chart', 'Chart') },
+            { value: 'table', label: t('shared.table', 'Table') },
           ]}
         />
       </Group>
       {days.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No runs to chart yet.
+          {t('trick.noRunsToChartYet', 'No {{entity}} to chart yet.', {
+            entity: entityName('run', 0),
+          })}
         </Text>
       ) : view === 'chart' ? (
         <LineChart
@@ -164,10 +174,14 @@ export function TrickProgressionChart({
           withLegend
           legendProps={{ verticalAlign: 'bottom', height: 40 }}
           series={[
-            { name: 'best', label: 'Best of the day', color: progressionColors.day },
+            {
+              name: 'best',
+              label: t('trick.bestOfTheDay', 'Best of the day'),
+              color: progressionColors.day,
+            },
             {
               name: 'record',
-              label: 'Record',
+              label: t('shared.record', 'Record'),
               color: progressionColors.record,
               curveType: 'stepAfter',
             },
@@ -186,7 +200,9 @@ export function TrickProgressionChart({
           curveType="linear"
           referenceLines={lines.map((l) => ({
             y: l.target,
-            label: `Goal ${format(l.target)}${l.met ? ', met' : ''}`,
+            label: l.met
+              ? t('trick.goalTargetMet', 'Goal {{target}}, met', { target: format(l.target) })
+              : t('trick.goalTarget', 'Goal {{target}}', { target: format(l.target) }),
             labelPosition: 'insideTopRight',
             color: progressionColors.goal,
             strokeDasharray: '2 3',
@@ -237,12 +253,21 @@ export function TrickProgressionChart({
                   </Text>
                   {best != null ? (
                     <Text size="sm" fw={600}>
-                      Best: {format(best)}
+                      {t('shared.labelWithColon', '{{label}}:', {
+                        label: t('shared.best', 'Best'),
+                      })}{' '}
+                      {format(best)}
                     </Text>
                   ) : null}
-                  {record != null ? <Text size="xs">Record: {format(record)}</Text> : null}
+                  {record != null ? (
+                    <Text size="xs">
+                      {t('trick.record2', 'Record:')} {format(record)}
+                    </Text>
+                  ) : null}
                   {best == null && ahead != null ? (
-                    <Text size="xs">Trend: about {format(ahead)}</Text>
+                    <Text size="xs">
+                      {t('trick.trendAbout', 'Trend: about')} {format(ahead)}
+                    </Text>
                   ) : null}
                 </Paper>
               )
@@ -254,9 +279,9 @@ export function TrickProgressionChart({
           <Table striped>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Day</Table.Th>
-                <Table.Th ta="right">Best</Table.Th>
-                <Table.Th ta="right">Record</Table.Th>
+                <Table.Th>{t('trick.day', 'Day')}</Table.Th>
+                <Table.Th ta="right">{t('shared.best', 'Best')}</Table.Th>
+                <Table.Th ta="right">{t('shared.record', 'Record')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -274,31 +299,59 @@ export function TrickProgressionChart({
       {lines.map((l) =>
         l.eta ? (
           <Text key={l.goal.id} size="xs">
-            Goal {format(l.target)}: about {dateFormat.format(l.eta)} at this rate
-            {l.goal.deadline ? deadlineNote(l.eta, new Date(l.goal.deadline)) : null}.
+            {t(
+              l.goal.deadline ? 'goalProgressEstimateWithDeadline' : 'goalProgressEstimate',
+              l.goal.deadline
+                ? '{{goal}} {{target}}: about {{format}} at this rate{{deadline}}.'
+                : '{{goal}} {{target}}: about {{format}} at this rate.',
+              {
+                goal: entityName('goal', 1, 'title'),
+                target: format(l.target),
+                format: dateFormat.format(l.eta),
+                deadline: l.goal.deadline
+                  ? deadlineNote(l.eta, new Date(l.goal.deadline))
+                  : undefined,
+              },
+            )}
           </Text>
         ) : null,
       )}
       {truncated && windowDays > 90 ? (
         <Text size="xs" c="dimmed">
-          From your newest {logs.length} logs; older ones are left out.
+          {t(
+            'trick.fromYourNewestLengthLogsOlderOnesAreLeft',
+            'From your newest {{length}} logs; older ones are left out.',
+            { length: logs.length },
+          )}
         </Text>
       ) : null}
       {prediction ? (
         <Text size="xs">
-          At this rate, a day&apos;s best of about {format(prediction.value)} by{' '}
-          {tickFormat.format(prediction.t)}.
+          {t(
+            'trick.dailyBestPrediction',
+            'At this rate, a day’s best will be about {{best}} by {{date}}.',
+            {
+              best: format(prediction.value),
+              date: tickFormat.format(prediction.t),
+            },
+          )}
         </Text>
       ) : showTrend && !fit.fitsRecent ? (
         <Text size="xs" c="dimmed">
-          Your recent days have left this window&apos;s trend behind; a shorter window predicts from
-          them.
+          {t(
+            'trick.yourRecentDaysHaveLeftThisWindowsTrend',
+            "Your recent days have left this window's trend behind; a shorter window predicts from them.",
+          )}
         </Text>
       ) : days.length > 0 && !showTrend ? (
         <Text size="xs" c="dimmed">
           {fit == null
-            ? `A trend shows from ${TREND_MIN_DAYS} days of practice over two weeks.`
-            : 'No clear trend in the recent days yet.'}
+            ? t(
+                'trick.aTrendShowsFromTrendMinDaysOfPractice',
+                'A trend shows from {{TREND_MIN_DAYS}} days of practice over two weeks.',
+                { TREND_MIN_DAYS },
+              )
+            : t('trick.noClearTrendInTheRecentDaysYet', 'No clear trend in the recent days yet.')}
         </Text>
       ) : null}
     </Stack>

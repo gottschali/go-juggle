@@ -18,6 +18,7 @@ import {
 import { formatBeats } from '../lib/polyrhythm'
 import { throwToChar } from '../lib/siteswapNotation'
 import type { ArcProblems } from '../lib/siteswapExplorer'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Animation of a landing-site swap: the arrows of `from` and `to` glide from
@@ -189,6 +190,7 @@ function LineDiagram({
   slide,
   align = 'center',
 }: SiteswapDiagramProps) {
+  const { t } = useTranslation()
   const [hovered, setHovered] = useState<number | null>(null)
   const [hoveredBeat, setHoveredBeat] = useState<number | null>(null)
   const interactive = onPickSite !== undefined
@@ -239,7 +241,12 @@ function LineDiagram({
         width={layout.width}
         height={layout.height}
         role={interactive ? 'group' : 'img'}
-        aria-label={label ?? `Ladder diagram of ${model.notation}`}
+        aria-label={
+          label ??
+          t('ui.ladderDiagramOfNotation', 'Ladder diagram of {{notation}}', {
+            notation: model.notation,
+          })
+        }
         style={{
           display: 'block',
           margin: align === 'center' ? '0 auto' : undefined,
@@ -363,7 +370,9 @@ function LineDiagram({
                 style={pick ? { cursor: 'pointer' } : undefined}
                 role={pick ? 'button' : undefined}
                 tabIndex={pick ? 0 : undefined}
-                aria-label={pick ? `Beat ${site + 1}` : undefined}
+                aria-label={
+                  pick ? t('ui.beatSite', 'Beat {{site}}', { site: site + 1 }) : undefined
+                }
                 onKeyDown={
                   pick
                     ? (e) => {
@@ -484,7 +493,7 @@ function LineDiagram({
             fontWeight="700"
             fill="var(--mantine-color-text)"
           >
-            state {beatState.text}
+            {t('ui.stateText', 'state {{text}}', { text: beatState.text })}
           </text>
         ) : null}
       </svg>
@@ -508,6 +517,7 @@ function CircleDiagram({
   label,
   maxWidth = 330,
 }: SiteswapDiagramProps) {
+  const { t } = useTranslation()
   const [hovered, setHovered] = useState<number | null>(null)
   const interactive = onPickSite !== undefined
   const coloring = coloringOf(model, colorBy, problems)
@@ -528,7 +538,12 @@ function CircleDiagram({
     <svg
       viewBox={`0 0 ${layout.size} ${layout.size}`}
       role={interactive ? 'group' : 'img'}
-      aria-label={label ?? `Permutation circle of ${model.notation}`}
+      aria-label={
+        label ??
+        t('ui.permutationCircleOfNotation', 'Permutation circle of {{notation}}', {
+          notation: model.notation,
+        })
+      }
       style={{ width: '100%', maxWidth, display: 'block', margin: '0 auto', userSelect: 'none' }}
       onPointerLeave={() => setHovered(null)}
     >
@@ -656,7 +671,14 @@ function CircleDiagram({
                 style={{ cursor: 'pointer' }}
                 role="button"
                 tabIndex={0}
-                aria-label={`Beat ${site + 1}${n.throw ? `, throw ${throwToChar(n.throw.height)}` : ''}`}
+                aria-label={
+                  n.throw
+                    ? t('ui.beatSiteThrowToChar', 'Beat {{site}}, throw {{throwToChar}}', {
+                        site: site + 1,
+                        throwToChar: throwToChar(n.throw.height),
+                      })
+                    : t('ui.beatSite', 'Beat {{site}}', { site: site + 1 })
+                }
                 onClick={pick}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

@@ -21,12 +21,14 @@ import { SiteswapLink } from './SiteswapLink'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { PatternPreview } from './PatternPreview'
 import { useUrlState } from '../lib/urlState'
+import { useTranslation } from 'react-i18next'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
 
 /** The mountain's name, linked to its article, and who took its picture. */
 function MountainName({ entry }: { entry: MountainEntry }) {
+  const { t } = useTranslation()
   return (
     <div>
       {entry.article ? (
@@ -38,7 +40,7 @@ function MountainName({ entry }: { entry: MountainEntry }) {
       )}
       {imageCredit(entry) ? (
         <Text size="xs" c="dimmed">
-          Picture: {imageCredit(entry)}
+          {t('plz.picture2', 'Picture:')} {imageCredit(entry)}
         </Text>
       ) : null}
     </div>
@@ -46,6 +48,7 @@ function MountainName({ entry }: { entry: MountainEntry }) {
 }
 
 export default function MountainSiteswapsPanel() {
+  const { t } = useTranslation()
   const [search, setSearch] = useUrlState('search')
   const [saving, setSaving] = useState(false)
   const loggedIn = Boolean(useCurrentUser().data)
@@ -57,7 +60,12 @@ export default function MountainSiteswapsPanel() {
 
   if (query.error instanceof Error) {
     return (
-      <Alert color={dangerColor} title="Unable to load the mountains">
+      <Alert
+        color={dangerColor}
+        title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+          noun: t('plz.mountains', 'mountains'),
+        })}
+      >
         {query.error.message}
       </Alert>
     )
@@ -69,22 +77,34 @@ export default function MountainSiteswapsPanel() {
         challenge={challenge}
         noun="mountains"
         where="on its summit"
-        pitch="Climb them all: the Mountain Challenge tracks which heights you have juggled on the summit."
+        pitch={t(
+          'plz.climbThemAllTheMountainChallengeTracks',
+          'Climb them all: the Mountain Challenge tracks which heights you have juggled on the summit.',
+        )}
         summary={
           <>
-            {entries.length} of the mountains in{' '}
-            <Anchor href={query.data?.source} target="_blank" rel="noopener noreferrer">
-              Wikipedia's list of Swiss mountains
-            </Anchor>{' '}
-            have a height in metres that is a valid siteswap.
+            <Trans
+              i18nKey="plz.mountainsValidSiteswapsSummary"
+              values={{ length: entries.length }}
+              components={{
+                link: (
+                  <Anchor href={query.data?.source} target="_blank" rel="noopener noreferrer">
+                    {' '}
+                  </Anchor>
+                ),
+              }}
+            />
           </>
         }
       />
 
       <Group gap="sm" justify="space-between">
         <TextInput
-          placeholder="Search name, height, siteswap, region"
-          aria-label="Search"
+          placeholder={t(
+            'plz.searchNameHeightSiteswapRegion',
+            'Search name, height, siteswap, region',
+          )}
+          aria-label={t('common:search', 'Search')}
           leftSection={<SearchIcon size={16} />}
           value={search}
           onChange={(event) => void setSearch(event.currentTarget.value)}
@@ -97,12 +117,12 @@ export default function MountainSiteswapsPanel() {
             disabled={visible.length === 0}
             onClick={() => setSaving(true)}
           >
-            Save to list
+            {t('plz.saveToList', 'Save to list')}
           </Button>
         ) : null}
       </Group>
 
-      <JugglingLoaderSuspense message="Loading map...">
+      <JugglingLoaderSuspense message={t('plz.loadingMap', 'Loading map...')}>
         <MountainMap entries={visible} />
       </JugglingLoaderSuspense>
 
@@ -125,7 +145,9 @@ export default function MountainSiteswapsPanel() {
               <Group gap={6}>
                 <SiteswapLink pattern={entry.height} />
                 <Text size="xs" c="dimmed">
-                  m · {entry.balls} balls · normalized
+                  {t('plz.mBallsNormalized', 'm · {{balls}} balls · normalized', {
+                    balls: entry.balls,
+                  })}
                 </Text>
                 <SiteswapLink pattern={entry.siteswap} />
               </Group>
@@ -144,30 +166,30 @@ export default function MountainSiteswapsPanel() {
           },
           {
             accessor: 'name',
-            title: 'Mountain',
+            title: t('plz.mountain', 'Mountain'),
             render: (entry) => <MountainName entry={entry} />,
           },
           {
             accessor: 'height',
-            title: 'Height (m)',
+            title: t('plz.heightM', 'Height (m)'),
             render: (entry) => <SiteswapLink pattern={entry.height} />,
           },
           {
             accessor: 'siteswap',
-            title: 'Normalized',
+            title: t('shared.normalized', 'Normalized'),
             render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
           },
-          { accessor: 'balls', title: 'Balls' },
+          { accessor: 'balls', title: t('shared.balls', 'Balls') },
           {
             accessor: 'region',
-            title: 'Region',
+            title: t('plz.region', 'Region'),
             render: (entry) => [entry.region, entry.massif].filter(Boolean).join(', '),
           },
           ...(challenge.list
             ? [
                 {
                   accessor: 'challenge',
-                  title: 'Challenge',
+                  title: t('plz.challenge', 'Challenge'),
                   render: (entry: MountainEntry) => (
                     <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
                   ),
@@ -182,8 +204,11 @@ export default function MountainSiteswapsPanel() {
           opened
           onClose={() => setSaving(false)}
           notations={visible.map((e) => e.height)}
-          defaultName="Swiss mountain siteswaps"
-          defaultDescription="Swiss mountains whose height in metres is a valid siteswap."
+          defaultName={t('plz.swissMountainSiteswaps', 'Swiss mountain siteswaps')}
+          defaultDescription={t(
+            'plz.swissMountainsWhoseHeightInMetresIsA',
+            'Swiss mountains whose height in metres is a valid siteswap.',
+          )}
         />
       ) : null}
     </Stack>

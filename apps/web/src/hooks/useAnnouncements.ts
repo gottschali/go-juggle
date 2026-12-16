@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { announcementQueries, dismissAnnouncement, type Announcement } from '../api/announcements'
 import { useCurrentUser } from './useCurrentUser'
 import { useDismissedIds } from './useDismissedIds'
+import i18next from 'i18next'
 
 const DISMISSED_KEY = 'announcements-dismissed'
 
@@ -20,7 +21,12 @@ export function useAnnouncements(): {
   const [dismissedHere, dismissHere] = useDismissedIds(DISMISSED_KEY)
   const dismissOnServer = useMutation({
     mutationFn: dismissAnnouncement,
-    meta: { errorTitle: 'Could not dismiss the announcement' },
+    meta: {
+      errorTitle: i18next.t(
+        'shared.couldNotDismissTheAnnouncement',
+        'Could not dismiss the announcement',
+      ),
+    },
     // A failed dismissal brings the announcement back.
     onSettled: () => queryClient.invalidateQueries({ queryKey: announcementQueries.all() }),
   })

@@ -3,13 +3,30 @@ import { AddIcon, ShortenIcon } from '../../icons'
 import { formatPassingInterface, type InterfaceBeat } from '../../lib/passingInterface'
 import { fieldHintId, fieldLabelId } from '../../lib/fieldHint'
 import { FieldLabel } from '../FieldLabel'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const FIELD_ID = 'passing-interface'
 
 const BEATS: { beat: InterfaceBeat; label: string }[] = [
-  { beat: 'p', label: 'Pass' },
-  { beat: 's', label: 'Self' },
-  { beat: '?', label: 'Either' },
+  {
+    beat: 'p',
+    get label() {
+      return i18next.t('ui.pass', 'Pass')
+    },
+  },
+  {
+    beat: 's',
+    get label() {
+      return i18next.t('ui.self', 'Self')
+    },
+  },
+  {
+    beat: '?',
+    get label() {
+      return i18next.t('ui.either', 'Either')
+    },
+  },
 ]
 
 const beatName = (beat: InterfaceBeat) => BEATS.find((b) => b.beat === beat)?.label ?? beat
@@ -32,6 +49,7 @@ export function PassingInterfaceInput({
   /** The most beats it may have, an odd number. */
   maxLength: number
 }) {
+  const { t } = useTranslation()
   const beats = [...value] as InterfaceBeat[]
   const setBeat = (i: number, beat: InterfaceBeat) =>
     onChange(beats.map((b, j) => (j === i ? beat : b)).join(''))
@@ -42,9 +60,12 @@ export function PassingInterfaceInput({
     <Stack gap={6}>
       <FieldLabel
         fieldId={FIELD_ID}
-        label="Passing interface"
-        hintLabel="About the passing interface"
-        hint="For two jugglers throwing in turn, four handed: whether each prop one juggler catches arrives as a pass or a self. Patterns with the same interface fit together, so each juggler can switch between them. It sets the period."
+        label={t('shared.passingInterface', 'Passing Interface')}
+        hintLabel={t('ui.aboutThePassingInterface', 'About the passing interface')}
+        hint={t(
+          'ui.forTwoJugglersThrowingInTurnFourHanded',
+          'For two jugglers throwing in turn, four handed: whether each prop one juggler catches arrives as a pass or a self. Patterns with the same interface fit together, so each juggler can switch between them. It sets the period.',
+        )}
       />
       <Group
         id={FIELD_ID}
@@ -64,7 +85,10 @@ export function PassingInterfaceInput({
                 p={0}
                 ff="monospace"
                 fz="lg"
-                aria-label={`Beat ${i + 1}: ${beatName(beat)}`}
+                aria-label={t('ui.beatIBeatName', 'Beat {{i}}: {{beatName}}', {
+                  i: i + 1,
+                  beatName: beatName(beat),
+                })}
               >
                 {formatPassingInterface(beat)}
               </Button>
@@ -92,26 +116,36 @@ export function PassingInterfaceInput({
             leftSection={<AddIcon size={16} />}
             onClick={() => onChange('pss')}
           >
-            Set a passing interface
+            {t('ui.setAPassingInterface', 'Set a passing interface')}
           </Button>
         ) : (
           <Group gap={4}>
-            <Tooltip label="Add two beats">
+            <Tooltip label={t('ui.addTwoBeats', 'Add two beats')}>
               <ActionIcon
                 variant="default"
                 size="lg"
-                aria-label="Add two beats"
+                aria-label={t('ui.addTwoBeats', 'Add two beats')}
                 onClick={grow}
                 disabled={value.length + 2 > maxLength}
               >
                 <AddIcon size={16} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={value.length === 1 ? 'Remove the interface' : 'Remove two beats'}>
+            <Tooltip
+              label={t('removeTwoBeats', {
+                defaultValue_one: 'Remove the interface',
+                defaultValue_other: 'Remove two beats',
+                count: value.length,
+              })}
+            >
               <ActionIcon
                 variant="default"
                 size="lg"
-                aria-label={value.length === 1 ? 'Remove the interface' : 'Remove two beats'}
+                aria-label={t('removeTwoBeats', {
+                  defaultValue_one: 'Remove the interface',
+                  defaultValue_other: 'Remove two beats',
+                  count: value.length,
+                })}
                 onClick={shrink}
               >
                 <ShortenIcon size={16} />

@@ -16,6 +16,7 @@ import { buildLinks, reconcileNodes } from './reconcile'
 import { edgeColor, edgeColors, edgePath, NODE_RADIUS } from './edgePath'
 import classes from '../../components/SiteswapStateGraph.module.css'
 import { graphNodeColors, themeVar } from '../../colors'
+import i18next from 'i18next'
 
 const DEFAULT_WIDTH = 640
 const DEFAULT_HEIGHT = 480
@@ -101,7 +102,7 @@ export function mountSvgInteractive(
     .attr('markerHeight', 6)
     .attr('orient', 'auto-start-reverse')
     .append('path')
-    .attr('d', 'M 0 0 L 10 5 L 0 10 z')
+    .attr('d', i18next.t('shared.m0L105L010Z', 'M 0 0 L 10 5 L 0 10 z'))
     .attr('fill', 'context-stroke')
   const g = svg.append('g')
   const edgesGroup = g.append('g').attr('class', 'edges')

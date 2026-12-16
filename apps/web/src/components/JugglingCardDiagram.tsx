@@ -4,6 +4,8 @@ import { ActionIcon } from '@mantine/core'
 import { DragHandleIcon } from '../icons'
 import { neutralColor } from '../colors'
 import { orbitColor } from '../lib/orbitColors'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /** Horizontal distance between two states (the width of one card), in drawing units. */
 const COL = 64
@@ -232,7 +234,13 @@ function layoutCards(
 }
 
 const describe = (card: JugglingCard) =>
-  `${card.arrival.join(',') || 'empty'} to ${card.departure.join(',') || 'empty'}${card.isThrow ? ', throw' : ', no throw'}`
+  i18next.t('jugglingCards.arrivalToDepartureVal', '{{arrival}} to {{departure}}{{val}}', {
+    arrival: card.arrival.join(',') || i18next.t('shared.empty2', 'empty'),
+    departure: card.departure.join(',') || i18next.t('shared.empty2', 'empty'),
+    val: card.isThrow
+      ? i18next.t('jugglingCards.throw3', ', throw')
+      : i18next.t('jugglingCards.noThrow', ', no throw'),
+  })
 
 export interface JugglingCardsDiagramProps {
   /** The cards left to right, each starting where the one before ended. */
@@ -282,6 +290,7 @@ export function JugglingCardsDiagram({
   highlightCard = null,
   onMove,
 }: JugglingCardsDiagramProps) {
+  const { t } = useTranslation()
   const [hovered, setHovered] = useState<number | null>(null)
   // a card being dragged: which, and how far it is from its place in drawing units
   const [drag, setDrag] = useState<{ index: number; dx: number; scale: number } | null>(null)
@@ -345,7 +354,9 @@ export function JugglingCardsDiagram({
           role="img"
           aria-label={
             label ??
-            `Juggling cards: ${cards.map((card, i) => `${i + 1}, ${describe(card)}`).join('; ')}`
+            t('jugglingCards.jugglingCards2', 'Juggling cards: {{cards}}', {
+              cards: cards.map((card, i) => `${i + 1}, ${describe(card)}`).join('; '),
+            })
           }
           style={{ display: 'block', width: '100%', userSelect: 'none' }}
           onPointerLeave={() => {
@@ -494,7 +505,7 @@ export function JugglingCardsDiagram({
                 data-handle={i}
                 size={28}
                 color={neutralColor}
-                aria-label={`Move card ${i + 1}`}
+                aria-label={t('jugglingCards.moveCardI', 'Move card {{i}}', { i: i + 1 })}
                 style={{
                   position: 'absolute',
                   left: `${((stub + i * COL + COL / 2 + 9) / width) * 100}%`,
@@ -549,6 +560,12 @@ interface JugglingCardDiagramProps {
  * It fills the width it is given (up to a sensible size) instead of having one.
  */
 export function JugglingCardDiagram({ card }: JugglingCardDiagramProps) {
+  const { t } = useTranslation()
   const cards = useMemo(() => [card], [card])
-  return <JugglingCardsDiagram cards={cards} label={`Card: ${describe(card)}`} />
+  return (
+    <JugglingCardsDiagram
+      cards={cards}
+      label={t('jugglingCards.cardDescribe', 'Card: {{describe}}', { describe: describe(card) })}
+    />
+  )
 }

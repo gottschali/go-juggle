@@ -4,6 +4,7 @@ import { groupByArrival, type JugglingCard } from '../lib/jugglingCards'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsPalette.module.css'
 import { validTextColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 interface JugglingCardsPaletteProps {
   cards: JugglingCard[]
@@ -23,6 +24,7 @@ export function JugglingCardsPalette({
   startState,
   onSelect,
 }: JugglingCardsPaletteProps) {
+  const { t } = useTranslation()
   const [showOtherStates, setShowOtherStates] = useState(false)
   const groups = groupByArrival(cards)
   const inProgress = currentState !== null
@@ -52,8 +54,12 @@ export function JugglingCardsPalette({
       {inProgress && others.length > 0 && (
         <div>
           <UnstyledButton onClick={() => setShowOtherStates((v) => !v)} className={classes.toggle}>
-            {showOtherStates ? 'Hide' : 'Show'} {others.length} other starting state
-            {others.length === 1 ? '' : 's'} (start a new pattern)
+            {showOtherStates ? t('jugglingCards.hide', 'Hide') : t('shared.show', 'Show')}{' '}
+            {t('countOtherStartingStatesStartANewPattern', {
+              defaultValue_one: '{{count}} other starting state (start a new pattern)',
+              defaultValue_other: '{{count}} other starting states (start a new pattern)',
+              count: others.length,
+            })}
           </UnstyledButton>
           {showOtherStates && (
             <Stack gap="lg" mt="sm" opacity={0.5}>
@@ -91,11 +97,12 @@ function CardGroup({
   showLabel: boolean
   disabled?: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <div>
       {showLabel && (
         <Text size="xs" c="dimmed" mb={4}>
-          from state{' '}
+          {t('jugglingCards.fromState', 'from state')}{' '}
           <Text component="span" fw={600}>
             {compositionLabel(arrival)}
           </Text>

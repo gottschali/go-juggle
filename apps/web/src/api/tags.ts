@@ -3,10 +3,10 @@ import { apiClient } from './client'
 import type { Tag, TagAssignment } from './types'
 import { signedInRead } from '../lib/session'
 
-export const fetchTags = async (): Promise<Tag[]> => apiClient.get('tags').json<Tag[]>()
+export const fetchTags = async (): Promise<Tag[]> => apiClient.get('shared.tags').json<Tag[]>()
 
 export const createTag = async (id: string, name: string, color?: string): Promise<Tag> =>
-  apiClient.post('tags', { json: { id, name, color } }).json<Tag>()
+  apiClient.post('shared.tags', { json: { id, name, color } }).json<Tag>()
 
 /** Renames a tag, recolors it, or both; an empty color clears it back to the derived one. */
 export const updateTag = async (

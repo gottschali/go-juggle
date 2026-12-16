@@ -1,4 +1,5 @@
 // The same stylesheets, in the same order, as src/main.tsx.
+import '../src/i18n'
 import '@mantine/core/styles.layer.css'
 import '@mantine/notifications/styles.layer.css'
 import '@mantine/spotlight/styles.layer.css'
@@ -120,3 +121,4 @@ const preview: Preview = {
 }
 
 export default preview
+import '../src/i18n'

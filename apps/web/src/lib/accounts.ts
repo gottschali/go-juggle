@@ -1,6 +1,7 @@
 // One juggler from "Early Egyptian juggling art" (Beni Hasan, public domain, via
 // Wikimedia Commons), the artwork the Library of Juggling list's header shows.
 import libraryOfJugglingIcon from '../assets/accounts/library-of-juggling.webp'
+import i18next from 'i18next'
 
 /**
  * The app's own accounts, which own the built-in lists, by username (the
@@ -8,9 +9,23 @@ import libraryOfJugglingIcon from '../assets/accounts/library-of-juggling.webp'
  * person's name would go, and its icon. Go Juggle's is the app's logo.
  */
 const builtInAccounts: Record<string, { name: string; logo?: boolean; icon?: string }> = {
-  gojuggle: { name: 'Go Juggle', logo: true },
-  libraryofjuggling: { name: 'Library of Juggling', icon: libraryOfJugglingIcon },
-  jugglingrecords: { name: 'Juggling Records' },
+  gojuggle: {
+    get name() {
+      return i18next.t('shared.goJuggle', 'Go Juggle')
+    },
+    logo: true,
+  },
+  libraryofjuggling: {
+    get name() {
+      return i18next.t('shared.libraryOfJuggling', 'Library of Juggling')
+    },
+    icon: libraryOfJugglingIcon,
+  },
+  jugglingrecords: {
+    get name() {
+      return i18next.t('shared.jugglingRecords', 'Juggling Records')
+    },
+  },
 }
 
 /** Go Juggle's own account: the community catalog's, and its built-in tricks'. */

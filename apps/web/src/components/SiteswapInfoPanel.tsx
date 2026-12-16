@@ -1,3 +1,5 @@
+import { lowercaseFirst } from '../lib/translationText'
+import { entityName } from '../lib/entityName'
 import {
   Alert,
   Anchor,
@@ -51,6 +53,7 @@ import { Term } from './Term'
 import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -67,6 +70,7 @@ const na_ize = (value?: string | number | boolean) =>
  * is the one way across.
  */
 function TrickLibraryButton({ notation }: { notation: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const tricksQuery = useQuery(trickQueries.list())
   const add = useMutation({
@@ -85,13 +89,19 @@ function TrickLibraryButton({ notation }: { notation: string }) {
         onClick={() => add.mutate()}
         loading={add.isPending}
       >
-        Add to my tricks
+        {t('siteswapInfo.addToMyTricks', 'Add to my tricks')}
       </Button>
     )
   }
   if (tricks.length === 1) {
     return (
-      <Tooltip label={`Open ${trickLabel(tricks[0])}, your trick for this pattern`}>
+      <Tooltip
+        label={t(
+          'siteswapInfo.openTrickLabelYourTrickForThisPattern',
+          'Open {{trickLabel}}, your trick for this pattern',
+          { trickLabel: trickLabel(tricks[0]) },
+        )}
+      >
         <Button
           size="xs"
           variant="light"
@@ -99,7 +109,7 @@ function TrickLibraryButton({ notation }: { notation: string }) {
           component={Link}
           to={trickHref(tricks[0].id)}
         >
-          In your tricks
+          {t('siteswapInfo.inYourTricks', 'In your tricks')}
         </Button>
       </Tooltip>
     )
@@ -113,11 +123,17 @@ function TrickLibraryButton({ notation }: { notation: string }) {
           leftSection={<TrickLibraryIcon size={14} />}
           rightSection={<DropdownIcon size={12} />}
         >
-          In your tricks ({tricks.length})
+          {t('siteswapInfo.inYourTricksLength', 'In your tricks ({{length}})', {
+            length: tricks.length,
+          })}
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Label>Your tricks for this pattern</Menu.Label>
+        <Menu.Label>
+          {t('shared.yourNounForPattern', 'Your {{noun}} for this pattern', {
+            noun: entityName('trick', 2),
+          })}
+        </Menu.Label>
         {tricks.map((t) => (
           <Menu.Item key={t.id} component={Link} to={trickHref(t.id)}>
             {trickLabel(t)}
@@ -129,6 +145,7 @@ function TrickLibraryButton({ notation }: { notation: string }) {
 }
 
 export default function SiteswapInfoPanel() {
+  const { t } = useTranslation()
   // The pattern, the graph's mode and the state pointed out in it are in the
   // address, so back, a reload and a shared link come back to the same view.
   const [pattern, setPattern] = useUrlState('pattern', '531')
@@ -232,17 +249,29 @@ export default function SiteswapInfoPanel() {
   // and the still where there is one.
   const shareContent = () => {
     const traits = [
-      `${na_ize(info!.props)} props`,
-      `period ${na_ize(info!.period)}`,
-      `max height ${na_ize(info!.max_height)}`,
+      t('siteswapInfo.naIzeProps', '{{na_ize}} props', { na_ize: na_ize(info!.props) }),
+      t('siteswapInfo.periodNaIze', 'period {{na_ize}}', { na_ize: na_ize(info!.period) }),
+      t('siteswapInfo.maxHeightNaIze', 'max height {{na_ize}}', {
+        na_ize: na_ize(info!.max_height),
+      }),
       info!.is_prime ? 'prime' : null,
       info!.is_excited ? 'excited' : 'ground state',
     ].filter(Boolean)
     const url = new URL(window.location.href)
     url.search = `?pattern=${encodeURIComponent(info!.notation)}`
     return {
-      title: `Siteswap ${info!.notation}`,
-      text: `Siteswap ${info!.notation}${info!.name ? ` (${info!.name})` : ''}: ${traits.join(', ')}`,
+      title: t('siteswapInfo.siteswapNotation', 'Siteswap {{notation}}', {
+        notation: info!.notation,
+      }),
+      text: t(
+        'siteswapInfo.siteswapNotationValTraits',
+        'Siteswap {{notation}}{{val}}: {{traits}}',
+        {
+          notation: info!.notation,
+          val: info!.name ? ` (${info!.name})` : '',
+          traits: traits.join(', '),
+        },
+      ),
       url: url.toString(),
       files: shareImageQuery.data ? [shareImageQuery.data] : undefined,
     }
@@ -264,12 +293,17 @@ export default function SiteswapInfoPanel() {
       {query.isLoading ? (
         <Group gap="xs">
           <Loader />
-          <Text size="sm">Loading siteswap info...</Text>
+          <Text size="sm">{t('siteswapInfo.loadingSiteswapInfo', 'Loading siteswap info...')}</Text>
         </Group>
       ) : null}
 
       {query.error instanceof Error ? (
-        <Alert color={dangerColor} title="Unable to load siteswap info">
+        <Alert
+          color={dangerColor}
+          title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+            noun: t('siteswapInfo.siteswapInfoNoun', 'siteswap info'),
+          })}
+        >
           {query.error.message}
         </Alert>
       ) : null}
@@ -285,12 +319,17 @@ export default function SiteswapInfoPanel() {
                 icon={info.valid ? ValidIcon : InvalidIcon}
                 color={info.valid ? validColor : invalidColor}
               >
-                <Term id="valid">{info.valid ? 'Valid' : 'Invalid'}</Term>
+                <Term id="valid">
+                  {info.valid ? t('shared.valid', 'Valid') : t('siteswapInfo.invalid', 'Invalid')}
+                </Term>
               </StatusMark>
               {/* The usual case goes without saying; the table below gives the normalized form. */}
               {info.normalized && info.normalized !== info.notation ? (
                 <StatusMark>
-                  Not <Term id="normalized">normalized</Term>
+                  {t('siteswapInfo.not', 'Not')}{' '}
+                  <Term id="normalized">
+                    {lowercaseFirst(t('shared.normalized', 'normalized'))}
+                  </Term>
                 </StatusMark>
               ) : null}
             </Group>
@@ -310,7 +349,7 @@ export default function SiteswapInfoPanel() {
           ) : null}
 
           {!info.valid && info.error ? (
-            <Alert color={invalidColor} title="Parsing error">
+            <Alert color={invalidColor} title={t('siteswapInfo.parsingError', 'Parsing error')}>
               {info.error}
             </Alert>
           ) : null}
@@ -318,7 +357,10 @@ export default function SiteswapInfoPanel() {
           {!info.valid && vanillaThrows && !isValidVanilla(vanillaThrows) ? (
             <Stack gap={4}>
               <Text size="sm" c="dimmed">
-                Throws that land together are red, and a beat nothing lands on is marked with a ?.
+                {t(
+                  'siteswapInfo.throwsThatLandTogetherAreRedAndABeat',
+                  'Throws that land together are red, and a beat nothing lands on is marked with a ?.',
+                )}
               </Text>
               <SiteswapDiagram
                 model={draftLadder(vanillaThrows)}
@@ -344,7 +386,7 @@ export default function SiteswapInfoPanel() {
             <>
               <Divider />
               <Stack gap="xs">
-                <Title order={5}>Ladder diagram</Title>
+                <Title order={5}>{t('siteswapInfo.ladderDiagram', 'Ladder diagram')}</Title>
                 <SiteswapDiagramCard pattern={patternTrimmed} />
               </Stack>
             </>
@@ -356,15 +398,15 @@ export default function SiteswapInfoPanel() {
               <Divider />
               <Stack gap="xs" ref={graphSectionRef}>
                 <Group justify="space-between" align="center">
-                  <Title order={5}>State graph</Title>
+                  <Title order={5}>{t('shared.stateGraph', 'State graph')}</Title>
                   <Group gap="xs">
                     <SegmentedControl
                       size="xs"
                       value={graphMode}
                       onChange={(v) => void setGraphMode(v as 'full' | 'condensed')}
                       data={[
-                        { label: 'Condensed', value: 'condensed' },
-                        { label: 'Full', value: 'full' },
+                        { label: t('siteswapInfo.condensed', 'Condensed'), value: 'condensed' },
+                        { label: t('siteswapInfo.full', 'Full'), value: 'full' },
                       ]}
                     />
                   </Group>
@@ -374,14 +416,21 @@ export default function SiteswapInfoPanel() {
                   <Alert
                     color={warningColor}
                     icon={<WarningIcon size={18} />}
-                    title="This graph is large"
+                    title={t('siteswapInfo.thisGraphIsLarge', 'This graph is large')}
                   >
                     <Stack gap="xs" align="flex-start">
                       <Text size="sm">
-                        {info.props} props{isSync ? ' juggled sync' : ''} with throws up to{' '}
-                        {info.max_height} make {graphSize.states.toLocaleString('en-US')} states and{' '}
-                        {graphSize.transitions.toLocaleString('en-US')} throws between them. Drawing
-                        them all can take a while and slow the page down.
+                        {t(
+                          'siteswapInfo.largeGraphDescription',
+                          'A {{props}}-prop{{sync}} pattern with throws up to {{maxHeight}} has {{states}} states and {{transitions}} throws between them. Drawing them all can take a while and slow the page down.',
+                          {
+                            props: info.props,
+                            sync: isSync ? ' synchronous' : '',
+                            maxHeight: info.max_height,
+                            states: graphSize.states.toLocaleString('en-US'),
+                            transitions: graphSize.transitions.toLocaleString('en-US'),
+                          },
+                        )}
                       </Text>
                       <Button
                         size="xs"
@@ -389,12 +438,14 @@ export default function SiteswapInfoPanel() {
                         color={warningColor}
                         onClick={() => setApprovedLargeGraph(graphKey)}
                       >
-                        Show the full graph anyway
+                        {t('siteswapInfo.showTheFullGraphAnyway', 'Show the full graph anyway')}
                       </Button>
                     </Stack>
                   </Alert>
                 ) : graphQuery.data ? (
-                  <JugglingLoaderSuspense message="Loading state graph...">
+                  <JugglingLoaderSuspense
+                    message={t('siteswapInfo.loadingStateGraph', 'Loading state graph...')}
+                  >
                     <SiteswapStateGraph
                       data={graphQuery.data}
                       patternView={patternTrimmed}
@@ -404,13 +455,14 @@ export default function SiteswapInfoPanel() {
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (
                   <Text size="sm" c={dangerColor}>
-                    Could not compute the state graph: {errorMessage(graphQuery.error)}
+                    {t('shared.couldNotComputeTheStateGraph', 'Could not compute the state graph:')}{' '}
+                    {errorMessage(graphQuery.error)}
                   </Text>
                 ) : (
                   <Group gap="xs">
                     <Loader />
                     <Text size="sm" c="dimmed">
-                      Computing state graph...
+                      {t('shared.computingStateGraph', 'Computing state graph...')}
                     </Text>
                   </Group>
                 )}
@@ -423,10 +475,16 @@ export default function SiteswapInfoPanel() {
             <>
               <Divider />
               <Stack gap="xs">
-                <Title order={5}>State graph</Title>
+                <Title order={5}>{t('shared.stateGraph', 'State graph')}</Title>
                 <Text size="sm" c="dimmed">
-                  State graph is not available for{' '}
-                  {isPolyrhythm ? 'polyrhythms' : 'multiplex patterns'}.
+                  {t(
+                    'siteswapInfo.stateGraphIsNotAvailableFor',
+                    'State graph is not available for',
+                  )}{' '}
+                  {isPolyrhythm
+                    ? t('siteswapInfo.polyrhythms', 'polyrhythms')
+                    : t('siteswapInfo.multiplexPatterns', 'multiplex patterns')}
+                  .
                 </Text>
               </Stack>
             </>
@@ -438,7 +496,7 @@ export default function SiteswapInfoPanel() {
               <Divider />
               <Stack gap="xs">
                 <Group justify="space-between" align="center">
-                  <Title order={5}>Juggling cards</Title>
+                  <Title order={5}>{t('siteswapInfo.jugglingCards', 'Juggling cards')}</Title>
                   {!('error' in cardsResult) && (
                     <Anchor
                       component={Link}
@@ -446,13 +504,17 @@ export default function SiteswapInfoPanel() {
                       size="xs"
                       c="dimmed"
                     >
-                      Open in Juggling Cards
+                      {t('siteswapInfo.openInJugglingCards', 'Open in Juggling Cards')}
                     </Anchor>
                   )}
                 </Group>
                 {'error' in cardsResult ? (
                   <Text size="sm" c="dimmed">
-                    Card representation is not available for this pattern ({cardsResult.error})
+                    {t(
+                      'siteswapInfo.cardRepresentationIsNotAvailableForThis',
+                      'Card representation is not available for this pattern ({{error}})',
+                      { error: cardsResult.error },
+                    )}
                   </Text>
                 ) : (
                   <JugglingCardsDiagram cards={cardsResult.cards} cyclic numbered />

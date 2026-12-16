@@ -7,8 +7,10 @@ import { ErrorAlert } from '../components/ErrorAlert'
 import { achievementText, achievementTitle } from '../lib/achievementText'
 import { MilestoneHighlight } from './profile/MilestoneCelebration'
 import { trickHref } from '../lib/routes'
+import { useTranslation } from 'react-i18next'
 
 export default function SharedAchievementPage() {
+  const { t } = useTranslation()
   const { token = '' } = useParams()
   const query = useQuery(achievementQueries.share(token))
 
@@ -16,12 +18,15 @@ export default function SharedAchievementPage() {
     <Container size="sm">
       {query.isError ? (
         query.error instanceof HTTPError && query.error.response.status === 404 ? (
-          <Title order={2}>Achievement unavailable</Title>
+          <Title order={2}>{t('sharing.achievementUnavailable', 'Achievement unavailable')}</Title>
         ) : (
-          <ErrorAlert error={query.error} title="Could not load the achievement" />
+          <ErrorAlert
+            error={query.error}
+            title={t('sharing.couldNotLoadTheAchievement', 'Could not load the achievement')}
+          />
         )
       ) : !query.data ? (
-        <Loader aria-label="Loading achievement" />
+        <Loader aria-label={t('sharing.loadingAchievement', 'Loading achievement')} />
       ) : (
         <Paper p="lg">
           <Stack align="flex-start">
@@ -35,7 +40,7 @@ export default function SharedAchievementPage() {
             )}
             {query.data.trickId && (
               <Anchor component={Link} to={trickHref(query.data.trickId)}>
-                Open trick
+                {t('sharing.openTrick', 'Open trick')}
               </Anchor>
             )}
           </Stack>

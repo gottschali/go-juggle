@@ -16,6 +16,7 @@ import { FilterPeriod } from './FilterPeriod'
 import { FilterRange } from './FilterRange'
 import { HeightFilter } from './HeightFilter'
 import { PatternConditions } from './PatternConditions'
+import { useTranslation } from 'react-i18next'
 
 interface PatternFilterFieldsProps {
   value: PatternFilter
@@ -31,6 +32,7 @@ interface PatternFilterFieldsProps {
  * training constraints both use it, so the two look and mean the same.
  */
 export function PatternFilterFields({ value, onChange, maxHeight }: PatternFilterFieldsProps) {
+  const { t } = useTranslation()
   const set = (patch: Partial<PatternFilter>) => onChange({ ...value, ...patch })
   const modeRadio = (key: FlagFieldKey) => {
     const field = patternField(key)
@@ -51,14 +53,20 @@ export function PatternFilterFields({ value, onChange, maxHeight }: PatternFilte
     <>
       <FilterPeriod value={value.period} onChange={(period) => set({ period })} />
       <FilterRange
-        label="Height range"
+        label={t('shared.heightRange', 'Height range')}
         min={MIN_RANGE_HEIGHT}
         max={MAX_RANGE_HEIGHT}
         value={value.heightRange}
         onChange={(heightRange) => set({ heightRange })}
         format={(h) => (h === MAX_RANGE_HEIGHT ? `${throwToChar(h)}+` : throwToChar(h))}
-        thumbLabels={['Lowest throw height', 'Highest throw height']}
-        description="Every throw between these heights. At the top, higher throws still show."
+        thumbLabels={[
+          t('shared.lowestThrowHeight', 'Lowest throw height'),
+          t('shared.highestThrowHeight', 'Highest throw height'),
+        ]}
+        description={t(
+          'ui.everyThrowBetweenTheseHeightsAtTheTop',
+          'Every throw between these heights. At the top, higher throws still show.',
+        )}
       />
       {/* No reset of its own: the dialog's resets the filters together. */}
       <HeightFilter min={0} max={maxHeight} states={value.heights} onSetState={setHeight} />
@@ -67,8 +75,11 @@ export function PatternFilterFields({ value, onChange, maxHeight }: PatternFilte
         {PROPERTY_FIELDS.map(modeRadio)}
       </SimpleGrid>
       <FilterCompare
-        label="Multiplex size"
-        description="Most props one hand throws at once; ≤ 1 leaves multiplex out"
+        label={t('ui.multiplexSize', 'Multiplex size')}
+        description={t(
+          'ui.mostPropsOneHandThrowsAtOnce1Leaves',
+          'Most props one hand throws at once; ≤ 1 leaves multiplex out',
+        )}
         value={value.multiplex}
         onChange={(multiplex) => set({ multiplex })}
         min={1}

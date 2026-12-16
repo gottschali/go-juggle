@@ -55,7 +55,7 @@ describe('sessionTimesProblem', () => {
     expect(sessionTimesProblem(t('2026-10-03T10:00:00Z'), t('2026-10-05T11:00:00Z'), now)).toMatch(
       /at most a day/,
     )
-    expect(sessionTimesProblem(t('nope'), null, now)).toMatch(/date and time/)
+    expect(sessionTimesProblem(t('logs.nope'), null, now)).toMatch(/date and time/)
   })
 })
 

@@ -46,6 +46,7 @@
     "d3-force": "^3.0.1",
     "d3-selection": "^3.0.1",
     "d3-zoom": "^3.0.1",
+    "i18next": "^27.2.13",
     "idb-keyval": "^6.3.0",
     "jszip": "^3.10.2",
     "katex": "^0.19.1",
@@ -57,6 +58,7 @@
     "nuqs": "^2.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.5",
     "recharts": "^3.10.1"
@@ -82,6 +84,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-storybook": "^10.6.6",
     "fake-indexeddb": "^6.2.7",
+    "i18next-cli": "^1.98.0",
     "msw": "^3.0.4",
     "msw-storybook-addon": "^3.0.3",
     "openapi-msw": "^2.1.1",

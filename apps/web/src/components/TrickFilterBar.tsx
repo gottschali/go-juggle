@@ -17,6 +17,7 @@ import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
 import { PatternFilterFields } from './filters/PatternFilterFields'
 import { PracticeFilterFields } from './filters/PracticeFilterFields'
+import { useTranslation } from 'react-i18next'
 
 interface TrickFilterBarProps {
   filter: TrickFilter
@@ -43,6 +44,7 @@ export function TrickFilterBar({
   tags,
   maxHeight,
 }: TrickFilterBarProps) {
+  const { t } = useTranslation()
   const [advancedOpened, setAdvancedOpened] = useState(false)
   const set = (patch: Partial<TrickFilter>) => onChange({ ...filter, ...patch })
   const advanced = advancedFilterCount(filter)
@@ -64,8 +66,12 @@ export function TrickFilterBar({
       >
         <FilterSearch
           size="xs"
-          label="Search"
-          placeholder={filter.regex ? 'Regular expression' : 'Name or siteswap'}
+          label={t('common:search', 'Search')}
+          placeholder={
+            filter.regex
+              ? t('trick.regularExpression', 'Regular expression')
+              : t('shared.nameOrSiteswap', 'Name or siteswap')
+          }
           value={filter.search}
           onChange={(search) => set({ search })}
           error={searchError}
@@ -81,8 +87,8 @@ export function TrickFilterBar({
         />
         <MultiSelect
           size="xs"
-          label="Tags"
-          placeholder={filter.tagIds.length ? undefined : 'Any'}
+          label={t('shared.tags', 'Tags')}
+          placeholder={filter.tagIds.length ? undefined : t('shared.any', 'Any')}
           data={tags.map((t) => ({ value: t.id, label: t.name }))}
           value={filter.tagIds}
           onChange={(tagIds) => set({ tagIds })}
@@ -112,12 +118,13 @@ export function TrickPropsFilter({
   options: number[]
   onChange: (value: number[]) => void
 }) {
+  const { t } = useTranslation()
   const counts = [...new Set([...options, ...value])].sort((a, b) => a - b)
   return (
     <MultiSelect
       size="xs"
-      label="Props"
-      placeholder={value.length ? undefined : 'Any'}
+      label={t('shared.props', 'Props')}
+      placeholder={value.length ? undefined : t('shared.any', 'Any')}
       data={counts.map(String)}
       value={value.map(String)}
       onChange={(values) => onChange(values.map(Number))}
@@ -141,6 +148,7 @@ export function TrickFilterToolbar({
   onClear: () => void
   canClear: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <Group gap="sm" align="flex-end" wrap="wrap">
       {children}
@@ -151,10 +159,16 @@ export function TrickFilterToolbar({
           leftSection={<FilterIcon size={14} />}
           onClick={onAdvanced}
         >
-          {advancedCount > 0 ? `Advanced (${advancedCount})` : 'Advanced'}
+          {advancedCount > 0
+            ? t('trick.advancedCount', 'Advanced ({{advancedCount}})', { advancedCount })
+            : t('shared.advanced', 'Advanced')}
         </Button>
-        <Tooltip label="Clear filters">
-          <ActionIcon aria-label="Clear filters" onClick={onClear} disabled={!canClear}>
+        <Tooltip label={t('trick.clearFilters', 'Clear filters')}>
+          <ActionIcon
+            aria-label={t('trick.clearFilters', 'Clear filters')}
+            onClick={onClear}
+            disabled={!canClear}
+          >
             <ResetIcon size={16} />
           </ActionIcon>
         </Tooltip>
@@ -177,11 +191,12 @@ function TrickAdvancedFilters({
   onChange: (filter: TrickFilter) => void
   maxHeight: number
 }) {
+  const { t } = useTranslation()
   return (
     <FilterDialog
       opened={opened}
       onClose={onClose}
-      title="Advanced filters"
+      title={t('shared.advancedFilters', 'Advanced filters')}
       onReset={() =>
         onChange({
           ...filter,
@@ -197,14 +212,17 @@ function TrickAdvancedFilters({
     >
       <Stack gap="xs">
         <FilterRange
-          label="Difficulty"
+          label={t('shared.difficulty', 'Difficulty')}
           min={MIN_DIFFICULTY}
           max={MAX_DIFFICULTY}
           value={filter.difficulty}
           onChange={(difficulty) => onChange({ ...filter, difficulty })}
         />
         <Text size="xs" c="dimmed">
-          A trick without a difficulty drops out while this is narrowed.
+          {t(
+            'trick.aTrickWithoutADifficultyDropsOutWhile',
+            'A trick without a difficulty drops out while this is narrowed.',
+          )}
         </Text>
       </Stack>
       {filter.practice ? (
@@ -219,8 +237,10 @@ function TrickAdvancedFilters({
         maxHeight={maxHeight}
       />
       <Text size="xs" c="dimmed">
-        The pattern filters read the facts of a trick's siteswap, so a trick without one drops out
-        while any is set. The filter bar still applies.
+        {t(
+          'trick.thePatternFiltersReadTheFactsOfATricks',
+          "The pattern filters read the facts of a trick's siteswap, so a trick without one drops out while any is set. The filter bar still applies.",
+        )}
       </Text>
     </FilterDialog>
   )

@@ -16,7 +16,8 @@ import {
   type PatternFilter,
 } from './patternFilter'
 import { throwToChar } from './siteswapNotation'
-import { emptyTrickFilter, isFiltering, type TrickFilter } from './trickFilter'
+import { emptyTrickFilter, isFiltering, MAX_DIFFICULTY, type TrickFilter } from './trickFilter'
+import i18next from 'i18next'
 
 // Training constraints (#147) are a trick table's filter without its text
 // search, stored on a practice session or template. The server matches
@@ -129,7 +130,10 @@ const OP_LABELS = Object.fromEntries(COMPARE_OPS.map((o) => [o.value, o.label]))
 const either = (items: (string | number)[]) =>
   items.length <= 1
     ? items.join('')
-    : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`
+    : i18next.t('trick.itemsOrVal', '{{items}} or {{val}}', {
+        items: items.slice(0, -1).join(', '),
+        val: items[items.length - 1],
+      })
 
 /**
  * A filter as short phrases, one per filter that narrows: what a session's
@@ -147,10 +151,15 @@ export function describeFilter(
     )
   }
   const tags = f.tagIds.map(tagName).filter((t): t is string => !!t)
-  if (tags.length > 0) out.push(`tagged ${tags.join(' and ')}`)
+  if (tags.length > 0)
+    out.push(i18next.t('trick.taggedTags', 'tagged {{tags}}', { tags: tags.join(' and ') }))
   const [lo, hi] = f.difficulty
   if (lo > emptyTrickFilter.difficulty[0] || hi < emptyTrickFilter.difficulty[1]) {
-    out.push(lo === hi ? `difficulty ${lo}` : `difficulty ${lo}-${hi}`)
+    out.push(
+      lo === hi
+        ? i18next.t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', { n: lo, m: MAX_DIFFICULTY })
+        : i18next.t('trick.difficultyLoHi', 'difficulty {{lo}}-{{hi}}', { lo, hi }),
+    )
   }
   const p = f.pattern
   const { mode, range, values, parity } = p.period
@@ -168,19 +177,24 @@ export function describeFilter(
         : `${parityWord}period ${range[0]}-${top}`,
     )
   } else if (parity !== 'any') {
-    out.push(`${parity} period`)
+    out.push(i18next.t('trick.parityPeriod', '{{parity}} period', { parity }))
   }
   const [lowest, highest] = p.heightRange
   if (heightRangeNarrows(p.heightRange)) {
     const top = highest >= MAX_RANGE_HEIGHT ? null : throwToChar(highest)
     out.push(
       lowest <= MIN_RANGE_HEIGHT
-        ? `throws up to ${top}`
+        ? i18next.t('trick.throwsUpToTop', 'throws up to {{top}}', { top })
         : top === null
-          ? `throws ${throwToChar(lowest)}+`
+          ? i18next.t('trick.throwsThrowToChar', 'throws {{throwToChar}}+', {
+              throwToChar: throwToChar(lowest),
+            })
           : lowest === highest
-            ? `throws all ${top}`
-            : `throws ${throwToChar(lowest)}-${top}`,
+            ? i18next.t('trick.throwsAllTop', 'throws all {{top}}', { top })
+            : i18next.t('trick.throwsThrowToCharTop', 'throws {{throwToChar}}-{{top}}', {
+                throwToChar: throwToChar(lowest),
+                top,
+              }),
     )
   }
   const heights = Object.entries(p.heights)
@@ -188,14 +202,26 @@ export function describeFilter(
   const excluded = heights
     .filter(([, s]) => s === HEIGHT_EXCLUDE)
     .map(([h]) => throwToChar(Number(h)))
-  if (must.length > 0) out.push(`uses ${must.join(', ')}`)
-  if (excluded.length > 0) out.push(`no ${excluded.join(', ')}`)
+  if (must.length > 0)
+    out.push(i18next.t('trick.usesMust', 'uses {{must}}', { must: must.join(', ') }))
+  if (excluded.length > 0)
+    out.push(i18next.t('trick.noValue', 'no {{value}}', { value: excluded.join(', ') }))
   for (const [key, m] of Object.entries(p.modes)) {
     if (!m || m === 'include') continue
     const label = patternField(key as PatternFieldKey).label
-    out.push(m === 'only' ? `${label.toLowerCase()} only` : `no ${label.toLowerCase()}`)
+    out.push(
+      m === 'only'
+        ? i18next.t('trick.labelOnly', '{{label}} only', { label: label.toLowerCase() })
+        : i18next.t('trick.noValue', 'no {{value}}', { value: label.toLowerCase() }),
+    )
   }
-  if (p.multiplex) out.push(`multiplex ${OP_LABELS[p.multiplex.op]} ${p.multiplex.value}`)
+  if (p.multiplex)
+    out.push(
+      i18next.t('trick.multiplexValValue', 'multiplex {{val}} {{value}}', {
+        val: OP_LABELS[p.multiplex.op],
+        value: p.multiplex.value,
+      }),
+    )
   for (const c of p.custom) {
     const field = patternField(c.field)
     out.push(

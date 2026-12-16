@@ -15,6 +15,8 @@ import { relativeTime } from '../lib/relativeTime'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 type Status = 'scheduled' | 'live' | 'expired'
 
@@ -25,9 +27,24 @@ function statusOf(a: AdminAnnouncement, now = Date.now()): Status {
 }
 
 const statusMark: Record<Status, { label: string; color: string }> = {
-  scheduled: { label: 'Scheduled', color: plannedColor },
-  live: { label: 'Live', color: achievedColor },
-  expired: { label: 'Expired', color: neutralColor },
+  scheduled: {
+    get label() {
+      return i18next.t('shared.scheduled', 'Scheduled')
+    },
+    color: plannedColor,
+  },
+  live: {
+    get label() {
+      return i18next.t('shared.live', 'Live')
+    },
+    color: achievedColor,
+  },
+  expired: {
+    get label() {
+      return i18next.t('admin.expired', 'Expired')
+    },
+    color: neutralColor,
+  },
 }
 
 /** A datetime-local input's value (local time, no zone) as an ISO time, or none when empty. */
@@ -36,6 +53,7 @@ const isoFromLocal = (value: string): string | undefined =>
 
 /** Writes an announcement: shown to everyone from its publish time, now if left empty. */
 function NewAnnouncementForm() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -75,14 +93,14 @@ function NewAnnouncementForm() {
       >
         <Stack gap="xs">
           <TextInput
-            label="Title"
+            label={t('shared.title', 'Title')}
             required
             maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.currentTarget.value)}
           />
           <Textarea
-            label="Text"
+            label={t('admin.text', 'Text')}
             autosize
             minRows={2}
             maxLength={2000}
@@ -90,8 +108,11 @@ function NewAnnouncementForm() {
             onChange={(e) => setBody(e.currentTarget.value)}
           />
           <TextInput
-            label="Link"
-            description="Where Read more goes: a page of the app (/changelog) or an https:// address"
+            label={t('shared.link', 'Link')}
+            description={t(
+              'admin.whereReadMoreGoesAPageOfTheAppChangelog',
+              'Where Read more goes: a page of the app (/changelog) or an https:// address',
+            )}
             maxLength={500}
             value={link}
             onChange={(e) => setLink(e.currentTarget.value)}
@@ -99,20 +120,23 @@ function NewAnnouncementForm() {
           <Group grow align="flex-start">
             <TextInput
               type="datetime-local"
-              label="Publish at"
-              description="Empty: now"
+              label={t('admin.publishAt', 'Publish at')}
+              description={t('admin.emptyNow', 'Empty: now')}
               value={publishAt}
               onChange={(e) => setPublishAt(e.currentTarget.value)}
             />
             <TextInput
               type="datetime-local"
-              label="Expires at"
-              description="Empty: never"
+              label={t('admin.expiresAt', 'Expires at')}
+              description={t('admin.emptyNever', 'Empty: never')}
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.currentTarget.value)}
             />
           </Group>
-          <ErrorAlert error={create.error} title="Could not announce it" />
+          <ErrorAlert
+            error={create.error}
+            title={t('admin.couldNotAnnounceIt', 'Could not announce it')}
+          />
           <Group justify="flex-end">
             <Button
               type="submit"
@@ -120,7 +144,7 @@ function NewAnnouncementForm() {
               loading={create.isPending}
               disabled={title.trim() === ''}
             >
-              {publishAt ? 'Schedule' : 'Announce'}
+              {publishAt ? t('admin.schedule', 'Schedule') : t('admin.announce', 'Announce')}
             </Button>
           </Group>
         </Stack>
@@ -137,11 +161,16 @@ function AnnouncementRow({
   announcement: AdminAnnouncement
   onWithdraw: () => void
 }) {
+  const { t } = useTranslation()
   const status = statusOf(a)
   const shows =
     status === 'scheduled'
-      ? `shows ${relativeTime(a.publishAt)}`
-      : `published ${relativeTime(a.publishAt)}`
+      ? t('admin.showsRelativeTime', 'shows {{relativeTime}}', {
+          relativeTime: relativeTime(a.publishAt),
+        })
+      : t('admin.publishedRelativeTime', 'published {{relativeTime}}', {
+          relativeTime: relativeTime(a.publishAt),
+        })
   const ends = a.expiresAt
     ? ` · ${status === 'expired' ? 'expired' : 'expires'} ${relativeTime(a.expiresAt)}`
     : ''
@@ -162,7 +191,7 @@ function AnnouncementRow({
             leftSection={<DeleteIcon size={12} />}
             onClick={onWithdraw}
           >
-            Withdraw
+            {t('admin.withdraw', 'Withdraw')}
           </Button>
         </Group>
         {a.body ? (
@@ -171,9 +200,13 @@ function AnnouncementRow({
           </Text>
         ) : null}
         <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-          {a.author ?? 'a former admin'} · {shows}
-          {ends} · dismissed by {a.dismissals}
-          {a.link ? ` · links to ${a.link}` : ''}
+          {a.author ?? t('admin.aFormerAdmin', 'a former admin')}{' '}
+          {t(
+            'admin.showsEndsDismissedByDismissals',
+            '· {{shows}}{{ends}} · dismissed by {{dismissals}}',
+            { shows, ends, dismissals: a.dismissals },
+          )}
+          {a.link ? t('admin.linksToLink', '· links to {{link}}', { link: a.link }) : ''}
         </Text>
       </Stack>
     </Paper>
@@ -186,6 +219,7 @@ function AnnouncementRow({
  * time until it expires or each reader dismisses it.
  */
 export function AdminAnnouncements() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const announcementsQuery = useQuery(adminQueries.announcements())
   const [withdrawing, setWithdrawing] = useState<AdminAnnouncement | null>(null)
@@ -203,13 +237,13 @@ export function AdminAnnouncements() {
   return (
     <Stack gap="xs">
       <Title order={3} size="h4">
-        Announcements
+        {t('shared.announcements', 'Announcements')}
       </Title>
       <NewAnnouncementForm />
       <ErrorAlert error={announcementsQuery.error} />
       {announcementsQuery.isSuccess && announcements.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Nothing announced yet.
+          {t('admin.nothingAnnouncedYet', 'Nothing announced yet.')}
         </Text>
       ) : null}
       {announcements.map((a) => (
@@ -222,8 +256,11 @@ export function AdminAnnouncements() {
         onConfirm={() => withdraw.mutateAsync(withdrawing!.id)}
       >
         <Text size="sm">
-          &ldquo;{withdrawing?.title}&rdquo; stops showing to everyone, including those who have not
-          seen it yet.
+          &ldquo;{withdrawing?.title}
+          {t(
+            'admin.stopsShowingToEveryoneIncludingThoseWho',
+            '” stops showing to everyone, including those who have not seen it yet.',
+          )}
         </Text>
       </DeleteConfirmModal>
     </Stack>

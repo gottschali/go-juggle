@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 /** Seconds as m:ss.s, the replay's clock. */
 export function clock(time: number): string {
   const minutes = Math.floor(time / 60)
@@ -18,7 +19,9 @@ export function span(time: number): string {
   if (whole < 60) return `${whole} s`
   const minutes = Math.floor(whole / 60)
   const seconds = whole % 60
-  return seconds ? `${minutes} min ${seconds} s` : `${minutes} min`
+  return seconds
+    ? i18next.t('ui.minutesMinSecondsS', '{{minutes}} min {{seconds}} s', { minutes, seconds })
+    : i18next.t('ui.minutesMin', '{{minutes}} min', { minutes })
 }
 
 /** A file name's date and time, local: "2026-12-06-1430". */

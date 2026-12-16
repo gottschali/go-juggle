@@ -1,3 +1,4 @@
+import { lowercaseFirst } from '../lib/translationText'
 import { ActionIcon, Button, Group, Select, Stack, Text, Tooltip } from '@mantine/core'
 import {
   AddIcon,
@@ -11,6 +12,7 @@ import { SORT_KEYS, SORT_KEY_LABELS } from '../lib/sortOrder'
 import type { SortCriterion, SortKey } from '../lib/sortOrder'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { dangerColor, neutralColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 interface SortOrderInputProps {
   value: SortCriterion[]
@@ -23,6 +25,7 @@ interface SortOrderInputProps {
  * `notation` as a final tiebreaker, shown here as a fixed footer.
  */
 export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
+  const { t } = useTranslation()
   const usedKeys = new Set(value.map((c) => c.key))
   const firstUnusedKey = SORT_KEYS.find((k) => !usedKeys.has(k))
 
@@ -47,7 +50,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
   return (
     <div>
       <Text size="sm" fw={600} mb={4} lh={1.3}>
-        Sort order
+        {t('ui.sortOrder', 'Sort order')}
       </Text>
 
       <Stack gap="xs">
@@ -60,7 +63,9 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
 
           const selectField = (
             <Select
-              aria-label={`Sort criterion ${index + 1}`}
+              aria-label={t('ui.sortCriterionIndex', 'Sort criterion {{index}}', {
+                index: index + 1,
+              })}
               data={options}
               value={criterion.key}
               onChange={(v) => v && updateAt(index, { ...criterion, key: v as SortKey })}
@@ -82,7 +87,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
               <Group gap={2} wrap="nowrap">
                 <ActionIcon
                   color={neutralColor}
-                  aria-label="Move up"
+                  aria-label={t('ui.moveUp', 'Move up')}
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
                 >
@@ -90,7 +95,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                 </ActionIcon>
                 <ActionIcon
                   color={neutralColor}
-                  aria-label="Move down"
+                  aria-label={t('ui.moveDown', 'Move down')}
                   disabled={index === value.length - 1}
                   onClick={() => move(index, 1)}
                 >
@@ -110,16 +115,28 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
 
               <div style={{ flex: 1 }}>
                 {criterion.key === 'difficulty' ? (
-                  <ExperimentalRibbon label="Heuristic">{selectField}</ExperimentalRibbon>
+                  <ExperimentalRibbon label={t('ui.heuristic', 'Heuristic')}>
+                    {selectField}
+                  </ExperimentalRibbon>
                 ) : (
                   selectField
                 )}
               </div>
 
-              <Tooltip label={isAsc ? 'Ascending' : 'Descending'}>
+              <Tooltip
+                label={isAsc ? t('ui.ascending', 'Ascending') : t('ui.descending', 'Descending')}
+              >
                 <ActionIcon
                   variant="default"
-                  aria-label={`Toggle direction (currently ${isAsc ? 'ascending' : 'descending'})`}
+                  aria-label={t(
+                    'ui.toggleDirectionCurrentlyVal',
+                    'Toggle direction (currently {{val}})',
+                    {
+                      val: isAsc
+                        ? lowercaseFirst(t('ui.ascending', 'ascending'))
+                        : lowercaseFirst(t('ui.descending', 'descending')),
+                    },
+                  )}
                   onClick={() =>
                     updateAt(index, { ...criterion, direction: isAsc ? 'desc' : 'asc' })
                   }
@@ -128,10 +145,10 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                 </ActionIcon>
               </Tooltip>
 
-              <Tooltip label="Remove">
+              <Tooltip label={t('common:remove', 'Remove')}>
                 <ActionIcon
                   color={dangerColor}
-                  aria-label="Remove criterion"
+                  aria-label={t('ui.removeCriterion', 'Remove criterion')}
                   onClick={() => removeAt(index)}
                 >
                   <DeleteIcon size={18} />
@@ -150,12 +167,11 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
           onClick={addCriterion}
           disabled={!firstUnusedKey}
         >
-          Add criterion
+          {t('ui.addCriterion', 'Add criterion')}
         </Button>
         <Text size="xs" c="dimmed" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          then by notation
+          {t('ui.thenByNotation', 'Then by notation')}
           <SortAscendingIcon size={13} />
-          (always applied)
         </Text>
       </Group>
     </div>

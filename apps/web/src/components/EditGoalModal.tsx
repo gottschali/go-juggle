@@ -9,6 +9,8 @@ import { isStatGoal, MAX_GOAL_DESCRIPTION } from '../lib/goals'
 import { DurationInput } from './DurationInput'
 import { useEntityActions } from './entity/model'
 import { goalModel } from './entity/models'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /** How many milestones not yet achieved the server allows at once. */
 export const MAX_OPEN_MILESTONES = 5
@@ -28,6 +30,7 @@ export function EditGoalModal({
   opened: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const stat = isStatGoal(goal) ? goal : null
   const [goalStat, setGoalStat] = useState<GoalStat>(stat?.stat ?? 'best')
   const [target, setTarget] = useState<number | ''>(stat?.target ?? '')
@@ -49,28 +52,38 @@ export function EditGoalModal({
 
   const ready = stat ? target !== '' && Number(target) > 0 : description.trim() !== ''
   return (
-    <Modal opened={opened} onClose={onClose} title="Edit goal" size="sm">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('shared.editNoun', 'Edit {{noun}}', { noun: entityName('goal', 1) })}
+      size="sm"
+    >
       <Stack gap="xs">
         {stat ? (
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <Select
-              label="Statistic"
+              label={t('shared.statistic', 'Statistic')}
               size="xs"
               value={goalStat}
               onChange={(v) => setGoalStat((v ?? 'best') as GoalStat)}
               data={[
-                { value: 'best', label: 'Best' },
-                { value: 'mean', label: 'Mean' },
-                { value: 'total', label: 'Total' },
+                { value: 'best', label: t('shared.best', 'Best') },
+                { value: 'mean', label: t('shared.mean', 'Mean') },
+                { value: 'total', label: t('shared.total', 'Total') },
               ]}
               w={110}
             />
             {stat.metric === 'duration' ? (
-              <DurationInput value={target} onChange={setTarget} label="Target" size="xs" />
+              <DurationInput
+                value={target}
+                onChange={setTarget}
+                label={t('shared.target2', 'Target')}
+                size="xs"
+              />
             ) : (
               <NumberInput
                 size="xs"
-                label="Target catches"
+                label={t('goals.targetCatches2', 'Target catches')}
                 min={1}
                 value={target}
                 onChange={(v) => setTarget(v === '' ? '' : Number(v))}
@@ -81,7 +94,7 @@ export function EditGoalModal({
         ) : (
           <TextInput
             size="xs"
-            label="Goal"
+            label={t('shared.goal', 'Goal')}
             value={description}
             maxLength={MAX_GOAL_DESCRIPTION}
             onChange={(e) => setDescription(e.currentTarget.value)}
@@ -93,18 +106,22 @@ export function EditGoalModal({
           label={
             <Group gap={4} wrap="nowrap">
               <MilestoneIcon size={14} color={milestoneColor} aria-hidden />
-              Milestone
+              {t('shared.milestone', 'Milestone')}
             </Group>
           }
-          description={`A goal that matters much more than the others. You can have ${MAX_OPEN_MILESTONES} you haven't achieved yet.`}
+          description={t(
+            'goals.aGoalThatMattersMuchMoreThanTheOthersYou',
+            "A goal that matters much more than the others. You can have {{MAX_OPEN_MILESTONES}} you haven't achieved yet.",
+            { MAX_OPEN_MILESTONES },
+          )}
         />
-        <ErrorAlert error={save.error} title="Could not save" compact />
+        <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
           <Button size="xs" onClick={submit} loading={save.isPending} disabled={!ready}>
-            Save
+            {t('common:save', 'Save')}
           </Button>
         </Group>
       </Stack>

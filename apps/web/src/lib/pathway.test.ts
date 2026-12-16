@@ -73,10 +73,10 @@ describe('pathwayStatus', () => {
   })
 
   it('opens an item once everything before it is done', () => {
-    expect(pathwayStatus(items, edges, new Set(['a'])).get('c')).toBe('later')
+    expect(pathwayStatus(items, edges, new Set(['a'])).get('shared.c')).toBe('later')
     const s = pathwayStatus(items, edges, new Set(['a', 'b']))
     expect(s.get('a')).toBe('done')
-    expect(s.get('c')).toBe('next')
+    expect(s.get('shared.c')).toBe('next')
     expect(s.get('d')).toBe('later')
   })
 
@@ -105,7 +105,7 @@ describe('layoutPathway', () => {
     const items = ['a', 'b', 'c', 'd'].map((id) => item(id))
     const edges = [edge('a', 'b'), edge('b', 'c'), edge('a', 'c'), edge('a', 'd')]
     const { place } = layoutPathway(items, edges)
-    expect(place.get('c')?.layer).toBe(2)
+    expect(place.get('shared.c')?.layer).toBe(2)
     expect(place.get('d')?.layer).toBe(1)
   })
 

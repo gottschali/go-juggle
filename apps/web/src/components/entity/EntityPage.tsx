@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { ErrorAlert } from '../ErrorAlert'
 import { EntityActions, type EntityActionsProps } from './EntityActions'
 import type { EntityModel } from './model'
+import { useTranslation } from 'react-i18next'
 
 /** The part of a query result a page reads: pass the `useQuery` result as it is. */
 interface EntityQuery<T> {
@@ -77,6 +78,7 @@ export function EntityPage<T extends { id: string }, F = never>({
   footer,
   ...actionProps
 }: EntityPageProps<T, F>) {
+  const { t } = useTranslation()
   const entity = query.data
   if (query.isLoading) return <Loader />
 
@@ -111,7 +113,12 @@ export function EntityPage<T extends { id: string }, F = never>({
 
       {query.error
         ? (renderError?.(query.error) ?? (
-            <ErrorAlert error={query.error} title={`Unable to load this ${model.noun}`} />
+            <ErrorAlert
+              error={query.error}
+              title={t('ui.unableToLoadThisNoun', 'Unable to load this {{noun}}', {
+                noun: model.noun,
+              })}
+            />
           ))
         : entity
           ? null

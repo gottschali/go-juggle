@@ -1,3 +1,4 @@
+import { lowercaseFirst } from '../lib/translationText'
 import { useReadableTrickOptions } from '../hooks/useReadableTrickOptions'
 import { TrickSearchModal } from './TrickSearchModal'
 import {
@@ -95,6 +96,8 @@ import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
 import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /** A list entry that is a trick, not a note. */
 type TrickEntry = ListEntry & { trick: NonNullable<ListEntry['trick']> }
@@ -108,7 +111,11 @@ const entryDifficulty = (e: ListEntry) => e.trick?.difficulty
 function entryLabel(e: ListEntry) {
   if (e.trick) return trickLabel(e.trick)
   const note = e.note ?? ''
-  return note ? `note "${note.length > 30 ? `${note.slice(0, 30)}...` : note}"` : 'note'
+  return note
+    ? i18next.t('list.noteVal', 'note "{{val}}"', {
+        val: note.length > 30 ? `${note.slice(0, 30)}...` : note,
+      })
+    : lowercaseFirst(i18next.t('shared.note', 'note'))
 }
 
 /** An icon button's size: finger sized on a phone, compact beside a mouse. */
@@ -118,13 +125,14 @@ function useActionSize() {
 
 /** Goal progress is visible even when the viewer cannot change the list. */
 function EntryGoalRow({ goal }: { goal: Goal }) {
+  const { t } = useTranslation()
   const current = goalCurrent(goal)
   return (
     <Stack gap={2}>
       <Group gap="xs" wrap="nowrap" justify="space-between">
         <Text size="xs" c="dimmed">
           {goalSummary(goal)}
-          {current != null ? ` (now ${current})` : ''}
+          {current != null ? t('shared.nowCurrent', '(now {{current}})', { current }) : ''}
         </Text>
         {!goal.achieved && isStatGoal(goal) && (
           <Text size="xs" c="dimmed">
@@ -134,7 +142,9 @@ function EntryGoalRow({ goal }: { goal: Goal }) {
       </Group>
       <Progress
         value={goal.progress * 100}
-        aria-label={`Progress on ${goalSummary(goal)}`}
+        aria-label={t('list.progressOnGoalSummary', 'Progress on {{goalSummary}}', {
+          goalSummary: goalSummary(goal),
+        })}
         size="xs"
         color={goal.achieved ? achievedColor : partialColor}
       />
@@ -144,6 +154,7 @@ function EntryGoalRow({ goal }: { goal: Goal }) {
 
 /** Sets a goal on one item of the list: what to reach on that trick. */
 function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const size = useActionSize()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
@@ -169,12 +180,16 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
   })
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Tooltip label="Set a goal on this trick, on this list">
+      <Tooltip
+        label={t('list.setAGoalOnThisTrickOnThisList', 'Set a goal on this trick, on this list')}
+      >
         <Popover.Target>
           <ActionIcon
             size={size}
             color={neutralColor}
-            aria-label={`Set a goal on ${trickLabel(entry.trick)}`}
+            aria-label={t('list.setAGoalOnTrickLabel', 'Set a goal on {{trickLabel}}', {
+              trickLabel: trickLabel(entry.trick),
+            })}
             onClick={toggle}
           >
             <GoalIcon size={14} />
@@ -184,18 +199,18 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
       <Popover.Dropdown p="xs">
         <Stack gap={6}>
           <Text size="xs" c="dimmed">
-            Goal for {trickLabel(entry.trick)}
+            {t('list.goalFor', 'Goal for')} {trickLabel(entry.trick)}
           </Text>
           <Group gap={4} wrap="wrap">
             <Select
               size="xs"
-              aria-label="Stat"
+              aria-label={t('shared.stat', 'Stat')}
               value={stat}
               onChange={(v) => setStat((v ?? 'best') as GoalStat)}
               data={[
-                { value: 'best', label: 'Best' },
-                { value: 'mean', label: 'Mean' },
-                { value: 'total', label: 'Total' },
+                { value: 'best', label: t('shared.best', 'Best') },
+                { value: 'mean', label: t('shared.mean', 'Mean') },
+                { value: 'total', label: t('shared.total', 'Total') },
               ]}
               allowDeselect={false}
               w={90}
@@ -216,7 +231,7 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: TrickEntry }) {
               loading={add.isPending}
               disabled={target === ''}
             >
-              Set goal
+              {t('list.setGoal', 'Set goal')}
             </Button>
           </Group>
           <ErrorText error={add.error} maw={240} />
@@ -243,6 +258,7 @@ function NoteModal({
   required: boolean
   onSave: (note: string) => Promise<unknown>
 }) {
+  const { t } = useTranslation()
   const [note, setNote] = useState(initial)
   const save = useMutation({
     mutationFn: () => onSave(note.trim()),
@@ -252,7 +268,7 @@ function NoteModal({
     <Modal opened={opened} onClose={onClose} title={title}>
       <Stack gap="sm">
         <Textarea
-          label="Note"
+          label={t('shared.note', 'Note')}
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
           autosize
@@ -264,14 +280,14 @@ function NoteModal({
         <ErrorText error={save.error} />
         <Group justify="flex-end" gap="xs">
           <Button variant="subtle" onClick={onClose}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
           <Button
             onClick={() => save.mutate()}
             loading={save.isPending}
             disabled={required && note.trim() === ''}
           >
-            Save
+            {t('common:save', 'Save')}
           </Button>
         </Group>
       </Stack>
@@ -292,6 +308,7 @@ function EntryActions({
   entry: ListEntry
   onRemove: () => void
 }) {
+  const { t } = useTranslation()
   const size = useActionSize()
   const queryClient = useQueryClient()
   const [editing, { open: edit, close: stopEditing }] = useDisclosure(false)
@@ -308,23 +325,34 @@ function EntryActions({
         <AddEntryGoal list={list} entry={entry} />
       ) : null}
       <Menu position="bottom-end" withinPortal>
-        <Tooltip label="More actions">
+        <Tooltip label={t('shared.moreActions', 'More actions')}>
           <Menu.Target>
-            <ActionIcon size={size} aria-label={`More actions for ${entryLabel(entry)}`}>
+            <ActionIcon
+              size={size}
+              aria-label={t('list.moreActionsForEntryLabel', 'More actions for {{entryLabel}}', {
+                entryLabel: entryLabel(entry),
+              })}
+            >
               <MoreIcon size={14} />
             </ActionIcon>
           </Menu.Target>
         </Tooltip>
         <Menu.Dropdown>
           <Menu.Item leftSection={<EditIcon size={14} />} onClick={edit}>
-            {isNote ? 'Edit note' : entry.note ? 'Edit the note' : 'Add a note'}
+            {isNote || entry.note
+              ? t('shared.editNoun', 'Edit {{noun}}', {
+                  noun: lowercaseFirst(t('shared.note', 'Note')),
+                })
+              : t('list.addANote', 'Add a note')}
           </Menu.Item>
           <Menu.Item
             {...dangerMenuItemProps}
             leftSection={<DeleteIcon size={14} />}
             onClick={onRemove}
           >
-            {isNote ? 'Remove note from list' : 'Remove trick from list'}
+            {isNote
+              ? t('list.removeNoteFromList', 'Remove note from list')
+              : t('list.removeTrickFromList', 'Remove trick from list')}
           </Menu.Item>
           {entry.goals.map((goal) => (
             <Fragment key={goal.id}>
@@ -333,18 +361,24 @@ function EntryActions({
               {!goal.achieved && !isStatGoal(goal) && (
                 <Menu.Item
                   leftSection={<AchievedIcon size={14} />}
-                  aria-label={`Mark achieved: ${goalSummary(goal)}`}
+                  aria-label={t('list.markAchievedGoalSummary', 'Mark achieved: {{goalSummary}}', {
+                    goalSummary: goalSummary(goal),
+                  })}
                   onClick={() => setAchieving(goal)}
                 >
-                  Mark achieved
+                  {t('shared.markAchieved', 'Mark achieved')}
                 </Menu.Item>
               )}
               <Menu.Item
                 leftSection={<DeleteIcon size={14} />}
-                aria-label={`Remove goal from list: ${goalSummary(goal)}`}
+                aria-label={t(
+                  'list.removeGoalFromListGoalSummary',
+                  'Remove goal from list: {{goalSummary}}',
+                  { goalSummary: goalSummary(goal) },
+                )}
                 onClick={() => setRemoving(goal)}
               >
-                Remove goal from list
+                {t('list.removeGoalFromList', 'Remove goal from list')}
               </Menu.Item>
             </Fragment>
           ))}
@@ -360,14 +394,25 @@ function EntryActions({
           reversible
           onConfirm={() => removeGoal.mutateAsync(removing)}
         >
-          <Text size="sm">{goalSummary(removing)}. The goal stays on the trick.</Text>
+          <Text size="sm">
+            {goalSummary(removing)}
+            {t('list.theGoalStaysOnTheTrick', '. The goal stays on the trick.')}
+          </Text>
         </DeleteConfirmModal>
       )}
       {editing ? (
         <NoteModal
           opened
           onClose={stopEditing}
-          title={isNote ? 'Edit note' : `Note on ${entryLabel(entry)}`}
+          title={
+            isNote
+              ? t('shared.editNoun', 'Edit {{noun}}', {
+                  noun: lowercaseFirst(t('shared.note', 'Note')),
+                })
+              : t('list.noteOnEntryLabel', 'Note on {{entryLabel}}', {
+                  entryLabel: entryLabel(entry),
+                })
+          }
           initial={entry.note ?? ''}
           required={isNote}
           onSave={async (note) => {
@@ -385,6 +430,7 @@ function EntryActions({
  * note between the tricks ("Get the 2-ball column steady first").
  */
 function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[] }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const tricks = useReadableTrickOptions()
   const [communitySearch, setCommunitySearch] = useState<string>()
@@ -414,8 +460,8 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
       <Group gap="xs" wrap="nowrap" align="flex-start">
         <Box flex={1} miw={0}>
           <CreatableSelect
-            placeholder="Add a trick..."
-            aria-label="Add a trick"
+            placeholder={t('list.addATrick', 'Add a trick...')}
+            aria-label={t('list.addATrick2', 'Add a trick')}
             size="sm"
             data={options}
             value={null}
@@ -426,13 +472,18 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
             creating={add.isPending || createAndAdd.isPending}
           />
         </Box>
-        <Tooltip label="Add a note between the tricks: what to watch for, why this order">
+        <Tooltip
+          label={t(
+            'list.addANoteBetweenTheTricksWhatToWatchFor',
+            'Add a note between the tricks: what to watch for, why this order',
+          )}
+        >
           <Button
             variant={writing ? 'light' : 'default'}
             leftSection={<ListNoteIcon size={14} />}
             onClick={toggleNote}
           >
-            Note
+            {t('shared.note', 'Note')}
           </Button>
         </Tooltip>
       </Group>
@@ -440,7 +491,7 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
         <NoteModal
           opened
           onClose={closeNote}
-          title="Add note"
+          title={t('list.addNote', 'Add note')}
           initial=""
           required
           onSave={async (note) => {
@@ -489,20 +540,21 @@ function TrickNote({ note }: { note: string }) {
  * learning path layout (ListPathwayGraph).
  */
 function PathwayHints({ state, after }: { state: PathwayStatus; after: string[] }) {
+  const { t } = useTranslation()
   return (
     <Group gap="xs" wrap="wrap">
       {state === 'next' ? (
         <StatusMark icon={NextUpIcon} color={accentColor}>
-          Next up
+          {t('list.nextUp', 'Next up')}
         </StatusMark>
       ) : state === 'done' ? (
         <StatusMark icon={CompletedIcon} color={achievedColor}>
-          Done
+          {t('common:done', 'Done')}
         </StatusMark>
       ) : null}
       {after.length > 0 ? (
         <Text size="xs" c="dimmed">
-          After {after.join(', ')}
+          {t('list.after', 'After {{after}}', { after: after.join(', ') })}
         </Text>
       ) : null}
     </Group>
@@ -539,6 +591,7 @@ function SortBar({
   orderPending?: boolean
   sortError?: Error | null
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   // The order before a save, and the order saved: the undo holds while the
   // list is still in the saved order (a drag or an added trick ends it).
@@ -586,7 +639,7 @@ function SortBar({
         {stillApplies ? (
           <>
             <Text size="sm" c="dimmed">
-              Saved as the list's order.
+              {t('list.savedAsTheListsOrder', "Saved as the list's order.")}
             </Text>
             <Group gap="xs">
               <Button
@@ -596,18 +649,21 @@ function SortBar({
                 disabled={orderPending || save.isPending}
                 loading={undo.isPending}
               >
-                Undo
+                {t('shared.undo', 'Undo')}
               </Button>
               <CloseButton
                 size="sm"
-                aria-label="Keep the new order"
+                aria-label={t('list.keepTheNewOrder', 'Keep the new order')}
                 onClick={() => setSaved(null)}
               />
             </Group>
           </>
         ) : null}
         {undo.error ? (
-          <ErrorText w="100%" error={staleListMessage(undo.error, 'Nothing was undone.')} />
+          <ErrorText
+            w="100%"
+            error={staleListMessage(undo.error, t('list.nothingWasUndone', 'Nothing was undone.'))}
+          />
         ) : null}
       </Group>
     )
@@ -616,7 +672,12 @@ function SortBar({
     <Group gap="xs" justify="space-between" wrap="wrap">
       <Group gap={4}>
         {list.owned ? (
-          <Tooltip label="Make this sort the list's own order (you can undo it once)">
+          <Tooltip
+            label={t(
+              'list.makeThisSortTheListsOwnOrderYouCanUndoIt',
+              "Make this sort the list's own order (you can undo it once)",
+            )}
+          >
             <Button
               size="xs"
               variant="light"
@@ -626,21 +687,30 @@ function SortBar({
               }}
               disabled={orderPending || Boolean(sortError) || undo.isPending}
               loading={save.isPending}
-              aria-label="Save as list order"
+              aria-label={t('list.saveAsListOrder', 'Save as list order')}
             >
-              Save
+              {t('common:save', 'Save')}
             </Button>
           </Tooltip>
         ) : null}
-        <Tooltip label="Restore list order">
-          <ActionIcon aria-label="Restore list order" onClick={onReset}>
+        <Tooltip label={t('list.restoreListOrder', 'Restore list order')}>
+          <ActionIcon
+            aria-label={t('list.restoreListOrder', 'Restore list order')}
+            onClick={onReset}
+          >
             <ResetIcon size={16} />
           </ActionIcon>
         </Tooltip>
       </Group>
       <ErrorText w="100%" error={sortError} />
       {save.error ? (
-        <ErrorText w="100%" error={staleListMessage(save.error, 'Save again to keep this sort.')} />
+        <ErrorText
+          w="100%"
+          error={staleListMessage(
+            save.error,
+            t('list.saveAgainToKeepThisSort', 'Save again to keep this sort.'),
+          )}
+        />
       ) : null}
     </Group>
   )
@@ -688,6 +758,7 @@ export function ListEntries({
    */
   onSwipe?: () => void
 }) {
+  const { t } = useTranslation()
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const key = listQueries.entries(list.id).queryKey
@@ -712,7 +783,10 @@ export function ListEntries({
       queryClient.setQueryData(key, previous)
       setMoveError(
         err instanceof HTTPError && err.response.status === 409
-          ? 'The list changed elsewhere. Check the current order before dragging again.'
+          ? t(
+              'list.theListChangedElsewhereCheckTheCurrent',
+              'The list changed elsewhere. Check the current order before dragging again.',
+            )
           : errorMessage(err),
       )
     },
@@ -835,7 +909,11 @@ export function ListEntries({
       {loggedIn && tricks.length > 0 ? (
         <Group gap="xs" data-testid="list-batch-actions">
           <Text size="sm" c="dimmed">
-            All {tricks.length} {tricks.length === 1 ? 'trick' : 'tricks'}:
+            {t('allCountTricks', {
+              defaultValue_one: 'All {{count}} trick:',
+              defaultValue_other: 'All {{count}} tricks:',
+              count: tricks.length,
+            })}
           </Text>
           <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
         </Group>
@@ -848,7 +926,7 @@ export function ListEntries({
             leftSection={<SwipeViewIcon size={14} />}
             onClick={onSwipe}
           >
-            Swipe through
+            {t('list.swipeThrough', 'Swipe through')}
           </Button>
         </Group>
       ) : null}
@@ -856,10 +934,20 @@ export function ListEntries({
         <Group gap="xs" justify="space-between">
           {!showGraph && onSortChange && entries.length > 1 && (
             <Group gap={4}>
-              <Tooltip label={sort.direction === 'asc' ? 'Sort descending' : 'Sort ascending'}>
+              <Tooltip
+                label={
+                  sort.direction === 'asc'
+                    ? t('list.sortDescending', 'Sort descending')
+                    : t('list.sortAscending', 'Sort ascending')
+                }
+              >
                 <ActionIcon
                   variant="default"
-                  aria-label={sort.direction === 'asc' ? 'Sort descending' : 'Sort ascending'}
+                  aria-label={
+                    sort.direction === 'asc'
+                      ? t('list.sortDescending', 'Sort descending')
+                      : t('list.sortAscending', 'Sort ascending')
+                  }
                   disabled={inListOrder}
                   onClick={() =>
                     onSortChange({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })
@@ -873,12 +961,12 @@ export function ListEntries({
                 </ActionIcon>
               </Tooltip>
               <Select
-                aria-label="Sort by"
+                aria-label={t('shared.sortBy', 'Sort by')}
                 size="xs"
                 w={152}
                 allowDeselect={false}
                 data={[
-                  { value: 'position', label: 'List order' },
+                  { value: 'position', label: t('list.listOrder', 'List order') },
                   ...columns.map(([value, label]) => ({ value, label })),
                 ]}
                 value={String(sort.columnAccessor)}
@@ -906,7 +994,9 @@ export function ListEntries({
             <Group gap="xs">
               <Switch
                 size="sm"
-                label="Edit connections"
+                label={t('shared.editNoun', 'Edit {{noun}}', {
+                  noun: lowercaseFirst(t('list.connections', 'Connections')),
+                })}
                 checked={editingEdges}
                 disabled={changeMode.isPending}
                 onChange={(e) => {
@@ -928,7 +1018,7 @@ export function ListEntries({
                     })
                   }
                 >
-                  Use list order
+                  {t('list.useListOrder', 'Use list order')}
                 </Button>
               )}
             </Group>
@@ -962,8 +1052,11 @@ export function ListEntries({
       {entriesQuery.data && entries.length === 0 ? (
         <Text size="sm" c="dimmed">
           {list.owned
-            ? 'Nothing on the list yet. Add a trick or a note above, or use "Save to list" on a trick page.'
-            : 'This list is empty.'}
+            ? t(
+                'list.nothingOnTheListYetAddATrickOrANoteAbove',
+                'Nothing on the list yet. Add a trick or a note above, or use "Save to list" on a trick page.',
+              )
+            : t('shared.thisListIsEmpty', 'This list is empty.')}
         </Text>
       ) : null}
       {showGraph && entriesQuery.data ? (
@@ -1002,7 +1095,10 @@ export function ListEntries({
             list.owned && inListOrder && !isPathway
               ? {
                   onMove: handleMove,
-                  handleLabel: (e) => `Drag ${entryLabel(e)} to reorder`,
+                  handleLabel: (e) =>
+                    t('list.dragEntryLabelToReorder', 'Drag {{entryLabel}} to reorder', {
+                      entryLabel: entryLabel(e),
+                    }),
                   disabled: orderPending,
                 }
               : undefined
@@ -1059,7 +1155,7 @@ export function ListEntries({
             {
               accessor: 'name',
               sortable: true,
-              title: 'Name',
+              title: t('common:name', 'Name'),
               render: (entry) =>
                 isTrickEntry(entry) ? (
                   <Stack gap={2}>
@@ -1090,7 +1186,7 @@ export function ListEntries({
               accessor: 'siteswap',
               hidden: hiddenColumns.includes('siteswap'),
               sortable: true,
-              title: 'Siteswap',
+              title: t('shared.siteswap', 'Siteswap'),
               render: ({ trick }) =>
                 trick?.siteswap ? (
                   <Badge variant="outline" size="sm" tt="none">
@@ -1110,7 +1206,7 @@ export function ListEntries({
               accessor: 'props',
               hidden: hiddenColumns.includes('props'),
               sortable: true,
-              title: 'Props',
+              title: t('shared.props', 'Props'),
               textAlign: 'right',
               render: ({ trick }) => trick?.props ?? '',
             },
@@ -1118,7 +1214,7 @@ export function ListEntries({
               accessor: 'difficulty',
               hidden: hiddenColumns.includes('difficulty'),
               sortable: true,
-              title: 'Difficulty',
+              title: t('shared.difficulty', 'Difficulty'),
               textAlign: 'right',
               render: ({ trick }) => trick?.difficulty ?? '',
             },
@@ -1126,7 +1222,7 @@ export function ListEntries({
               accessor: 'progress',
               hidden: !hasGoals || hiddenColumns.includes('progress'),
               sortable: true,
-              title: 'Goals',
+              title: t('shared.goals', 'Goals'),
               textAlign: 'right',
               render: (entry) => {
                 const progress = goalProgress(entry)
@@ -1137,13 +1233,13 @@ export function ListEntries({
               accessor: 'lastPracticedAt',
               hidden: !loggedIn || hiddenColumns.includes('lastPracticedAt'),
               sortable: true,
-              title: 'Last practiced',
+              title: t('shared.lastPracticed', 'Last practiced'),
               render: ({ trick }) => {
                 if (!trick) return null
                 const at = lastPracticed.get(trick.id)
                 return (
                   <Text size="sm" c="dimmed">
-                    {at ? timeAgo(at) : 'never'}
+                    {at ? timeAgo(at) : t('shared.never', 'never')}
                   </Text>
                 )
               },
@@ -1152,7 +1248,7 @@ export function ListEntries({
               accessor: 'createdAt',
               hidden: hiddenColumns.includes('createdAt'),
               sortable: true,
-              title: 'Added',
+              title: t('shared.added', 'Added'),
               render: ({ trick, createdAt }) =>
                 trick ? (
                   <Text size="sm" c="dimmed">
@@ -1164,15 +1260,18 @@ export function ListEntries({
               accessor: 'actions',
               title: (
                 <Menu closeOnItemClick={false} position="bottom-end">
-                  <Tooltip label="Table settings">
+                  <Tooltip label={t('list.tableSettings', 'Table settings')}>
                     <Menu.Target>
-                      <ActionIcon variant="default" aria-label="Table settings">
+                      <ActionIcon
+                        variant="default"
+                        aria-label={t('list.tableSettings', 'Table settings')}
+                      >
                         <SettingsIcon size={16} />
                       </ActionIcon>
                     </Menu.Target>
                   </Tooltip>
                   <Menu.Dropdown>
-                    <Menu.Label>Visible columns</Menu.Label>
+                    <Menu.Label>{t('list.visibleColumns', 'Visible columns')}</Menu.Label>
                     {columns
                       .filter(([key]) => key !== 'name')
                       .map(([key, label]) => (

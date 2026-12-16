@@ -33,6 +33,8 @@ import { SiteswapInfoTable } from '../SiteswapInfoTable'
 import { SiteswapLink } from '../SiteswapLink'
 import { PreviewCaption } from './LandingSection'
 import { StatusMark } from '../StatusMark'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /*
  * The landing page's previews: what the tools look like, drawn from the
@@ -52,24 +54,42 @@ const exampleList: {
   heights?: number[]
   tags: (typeof exampleTags)[keyof typeof exampleTags][]
 }[] = [
-  { name: 'Cascade', siteswap: '3', heights: [3], tags: [exampleTags.warmUp] },
-  { name: 'Reverse cascade', tags: [exampleTags.warmUp] },
+  {
+    get name() {
+      return i18next.t('landing.cascade', 'Cascade')
+    },
+    siteswap: '3',
+    heights: [3],
+    tags: [exampleTags.warmUp],
+  },
+  {
+    get name() {
+      return i18next.t('landing.reverseCascade', 'Reverse cascade')
+    },
+    tags: [exampleTags.warmUp],
+  },
   { name: '441', siteswap: '441', heights: [4, 4, 1], tags: [] },
   { name: '531', siteswap: '531', heights: exampleHeights, tags: [exampleTags.show] },
-  { name: "Mills' Mess", tags: [exampleTags.learning, exampleTags.show] },
+  {
+    get name() {
+      return i18next.t('landing.millsMess', "Mills' Mess")
+    },
+    tags: [exampleTags.learning, exampleTags.show],
+  },
 ]
 
 /** A trick list, the way the library shows one. */
 export function OrganizePreview() {
+  const { t } = useTranslation()
   return (
     <Stack gap={4}>
       <Paper p="md" radius="lg">
         <Stack gap="xs">
           <Group gap="xs">
             <TrickListsIcon size={18} />
-            <Text fw={600}>3 ball basics</Text>
+            <Text fw={600}>{t('landing.ballBasics', '3 ball basics')}</Text>
             <StatusMark icon={PublicIcon} color={sharedColor}>
-              Public
+              {t('shared.public', 'Public')}
             </StatusMark>
           </Group>
           {exampleList.map((trick) => (
@@ -110,13 +130,19 @@ export function OrganizePreview() {
           ))}
         </Stack>
       </Paper>
-      <PreviewCaption>An example list. Yours could hold any of your tricks.</PreviewCaption>
+      <PreviewCaption>
+        {t(
+          'landing.anExampleListYoursCouldHoldAnyOfYour',
+          'An example list. Yours could hold any of your tricks.',
+        )}
+      </PreviewCaption>
     </Stack>
   )
 }
 
 /** The streak and activity calendar, filled with a made-up year. */
 export function PracticePreview() {
+  const { t } = useTranslation()
   const [end] = useState(() => new Date())
   const [activity] = useState(() => exampleActivity(end))
   return (
@@ -129,13 +155,19 @@ export function PracticePreview() {
           <ActivityHeatmap days={activity.days} end={end} weeks={26} />
         </Paper>
       </Stack>
-      <PreviewCaption>Example data. Yours fills in as you log practice.</PreviewCaption>
+      <PreviewCaption>
+        {t(
+          'landing.exampleDataYoursFillsInAsYouLogPractice',
+          'Example data. Yours fills in as you log practice.',
+        )}
+      </PreviewCaption>
     </Stack>
   )
 }
 
 /** Siteswap Info's grid for the example, with an input that opens the real page. */
 function InfoPreview() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [pattern, setPattern] = useState(examplePattern)
   return (
@@ -148,18 +180,18 @@ function InfoPreview() {
       >
         <Group gap="xs" align="flex-end" wrap="nowrap">
           <TextInput
-            label="Siteswap pattern"
+            label={t('shared.siteswapPattern', 'Siteswap pattern')}
             value={pattern}
             onChange={(event) => setPattern(event.currentTarget.value)}
             style={{ flex: 1 }}
           />
-          <Button type="submit">Analyze</Button>
+          <Button type="submit">{t('landing.analyze', 'Analyze')}</Button>
         </Group>
       </form>
       <Group gap="xs">
         <Text fw={600}>{exampleInfo.notation}</Text>
         <StatusMark icon={ValidIcon} color={validColor}>
-          Valid
+          {t('shared.valid', 'Valid')}
         </StatusMark>
       </Group>
       <SiteswapInfoTable info={exampleInfo} />
@@ -169,10 +201,14 @@ function InfoPreview() {
 
 /** A few of the generator's results, with the throws into and out of an excited pattern. */
 function GeneratePreview() {
+  const { t } = useTranslation()
   return (
     <Stack gap="xs">
       <Text size="sm" c="dimmed">
-        A few patterns for 3 balls with throws up to 5:
+        {t(
+          'landing.aFewPatternsFor3BallsWithThrowsUpTo5',
+          'A few patterns for 3 balls with throws up to 5:',
+        )}
       </Text>
       {exampleGenerated.map(({ notation, entry, exit }) => (
         <Group key={notation} gap="xs">
@@ -190,7 +226,7 @@ function GeneratePreview() {
         </Group>
       ))}
       <Anchor component={Link} to={exampleGeneratorHref} size="sm">
-        Generate more
+        {t('landing.generateMore', 'Generate more')}
       </Anchor>
     </Stack>
   )
@@ -198,11 +234,12 @@ function GeneratePreview() {
 
 /** The example, animated. */
 function AnimatePreview() {
+  const { t } = useTranslation()
   return (
     <Stack align="center" gap="xs">
       <PatternPreview pattern={examplePattern} heights={exampleHeights} size={220} />
       <Anchor component={Link} to={siteswapInfoHref(examplePattern)} size="sm">
-        Animate any pattern
+        {t('landing.animateAnyPattern2', 'Animate any pattern')}
       </Anchor>
     </Stack>
   )
@@ -213,9 +250,13 @@ function AnimatePreview() {
  * Siteswap Info page's full graph, in both color schemes, rather than d3.
  */
 function GraphPreview() {
+  const { t } = useTranslation()
   const graphUrl = (scheme: 'light' | 'dark') =>
     `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}landing/state-graph-531-${scheme}.webp`
-  const alt = 'The state graph of 3 balls with throws up to 5, with the path of 531 highlighted'
+  const alt = t(
+    'landing.theStateGraphOf3BallsWithThrowsUpTo5With',
+    'The state graph of 3 balls with throws up to 5, with the path of 531 highlighted',
+  )
   return (
     <Stack gap="xs" align="center">
       {/* The screenshots' own size, so the space is held while they load. */}
@@ -238,17 +279,41 @@ function GraphPreview() {
         lightHidden
       />
       <Anchor component={Link} to="/apps/graph?props=3&height=5" size="sm">
-        Explore the graph
+        {t('landing.exploreTheGraph', 'Explore the graph')}
       </Anchor>
     </Stack>
   )
 }
 
 const learnPreviews: { value: string; label: string; content: () => ReactNode }[] = [
-  { value: 'info', label: 'Info', content: () => <InfoPreview /> },
-  { value: 'generate', label: 'Generate', content: () => <GeneratePreview /> },
-  { value: 'animate', label: 'Animate', content: () => <AnimatePreview /> },
-  { value: 'graph', label: 'Graph', content: () => <GraphPreview /> },
+  {
+    value: 'info',
+    get label() {
+      return i18next.t('shared.info', 'Info')
+    },
+    content: () => <InfoPreview />,
+  },
+  {
+    value: 'generate',
+    get label() {
+      return i18next.t('landing.generate', 'Generate')
+    },
+    content: () => <GeneratePreview />,
+  },
+  {
+    value: 'animate',
+    get label() {
+      return i18next.t('shared.animate', 'Animate')
+    },
+    content: () => <AnimatePreview />,
+  },
+  {
+    value: 'graph',
+    get label() {
+      return i18next.t('shared.graph', 'Graph')
+    },
+    content: () => <GraphPreview />,
+  },
 ]
 
 /** How long each of the siteswap previews shows before the next. */
@@ -260,6 +325,7 @@ const ADVANCE_MS = 6000
  * and not at all for reduced motion.
  */
 export function LearnPreview() {
+  const { t } = useTranslation()
   const reducedMotion = useReducedMotion()
   const [current, setCurrent] = useState(learnPreviews[0].value)
   const [picked, setPicked] = useState(false)
@@ -297,12 +363,18 @@ export function LearnPreview() {
               setPicked(true)
             }}
             data={learnPreviews.map(({ value, label }) => ({ value, label }))}
-            aria-label="Siteswap tool preview"
+            aria-label={t('landing.siteswapToolPreview', 'Siteswap tool preview')}
           />
           <Box mih={340}>{preview.content()}</Box>
         </Stack>
       </Paper>
-      <PreviewCaption>Every tool, on the same pattern: {examplePattern}.</PreviewCaption>
+      <PreviewCaption>
+        {t(
+          'landing.everyToolOnTheSamePatternExamplePattern',
+          'Every tool, on the same pattern: {{examplePattern}}.',
+          { examplePattern },
+        )}
+      </PreviewCaption>
     </Stack>
   )
 }

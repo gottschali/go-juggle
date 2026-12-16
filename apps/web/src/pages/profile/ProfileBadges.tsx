@@ -13,10 +13,12 @@ import type { Highlights } from '../../api/profile'
 import { formatDuration } from '../../lib/duration'
 import { practiceBadges } from '../../lib/practiceBadges'
 import { BadgeArt } from './BadgeArt'
+import { useTranslation } from 'react-i18next'
 
 type Props = Pick<Highlights, 'badges' | 'badgeCatalog'>
 
 export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
+  const { t } = useTranslation()
   const available = practiceBadges.flatMap(([id, name, description], index) => {
     const progress = badgeCatalog?.find((item) => item.id === id)
     if (!progress || earned.some((badge) => badge.id === id)) return []
@@ -26,7 +28,7 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
 
   return (
     <Stack gap="xs" id="badges">
-      <Title order={4}>Badges</Title>
+      <Title order={4}>{t('profile.badges', 'Badges')}</Title>
       {earned.length > 0 && (
         <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="xs">
           {practiceBadges.map(([id, name, description], index) => {
@@ -35,7 +37,14 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
             return (
               <Tooltip
                 key={id}
-                label={`${badge.holders.toLocaleString()} of ${badge.population.toLocaleString()} jugglers`}
+                label={t(
+                  'profile.holdersOfPopulationJugglers',
+                  '{{holders}} of {{population}} jugglers',
+                  {
+                    holders: badge.holders.toLocaleString(),
+                    population: badge.population.toLocaleString(),
+                  },
+                )}
                 events={{ hover: true, focus: true, touch: true }}
               >
                 <Paper p="xs" radius="md" tabIndex={0}>
@@ -55,7 +64,11 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
       {available.length > 0 && (
         <Accordion>
           <Accordion.Item value="available">
-            <Accordion.Control>Available badges ({available.length})</Accordion.Control>
+            <Accordion.Control>
+              {t('profile.availableBadgesLength', 'Available badges ({{length}})', {
+                length: available.length,
+              })}
+            </Accordion.Control>
             <Accordion.Panel>
               <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="xs">
                 {available.map(({ name, description, index, progress }) => {
@@ -73,14 +86,16 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
                           <Text size="xs">{description}</Text>
                           {progress.closed ? (
                             <Text size="xs" c="dimmed">
-                              Badge cutoff passed
+                              {t('profile.badgeCutoffPassed', 'Badge cutoff passed')}
                             </Text>
                           ) : (
                             <>
                               <Progress
                                 size="xs"
                                 value={(value / progress.target) * 100}
-                                aria-label={`${name} progress`}
+                                aria-label={t('profile.nameProgress', '{{name}} progress', {
+                                  name,
+                                })}
                               />
                               <Text size="xs" c="dimmed">
                                 {format(value)} / {format(progress.target)}

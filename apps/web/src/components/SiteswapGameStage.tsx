@@ -9,6 +9,7 @@ import {
   physicsBeatSeconds,
   STAGE,
 } from '../lib/siteswapGame/stage'
+import { useTranslation } from 'react-i18next'
 
 interface SiteswapGameStageProps {
   state: GameState
@@ -37,6 +38,7 @@ export function SiteswapGameStage({
   minHeight = 5,
   fill = false,
 }: SiteswapGameStageProps) {
+  const { t } = useTranslation()
   const beatSeconds = physicsBeatSeconds(Math.max(state.peak, minHeight))
   // A run that ended on a ball nobody threw lets that ball fall; the others are caught.
   const over = state.status === 'over'
@@ -53,7 +55,9 @@ export function SiteswapGameStage({
     <svg
       viewBox={`${STAGE.xMin} ${-STAGE.zMax} ${STAGE.xMax - STAGE.xMin} ${STAGE.zMax - STAGE.zMin}`}
       role="img"
-      aria-label={`Juggler with ${state.flights.length} balls`}
+      aria-label={t('siteswapGame.jugglerWithLengthBalls', 'Juggler with {{length}} balls', {
+        length: state.flights.length,
+      })}
       style={fill ? { width: '100%', height: '100%' } : { width: '100%', maxHeight: '60vh' }}
     >
       {/* The scene is z up; flip it to the screen's y down. */}

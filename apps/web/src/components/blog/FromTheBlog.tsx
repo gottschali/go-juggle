@@ -4,6 +4,7 @@ import { BlogIcon } from '../../icons'
 import { listedPosts } from '../../lib/blog'
 import { blogHref } from '../../lib/routes'
 import { BlogPostCard } from './BlogPostCard'
+import { useTranslation } from 'react-i18next'
 
 /** How many posts the home page shows. */
 const SHOWN = 3
@@ -14,6 +15,7 @@ const SHOWN = 3
  * Nothing while there are no posts.
  */
 export function FromTheBlog() {
+  const { t } = useTranslation()
   const posts = listedPosts().slice(0, SHOWN)
   if (posts.length === 0) return null
   return (
@@ -24,11 +26,11 @@ export function FromTheBlog() {
             <BlogIcon size={24} />
           </ThemeIcon>
           <Title order={2} size="h3" id="from-the-blog">
-            From the blog
+            {t('blog.fromTheBlog', 'From the blog')}
           </Title>
         </Group>
         <Anchor component={Link} to={blogHref()}>
-          All posts
+          {t('blog.allPosts', 'All posts')}
         </Anchor>
       </Group>
       <SimpleGrid cols={{ base: 1, md: Math.min(posts.length, SHOWN) }} spacing="md">

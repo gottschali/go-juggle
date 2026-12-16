@@ -17,6 +17,7 @@ import { PlayIcon, RemoveIcon, SettingsIcon, StopIcon, TimerIcon } from '../icon
 import { formatClock, formatDuration } from '../lib/duration'
 import { meetsMinimum, type DurationTimerSettings } from '../lib/durationTimer'
 import { DurationInput } from './DurationInput'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The timer's settings, edited in place: what is taken off every run, the
@@ -35,6 +36,7 @@ export function TimerSettingsFields({
   ) => void
   size?: 'xs' | 'md'
 }) {
+  const { t } = useTranslation()
   const durationSetting = (
     key: 'subtractSeconds' | 'minimumSeconds' | 'tickEverySeconds',
     label: string,
@@ -54,12 +56,19 @@ export function TimerSettingsFields({
       {durationSetting(
         'subtractSeconds',
         'Subtract',
-        'Taken off every run, for starting and stopping the timer',
+        t(
+          'timers.takenOffEveryRunForStartingAndStopping',
+          'Taken off every run, for starting and stopping the timer',
+        ),
       )}
-      {durationSetting('minimumSeconds', 'Minimum', 'Shorter runs do not count')}
+      {durationSetting(
+        'minimumSeconds',
+        'Minimum',
+        t('timers.shorterRunsDoNotCount', 'Shorter runs do not count'),
+      )}
       <Switch
         size={size}
-        label="Tick while timing"
+        label={t('timers.tickWhileTiming', 'Tick while timing')}
         checked={settings.ticks}
         onChange={(e) => setSetting('ticks', e.currentTarget.checked)}
       />
@@ -82,6 +91,7 @@ interface DurationTimerProps {
  * run after run on a phone, ZenMode is the full-screen version.
  */
 export function DurationTimer({ onUse }: DurationTimerProps) {
+  const { t } = useTranslation()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [showSettings, setShowSettings] = useState(false)
   const { settings, setSetting } = useDurationTimerSettings()
@@ -96,14 +106,17 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Tooltip label={running ? 'Timer running' : 'Time it'} disabled={opened}>
+      <Tooltip
+        label={running ? t('timers.timerRunning', 'Timer running') : t('timers.timeIt', 'Time it')}
+        disabled={opened}
+      >
         <Popover.Target>
           <ActionIcon
             size="sm"
             variant={running ? 'light' : 'subtle'}
             color={running ? recordingColor : accentColor}
             onClick={toggle}
-            aria-label="Timer"
+            aria-label={t('timers.timer', 'Timer')}
           >
             <TimerIcon size={16} weight={running ? 'fill' : 'regular'} />
           </ActionIcon>
@@ -124,22 +137,30 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
 
           {running && settings.minimumSeconds > 0 && !meetsMinimum(counted, settings) ? (
             <Text size="xs" c="dimmed" ta="center">
-              Counts from {formatDuration(settings.minimumSeconds)}
+              {t('timers.countsFromMinimumSeconds', 'Counts from {{minimumSeconds}}', {
+                minimumSeconds: formatDuration(settings.minimumSeconds),
+              })}
             </Text>
           ) : null}
 
           {stopped && result === null ? (
             <Text size="xs" c={dangerColor} ta="center">
               {settings.minimumSeconds > 1
-                ? `Shorter than the minimum of ${formatDuration(settings.minimumSeconds)}, so it doesn't count.`
-                : 'Too short to count.'}
+                ? t(
+                    'timers.shorterThanTheMinimumOfMinimumSecondsSo2',
+                    "Shorter than the minimum of {{minimumSeconds}}, so it doesn't count.",
+                    { minimumSeconds: formatDuration(settings.minimumSeconds) },
+                  )
+                : t('shared.tooShortToCount', 'Too short to count.')}
             </Text>
           ) : null}
 
           {stopped ? (
             <Group gap="xs" grow>
               <Button size="sm" onClick={use} disabled={result === null}>
-                {result === null ? 'Use' : `Use ${formatDuration(result)}`}
+                {result === null
+                  ? t('timers.use', 'Use')
+                  : t('timers.useResult', 'Use {{result}}', { result: formatDuration(result) })}
               </Button>
               <Button
                 size="sm"
@@ -147,7 +168,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
                 leftSection={<RemoveIcon size={14} />}
                 onClick={reset}
               >
-                Discard
+                {t('shared.discard', 'Discard')}
               </Button>
             </Group>
           ) : (
@@ -164,7 +185,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
               }
               onClick={running ? stop : start}
             >
-              {running ? 'Stop' : 'Start'}
+              {running ? t('shared.stop', 'Stop') : t('shared.start', 'Start')}
             </Button>
           )}
 
@@ -176,7 +197,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             onClick={() => setShowSettings((s) => !s)}
             aria-expanded={showSettings}
           >
-            Timer settings
+            {t('shared.timerSettings', 'Timer settings')}
           </Button>
           <Collapse expanded={showSettings}>
             <TimerSettingsFields settings={settings} setSetting={setSetting} />

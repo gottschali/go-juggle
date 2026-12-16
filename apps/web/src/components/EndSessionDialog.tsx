@@ -7,6 +7,7 @@ import type { PracticeSession } from '../api/types'
 import { invalidateSessionEnd } from '../lib/invalidate'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
 import { warningColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 interface EndSessionDialogProps {
   session: PracticeSession
@@ -29,6 +30,7 @@ export function EndSessionDialog({
   onEnded,
   confirmLabel = 'End session',
 }: EndSessionDialogProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [end, setEnd] = useState(() => toLocalInput(suggestedEnd.toISOString()))
   const problem = sessionTimesProblem(new Date(session.startedAt), fromLocalInput(end))
@@ -49,20 +51,36 @@ export function EndSessionDialog({
   })
 
   return (
-    <Modal opened={opened} onClose={onClose} title="When did your session end?" centered>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('logs.whenDidYourSessionEnd', 'When did your session end?')}
+      centered
+    >
       <Stack gap="sm">
         <Text size="sm">
-          Your session from {started}
-          {session.location ? ` at ${session.location}` : ''} was never ended. When did you stop
-          practicing?
+          {session.location
+            ? t(
+                'logs.endedSessionWithLocation',
+                'Your session from {{started}} at {{location}} was never ended. When did you stop practicing?',
+                { started, location: session.location },
+              )
+            : t(
+                'logs.endedSessionWithoutLocation',
+                'Your session from {{started}} was never ended. When did you stop practicing?',
+                { started },
+              )}
         </Text>
         <TextInput
           type="datetime-local"
-          label="Ended"
+          label={t('logs.ended', 'Ended')}
           description={
             session.pausedAt
-              ? 'Suggested: when you paused it'
-              : 'Suggested: half an hour after your last log, or the start'
+              ? t('logs.suggestedWhenYouPausedIt', 'Suggested: when you paused it')
+              : t(
+                  'logs.suggestedHalfAnHourAfterYourLastLogOrThe',
+                  'Suggested: half an hour after your last log, or the start',
+                )
           }
           value={end}
           onChange={(e) => setEnd(e.currentTarget.value)}
@@ -73,10 +91,14 @@ export function EndSessionDialog({
             <Text size="xs">{problem}</Text>
           </Alert>
         ) : null}
-        <ErrorAlert error={save.error} title="Could not end the session" compact />
+        <ErrorAlert
+          error={save.error}
+          title={t('logs.couldNotEndTheSession', 'Could not end the session')}
+          compact
+        />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
           <Button
             onClick={() => save.mutate()}

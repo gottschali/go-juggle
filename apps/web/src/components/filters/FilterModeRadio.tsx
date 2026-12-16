@@ -1,6 +1,7 @@
 import { Group, Radio, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useId, type ReactNode } from 'react'
 import type { FilterMode } from '../../lib/patternFilter'
+import i18next from 'i18next'
 
 interface FilterModeRadioProps {
   /** A string, or a label with a glossary Term in it. */
@@ -17,9 +18,24 @@ interface FilterModeRadioProps {
 }
 
 const MODES: { value: FilterMode; label: string }[] = [
-  { value: 'include', label: 'Include' },
-  { value: 'only', label: 'Only' },
-  { value: 'exclude', label: 'Exclude' },
+  {
+    value: 'include',
+    get label() {
+      return i18next.t('shared.include', 'Include')
+    },
+  },
+  {
+    value: 'only',
+    get label() {
+      return i18next.t('glossary.only', 'Only')
+    },
+  },
+  {
+    value: 'exclude',
+    get label() {
+      return i18next.t('glossary.exclude', 'Exclude')
+    },
+  },
 ]
 
 /**

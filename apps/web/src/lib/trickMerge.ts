@@ -2,16 +2,42 @@
 // the fields the tricks disagree on are for the user to pick.
 
 import type { Trick, TrickInput } from '../api/types'
+import i18next from 'i18next'
 
 /** The fields a merge picks, one value each. */
 export type MergeField = 'name' | 'siteswap' | 'description' | 'difficulty' | 'numProps'
 
 export const mergeFields: { field: MergeField; label: string }[] = [
-  { field: 'name', label: 'Name' },
-  { field: 'siteswap', label: 'Siteswap' },
-  { field: 'description', label: 'Description' },
-  { field: 'difficulty', label: 'Difficulty' },
-  { field: 'numProps', label: 'Props' },
+  {
+    field: 'name',
+    get label() {
+      return i18next.t('common:name', 'Name')
+    },
+  },
+  {
+    field: 'siteswap',
+    get label() {
+      return i18next.t('shared.siteswap', 'Siteswap')
+    },
+  },
+  {
+    field: 'description',
+    get label() {
+      return i18next.t('common:description', 'Description')
+    },
+  },
+  {
+    field: 'difficulty',
+    get label() {
+      return i18next.t('shared.difficulty', 'Difficulty')
+    },
+  },
+  {
+    field: 'numProps',
+    get label() {
+      return i18next.t('shared.props', 'Props')
+    },
+  },
 ]
 
 type Value = string | number

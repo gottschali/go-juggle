@@ -15,8 +15,10 @@ import {
   toLocalInput,
 } from '../lib/practiceSession'
 import { warningColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () => void }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const initialStart = toLocalInput(session.startedAt)
   const initialEnd = session.endedAt ? toLocalInput(session.endedAt) : ''
@@ -55,7 +57,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
         <TextInput
           type="datetime-local"
           size="xs"
-          label="Started"
+          label={t('logs.started', 'Started')}
           value={start}
           onChange={(e) => setStart(e.currentTarget.value)}
         />
@@ -63,21 +65,21 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           <TextInput
             type="datetime-local"
             size="xs"
-            label="Ended"
+            label={t('logs.ended', 'Ended')}
             value={end}
             onChange={(e) => setEnd(e.currentTarget.value)}
           />
         ) : null}
       </Group>
       <TextInput
-        label="Map tag"
+        label={t('logs.mapTag', 'Map tag')}
         maxLength={80}
         value={mapTag}
         onChange={(e) => setMapTag(e.currentTarget.value)}
       />
       <TextInput
-        label="Photo or video link"
-        description="Only you can see this link."
+        label={t('logs.photoOrVideoLink', 'Photo or video link')}
+        description={t('logs.onlyYouCanSeeThisLink', 'Only you can see this link.')}
         type="url"
         maxLength={2048}
         value={linkUrl}
@@ -88,7 +90,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           <Text size="xs">{problem}</Text>
         </Alert>
       ) : null}
-      <ErrorAlert error={save.error} title="Could not save" compact />
+      <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} compact />
       <Group gap="xs">
         <Button
           size="xs"
@@ -96,10 +98,10 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           loading={save.isPending}
           disabled={problem !== null}
         >
-          Save
+          {t('common:save', 'Save')}
         </Button>
         <Button size="xs" variant="subtle" onClick={onDone}>
-          Cancel
+          {t('common:cancel', 'Cancel')}
         </Button>
       </Group>
     </Stack>
@@ -121,19 +123,26 @@ export function SessionTimesEditor({
   editing: boolean
   onDone: () => void
 }) {
+  const { t } = useTranslation()
   if (editing) return <TimesForm session={session} onDone={onDone} />
 
   return (
     <Stack gap={4}>
       {session.endedAt && (
         <Text size="sm" c="dimmed">
-          Ended {formatSessionDateTime(session.endedAt)},{' '}
-          {formatDuration(practicedSeconds(session))} practiced
+          {t(
+            'logs.endedAtPracticedSecondsPracticed',
+            'Ended {{endedAt}}, {{practicedSeconds}} practiced',
+            {
+              endedAt: formatSessionDateTime(session.endedAt),
+              practicedSeconds: formatDuration(practicedSeconds(session)),
+            },
+          )}
         </Text>
       )}
       {session.linkUrl && (
         <Anchor href={session.linkUrl} target="_blank" rel="noreferrer" size="sm">
-          View photo or video
+          {t('logs.viewPhotoOrVideo', 'View photo or video')}
         </Anchor>
       )}
     </Stack>

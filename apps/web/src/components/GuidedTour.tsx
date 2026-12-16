@@ -17,6 +17,7 @@ import {
   type TourProgress,
 } from '../lib/tour'
 import classes from './GuidedTour.module.css'
+import { useTranslation } from 'react-i18next'
 
 const PAD = 6
 
@@ -48,6 +49,7 @@ const sameRect = (a: DOMRect | null, b: DOMRect | null) =>
  * it. Progress within a run is kept per device.
  */
 export function GuidedTour({ userId }: { userId: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -148,7 +150,7 @@ export function GuidedTour({ userId }: { userId: string }) {
           {label}
         </Text>
       </Group>
-      <CloseButton size="sm" aria-label="End the tour" onClick={end} />
+      <CloseButton size="sm" aria-label={t('help.endTheTour', 'End the tour')} onClick={end} />
     </Group>
   )
 
@@ -171,29 +173,35 @@ export function GuidedTour({ userId }: { userId: string }) {
         p="md"
         radius="md"
         role="dialog"
-        aria-label="Guided tour"
+        aria-label={t('shared.guidedTour', 'Guided tour')}
       >
         {progress.step === TOUR_WELCOME ? (
           <Stack gap="xs">
             {header('Guided tour')}
-            <Title order={4}>Welcome to Go Juggle</Title>
+            <Title order={4}>{t('help.welcomeToGoJuggle', 'Welcome to Go Juggle')}</Title>
             <Text size="sm">
-              A short tour of the practice side: create a trick, add one from a list, find it, set a
-              goal, put it on a list, and log your practice. You do each step; the tour moves on
-              once you have. End it any time.
+              {t(
+                'help.aShortTourOfThePracticeSideCreateATrick',
+                'A short tour of the practice side: create a trick, add one from a list, find it, set a goal, put it on a list, and log your practice. You do each step; the tour moves on once you have. End it any time.',
+              )}
             </Text>
             <Group gap="xs" justify="flex-end">
               <Button size="xs" variant="subtle" onClick={end}>
-                Not now
+                {t('help.notNow', 'Not now')}
               </Button>
               <Button size="xs" onClick={() => setProgress({ step: 0, ctx: {} })}>
-                Start the tour
+                {t('help.startTheTour', 'Start the tour')}
               </Button>
             </Group>
           </Stack>
         ) : step ? (
           <Stack gap="xs">
-            {header(`Step ${progress.step + 1} of ${tourSteps.length}`)}
+            {header(
+              t('help.stepOfLength', 'Step {{step}} of {{length}}', {
+                step: progress.step + 1,
+                length: tourSteps.length,
+              }),
+            )}
             <Progress value={(progress.step / tourSteps.length) * 100} size="xs" />
             <Title order={5}>{step.title}</Title>
             <Text size="sm">{step.body}</Text>
@@ -204,7 +212,11 @@ export function GuidedTour({ userId }: { userId: string }) {
                   return (
                     <Group key={sub.text} component="li" gap={6} wrap="nowrap" align="flex-start">
                       <Text size="sm" c={i < at ? 'dimmed' : undefined} w={16} ta="right">
-                        {i < at ? <DoneIcon size={14} aria-label="Done" /> : `${i + 1}.`}
+                        {i < at ? (
+                          <DoneIcon size={14} aria-label={t('common:done', 'Done')} />
+                        ) : (
+                          `${i + 1}.`
+                        )}
                       </Text>
                       <Text
                         size="sm"
@@ -225,7 +237,7 @@ export function GuidedTour({ userId }: { userId: string }) {
                 variant="subtle"
                 onClick={() => setProgress({ ...progress, step: progress.step + 1 })}
               >
-                Skip step
+                {t('help.skipStep', 'Skip step')}
               </Button>
               {!target && pathname !== step.route(progress.ctx) ? (
                 <Button
@@ -233,7 +245,7 @@ export function GuidedTour({ userId }: { userId: string }) {
                   variant="light"
                   onClick={() => navigate(step.route(progress.ctx))}
                 >
-                  Take me there
+                  {t('help.takeMeThere', 'Take me there')}
                 </Button>
               ) : null}
             </Group>
@@ -242,14 +254,16 @@ export function GuidedTour({ userId }: { userId: string }) {
           <Stack gap="xs">
             {header('Guided tour')}
             <Progress value={100} size="xs" />
-            <Title order={5}>That's the core of it</Title>
+            <Title order={5}>{t('help.thatsTheCoreOfIt', "That's the core of it")}</Title>
             <Text size="sm">
-              Keep logging and your records and goals fill in as you go. The tour can be taken again
-              from the settings on your profile.
+              {t(
+                'help.keepLoggingAndYourRecordsAndGoalsFillIn',
+                'Keep logging and your records and goals fill in as you go. The tour can be taken again from the settings on your profile.',
+              )}
             </Text>
             <Group justify="flex-end">
               <Button size="xs" onClick={end}>
-                Done
+                {t('common:done', 'Done')}
               </Button>
             </Group>
           </Stack>

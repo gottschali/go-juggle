@@ -11,12 +11,16 @@ import { errorMessage } from '../api/auth'
 import { dangerColor } from '../colors'
 import { WarningIcon } from '../icons'
 import type { MutationMeta } from './mutationMeta'
+import i18next from 'i18next'
 
 /** How long a failure stays up: long enough to read the server's reason. */
 const FAILURE_MS = 8000
 
 /** Says that something failed, and why: the server's reason, or the error's. */
-export async function notifyFailure(err: unknown, title = 'Something went wrong'): Promise<void> {
+export async function notifyFailure(
+  err: unknown,
+  title = i18next.t('shared.somethingWentWrong', 'Something went wrong'),
+): Promise<void> {
   // A namespace, not `const { notifications } = await import(...)`: with
   // that destructuring, Rolldown splits some 40 modules the entry shares
   // with lazy chunks out of the entry chunk, 20 KiB more on the first load.

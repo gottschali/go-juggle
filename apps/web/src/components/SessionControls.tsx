@@ -14,9 +14,11 @@ import { invalidateSessionEnd } from '../lib/invalidate'
 import { isPaused } from '../lib/practiceSession'
 import { EndSessionDialog } from './EndSessionDialog'
 import { dangerColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 /** Pause/resume and end buttons for a running session. */
 export function SessionControls({ session }: { session: PracticeSession }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const paused = isPaused(session)
   const onSuccess = () =>
@@ -56,7 +58,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         onClick={() => pauseOrResume.mutate()}
         loading={pauseOrResume.isPending}
       >
-        {paused ? 'Resume' : 'Pause'}
+        {paused ? t('shared.resume', 'Resume') : t('shared.pause', 'Pause')}
       </Button>
       <Button
         size="xs"
@@ -66,7 +68,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         onClick={() => (forgotten ? setAsking(true) : end.mutate())}
         loading={end.isPending}
       >
-        End session
+        {t('logs.endSession', 'End session')}
       </Button>
       {forgotten ? (
         <EndSessionDialog

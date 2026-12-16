@@ -2,9 +2,11 @@ import { Group, Paper, Stack, Text } from '@mantine/core'
 import { StreakIcon } from '../icons'
 import type { Activity } from '../api/types'
 import { streakColor, streakOffColor, themeVar } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 /** The current practice streak as a big number, with the longest one and a nudge. */
 export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
+  const { t } = useTranslation()
   const alive = streak.current > 0
   return (
     <Paper p="md" radius="md">
@@ -20,16 +22,20 @@ export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
               {streak.current}
             </Text>
             <Text size="lg" fw={600}>
-              day streak
+              {t('logs.dayStreak', 'day streak')}
             </Text>
           </Group>
           <Text size="sm" c="dimmed">
             {streak.practicedToday
-              ? 'Practiced today.'
+              ? t('logs.practicedToday', 'Practiced today.')
               : alive
-                ? 'Practice today to keep it going.'
-                : 'Log a practice to start a streak.'}{' '}
-            Longest: {streak.longest} {streak.longest === 1 ? 'day' : 'days'}.
+                ? t('logs.practiceTodayToKeepItGoing', 'Practice today to keep it going.')
+                : t('logs.logAPracticeToStartAStreak', 'Log a practice to start a streak.')}{' '}
+            {t('longestCountDays', {
+              defaultValue_one: 'Longest: {{count}} day.',
+              defaultValue_other: 'Longest: {{count}} days.',
+              count: streak.longest,
+            })}
           </Text>
         </Stack>
       </Group>

@@ -2,6 +2,7 @@ import { useRef, type PointerEvent } from 'react'
 import type { Replay } from '../lib/practice/useReplay'
 import { span } from '../lib/practice/format'
 import classes from './VideoPractice.module.css'
+import { useTranslation } from 'react-i18next'
 
 type Drag = 'head' | 'start' | 'end'
 
@@ -29,6 +30,7 @@ export function VideoPracticeTimeline({
   /** Whether it sits on the picture (full screen) rather than on the page. */
   onVideo?: boolean
 }) {
+  const { t } = useTranslation()
   const track = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag>(undefined)
   const { range, head } = replay
@@ -89,11 +91,11 @@ export function VideoPracticeTimeline({
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Clip start"
+          aria-label={t('video.clipStart', 'Clip start')}
           aria-valuemin={0}
           aria-valuemax={Math.floor(range[1]) - 1}
           aria-valuenow={range[0]}
-          aria-valuetext={`${range[0]} seconds`}
+          aria-valuetext={t('video.valSeconds', '{{val}} seconds', { val: range[0] })}
           className={classes.handle}
           style={{ left: pct(range[0]) }}
           onPointerDown={grab('start')}
@@ -108,11 +110,11 @@ export function VideoPracticeTimeline({
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Clip end"
+          aria-label={t('video.clipEnd', 'Clip end')}
           aria-valuemin={range[0] + 1}
           aria-valuemax={Math.ceil(duration)}
           aria-valuenow={range[1]}
-          aria-valuetext={`${range[1]} seconds`}
+          aria-valuetext={t('video.valSeconds', '{{val}} seconds', { val: range[1] })}
           className={classes.handle}
           style={{ left: pct(range[1]) }}
           onPointerDown={grab('end')}
@@ -128,8 +130,10 @@ export function VideoPracticeTimeline({
         <div className={classes.playhead} style={{ left: pct(head) }} />
       </div>
       <div className={onVideo ? classes.trackLabels : classes.trackLabelsPlain}>
-        <span>{span(duration)} before Stop</span>
-        <span>Stop</span>
+        <span>
+          {span(duration)} {t('video.beforeStop', 'before Stop')}
+        </span>
+        <span>{t('shared.stop', 'Stop')}</span>
       </div>
     </div>
   )

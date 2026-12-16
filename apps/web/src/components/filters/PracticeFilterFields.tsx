@@ -15,6 +15,7 @@ import {
 } from '../../lib/practiceFilter'
 import { HandSidePicker } from '../HandSide'
 import { MetricToggle } from '../MetricToggle'
+import { useTranslation } from 'react-i18next'
 
 const defaultRecord: NonNullable<PracticeFields['record']> = { metric: 'catches' }
 
@@ -26,6 +27,7 @@ export function PracticeFilterFields({
   value: PracticeFields
   onChange: (value: PracticeFields) => void
 }) {
+  const { t } = useTranslation()
   const units = record.metric === 'duration' ? 'seconds' : 'catches'
 
   return (
@@ -33,7 +35,7 @@ export function PracticeFilterFields({
       <Stack gap="xs">
         <Group justify="space-between" gap="xs">
           <Text size="sm" fw={500}>
-            Personal best
+            {t('logs.personalBest', 'Personal best')}
           </Text>
           <Group gap="xs">
             <MetricToggle
@@ -53,28 +55,32 @@ export function PracticeFilterFields({
         </Group>
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">
           <NumberInput
-            label={`Minimum ${units}`}
+            label={t('logs.minimumUnits', 'Minimum {{units}}', { units })}
             value={record.min ?? ''}
             allowNegative={false}
             allowDecimal={record.metric === 'duration'}
             onChange={(min) => onChange({ record: { ...record, min }, practiced })}
           />
           <NumberInput
-            label={`Maximum ${units}`}
+            label={t('logs.maximumUnits', 'Maximum {{units}}', { units })}
             value={record.max ?? ''}
             allowNegative={false}
             allowDecimal={record.metric === 'duration'}
-            error={reversedRecordRange(record) ? 'Maximum must be at least the minimum' : undefined}
+            error={
+              reversedRecordRange(record)
+                ? t('logs.maximumMustBeAtLeastTheMinimum', 'Maximum must be at least the minimum')
+                : undefined
+            }
             onChange={(max) => onChange({ record: { ...record, max }, practiced })}
           />
         </SimpleGrid>
         <NativeSelect
-          label="When practiced"
+          label={t('logs.whenPracticed', 'When practiced')}
           data={[
-            { value: '', label: 'Any time' },
-            { value: 'during', label: 'Within dates' },
-            { value: 'not-since', label: 'Not since a date' },
-            { value: 'never', label: 'Never practiced' },
+            { value: '', label: t('logs.anyTime', 'Any time') },
+            { value: 'during', label: t('logs.withinDates', 'Within dates') },
+            { value: 'not-since', label: t('logs.notSinceADate', 'Not since a date') },
+            { value: 'never', label: t('logs.neverPracticed', 'Never practiced') },
           ]}
           value={practiced?.mode ?? ''}
           onChange={({ currentTarget: { value: mode } }) =>
@@ -91,7 +97,9 @@ export function PracticeFilterFields({
           <SimpleGrid cols={{ base: 1, xs: practiced.mode === 'during' ? 2 : 1 }} spacing="xs">
             <TextInput
               type="date"
-              label={practiced.mode === 'not-since' ? 'Since' : 'From'}
+              label={
+                practiced.mode === 'not-since' ? t('logs.since', 'Since') : t('shared.from', 'From')
+              }
               value={practiced.from ?? ''}
               onChange={({ currentTarget: { value: from } }) =>
                 onChange({ record, practiced: { ...practiced, from } })
@@ -100,11 +108,14 @@ export function PracticeFilterFields({
             {practiced.mode === 'during' ? (
               <TextInput
                 type="date"
-                label="Through"
+                label={t('logs.through', 'Through')}
                 value={practiced.through ?? ''}
                 error={
                   reversedPracticeDates(practiced)
-                    ? 'End date must be on or after the start date'
+                    ? t(
+                        'logs.endDateMustBeOnOrAfterTheStartDate',
+                        'End date must be on or after the start date',
+                      )
                     : undefined
                 }
                 onChange={({ currentTarget: { value: through } }) =>

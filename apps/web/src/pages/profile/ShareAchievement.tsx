@@ -6,14 +6,17 @@ import { ShareIcon } from '../../icons'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { achievementShareText, achievementTitle } from '../../lib/achievementText'
 import { achievementHref } from '../../lib/routes'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 export function ShareAchievement({
   candidate,
-  label = 'Share',
+  label = i18next.t('common:share', 'Share'),
 }: {
   candidate: AchievementCandidate
   label?: string
 }) {
+  const { t } = useTranslation()
   const link = useRef<string | undefined>(undefined)
   const [fallbackLink, setFallbackLink] = useState<string>()
   const [copied, setCopied] = useState(false)
@@ -52,14 +55,19 @@ export function ShareAchievement({
         loading={share.isPending}
         onClick={() => share.mutate()}
       >
-        {copied ? 'Copied!' : label}
+        {copied ? t('shared.copied2', 'Copied!') : label}
       </Button>
       {fallbackLink && (
         <Anchor href={fallbackLink} size="sm">
-          Open shared achievement
+          {t('profile.openSharedAchievement', 'Open shared achievement')}
         </Anchor>
       )}
-      {share.isError && <ErrorAlert error={share.error} title="Could not share achievement" />}
+      {share.isError && (
+        <ErrorAlert
+          error={share.error}
+          title={t('profile.couldNotShareAchievement', 'Could not share achievement')}
+        />
+      )}
     </Stack>
   )
 }

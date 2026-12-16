@@ -45,6 +45,8 @@ import { useIsMobile } from './hooks/useIsMobile'
 import { useAppBadge } from './hooks/useAppBadge'
 import { startBadgeSync, stopBadgeSync } from './lib/badgeSync'
 import { renewSubscription } from './lib/push'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 // The search palette, Ctrl+K included, is a chunk of its own, fetched as the
 // shell mounts.
@@ -55,10 +57,17 @@ const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 /** Only shown to admins. */
 const adminLink: AppMeta = {
   id: 'admin',
-  label: 'Admin',
+  get label() {
+    return i18next.t('shared.admin', 'Admin')
+  },
   to: '/admin',
   Icon: AdminIcon,
-  description: 'Account statistics and administration.',
+  get description() {
+    return i18next.t(
+      'ui.accountStatisticsAndAdministration',
+      'Account statistics and administration.',
+    )
+  },
 }
 
 const navLabel = (item: NavItem) => ('navLabel' in item && item.navLabel) || item.label
@@ -116,6 +125,7 @@ function NavGroupLink({ group, onNavigate }: { group: NavGroup; onNavigate: () =
 }
 
 function App() {
+  const { t } = useTranslation()
   const [opened, { toggle, open, close }] = useDisclosure()
   // Below the navbar's breakpoint (sm) it's a drawer, opened by a swipe too.
   const drawer = useIsMobile()
@@ -178,7 +188,7 @@ function App() {
                 opened={drawer ? opened : desktopOpened}
                 onClick={drawer ? toggle : () => setDesktopOpened((o) => !o)}
                 size="sm"
-                aria-label="Toggle navigation"
+                aria-label={t('ui.toggleNavigation', 'Toggle navigation')}
               />
               <Group gap="xs" wrap="nowrap" miw={0}>
                 <Anchor
@@ -186,7 +196,7 @@ function App() {
                   to="/"
                   c="inherit"
                   underline="never"
-                  aria-label="Go Juggle"
+                  aria-label={t('shared.goJuggle', 'Go Juggle')}
                 >
                   <Group gap="xs" wrap="nowrap">
                     {/* The link's own label names it, wherever the title is hidden. */}
@@ -194,7 +204,7 @@ function App() {
                     {/* On a phone, inside an app, the logo alone leads home: the bar
                         also holds the app's name and any session or sync marker. */}
                     <Title order={3} visibleFrom={currentApp ? 'sm' : undefined}>
-                      Go Juggle
+                      {t('shared.goJuggle', 'Go Juggle')}
                     </Title>
                   </Group>
                 </Anchor>
@@ -223,7 +233,7 @@ function App() {
 
             <Group gap="md" wrap="nowrap">
               <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
-                Juggling, Algorithms, and Math.
+                {t('ui.jugglingAlgorithmsAndMath', 'Juggling, Algorithms, and Math.')}
               </Text>
               {/* Signed out too: a new version is news for everyone. */}
               <HeaderNotifications />
@@ -234,7 +244,9 @@ function App() {
                     to="/profile"
                     variant="transparent"
                     radius="xl"
-                    aria-label={`Profile: ${meQuery.data.username}`}
+                    aria-label={t('ui.profileUsername', 'Profile: {{username}}', {
+                      username: meQuery.data.username,
+                    })}
                   >
                     <OwnAvatar username={meQuery.data.username} size={28} />
                   </ActionIcon>
@@ -242,7 +254,7 @@ function App() {
               ) : meQuery.isLoading ? null : (
                 // The same corner, signed out: the way in rather than a
                 // profile that is nobody's.
-                <LoginButton label="Log in" />
+                <LoginButton label={t('shared.logIn', 'Log in')} />
               )}
             </Group>
           </Group>
@@ -290,7 +302,7 @@ function App() {
         <AppShell.Main>
           {/* Pages are imported on demand (see main.tsx), so the shell is up
               while the one being opened arrives. */}
-          <JugglingLoaderSuspense message="Loading...">
+          <JugglingLoaderSuspense message={t('shared.loading', 'Loading...')}>
             <Outlet />
           </JugglingLoaderSuspense>
           {meQuery.data ? <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} /> : null}

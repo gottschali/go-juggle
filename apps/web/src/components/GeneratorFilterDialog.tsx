@@ -15,6 +15,7 @@ import { HeightFilter } from './filters/HeightFilter'
 import { PassingInterfaceInput } from './filters/PassingInterfaceInput'
 import { MultiplexInput } from './MultiplexInput'
 import { Term } from './Term'
+import { useTranslation } from 'react-i18next'
 
 const EVEN = 'even'
 
@@ -45,12 +46,13 @@ export function GeneratorFilterDialog({
   minHeight,
   maxHeight,
 }: GeneratorFilterDialogProps) {
+  const { t } = useTranslation()
   const set = (patch: Partial<GeneratorFilters>) => onChange({ ...value, ...patch })
   return (
     <FilterDialog
       opened={opened}
       onClose={onClose}
-      title="Generator filters"
+      title={t('generator.generatorFilters', 'Generator filters')}
       onReset={() => onChange(defaultGeneratorFilters)}
       canReset={generatorFilterCount(value) > 0}
     >
@@ -65,7 +67,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="prime" link={false}>
-              Prime
+              {t('shared.prime', 'Prime')}
             </Term>
           }
           value={value.prime}
@@ -75,7 +77,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="excited" link={false}>
-              Excited
+              {t('shared.excited', 'Excited')}
             </Term>
           }
           value={value.excited}
@@ -85,7 +87,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="monorb" link={false}>
-              Single orbit
+              {t('generator.singleOrbit', 'Single orbit')}
             </Term>
           }
           value={value.orbit}
@@ -95,7 +97,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="repeated" link={false}>
-              Repeats
+              {t('generator.repeats', 'Repeats')}
             </Term>
           }
           value={value.repeated}
@@ -105,7 +107,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="sync" link={false}>
-              Sync
+              {t('shared.sync', 'Sync')}
             </Term>
           }
           value={value.sync}
@@ -120,10 +122,13 @@ export function GeneratorFilterDialog({
       />
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
         <Select
-          label="Rhythm"
-          description="Choose a polyrhythm or let both hands throw at the same rate"
+          label={t('shared.rhythm2', 'Rhythm')}
+          description={t(
+            'generator.chooseAPolyrhythmOrLetBothHandsThrowAt',
+            'Choose a polyrhythm or let both hands throw at the same rate',
+          )}
           data={[
-            { value: EVEN, label: 'Both hands alike' },
+            { value: EVEN, label: t('generator.bothHandsAlike', 'Both hands alike') },
             ...RHYTHMS.map((rhythm) => ({ value: rhythm, label: rhythm })),
           ]}
           value={value.rhythm || EVEN}
@@ -134,8 +139,11 @@ export function GeneratorFilterDialog({
         />
         <MultiplexInput value={value.multiplex} onChange={(multiplex) => set({ multiplex })} />
         <Select
-          label="Result limit"
-          description="Stop the search once it has found this many patterns"
+          label={t('generator.resultLimit', 'Result limit')}
+          description={t(
+            'generator.stopTheSearchOnceItHasFoundThisMany',
+            'Stop the search once it has found this many patterns',
+          )}
           data={LIMIT_OPTIONS.map((v) => ({ value: v, label: formatLimit(v) }))}
           value={value.limit}
           onChange={(limit) => set({ limit: limit ?? DEFAULT_LIMIT })}

@@ -6,6 +6,7 @@ import {
   practiceSupported,
   type ClipCrop,
 } from '@gojuggle/video-tracker-react'
+import i18next from 'i18next'
 
 export type PracticePhase = 'idle' | 'live' | 'stopped'
 export type Camera = 'front' | 'back'
@@ -147,11 +148,18 @@ export function usePractice(phone: boolean): Practice {
         height: cameraHeight(phone),
       })
       rec.onEnded = () => {
-        setError('The camera stopped. Start it again to go on.')
+        setError(
+          i18next.t(
+            'logs.theCameraStoppedStartItAgainToGoOn',
+            'The camera stopped. Start it again to go on.',
+          ),
+        )
         turnOff()
       }
       rec.onError = (message) => {
-        setError(`Recording failed: ${message}`)
+        setError(
+          i18next.t('logs.recordingFailedMessage', 'Recording failed: {{message}}', { message }),
+        )
         turnOff()
       }
       recorder.current = rec
@@ -162,7 +170,10 @@ export function usePractice(phone: boolean): Practice {
     } catch (failure) {
       setError(
         failure instanceof DOMException && failure.name === 'NotAllowedError'
-          ? 'The camera is blocked. Allow it for this site in the browser, then try again.'
+          ? i18next.t(
+              'logs.theCameraIsBlockedAllowItForThisSiteIn',
+              'The camera is blocked. Allow it for this site in the browser, then try again.',
+            )
           : failure instanceof Error
             ? failure.message
             : String(failure),

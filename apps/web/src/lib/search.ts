@@ -1,5 +1,6 @@
 import type { ComboboxItem, ComboboxParsedItem, OptionsFilter } from '@mantine/core'
 import { matchesRotation } from './siteswapNotation'
+import i18next from 'i18next'
 
 const words = (text: string) =>
   text
@@ -69,7 +70,10 @@ export function compilePatternQuery({ text, regex }: PatternQuery): CompiledPatt
     try {
       re = new RegExp(search, 'i')
     } catch (err) {
-      const error = err instanceof Error ? err.message : 'Invalid regular expression'
+      const error =
+        err instanceof Error
+          ? err.message
+          : i18next.t('shared.invalidRegularExpression', 'Invalid regular expression')
       return { error, matches: () => false }
     }
     return {

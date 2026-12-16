@@ -10,15 +10,25 @@ import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapSlidePreview } from './SiteswapSlidePreview'
 import { Term } from './Term'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 type Tool = 'retime' | 'slide'
 
 /** What each transformation does, said under its choice. */
 const TOOL_HELP: Record<Tool, string> = {
-  retime:
-    "Each hand's throws, in order and without the empty beats, move onto the rhythm's beats; the values are worked out afresh. Every way of lining the hands up that still lands each throw after it is made is listed.",
-  slide:
-    'One hand moves a beat: an async pattern becomes sync, from either of its starts, and a sync pattern async, either hand moved.',
+  get retime() {
+    return i18next.t(
+      'ui.eachHandsThrowsInOrderAndWithoutTheEmpty',
+      "Each hand's throws, in order and without the empty beats, move onto the rhythm's beats; the values are worked out afresh. Every way of lining the hands up that still lands each throw after it is made is listed.",
+    )
+  },
+  get slide() {
+    return i18next.t(
+      'ui.oneHandMovesABeatAnAsyncPatternBecomes',
+      'One hand moves a beat: an async pattern becomes sync, from either of its starts, and a sync pattern async, either hand moved.',
+    )
+  },
 }
 
 /**
@@ -28,6 +38,7 @@ const TOOL_HELP: Record<Tool, string> = {
  * after the change in hand timing.
  */
 export default function SiteswapTransformPanel() {
+  const { t } = useTranslation()
   // The address bar carries the settings, so a link, back or a reload keeps them.
   const [pattern, setPattern] = useUrlState('pattern', '(6x,2x)(4,6x)(4x,0)(6,4)')
   const [tool, setTool] = useUrlState('transformTool')
@@ -52,19 +63,19 @@ export default function SiteswapTransformPanel() {
       />
       <Group align="flex-end" gap="md" wrap="wrap">
         <SegmentedControl
-          aria-label="Transformation"
+          aria-label={t('ui.transformation', 'Transformation')}
           value={tool}
           onChange={(value) => void setTool(value as Tool)}
           data={[
-            { value: 'retime', label: 'Re-time' },
-            { value: 'slide', label: 'Slide async/sync' },
+            { value: 'retime', label: t('ui.retime', 'Re-time') },
+            { value: 'slide', label: t('ui.slideAsyncsync', 'Slide async/sync') },
           ]}
         />
         {tool === 'retime' ? (
           <Select
             label={
               <Term id="polyrhythm" link={false}>
-                Rhythm
+                {t('shared.rhythm2', 'Rhythm')}
               </Term>
             }
             data={RHYTHMS}
@@ -79,9 +90,9 @@ export default function SiteswapTransformPanel() {
         {TOOL_HELP[tool]}
       </Text>
 
-      {query.isFetching ? <JugglingLoader message="Transforming…" /> : null}
+      {query.isFetching ? <JugglingLoader message={t('ui.transforming', 'Transforming…')} /> : null}
       {query.isError ? (
-        <Alert color={dangerColor} title="No patterns">
+        <Alert color={dangerColor} title={t('ui.noPatterns', 'No patterns')}>
           {query.error.message}
         </Alert>
       ) : null}
@@ -89,7 +100,11 @@ export default function SiteswapTransformPanel() {
         <Paper p="sm">
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              {results.length === 1 ? '1 pattern' : `${results.length} patterns`}
+              {t('countPatterns', {
+                defaultValue_one: '1 pattern',
+                defaultValue_other: '{{count}} patterns',
+                count: results.length,
+              })}
             </Text>
             {results.map((s) => (
               <SiteswapLink key={s.notation} pattern={s.notation} />

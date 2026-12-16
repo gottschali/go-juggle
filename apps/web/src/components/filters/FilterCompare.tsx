@@ -1,6 +1,7 @@
 import { Group, Input, NumberInput, Select } from '@mantine/core'
 import { useState } from 'react'
 import { COMPARE_OPS, type CompareOp } from '../../lib/patternFilter'
+import { useTranslation } from 'react-i18next'
 
 export interface Comparison {
   op: CompareOp
@@ -32,6 +33,7 @@ export function FilterCompare({
   min,
   max,
 }: FilterCompareProps) {
+  const { t } = useTranslation()
   // The operator picked before a number is: kept until one comes.
   const [pendingOp, setPendingOp] = useState(defaultOp)
   const op = value?.op ?? pendingOp
@@ -39,7 +41,7 @@ export function FilterCompare({
     <Input.Wrapper label={label} description={description}>
       <Group gap="xs" wrap="nowrap" mt={description ? 4 : 0}>
         <Select
-          aria-label={`${label}: comparison`}
+          aria-label={t('ui.labelComparison', '{{label}}: comparison', { label })}
           data={COMPARE_OPS}
           value={op}
           onChange={(next) => {
@@ -51,8 +53,8 @@ export function FilterCompare({
           w={80}
         />
         <NumberInput
-          aria-label={`${label}: value`}
-          placeholder="Any"
+          aria-label={t('ui.labelValue', '{{label}}: value', { label })}
+          placeholder={t('shared.any', 'Any')}
           min={min}
           max={max}
           value={value?.value ?? ''}

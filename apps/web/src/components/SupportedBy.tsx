@@ -1,4 +1,5 @@
 import { Anchor, Image, Stack, Text, Title } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
 
 const SPH_URL = 'https://sph.ethz.ch'
 
@@ -11,13 +12,16 @@ const SPH_URL = 'https://sph.ethz.ch'
  * the white one (public/brand, cropped from SPH's own SVGs).
  */
 export function SupportedBy() {
-  const alt = 'ETH Student Project House'
+  const { t } = useTranslation()
+  const alt = t('ui.ethStudentProjectHouse', 'ETH Student Project House')
   return (
     <Stack gap="xs" mt="xl">
-      <Title order={2}>Supported by</Title>
+      <Title order={2}>{t('ui.supportedBy', 'Supported by')}</Title>
       <Text>
-        Go Juggle is supported by the ETH Student Project House, which helps ETH students build
-        their own projects.
+        {t(
+          'ui.goJuggleIsSupportedByTheEthStudent',
+          'Go Juggle is supported by the ETH Student Project House, which helps ETH students build their own projects.',
+        )}
       </Text>
       <Anchor
         href={SPH_URL}

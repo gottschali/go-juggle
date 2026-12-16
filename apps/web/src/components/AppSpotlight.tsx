@@ -40,6 +40,7 @@ import {
 } from '../lib/routes'
 import classes from './AppSpotlight.module.css'
 import { ListIcon } from './ListIcon'
+import { useTranslation } from 'react-i18next'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
 const trickLibraryApp = apps.find((app) => app.to === '/apps/tricks')!
@@ -131,6 +132,7 @@ export default function AppSpotlight({
   /** Opens the spotlight each time it goes up. */
   openRequests?: number
 }) {
+  const { t } = useTranslation()
   useEffect(() => {
     if (openRequests > 0) spotlight.open()
   }, [openRequests])
@@ -246,17 +248,29 @@ export default function AppSpotlight({
       classNames={{ action: classes.action }}
     >
       <Spotlight.Search
-        aria-label="Search pages, siteswaps and terms"
-        placeholder="Search pages, siteswaps and terms"
+        aria-label={t(
+          'navigation.searchPagesSiteswapsAndTerms',
+          'Search pages, siteswaps and terms',
+        )}
+        placeholder={t(
+          'navigation.searchPagesSiteswapsAndTerms',
+          'Search pages, siteswaps and terms',
+        )}
         leftSection={<SearchIcon size={20} />}
       />
       <Spotlight.ActionsList id={actionsListId}>
         {searchedSiteswap ? (
           <Spotlight.Action
-            label={`Siteswap Info: ${query.trim()}`}
+            label={t('navigation.siteswapInfoQuery', 'Siteswap Info: {{query}}', {
+              query: query.trim(),
+            })}
             description={
               searchedSiteswap.name ||
-              `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? 'prop' : 'props'}`
+              t('countProps', {
+                defaultValue_one: '{{count}} prop',
+                defaultValue_other: '{{count}} props',
+                count: searchedSiteswap.props,
+              })
             }
             leftSection={<siteswapInfoApp.Icon size={20} />}
             onClick={() => void navigate(siteswapInfoHref(query.trim()))}
@@ -269,12 +283,16 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ))}
         {lists.length > 0 ? (
-          <Spotlight.ActionsGroup label="Lists">
+          <Spotlight.ActionsGroup label={t('shared.lists', 'Lists')}>
             {lists.map((list) => (
               <Spotlight.Action
                 key={list.id}
                 label={list.name}
-                description={list.itemCount === 1 ? '1 trick' : `${list.itemCount} tricks`}
+                description={t('countTricks', {
+                  defaultValue_one: '1 trick',
+                  defaultValue_other: '{{count}} tricks',
+                  count: list.itemCount,
+                })}
                 leftSection={<ListIcon name={list.icon} size={20} />}
                 highlightQuery
                 onClick={() => void navigate(listHref(list.id))}
@@ -283,7 +301,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {tricks.length > 0 ? (
-          <Spotlight.ActionsGroup label="Tricks">
+          <Spotlight.ActionsGroup label={t('shared.tricks', 'Tricks')}>
             {tricks.map((trick) => (
               <Spotlight.Action
                 key={trick.id}
@@ -297,7 +315,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {articles.length > 0 ? (
-          <Spotlight.ActionsGroup label="Help">
+          <Spotlight.ActionsGroup label={t('shared.help', 'Help')}>
             {articles.map((article) => (
               <Spotlight.Action
                 key={article.topic}
@@ -311,7 +329,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {staticMatches.length > 0 ? (
-          <Spotlight.ActionsGroup label="About Go Juggle">
+          <Spotlight.ActionsGroup label={t('navigation.aboutGoJuggle', 'About Go Juggle')}>
             {staticMatches.map((page) => (
               <Spotlight.Action
                 key={page.to}
@@ -325,7 +343,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {posts.length > 0 ? (
-          <Spotlight.ActionsGroup label="Blog">
+          <Spotlight.ActionsGroup label={t('shared.blog', 'Blog')}>
             {posts.map((post) => (
               <Spotlight.Action
                 key={post.slug}
@@ -339,7 +357,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {terms.length > 0 ? (
-          <Spotlight.ActionsGroup label="Glossary">
+          <Spotlight.ActionsGroup label={t('navigation.glossary', 'Glossary')}>
             {terms.map((term) => (
               <Spotlight.Action
                 key={term.id}
@@ -352,7 +370,9 @@ export default function AppSpotlight({
             ))}
           </Spotlight.ActionsGroup>
         ) : null}
-        {empty ? <Spotlight.Empty>Nothing found</Spotlight.Empty> : null}
+        {empty ? (
+          <Spotlight.Empty>{t('shared.nothingFound', 'Nothing found')}</Spotlight.Empty>
+        ) : null}
       </Spotlight.ActionsList>
     </Spotlight.Root>
   )

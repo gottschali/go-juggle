@@ -37,6 +37,7 @@ import { useUpNextPlan } from '../hooks/useUpNextPlan'
 import { LogTrickButton } from './LogTrickButton'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { ZenMode } from './ZenMode'
+import { useTranslation } from 'react-i18next'
 
 const planEntriesKey = (sessionId: string) => planQueries.entries(sessionId).queryKey
 
@@ -45,6 +46,7 @@ const planEntriesKey = (sessionId: string) => planQueries.entries(sessionId).que
  * numbers are in its tooltip. Pressing it opens the entry's bar to change.
  */
 function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void }) {
+  const { t } = useTranslation()
   const label = entryProgress(entry, { compact: true })
   if (!entry.bar || label === null) return null
   const limit = isLimit(entry.bar)
@@ -54,8 +56,12 @@ function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void })
     <Tooltip
       label={
         limit
-          ? `${entryProgress(entry)} of the budget used`
-          : `${entryProgress(entry)} towards the bar`
+          ? t('plans.entryProgressOfTheBudgetUsed', '{{entryProgress}} of the budget used', {
+              entryProgress: entryProgress(entry),
+            })
+          : t('plans.entryProgressTowardsTheBar', '{{entryProgress}} towards the bar', {
+              entryProgress: entryProgress(entry),
+            })
       }
     >
       <UnstyledButton
@@ -64,7 +70,15 @@ function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void })
         h={28}
         onClick={onEdit}
         disabled={!onEdit}
-        aria-label={`${label} against the bar${onEdit ? ': change the bar' : ''}`}
+        aria-label={
+          onEdit
+            ? t(
+                'plans.labelAgainstTheBarChangeTheBar',
+                '{{label}} against the bar: change the bar',
+                { label },
+              )
+            : t('plans.labelAgainstTheBar', '{{label}} against the bar', { label })
+        }
         style={{ cursor: onEdit ? 'pointer' : 'default', display: 'flex', alignItems: 'center' }}
       >
         <Progress
@@ -82,8 +96,14 @@ function EntryGate({ entry, onEdit }: { entry: PlanEntry; onEdit?: () => void })
 
 /** Opens the full-screen timer, for logging run after run. */
 function ZenButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
   return (
-    <Tooltip label="A full-screen timer for logging run after run, with the screen kept on">
+    <Tooltip
+      label={t(
+        'plans.aFullscreenTimerForLoggingRunAfterRun',
+        'A full-screen timer for logging run after run, with the screen kept on',
+      )}
+    >
       <Button
         size="xs"
         variant="light"
@@ -91,7 +111,7 @@ function ZenButton({ onClick }: { onClick: () => void }) {
         leftSection={<ZenIcon size={14} />}
         onClick={onClick}
       >
-        Zen mode
+        {t('shared.zenMode', 'Zen mode')}
       </Button>
     </Tooltip>
   )
@@ -99,6 +119,7 @@ function ZenButton({ onClick }: { onClick: () => void }) {
 
 /** Ticks an entry off by hand, or takes the tick back: for a note, or a trick done anyway. A trick with a bar is ticked by its logs. */
 function EntryTickButton({ entry, sessionId }: { entry: PlanEntry; sessionId: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const state = useMutation({
     mutationFn: (next: { completedAt: string | null }) => setPlanEntryState(entry.id, next),
@@ -113,12 +134,20 @@ function EntryTickButton({ entry, sessionId }: { entry: PlanEntry; sessionId: st
   return (
     <Group gap={0} wrap="nowrap">
       <ErrorText error={state.error} />
-      <Tooltip label={ticked ? 'Not done after all' : 'Tick off'}>
+      <Tooltip
+        label={
+          ticked ? t('plans.notDoneAfterAll', 'Not done after all') : t('plans.tickOff', 'Tick off')
+        }
+      >
         <ActionIcon
           variant={ticked ? 'light' : 'subtle'}
           size="sm"
           color={ticked ? achievedColor : neutralColor}
-          aria-label={ticked ? 'Un-tick this entry' : 'Tick this entry off'}
+          aria-label={
+            ticked
+              ? t('plans.untickThisEntry', 'Un-tick this entry')
+              : t('plans.tickThisEntryOff', 'Tick this entry off')
+          }
           onClick={() => state.mutate({ completedAt: ticked ? null : now() })}
           loading={state.isPending}
         >
@@ -144,6 +173,7 @@ function MoveToUpNextItem({
   sessionId: string
   done: () => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const move = useMutation({
     mutationFn: async () => {
@@ -160,7 +190,7 @@ function MoveToUpNextItem({
       })
       await deletePlanEntry(entry.id)
     },
-    meta: { errorTitle: 'Could not move it to Up next' },
+    meta: { errorTitle: t('plans.couldNotMoveItToUpNext', 'Could not move it to Up next') },
     // Settled, not succeeded: a move that added to the queue but could not
     // remove the entry leaves both plans changed.
     onSettled: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
@@ -174,7 +204,7 @@ function MoveToUpNextItem({
       disabled={move.isPending}
       onClick={() => move.mutate()}
     >
-      {move.isPending ? 'Moving...' : 'Move to Up next'}
+      {move.isPending ? t('plans.moving', 'Moving...') : t('plans.moveToUpNext', 'Move to Up next')}
     </Menu.Item>
   )
 }
@@ -185,6 +215,7 @@ function MoveToUpNextItem({
  * one the user could not trust.
  */
 function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots: number }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [filled, setFilled] = useState<number | null>(null)
   const fill = useMutation({
@@ -197,7 +228,12 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
   })
   return (
     <Group gap="xs">
-      <Tooltip label="Takes the tricks that have come due, then the ones waiting in Up next, skipping any the plan already names">
+      <Tooltip
+        label={t(
+          'plans.takesTheTricksThatHaveComeDueThenTheOnes',
+          'Takes the tricks that have come due, then the ones waiting in Up next, skipping any the plan already names',
+        )}
+      >
         <Button
           size="xs"
           variant="light"
@@ -206,14 +242,20 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
           onClick={() => fill.mutate()}
           loading={fill.isPending}
         >
-          Fill {slots} review {slots === 1 ? 'slot' : 'slots'}
+          {t('fillCountReviewSlots', {
+            defaultValue_one: 'Fill {{count}} review slot',
+            defaultValue_other: 'Fill {{count}} review slots',
+            count: slots,
+          })}
         </Button>
       </Tooltip>
       {filled !== null ? (
         <Text size="xs" c="dimmed">
-          {filled === 0
-            ? 'Nothing is due and nothing is queued: the slots are still open.'
-            : `Filled ${filled}.`}
+          {t('filledCount', {
+            defaultValue_zero: 'Nothing is due and nothing is queued: the slots are still open.',
+            defaultValue_other: 'Filled {{count}}.',
+            count: filled,
+          })}
         </Text>
       ) : null}
     </Group>
@@ -222,6 +264,7 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
 
 /** Lays the plan out as a session is practised: warm up first, and a prerequisite before what needs it. */
 function SortPlanButton({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const sort = useMutation({
     mutationFn: () => sortPlanEntries(sessionId),
@@ -229,7 +272,10 @@ function SortPlanButton({ sessionId }: { sessionId: string }) {
   })
   return (
     <Tooltip
-      label="Order the tricks for a warmup: a prerequisite before the trick that needs it, otherwise the fewest props first. Notes stay where they are."
+      label={t(
+        'plans.orderTheTricksForAWarmupAPrerequisite',
+        'Order the tricks for a warmup: a prerequisite before the trick that needs it, otherwise the fewest props first. Notes stay where they are.',
+      )}
       multiline
       w={280}
     >
@@ -241,7 +287,7 @@ function SortPlanButton({ sessionId }: { sessionId: string }) {
         onClick={() => sort.mutate()}
         loading={sort.isPending}
       >
-        Warm up first
+        {t('plans.warmUpFirst', 'Warm up first')}
       </Button>
     </Tooltip>
   )
@@ -253,6 +299,7 @@ function SortPlanButton({ sessionId }: { sessionId: string }) {
  * how far the open ones have got, as a list's goal completion shows.
  */
 export function PlanScore({ entries }: { entries: PlanEntry[] }) {
+  const { t } = useTranslation()
   const { met, total, share, relative } = planScore(entries)
   if (total === 0) return null
   return (
@@ -267,7 +314,7 @@ export function PlanScore({ entries }: { entries: PlanEntry[] }) {
         />
       </div>
       <Text size="xs" c="dimmed">
-        {met} of {total}
+        {t('plans.metOfTotal', '{{met}} of {{total}}', { met, total })}
       </Text>
     </Group>
   )
@@ -309,6 +356,7 @@ export function PlanEntries({
   constraintsControl,
   onLogTrick,
 }: PlanEntriesProps) {
+  const { t } = useTranslation()
   const queryKey = planEntriesKey(sessionId)
   const entriesQuery = useQuery(planQueries.entries(sessionId))
   // The queue's own entries have nowhere further to go.
@@ -362,7 +410,10 @@ export function PlanEntries({
         editable={editable}
         constraints={constraints}
         constraintsControl={constraintsControl}
-        emptyText="Nothing planned yet. Add the tricks you mean to practise, in the order you mean to."
+        emptyText={t(
+          'plans.nothingPlannedYetAddTheTricksYouMeanTo',
+          'Nothing planned yet. Add the tricks you mean to practise, in the order you mean to.',
+        )}
       />
       <Group gap="xs">
         {live && entries.some((e) => e.trickId) ? <ZenButton onClick={() => setZen(true)} /> : null}

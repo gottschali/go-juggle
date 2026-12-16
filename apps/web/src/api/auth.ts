@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { HTTPError, isNetworkError } from 'ky'
 import { apiClient } from './client'
 import type { User } from './types'
+import i18next from 'i18next'
 
 /**
  * Fetches the current session's user, or null if not logged in, which the
@@ -71,7 +72,11 @@ export const errorMessage = (err: unknown): string => {
   }
   // Not ky's "Request failed due to a network error: GET <url>": offline is
   // the usual cause, and a write the outbox does not keep needs a connection.
-  if (isNetworkError(err)) return 'No connection to the server. Check your network and try again.'
+  if (isNetworkError(err))
+    return i18next.t(
+      'account.noConnectionToTheServerCheckYourNetwork',
+      'No connection to the server. Check your network and try again.',
+    )
   return err instanceof Error ? err.message : String(err)
 }
 

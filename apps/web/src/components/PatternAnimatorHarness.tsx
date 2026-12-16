@@ -1,3 +1,4 @@
+import { lowercaseFirst } from '../lib/translationText'
 // go-juggle animator -- dev harness
 // Dev-only route mounting @gojuggle/animator-react's <PatternAnimator> with a
 // persistent top toolbar (pattern/preset/tempo/speed/dwell -- the primary
@@ -103,6 +104,8 @@ import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { animatorPalette, animatorPropColors } from '../colors'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
@@ -122,34 +125,121 @@ const PROP_LABELS_ONE: Record<PropType, string> = {
 }
 // Generic rotation-axis menu (for props with no throw-specific naming, e.g. teapots).
 const AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  { value: 'x', label: 'Left-right' },
-  { value: 'y', label: 'Up-down' },
-  { value: 'z', label: 'Front-back' },
-  { value: 'none', label: 'No spin' },
+  {
+    value: 'x',
+    get label() {
+      return i18next.t('patternAnimator.leftright', 'Left-right')
+    },
+  },
+  {
+    value: 'y',
+    get label() {
+      return i18next.t('patternAnimator.updown', 'Up-down')
+    },
+  },
+  {
+    value: 'z',
+    get label() {
+      return i18next.t('patternAnimator.frontback', 'Front-back')
+    },
+  },
+  {
+    value: 'none',
+    get label() {
+      return i18next.t('patternAnimator.noSpin', 'No spin')
+    },
+  },
 ]
 
 // Rotation-axis menu, labeled by juggling meaning with the throw each maps to
 // per prop type. Varkor axes: x=left-right, y=up-down, z=front-back.
 const RING_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  { value: 'x', label: 'Left-right (normal)' },
-  { value: 'y', label: 'Up-down (wheel)' },
-  { value: 'z', label: 'Front-back (spins in place)' },
-  { value: 'none', label: 'No spin (flat)' },
+  {
+    value: 'x',
+    get label() {
+      return i18next.t('patternAnimator.leftrightNormal', 'Left-right (normal)')
+    },
+  },
+  {
+    value: 'y',
+    get label() {
+      return i18next.t('patternAnimator.updownWheel', 'Up-down (wheel)')
+    },
+  },
+  {
+    value: 'z',
+    get label() {
+      return i18next.t('patternAnimator.frontbackSpinsInPlace', 'Front-back (spins in place)')
+    },
+  },
+  {
+    value: 'none',
+    get label() {
+      return i18next.t('patternAnimator.noSpinFlat', 'No spin (flat)')
+    },
+  },
 ]
 const CLUB_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  { value: 'x', label: 'Left-right (normal)' },
-  { value: 'y', label: 'Up-down (helicopter)' },
-  { value: 'z', label: 'Front-back (windmill)' },
-  { value: 'none', label: 'No spin (flat)' },
+  {
+    value: 'x',
+    get label() {
+      return i18next.t('patternAnimator.leftrightNormal', 'Left-right (normal)')
+    },
+  },
+  {
+    value: 'y',
+    get label() {
+      return i18next.t('patternAnimator.updownHelicopter', 'Up-down (helicopter)')
+    },
+  },
+  {
+    value: 'z',
+    get label() {
+      return i18next.t('patternAnimator.frontbackWindmill', 'Front-back (windmill)')
+    },
+  },
+  {
+    value: 'none',
+    get label() {
+      return i18next.t('patternAnimator.noSpinFlat', 'No spin (flat)')
+    },
+  },
 ]
 
 // Fixed camera viewpoints the transport-bar button cycles through, in order.
 // The icon shown is the *current* view; clicking advances to the next.
 const CAM_VIEWS: { value: CameraView; label: string; Icon: typeof BirdViewIcon }[] = [
-  { value: 'front', label: 'Front view', Icon: FrontViewIcon },
-  { value: 'bird', label: 'Bird view (from above)', Icon: BirdViewIcon },
-  { value: 'frog', label: 'Frog view (from below)', Icon: FrogViewIcon },
-  { value: 'pov', label: "Juggler's view (looking up at the apex)", Icon: JugglersViewIcon },
+  {
+    value: 'front',
+    get label() {
+      return i18next.t('patternAnimator.frontView', 'Front view')
+    },
+    Icon: FrontViewIcon,
+  },
+  {
+    value: 'bird',
+    get label() {
+      return i18next.t('patternAnimator.birdViewFromAbove', 'Bird view (from above)')
+    },
+    Icon: BirdViewIcon,
+  },
+  {
+    value: 'frog',
+    get label() {
+      return i18next.t('patternAnimator.frogViewFromBelow', 'Frog view (from below)')
+    },
+    Icon: FrogViewIcon,
+  },
+  {
+    value: 'pov',
+    get label() {
+      return i18next.t(
+        'patternAnimator.jugglersViewLookingUpAtTheApex',
+        "Juggler's view (looking up at the apex)",
+      )
+    },
+    Icon: JugglersViewIcon,
+  },
 ]
 
 // Default color for a prop with no override: its orbit's palette entry (so
@@ -158,31 +248,79 @@ const defaultPropColor = (orbit: number) => animatorPropColors[orbit % animatorP
 
 // The editor overlay's colors, as the scene draws them (animatorPalette).
 const EDITOR_LEGEND: { label: string; color: string }[] = [
-  { label: 'throw', color: animatorPalette.editor.thr },
-  { label: 'catch', color: animatorPalette.editor.cat },
-  { label: 'carry via', color: animatorPalette.editor.carryVia },
-  { label: 'empty via', color: animatorPalette.editor.emptyVia },
-  { label: 'right-hand path', color: animatorPalette.handPaths[0] },
-  { label: 'left-hand path', color: animatorPalette.handPaths[1] },
+  {
+    get label() {
+      return lowercaseFirst(i18next.t('shared.throw', 'throw'))
+    },
+    color: animatorPalette.editor.thr,
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.catch', 'catch')
+    },
+    color: animatorPalette.editor.cat,
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.carryVia', 'carry via')
+    },
+    color: animatorPalette.editor.carryVia,
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.emptyVia', 'empty via')
+    },
+    color: animatorPalette.editor.emptyVia,
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.righthandPath', 'right-hand path')
+    },
+    color: animatorPalette.handPaths[0],
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.lefthandPath', 'left-hand path')
+    },
+    color: animatorPalette.handPaths[1],
+  },
 ]
 
 // Plain-language help per warning kind (see animator-core/invariants.ts). The
 // scene pins a ⚠ marker at reach/collision spots; this explains what to do.
 const WARNING_INFO: Record<string, { label: string; explain: string }> = {
   reach: {
-    label: 'Out of reach',
-    explain:
-      'A control point is farther from the shoulder than the arm can extend, so the hand cannot get there. Drag the flagged point (⚠ in the scene) closer to the body.',
+    get label() {
+      return i18next.t('patternAnimator.outOfReach', 'Out of reach')
+    },
+    get explain() {
+      return i18next.t(
+        'patternAnimator.aControlPointIsFartherFromTheShoulder',
+        'A control point is farther from the shoulder than the arm can extend, so the hand cannot get there. Drag the flagged point (⚠ in the scene) closer to the body.',
+      )
+    },
   },
   'dwell-clamped': {
-    label: 'Dwell shortened',
-    explain:
-      'The next catch lands before the requested hold time is up, so the dwell was trimmed to fit. Lower the dwell or slow the tempo to keep the full hold.',
+    get label() {
+      return i18next.t('patternAnimator.dwellShortened', 'Dwell shortened')
+    },
+    get explain() {
+      return i18next.t(
+        'patternAnimator.theNextCatchLandsBeforeTheRequestedHold',
+        'The next catch lands before the requested hold time is up, so the dwell was trimmed to fit. Lower the dwell or slow the tempo to keep the full hold.',
+      )
+    },
   },
   collision: {
-    label: 'Props collide',
-    explain:
-      'Two balls pass through the same spot at the same moment (⚠ marks where). Nudge the throw or catch positions so their paths clear each other.',
+    get label() {
+      return i18next.t('patternAnimator.propsCollide', 'Props collide')
+    },
+    get explain() {
+      return i18next.t(
+        'patternAnimator.twoBallsPassThroughTheSameSpotAtTheSame',
+        'Two balls pass through the same spot at the same moment (⚠ marks where). Nudge the throw or catch positions so their paths clear each other.',
+      )
+    },
   },
 }
 
@@ -212,9 +350,16 @@ const KIND_LABELS: Record<ChoreoPointRef['kind'], string> = {
 }
 const HAND_LABELS = ['right hand', 'left hand']
 const pointLabel = (r: ChoreoPointRef) =>
-  `${HAND_LABELS[r.hand] ?? `hand ${r.hand}`} · beat ${r.hand + 2 * r.slot} · ${KIND_LABELS[r.kind]}${
-    r.kind === 'carryVia' || r.kind === 'emptyVia' ? ` ${r.index + 1}` : ''
-  }`
+  i18next.t(
+    'patternAnimator.valBeatVal2KindLabelsVal3',
+    '{{val}} · beat {{val2}} · {{KIND_LABELS}}{{val3}}',
+    {
+      val: HAND_LABELS[r.hand] ?? `hand ${r.hand}`,
+      val2: r.hand + 2 * r.slot,
+      KIND_LABELS: KIND_LABELS[r.kind],
+      val3: r.kind === 'carryVia' || r.kind === 'emptyVia' ? ` ${r.index + 1}` : '',
+    },
+  )
 
 const deriveEditDoc = (presetKey: string): EventChoreo =>
   eventsFromChoreo(PRESETS[presetKey].fn, PRESETS[presetKey].period)
@@ -223,6 +368,7 @@ const deriveEditDoc = (presetKey: string): EventChoreo =>
 const DEFAULT_PATTERN = '531'
 
 export default function PatternAnimatorHarness() {
+  const { t } = useTranslation()
   const animatorRef = useRef<PatternAnimatorRef>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const colorScheme = useComputedColorScheme('dark')
@@ -581,11 +727,11 @@ export default function PatternAnimatorHarness() {
           <Group gap="md" wrap="wrap" align="flex-end">
             <Stack gap={4}>
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Siteswap pattern
+                {t('shared.siteswapPattern', 'Siteswap pattern')}
               </Text>
               <Group gap="xs" wrap="nowrap">
                 <TextInput
-                  aria-label="Siteswap pattern"
+                  aria-label={t('shared.siteswapPattern', 'Siteswap pattern')}
                   size="xs"
                   w={90}
                   value={ssText}
@@ -593,7 +739,7 @@ export default function PatternAnimatorHarness() {
                   onKeyDown={(e) => e.key === 'Enter' && applyPattern(ssText)}
                 />
                 <Button size="xs" onClick={() => applyPattern(ssText)}>
-                  Apply
+                  {t('patternAnimator.apply', 'Apply')}
                 </Button>
               </Group>
             </Stack>
@@ -618,11 +764,11 @@ export default function PatternAnimatorHarness() {
 
             <Stack gap={4}>
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Choreography
+                {t('patternAnimator.choreography', 'Choreography')}
               </Text>
               <Group gap="xs" wrap="nowrap">
                 <Select
-                  aria-label="Choreography"
+                  aria-label={t('patternAnimator.choreography', 'Choreography')}
                   size="xs"
                   w={170}
                   value={savedSel ? `${SAVED_PREFIX}${savedSel}` : preset}
@@ -653,11 +799,21 @@ export default function PatternAnimatorHarness() {
                       : []),
                   ]}
                 />
-                <Tooltip label={editDoc ? 'Close choreography editor' : 'Edit choreography'}>
+                <Tooltip
+                  label={
+                    editDoc
+                      ? t('patternAnimator.closeChoreographyEditor', 'Close choreography editor')
+                      : t('shared.editNoun', 'Edit {{noun}}', {
+                          noun: lowercaseFirst(t('patternAnimator.choreography', 'Choreography')),
+                        })
+                  }
+                >
                   <ActionIcon
                     size="lg"
                     variant={editDoc ? 'filled' : 'light'}
-                    aria-label="Edit choreography"
+                    aria-label={t('shared.editNoun', 'Edit {{noun}}', {
+                      noun: lowercaseFirst(t('patternAnimator.choreography', 'Choreography')),
+                    })}
                     aria-pressed={editDoc !== null}
                     onClick={toggleEditor}
                   >
@@ -673,7 +829,9 @@ export default function PatternAnimatorHarness() {
               <Group gap={4} wrap="nowrap">
                 <MetronomeIcon size={13} />
                 <Text size="xs" c="dimmed">
-                  Tempo: {tempo.toFixed(1)} beats/s
+                  {t('patternAnimator.tempoBeatss', 'Tempo: {{tempo}} beats/s', {
+                    tempo: tempo.toFixed(1),
+                  })}
                 </Text>
               </Group>
               <Slider
@@ -691,7 +849,7 @@ export default function PatternAnimatorHarness() {
               <Group gap={4} wrap="nowrap">
                 <SpeedIcon size={13} />
                 <Text size="xs" c="dimmed">
-                  Speed: {speed.toFixed(2)}x
+                  {t('patternAnimator.speedX', 'Speed: {{speed}}x', { speed: speed.toFixed(2) })}
                 </Text>
               </Group>
               <Slider
@@ -704,22 +862,22 @@ export default function PatternAnimatorHarness() {
                 label={null}
               />
             </Stack>
-            <Tooltip label="Slow motion">
+            <Tooltip label={t('patternAnimator.slowMotion', 'Slow motion')}>
               <ActionIcon
                 size="lg"
                 variant={speed <= 0.25 ? 'filled' : 'light'}
-                aria-label="Slow motion"
+                aria-label={t('patternAnimator.slowMotion', 'Slow motion')}
                 aria-pressed={speed <= 0.25}
                 onClick={() => setSpeed(0.25)}
               >
                 <SlowMotionIcon size={16} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Very fast">
+            <Tooltip label={t('patternAnimator.veryFast', 'Very fast')}>
               <ActionIcon
                 size="lg"
                 variant={speed >= 2 ? 'filled' : 'light'}
-                aria-label="Very fast"
+                aria-label={t('patternAnimator.veryFast', 'Very fast')}
                 aria-pressed={speed >= 2}
                 onClick={() => setSpeed(2)}
               >
@@ -731,7 +889,9 @@ export default function PatternAnimatorHarness() {
               <Group gap={4} wrap="nowrap">
                 <DwellIcon size={13} />
                 <Text size="xs" c="dimmed">
-                  Dwell: {dwellPct.toFixed(0)}%
+                  {t('patternAnimator.dwellPct', 'Dwell: {{dwellPct}}%', {
+                    dwellPct: dwellPct.toFixed(0),
+                  })}
                 </Text>
               </Group>
               <Slider
@@ -744,22 +904,22 @@ export default function PatternAnimatorHarness() {
                 label={null}
               />
             </Stack>
-            <Tooltip label="Hot potato (short dwell)">
+            <Tooltip label={t('patternAnimator.hotPotatoShortDwell', 'Hot potato (short dwell)')}>
               <ActionIcon
                 size="lg"
                 variant={dwellPct <= 15 ? 'filled' : 'light'}
-                aria-label="Hot potato dwell"
+                aria-label={t('patternAnimator.hotPotatoDwell', 'Hot potato dwell')}
                 aria-pressed={dwellPct <= 15}
                 onClick={() => changeDwell(15)}
               >
                 <HotPotatoIcon size={16} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Cold potato (long dwell)">
+            <Tooltip label={t('patternAnimator.coldPotatoLongDwell', 'Cold potato (long dwell)')}>
               <ActionIcon
                 size="lg"
                 variant={dwellPct >= 90 ? 'filled' : 'light'}
-                aria-label="Cold potato dwell"
+                aria-label={t('patternAnimator.coldPotatoDwell', 'Cold potato dwell')}
                 aria-pressed={dwellPct >= 90}
                 onClick={() => changeDwell(90)}
               >
@@ -768,16 +928,20 @@ export default function PatternAnimatorHarness() {
             </Tooltip>
 
             <Popover width={280} position="bottom-end">
-              <Tooltip label="Layers & view">
+              <Tooltip label={t('shared.layersView', 'Layers & view')}>
                 <Popover.Target>
-                  <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
+                  <ActionIcon
+                    size="lg"
+                    variant="default"
+                    aria-label={t('patternAnimator.layersViewSettings', 'Layers & view settings')}
+                  >
                     <LayersIcon size={18} />
                   </ActionIcon>
                 </Popover.Target>
               </Tooltip>
               <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap="sm">
-                  <Title order={5}>Layers &amp; view</Title>
+                  <Title order={5}>{t('shared.layersView', 'Layers & view')}</Title>
 
                   {activePreset.note ? (
                     <Text size="xs" c="dimmed" lh={1.4}>
@@ -787,37 +951,37 @@ export default function PatternAnimatorHarness() {
 
                   <Stack gap={6}>
                     <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                      Layers
+                      {t('patternAnimator.layers', 'Layers')}
                     </Text>
                     <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
                       <Group gap={6}>
                         <Chip value="props" size="xs">
-                          Props
+                          {t('shared.props', 'Props')}
                         </Chip>
                         <Chip value="hands" size="xs">
-                          Hands
+                          {t('shared.hands', 'Hands')}
                         </Chip>
                         <Chip value="traces" size="xs">
-                          Traces
+                          {t('patternAnimator.traces', 'Traces')}
                         </Chip>
                         <Chip value="body" size="xs">
-                          Body
+                          {t('patternAnimator.body', 'Body')}
                         </Chip>
                         <Chip value="floor" size="xs">
-                          Floor
+                          {t('patternAnimator.floor', 'Floor')}
                         </Chip>
                       </Group>
                     </Chip.Group>
                     <Group gap="md">
                       <Switch
                         size="xs"
-                        label="Follow cam"
+                        label={t('patternAnimator.followCam', 'Follow cam')}
                         checked={follow}
                         onChange={(e) => setFollow(e.currentTarget.checked)}
                       />
                       <Switch
                         size="xs"
-                        label="Debug overlay"
+                        label={t('patternAnimator.debugOverlay', 'Debug overlay')}
                         checked={debug}
                         onChange={(e) => setDebug(e.currentTarget.checked)}
                       />
@@ -828,22 +992,31 @@ export default function PatternAnimatorHarness() {
                       onClick={() => animatorRef.current?.clearTraces()}
                       style={{ alignSelf: 'flex-start' }}
                     >
-                      Clear traces
+                      {t('patternAnimator.clearTraces', 'Clear traces')}
                     </Button>
                   </Stack>
 
                   <Divider />
                   <Text size="xs" c="dimmed" lh={1.5}>
-                    Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
+                    {t(
+                      'patternAnimator.dragOrbitShiftrightdragPanWheelpinchZoom',
+                      'Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.',
+                    )}
                   </Text>
                 </Stack>
               </Popover.Dropdown>
             </Popover>
 
             <Popover width={280} position="bottom-end">
-              <Tooltip label="Props: shapes, colors & spin">
+              <Tooltip
+                label={t('patternAnimator.propsShapesColorsSpin', 'Props: shapes, colors & spin')}
+              >
                 <Popover.Target>
-                  <ActionIcon size="lg" variant="default" aria-label="Prop settings">
+                  <ActionIcon
+                    size="lg"
+                    variant="default"
+                    aria-label={t('patternAnimator.propSettings', 'Prop settings')}
+                  >
                     <PropColorsIcon size={18} />
                   </ActionIcon>
                 </Popover.Target>
@@ -851,7 +1024,7 @@ export default function PatternAnimatorHarness() {
               <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap={8}>
                   <Group justify="space-between" align="center">
-                    <Title order={5}>Props</Title>
+                    <Title order={5}>{t('shared.props', 'Props')}</Title>
                     {Object.keys(propOverrides).length > 0 ? (
                       <Button
                         size="compact-xs"
@@ -859,7 +1032,7 @@ export default function PatternAnimatorHarness() {
                         color={neutralColor}
                         onClick={() => setPropOverrides({})}
                       >
-                        Reset props
+                        {t('patternAnimator.resetProps', 'Reset props')}
                       </Button>
                     ) : null}
                   </Group>
@@ -875,7 +1048,7 @@ export default function PatternAnimatorHarness() {
                     <Group gap={6} align="flex-end" wrap="nowrap">
                       <Select
                         size="xs"
-                        label="Ring spin"
+                        label={t('patternAnimator.ringSpin', 'Ring spin')}
                         flex={1}
                         value={ringSpin.axis}
                         onChange={(v) => v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))}
@@ -884,7 +1057,7 @@ export default function PatternAnimatorHarness() {
                       />
                       <Switch
                         size="xs"
-                        label="Reverse"
+                        label={t('patternAnimator.reverse', 'Reverse')}
                         pt={4}
                         checked={ringSpin.reverse}
                         disabled={ringSpin.axis === 'none'}
@@ -898,7 +1071,7 @@ export default function PatternAnimatorHarness() {
                     <Group gap={6} align="flex-end" wrap="nowrap">
                       <Select
                         size="xs"
-                        label="Club spin"
+                        label={t('patternAnimator.clubSpin', 'Club spin')}
                         flex={1}
                         value={clubSpin.axis}
                         onChange={(v) => v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))}
@@ -907,7 +1080,7 @@ export default function PatternAnimatorHarness() {
                       />
                       <Switch
                         size="xs"
-                        label="Reverse"
+                        label={t('patternAnimator.reverse', 'Reverse')}
                         pt={4}
                         checked={clubSpin.reverse}
                         disabled={clubSpin.axis === 'none'}
@@ -919,8 +1092,10 @@ export default function PatternAnimatorHarness() {
                   ) : null}
 
                   <Text size="xs" c="dimmed" lh={1.4}>
-                    Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below
-                    can be its own shape and color.
+                    {t(
+                      'patternAnimator.spinFollowsTheThrowHeightA3IsASingleA5A',
+                      'Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below can be its own shape and color.',
+                    )}
                   </Text>
                   <Stack gap={8}>
                     {propInfos.map((info, i) => {
@@ -930,10 +1105,12 @@ export default function PatternAnimatorHarness() {
                         <Stack key={info.id} gap={4}>
                           <Group gap={6} wrap="nowrap">
                             <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
-                              Prop {i + 1}
+                              {t('shared.prop', 'Prop')} {i + 1}
                             </Text>
                             <Select
-                              aria-label={`Prop ${i + 1} type`}
+                              aria-label={t('patternAnimator.propIType', 'Prop {{i}} type', {
+                                i: i + 1,
+                              })}
                               size="xs"
                               w={80}
                               value={t}
@@ -951,7 +1128,9 @@ export default function PatternAnimatorHarness() {
                               value={propColorOf(info)}
                               onChange={(v) => setOverride(info.id, { color: v })}
                               swatches={animatorPropColors}
-                              aria-label={`Prop ${i + 1} color`}
+                              aria-label={t('patternAnimator.propIColor', 'Prop {{i}} color', {
+                                i: i + 1,
+                              })}
                             />
                           </Group>
                           {t !== 'ball' ? (
@@ -966,11 +1145,17 @@ export default function PatternAnimatorHarness() {
                                 }
                                 allowDeselect={false}
                                 data={axisOptsFor(t)}
-                                aria-label={`Prop ${i + 1} spin axis`}
+                                aria-label={t(
+                                  'patternAnimator.propISpinAxis',
+                                  'Prop {{i}} spin axis',
+                                  {
+                                    i: i + 1,
+                                  },
+                                )}
                               />
                               <Switch
                                 size="xs"
-                                label="Rev"
+                                label={t('patternAnimator.rev', 'Rev')}
                                 pt={4}
                                 checked={spin.reverse}
                                 disabled={spin.axis === 'none'}
@@ -979,7 +1164,13 @@ export default function PatternAnimatorHarness() {
                                     spin: { ...spin, reverse: e.currentTarget.checked },
                                   })
                                 }
-                                aria-label={`Prop ${i + 1} reverse spin`}
+                                aria-label={t(
+                                  'patternAnimator.propIReverseSpin',
+                                  'Prop {{i}} reverse spin',
+                                  {
+                                    i: i + 1,
+                                  },
+                                )}
                               />
                             </Group>
                           ) : null}
@@ -996,7 +1187,7 @@ export default function PatternAnimatorHarness() {
         {error ? (
           <Alert
             color={dangerColor}
-            title="Invalid pattern"
+            title={t('patternAnimator.invalidPattern', 'Invalid pattern')}
             style={{ maxWidth: 320, alignSelf: 'flex-start' }}
           >
             {error}
@@ -1006,9 +1197,13 @@ export default function PatternAnimatorHarness() {
         {!error && warnings.length > 0 && !warningsDismissed ? (
           <Alert
             color={warningColor}
-            title={`Choreography warnings (${warningSummary})`}
+            title={t(
+              'patternAnimator.choreographyWarningsWarningSummary',
+              'Choreography warnings ({{warningSummary}})',
+              { warningSummary },
+            )}
             withCloseButton
-            closeButtonLabel="Dismiss warnings"
+            closeButtonLabel={t('patternAnimator.dismissWarnings', 'Dismiss warnings')}
             onClose={() => setDismissedSig(warningSig)}
             style={{ maxWidth: 360, alignSelf: 'flex-start' }}
           >
@@ -1030,7 +1225,10 @@ export default function PatternAnimatorHarness() {
                 )
               })}
               <Text size="xs" c="dimmed" fs="italic">
-                A ⚠ marker in the scene points to each reach/collision spot.
+                {t(
+                  'patternAnimator.aMarkerInTheScenePointsToEach',
+                  'A ⚠ marker in the scene points to each reach/collision spot.',
+                )}
               </Text>
             </Stack>
           </Alert>
@@ -1073,12 +1271,13 @@ export default function PatternAnimatorHarness() {
           >
             <Stack gap={8}>
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Choreography editor
+                {t('patternAnimator.choreographyEditor', 'Choreography editor')}
               </Text>
               <Text size="xs" c="dimmed" lh={1.4}>
-                Drag a control point to move it in the camera-parallel plane; orbit the camera to
-                reach the other axes. Control points are translucent with a bright rim so they read
-                apart from the balls; the selected one is enlarged. Faint path = empty hand.
+                {t(
+                  'patternAnimator.dragAControlPointToMoveItInThe',
+                  'Drag a control point to move it in the camera-parallel plane; orbit the camera to reach the other axes. Control points are translucent with a bright rim so they read apart from the balls; the selected one is enlarged. Faint path = empty hand.',
+                )}
               </Text>
               <Group gap={6}>
                 {EDITOR_LEGEND.map(({ label, color }) => (
@@ -1118,7 +1317,11 @@ export default function PatternAnimatorHarness() {
                         step={1}
                         onChange={(v) => setSelAxis(axis as 0 | 1 | 2, v)}
                         hideControls
-                        aria-label={`Selected point ${axisLabel} (cm)`}
+                        aria-label={t(
+                          'patternAnimator.selectedPointAxisLabelCm',
+                          'Selected point {{axisLabel}} (cm)',
+                          { axisLabel },
+                        )}
                       />
                     ))}
                   </Group>
@@ -1130,10 +1333,10 @@ export default function PatternAnimatorHarness() {
                       onClick={() => addViaAfter(editSel)}
                     >
                       {editSel.kind === 'cat'
-                        ? 'Add carry via'
+                        ? t('patternAnimator.addCarryVia', 'Add carry via')
                         : editSel.kind === 'thr'
-                          ? 'Add empty via'
-                          : 'Add point'}
+                          ? t('patternAnimator.addEmptyVia', 'Add empty via')
+                          : t('patternAnimator.addPoint', 'Add point')}
                     </Button>
                     {editSel.kind === 'carryVia' || editSel.kind === 'emptyVia' ? (
                       <Button
@@ -1143,33 +1346,40 @@ export default function PatternAnimatorHarness() {
                         leftSection={<DeleteIcon size={12} />}
                         onClick={() => removeVia(editSel)}
                       >
-                        Remove
+                        {t('common:remove', 'Remove')}
                       </Button>
                     ) : null}
                   </Group>
                 </Stack>
               ) : (
                 <Text size="xs" c="dimmed">
-                  Click or drag a point to select it, then add or remove via points to shape the
-                  path.
+                  {t(
+                    'patternAnimator.clickOrDragAPointToSelectItThenAddOr',
+                    'Click or drag a point to select it, then add or remove via points to shape the path.',
+                  )}
                 </Text>
               )}
               <Divider />
               <Group gap="xs" wrap="nowrap">
                 <TextInput
                   size="xs"
-                  placeholder="Preset name"
+                  placeholder={t('patternAnimator.presetName', 'Preset name')}
                   value={presetName}
                   onChange={(e) => setPresetName(e.currentTarget.value)}
                   onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
                   flex={1}
-                  aria-label="Preset name"
+                  aria-label={t('patternAnimator.presetName', 'Preset name')}
                 />
-                <Tooltip label="Save choreography to this browser">
+                <Tooltip
+                  label={t(
+                    'patternAnimator.saveChoreographyToThisBrowser',
+                    'Save choreography to this browser',
+                  )}
+                >
                   <ActionIcon
                     size="lg"
                     variant="light"
-                    aria-label="Save preset"
+                    aria-label={t('patternAnimator.savePreset', 'Save preset')}
                     disabled={!presetName.trim()}
                     onClick={saveCurrentPreset}
                   >
@@ -1177,11 +1387,15 @@ export default function PatternAnimatorHarness() {
                   </ActionIcon>
                 </Tooltip>
                 {savedSel ? (
-                  <Tooltip label={`Delete saved "${savedSel}"`}>
+                  <Tooltip
+                    label={t('patternAnimator.deleteSavedSel', 'Delete saved "{{savedSel}}"', {
+                      savedSel,
+                    })}
+                  >
                     <ActionIcon
                       size="lg"
                       color={dangerColor}
-                      aria-label="Delete saved preset"
+                      aria-label={t('patternAnimator.deleteSavedPreset', 'Delete saved preset')}
                       onClick={() => deleteSavedPreset(savedSel)}
                     >
                       <DeleteIcon size={16} />
@@ -1193,20 +1407,29 @@ export default function PatternAnimatorHarness() {
                 <CopyButton value={JSON.stringify(editDoc, null, 2)}>
                   {({ copied, copy }) => (
                     <Button size="xs" variant="light" onClick={copy}>
-                      {copied ? 'Copied' : 'Copy JSON'}
+                      {copied
+                        ? t('shared.copied', 'Copied')
+                        : t('patternAnimator.copyJson', 'Copy JSON')}
                     </Button>
                   )}
                 </CopyButton>
                 <CopyButton value={jlHandsExport}>
                   {({ copied, copy }) => (
-                    <Tooltip label="Juggling Lab hands= string, e.g. paste into jugglinglab.org's hands= field">
+                    <Tooltip
+                      label={t(
+                        'patternAnimator.jugglingLabHandsStringEgPasteInto',
+                        "Juggling Lab hands= string, e.g. paste into jugglinglab.org's hands= field",
+                      )}
+                    >
                       <Button
                         size="xs"
                         variant="light"
                         leftSection={<ExportIcon size={12} />}
                         onClick={copy}
                       >
-                        {copied ? 'Copied' : 'JL hands'}
+                        {copied
+                          ? t('shared.copied', 'Copied')
+                          : t('patternAnimator.jlHands', 'JL hands')}
                       </Button>
                     </Tooltip>
                   )}
@@ -1219,7 +1442,7 @@ export default function PatternAnimatorHarness() {
                     setEditDoc(baseEditDoc())
                   }}
                 >
-                  Reset
+                  {t('shared.reset', 'Reset')}
                 </Button>
               </Group>
             </Stack>
@@ -1239,61 +1462,67 @@ export default function PatternAnimatorHarness() {
           }}
         >
           <Group gap={4}>
-            <Tooltip label="Step back one frame">
+            <Tooltip label={t('patternAnimator.stepBackOneFrame', 'Step back one frame')}>
               <ActionIcon
                 size="sm"
                 disabled={playing}
-                aria-label="Step back one frame"
+                aria-label={t('patternAnimator.stepBackOneFrame', 'Step back one frame')}
                 onClick={() => animatorRef.current?.stepFrame(-1)}
               >
                 <FrameBackIcon size={14} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Step back one beat">
+            <Tooltip label={t('patternAnimator.stepBackOneBeat', 'Step back one beat')}>
               <ActionIcon
                 size="lg"
                 disabled={playing}
-                aria-label="Step back one beat"
+                aria-label={t('patternAnimator.stepBackOneBeat', 'Step back one beat')}
                 onClick={() => animatorRef.current?.stepBeats(-1)}
               >
                 <BeatBackIcon size={18} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={playing ? 'Pause' : 'Play'}>
+            <Tooltip label={playing ? t('shared.pause', 'Pause') : t('shared.play', 'Play')}>
               <ActionIcon
                 size="lg"
                 variant="filled"
-                aria-label={playing ? 'Pause' : 'Play'}
+                aria-label={playing ? t('shared.pause', 'Pause') : t('shared.play', 'Play')}
                 onClick={() => setPlaying((p) => !p)}
               >
                 {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Step forward one beat">
+            <Tooltip label={t('patternAnimator.stepForwardOneBeat', 'Step forward one beat')}>
               <ActionIcon
                 size="lg"
                 disabled={playing}
-                aria-label="Step forward one beat"
+                aria-label={t('patternAnimator.stepForwardOneBeat', 'Step forward one beat')}
                 onClick={() => animatorRef.current?.stepBeats(1)}
               >
                 <BeatForwardIcon size={18} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Step forward one frame">
+            <Tooltip label={t('patternAnimator.stepForwardOneFrame', 'Step forward one frame')}>
               <ActionIcon
                 size="sm"
                 disabled={playing}
-                aria-label="Step forward one frame"
+                aria-label={t('patternAnimator.stepForwardOneFrame', 'Step forward one frame')}
                 onClick={() => animatorRef.current?.stepFrame(1)}
               >
                 <FrameForwardIcon size={14} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={metronome ? 'Metronome off' : 'Metronome on'}>
+            <Tooltip
+              label={
+                metronome
+                  ? t('patternAnimator.metronomeOff', 'Metronome off')
+                  : t('patternAnimator.metronomeOn', 'Metronome on')
+              }
+            >
               <ActionIcon
                 size="lg"
                 variant={metronome ? 'filled' : 'subtle'}
-                aria-label="Metronome"
+                aria-label={t('shared.metronome', 'Metronome')}
                 aria-pressed={metronome}
                 onClick={() => {
                   resumeAudio()
@@ -1304,21 +1533,31 @@ export default function PatternAnimatorHarness() {
               </ActionIcon>
             </Tooltip>
             <Divider orientation="vertical" />
-            <Tooltip label={layers.traces ? 'Hide orbits' : 'Show orbits'}>
+            <Tooltip
+              label={
+                layers.traces
+                  ? t('patternAnimator.hideOrbits', 'Hide orbits')
+                  : t('patternAnimator.showOrbits', 'Show orbits')
+              }
+            >
               <ActionIcon
                 size="lg"
                 variant={layers.traces ? 'filled' : 'subtle'}
-                aria-label={layers.traces ? 'Hide orbits' : 'Show orbits'}
+                aria-label={
+                  layers.traces
+                    ? t('patternAnimator.hideOrbits', 'Hide orbits')
+                    : t('patternAnimator.showOrbits', 'Show orbits')
+                }
                 aria-pressed={layers.traces}
                 onClick={() => setLayers((prev) => ({ ...prev, traces: !prev.traces }))}
               >
                 <TrailsIcon size={18} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Reset camera">
+            <Tooltip label={t('patternAnimator.resetCamera', 'Reset camera')}>
               <ActionIcon
                 size="lg"
-                aria-label="Reset camera"
+                aria-label={t('patternAnimator.resetCamera', 'Reset camera')}
                 onClick={() => animatorRef.current?.resetCamera()}
               >
                 <ResetCameraIcon size={18} />
@@ -1328,11 +1567,19 @@ export default function PatternAnimatorHarness() {
               const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
               const CamIcon = cur.Icon
               return (
-                <Tooltip label={`${cur.label} · click to cycle`}>
+                <Tooltip
+                  label={t('patternAnimator.labelClickToCycle', '{{label}} · click to cycle', {
+                    label: cur.label,
+                  })}
+                >
                   <ActionIcon
                     size="lg"
                     variant={camView === 'front' ? 'subtle' : 'filled'}
-                    aria-label={`Camera: ${cur.label}. Click to cycle views.`}
+                    aria-label={t(
+                      'patternAnimator.cameraLabelClickToCycleViews',
+                      'Camera: {{label}}. Click to cycle views.',
+                      { label: cur.label },
+                    )}
                     onClick={cycleCamView}
                   >
                     <CamIcon size={18} />
@@ -1341,27 +1588,54 @@ export default function PatternAnimatorHarness() {
               )
             })()}
             <Divider orientation="vertical" />
-            <Tooltip label="Snapshot (download PNG)">
-              <ActionIcon size="lg" aria-label="Snapshot canvas as PNG" onClick={takeSnapshot}>
+            <Tooltip label={t('patternAnimator.snapshotDownloadPng', 'Snapshot (download PNG)')}>
+              <ActionIcon
+                size="lg"
+                aria-label={t('patternAnimator.snapshotCanvasAsPng', 'Snapshot canvas as PNG')}
+                onClick={takeSnapshot}
+              >
                 <SnapshotIcon size={18} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={recording ? 'Stop recording (download video)' : 'Record video'}>
+            <Tooltip
+              label={
+                recording
+                  ? t(
+                      'patternAnimator.stopRecordingDownloadVideo',
+                      'Stop recording (download video)',
+                    )
+                  : t('patternAnimator.recordVideo', 'Record video')
+              }
+            >
               <ActionIcon
                 size="lg"
                 variant={recording ? 'filled' : 'subtle'}
                 color={recording ? recordingColor : undefined}
-                aria-label={recording ? 'Stop recording' : 'Record video'}
+                aria-label={
+                  recording
+                    ? t('shared.stopRecording', 'Stop recording')
+                    : t('patternAnimator.recordVideo', 'Record video')
+                }
                 aria-pressed={recording}
                 onClick={toggleRecording}
               >
                 {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
+            <Tooltip
+              label={
+                isFullscreen
+                  ? t('shared.exitFullScreen', 'Exit full screen')
+                  : t('shared.fullScreen', 'Full screen')
+              }
+            >
               <ActionIcon
                 size="lg"
-                aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                aria-label={
+                  isFullscreen
+                    ? t('shared.exitFullScreen', 'Exit full screen')
+                    : t('shared.fullScreen', 'Full screen')
+                }
                 onClick={toggleFullscreen}
               >
                 {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}

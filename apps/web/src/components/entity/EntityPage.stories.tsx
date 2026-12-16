@@ -1,5 +1,6 @@
 import { Button, Menu, Text } from '@mantine/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useTranslation } from 'react-i18next'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import { routines } from '../../../.storybook/msw-handlers'
 import { plannedColor } from '../../colors'
@@ -82,22 +83,30 @@ export const ExtraMenuItems: Story = {
  * only a few.
  */
 export const ManyActions: Story = {
+  render: function Render(args) {
+    const { t } = useTranslation()
+    return (
+      <EntityPage
+        {...args}
+        actions={() => (
+          <>
+            <Button size="xs" variant="light">
+              {t('shared.startSession', 'Start session')}
+            </Button>
+            <Button size="xs" variant="light">
+              {t('stamp', 'Stamp')}
+            </Button>
+            <Button size="xs" variant="light">
+              {t('common:share', 'Share')}
+            </Button>
+          </>
+        )}
+      />
+    )
+  },
   args: {
     title: () => 'Morning warm-up before the long Saturday practice at the park',
     badges: () => <StatusMark color={plannedColor}>Planned</StatusMark>,
-    actions: () => (
-      <>
-        <Button size="xs" variant="light">
-          Start session
-        </Button>
-        <Button size="xs" variant="light">
-          Stamp
-        </Button>
-        <Button size="xs" variant="light">
-          Share
-        </Button>
-      </>
-    ),
   },
 }
 

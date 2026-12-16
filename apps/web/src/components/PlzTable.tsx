@@ -11,6 +11,7 @@ import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { useTranslation } from 'react-i18next'
 
 export type { PlzViewMode } from '../lib/plzData'
 
@@ -49,6 +50,7 @@ const sortChange = <T,>(status: DataTableSortStatus<T>): SortStatus => ({
 
 /** One postal code as a card, for the phone layout of the table. */
 function PlzCard({ entry, challenge }: { entry: PlzEntry; challenge: SiteswapChallenge }) {
+  const { t } = useTranslation()
   return (
     <Stack gap={4}>
       <Group gap="xs" justify="space-between" wrap="nowrap">
@@ -64,7 +66,10 @@ function PlzCard({ entry, challenge }: { entry: PlzEntry; challenge: SiteswapCha
       <Group gap={6} wrap="nowrap">
         <CantonFlag canton={entry.canton} size={12} />
         <Text size="xs" c="dimmed">
-          {entry.canton} · {entry.balls} balls · normalized
+          {t('plz.cantonBallsNormalized', '{{canton}} · {{balls}} balls · normalized', {
+            canton: entry.canton,
+            balls: entry.balls,
+          })}
         </Text>
         <SiteswapLink pattern={entry.siteswap} />
       </Group>
@@ -80,12 +85,23 @@ function SiteswapGroupCard({
   row: SiteswapGroupRow
   withChallenge: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <Stack gap={4}>
       <SiteswapLink pattern={row.siteswap} />
       <Text size="xs" c="dimmed">
-        {row.balls} balls · {row.places} {row.places === 1 ? 'place' : 'places'}
-        {withChallenge ? ` · ${row.done} / ${row.places} done` : ''}
+        {t('ballsCountPlaces', {
+          defaultValue_one: '{{balls}} balls · {{count}} place',
+          defaultValue_other: '{{balls}} balls · {{count}} places',
+          count: row.places,
+          balls: row.balls,
+        })}
+        {withChallenge
+          ? t('plz.donePlacesDone', '· {{done}} / {{places}} done', {
+              done: row.done,
+              places: row.places,
+            })
+          : ''}
       </Text>
     </Stack>
   )
@@ -103,6 +119,7 @@ function PlzEntriesTable({
   view?: PlzTableView
   onViewChange?: (change: Partial<PlzTableView>) => void
 }) {
+  const { t } = useTranslation()
   const compact = !view
   const [ownSort, setOwnSort] = useState<SortStatus>(PLZ_DEFAULT_SORT.plz)
   const sortStatus = view?.sort ?? ownSort
@@ -146,18 +163,18 @@ function PlzEntriesTable({
       withTableBorder={!compact}
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
-      noRecordsText="No matching postal codes"
+      noRecordsText={t('plz.noMatchingPostalCodes', 'No matching postal codes')}
       {...paginationProps}
       columns={[
         {
           accessor: 'plz',
-          title: 'PLZ',
+          title: t('plz.plz', 'PLZ'),
           sortable: true,
           render: (entry) => <SiteswapLink pattern={entry.plz} />,
         },
         {
           accessor: 'town',
-          title: 'Town',
+          title: t('plz.town', 'Town'),
           sortable: true,
           render: (entry) => (
             <Group gap="xs" wrap="nowrap">
@@ -168,7 +185,7 @@ function PlzEntriesTable({
         },
         {
           accessor: 'canton',
-          title: 'Canton',
+          title: t('plz.canton', 'Canton'),
           sortable: true,
           render: (entry) => (
             <Group gap="xs" wrap="nowrap">
@@ -177,10 +194,15 @@ function PlzEntriesTable({
             </Group>
           ),
         },
-        { accessor: 'balls', title: 'Balls', sortable: true, textAlign: 'right' },
+        {
+          accessor: 'balls',
+          title: t('shared.balls', 'Balls'),
+          sortable: true,
+          textAlign: 'right',
+        },
         {
           accessor: 'siteswap',
-          title: 'Normalized',
+          title: t('shared.normalized', 'Normalized'),
           sortable: true,
           render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
         },
@@ -188,7 +210,7 @@ function PlzEntriesTable({
           ? [
               {
                 accessor: 'status',
-                title: 'Challenge',
+                title: t('plz.challenge', 'Challenge'),
                 sortable: true,
                 render: (entry: PlzEntry) => (
                   <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />
@@ -220,6 +242,7 @@ function SiteswapGroupsTable({
   view: PlzTableView
   onViewChange: (change: Partial<PlzTableView>) => void
 }) {
+  const { t } = useTranslation()
   const sortStatus = view.sort
 
   const sorted = useMemo(() => {
@@ -254,7 +277,7 @@ function SiteswapGroupsTable({
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
-      noRecordsText="No matching siteswaps"
+      noRecordsText={t('shared.noMatchingSiteswaps', 'No matching siteswaps')}
       totalRecords={sorted.length}
       recordsPerPage={pageSize}
       page={page}
@@ -264,17 +287,27 @@ function SiteswapGroupsTable({
       columns={[
         {
           accessor: 'siteswap',
-          title: 'Siteswap',
+          title: t('shared.siteswap', 'Siteswap'),
           sortable: true,
           render: (row) => <SiteswapLink pattern={row.siteswap} />,
         },
-        { accessor: 'balls', title: 'Balls', sortable: true, textAlign: 'right' },
-        { accessor: 'places', title: 'Places', sortable: true, textAlign: 'right' },
+        {
+          accessor: 'balls',
+          title: t('shared.balls', 'Balls'),
+          sortable: true,
+          textAlign: 'right',
+        },
+        {
+          accessor: 'places',
+          title: t('plz.places', 'Places'),
+          sortable: true,
+          textAlign: 'right',
+        },
         ...(challenge.list
           ? [
               {
                 accessor: 'done',
-                title: 'Done',
+                title: t('common:done', 'Done'),
                 sortable: true,
                 render: (row: SiteswapGroupRow) => (
                   <Text size="sm">

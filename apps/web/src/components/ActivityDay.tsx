@@ -11,6 +11,7 @@ import { sessionHref, trickHref } from '../lib/routes'
 import { HandSideLabel } from './HandSide'
 import { activityAchievementColor } from '../colors'
 import { MilestoneMark } from './MilestoneMark'
+import { useTranslation } from 'react-i18next'
 
 /** The most logs one day's details load. */
 const DAY_LIMIT = 500
@@ -31,6 +32,7 @@ export function ActivityDay({
   achievements: AchievedGoal[]
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
   const logsQuery = useQuery({
@@ -57,14 +59,20 @@ export function ActivityDay({
             </Text>
             <Text size="xs" c="dimmed">
               {day && day.seconds > 0
-                ? `Juggled ${formatDuration(day.seconds)}`
-                : 'No time recorded'}
+                ? t('activity.juggledSeconds', 'Juggled {{seconds}}', {
+                    seconds: formatDuration(day.seconds),
+                  })
+                : t('activity.noTimeRecorded', 'No time recorded')}
               {day && day.sessions > 0
-                ? `, ${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}`
+                ? t('countSessions2', {
+                    defaultValue_one: ', {{count}} session',
+                    defaultValue_other: ', {{count}} sessions',
+                    count: day.sessions,
+                  })
                 : ''}
             </Text>
           </div>
-          <ActionIcon aria-label="Close the day" onClick={onClose}>
+          <ActionIcon aria-label={t('activity.closeTheDay', 'Close the day')} onClick={onClose}>
             <RemoveIcon size={14} />
           </ActionIcon>
         </Group>
@@ -83,7 +91,7 @@ export function ActivityDay({
                 )}
                 <Text size="sm" fw={goal.milestone ? 700 : undefined}>
                   <Anchor component={Link} to={trickHref(goal.trickId)}>
-                    {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+                    {goal.trick.name ?? goal.trick.siteswap ?? t('shared.trick', 'Trick')}
                   </Anchor>
                   : {goalSummary(goal)}
                 </Text>
@@ -93,7 +101,7 @@ export function ActivityDay({
         ) : null}
         {!day || day.logs === 0 ? (
           <Text size="sm" c="dimmed">
-            No logs this day.
+            {t('activity.noLogsThisDay', 'No logs this day.')}
           </Text>
         ) : logsQuery.isLoading ? (
           <Loader size="xs" />
@@ -115,7 +123,7 @@ export function ActivityDay({
                   </Table.Td>
                   <Table.Td>
                     <Anchor component={Link} to={trickHref(l.trickId)} size="sm">
-                      {trickNames.get(l.trickId) ?? 'Trick'}
+                      {trickNames.get(l.trickId) ?? t('shared.trick', 'Trick')}
                     </Anchor>
                   </Table.Td>
                   <Table.Td>

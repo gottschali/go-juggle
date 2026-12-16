@@ -12,6 +12,7 @@ import {
 import { useState } from 'react'
 import { CopyIcon, DoneIcon, ReportIcon } from '../icons'
 import { reportAddress, reportMailto } from '../lib/errorReport'
+import { useTranslation } from 'react-i18next'
 
 interface ErrorReportProps {
   /** The email's subject. */
@@ -27,18 +28,32 @@ interface ErrorReportProps {
  * For the error and not-found pages.
  */
 export function ErrorReport({ subject, details }: ErrorReportProps) {
+  const { t } = useTranslation()
   const [description, setDescription] = useState('')
   return (
     <Stack gap="sm" w="100%">
       <div>
         <Group justify="space-between" mb={4}>
           <Text size="sm" fw={500}>
-            Details
+            {t('errors.details', 'Details')}
           </Text>
           <CopyButton value={details}>
             {({ copied, copy }) => (
-              <Tooltip label={copied ? 'Copied' : 'Copy the details'}>
-                <ActionIcon onClick={copy} aria-label={copied ? 'Copied' : 'Copy the details'}>
+              <Tooltip
+                label={
+                  copied
+                    ? t('shared.copied', 'Copied')
+                    : t('errors.copyTheDetails', 'Copy the details')
+                }
+              >
+                <ActionIcon
+                  onClick={copy}
+                  aria-label={
+                    copied
+                      ? t('shared.copied', 'Copied')
+                      : t('errors.copyTheDetails', 'Copy the details')
+                  }
+                >
                   {copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
                 </ActionIcon>
               </Tooltip>
@@ -51,9 +66,13 @@ export function ErrorReport({ subject, details }: ErrorReportProps) {
         </Code>
       </div>
       <Textarea
-        label="What were you doing?"
-        description={`Optional. Goes into the email to ${reportAddress}, with the details above.`}
-        placeholder="I followed a link from..."
+        label={t('errors.whatWereYouDoing', 'What were you doing?')}
+        description={t(
+          'errors.optionalGoesIntoTheEmailToReportAddress',
+          'Optional. Goes into the email to {{reportAddress}}, with the details above.',
+          { reportAddress },
+        )}
+        placeholder={t('errors.iFollowedALinkFrom', 'I followed a link from...')}
         autosize
         minRows={2}
         maxRows={6}
@@ -67,7 +86,7 @@ export function ErrorReport({ subject, details }: ErrorReportProps) {
           variant="light"
           leftSection={<ReportIcon size={18} />}
         >
-          Email the report
+          {t('errors.emailTheReport', 'Email the report')}
         </Button>
       </Group>
     </Stack>

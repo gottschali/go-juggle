@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import { ActionIcon, Button, ColorSwatch, Group, Text } from '@mantine/core'
 import { PickColorIcon, RemoveIcon } from '../icons'
 import classes from './VideoTrackerPanel.module.css'
+import { useTranslation } from 'react-i18next'
 
 /** A part of the picture, as fractions of its width and height from the top left. */
 export interface PictureRegion {
@@ -58,11 +59,12 @@ export function BallLayer({
   video: RefObject<HTMLVideoElement | null>
   onColor: (color: PickedColor) => void
 }) {
+  const { t } = useTranslation()
   return (
     <button
       type="button"
       className={classes.clickLayer}
-      aria-label="Click on a ball"
+      aria-label={t('video.clickOnABall', 'Click on a ball')}
       onPointerDown={(event) => {
         const picture = video.current?.getBoundingClientRect()
         if (!video.current || !picture) return
@@ -99,6 +101,7 @@ export function BallPicker({
   color?: PickedColor
   onClear: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <Group gap="sm">
       <Button
@@ -107,19 +110,32 @@ export function BallPicker({
         onClick={() => onPicking(!picking)}
         aria-pressed={picking}
       >
-        Pick a ball
+        {t('video.pickABall', 'Pick a ball')}
       </Button>
       {color && (
         <Group gap={4}>
-          <ColorSwatch color={hex(color)} size={20} aria-label="The colour picked for the balls" />
-          <ActionIcon aria-label="Let the tracker find the balls' colour" onClick={onClear}>
+          <ColorSwatch
+            color={hex(color)}
+            size={20}
+            aria-label={t('video.theColourPickedForTheBalls', 'The colour picked for the balls')}
+          />
+          <ActionIcon
+            aria-label={t(
+              'video.letTheTrackerFindTheBallsColour',
+              "Let the tracker find the balls' colour",
+            )}
+            onClick={onClear}
+          >
             <RemoveIcon />
           </ActionIcon>
         </Group>
       )}
       {picking && (
         <Text size="sm" c="dimmed">
-          Pause the video where a ball is clear to see, and click on it.
+          {t(
+            'video.pauseTheVideoWhereABallIsClearToSeeAnd',
+            'Pause the video where a ball is clear to see, and click on it.',
+          )}
         </Text>
       )}
     </Group>

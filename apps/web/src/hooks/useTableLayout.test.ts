@@ -21,7 +21,7 @@ describe('resolveTableLayout', () => {
   })
 
   it("follows the user's choice on any screen", () => {
-    expect(resolveTableLayout('table', true)).toBe('table')
+    expect(resolveTableLayout('shared.table', true)).toBe('table')
     expect(resolveTableLayout('cards', false)).toBe('cards')
   })
 })

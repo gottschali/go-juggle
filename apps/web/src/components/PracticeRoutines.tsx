@@ -10,6 +10,8 @@ import { HelpLink } from './HelpLink'
 import { ListIcon } from './ListIcon'
 import { StampTemplateButton } from './StampTemplateButton'
 import { NewTemplateModal } from './TemplateForm'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * The user's practice routines. A routine is a `practice_template`: the
@@ -17,6 +19,7 @@ import { NewTemplateModal } from './TemplateForm'
  * "practice routine" and is called that in the UI.
  */
 export function PracticeRoutines() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const templatesQuery = useQuery(templateQueries.list())
@@ -27,11 +30,14 @@ export function PracticeRoutines() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            Routines
+            {t('routines.routines', 'Routines')}
           </Text>
           <HelpLink
             topic="plans"
-            label="Plans, routines, the bar and spaced repetition: how the app decides what to practise"
+            label={t(
+              'routines.plansRoutinesTheBarAndSpacedRepetition',
+              'Plans, routines, the bar and spaced repetition: how the app decides what to practise',
+            )}
           />
           {templates.length > 0 ? (
             <Badge size="xs" color={plannedColor}>
@@ -45,12 +51,12 @@ export function PracticeRoutines() {
           leftSection={<AddIcon size={14} />}
           onClick={() => setCreating(true)}
         >
-          New routine
+          {t('shared.newEntity', 'New {{entity}}', { entity: entityName('routine', 1) })}
         </Button>
       </Group>
       {templates.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No routines yet.
+          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('routine', 0) })}
         </Text>
       ) : (
         <Stack gap={6}>

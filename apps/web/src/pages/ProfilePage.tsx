@@ -1,4 +1,4 @@
-import { Anchor, Container, Group, Stack, Tabs, Text, Title } from '@mantine/core'
+import { Container, Group, Stack, Tabs, Text, Title } from '@mantine/core'
 import {
   DashboardIcon,
   GoalIcon,
@@ -8,21 +8,20 @@ import {
   TrickLibraryIcon,
   TrickListsIcon,
 } from '../icons'
-import { Link } from 'react-router-dom'
 import { useUrlState, type PROFILE_TABS } from '../lib/urlState'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticePlans } from '../components/PracticePlans'
 import { PracticeRoutines } from '../components/PracticeRoutines'
 import { RequireSession } from '../components/RequireSession'
-import { HelpPreview } from '../components/HelpPreview'
 import { OwnAvatar } from '../components/UserAvatar'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { helpHref } from '../lib/routes'
 import { Overview } from './profile/OverviewTab'
 import { ListsTab, TricksTab } from './profile/LibraryTabs'
 import { GoalsTab } from './profile/GoalsTab'
 import { SettingsTab } from './profile/SettingsTab'
 import { StatsTab } from './profile/StatsTab'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * What the user has planned, beside their tricks and lists: the plans
@@ -36,19 +35,6 @@ function PracticeTab() {
     <Stack gap="lg">
       <PracticePlans />
       <PracticeRoutines />
-      <Text size="sm" c="dimmed">
-        Run them, log against them and see what is due in the{' '}
-        <Anchor component={Link} to="/apps/practice-log">
-          Practice Log
-        </Anchor>
-        , or read{' '}
-        <HelpPreview topic="plans">
-          <Anchor component={Link} to={helpHref('plans')}>
-            what plans and routines are
-          </Anchor>
-        </HelpPreview>
-        .
-      </Text>
     </Stack>
   )
 }
@@ -56,6 +42,7 @@ function PracticeTab() {
 type ProfileTab = (typeof PROFILE_TABS)[number]
 
 function Profile() {
+  const { t } = useTranslation()
   const meQuery = useCurrentUser()
   const [tab, setTab] = useUrlState('profileTab')
   const me = meQuery.data
@@ -69,10 +56,12 @@ function Profile() {
             <Title order={2}>{me?.username}</Title>
             {me ? (
               <Text size="sm" c="dimmed">
-                {me.email} · member since{' '}
-                {new Date(me.createdAt).toLocaleDateString(undefined, {
-                  year: 'numeric',
-                  month: 'long',
+                {t('profile.emailMemberSinceVal', '{{email}} · member since {{val}}', {
+                  email: me.email,
+                  val: new Date(me.createdAt).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'long',
+                  }),
                 })}
               </Text>
             ) : null}
@@ -82,25 +71,25 @@ function Profile() {
       <Tabs value={tab} onChange={(v) => void setTab(v as ProfileTab | null)} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
-            Overview
+            {t('profile.overview', 'Overview')}
           </Tabs.Tab>
           <Tabs.Tab value="logs" leftSection={<PracticeLogIcon size={14} />}>
-            Logs
+            {entityName('log', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="tricks" leftSection={<TrickLibraryIcon size={14} />}>
-            Tricks
+            {entityName('trick', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="lists" leftSection={<TrickListsIcon size={14} />}>
-            Lists
+            {entityName('list', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="goals" leftSection={<GoalIcon size={14} />}>
-            Goals
+            {entityName('goal', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="practice" leftSection={<PracticeIcon size={14} />}>
-            Practice
+            {t('shared.practice', 'Practice')}
           </Tabs.Tab>
           <Tabs.Tab value="settings" leftSection={<SettingsIcon size={14} />}>
-            Settings
+            {t('common:settings', 'Settings')}
           </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">

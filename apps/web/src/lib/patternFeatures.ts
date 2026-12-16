@@ -5,6 +5,7 @@
 // and the pattern input both read it from there.
 
 import type { SiteswapInfo } from '../api/types'
+import i18next from 'i18next'
 
 export type PatternFeature = 'sync' | 'multiplex' | 'passing' | 'polyrhythm'
 
@@ -51,5 +52,8 @@ export function describeFeatures(features: readonly PatternFeature[]): string {
     (feature) => PATTERN_FEATURES.find((f) => f.id === feature)?.label.toLowerCase() ?? feature,
   )
   if (names.length <= 1) return names.join('')
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return i18next.t('shared.namesAndVal', '{{names}} and {{val}}', {
+    names: names.slice(0, -1).join(', '),
+    val: names[names.length - 1],
+  })
 }

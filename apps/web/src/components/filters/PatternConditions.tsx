@@ -8,6 +8,8 @@ import {
   type PatternCondition,
   type PatternFieldKey,
 } from '../../lib/patternFilter'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 interface PatternConditionsProps {
   value: PatternCondition[]
@@ -16,8 +18,18 @@ interface PatternConditionsProps {
 
 const FIELD_OPTIONS = PATTERN_FIELDS.map((f) => ({ value: f.key, label: f.label }))
 const FLAG_OPS = [
-  { value: '=', label: 'is' },
-  { value: '!=', label: 'is not' },
+  {
+    value: '=',
+    get label() {
+      return i18next.t('ui.is', 'is')
+    },
+  },
+  {
+    value: '!=',
+    get label() {
+      return i18next.t('ui.isNot', 'is not')
+    },
+  },
 ]
 
 /**
@@ -27,6 +39,7 @@ const FLAG_OPS = [
  * PATTERN_FIELDS is on offer, so a new fact shows up here by itself.
  */
 export function PatternConditions({ value, onChange }: PatternConditionsProps) {
+  const { t } = useTranslation()
   const update = (i: number, patch: Partial<PatternCondition>) =>
     onChange(value.map((c, j) => (j === i ? { ...c, ...patch } : c)))
   const setField = (i: number, key: PatternFieldKey) => {
@@ -36,7 +49,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
   return (
     <div>
       <Text size="sm" fw={600} mb={4} lh={1.3}>
-        Conditions
+        {t('ui.conditions', 'Conditions')}
       </Text>
       <Stack gap="xs">
         {value.map((condition, i) => {
@@ -46,7 +59,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
             <div key={i}>
               <Group gap="xs">
                 <Select
-                  aria-label={`Condition ${n}: field`}
+                  aria-label={t('ui.conditionNField', 'Condition {{n}}: field', { n })}
                   data={FIELD_OPTIONS}
                   value={condition.field}
                   onChange={(key) => key && setField(i, key as PatternFieldKey)}
@@ -56,7 +69,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                 />
                 {field.kind === 'flag' ? (
                   <Select
-                    aria-label={`Condition ${n}: is or is not`}
+                    aria-label={t('ui.conditionNIsOrIsNot', 'Condition {{n}}: is or is not', { n })}
                     data={FLAG_OPS}
                     value={condition.op === '!=' ? '!=' : '='}
                     onChange={(op) => op && update(i, { op: op as CompareOp, value: 1 })}
@@ -66,7 +79,9 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                 ) : (
                   <>
                     <Select
-                      aria-label={`Condition ${n}: comparison`}
+                      aria-label={t('ui.conditionNComparison', 'Condition {{n}}: comparison', {
+                        n,
+                      })}
                       data={COMPARE_OPS}
                       value={condition.op}
                       onChange={(op) => op && update(i, { op: op as CompareOp })}
@@ -74,7 +89,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                       w={70}
                     />
                     <NumberInput
-                      aria-label={`Condition ${n}: value`}
+                      aria-label={t('ui.conditionNValue', 'Condition {{n}}: value', { n })}
                       value={condition.value}
                       onChange={(v) => update(i, { value: typeof v === 'number' ? v : 0 })}
                       allowDecimal={!field.integer}
@@ -84,7 +99,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                 )}
                 <ActionIcon
                   ml="auto"
-                  aria-label={`Remove condition ${n}`}
+                  aria-label={t('ui.removeConditionN', 'Remove condition {{n}}', { n })}
                   onClick={() => onChange(value.filter((_, j) => j !== i))}
                 >
                   <RemoveIcon size={16} />
@@ -105,7 +120,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
             leftSection={<AddIcon size={14} />}
             onClick={() => onChange([...value, { field: 'orbits', op: '=', value: 1 }])}
           >
-            Add condition
+            {t('ui.addCondition', 'Add condition')}
           </Button>
         </Group>
       </Stack>

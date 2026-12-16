@@ -6,26 +6,51 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { dangerColor, warningColor } from '../../colors'
 import { UploadIcon } from '../../icons'
 import { EdgeCsvError, parseConnectionsCsv } from '../../lib/edgeCsv'
+import { useTranslation, Trans } from 'react-i18next'
+import i18next from 'i18next'
 
 const MY_DATA_URL = 'https://jugglingedge.com/mydata.php'
 
 const PENDING_TEXT =
   'Events appear on the map once our event index has them and knows where they took place. That can take a few days.'
 
-const eventCount = (n: number) => `${n} Juggling Edge ${n === 1 ? 'event' : 'events'}`
+const eventCount = (n: number) =>
+  i18next.t('countJugglingEdgeEvents', {
+    defaultValue_one: '{{count}} Juggling Edge event',
+    defaultValue_other: '{{count}} Juggling Edge events',
+    count: n,
+  })
 
 function Summary({ result }: { result: EdgeImportResult }) {
+  const { t } = useTranslation()
   const waiting = result.total - result.placed
   return (
     <Alert
       color={waiting > 0 ? warningColor : undefined}
-      title={waiting > 0 ? `Imported, ${waiting} not on your map yet` : 'Imported'}
+      title={
+        waiting > 0
+          ? t(
+              'profile.importedWaitingNotOnYourMapYet',
+              'Imported, {{waiting}} not on your map yet',
+              { waiting },
+            )
+          : t('profile.imported', 'Imported')
+      }
     >
       <Text size="sm">
-        {eventCount(result.total)}, {result.placed} on your map
-        {result.changed > 0 && `, ${result.changed} new or changed`}
-        {result.skippedHidden > 0 && `, ${result.skippedHidden} hidden on Edge left out`}
-        {result.removed > 0 && `, ${result.removed} removed`}.
+        {eventCount(result.total)}
+        {t('profile.placedOnYourMap', ', {{placed}} on your map', { placed: result.placed })}
+        {result.changed > 0 &&
+          t('profile.changedNewOrChanged', ', {{changed}} new or changed', {
+            changed: result.changed,
+          })}
+        {result.skippedHidden > 0 &&
+          t('profile.skippedHiddenOnEdgeLeftOut', ', {{skippedHidden}} hidden on Edge left out', {
+            skippedHidden: result.skippedHidden,
+          })}
+        {result.removed > 0 &&
+          t('profile.removed', ', {{removed}} removed', { removed: result.removed })}
+        .
       </Text>
       {waiting > 0 && <Text size="sm">{PENDING_TEXT}</Text>}
     </Alert>
@@ -37,11 +62,17 @@ function Summary({ result }: { result: EdgeImportResult }) {
  * pins don't read as a failed import. Renders nothing when every event is placed.
  */
 function PendingNotice() {
+  const { t } = useTranslation()
   const summary = useQuery(edgeQueries.summary())
   const waiting = summary.data ? summary.data.total - summary.data.placed : 0
   if (waiting <= 0) return null
   return (
-    <Alert color={warningColor} title={`${eventCount(waiting)} not on your map yet`}>
+    <Alert
+      color={warningColor}
+      title={t('profile.eventCountNotOnYourMapYet', '{{eventCount}} not on your map yet', {
+        eventCount: eventCount(waiting),
+      })}
+    >
       <Text size="sm">{PENDING_TEXT}</Text>
     </Alert>
   )
@@ -52,6 +83,7 @@ function PendingNotice() {
  * The CSV is read in the browser; only each event's id, role and hide flag are sent.
  */
 export function EdgeImport() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
   const [includeHidden, setIncludeHidden] = useState(false)
@@ -76,17 +108,25 @@ export function EdgeImport() {
       {!upload.data && <PendingNotice />}
       <Paper p="sm">
         <Stack gap="xs" align="flex-start">
-          <Title order={4}>Import events from Juggling Edge</Title>
+          <Title order={4}>
+            {t('profile.importEventsFromJugglingEdge', 'Import events from Juggling Edge')}
+          </Title>
           <Text size="sm" c="dimmed">
-            Download <b>My connections</b> from{' '}
-            <Anchor href={MY_DATA_URL} target="_blank" rel="noreferrer">
-              your data page on Juggling Edge
-            </Anchor>{' '}
-            and choose the file here.
+            <Trans
+              i18nKey="profile.downloadEdgeConnectionsInstructions"
+              components={{
+                b: <b />,
+                link: (
+                  <Anchor href={MY_DATA_URL} target="_blank" rel="noreferrer">
+                    {' '}
+                  </Anchor>
+                ),
+              }}
+            />
           </Text>
           <FileInput
-            aria-label="My connections file"
-            placeholder="Choose the file"
+            aria-label={t('profile.myConnectionsFile', 'My connections file')}
+            placeholder={t('profile.chooseTheFile', 'Choose the file')}
             accept=".csv,text/csv"
             value={file}
             onChange={(f) => {
@@ -98,13 +138,16 @@ export function EdgeImport() {
           <Switch
             checked={includeHidden}
             onChange={(e) => setIncludeHidden(e.currentTarget.checked)}
-            label="Include events I hid on Edge"
+            label={t('profile.includeEventsIHidOnEdge', 'Include events I hid on Edge')}
           />
           <Switch
             checked={replace}
             onChange={(e) => setReplace(e.currentTarget.checked)}
-            label="Replace my earlier Edge import"
-            description="Removes Edge events that are not in this file. Pins you set yourself stay."
+            label={t('profile.replaceMyEarlierEdgeImport', 'Replace my earlier Edge import')}
+            description={t(
+              'profile.removesEdgeEventsThatAreNotInThisFile',
+              'Removes Edge events that are not in this file. Pins you set yourself stay.',
+            )}
           />
           <Button
             leftSection={<UploadIcon />}
@@ -112,15 +155,21 @@ export function EdgeImport() {
             loading={upload.isPending}
             onClick={() => upload.mutate()}
           >
-            Import
+            {t('shared.import', 'Import')}
           </Button>
           {parseError && <Alert color={dangerColor}>{parseError}</Alert>}
           {upload.isError && !parseError && (
-            <ErrorAlert error={upload.error} title="Could not import" />
+            <ErrorAlert
+              error={upload.error}
+              title={t('shared.couldNotImport', 'Could not import')}
+            />
           )}
           {upload.data && <Summary result={upload.data} />}
           <Text size="xs" c="dimmed">
-            Dashed pins are approximate: another year of the same event, or the country.
+            {t(
+              'profile.dashedPinsAreApproximateAnotherYearOfThe',
+              'Dashed pins are approximate: another year of the same event, or the country.',
+            )}
           </Text>
         </Stack>
       </Paper>

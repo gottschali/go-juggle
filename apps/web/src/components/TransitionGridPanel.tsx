@@ -7,8 +7,10 @@ import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { StateDiagramVisualizer } from './StateDiagramVisualizer'
 import { dangerColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 export default function TransitionGridPanel() {
+  const { t } = useTranslation()
   const [propsValue, setPropsValue] = useState<number | string>(3)
   const [heightValue, setHeightValue] = useState<number | string>(5)
   const [pattern, setPattern] = useState('531')
@@ -68,16 +70,23 @@ export default function TransitionGridPanel() {
 
       <Group justify="flex-end">
         <Switch
-          label="Show raw ASCII"
+          label={t('stateGraph.showRawAscii', 'Show raw ASCII')}
           checked={showRaw}
           onChange={(event) => setShowRaw(event.currentTarget.checked)}
         />
       </Group>
 
-      {gridQuery.isLoading ? <JugglingLoader message="Generating diagram…" /> : null}
+      {gridQuery.isLoading ? (
+        <JugglingLoader message={t('stateGraph.generatingDiagram', 'Generating diagram…')} />
+      ) : null}
 
       {gridQuery.error instanceof Error ? (
-        <Alert color={dangerColor} title="Unable to generate diagram">
+        <Alert
+          color={dangerColor}
+          title={t('shared.unableToGenerateNoun', 'Unable to generate {{noun}}', {
+            noun: t('stateGraph.diagram', 'diagram'),
+          })}
+        >
           {gridQuery.error.message}
         </Alert>
       ) : null}

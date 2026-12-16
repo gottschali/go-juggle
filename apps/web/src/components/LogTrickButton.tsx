@@ -1,5 +1,6 @@
 import { ActionIcon, Tooltip } from '@mantine/core'
 import { CatchesIcon } from '../icons'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Asks the page's log form to take up a trick: it is picked there and the
@@ -17,9 +18,14 @@ export function LogTrickButton({
   onLog: () => void
   size?: 'sm' | 'md'
 }) {
+  const { t } = useTranslation()
   return (
-    <Tooltip label={`Log ${trickName} below`}>
-      <ActionIcon size={size} aria-label={`Log ${trickName}`} onClick={onLog}>
+    <Tooltip label={t('trick.logTrickNameBelow', 'Log {{trickName}} below', { trickName })}>
+      <ActionIcon
+        size={size}
+        aria-label={t('trick.logTrickName', 'Log {{trickName}}', { trickName })}
+        onClick={onLog}
+      >
         <CatchesIcon size={size === 'sm' ? 14 : 16} />
       </ActionIcon>
     </Tooltip>

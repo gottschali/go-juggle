@@ -1,4 +1,6 @@
+import { lowercaseFirst } from '../lib/translationText'
 import { Anchor, List, Text } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
 
 export interface Reference {
   id: string
@@ -18,11 +20,12 @@ interface ReferenceListProps {
  * to cite a source at the bottom.
  */
 export function ReferenceList({ items }: ReferenceListProps) {
+  const { t } = useTranslation()
   if (items.length === 0) return null
   return (
     <div>
       <Text size="sm" fw={600} mb={4}>
-        References
+        {t('shared.references', 'References')}
       </Text>
       <List size="sm" c="dimmed" spacing={4}>
         {items.map((item) => (
@@ -33,7 +36,7 @@ export function ReferenceList({ items }: ReferenceListProps) {
                 {' '}
                 (
                 <Anchor href={item.url} target="_blank" rel="noreferrer">
-                  link
+                  {lowercaseFirst(t('shared.link', 'link'))}
                 </Anchor>
                 )
               </>

@@ -19,8 +19,11 @@ import { ListIcon } from '../../components/ListIcon'
 import { listHref, trickHref } from '../../lib/routes'
 import { accentColor, achievedColor } from '../../colors'
 import { StatusMark } from '../../components/StatusMark'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../../lib/entityName'
 
 function GoalTrick({ goal }: { goal: Goal }) {
+  const { t } = useTranslation()
   return (
     <Group gap={4} wrap="nowrap" miw={0}>
       {goal.milestone ? <MilestoneMark /> : null}
@@ -31,7 +34,7 @@ function GoalTrick({ goal }: { goal: Goal }) {
         fw={goal.milestone ? 700 : undefined}
         truncate
       >
-        {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+        {goal.trick.name ?? goal.trick.siteswap ?? t('shared.trick', 'Trick')}
       </Anchor>
     </Group>
   )
@@ -63,6 +66,7 @@ function GoalProgress({ goal }: { goal: Goal }) {
 
 /** When it was achieved, or how far along it is. */
 function GoalStatus({ goal }: { goal: Goal }) {
+  const { t } = useTranslation()
   if (!goal.achieved) {
     return (
       <Text size="xs" c="dimmed">
@@ -75,14 +79,21 @@ function GoalStatus({ goal }: { goal: Goal }) {
     <StatusMark
       icon={CompletedIcon}
       color={achievedColor}
-      tooltip={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : undefined}
+      tooltip={
+        achievedOn
+          ? t('goals.achievedOnVal', 'Achieved on {{val}}', {
+              val: new Date(achievedOn).toLocaleString(),
+            })
+          : undefined
+      }
     >
-      {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
+      {achievedOn ? new Date(achievedOn).toLocaleDateString() : t('shared.achieved', 'Achieved')}
     </StatusMark>
   )
 }
 
 export function GoalsTab() {
+  const { t } = useTranslation()
   const [order, setOrder] = useState<GoalOrder>('progress')
   const goalsQuery = useQuery(goalQueries.list())
   // Names the list a goal sits on, so the row can link to it.
@@ -90,19 +101,15 @@ export function GoalsTab() {
   const goals = goalsQuery.data ?? []
 
   if (goalsQuery.isLoading) return <Loader />
-  if (goals.length === 0) {
-    return (
-      <Text size="sm" c="dimmed">
-        No goals yet. Set one from a trick's page.
-      </Text>
-    )
-  }
   return (
-    <Stack gap="xs">
-      <Group justify="flex-end">
+    <Stack gap="md">
+      <Group justify="space-between" align="center">
+        <Text size="sm" fw={500}>
+          {t('shared.yourNoun', 'Your {{noun}}', { noun: entityName('goal', 2) })}
+        </Text>
         <Select
           size="xs"
-          aria-label="Sort goals"
+          aria-label={t('goals.sortGoals', 'Sort goals')}
           leftSection={<SortDescendingIcon size={14} />}
           data={goalOrderOptions}
           value={order}
@@ -111,39 +118,50 @@ export function GoalsTab() {
           w={180}
         />
       </Group>
-      <ResponsiveDataTable<Goal>
-        records={sortGoals(goals, order)}
-        verticalSpacing={4}
-        noHeader
-        renderCard={(g) => (
-          <Stack gap={4}>
-            <Group gap="xs" justify="space-between" wrap="nowrap">
-              <GoalTrick goal={g} />
-              <GoalStatus goal={g} />
-            </Group>
-            <Text size="xs" c="dimmed">
-              {goalSummary(g)}
-            </Text>
-            <GoalProgress goal={g} />
-            <GoalList goal={g} lists={listsQuery.data} />
-          </Stack>
-        )}
-        columns={[
-          { accessor: 'trick', render: (g) => <GoalTrick goal={g} /> },
-          {
-            accessor: 'summary',
-            render: (g) => <Text size="sm">{goalSummary(g)}</Text>,
-          },
-          { accessor: 'list', render: (g) => <GoalList goal={g} lists={listsQuery.data} /> },
-          { accessor: 'progress', width: 160, render: (g) => <GoalProgress goal={g} /> },
-          {
-            accessor: 'status',
-            width: 150,
-            textAlign: 'right',
-            render: (g) => <GoalStatus goal={g} />,
-          },
-        ]}
-      />
+      {goals.length === 0 ? (
+        <Stack gap={2}>
+          <Text size="sm" c="dimmed">
+            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('goal', 0) })}
+          </Text>
+          <Text size="sm" c="dimmed">
+            {t('goals.setGoalFromTrickPage', "Set one from a trick's page.")}
+          </Text>
+        </Stack>
+      ) : (
+        <ResponsiveDataTable<Goal>
+          records={sortGoals(goals, order)}
+          verticalSpacing={4}
+          noHeader
+          renderCard={(g) => (
+            <Stack gap={4}>
+              <Group gap="xs" justify="space-between" wrap="nowrap">
+                <GoalTrick goal={g} />
+                <GoalStatus goal={g} />
+              </Group>
+              <Text size="xs" c="dimmed">
+                {goalSummary(g)}
+              </Text>
+              <GoalProgress goal={g} />
+              <GoalList goal={g} lists={listsQuery.data} />
+            </Stack>
+          )}
+          columns={[
+            { accessor: 'trick', render: (g) => <GoalTrick goal={g} /> },
+            {
+              accessor: 'summary',
+              render: (g) => <Text size="sm">{goalSummary(g)}</Text>,
+            },
+            { accessor: 'list', render: (g) => <GoalList goal={g} lists={listsQuery.data} /> },
+            { accessor: 'progress', width: 160, render: (g) => <GoalProgress goal={g} /> },
+            {
+              accessor: 'status',
+              width: 150,
+              textAlign: 'right',
+              render: (g) => <GoalStatus goal={g} />,
+            },
+          ]}
+        />
+      )}
     </Stack>
   )
 }

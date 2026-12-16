@@ -2,6 +2,7 @@ import type { Goal, Metric, MetricStats, TrickRate, PatternRecord } from '../api
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 import { estimatedCatches, estimatedSeconds } from './rate'
+import i18next from 'i18next'
 
 /** How long a custom goal's text may be, as the server checks. */
 export const MAX_GOAL_DESCRIPTION = 200
@@ -77,21 +78,33 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   if (props && props > 0) {
     presets.push({
       id: 'flash',
-      label: `Flash (${props} c.)`,
+      label: i18next.t('goals.flashPropsC', 'Flash ({{props}} c.)', { props }),
       metric: 'catches',
       target: props,
       ...best,
     })
     presets.push({
       id: 'qualify',
-      label: `Qualify (${2 * props} c.)`,
+      label: i18next.t('goals.qualifyValC', 'Qualify ({{val}} c.)', { val: 2 * props }),
       metric: 'catches',
       target: 2 * props,
       ...best,
     })
   }
-  presets.push({ id: 'catches100', label: '100 c.', metric: 'catches', target: 100, ...best })
-  presets.push({ id: 'minute', label: '1 minute', metric: 'duration', target: 60, ...best })
+  presets.push({
+    id: 'catches100',
+    label: i18next.t('shared.c', '100 c.'),
+    metric: 'catches',
+    target: 100,
+    ...best,
+  })
+  presets.push({
+    id: 'minute',
+    label: i18next.t('shared.minute', '1 minute'),
+    metric: 'duration',
+    target: 60,
+    ...best,
+  })
   return presets
 }
 
@@ -105,9 +118,9 @@ export function recordPresets(
 ): GoalPreset[] {
   const metric: Metric = record.metric
   const steps = [
-    { name: 'Typical', target: record.median },
-    { name: 'Strong', target: record.p75 },
-    { name: 'Record', target: record.best },
+    { name: i18next.t('goals.typical', 'Typical'), target: record.median },
+    { name: i18next.t('goals.strong', 'Strong'), target: record.p75 },
+    { name: i18next.t('shared.record', 'Record'), target: record.best },
   ]
   return steps
     .filter((s, i) => steps[i + 1]?.target !== s.target)
@@ -169,11 +182,36 @@ export function presetReached(
 export type GoalOrder = 'progress' | 'completion' | 'name' | 'added' | 'achieved'
 
 export const goalOrderOptions: { value: GoalOrder; label: string }[] = [
-  { value: 'progress', label: 'In progress first' },
-  { value: 'completion', label: 'Completion' },
-  { value: 'achieved', label: 'Achieved' },
-  { value: 'name', label: 'Trick' },
-  { value: 'added', label: 'Added' },
+  {
+    value: 'progress',
+    get label() {
+      return i18next.t('goals.inProgressFirst', 'In progress first')
+    },
+  },
+  {
+    value: 'completion',
+    get label() {
+      return i18next.t('goals.completion', 'Completion')
+    },
+  },
+  {
+    value: 'achieved',
+    get label() {
+      return i18next.t('shared.achieved', 'Achieved')
+    },
+  },
+  {
+    value: 'name',
+    get label() {
+      return i18next.t('shared.trick', 'Trick')
+    },
+  },
+  {
+    value: 'added',
+    get label() {
+      return i18next.t('shared.added', 'Added')
+    },
+  },
 ]
 
 /**

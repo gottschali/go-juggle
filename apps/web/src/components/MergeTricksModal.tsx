@@ -13,6 +13,7 @@ import {
   mergeFields,
   type MergeField,
 } from '../lib/trickMerge'
+import { useTranslation } from 'react-i18next'
 
 /** The trick to keep by default: the first one with a name, else the first. */
 const defaultKeep = (tricks: Trick[]) => tricks.find((t) => t.name) ?? tricks[0]
@@ -37,6 +38,7 @@ export function MergeTricksModal({
   onClose: () => void
   onMerged?: (trick: Trick) => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [keepId, setKeepId] = useState(() => defaultKeep(tricks).id)
   const keep = tricks.find((t) => t.id === keepId) ?? tricks[0]
@@ -70,11 +72,19 @@ export function MergeTricksModal({
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Merge ${tricks.length} tricks`} size="lg">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('trick.mergeLengthTricks', 'Merge {{length}} tricks', { length: tricks.length })}
+      size="lg"
+    >
       <Stack gap="md">
         <Radio.Group
-          label="Keep"
-          description="The others' logs, goals, tags, links, relations, list places and notes move to it, and they are deleted."
+          label={t('shared.keep', 'Keep')}
+          description={t(
+            'trick.theOthersLogsGoalsTagsLinksRelationsList',
+            "The others' logs, goals, tags, links, relations, list places and notes move to it, and they are deleted.",
+          )}
           value={keep.id}
           onChange={pickKeep}
         >
@@ -102,9 +112,12 @@ export function MergeTricksModal({
         {conflicts.length > 0 ? (
           <Stack gap={6}>
             <Text size="sm" fw={500}>
-              The tricks disagree on{' '}
-              {conflicts.length === 1 ? 'one field' : `${conflicts.length} fields`}: pick the merged
-              trick's
+              {t('theTricksDisagreeOnCountFieldsPickThe', {
+                defaultValue_one: "The tricks disagree on one field: pick the merged trick's",
+                defaultValue_other:
+                  "The tricks disagree on {{count}} fields: pick the merged trick's",
+                count: conflicts.length,
+              })}
             </Text>
             {conflicts.map((field) => (
               <Radio.Group
@@ -144,17 +157,17 @@ export function MergeTricksModal({
           </Table.Tbody>
         </Table>
 
-        <ErrorAlert error={merge.error} title="Could not merge" />
+        <ErrorAlert error={merge.error} title={t('trick.couldNotMerge', 'Could not merge')} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
           <Button
             leftSection={<MergeIcon size={16} />}
             onClick={() => merge.mutate()}
             loading={merge.isPending}
           >
-            Merge into {trickLabel(keep)}
+            {t('trick.mergeInto', 'Merge into')} {trickLabel(keep)}
           </Button>
         </Group>
       </Stack>

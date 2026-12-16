@@ -1,5 +1,6 @@
 import type { Metric, MetricStats, TrickRate } from '../api/types'
 import { formatDuration } from './duration'
+import i18next from 'i18next'
 
 /**
  * Catches and a duration are two readings of one run, and a trick's rate
@@ -46,7 +47,9 @@ export function estimateLabel(
   if (metric === 'duration') {
     if (value < rate.minEstimateSeconds) return null
     const catches = estimatedCatches(value, rate)
-    return catches == null ? null : `~ ${catches} catches`
+    return catches == null
+      ? null
+      : i18next.t('shared.catches', '~ {{catches}} catches', { catches })
   }
   const seconds = estimatedSeconds(value, rate)
   return seconds == null ? null : `~ ${formatDuration(seconds)}`
@@ -82,10 +85,15 @@ export function defaultRate(rate: TrickRate): { perMinute: number; from: string 
   if (rate.runs != null) {
     return {
       perMinute: rate.runs,
-      from: rate.runsMeasured === 1 ? 'your timed run' : `your ${rate.runsMeasured} timed runs`,
+      from: i18next.t('yourCountTimedRuns', {
+        defaultValue_one: 'your timed run',
+        defaultValue_other: 'your {{count}} timed runs',
+        count: rate.runsMeasured,
+      }),
     }
   }
-  if (rate.pattern != null) return { perMinute: rate.pattern, from: 'the pattern' }
+  if (rate.pattern != null)
+    return { perMinute: rate.pattern, from: i18next.t('shared.thePattern', 'the pattern') }
   return null
 }
 
@@ -100,7 +108,18 @@ export function rateWarning(perMinute: number, rate: TrickRate): string | null {
   if (fallback == null || perMinute <= 0) return null
   const ratio = perMinute / fallback.perMinute
   if (ratio >= 0.5 && ratio <= 2) return null
-  return `${ratio < 1 ? 'Far slower' : 'Far faster'} than the ${formatRate(fallback.perMinute)} of ${fallback.from}: is that right?`
+  return i18next.t(
+    'shared.valThanThePerMinuteOfFromIsThatRight',
+    '{{val}} than the {{perMinute}} of {{from}}: is that right?',
+    {
+      val:
+        ratio < 1
+          ? i18next.t('shared.farSlower', 'Far slower')
+          : i18next.t('shared.farFaster', 'Far faster'),
+      perMinute: formatRate(fallback.perMinute),
+      from: fallback.from,
+    },
+  )
 }
 
 /** A rate per minute as catches per second: 170.4 reads "2.84/s". */
@@ -115,14 +134,16 @@ export const formatRate = (catchesPerMinute: number): string =>
 export function rateSourceLabel(rate: TrickRate): string {
   switch (rate.source) {
     case 'manual':
-      return 'your own setting'
+      return i18next.t('shared.yourOwnSetting', 'your own setting')
     case 'runs':
-      return rate.runsMeasured === 1
-        ? 'one run of yours timed and counted'
-        : `${rate.runsMeasured} runs of yours timed and counted`
+      return i18next.t('countRunsOfYoursTimedAndCounted', {
+        defaultValue_one: 'one run of yours timed and counted',
+        defaultValue_other: '{{count}} runs of yours timed and counted',
+        count: rate.runsMeasured,
+      })
     case 'pattern':
-      return 'the pattern'
+      return i18next.t('shared.thePattern', 'the pattern')
     case 'none':
-      return 'nothing to go on'
+      return i18next.t('shared.nothingToGoOn', 'nothing to go on')
   }
 }

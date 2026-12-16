@@ -1,3 +1,4 @@
+import { capitalizeFirst } from '../lib/translationText'
 import {
   Alert,
   Button,
@@ -21,33 +22,61 @@ import {
 } from '../lib/graphAlgorithms'
 import { SiteswapLink } from './SiteswapLink'
 import { Term } from './Term'
+import { useTranslation } from 'react-i18next'
 
 const HINT = 'Click a state in the graph, or choose here.'
 
 function WalkSummary({ walk }: { walk: GraphWalk }) {
+  const { t } = useTranslation()
   const throws = walk.throws.length
   const between = (walk.parts ?? [])
     .filter((p) => p.kind === 'transition')
     .reduce((sum, p) => sum + (p.end - p.start), 0)
   const shape = walk.closed
-    ? `A siteswap of ${throws} throw${throws === 1 ? '' : 's'}`
-    : `A walk of ${throws} throw${throws === 1 ? '' : 's'}, from ${walk.walk[0]} to ${walk.walk[walk.walk.length - 1]}`
+    ? t('aSiteswapOfCountThrows', {
+        defaultValue_one: 'A siteswap of {{count}} throw',
+        defaultValue_other: 'A siteswap of {{count}} throws',
+        count: throws,
+      })
+    : t('aWalkOfCountThrowsFromValToWalk', {
+        defaultValue_one: 'A walk of {{count}} throw, from {{val}} to {{walk}}',
+        defaultValue_other: 'A walk of {{count}} throws, from {{val}} to {{walk}}',
+        count: throws,
+        val: walk.walk[0],
+        walk: walk.walk[walk.walk.length - 1],
+      })
   return (
     <Text size="sm">
       {shape}
       {walk.repeated > 0
-        ? `, repeating ${walk.repeated} transition${walk.repeated === 1 ? '' : 's'}.`
+        ? t('repeatingCountTransitions', {
+            defaultValue_one: ', repeating {{count}} transition.',
+            defaultValue_other: ', repeating {{count}} transitions.',
+            count: walk.repeated,
+          })
         : '.'}
-      {walk.parts ? ` ${between} of them between the patterns.` : null}
+      {walk.parts
+        ? t(
+            'stateGraph.betweenOfThemBetweenThePatterns',
+            '{{between}} of them between the patterns.',
+            {
+              between,
+            },
+          )
+        : null}
     </Text>
   )
 }
 
 function WalkResult({ walk }: { walk: GraphWalk }) {
+  const { t } = useTranslation()
   if (walk.throws.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        You are already there: no throws needed.
+        {t(
+          'stateGraph.youAreAlreadyThereNoThrowsNeeded',
+          'You are already there: no throws needed.',
+        )}
       </Text>
     )
   }
@@ -78,8 +107,11 @@ function WalkResult({ walk }: { walk: GraphWalk }) {
       ) : null}
       <Text size="xs" c="dimmed">
         {walk.repeated > 0
-          ? 'The transitions it takes more than once stand out in the graph.'
-          : 'The walk stands out in the graph.'}
+          ? t(
+              'stateGraph.theTransitionsItTakesMoreThanOnceStand',
+              'The transitions it takes more than once stand out in the graph.',
+            )
+          : t('stateGraph.theWalkStandsOutInTheGraph', 'The walk stands out in the graph.')}
       </Text>
     </Stack>
   )
@@ -113,15 +145,16 @@ export function GraphAlgorithmPanel({
   error,
   walk,
 }: GraphAlgorithmPanelProps) {
+  const { t } = useTranslation()
   const chosen = GRAPH_ALGORITHMS.find((a) => a.value === options.algorithm)
   return (
     <Paper p="sm">
       <Stack gap="sm">
-        <Text fw={500}>Algorithms</Text>
+        <Text fw={500}>{t('stateGraph.algorithms', 'Algorithms')}</Text>
         <Select
-          label="Run on this graph"
+          label={t('stateGraph.runOnThisGraph', 'Run on this graph')}
           description={chosen?.description}
-          placeholder="Choose an algorithm"
+          placeholder={t('stateGraph.chooseAnAlgorithm', 'Choose an algorithm')}
           clearable
           data={GRAPH_ALGORITHMS.map(({ value, label }) => ({ value, label }))}
           value={options.algorithm}
@@ -134,23 +167,27 @@ export function GraphAlgorithmPanel({
           <>
             <SegmentedControl
               size="xs"
-              aria-label="Kind of walk"
+              aria-label={t('stateGraph.kindOfWalk', 'Kind of walk')}
               value={options.open ? 'open' : 'closed'}
               onChange={(v) => onChange({ ...options, open: v === 'open' })}
               data={[
-                { label: 'Closed: a siteswap', value: 'closed' },
-                { label: 'Open: start and end anywhere', value: 'open' },
+                { label: t('stateGraph.closedASiteswap', 'Closed: a siteswap'), value: 'closed' },
+                {
+                  label: t('stateGraph.openStartAndEndAnywhere', 'Open: start and end anywhere'),
+                  value: 'open',
+                },
               ]}
             />
             {options.open ? null : (
               <Select
                 label={
                   <>
-                    Start <Term id="state">state</Term>
+                    {t('shared.start', 'Start')}{' '}
+                    <Term id="state">{t('stateGraph.state', 'state')}</Term>
                   </>
                 }
                 description={HINT}
-                placeholder="Ground state"
+                placeholder={capitalizeFirst(t('stateGraph.groundState', 'Ground state'))}
                 searchable
                 clearable
                 limit={12}
@@ -166,35 +203,48 @@ export function GraphAlgorithmPanel({
           <>
             <SegmentedControl
               size="xs"
-              aria-label="What to join"
+              aria-label={t('stateGraph.whatToJoin', 'What to join')}
               value={options.source}
               onChange={(v) =>
                 onChange({ ...options, source: v as GraphAlgorithmOptions['source'] })
               }
               data={[
-                { label: 'Through states', value: 'states' },
-                { label: 'Between patterns', value: 'patterns' },
+                { label: t('stateGraph.throughStates', 'Through states'), value: 'states' },
+                { label: t('stateGraph.betweenPatterns', 'Between patterns'), value: 'patterns' },
               ]}
             />
             <SegmentedControl
               size="xs"
-              aria-label="Round trip or one way"
+              aria-label={t('stateGraph.roundTripOrOneWay', 'Round trip or one way')}
               value={options.open ? 'one-way' : 'round'}
               onChange={(v) => onChange({ ...options, open: v === 'one-way' })}
               data={[
-                { label: 'Round trip: a siteswap', value: 'round' },
-                { label: 'One way: first to last', value: 'one-way' },
+                {
+                  label: t('stateGraph.roundTripASiteswap', 'Round trip: a siteswap'),
+                  value: 'round',
+                },
+                {
+                  label: t('stateGraph.oneWayFirstToLast', 'One way: first to last'),
+                  value: 'one-way',
+                },
               ]}
             />
             {options.source === 'states' ? (
               <MultiSelect
                 label={
                   <>
-                    <Term id="state">States</Term> to pass through
+                    <Term id="state">{t('shared.states', 'States')}</Term>{' '}
+                    {t('stateGraph.toPassThrough', 'to pass through')}
                   </>
                 }
                 description={
-                  options.open ? `${HINT} It starts at the first and ends at the last.` : HINT
+                  options.open
+                    ? t(
+                        'stateGraph.hintItStartsAtTheFirstAndEndsAtTheLast',
+                        '{{HINT}} It starts at the first and ends at the last.',
+                        { HINT },
+                      )
+                    : HINT
                 }
                 placeholder={options.states.length > 0 ? undefined : '111'}
                 searchable
@@ -205,11 +255,17 @@ export function GraphAlgorithmPanel({
               />
             ) : (
               <TagsInput
-                label="Patterns to juggle"
+                label={t('stateGraph.patternsToJuggle', 'Patterns to juggle')}
                 description={
                   options.open
-                    ? 'Each once, from the first to the last, in whichever order and rotation take the fewest throws between. Press Enter after each.'
-                    : 'Each once, in whichever order and rotation take the fewest throws. Press Enter after each.'
+                    ? t(
+                        'stateGraph.eachOnceFromTheFirstToTheLastInWhichever',
+                        'Each once, from the first to the last, in whichever order and rotation take the fewest throws between. Press Enter after each.',
+                      )
+                    : t(
+                        'stateGraph.eachOnceInWhicheverOrderAndRotationTake',
+                        'Each once, in whichever order and rotation take the fewest throws. Press Enter after each.',
+                      )
                 }
                 placeholder={options.patterns.length > 0 ? undefined : '531'}
                 splitChars={[',', ' ']}
@@ -223,13 +279,13 @@ export function GraphAlgorithmPanel({
         {options.algorithm ? (
           <Group>
             <Button size="xs" onClick={onRun} loading={running} disabled={!canRun(options)}>
-              Run
+              {t('shared.run', 'Run')}
             </Button>
           </Group>
         ) : null}
 
         {error ? (
-          <Alert color={dangerColor} title="Could not run this">
+          <Alert color={dangerColor} title={t('stateGraph.couldNotRunThis', 'Could not run this')}>
             {error}
           </Alert>
         ) : null}

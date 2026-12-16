@@ -2,6 +2,7 @@ import { heightStatesToParams, type HeightState } from './heightStates'
 import { formatPassingInterface } from './passingInterface'
 import type { FilterMode } from './patternFilter'
 import { throwToChar } from './siteswapNotation'
+import i18next from 'i18next'
 
 /**
  * The generator's options beyond props, period and height range: what its
@@ -37,7 +38,9 @@ export const LIMIT_OPTIONS = ['1000', '10000', '100000', '0']
 export const DEFAULT_LIMIT = '10000'
 
 export const formatLimit = (limit: string) =>
-  limit === '0' ? 'No limit' : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
+  limit === '0'
+    ? i18next.t('generator.noLimit', 'No limit')
+    : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
 
 /**
  * What the generator starts with: prime vanilla patterns without repeats.
@@ -125,11 +128,30 @@ export function generatorFilterSummary(f: GeneratorFilters): string[] {
   }
   const { excludeHeights, mustHeights } = heightStatesToParams(f.heights)
   const throws = (list: string) => list.split(',').map(Number).map(throwToChar).join(', ')
-  if (excludeHeights) parts.push(`Without ${throws(excludeHeights)}`)
-  if (mustHeights) parts.push(`With ${throws(mustHeights)}`)
-  if (Number(f.multiplex) > 1) parts.push(`Multiplex up to ${f.multiplex}`)
-  if (f.limit !== DEFAULT_LIMIT) parts.push(`Limit ${formatLimit(f.limit)}`)
-  if (f.rhythm) parts.push(`Rhythm ${f.rhythm}`)
-  if (f.passing) parts.push(`Passing interface ${formatPassingInterface(f.passing)}`)
+  if (excludeHeights)
+    parts.push(
+      i18next.t('generator.withoutThrows', 'Without {{throws}}', {
+        throws: throws(excludeHeights),
+      }),
+    )
+  if (mustHeights)
+    parts.push(
+      i18next.t('generator.withThrows', 'With {{throws}}', { throws: throws(mustHeights) }),
+    )
+  if (Number(f.multiplex) > 1)
+    parts.push(
+      i18next.t('generator.multiplexUpToMultiplex', 'Multiplex up to {{multiplex}}', {
+        multiplex: f.multiplex,
+      }),
+    )
+  if (f.limit !== DEFAULT_LIMIT)
+    parts.push(i18next.t('shared.limit', 'Limit {{limit}}', { limit: formatLimit(f.limit) }))
+  if (f.rhythm) parts.push(i18next.t('generator.rhythm', 'Rhythm {{rhythm}}', { rhythm: f.rhythm }))
+  if (f.passing)
+    parts.push(
+      i18next.t('generator.passingInterfacePassing', 'Passing interface {{passing}}', {
+        passing: formatPassingInterface(f.passing),
+      }),
+    )
   return parts
 }

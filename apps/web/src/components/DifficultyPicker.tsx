@@ -1,6 +1,9 @@
 import { Group, Input, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useState } from 'react'
 import { difficultyLevelColor } from '../colors'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
+import { MAX_DIFFICULTY } from '../lib/trickFilter'
 
 const levelColor = difficultyLevelColor
 
@@ -21,9 +24,10 @@ interface DifficultyPickerProps {
 export function DifficultyPicker({
   value,
   onChange,
-  label = 'Difficulty',
+  label = i18next.t('shared.difficulty', 'Difficulty'),
   height = 22,
 }: DifficultyPickerProps) {
+  const { t } = useTranslation()
   const [hover, setHover] = useState(0)
   const active = hover || (value === '' ? 0 : value)
 
@@ -37,22 +41,35 @@ export function DifficultyPicker({
           role="radiogroup"
           aria-label={label}
         >
-          {Array.from({ length: 10 }, (_, i) => {
+          {Array.from({ length: MAX_DIFFICULTY }, (_, i) => {
             const n = i + 1
             const filled = n <= active
             return (
-              <Tooltip key={n} label={value === n ? `${n}/10 (click to clear)` : `${n}/10`}>
+              <Tooltip
+                key={n}
+                label={
+                  value === n
+                    ? t('ui.nOutOfMClickToClear', '{{n}}/{{m}} (click to clear)', {
+                        n,
+                        m: MAX_DIFFICULTY,
+                      })
+                    : `${n}/${MAX_DIFFICULTY}`
+                }
+              >
                 <UnstyledButton
                   role="radio"
                   aria-checked={value === n}
-                  aria-label={`Difficulty ${n} of 10`}
+                  aria-label={t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+                    n,
+                    m: MAX_DIFFICULTY,
+                  })}
                   onMouseEnter={() => setHover(n)}
                   onFocus={() => setHover(n)}
                   onBlur={() => setHover(0)}
                   onClick={() => onChange(value === n ? '' : n)}
                   style={{
                     width: Math.round(height * 0.55),
-                    height: Math.round(height * (0.55 + (0.45 * n) / 10)),
+                    height: Math.round(height * (0.55 + (0.45 * n) / MAX_DIFFICULTY)),
                     borderRadius: 3,
                     alignSelf: 'flex-end',
                     background: filled ? levelColor(n) : 'var(--mantine-color-default-border)',
@@ -71,13 +88,13 @@ export function DifficultyPicker({
           style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', userSelect: 'none' }}
         >
           {value === '' ? (
-            'Not rated'
+            t('ui.notRated', 'Not rated')
           ) : (
             <>
               <Text component="span" fw={700} c="var(--mantine-color-text)">
                 {value}
               </Text>
-              /10
+              /{MAX_DIFFICULTY}
             </>
           )}
         </Text>

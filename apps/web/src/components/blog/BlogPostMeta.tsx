@@ -8,6 +8,7 @@ import type { BlogPostInfo } from '../../lib/blogPost'
 import { blogAuthorHref, blogHref } from '../../lib/routes'
 import { UserAvatar } from '../UserAvatar'
 import { StatusMark } from '../StatusMark'
+import { useTranslation } from 'react-i18next'
 
 /**
  * On the dev server only, what sets a post apart: a draft (private),
@@ -16,6 +17,7 @@ import { StatusMark } from '../StatusMark'
  * a pinned one has PinnedMark before its title.
  */
 export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
+  const { t } = useTranslation()
   const draft = isDraft(post)
   const scheduled = isScheduled(post)
   const unlistedPreview = import.meta.env.DEV && post.visibility === 'unlisted'
@@ -24,17 +26,19 @@ export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
     <Group gap={6}>
       {draft ? (
         <StatusMark icon={DraftIcon} color={draftColor}>
-          Draft (dev only)
+          {t('blog.draftDevOnly', 'Draft (dev only)')}
         </StatusMark>
       ) : null}
       {unlistedPreview ? (
         <StatusMark icon={PrivateIcon} color={draftColor}>
-          Unlisted
+          {t('blog.unlisted', 'Unlisted')}
         </StatusMark>
       ) : null}
       {scheduled ? (
         <StatusMark icon={ScheduleIcon} color={draftColor}>
-          Scheduled for {formatDay(post.published)} (dev only)
+          {t('blog.scheduledForPublishedDevOnly', 'Scheduled for {{published}} (dev only)', {
+            published: formatDay(post.published),
+          })}
         </StatusMark>
       ) : null}
     </Group>
@@ -43,18 +47,15 @@ export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
 
 /** A pin before a pinned post's title, in the title's size. */
 export function PinnedMark() {
+  const { t } = useTranslation()
   return (
-    <Tooltip label="Pinned">
+    <Tooltip label={t('blog.pinned', 'Pinned')}>
       <Box component="span" c={accentColor} mr={8} style={{ verticalAlign: '-0.1em' }}>
-        <PinnedIcon size="0.9em" role="img" aria-label="Pinned" />
+        <PinnedIcon size="0.9em" role="img" aria-label={t('blog.pinned', 'Pinned')} />
       </Box>
     </Tooltip>
   )
 }
-
-/** Between the names of a post's authors: "Ann, Bob and Cy". */
-const nameSeparator = (index: number, count: number) =>
-  index === 0 ? '' : index === count - 1 ? ' and ' : ', '
 
 /**
  * Who wrote a post, each linked to their page, behind their profile icons,
@@ -68,10 +69,15 @@ export function BlogByline({
   post: BlogPostInfo
   withUpdated?: boolean
 }) {
+  const { t, i18n } = useTranslation()
   const authors = post.authors.map((id) => ({
     id,
     name: findAuthor(id)?.name ?? id,
   }))
+  const authorParts = new Intl.ListFormat(i18n.language, {
+    style: 'long',
+    type: 'conjunction',
+  }).formatToParts(authors.map(({ name }) => name))
   return (
     <Group gap="xs" wrap="wrap" align="center">
       <Group gap={6} wrap="nowrap">
@@ -81,24 +87,31 @@ export function BlogByline({
           ))}
         </Avatar.Group>
         <Text size="sm" fw={500}>
-          {authors.map(({ id, name }, index) => (
-            <Fragment key={id}>
-              {nameSeparator(index, authors.length)}
-              <Anchor component={Link} to={blogAuthorHref(id)} inherit>
-                {name}
+          {authorParts.map((part, index) => {
+            if (part.type === 'literal')
+              return <Fragment key={`literal-${index}`}>{part.value}</Fragment>
+            const author =
+              authors[authorParts.slice(0, index).filter((item) => item.type === 'element').length]
+            return (
+              <Anchor key={author.id} component={Link} to={blogAuthorHref(author.id)} inherit>
+                {author.name}
               </Anchor>
-            </Fragment>
-          ))}
+            )
+          })}
         </Text>
       </Group>
       <Text size="sm" c="dimmed">
-        Published {formatDay(post.published)}
-        {withUpdated && post.updated ? ` · Updated ${formatDay(post.updated)}` : null}
+        {t('blog.published', 'Published {{published}}', { published: formatDay(post.published) })}
+        {withUpdated && post.updated
+          ? t('blog.updated', '· Updated {{updated}}', { updated: formatDay(post.updated) })
+          : null}
       </Text>
       <Group gap={4} wrap="nowrap">
         <ReadingTimeIcon size={14} aria-hidden />
         <Text size="sm" c="dimmed">
-          {post.readingMinutes} min read
+          {t('blog.readingMinutesMinRead', '{{readingMinutes}} min read', {
+            readingMinutes: post.readingMinutes,
+          })}
         </Text>
       </Group>
     </Group>

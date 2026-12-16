@@ -18,6 +18,7 @@ import {
   filterTricks,
   isFiltering,
   maxTrickHeight,
+  MAX_DIFFICULTY,
   type TrickFilter,
   type TrickRow,
 } from '../lib/trickFilter'
@@ -27,6 +28,9 @@ import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import stretched from './StretchedLink.module.css'
 import { TrickFilterBar } from './TrickFilterBar'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
+import i18next from 'i18next'
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
 
@@ -70,10 +74,26 @@ export function TrickCard({
   /** Buttons for the trick, at the end of the line of facts. */
   actions?: ReactNode
 }) {
+  const { t } = useTranslation()
   const facts = [
-    passingInterface ? `Passing interface ${formatPassingInterface(passingInterface)}` : null,
-    trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
-    trick.difficulty != null ? `difficulty ${trick.difficulty}` : null,
+    passingInterface
+      ? t('trick.passingInterfacePassingInterface', 'Passing interface {{passingInterface}}', {
+          passingInterface: formatPassingInterface(passingInterface),
+        })
+      : null,
+    trick.props != null
+      ? t('countProps', {
+          defaultValue_one: '{{count}} prop',
+          defaultValue_other: '{{count}} props',
+          count: trick.props,
+        })
+      : null,
+    trick.difficulty != null
+      ? t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+          n: trick.difficulty,
+          m: MAX_DIFFICULTY,
+        })
+      : null,
     withoutLastPracticed ? null : lastPracticedAt ? timeAgo(lastPracticedAt) : 'never practiced',
   ].filter(Boolean)
   return (
@@ -173,7 +193,9 @@ export function TrickTable({
   withoutLastPracticed,
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
-  noRecordsText = 'No tricks',
+  noRecordsText = i18next.t('trick.noEntities', 'No {{entity}}', {
+    entity: entityName('trick', 0),
+  }),
   selection,
   onSearch,
   initialFilter,
@@ -181,6 +203,7 @@ export function TrickTable({
   view: givenView,
   onViewChange,
 }: TrickTableProps) {
+  const { t } = useTranslation()
   const [ownView, setOwnView] = useState<TrickTableView>({
     filter: {
       ...emptyTrickFilter,
@@ -275,20 +298,27 @@ export function TrickTable({
         tags={tagsQuery.data ?? []}
         maxHeight={maxHeight}
       />
-      <ErrorAlert error={matchesQuery.error} title="Could not filter tricks by practice" />
+      <ErrorAlert
+        error={matchesQuery.error}
+        title={t('trick.couldNotFilterTricksByPractice', 'Could not filter tricks by practice')}
+      />
       {selection ? (
         // Always there, so selecting a trick does not push the table down.
         <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
           {selectedIds.size > 0 ? (
             <Group gap="xs" wrap="nowrap" data-testid="batch-actions">
               <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
-                {selectedIds.size} {selectedIds.size === 1 ? 'trick' : 'tricks'} selected:
+                {t('countTricksSelected', {
+                  defaultValue_one: '{{count}} trick selected:',
+                  defaultValue_other: '{{count}} tricks selected:',
+                  count: selectedIds.size,
+                })}
               </Text>
               {selection.actions}
-              <Tooltip label="Clear selection">
+              <Tooltip label={t('trick.clearSelection', 'Clear selection')}>
                 <ActionIcon
                   color={neutralColor}
-                  aria-label="Clear selection"
+                  aria-label={t('trick.clearSelection', 'Clear selection')}
                   onClick={() => selection.onChange([])}
                 >
                   <ClearIcon size={16} />
@@ -302,8 +332,12 @@ export function TrickTable({
                   onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}
                 >
                   {isFiltering(filter)
-                    ? `Select all ${filtered.length} matching`
-                    : `Select all ${filtered.length}`}
+                    ? t('trick.selectAllLengthMatching', 'Select all {{length}} matching', {
+                        length: filtered.length,
+                      })
+                    : t('trick.selectAllLength', 'Select all {{length}}', {
+                        length: filtered.length,
+                      })}
                 </Button>
               ) : null}
             </Group>
@@ -346,7 +380,7 @@ export function TrickTable({
           !matchesQuery.error && isFiltering(filter) ? (
             <Stack gap="xs" align="center" py="md">
               <Text size="sm" c="dimmed">
-                No tricks match these filters
+                {t('trick.noTricksMatchTheseFilters', 'No tricks match these filters')}
               </Text>
               <Button
                 variant="light"
@@ -355,7 +389,7 @@ export function TrickTable({
                   changeFilter({ ...emptyTrickFilter, practice: practiceFilters ? {} : undefined })
                 }
               >
-                Clear filters
+                {t('trick.clearFilters', 'Clear filters')}
               </Button>
             </Stack>
           ) : undefined
@@ -365,7 +399,7 @@ export function TrickTable({
         columns={[
           {
             accessor: 'name',
-            title: 'Name',
+            title: t('common:name', 'Name'),
             sortable: true,
             render: ({ trick }) =>
               onPick ? (
@@ -380,7 +414,7 @@ export function TrickTable({
           },
           {
             accessor: 'siteswap',
-            title: 'Siteswap',
+            title: t('shared.siteswap', 'Siteswap'),
             sortable: true,
             render: ({ trick }) =>
               trick.siteswap ? (
@@ -391,32 +425,32 @@ export function TrickTable({
           },
           {
             accessor: 'props',
-            title: 'Props',
+            title: t('shared.props', 'Props'),
             sortable: true,
             textAlign: 'right',
             render: ({ trick }) => trick.props ?? '',
           },
           {
             accessor: 'difficulty',
-            title: 'Difficulty',
+            title: t('shared.difficulty', 'Difficulty'),
             sortable: true,
             textAlign: 'right',
             render: ({ trick }) => trick.difficulty ?? '',
           },
           {
             accessor: 'tags',
-            title: 'Tags',
+            title: t('shared.tags', 'Tags'),
             width: 170,
             render: ({ trick }) => <TagBadges tags={tagsOf(trick)} />,
           },
           {
             accessor: 'lastPracticedAt',
-            title: 'Last practiced',
+            title: t('shared.lastPracticed', 'Last practiced'),
             sortable: true,
             hidden: withoutLastPracticed,
             render: ({ lastPracticedAt }) => (
               <Text size="xs" c="dimmed">
-                {lastPracticedAt ? timeAgo(lastPracticedAt) : 'never'}
+                {lastPracticedAt ? timeAgo(lastPracticedAt) : t('shared.never', 'never')}
               </Text>
             ),
           },

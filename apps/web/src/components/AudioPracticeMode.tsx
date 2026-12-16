@@ -9,16 +9,18 @@ import { uuidv7 } from '../lib/uuid'
 import { TrickPicker } from './TrickPicker'
 import { achievedColor, dangerColor, neutralColor } from '../colors'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
 
 export type PracticeLog = ReturnType<typeof useAudioPracticeLog>
 
 /** The run table's practice-log cell for one run. */
 export function RunLogCell({ run, practice }: { run: AudioRun; practice: PracticeLog }) {
+  const { t } = useTranslation()
   const entry = practice.runs.get(run)
   if (!entry) {
     return practice.trick ? (
       <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
-        Log
+        {t('shared.log', 'Log')}
       </Button>
     ) : (
       <Text size="xs" c="dimmed">
@@ -30,7 +32,7 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
     case 'logging':
       return (
         <Text size="xs" c="dimmed">
-          Logging...
+          {t('audio.logging', 'Logging...')}
         </Text>
       )
     case 'logged':
@@ -39,11 +41,11 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
           <StatusMark icon={DoneIcon} color={achievedColor}>
             {entry.trickLabel}
           </StatusMark>
-          <Tooltip label="Undo: delete this log">
+          <Tooltip label={t('audio.undoDeleteThisLog', 'Undo: delete this log')}>
             <ActionIcon
               size="sm"
               color={neutralColor}
-              aria-label="Undo log"
+              aria-label={t('audio.undoLog', 'Undo log')}
               onClick={() => void practice.unlog(run)}
             >
               <ResetIcon size={14} />
@@ -55,10 +57,10 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
       return (
         <Group gap={4} wrap="nowrap">
           <Text size="xs" c="dimmed">
-            Too short
+            {t('audio.tooShort', 'Too short')}
           </Text>
           <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
-            Log anyway
+            {t('audio.logAnyway', 'Log anyway')}
           </Button>
         </Group>
       )
@@ -66,10 +68,10 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
       return (
         <Group gap={4} wrap="nowrap">
           <StatusMark icon={WarningIcon} color={dangerColor} tooltip={entry.error}>
-            Not recorded
+            {t('audio.notRecorded', 'Not recorded')}
           </StatusMark>
           <Button size="compact-xs" variant="subtle" onClick={() => void practice.log(run)}>
-            Retry
+            {t('shared.retry', 'Retry')}
           </Button>
         </Group>
       )
@@ -89,6 +91,7 @@ export function AudioPracticeMode({
   practice: PracticeLog
   onTrick: (label: string) => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const startSession = useMutation({
     mutationFn: () => createPracticeSession(uuidv7(), new Date().toISOString()),
@@ -103,7 +106,7 @@ export function AudioPracticeMode({
         <Group gap="xs">
           <GoalIcon size={18} />
           <Text fw={600} size="sm">
-            Log runs to your practice
+            {t('audio.logRunsToYourPractice', 'Log runs to your practice')}
           </Text>
         </Group>
         <TrickPicker
@@ -113,22 +116,33 @@ export function AudioPracticeMode({
             practice.setTrick(id ? { id, label } : null)
             onTrick(label)
           }}
-          placeholder="Pick or create the trick you're juggling"
+          placeholder={t(
+            'audio.pickOrCreateTheTrickYoureJuggling',
+            "Pick or create the trick you're juggling",
+          )}
         />
         {practice.trick ? (
           <Group gap="md" align="flex-end" justify="space-between">
             <Text size="xs" c="dimmed">
               {session ? (
                 <>
-                  Adding to the session started {new Date(session.startedAt).toLocaleTimeString()}
-                  .{' '}
+                  {t(
+                    'audio.addingToTheSessionStartedVal',
+                    'Adding to the session started {{val}}.',
+                    { val: new Date(session.startedAt).toLocaleTimeString() },
+                  )}{' '}
                 </>
               ) : (
-                <>Logging without a session. </>
+                <>{t('audio.loggingWithoutASession', 'Logging without a session.')} </>
               )}
               {practice.loggedSeconds > 0
-                ? `${formatDuration(practice.loggedSeconds)} logged so far.`
-                : 'Each completed run is logged as it finishes.'}
+                ? t('audio.loggedSecondsLoggedSoFar', '{{loggedSeconds}} logged so far.', {
+                    loggedSeconds: formatDuration(practice.loggedSeconds),
+                  })
+                : t(
+                    'audio.eachCompletedRunIsLoggedAsItFinishes',
+                    'Each completed run is logged as it finishes.',
+                  )}
             </Text>
             <Group gap="xs" align="flex-end" wrap="nowrap">
               {session ? null : (
@@ -139,16 +153,16 @@ export function AudioPracticeMode({
                   onClick={() => startSession.mutate()}
                   loading={startSession.isPending}
                 >
-                  Start session
+                  {t('shared.startSession', 'Start session')}
                 </Button>
               )}
               <NumberInput
                 size="xs"
                 w={150}
-                label="Skip runs under"
+                label={t('audio.skipRunsUnder', 'Skip runs under')}
                 rightSection={
                   <Text size="xs" c="dimmed" pr={28}>
-                    seconds
+                    {t('audio.seconds', 'seconds')}
                   </Text>
                 }
                 rightSectionWidth={80}
@@ -160,8 +174,10 @@ export function AudioPracticeMode({
           </Group>
         ) : (
           <Text size="xs" c="dimmed">
-            Pick a trick to log each completed run automatically. Without one, the counter only
-            counts.
+            {t(
+              'audio.pickATrickToLogEachCompletedRun',
+              'Pick a trick to log each completed run automatically. Without one, the counter only counts.',
+            )}
           </Text>
         )}
       </Stack>

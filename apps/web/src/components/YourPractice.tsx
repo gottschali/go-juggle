@@ -8,12 +8,14 @@ import { goalSummary, sortGoals } from '../lib/goals'
 import { trickHref } from '../lib/routes'
 import { MilestoneMark } from './MilestoneMark'
 import { PracticeActivity } from './PracticeActivity'
+import { useTranslation } from 'react-i18next'
 
 /** How many open goals the home page shows, closest to done first. */
 const CLOSEST_GOALS = 3
 
 /** The open goals nearest to done, to pick what to practice next. */
 function ClosestGoals() {
+  const { t } = useTranslation()
   const goalsQuery = useQuery(goalQueries.list())
   const open = sortGoals(goalsQuery.data ?? [], 'progress')
     .filter((g) => !g.achieved)
@@ -25,10 +27,10 @@ function ClosestGoals() {
         <Group justify="space-between">
           <Group gap={6}>
             <GoalIcon size={16} />
-            <Text fw={500}>Closest goals</Text>
+            <Text fw={500}>{t('logs.closestGoals', 'Closest goals')}</Text>
           </Group>
           <Anchor component={Link} to="/profile?tab=goals" size="xs">
-            All goals
+            {t('logs.allGoals', 'All goals')}
           </Anchor>
         </Group>
         {open.map((g) => (
@@ -38,7 +40,7 @@ function ClosestGoals() {
                 {g.milestone ? <MilestoneMark /> : null}
                 <Text size="sm" fw={g.milestone ? 700 : undefined} truncate>
                   <Anchor component={Link} to={trickHref(g.trickId)} inherit>
-                    {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
+                    {g.trick.name ?? g.trick.siteswap ?? t('shared.trick', 'Trick')}
                   </Anchor>{' '}
                   <Text span c="dimmed" inherit>
                     {goalSummary(g)}
@@ -63,10 +65,11 @@ function ClosestGoals() {
  * log. Needs a session; signed out, the landing page shows a preview instead.
  */
 export function YourPractice() {
+  const { t } = useTranslation()
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Title order={3}>Your practice</Title>
+        <Title order={3}>{t('logs.yourPractice', 'Your practice')}</Title>
         <Group gap="xs">
           <Button
             component={Link}
@@ -74,7 +77,7 @@ export function YourPractice() {
             size="xs"
             leftSection={<PracticeLogIcon size={14} />}
           >
-            Log practice
+            {t('shared.logPractice', 'Log practice')}
           </Button>
           <Button
             component={Link}
@@ -83,7 +86,7 @@ export function YourPractice() {
             variant="light"
             leftSection={<TrickListsIcon size={14} />}
           >
-            Trick lists
+            {t('shared.trickLists', 'Trick lists')}
           </Button>
         </Group>
       </Group>

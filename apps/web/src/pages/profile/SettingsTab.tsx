@@ -31,9 +31,11 @@ import { resetTourProgress } from '../../lib/tour'
 import { dangerColor } from '../../colors'
 import { errorMessage } from '../../api/auth'
 import { ProfileSettings } from './ProfileSettings'
+import { useTranslation } from 'react-i18next'
 
 /** Settings, grouped by topic. */
 export function SettingsTab() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const settingsQuery = useQuery(settingsQueries.current())
   const update = useMutation({
@@ -52,10 +54,10 @@ export function SettingsTab() {
       <ProfileSettings />
       <Paper p="md" radius="md">
         <Stack gap="sm">
-          <Title order={5}>Appearance</Title>
+          <Title order={5}>{t('profile.appearance', 'Appearance')}</Title>
           <Stack gap={4}>
             <Text size="sm" fw={500}>
-              Color scheme
+              {t('profile.colorScheme', 'Color scheme')}
             </Text>
             <SegmentedControl
               value={settings.colorScheme}
@@ -70,14 +72,17 @@ export function SettingsTab() {
                 update.mutate({ colorScheme })
               }}
               data={[
-                { value: 'auto', label: 'System' },
-                { value: 'light', label: 'Light' },
-                { value: 'dark', label: 'Dark' },
+                { value: 'auto', label: t('profile.system', 'System') },
+                { value: 'light', label: t('profile.light', 'Light') },
+                { value: 'dark', label: t('profile.dark', 'Dark') },
               ]}
               w={300}
             />
             <Text size="xs" c="dimmed">
-              System follows your device's light or dark mode.
+              {t(
+                'profile.systemFollowsYourDevicesLightOrDarkMode',
+                "System follows your device's light or dark mode.",
+              )}
             </Text>
           </Stack>
         </Stack>
@@ -90,15 +95,16 @@ export function SettingsTab() {
       />
       <Paper p="md" radius="md">
         <Stack gap="sm">
-          <Title order={5}>Practice</Title>
+          <Title order={5}>{t('shared.practice', 'Practice')}</Title>
           <NumberInput
-            label="Snooze suggestions for"
-            description={
-              'Snoozing a trick in "Haven\'t practiced in a while" hides it this many days.'
-            }
+            label={t('profile.snoozeSuggestionsFor', 'Snooze suggestions for')}
+            description={t(
+              'profile.snoozingATrickInHaventPracticedInAWhile',
+              'Snoozing a trick in "Haven\'t practiced in a while" hides it this many days.',
+            )}
             rightSection={
               <Text size="xs" c="dimmed" pr="xs">
-                days
+                {t('profile.days', 'days')}
               </Text>
             }
             rightSectionWidth={44}
@@ -120,17 +126,23 @@ export function SettingsTab() {
           />
           {update.isError ? (
             <Text size="xs" c={dangerColor}>
-              Could not save: {errorMessage(update.error)}
+              {t('shared.labelWithColon', '{{label}}:', {
+                label: t('shared.couldNotSave', 'Could not save'),
+              })}{' '}
+              {errorMessage(update.error)}
             </Text>
           ) : null}
         </Stack>
       </Paper>
       <Paper p="md" radius="md">
         <Stack gap="sm">
-          <Title order={5}>Email</Title>
+          <Title order={5}>{t('shared.email', 'Email')}</Title>
           <Switch
-            label="Email me about news"
-            description="Now and then, about new features. Your address is never shared with third parties."
+            label={t('shared.emailMeAboutNews', 'Email me about news')}
+            description={t(
+              'shared.nowAndThenAboutNewFeaturesYourAddressIs',
+              'Now and then, about new features. Your address is never shared with third parties.',
+            )}
             checked={settings.newsEmails}
             disabled={update.isPending}
             onChange={(e) => update.mutate({ newsEmails: e.currentTarget.checked })}
@@ -139,10 +151,12 @@ export function SettingsTab() {
       </Paper>
       <Paper p="md" radius="md">
         <Stack gap="sm" align="flex-start">
-          <Title order={5}>Guided tour</Title>
+          <Title order={5}>{t('shared.guidedTour', 'Guided tour')}</Title>
           <Text size="sm" c="dimmed">
-            A walk through the practice side, step by step: add and copy tricks, find them, set a
-            goal, put it on a list, and log your practice.
+            {t(
+              'profile.aWalkThroughThePracticeSideStepByStepAdd',
+              'A walk through the practice side, step by step: add and copy tricks, find them, set a goal, put it on a list, and log your practice.',
+            )}
           </Text>
           <Button
             size="xs"
@@ -154,7 +168,9 @@ export function SettingsTab() {
               update.mutate({ tourCompleted: false })
             }}
           >
-            {settings.tourCompleted ? 'Take the tour again' : 'The tour is running'}
+            {settings.tourCompleted
+              ? t('profile.takeTheTourAgain', 'Take the tour again')
+              : t('profile.theTourIsRunning', 'The tour is running')}
           </Button>
         </Stack>
       </Paper>
@@ -166,6 +182,7 @@ export function SettingsTab() {
 
 /** Who is signed in, and the way out. */
 function AccountSettings() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const me = useCurrentUser().data
   const logoutMutation = useMutation({
@@ -183,18 +200,20 @@ function AccountSettings() {
   return (
     <Paper p="md" radius="md">
       <Stack gap="sm">
-        <Title order={5}>Account</Title>
+        <Title order={5}>{t('profile.account', 'Account')}</Title>
         {me?.isGuest ? (
           <Stack gap="xs">
             <Text size="sm">
-              You are using a guest account. Your practice is only in this browser and not backed
-              up.
+              {t(
+                'profile.youAreUsingAGuestAccountYourPracticeIs',
+                'You are using a guest account. Your practice is only in this browser and not backed up.',
+              )}
             </Text>
             <UpgradeForm />
           </Stack>
         ) : me ? (
           <Text size="sm">
-            Signed in as <b>{me.username}</b> ({me.email})
+            {t('profile.signedInAs', 'Signed in as')} <b>{me.username}</b> ({me.email})
           </Text>
         ) : null}
         <Group>
@@ -207,26 +226,36 @@ function AccountSettings() {
             }
             loading={logoutMutation.isPending}
           >
-            Log out
+            {t('profile.logOut', 'Log out')}
           </Button>
         </Group>
       </Stack>
       <Modal
         opened={asking}
         onClose={() => setAsking(false)}
-        title={me?.isGuest ? 'Log out of the guest account?' : 'Log out with unsynced practice?'}
+        title={
+          me?.isGuest
+            ? t('profile.logOutOfTheGuestAccount', 'Log out of the guest account?')
+            : t('profile.logOutWithUnsyncedPractice', 'Log out with unsynced practice?')
+        }
       >
         <Stack gap="sm">
           {me?.isGuest ? (
             <Text size="sm">
-              A guest account is kept by this browser alone. Logging out loses everything in it for
-              good. Add an email above to keep it.
+              {t(
+                'profile.aGuestAccountIsKeptByThisBrowserAlone',
+                'A guest account is kept by this browser alone. Logging out loses everything in it for good. Add an email above to keep it.',
+              )}
             </Text>
           ) : (
             <Text size="sm">
-              {unsent.length} {unsent.length === 1 ? 'write is' : 'writes are'} on this device and
-              not on the server yet. Keep them and they go out when you log in again, or discard
-              them.
+              {t('countWritesAreOnThisDeviceAndNotOnThe', {
+                defaultValue_one:
+                  '{{count}} write is on this device and not on the server yet. Keep them and they go out when you log in again, or discard them.',
+                defaultValue_other:
+                  '{{count}} writes are on this device and not on the server yet. Keep them and they go out when you log in again, or discard them.',
+                count: unsent.length,
+              })}
             </Text>
           )}
           <Group justify="flex-end">
@@ -240,7 +269,7 @@ function AccountSettings() {
                   logoutMutation.mutate()
                 }}
               >
-                Discard
+                {t('shared.discard', 'Discard')}
               </Button>
             )}
             <Button
@@ -251,7 +280,9 @@ function AccountSettings() {
                 logoutMutation.mutate()
               }}
             >
-              {me?.isGuest ? 'Log out anyway' : 'Keep for next log in'}
+              {me?.isGuest
+                ? t('profile.logOutAnyway', 'Log out anyway')
+                : t('profile.keepForNextLogIn', 'Keep for next log in')}
             </Button>
           </Group>
         </Stack>

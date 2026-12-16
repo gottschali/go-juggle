@@ -16,6 +16,9 @@ import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { yesColor } from '../colors'
 import { StatusMark } from './StatusMark'
+import { useTranslation, Trans } from 'react-i18next'
+import i18next from 'i18next'
+import { MAX_DIFFICULTY } from '../lib/trickFilter'
 
 interface GeneratorResultsTableProps {
   /** The whole (filtered) result set: the table sorts it, then shows one page. */
@@ -30,17 +33,37 @@ interface GeneratorResultsTableProps {
 }
 
 function YesNo({ value }: { value?: boolean }) {
-  return value ? <StatusMark color={yesColor}>Yes</StatusMark> : <StatusMark>No</StatusMark>
+  const { t } = useTranslation()
+  return value ? (
+    <StatusMark color={yesColor}>{t('generator.yes', 'Yes')}</StatusMark>
+  ) : (
+    <StatusMark>{t('generator.no', 'No')}</StatusMark>
+  )
 }
 
 /** One generated siteswap as a card, for the phone layout of the table. */
 function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
+  const { t } = useTranslation()
   const facts = [
-    s.props != null ? `${s.props} props` : null,
-    s.period != null ? `period ${s.period}` : null,
-    s.max_height != null ? `max height ${s.max_height}` : null,
-    s.multiplex && s.multiplex > 1 ? `multiplex ${s.multiplex}` : null,
-    looksLikePassing(s) ? `passing ${formatPassingInterface(s.passing_interface ?? '')}` : null,
+    s.props != null
+      ? t('countProps', {
+          defaultValue_one: '{{count}} prop',
+          defaultValue_other: '{{count}} props',
+          count: s.props,
+        })
+      : null,
+    s.period != null ? t('generator.period3', 'period {{period}}', { period: s.period }) : null,
+    s.max_height != null
+      ? t('generator.maxHeightMaxHeight', 'max height {{max_height}}', { max_height: s.max_height })
+      : null,
+    s.multiplex && s.multiplex > 1
+      ? t('generator.multiplex2', 'multiplex {{multiplex}}', { multiplex: s.multiplex })
+      : null,
+    looksLikePassing(s)
+      ? t('generator.passingInterface2', 'passing {{passing_interface}}', {
+          passing_interface: formatPassingInterface(s.passing_interface ?? ''),
+        })
+      : null,
   ].filter(Boolean)
   const traits = [
     s.is_prime ? 'Prime' : null,
@@ -53,7 +76,10 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
         <SiteswapLink pattern={s.notation} />
         {typeof s.difficulty === 'number' ? (
           <Text size="xs" c="dimmed">
-            difficulty {s.difficulty.toFixed(2)}
+            {t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+              n: s.difficulty.toFixed(2),
+              m: MAX_DIFFICULTY,
+            })}
           </Text>
         ) : null}
       </Group>
@@ -87,6 +113,7 @@ export function GeneratorResultsTable({
   sort: sortStatus,
   onSortChange,
 }: GeneratorResultsTableProps) {
+  const { t } = useTranslation()
   const sorted = useMemo(() => {
     const keys: Record<string, (s: GeneratedSiteswap) => string | number | boolean> = {
       notation: (s) => s.notation,
@@ -124,7 +151,7 @@ export function GeneratorResultsTable({
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
-      noRecordsText="No matching siteswaps"
+      noRecordsText={t('shared.noMatchingSiteswaps', 'No matching siteswaps')}
       storeColumnsKey={COLUMNS_KEY}
       columns={effectiveColumns}
     />
@@ -136,7 +163,9 @@ const COLUMNS_KEY = 'generator-results'
 const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'notation',
-    title: 'Notation',
+    get title() {
+      return i18next.t('shared.notation', 'Notation')
+    },
     sortable: true,
     render: (s) => (
       <>
@@ -149,21 +178,37 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
       </>
     ),
   },
-  { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right' },
+  {
+    accessor: 'props',
+    get title() {
+      return i18next.t('shared.props', 'Props')
+    },
+    sortable: true,
+    textAlign: 'right',
+  },
   {
     accessor: 'period',
     title: (
       <Term link={false} id="period">
-        Period
+        <Trans i18nKey="shared.period">Period</Trans>
       </Term>
     ),
     sortable: true,
     textAlign: 'right',
   },
-  { accessor: 'max_height', title: 'Max height', sortable: true, textAlign: 'right' },
+  {
+    accessor: 'max_height',
+    get title() {
+      return i18next.t('shared.maxHeight', 'Max height')
+    },
+    sortable: true,
+    textAlign: 'right',
+  },
   {
     accessor: 'difficulty',
-    title: 'Difficulty',
+    get title() {
+      return i18next.t('shared.difficulty', 'Difficulty')
+    },
     sortable: true,
     textAlign: 'right',
     render: (s) => (typeof s.difficulty === 'number' ? s.difficulty.toFixed(2) : ''),
@@ -172,7 +217,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'is_prime',
     title: (
       <Term link={false} id="prime">
-        Prime
+        <Trans i18nKey="shared.prime">Prime</Trans>
       </Term>
     ),
     sortable: true,
@@ -182,7 +227,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'is_excited',
     title: (
       <Term link={false} id="excited">
-        Excited
+        <Trans i18nKey="shared.excited">Excited</Trans>
       </Term>
     ),
     sortable: true,
@@ -192,7 +237,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'is_single_orbit',
     title: (
       <Term link={false} id="monorb">
-        Single orbit
+        <Trans i18nKey="generator.singleOrbit">Single orbit</Trans>
       </Term>
     ),
     sortable: true,
@@ -202,7 +247,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'multiplex',
     title: (
       <Term link={false} id="multiplex">
-        Multiplex
+        <Trans i18nKey="shared.multiplex">Multiplex</Trans>
       </Term>
     ),
     sortable: true,
@@ -212,7 +257,9 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     // Sorting by it puts the compatible patterns together. Hidden until
     // asked for: most patterns aren't juggled four handed.
     accessor: 'passing_interface',
-    title: 'Passing Interface',
+    get title() {
+      return i18next.t('shared.passingInterface', 'Passing Interface')
+    },
     sortable: true,
     toggleable: true,
     defaultToggle: false,

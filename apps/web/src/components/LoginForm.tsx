@@ -17,6 +17,7 @@ import { login, register, USERNAME_PATTERN } from '../api/auth'
 import { helpHref } from '../lib/routes'
 import { invalidateSession } from '../lib/invalidate'
 import { HelpPreview } from './HelpPreview'
+import { useTranslation } from 'react-i18next'
 
 export type LoginMode = 'login' | 'register'
 
@@ -25,6 +26,7 @@ export type LoginMode = 'login' | 'register'
  * `go run ./cmd/devdb seed` creates dev@example.com / devpassword123.
  */
 export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const form = useForm({
     mode: 'uncontrolled',
@@ -36,14 +38,16 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
       newsEmails: false,
     },
     validate: {
-      email: isEmail('Enter an email address'),
+      email: isEmail(t('shared.enterAnEmailAddress', 'Enter an email address')),
       username: (value, values) =>
-        values.mode === 'register' && !USERNAME_PATTERN.test(value) ? 'Not a valid username' : null,
+        values.mode === 'register' && !USERNAME_PATTERN.test(value)
+          ? t('shared.notAValidUsername', 'Not a valid username')
+          : null,
       password: (value, values) =>
         !value
-          ? 'Enter a password'
+          ? t('shared.enterAPassword', 'Enter a password')
           : values.mode === 'register' && (value.length < 8 || value.length > 72)
-            ? 'Use 8 to 72 characters'
+            ? t('shared.use8To72Characters', 'Use 8 to 72 characters')
             : null,
     },
     validateInputOnBlur: ['username'],
@@ -74,20 +78,20 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
             mutation.reset()
           }}
           data={[
-            { value: 'login', label: 'Log in' },
-            { value: 'register', label: 'Create account' },
+            { value: 'login', label: t('shared.logIn', 'Log in') },
+            { value: 'register', label: t('logs.createAccount', 'Create account') },
           ]}
         />
         <Text size="xs" c="dimmed">
-          The siteswap tools need no account.{' '}
+          {t('logs.theSiteswapToolsNeedNoAccount', 'The siteswap tools need no account.')}{' '}
           <HelpPreview topic="account">
             <Anchor component={Link} to={helpHref('account')} size="xs" inherit>
-              What an account is for
+              {t('logs.whatAnAccountIsFor', 'What an account is for')}
             </Anchor>
           </HelpPreview>
         </Text>
         <TextInput
-          label="Email"
+          label={t('shared.email', 'Email')}
           type="email"
           autoComplete="email"
           withAsterisk
@@ -96,8 +100,11 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
         />
         {mode === 'register' ? (
           <TextInput
-            label="Username"
-            description="4 to 20 letters, digits, dots, dashes, or underscores. Shown to others instead of your email."
+            label={t('shared.username', 'Username')}
+            description={t(
+              'shared.to20LettersDigitsDotsDashesOrUnderscores',
+              '4 to 20 letters, digits, dots, dashes, or underscores. Shown to others instead of your email.',
+            )}
             autoComplete="username"
             withAsterisk
             key={form.key('username')}
@@ -105,32 +112,46 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
           />
         ) : null}
         <PasswordInput
-          label="Password"
+          label={t('shared.password', 'Password')}
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          description={mode === 'register' ? '8 to 72 characters' : undefined}
+          description={
+            mode === 'register' ? t('shared.to72Characters', '8 to 72 characters') : undefined
+          }
           withAsterisk
           key={form.key('password')}
           {...form.getInputProps('password')}
         />
         {mode === 'register' ? (
           <Checkbox
-            label="Email me about news"
-            description="Now and then, about new features. Your address is never shared with third parties."
+            label={t('shared.emailMeAboutNews', 'Email me about news')}
+            description={t(
+              'shared.nowAndThenAboutNewFeaturesYourAddressIs',
+              'Now and then, about new features. Your address is never shared with third parties.',
+            )}
             key={form.key('newsEmails')}
             {...form.getInputProps('newsEmails', { type: 'checkbox' })}
           />
         ) : null}
         <Group>
           <Button type="submit" loading={mutation.isPending}>
-            {mode === 'login' ? 'Log in' : 'Create account'}
+            {mode === 'login'
+              ? t('shared.logIn', 'Log in')
+              : t('logs.createAccount', 'Create account')}
           </Button>
         </Group>
         <ErrorAlert
           error={mutation.error}
-          title={mode === 'login' ? 'Login failed' : 'Could not create account'}
+          title={
+            mode === 'login'
+              ? t('shared.loginFailed', 'Login failed')
+              : t('shared.couldNotCreateAccount', 'Could not create account')
+          }
         />
         <Text size="xs" c="dimmed">
-          Your tricks, lists, and practice logs are stored on the server under this account.
+          {t(
+            'logs.yourTricksListsAndPracticeLogsAreStored',
+            'Your tricks, lists, and practice logs are stored on the server under this account.',
+          )}
         </Text>
       </Stack>
     </form>

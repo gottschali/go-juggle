@@ -1,4 +1,5 @@
 import { isRouteErrorResponse } from 'react-router-dom'
+import i18next from 'i18next'
 
 /** Where error reports go (issue #247). */
 export const reportAddress = 'post@juggle.ch'
@@ -39,10 +40,19 @@ export function describeError(error: unknown): ErrorDescription {
 export function reportContext(): string {
   const commit = __APP_COMMIT__ ? ` (${__APP_COMMIT__.slice(0, 12)})` : ''
   return [
-    `Page: ${window.location.href}`,
-    document.referrer ? `Came from: ${document.referrer}` : null,
-    `Version: ${__APP_VERSION__}${commit}`,
-    `Browser: ${navigator.userAgent}`,
+    i18next.t('errors.pageHref', 'Page: {{href}}', { href: window.location.href }),
+    document.referrer
+      ? i18next.t('errors.cameFromReferrer', 'Came from: {{referrer}}', {
+          referrer: document.referrer,
+        })
+      : null,
+    i18next.t('errors.versionAppVersionCommit', 'Version: {{__APP_VERSION__}}{{commit}}', {
+      __APP_VERSION__,
+      commit,
+    }),
+    i18next.t('errors.browserUserAgent', 'Browser: {{userAgent}}', {
+      userAgent: navigator.userAgent,
+    }),
   ]
     .filter(Boolean)
     .join('\n')
@@ -62,7 +72,11 @@ export function reportMailto(
   const shortened =
     details.length > MAX_DETAILS ? `${details.slice(0, MAX_DETAILS)}\n[...shortened]` : details
   const body = [
-    description.trim() || '(What were you doing when this happened?)',
+    description.trim() ||
+      i18next.t(
+        'errors.whatWereYouDoingWhenThisHappened',
+        '(What were you doing when this happened?)',
+      ),
     '',
     '---',
     shortened,

@@ -66,9 +66,11 @@ import { ReferenceList, type Reference } from './ReferenceList'
 import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
+import { useTranslation, Trans } from 'react-i18next'
+import i18next from 'i18next'
 
 // ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
-const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
+const HANDS_ON = new URLSearchParams(window.location.search).get('shared.hands')
 const POSE_DELEGATE =
   HANDS_ON === 'gpu' ? ('GPU' as const) : HANDS_ON === 'cpu' ? ('CPU' as const) : undefined
 
@@ -88,9 +90,15 @@ const POSE = {
 const REFERENCES: Reference[] = [
   {
     id: 'cg24',
-    authors: 'J. M. Cozens, S. J. Godsill',
-    title:
-      'Bimodal Multi-Object Localisation, Siteswap Inference, and Analysis for Competitive Juggling',
+    get authors() {
+      return i18next.t('video.jMCozensSJGodsill', 'J. M. Cozens, S. J. Godsill')
+    },
+    get title() {
+      return i18next.t(
+        'video.bimodalMultiobjectLocalisationSiteswap',
+        'Bimodal Multi-Object Localisation, Siteswap Inference, and Analysis for Competitive Juggling',
+      )
+    },
     venue: 'FUSION 2024',
   },
 ]
@@ -163,6 +171,7 @@ function FlightLadder({
   video: RefObject<HTMLVideoElement | null>
   result: VideoAnalysis
 }) {
+  const { t } = useTranslation()
   const cursor = useRef<SVGLineElement>(null)
   const { flights, throws, catches } = result.analysis
   const catchSide = useMemo(
@@ -183,7 +192,7 @@ function FlightLadder({
   return (
     <div className={classes.timeline}>
       <svg width={result.duration * PX_PER_SEC + 40} height={120} role="img">
-        <title>Throws over time, by hand</title>
+        <title>{t('video.throwsOverTimeByHand', 'Throws over time, by hand')}</title>
         {(['left', 'right'] as const).map((side) => (
           <g key={side}>
             <line
@@ -234,6 +243,7 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.le
  * others of its value. A throw's time takes the video to that moment.
  */
 function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: number) => void }) {
+  const { t } = useTranslation()
   const { flights, throws } = result.analysis
   const [selected, setSelected] = useState<number>()
   const typical = useMemo(() => {
@@ -249,12 +259,12 @@ function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: num
       <Table stickyHeader>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Time</Table.Th>
-            <Table.Th>Hand</Table.Th>
-            <Table.Th>Throw</Table.Th>
-            <Table.Th>Height</Table.Th>
-            <Table.Th>vs typical</Table.Th>
-            <Table.Th>Dwell</Table.Th>
+            <Table.Th>{t('shared.time', 'Time')}</Table.Th>
+            <Table.Th>{t('video.hand', 'Hand')}</Table.Th>
+            <Table.Th>{t('shared.throw', 'Throw')}</Table.Th>
+            <Table.Th>{t('shared.height', 'Height')}</Table.Th>
+            <Table.Th>{t('video.vsTypical', 'vs typical')}</Table.Th>
+            <Table.Th>{t('shared.dwell', 'Dwell')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -283,7 +293,8 @@ function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: num
                 <Table.Td>{thr.hand ?? thr.side}</Table.Td>
                 <Table.Td>{thr.value ?? ''}</Table.Td>
                 <Table.Td>
-                  {Math.round(flight.heightM * 100)} cm{flight.dropped ? ', dropped' : ''}
+                  {t('video.valCm', '{{val}} cm', { val: Math.round(flight.heightM * 100) })}
+                  {flight.dropped ? t('video.dropped', ', dropped') : ''}
                 </Table.Td>
                 <Table.Td
                   c={off !== undefined && Math.abs(off) >= 0.2 ? warningTextColor : undefined}
@@ -291,7 +302,9 @@ function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: num
                   {off === undefined ? '' : `${off > 0 ? '+' : ''}${Math.round(off * 100)}%`}
                 </Table.Td>
                 <Table.Td>
-                  {thr.dwell === undefined ? '' : `${Math.round(thr.dwell * 1000)} ms`}
+                  {thr.dwell === undefined
+                    ? ''
+                    : t('video.valMs', '{{val}} ms', { val: Math.round(thr.dwell * 1000) })}
                 </Table.Td>
               </Table.Tr>
             )
@@ -342,6 +355,7 @@ export default function VideoTrackerPanel({
   onBackToReplay?: () => void
   onRemoveClip?: () => void
 } = {}) {
+  const { t } = useTranslation()
   // ?src= opens a video served by this site straight away, for demos and tests.
   const [url, setUrl] = useState(
     () => clip?.url ?? new URLSearchParams(window.location.search).get('src') ?? undefined,
@@ -502,29 +516,34 @@ export default function VideoTrackerPanel({
   return (
     <Stack gap="md">
       <Text maw={860}>
-        Tracks the balls in a recorded juggling video and measures every throw: its height, its
-        timing and which hand it came from. Works best with a fixed camera and balls that stand out
-        from the background.
+        {t(
+          'video.tracksTheBallsInARecordedJugglingVideo',
+          'Tracks the balls in a recorded juggling video and measures every throw: its height, its timing and which hand it came from. Works best with a fixed camera and balls that stand out from the background.',
+        )}
       </Text>
       {clip && url === clip.url && (
         <Paper p="sm" maw={860}>
           <Group wrap="nowrap" gap="sm">
             <PlayIcon aria-hidden />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <Text fw={600}>Practice clip</Text>
+              <Text fw={600}>{t('video.practiceClip', 'Practice clip')}</Text>
               <Text size="xs" c="dimmed">
-                {span(Math.round(clip.end - clip.start))}, {clip.start.toFixed(1)} s to{' '}
-                {clip.end.toFixed(1)} s{clip.crop ? ', cropped' : ''}
+                {span(Math.round(clip.end - clip.start))}
+                {t('video.startSToEndS', ', {{start}} s to {{end}} s', {
+                  start: clip.start.toFixed(1),
+                  end: clip.end.toFixed(1),
+                })}
+                {clip.crop ? t('video.cropped', ', cropped') : ''}
               </Text>
             </div>
             {onBackToReplay && (
               <Anchor component="button" type="button" size="sm" onClick={onBackToReplay}>
-                Back to replay
+                {t('video.backToReplay', 'Back to replay')}
               </Anchor>
             )}
             <ActionIcon
               color={neutralColor}
-              aria-label="Remove the practice clip"
+              aria-label={t('video.removeThePracticeClip', 'Remove the practice clip')}
               onClick={() => {
                 reset()
                 setUrl(undefined)
@@ -539,27 +558,37 @@ export default function VideoTrackerPanel({
         </Paper>
       )}
       <div>
-        <Text fw={500}>What works best</Text>
+        <Text fw={500}>{t('video.whatWorksBest', 'What works best')}</Text>
         <List size="sm" c="dimmed">
           <List.Item>
-            <b>Camera:</b> standing still, on a tripod or leaning on something, at 60 frames a
-            second if it can.
+            <Trans i18nKey="video.cameraStandingStillOnATripodOrLeaningOn">
+              <b>Camera:</b> standing still, on a tripod or leaning on something, at 60 frames a
+              second if it can.
+            </Trans>
           </List.Item>
           <List.Item>
-            <b>Distance:</b> close enough that you fill most of the picture, with both hands and the
-            top of the highest throw in it.
+            <Trans i18nKey="video.distanceCloseEnoughThatYouFillMostOfThe">
+              <b>Distance:</b> close enough that you fill most of the picture, with both hands and
+              the top of the highest throw in it.
+            </Trans>
           </List.Item>
           <List.Item>
-            <b>Props:</b> balls, all of one colour that stands out from the background, your skin
-            and your clothes. White and grey balls are the hardest to pick out.
+            <Trans i18nKey="video.propsBallsAllOfOneColourThatStandsOut">
+              <b>Props:</b> balls, all of one colour that stands out from the background, your skin
+              and your clothes. White and grey balls are the hardest to pick out.
+            </Trans>
           </List.Item>
           <List.Item>
-            <b>Background:</b> nothing else that moves: no grass or leaves in the wind, no people
-            walking by.
+            <Trans i18nKey="video.backgroundNothingElseThatMovesNoGrassOr">
+              <b>Background:</b> nothing else that moves: no grass or leaves in the wind, no people
+              walking by.
+            </Trans>
           </List.Item>
           <List.Item>
-            <b>Pattern:</b> throws that fly. A ball held or handed across (a 2 or a 1) is not seen,
-            and a pattern with such beats may read as a simpler one in an uneven rhythm.
+            <Trans i18nKey="video.patternThrowsThatFlyABallHeldOrHanded">
+              <b>Pattern:</b> throws that fly. A ball held or handed across (a 2 or a 1) is not
+              seen, and a pattern with such beats may read as a simpler one in an uneven rhythm.
+            </Trans>
           </List.Item>
         </List>
       </div>
@@ -578,19 +607,24 @@ export default function VideoTrackerPanel({
         >
           {(props) => (
             <Button {...props} leftSection={<UploadIcon />} variant="default">
-              {url ? 'Choose another video' : 'Choose a video'}
+              {url
+                ? t('video.chooseAnotherVideo', 'Choose another video')
+                : t('video.chooseAVideo', 'Choose a video')}
             </Button>
           )}
         </FileButton>
         <div>
           <SegmentedControl
-            aria-label="Analysis quality"
+            aria-label={t('video.analysisQuality', 'Analysis quality')}
             data={Object.keys(QUALITY_WIDTH)}
             value={width}
             onChange={(value) => setWidth(value as Quality)}
           />
           <Text size="xs" c="dimmed">
-            Precise finds small or distant balls more surely and takes longer.
+            {t(
+              'video.preciseFindsSmallOrDistantBallsMore',
+              'Precise finds small or distant balls more surely and takes longer.',
+            )}
           </Text>
         </div>
         <Button
@@ -609,15 +643,22 @@ export default function VideoTrackerPanel({
             })
           }
         >
-          Analyse
+          {t('video.analyse', 'Analyse')}
         </Button>
       </Group>
 
       {tracker.status === 'analysing' && (
-        <Progress value={tracker.progress * 100} aria-label="Analysis progress" />
+        <Progress
+          value={tracker.progress * 100}
+          aria-label={t('video.analysisProgress', 'Analysis progress')}
+        />
       )}
       {tracker.status === 'error' && (
-        <Alert color={dangerColor} icon={<WarningIcon />} title="The analysis failed">
+        <Alert
+          color={dangerColor}
+          icon={<WarningIcon />}
+          title={t('video.theAnalysisFailed', 'The analysis failed')}
+        >
           {tracker.error}
         </Alert>
       )}
@@ -681,8 +722,11 @@ export default function VideoTrackerPanel({
           )}
           <Switch
             mt="xs"
-            label="Count the catches by hand"
-            description="To check what the tracker finds against what you see"
+            label={t('video.countTheCatchesByHand', 'Count the catches by hand')}
+            description={t(
+              'video.toCheckWhatTheTrackerFindsAgainstWhatYou',
+              'To check what the tracker finds against what you see',
+            )}
             checked={labelling}
             onChange={(event) => setLabelling(event.currentTarget.checked)}
           />
@@ -702,47 +746,73 @@ export default function VideoTrackerPanel({
       {result && analysis && (
         <>
           {analysis.throws.length === 0 && (
-            <Alert color={warningColor} icon={<WarningIcon size={18} />} title="No juggling found">
-              The tracker found no balls in flight in this video, so there is nothing to measure.
-              Check that the juggler is in the picture, with the balls thrown through the air and
-              the camera standing still. Balls that stand out from the background are found most
-              surely. Marking the part of the picture to look at, or the colour of the balls, can
-              help.
+            <Alert
+              color={warningColor}
+              icon={<WarningIcon size={18} />}
+              title={t('video.noJugglingFound', 'No juggling found')}
+            >
+              {t(
+                'video.theTrackerFoundNoBallsInFlightInThis',
+                'The tracker found no balls in flight in this video, so there is nothing to measure. Check that the juggler is in the picture, with the balls thrown through the air and the camera standing still. Balls that stand out from the background are found most surely. Marking the part of the picture to look at, or the colour of the balls, can help.',
+              )}
             </Alert>
           )}
           <Text>
-            {analysis.balls} balls, {analysis.throws.length} throws
-            {analysis.beatSec ? `, ${(1 / analysis.beatSec).toFixed(1)} beats a second` : ''}.{' '}
-            <Text span c="dimmed">
-              {result.frames} frames read, {Math.round(analysis.pxPerMetre)} pixels to the metre.{' '}
-              {result.region
-                ? `Looked at ${Math.round((100 * result.region.width * result.region.height) / (result.width * result.height))}% of the picture. `
-                : ''}
-              {result.decoder === 'webcodecs' ? 'Decoded from the file' : 'Stepped through'} in{' '}
-              {seconds(result.timing.seek)} s, drawn in {seconds(result.timing.draw)} s, read in{' '}
-              {seconds(result.timing.read)} s, compared in {seconds(result.timing.detect)} s,{' '}
-              {result.poseInWorker ? 'waited for the hands' : 'the hands found in'}{' '}
-              {seconds(result.timing.pose)} s, tracked in{' '}
-              {seconds(result.timing.look + result.timing.track)} s.
-            </Text>
+            {t('video.ballsLengthThrows', '{{balls}} balls, {{length}} throws', {
+              balls: analysis.balls,
+              length: analysis.throws.length,
+            })}
+            {analysis.beatSec
+              ? t('video.valBeatsASecond', ', {{val}} beats a second', {
+                  val: (1 / analysis.beatSec).toFixed(1),
+                })
+              : ''}
+            .{' '}
+            <details>
+              <summary>{t('video.analysisDetails', 'Analysis details')}</summary>
+              <Text size="xs" c="dimmed">
+                {t(
+                  'video.videoAnalysisDebugSummary',
+                  '{{frames}} frames · {{pxPerMetre}} px/m · {{region}} · {{decoder}} · seek {{seek}}s · draw {{draw}}s · read {{read}}s · compare {{compare}}s · hands {{hands}}s · track {{track}}s',
+                  {
+                    frames: result.frames,
+                    pxPerMetre: Math.round(analysis.pxPerMetre),
+                    region: result.region
+                      ? `${Math.round((100 * result.region.width * result.region.height) / (result.width * result.height))}% of frame`
+                      : 'full frame',
+                    decoder: result.decoder === 'webcodecs' ? 'WebCodecs' : 'frame stepping',
+                    seek: seconds(result.timing.seek),
+                    draw: seconds(result.timing.draw),
+                    read: seconds(result.timing.read),
+                    compare: seconds(result.timing.detect),
+                    hands: seconds(result.timing.pose),
+                    track: seconds(result.timing.look + result.timing.track),
+                  },
+                )}
+              </Text>
+            </details>
           </Text>
           {analysis.throws.length > 0 && (
             <>
               <Group gap="xs">
                 <Popover width={300} position="bottom-start">
-                  <Tooltip label="Layers & view">
+                  <Tooltip label={t('shared.layersView', 'Layers & view')}>
                     <Popover.Target>
-                      <ActionIcon size="lg" variant="default" aria-label="Overlay settings">
+                      <ActionIcon
+                        size="lg"
+                        variant="default"
+                        aria-label={t('video.overlaySettings', 'Overlay settings')}
+                      >
                         <LayersIcon size={18} />
                       </ActionIcon>
                     </Popover.Target>
                   </Tooltip>
                   <Popover.Dropdown>
                     <Stack gap="sm">
-                      <Title order={5}>Layers &amp; view</Title>
+                      <Title order={5}>{t('shared.layersView', 'Layers & view')}</Title>
                       <Stack gap={6}>
                         <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                          Drawn over the video
+                          {t('video.drawnOverTheVideo', 'Drawn over the video')}
                         </Text>
                         <Chip.Group
                           multiple
@@ -751,35 +821,38 @@ export default function VideoTrackerPanel({
                         >
                           <Group gap={6}>
                             <Chip value="paths" size="xs">
-                              Flight paths
+                              {t('video.flightPaths', 'Flight paths')}
                             </Chip>
                             {result.pose && (
                               <Chip value="hands" size="xs">
-                                Hands
+                                {t('shared.hands', 'Hands')}
                               </Chip>
                             )}
                             <Chip value="peaks" size="xs">
-                              Peaks
+                              {t('video.peaks', 'Peaks')}
                             </Chip>
                           </Group>
                         </Chip.Group>
                       </Stack>
                       <div>
                         <Text size="xs" c="dimmed">
-                          Ring round a ball
+                          {t('video.ringRoundABall', 'Ring round a ball')}
                         </Text>
                         <Slider
                           min={3}
                           max={20}
                           value={overlay.radius}
                           onChange={(radius) => setOverlay((o) => ({ ...o, radius }))}
-                          label={(v) => `${v} px`}
-                          aria-label="Radius of the ring round a ball"
+                          label={(v) => t('video.vPx', '{{v}} px', { v })}
+                          aria-label={t(
+                            'video.radiusOfTheRingRoundABall',
+                            'Radius of the ring round a ball',
+                          )}
                         />
                       </div>
                       <div>
                         <Text size="xs" c="dimmed">
-                          Trail behind it
+                          {t('video.trailBehindIt', 'Trail behind it')}
                         </Text>
                         <Slider
                           min={0}
@@ -788,20 +861,28 @@ export default function VideoTrackerPanel({
                           value={overlay.trailSec}
                           onChange={(trailSec) => setOverlay((o) => ({ ...o, trailSec }))}
                           label={(v) => `${v.toFixed(2)} s`}
-                          aria-label="Length of the trail behind a ball"
+                          aria-label={t(
+                            'video.lengthOfTheTrailBehindABall',
+                            'Length of the trail behind a ball',
+                          )}
                         />
                       </div>
                     </Stack>
                   </Popover.Dropdown>
                 </Popover>
-                <Tooltip label="Save the analysed part with the overlay and the Go Juggle mark">
+                <Tooltip
+                  label={t(
+                    'video.saveTheAnalysedPartWithTheOverlayAndThe',
+                    'Save the analysed part with the overlay and the Go Juggle mark',
+                  )}
+                >
                   <Button
                     variant="default"
                     leftSection={<DownloadIcon />}
                     loading={exporting}
                     onClick={() => void downloadAnnotated()}
                   >
-                    Download video
+                    {t('video.downloadVideo', 'Download video')}
                   </Button>
                 </Tooltip>
               </Group>
@@ -809,7 +890,7 @@ export default function VideoTrackerPanel({
                 <Alert
                   color={dangerColor}
                   icon={<WarningIcon />}
-                  title="The video could not be saved"
+                  title={t('video.theVideoCouldNotBeSaved', 'The video could not be saved')}
                 >
                   {exportError}
                 </Alert>

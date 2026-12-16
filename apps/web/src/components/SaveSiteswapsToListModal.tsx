@@ -21,6 +21,8 @@ import { ListForm } from './ListForm'
 import { ListIcon } from './ListIcon'
 import { listHref, trickHref } from '../lib/routes'
 import { infoColor } from '../colors'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -47,6 +49,7 @@ export function SaveSiteswapsToListModal({
   defaultName,
   defaultDescription,
 }: SaveSiteswapsToListModalProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const listsQuery = useQuery({ ...listQueries.list(), enabled: opened })
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
@@ -82,28 +85,47 @@ export function SaveSiteswapsToListModal({
     save.reset()
     onClose()
   }
-  const saveLabel = `Save ${batch.length} ${batch.length === 1 ? 'pattern' : 'patterns'}`
+  const saveLabel = t('saveCountPatterns', {
+    defaultValue_one: 'Save {{count}} pattern',
+    defaultValue_other: 'Save {{count}} patterns',
+    count: batch.length,
+  })
 
   return (
-    <Modal opened={opened} onClose={close} title="Save patterns to a list">
+    <Modal
+      opened={opened}
+      onClose={close}
+      title={t('list.savePatternsToAList', 'Save patterns to a list')}
+    >
       {saved ? (
         <Stack gap="sm">
           <Text size="sm">
-            Added {saved.added} {saved.added === 1 ? 'pattern' : 'patterns'} to{' '}
+            {t('addedCountPatternsTo', {
+              defaultValue_one: 'Added {{count}} pattern to',
+              defaultValue_other: 'Added {{count}} patterns to',
+              count: saved.added,
+            })}{' '}
             <Anchor component={Link} to={listHref(saved.listId)}>
               {saved.listName}
             </Anchor>
             {saved.added < batch.length
-              ? ` (${batch.length - saved.added} were already on it)`
+              ? t('list.valWereAlreadyOnIt', '({{val}} were already on it)', {
+                  val: batch.length - saved.added,
+                })
               : ''}
             .
           </Text>
           {saved.reused.length > 0 ? (
-            <Alert color={infoColor} title="Saved as tricks you already had">
+            <Alert
+              color={infoColor}
+              title={t('list.savedAsTricksYouAlreadyHad', 'Saved as tricks you already had')}
+            >
               <Stack gap={4}>
                 <Text size="sm">
-                  These patterns went in as your existing trick for that siteswap, under its name.
-                  If one isn't the same trick, open it and change its siteswap, or copy it.
+                  {t(
+                    'list.thesePatternsWentInAsYourExistingTrick',
+                    "These patterns went in as your existing trick for that siteswap, under its name. If one isn't the same trick, open it and change its siteswap, or copy it.",
+                  )}
                 </Text>
                 {saved.reused.map((r) => (
                   <Text size="sm" key={r.trickId}>
@@ -118,28 +140,43 @@ export function SaveSiteswapsToListModal({
           ) : null}
           <Group justify="flex-end">
             <Button variant="subtle" onClick={close}>
-              Close
+              {t('common:close', 'Close')}
             </Button>
             <Button component={Link} to={listHref(saved.listId)}>
-              Open list
+              {t('list.openList', 'Open list')}
             </Button>
           </Group>
         </Stack>
       ) : (
         <Stack gap="sm">
           <Text size="sm">
-            {batch.length} {batch.length === 1 ? 'pattern' : 'patterns'}
+            {batch.length}{' '}
+            {batch.length === 1 ? t('shared.pattern', 'pattern') : t('shared.patterns', 'patterns')}
             {notations.length > batch.length
-              ? ` (the first ${MAX_SAVED_SITESWAPS} of ${notations.length})`
+              ? t(
+                  'list.theFirstMaxSavedSiteswapsOfLength',
+                  '(the first {{MAX_SAVED_SITESWAPS}} of {{length}})',
+                  { MAX_SAVED_SITESWAPS, length: notations.length },
+                )
               : ''}{' '}
-            will be saved as tricks you can reorder and edit in the list afterwards.
+            {t(
+              'list.willBeSavedAsTricksYouCanReorderAndEdit',
+              'will be saved as tricks you can reorder and edit in the list afterwards.',
+            )}
           </Text>
           <SegmentedControl
             value={target}
             onChange={(v) => setTarget(v as 'new' | 'existing')}
             data={[
-              { value: 'new', label: 'New list' },
-              { value: 'existing', label: 'Existing list', disabled: own.length === 0 },
+              {
+                value: 'new',
+                label: t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) }),
+              },
+              {
+                value: 'existing',
+                label: t('list.existingList', 'Existing list'),
+                disabled: own.length === 0,
+              },
             ]}
           />
           {target === 'new' ? (
@@ -153,8 +190,8 @@ export function SaveSiteswapsToListModal({
           ) : (
             <>
               <Select
-                label="List"
-                placeholder="Pick one of your lists"
+                label={t('shared.list', 'List')}
+                placeholder={t('list.pickOneOfYourLists', 'Pick one of your lists')}
                 data={own.map((l) => ({ value: l.id, label: l.name }))}
                 value={listId}
                 onChange={setListId}
@@ -167,7 +204,7 @@ export function SaveSiteswapsToListModal({
                   </Group>
                 )}
               />
-              <ErrorAlert error={save.error} title="Could not save" />
+              <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} />
               <Group justify="flex-end">
                 <Button
                   onClick={() => save.mutate(undefined)}
