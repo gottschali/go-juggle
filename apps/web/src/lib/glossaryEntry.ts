@@ -17,7 +17,6 @@
 //   the term's page and its Lexicon card.
 
 import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'
-import i18next from 'i18next'
 
 /** A term as the tooltips, the search and the Lexicon need it: no article. */
 export interface GlossaryTerm {
@@ -52,13 +51,7 @@ export function parseGlossaryEntry(id: string, source: string): GlossaryEntry {
   const fail = (message: string): never => {
     throw new Error(`glossary/${id}.md: ${message}`)
   }
-  if (!ID.test(id))
-    fail(
-      i18next.t(
-        'shared.theFileNameMustBeLowercaseWordsJoinedBy',
-        'the file name must be lower-case words joined by hyphens',
-      ),
-    )
+  if (!ID.test(id)) fail('the file name must be lower-case words joined by hyphens')
   let parsed: FrontMatter
   try {
     parsed = parseFrontMatter(source, KEYS)
@@ -67,20 +60,12 @@ export function parseGlossaryEntry(id: string, source: string): GlossaryEntry {
   }
   const { fields, body } = parsed
 
-  const title =
-    fields.get('shared.title') ?? fail(i18next.t('glossary.titleIsMissing', '"title" is missing'))
-  const short =
-    fields.get('short') ?? fail(i18next.t('glossary.shortIsMissing', '"short" is missing'))
-  if (title === '') fail(i18next.t('glossary.titleIsEmpty', '"title" is empty'))
-  if (short === '') fail(i18next.t('glossary.shortIsEmpty', '"short" is empty'))
+  const title = fields.get('title') ?? fail('"title" is missing')
+  const short = fields.get('short') ?? fail('"short" is missing')
+  if (title === '') fail('"title" is empty')
+  if (short === '') fail('"short" is empty')
   // The tooltip shows it as plain text: no math, code, HTML, emphasis or links.
-  if (/[$`<>]|\*\*|\]\(/.test(short))
-    fail(
-      i18next.t(
-        'glossary.shortIsPlainTextNoMarkdownHtmlOrMath',
-        '"short" is plain text: no Markdown, HTML or math',
-      ),
-    )
+  if (/[$`<>]|\*\*|\]\(/.test(short)) fail('"short" is plain text: no Markdown, HTML or math')
 
   let aliases: string[] = []
   const list = fields.get('aliases')
@@ -92,14 +77,9 @@ export function parseGlossaryEntry(id: string, source: string): GlossaryEntry {
     }
   }
 
-  const icon = fields.get('shared.icon')
+  const icon = fields.get('icon')
   if (icon !== undefined && !ICON.test(icon))
-    fail(
-      i18next.t(
-        'glossary.iconMustNameAnExportOfSrciconstsSuchAs2',
-        '"icon" must name an export of src/icons.ts, such as PrimeIcon',
-      ),
-    )
+    fail('"icon" must name an export of src/icons.ts, such as PrimeIcon')
 
   return {
     id,

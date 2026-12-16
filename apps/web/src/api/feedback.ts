@@ -10,5 +10,5 @@ export const sendFeedback = async (feedback: {
   /** The app page it was sent from. */
   page: string
 }): Promise<void> => {
-  await apiClient.post('shared.feedback', { json: feedback })
+  await apiClient.post('feedback', { json: feedback })
 }
