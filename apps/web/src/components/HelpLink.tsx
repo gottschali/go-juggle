@@ -5,6 +5,7 @@ import { HelpIcon } from '../icons'
 import { helpHref } from '../lib/routes'
 import type { HelpTopic } from '../pages/HelpPage'
 import { HelpPreview } from './HelpPreview'
+import { useTranslation } from 'react-i18next'
 
 /**
  * A question mark beside a heading, linking to the help article about it:
@@ -21,6 +22,7 @@ export function HelpLink({
   label: string
   size?: number
 }) {
+  const { t } = useTranslation()
   return (
     <HelpPreview topic={topic}>
       <ActionIcon
@@ -28,7 +30,7 @@ export function HelpLink({
         to={helpHref(topic)}
         size="sm"
         color={neutralColor}
-        aria-label={`Help: ${label}`}
+        aria-label={t('help.helpLabel', 'Help: {{label}}', { label })}
       >
         <HelpIcon size={size} />
       </ActionIcon>

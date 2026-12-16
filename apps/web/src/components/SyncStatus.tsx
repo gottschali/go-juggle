@@ -3,16 +3,34 @@ import { warningColor, warningTextColor } from '../colors'
 import { OfflineIcon, PendingSyncIcon, SyncFailedIcon } from '../icons'
 import type { OutboxEntry, OutboxOp } from '../lib/outbox/types'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const opLabels: Record<OutboxOp, string> = {
-  'session.create': 'Started a session',
-  'session.end': 'Ended a session',
-  'session.pause': 'Paused a session',
-  'session.resume': 'Resumed a session',
-  'session.update': 'Changed a session',
-  'log.create': 'Logged a run',
-  'log.update': 'Corrected a log',
-  'log.delete': 'Deleted a log',
+  get 'session.create'() {
+    return i18next.t('sync.startedASession', 'Started a session')
+  },
+  get 'session.end'() {
+    return i18next.t('sync.endedASession', 'Ended a session')
+  },
+  get 'session.pause'() {
+    return i18next.t('sync.pausedASession', 'Paused a session')
+  },
+  get 'session.resume'() {
+    return i18next.t('sync.resumedASession', 'Resumed a session')
+  },
+  get 'session.update'() {
+    return i18next.t('sync.changedASession', 'Changed a session')
+  },
+  get 'log.create'() {
+    return i18next.t('sync.loggedARun', 'Logged a run')
+  },
+  get 'log.update'() {
+    return i18next.t('sync.correctedALog', 'Corrected a log')
+  },
+  get 'log.delete'() {
+    return i18next.t('sync.deletedALog', 'Deleted a log')
+  },
 }
 
 /** What a write was, in words, and when the user did it. */
@@ -40,18 +58,25 @@ export function SyncStatus({
   onRetry: (seq: number) => void
   onDiscard: (seq: number) => void
 }) {
+  const { t } = useTranslation()
   const parked = entries.filter((e) => e.state === 'parked')
   const pending = entries.length - parked.length
   if (entries.length === 0 && online) return null
 
   const refused = parked.length > 0
   const label = refused
-    ? `${parked.length} ${parked.length === 1 ? 'write was' : 'writes were'} refused`
+    ? t('countWritesWereRefused', {
+        defaultValue_one: '{{count}} write was refused',
+        defaultValue_other: '{{count}} writes were refused',
+        count: parked.length,
+      })
     : needsSignIn
-      ? 'Log in to sync'
+      ? t('sync.logInToSync', 'Log in to sync')
       : online
-        ? `${pending} to sync`
-        : `Offline${pending > 0 ? `, ${pending} to sync` : ''}`
+        ? t('sync.pendingToSync', '{{pending}} to sync', { pending })
+        : pending > 0
+          ? t('sync.offlinePendingToSync', 'Offline, {{pending}} to sync', { pending })
+          : t('sync.offline', 'Offline')
   const Icon = refused ? SyncFailedIcon : online ? PendingSyncIcon : OfflineIcon
 
   return (
@@ -63,34 +88,49 @@ export function SyncStatus({
           color={refused ? warningColor : undefined}
           c={refused ? warningTextColor : undefined}
           leftSection={<Icon size={16} />}
-          aria-label={`Sync: ${label}`}
+          aria-label={t('sync.syncLabel', 'Sync: {{label}}', { label })}
         >
           <Text component="span" size="xs" visibleFrom="sm">
             {label}
           </Text>
         </Button>
       </Popover.Target>
-      <Popover.Dropdown aria-label="Sync status">
+      <Popover.Dropdown aria-label={t('sync.syncStatus', 'Sync status')}>
         <Stack gap="xs">
           {!online ? (
             <Text size="sm">
-              You are offline. {pending > 0 ? `${pending} to sync when you are back. ` : ''}
-              Your practice is kept on this device until then.
+              {pending > 0
+                ? t(
+                    'sync.offlineWithPendingChanges',
+                    'You are offline. {{pending}} changes will sync when you are back. Your practice is kept on this device until then.',
+                    { pending },
+                  )
+                : t(
+                    'sync.offlineWithNoPendingChanges',
+                    'You are offline. Your practice is kept on this device until then.',
+                  )}
             </Text>
           ) : null}
           {needsSignIn ? (
             <Text size="sm">
-              Your sign-in expired. Log in again to sync; nothing is lost in the meantime.
+              {t(
+                'sync.signInExpiredLogInToSync',
+                'Your sign-in expired. Log in again to sync; nothing is lost in the meantime.',
+              )}
             </Text>
           ) : null}
           {online && !needsSignIn && !refused ? (
-            <Text size="sm">{pending} to sync. They go out in a moment.</Text>
+            <Text size="sm">
+              {t('sync.pendingWritesSyncSoon', '{{pending}} to sync. They go out in a moment.', {
+                pending,
+              })}
+            </Text>
           ) : null}
           {parked.map((entry) => (
             <Stack key={entry.seq} gap={4}>
               <Group gap={6} wrap="nowrap" align="flex-start">
                 <StatusMark icon={SyncFailedIcon} color={warningColor}>
-                  Not synced
+                  {t('sync.notSynced', 'Not synced')}
                 </StatusMark>
                 <Text size="sm">{describeEntry(entry)}</Text>
               </Group>
@@ -99,7 +139,7 @@ export function SyncStatus({
               </Text>
               <Group gap="xs">
                 <Button size="compact-xs" variant="light" onClick={() => onRetry(entry.seq)}>
-                  Retry
+                  {t('shared.retry', 'Retry')}
                 </Button>
                 <Button
                   size="compact-xs"
@@ -107,14 +147,17 @@ export function SyncStatus({
                   color={warningColor}
                   onClick={() => onDiscard(entry.seq)}
                 >
-                  Discard
+                  {t('shared.discard', 'Discard')}
                 </Button>
               </Group>
             </Stack>
           ))}
           {refused ? (
             <Text size="xs" c="dimmed">
-              Discarding drops this write and the rest of its session&apos;s waiting writes.
+              {t(
+                'sync.discardSessionWritesWarning',
+                "Discarding drops this write and the rest of its session's waiting writes.",
+              )}
             </Text>
           ) : null}
         </Stack>

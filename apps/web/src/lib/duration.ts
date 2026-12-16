@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 /** Hours, minutes, and seconds of a duration given in seconds. */
 export function splitDuration(totalSeconds: number): {
   hours: number
@@ -42,7 +43,12 @@ export function formatLogValue(log: {
 }): string {
   if (log.maxValue == null) return ''
   const value = `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
-  return log.durationSeconds != null ? `${value} in ${formatDuration(log.durationSeconds)}` : value
+  return log.durationSeconds != null
+    ? i18next.t('shared.valueInDurationSeconds', '{{value}} in {{durationSeconds}}', {
+        value,
+        durationSeconds: formatDuration(log.durationSeconds),
+      })
+    : value
 }
 
 /** A running time as a stopwatch shows it: "4:05", "1:02:05". */

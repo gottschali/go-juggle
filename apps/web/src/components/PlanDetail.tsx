@@ -32,6 +32,7 @@ import { planModel } from './entity/models'
 import { PlanEntries } from './PlanEntries'
 import { NewTemplateModal } from './TemplateForm'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The day a plan is for, or none for the "Up next" queue, which has no date,
@@ -39,6 +40,7 @@ import { StatusMark } from './StatusMark'
  * page's menu (`UpNextInsteadItem`).
  */
 function ScheduleEditor({ plan }: { plan: Plan }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const reschedule = useMutation({
     mutationFn: (day: string | null) => reschedulePlan(plan.id, day),
@@ -54,8 +56,15 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
         <TextInput
           type="date"
           size="xs"
-          label="Planned for"
-          description={plan.scheduledFor ? undefined : 'Unplanned: the queue for your next session'}
+          label={t('plans.plannedFor', 'Planned for')}
+          description={
+            plan.scheduledFor
+              ? undefined
+              : t(
+                  'plans.unplannedTheQueueForYourNextSession',
+                  'Unplanned: the queue for your next session',
+                )
+          }
           value={plan.scheduledFor ?? ''}
           // Only a plausible date is sent. A half-typed one reads as
           // empty, and empty here would quietly move the plan to the Up
@@ -82,6 +91,7 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
  * other one alone".
  */
 function PlanDetailsEditor({ plan }: { plan: Plan }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [location, setLocation] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -100,8 +110,8 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
     <Stack gap="xs">
       <TextInput
         size="xs"
-        label="Location"
-        placeholder="The gym, the park, ..."
+        label={t('shared.location', 'Location')}
+        placeholder={t('plans.theGymThePark', 'The gym, the park, ...')}
         value={location ?? plan.location ?? ''}
         onChange={(e) => setLocation(e.currentTarget.value)}
         onBlur={() => {
@@ -111,8 +121,8 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
       />
       <Textarea
         size="xs"
-        label="Note"
-        placeholder="What this session is for"
+        label={t('shared.note', 'Note')}
+        placeholder={t('plans.whatThisSessionIsFor', 'What this session is for')}
         autosize
         minRows={2}
         value={note ?? plan.note ?? ''}
@@ -128,13 +138,17 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
 
 /** Says a plan's scheduled day has passed unused. */
 export function OverdueMark() {
+  const { t } = useTranslation()
   return (
     <StatusMark
       icon={OverdueIcon}
       color={overdueColor}
-      tooltip="The day has passed. The plan is kept as it is and still offered first."
+      tooltip={t(
+        'plans.theDayHasPassedThePlanIsKeptAsItIsAnd',
+        'The day has passed. The plan is kept as it is and still offered first.',
+      )}
     >
-      Overdue
+      {t('plans.overdue', 'Overdue')}
     </StatusMark>
   )
 }
@@ -144,13 +158,14 @@ export function OverdueMark() {
  * `compact` is a light icon, for a row in a list that links to the plan's page.
  */
 export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const running = useActiveSession().session
   const online = useOnline()
   const start = useMutation({
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
-    meta: { errorTitle: 'Could not start the session' },
+    meta: { errorTitle: t('plans.couldNotStartTheSession', 'Could not start the session') },
     onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       invalidateSessionEnd(queryClient)
@@ -174,20 +189,26 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
     <Tooltip
       label={
         !online
-          ? 'Needs a connection'
+          ? t('plans.needsAConnection', 'Needs a connection')
           : running
-            ? 'End your running session first'
-            : 'Start practising this plan now'
+            ? t('plans.endYourRunningSessionFirst', 'End your running session first')
+            : t('plans.startPractisingThisPlanNow', 'Start practising this plan now')
       }
     >
       {compact ? (
         // Named for its plan: a list holds one of these on every row.
-        <ActionIcon variant="light" aria-label={`Start ${planTitle(plan)}`} {...props}>
+        <ActionIcon
+          variant="light"
+          aria-label={t('plans.startPlanTitle', 'Start {{planTitle}}', {
+            planTitle: planTitle(plan),
+          })}
+          {...props}
+        >
           <PlayIcon size={16} />
         </ActionIcon>
       ) : (
         <Button size="xs" leftSection={<PlayIcon size={14} />} {...props}>
-          Start session
+          {t('shared.startSession', 'Start session')}
         </Button>
       )}
     </Tooltip>
@@ -196,6 +217,7 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
 
 /** The routine a plan was stamped from, as a link back to it; nothing for a plan made by hand. */
 function PlanTemplateLink({ templateId }: { templateId: string | null }) {
+  const { t } = useTranslation()
   const templateQuery = useQuery({
     ...templateQueries.detail(templateId ?? ''),
     enabled: templateId !== null,
@@ -206,7 +228,7 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
     <Group gap={4}>
       <TemplateIcon size={14} aria-hidden />
       <Text size="xs" c="dimmed">
-        From the routine
+        {t('plans.fromTheRoutine', 'From the routine')}
       </Text>
       <Anchor component={Link} to={templateHref(templateId)} size="xs">
         {template.name}
@@ -217,11 +239,14 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
 
 /** The page menu's item that drops a plan's date: the whole plan goes back to the Up next queue. */
 function UpNextInsteadItem({ plan }: { plan: Plan }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const reschedule = useMutation({
     mutationFn: () => reschedulePlan(plan.id, null),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
-    meta: { errorTitle: 'Could not move the plan to Up next' },
+    meta: {
+      errorTitle: t('plans.couldNotMoveThePlanToUpNext', 'Could not move the plan to Up next'),
+    },
   })
   return (
     <Menu.Item
@@ -231,7 +256,9 @@ function UpNextInsteadItem({ plan }: { plan: Plan }) {
       disabled={reschedule.isPending}
       onClick={() => reschedule.mutate()}
     >
-      {reschedule.isPending ? 'Moving...' : 'Move to Up next'}
+      {reschedule.isPending
+        ? t('plans.moving', 'Moving...')
+        : t('plans.moveToUpNext', 'Move to Up next')}
     </Menu.Item>
   )
 }
@@ -243,6 +270,7 @@ function UpNextInsteadItem({ plan }: { plan: Plan }) {
  * is what gets logged against.
  */
 export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: () => void }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const plansQuery = useQuery(planQueries.list())
   const plan = plansQuery.data?.find((p) => p.id === planId)
@@ -260,22 +288,37 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
         <>
           {p.scheduledFor ? <UpNextInsteadItem plan={p} /> : null}
           <Menu.Item leftSection={<TemplateIcon size={14} />} onClick={() => setSaving(true)}>
-            Save as routine
+            {t('shared.saveAsRoutine', 'Save as routine')}
           </Menu.Item>
         </>
       )}
       deleteNote={(p) =>
-        `${planTitle(p)}, with everything on it. Nothing has been logged against it.`
+        t(
+          'plans.planTitleWithEverythingOnItNothingHas',
+          '{{planTitle}}, with everything on it. Nothing has been logged against it.',
+          { planTitle: planTitle(p) },
+        )
       }
-      renderError={(error) => <ErrorAlert error={error} title="Unable to load your plans" />}
+      renderError={(error) => (
+        <ErrorAlert
+          error={error}
+          title={t('plans.unableToLoadYourPlans', 'Unable to load your plans')}
+        />
+      )}
       notFound={
-        <Alert color={neutralColor} title="This plan is not waiting any more">
+        <Alert
+          color={neutralColor}
+          title={t('plans.thisPlanIsNotWaitingAnyMore', 'This plan is not waiting any more')}
+        >
           <Stack gap="xs" align="flex-start">
             <Text size="sm">
-              It has either started or been deleted. A plan that started is a session.
+              {t(
+                'plans.itHasEitherStartedOrBeenDeletedAPlanThat',
+                'It has either started or been deleted. A plan that started is a session.',
+              )}
             </Text>
             <Anchor component={Link} to={sessionHref(planId)} size="sm">
-              Open it as a session
+              {t('plans.openItAsASession', 'Open it as a session')}
             </Anchor>
           </Stack>
         </Alert>
@@ -304,7 +347,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
             opened={saving}
             onClose={() => setSaving(false)}
             fromSessionId={p.id}
-            title="Save this plan as a routine"
+            title={t('plans.saveThisPlanAsARoutine', 'Save this plan as a routine')}
           />
         </>
       )}

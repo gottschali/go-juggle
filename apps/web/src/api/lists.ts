@@ -13,7 +13,7 @@ import type {
 
 /** The current user's lists plus every public and built-in one. */
 export const fetchLists = async (): Promise<TrickList[]> =>
-  apiClient.get('lists').json<TrickList[]>()
+  apiClient.get('shared.lists').json<TrickList[]>()
 
 export const fetchList = async (id: string): Promise<TrickList> =>
   apiClient.get(`lists/${id}`).json<TrickList>()
@@ -26,7 +26,7 @@ export interface ListFields {
 }
 
 export const createList = async (id: string, fields: ListFields): Promise<TrickList> =>
-  apiClient.post('lists', { json: { id, ...fields } }).json<TrickList>()
+  apiClient.post('shared.lists', { json: { id, ...fields } }).json<TrickList>()
 
 /** Omitted fields are kept; an empty description or icon clears it. */
 export const updateList = async (

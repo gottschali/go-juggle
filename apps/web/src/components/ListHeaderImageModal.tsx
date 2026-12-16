@@ -5,6 +5,7 @@ import { listQueries, updateList } from '../api/lists'
 import { prepareWebP, uploadMedia } from '../api/media'
 import type { TrickList } from '../api/types'
 import { ErrorAlert } from './ErrorAlert'
+import { useTranslation } from 'react-i18next'
 
 /** Lets a list owner preview, replace, or remove the image above their list. */
 export function ListHeaderImageModal({
@@ -16,6 +17,7 @@ export function ListHeaderImageModal({
   onClose: () => void
   canReplace: boolean
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string>()
@@ -44,28 +46,35 @@ export function ListHeaderImageModal({
   const src = file ? preview : list.headerImageUrl
 
   return (
-    <Modal opened onClose={save.isPending ? () => undefined : onClose} title="List header image">
+    <Modal
+      opened
+      onClose={save.isPending ? () => undefined : onClose}
+      title={t('list.listHeaderImage', 'List header image')}
+    >
       <Stack gap="sm">
         {src ? <Image src={src} alt="" h={140} fit="cover" radius="md" /> : null}
         {canReplace ? (
           <FileInput
-            label="Choose an image"
+            label={t('shared.chooseAnImage', 'Choose an image')}
             accept="image/jpeg,image/png,image/webp"
             value={file}
             onChange={chooseFile}
             disabled={save.isPending}
           />
         ) : null}
-        <ErrorAlert error={save.error} title="Could not save the list header" />
+        <ErrorAlert
+          error={save.error}
+          title={t('list.couldNotSaveTheListHeader', 'Could not save the list header')}
+        />
         <Group justify="flex-end">
           {list.headerImageUrl ? (
             <Button variant="subtle" disabled={save.isPending} onClick={() => save.mutate(null)}>
-              Remove image
+              {t('list.removeImage', 'Remove image')}
             </Button>
           ) : null}
           {canReplace ? (
             <Button disabled={!file} loading={save.isPending} onClick={() => save.mutate(file)}>
-              Save image
+              {t('list.saveImage', 'Save image')}
             </Button>
           ) : null}
         </Group>

@@ -26,6 +26,7 @@ import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { neutralColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 /**
  * A trick's tags (the user's own): each removable, plus a small tag button
@@ -42,6 +43,7 @@ export function TrickTags({
   assigned: Tag[]
   linked?: boolean
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Tag | null>(null)
@@ -81,7 +83,7 @@ export function TrickTags({
               size={mobile ? 'md' : 'xs'}
               variant="transparent"
               color={neutralColor}
-              aria-label={`Remove ${tag.name}`}
+              aria-label={t('trick.removeName', 'Remove {{name}}', { name: tag.name })}
               onClick={() => setRemoving(tag)}
             >
               <RemoveIcon size={mobile ? 14 : 10} />
@@ -89,7 +91,9 @@ export function TrickTags({
           }
         >
           {linked ? (
-            <Tooltip label={`Tricks tagged ${tag.name}`}>
+            <Tooltip
+              label={t('trick.tricksTaggedName', 'Tricks tagged {{name}}', { name: tag.name })}
+            >
               <Anchor component={Link} to={libraryHref(tag.id)} inherit c="inherit">
                 {tag.name}
               </Anchor>
@@ -104,7 +108,9 @@ export function TrickTags({
           <ActionIcon
             size="input-sm"
             color={neutralColor}
-            aria-label={`Tag ${trickLabel(trick)}`}
+            aria-label={t('trick.tagTrickLabel', 'Tag {{trickLabel}}', {
+              trickLabel: trickLabel(trick),
+            })}
             onClick={() => setAdding(true)}
           >
             <TagIcon size={18} />
@@ -112,7 +118,9 @@ export function TrickTags({
           <TagSheet
             opened={adding}
             onClose={() => setAdding(false)}
-            title={`Tag ${trickLabel(trick)}`}
+            title={t('trick.tagTrickLabel', 'Tag {{trickLabel}}', {
+              trickLabel: trickLabel(trick),
+            })}
             available={available}
             onSelect={(tagId) => {
               assignMutation.mutate(tagId)
@@ -126,12 +134,14 @@ export function TrickTags({
         </>
       ) : (
         <Popover opened={adding} onChange={setAdding} position="bottom-start" trapFocus>
-          <Tooltip label="Add a tag" disabled={adding}>
+          <Tooltip label={t('trick.addATag', 'Add a tag')} disabled={adding}>
             <Popover.Target>
               <ActionIcon
                 size="sm"
                 color={neutralColor}
-                aria-label={`Tag ${trickLabel(trick)}`}
+                aria-label={t('trick.tagTrickLabel', 'Tag {{trickLabel}}', {
+                  trickLabel: trickLabel(trick),
+                })}
                 onClick={() => setAdding((o) => !o)}
               >
                 <TagIcon size={12} />
@@ -140,8 +150,8 @@ export function TrickTags({
           </Tooltip>
           <Popover.Dropdown p="xs">
             <CreatableSelect
-              placeholder="Tag name"
-              aria-label="Tag name"
+              placeholder={t('shared.tagName', 'Tag name')}
+              aria-label={t('shared.tagName', 'Tag name')}
               size="xs"
               data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
               value={null}
@@ -161,14 +171,17 @@ export function TrickTags({
       <DeleteConfirmModal
         opened={removing !== null}
         onClose={() => setRemoving(null)}
-        what={`the tag "${removing?.name ?? ''}"`}
+        what={t('trick.theTagVal', 'the tag "{{val}}"', { val: removing?.name ?? '' })}
         verb="Remove"
         reversible
         onConfirm={() => (removing ? removeMutation.mutateAsync(removing.id) : Promise.resolve())}
       >
         <Text size="sm">
-          It comes off {trickLabel(trick)} only; your other tricks keep it, and you can add it
-          again.
+          {t(
+            'trick.tagRemovalExplanation',
+            'The tag is removed from {{trick}}. Your other tricks keep it.',
+            { trick: trickLabel(trick) },
+          )}
         </Text>
       </DeleteConfirmModal>
     </Group>
@@ -195,6 +208,7 @@ function TagSheet({
   onSelect: (tagId: string) => void
   onCreate: (name: string) => void
 }) {
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const trimmed = search.trim()
   const matching = available.filter((t) => matchesSearch(t.name, trimmed))
@@ -222,8 +236,8 @@ function TagSheet({
         }}
       >
         <TextInput
-          placeholder="Find or create a tag"
-          aria-label="Tag name"
+          placeholder={t('trick.findOrCreateATag', 'Find or create a tag')}
+          aria-label={t('shared.tagName', 'Tag name')}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
           enterKeyHint={exact || !trimmed ? 'done' : 'go'}
@@ -244,12 +258,15 @@ function TagSheet({
           ))}
           {trimmed && !exact ? (
             <Button variant="default" onClick={create}>
-              + Create &quot;{trimmed}&quot;
+              {t('shared.createTrimmed', '+ Create "{{trimmed}}"', { trimmed })}
             </Button>
           ) : null}
           {matching.length === 0 && (!trimmed || exact) ? (
             <Text size="sm" c="dimmed">
-              No other tags yet: type a name to create one.
+              {t(
+                'trick.noOtherTagsYetTypeANameToCreateOne',
+                'No other tags yet: type a name to create one.',
+              )}
             </Text>
           ) : null}
         </Group>

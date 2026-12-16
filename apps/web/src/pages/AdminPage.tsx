@@ -51,6 +51,8 @@ import { dangerColor, dangerMenuItemProps, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { useUrlState } from '../lib/urlState'
 import { StatusMark } from '../components/StatusMark'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -79,6 +81,7 @@ const weekFormat = new Intl.DateTimeFormat(undefined, {
 })
 
 function Stats() {
+  const { t } = useTranslation()
   const statsQuery = useQuery(adminQueries.stats())
   const signups = useMemo(
     () => (statsQuery.data?.signups ?? []).map((w) => ({ t: new Date(w.week), value: w.signups })),
@@ -87,7 +90,12 @@ function Stats() {
   const stats = statsQuery.data
   if (statsQuery.error) {
     return (
-      <Alert color={dangerColor} title="Unable to load statistics">
+      <Alert
+        color={dangerColor}
+        title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+          noun: t('admin.statisticsNoun', 'statistics'),
+        })}
+      >
         {errorMessage(statsQuery.error)}
       </Alert>
     )
@@ -96,37 +104,58 @@ function Stats() {
   return (
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-        <StatTile label="Accounts" value={stats.users} />
-        <StatTile label="Guests" value={stats.guests} hint="no email yet, counted in Accounts" />
-        <StatTile label="New this week" value={stats.newWeek} />
+        <StatTile label={t('admin.accounts', 'Accounts')} value={stats.users} />
         <StatTile
-          label="Active today"
+          label={t('admin.guests', 'Guests')}
+          value={stats.guests}
+          hint="no email yet, counted in Accounts"
+        />
+        <StatTile label={t('admin.newThisWeek', 'New this week')} value={stats.newWeek} />
+        <StatTile
+          label={t('admin.activeToday', 'Active today')}
           value={stats.activeDay}
-          hint={`used the app in the last 24 hours, ${stats.guestsActiveDay} of them guests`}
+          hint={t(
+            'admin.usedTheAppInTheLast24HoursGuestsActive',
+            'used the app in the last 24 hours, {{guestsActiveDay}} of them guests',
+            { guestsActiveDay: stats.guestsActiveDay },
+          )}
         />
         <StatTile
-          label="Active this week"
+          label={t('admin.activeThisWeek', 'Active this week')}
           value={stats.activeWeek}
-          hint={`in the last 7 days, ${stats.guestsActiveWeek} of them guests`}
+          hint={t(
+            'admin.inTheLast7DaysGuestsActiveWeekOfThem',
+            'in the last 7 days, {{guestsActiveWeek}} of them guests',
+            { guestsActiveWeek: stats.guestsActiveWeek },
+          )}
         />
         <StatTile
-          label="Active this month"
+          label={t('admin.activeThisMonth', 'Active this month')}
           value={stats.activeMonth}
-          hint={`in the last 30 days, ${stats.guestsActiveMonth} of them guests`}
+          hint={t(
+            'admin.inTheLast30DaysGuestsActiveMonthOfThem',
+            'in the last 30 days, {{guestsActiveMonth}} of them guests',
+            { guestsActiveMonth: stats.guestsActiveMonth },
+          )}
         />
-        <StatTile label="Banned" value={stats.banned} />
-        <StatTile label="Want news emails" value={stats.newsEmails} />
+        <StatTile label={t('admin.banned', 'Banned')} value={stats.banned} />
+        <StatTile label={t('admin.wantNewsEmails', 'Want news emails')} value={stats.newsEmails} />
       </SimpleGrid>
       <Paper p="md" radius="md">
         <Stack gap="xs">
-          <Text fw={500}>Sign-ups per week</Text>
+          <Text fw={500}>{t('admin.signupsPerWeek', 'Sign-ups per week')}</Text>
           <Text size="xs" c="dimmed">
-            The last 52 weeks; weeks start on Monday (UTC).
+            {t(
+              'admin.theLast52WeeksStartOnMondayUtc',
+              'The last 52 weeks; weeks start on Monday (UTC).',
+            )}
           </Text>
           <TimeBarChart
             data={signups}
             valueLabel="sign-ups"
-            formatTime={(t) => `Week of ${weekFormat.format(t)}`}
+            formatTime={(t) =>
+              t('admin.weekOfFormat', 'Week of {{format}}', { format: weekFormat.format(t) })
+            }
           />
         </Stack>
       </Paper>
@@ -144,26 +173,34 @@ function NewPasswordModal({
   password: string | null
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   return (
-    <Modal opened={Boolean(user && password)} onClose={onClose} title="Password reset">
+    <Modal
+      opened={Boolean(user && password)}
+      onClose={onClose}
+      title={t('admin.passwordReset', 'Password reset')}
+    >
       {user && password ? (
         <Stack gap="sm">
           <Text size="sm">
-            {user.username} ({user.email}) has a new password and was logged out everywhere. Pass it
-            on; it is not shown again.
+            {t(
+              'admin.usernameEmailHasANewPasswordAndWasLogged',
+              '{{username}} ({{email}}) has a new password and was logged out everywhere. Pass it on; it is not shown again.',
+              { username: user.username, email: user.email },
+            )}
           </Text>
           <Group gap="xs">
             <Code fz="md">{password}</Code>
             <CopyButton value={password}>
               {({ copied, copy }) => (
-                <ActionIcon onClick={copy} aria-label="Copy password">
+                <ActionIcon onClick={copy} aria-label={t('admin.copyPassword', 'Copy password')}>
                   {copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
                 </ActionIcon>
               )}
             </CopyButton>
           </Group>
           <Group justify="flex-end">
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={onClose}>{t('common:done', 'Done')}</Button>
           </Group>
         </Stack>
       ) : null}
@@ -174,6 +211,7 @@ function NewPasswordModal({
 const PAGE_SIZE = 25
 
 function Users({ selfId }: { selfId: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [search, setSearch] = useUrlState('search')
   const [debounced] = useDebouncedValue(search.trim(), 300)
@@ -211,10 +249,10 @@ function Users({ selfId }: { selfId: string }) {
       <Text size="sm" fw={500}>
         {u.username}
       </Text>
-      {u.isAdmin ? <StatusMark icon={AdminIcon}>Admin</StatusMark> : null}
+      {u.isAdmin ? <StatusMark icon={AdminIcon}>{t('shared.admin', 'Admin')}</StatusMark> : null}
       {u.bannedAt ? (
         <StatusMark icon={BanIcon} color={dangerColor}>
-          Banned
+          {t('admin.banned', 'Banned')}
         </StatusMark>
       ) : null}
     </Group>
@@ -223,7 +261,12 @@ function Users({ selfId }: { selfId: string }) {
     u.id === selfId ? null : (
       <Menu position="bottom-end">
         <Menu.Target>
-          <ActionIcon color={neutralColor} aria-label={`Actions for ${u.username}`}>
+          <ActionIcon
+            color={neutralColor}
+            aria-label={t('admin.actionsForUsername', 'Actions for {{username}}', {
+              username: u.username,
+            })}
+          >
             <MoreIcon size={16} />
           </ActionIcon>
         </Menu.Target>
@@ -232,14 +275,14 @@ function Users({ selfId }: { selfId: string }) {
             leftSection={<PasswordIcon size={14} />}
             onClick={() => setConfirming({ user: u, action: 'reset' })}
           >
-            Reset password
+            {t('admin.resetPassword', 'Reset password')}
           </Menu.Item>
           {u.bannedAt ? (
             <Menu.Item
               leftSection={<BanIcon size={14} />}
               onClick={() => ban.mutate({ user: u, banned: false })}
             >
-              Lift ban
+              {t('admin.liftBan', 'Lift ban')}
             </Menu.Item>
           ) : (
             <Menu.Item
@@ -247,7 +290,7 @@ function Users({ selfId }: { selfId: string }) {
               leftSection={<BanIcon size={14} />}
               onClick={() => setConfirming({ user: u, action: 'ban' })}
             >
-              Ban
+              {t('admin.ban', 'Ban')}
             </Menu.Item>
           )}
         </Menu.Dropdown>
@@ -258,12 +301,12 @@ function Users({ selfId }: { selfId: string }) {
     <Stack gap="xs">
       <Group justify="space-between">
         <Title order={3} size="h4">
-          Accounts
+          {t('admin.accounts', 'Accounts')}
         </Title>
         <TextInput
           size="xs"
-          placeholder="Search email or username"
-          aria-label="Search accounts"
+          placeholder={t('admin.searchEmailOrUsername', 'Search email or username')}
+          aria-label={t('admin.searchAccounts', 'Search accounts')}
           leftSection={<SearchIcon size={14} />}
           value={search}
           onChange={(e) => {
@@ -292,8 +335,18 @@ function Users({ selfId }: { selfId: string }) {
               {u.email}
             </Text>
             <Text size="xs" c="dimmed">
-              joined {new Date(u.createdAt).toLocaleDateString()} · seen{' '}
-              {u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'never'} · {u.tricks} tricks · {u.logs} logs
+              {t(
+                'admin.accountActivitySummary',
+                'Joined {{joined}} · seen {{lastSeen}} · {{tricks}} {{trickName}} · {{logs}} {{logName}}',
+                {
+                  joined: new Date(u.createdAt).toLocaleDateString(),
+                  lastSeen: u.lastSeenAt ? timeAgo(u.lastSeenAt) : t('shared.never', 'never'),
+                  tricks: u.tricks,
+                  trickName: entityName('trick', u.tricks),
+                  logs: u.logs,
+                  logName: entityName('log', u.logs),
+                },
+              )}
             </Text>
           </Stack>
         )}
@@ -306,7 +359,7 @@ function Users({ selfId }: { selfId: string }) {
         recordsPerPage={PAGE_SIZE}
         page={currentPage}
         onPageChange={(p) => void setPage(p)}
-        noRecordsText="No matching accounts"
+        noRecordsText={t('admin.noMatchingAccounts', 'No matching accounts')}
         columns={[
           {
             accessor: 'username',
@@ -315,19 +368,19 @@ function Users({ selfId }: { selfId: string }) {
           { accessor: 'email' },
           {
             accessor: 'createdAt',
-            title: 'Joined',
+            title: t('admin.joined', 'Joined'),
             render: (u) => new Date(u.createdAt).toLocaleDateString(),
           },
           {
             accessor: 'lastSeenAt',
-            title: 'Last seen',
+            title: t('admin.lastSeen', 'Last seen'),
             render: (u) => (u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'never'),
           },
           { accessor: 'tricks', textAlign: 'right' },
-          { accessor: 'logs', title: 'Practice logs', textAlign: 'right' },
+          { accessor: 'logs', title: t('admin.practiceLogs', 'Practice logs'), textAlign: 'right' },
           {
             accessor: 'actions',
-            title: <VisuallyHidden>Actions</VisuallyHidden>,
+            title: <VisuallyHidden>{t('common:actions', 'Actions')}</VisuallyHidden>,
             textAlign: 'right',
             render: actionsCell,
           },
@@ -336,18 +389,30 @@ function Users({ selfId }: { selfId: string }) {
       <Modal
         opened={confirming !== null}
         onClose={() => setConfirming(null)}
-        title={confirming?.action === 'ban' ? 'Ban this account?' : 'Reset this password?'}
+        title={
+          confirming?.action === 'ban'
+            ? t('admin.banThisAccount', 'Ban this account?')
+            : t('admin.resetThisPassword', 'Reset this password?')
+        }
       >
         {confirming ? (
           <Stack gap="sm">
             <Text size="sm">
               {confirming.action === 'ban'
-                ? `${confirming.user.username} is logged out everywhere and can't log in again until the ban is lifted. Their data stays.`
-                : `${confirming.user.username} gets a new random password, shown to you once, and is logged out everywhere.`}
+                ? t(
+                    'admin.usernameIsLoggedOutEverywhereAndCantLog',
+                    "{{username}} is logged out everywhere and can't log in again until the ban is lifted. Their data stays.",
+                    { username: confirming.user.username },
+                  )
+                : t(
+                    'admin.usernameGetsANewRandomPasswordShownToYou',
+                    '{{username}} gets a new random password, shown to you once, and is logged out everywhere.',
+                    { username: confirming.user.username },
+                  )}
             </Text>
             <Group justify="flex-end">
               <Button variant="default" onClick={() => setConfirming(null)}>
-                Cancel
+                {t('common:cancel', 'Cancel')}
               </Button>
               <Button
                 color={confirming.action === 'ban' ? dangerColor : undefined}
@@ -358,7 +423,9 @@ function Users({ selfId }: { selfId: string }) {
                     : resetPassword.mutate(confirming.user)
                 }
               >
-                {confirming.action === 'ban' ? 'Ban' : 'Reset password'}
+                {confirming.action === 'ban'
+                  ? t('admin.ban', 'Ban')
+                  : t('admin.resetPassword', 'Reset password')}
               </Button>
             </Group>
           </Stack>
@@ -381,13 +448,14 @@ function sender(f: AdminFeedback): string {
 
 /** What people sent from the feedback form, the open messages first to handle. */
 function Feedback() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [showResolved, setShowResolved] = useState(false)
   const feedbackQuery = useQuery(adminQueries.feedback(showResolved))
   const resolve = useMutation({
     mutationFn: ({ id, resolved }: { id: string; resolved: boolean }) =>
       setFeedbackResolved(id, resolved),
-    meta: { errorTitle: 'Could not change the message' },
+    meta: { errorTitle: t('admin.couldNotChangeTheMessage', 'Could not change the message') },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: adminQueries.all() }),
   })
   const feedback = feedbackQuery.data ?? []
@@ -396,10 +464,10 @@ function Feedback() {
     <Stack gap="xs">
       <Group justify="space-between">
         <Title order={3} size="h4">
-          Feedback
+          {t('shared.feedback', 'Feedback')}
         </Title>
         <Switch
-          label="Show resolved"
+          label={t('admin.showResolved', 'Show resolved')}
           checked={showResolved}
           onChange={(e) => setShowResolved(e.currentTarget.checked)}
         />
@@ -407,7 +475,12 @@ function Feedback() {
       <ErrorAlert error={feedbackQuery.error} />
       {feedbackQuery.isSuccess && feedback.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {showResolved ? 'No feedback yet.' : 'Nothing open: every message is resolved.'}
+          {showResolved
+            ? t('admin.noFeedbackYet', 'No feedback yet.')
+            : t(
+                'admin.nothingOpenEveryMessageIsResolved',
+                'Nothing open: every message is resolved.',
+              )}
         </Text>
       ) : null}
       {feedback.map((f) => (
@@ -428,13 +501,19 @@ function Feedback() {
                 {sender(f)} ·{' '}
                 {f.trickId ? (
                   <Anchor component={Link} to={trickHref(f.trickId)} size="xs" underline="always">
-                    Open reported trick
+                    {t('admin.openReportedTrick', 'Open reported trick')}
                   </Anchor>
                 ) : (
-                  `from ${f.page || 'an unknown page'}`
+                  t('admin.fromPage', 'from {{page}}', {
+                    page: f.page || t('admin.anUnknownPage', 'an unknown page'),
+                  })
                 )}{' '}
                 · {timeAgo(f.createdAt)}
-                {f.resolvedAt ? ` · resolved ${timeAgo(f.resolvedAt)}` : ''}
+                {f.resolvedAt
+                  ? t('admin.resolvedTimeAgo', '· resolved {{timeAgo}}', {
+                      timeAgo: timeAgo(f.resolvedAt),
+                    })
+                  : ''}
               </Text>
               <Button
                 size="compact-xs"
@@ -444,7 +523,7 @@ function Feedback() {
                 loading={resolve.isPending && resolve.variables?.id === f.id}
                 onClick={() => resolve.mutate({ id: f.id, resolved: !f.resolvedAt })}
               >
-                {f.resolvedAt ? 'Reopen' : 'Resolve'}
+                {f.resolvedAt ? t('admin.reopen', 'Reopen') : t('admin.resolve', 'Resolve')}
               </Button>
             </Group>
           </Stack>
@@ -460,13 +539,14 @@ function Feedback() {
  * Only for admins; the API refuses everyone else too.
  */
 export default function AdminPage() {
+  const { t } = useTranslation()
   const meQuery = useCurrentUser()
   const me = meQuery.data
   if (meQuery.isLoading) return null
   if (!me?.isAdmin) {
     return (
-      <Alert color={neutralColor} title="Admins only" maw={480}>
-        This page is only for admins.
+      <Alert color={neutralColor} title={t('admin.adminsOnly', 'Admins only')} maw={480}>
+        {t('admin.thisPageIsOnlyForAdmins', 'This page is only for admins.')}
       </Alert>
     )
   }
@@ -474,7 +554,7 @@ export default function AdminPage() {
     <Stack gap="lg">
       <Group gap="xs">
         <AdminIcon size={28} />
-        <Title order={2}>Admin</Title>
+        <Title order={2}>{t('shared.admin', 'Admin')}</Title>
       </Group>
       <Stats />
       <Feedback />

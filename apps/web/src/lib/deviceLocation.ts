@@ -1,4 +1,5 @@
 import type { PracticeMapPoint } from '../api/profile'
+import i18next from 'i18next'
 
 export async function deviceLocationPermission(): Promise<PermissionState | undefined> {
   try {
@@ -29,8 +30,15 @@ export function deviceLocation(): Promise<PracticeMapPoint> {
       (error) => {
         const message =
           error.code === error.TIMEOUT
-            ? 'Your browser could not find your location in time. Try again or place a pin manually.'
-            : error.message || 'The browser could not determine your location.'
+            ? i18next.t(
+                'shared.yourBrowserCouldNotFindYourLocationIn',
+                'Your browser could not find your location in time. Try again or place a pin manually.',
+              )
+            : error.message ||
+              i18next.t(
+                'shared.theBrowserCouldNotDetermineYourLocation',
+                'The browser could not determine your location.',
+              )
         reject(new Error(message))
       },
       { timeout: 10_000 },

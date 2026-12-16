@@ -16,6 +16,7 @@
 //   A goal is what you are aiming for on one trick. ...
 
 import { parseFrontMatter, type FrontMatter } from './frontMatter.ts'
+import i18next from 'i18next'
 
 /** An article as a link's preview needs it: no body. */
 export interface HelpArticleInfo {
@@ -65,7 +66,13 @@ export function parseHelpArticle(topic: string, source: string): HelpArticle {
   const fail = (message: string): never => {
     throw new Error(`help/${topic}.md: ${message}`)
   }
-  if (!TOPIC.test(topic)) fail('the file name must be lower-case words joined by hyphens')
+  if (!TOPIC.test(topic))
+    fail(
+      i18next.t(
+        'shared.theFileNameMustBeLowercaseWordsJoinedBy',
+        'the file name must be lower-case words joined by hyphens',
+      ),
+    )
   let parsed: FrontMatter
   try {
     parsed = parseFrontMatter(source, KEYS)
@@ -74,11 +81,25 @@ export function parseHelpArticle(topic: string, source: string): HelpArticle {
   }
   const { fields } = parsed
 
-  const icon = fields.get('icon') ?? fail('"icon" is missing')
-  if (!ICON.test(icon)) fail(`"icon" must name an export of src/icons.ts, such as GoalIcon`)
+  const icon =
+    fields.get('shared.icon') ?? fail(i18next.t('shared.iconIsMissing', '"icon" is missing'))
+  if (!ICON.test(icon))
+    fail(
+      i18next.t(
+        'shared.iconMustNameAnExportOfSrciconstsSuchAs',
+        '"icon" must name an export of src/icons.ts, such as GoalIcon',
+      ),
+    )
 
   const text = parsed.body.trimStart()
-  const heading = TITLE.exec(text) ?? fail('the front matter must be followed by a "# Title" line')
+  const heading =
+    TITLE.exec(text) ??
+    fail(
+      i18next.t(
+        'shared.theFrontMatterMustBeFollowedByATitleLine',
+        'the front matter must be followed by a "# Title" line',
+      ),
+    )
   const title = heading[1]
   const body = text.slice(heading[0].length).trim()
 
@@ -86,10 +107,21 @@ export function parseHelpArticle(topic: string, source: string): HelpArticle {
   if (summary === undefined) {
     const paragraph = body.split(/\n\s*\n/)[0] ?? ''
     if (paragraph === '' || /^(#|-|\*|>|\d+\.|```|\||\$\$)/.test(paragraph))
-      fail('the article must start with a paragraph, or give a "summary"')
+      fail(
+        i18next.t(
+          'shared.theArticleMustStartWithAParagraphOrGiveA',
+          'the article must start with a paragraph, or give a "summary"',
+        ),
+      )
     summary = plainText(paragraph)
-  } else if (summary === '') fail('"summary" is empty')
-  else if (/[$`<>]|\*\*|\]\(/.test(summary)) fail('"summary" is plain text: no Markdown or HTML')
+  } else if (summary === '') fail(i18next.t('shared.summaryIsEmpty', '"summary" is empty'))
+  else if (/[$`<>]|\*\*|\]\(/.test(summary))
+    fail(
+      i18next.t(
+        'shared.summaryIsPlainTextNoMarkdownOrHtml',
+        '"summary" is plain text: no Markdown or HTML',
+      ),
+    )
 
   return { topic, title, icon, summary: summary!, body }
 }

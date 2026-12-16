@@ -11,6 +11,7 @@ import { ChallengeStatusCell } from './SiteswapChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 import { mapFilterColor } from '../colors'
+import { Trans, useTranslation } from 'react-i18next'
 
 const SWITZERLAND_CENTER: [number, number] = [46.8, 8.2]
 const SWITZERLAND_ZOOM = 8
@@ -51,6 +52,7 @@ interface PlzMapProps {
 }
 
 export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: PlzMapProps) {
+  const { t } = useTranslation()
   return (
     <div className="plz-map-wrapper">
       <MapContainer
@@ -80,7 +82,12 @@ export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: P
                 icon={icons[challenge.status(entry.plz)]}
               >
                 <Tooltip>
-                  {entry.plz} {entry.town} ({entry.canton}), {entry.balls} balls
+                  {t('plz.plzTownCantonBalls', '{{plz}} {{town}} ({{canton}}), {{balls}} balls', {
+                    plz: entry.plz,
+                    town: entry.town,
+                    canton: entry.canton,
+                    balls: entry.balls,
+                  })}
                 </Tooltip>
                 <Popup>
                   <Stack gap={6} miw={200}>
@@ -89,15 +96,22 @@ export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: P
                       <CantonFlag canton={entry.canton} size={14} />
                     </Text>
                     <Text size="sm" component="div">
-                      Siteswap <SiteswapLink pattern={entry.plz}>{entry.plz}</SiteswapLink>
-                      {entry.siteswap !== entry.plz ? (
-                        <>
-                          {' '}
-                          (normalized{' '}
-                          <SiteswapLink pattern={entry.siteswap}>{entry.siteswap}</SiteswapLink>)
-                        </>
-                      ) : null}
-                      , {entry.balls} balls
+                      <Trans
+                        i18nKey={
+                          entry.siteswap !== entry.plz
+                            ? 'plzMapNormalizedPatternAndBalls'
+                            : 'plzMapPatternAndBalls'
+                        }
+                        values={{
+                          pattern: entry.plz,
+                          normalized: entry.siteswap,
+                          balls: entry.balls,
+                        }}
+                        components={{
+                          link: <SiteswapLink pattern={entry.plz} />,
+                          normalizedLink: <SiteswapLink pattern={entry.siteswap} />,
+                        }}
+                      />
                     </Text>
                     {challenge.list ? (
                       <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />

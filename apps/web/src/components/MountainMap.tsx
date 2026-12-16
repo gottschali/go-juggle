@@ -7,6 +7,7 @@ import { MapContainer, Marker, Popup, TileLayer, Tooltip } from 'react-leaflet'
 import { imageCredit, type MountainEntry } from '../lib/mountainData'
 import { MountainThumbnail } from './MountainThumbnail'
 import { SiteswapLink } from './SiteswapLink'
+import { Trans, useTranslation } from 'react-i18next'
 
 const SWITZERLAND_CENTER: [number, number] = [46.8, 8.2]
 const SWITZERLAND_ZOOM = 8
@@ -22,6 +23,7 @@ const summitIcon = L.divIcon({
 })
 
 export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
+  const { t } = useTranslation()
   return (
     <div className="plz-map-wrapper">
       <MapContainer
@@ -53,19 +55,30 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                     )}
                   </Text>
                   <Text size="sm" component="div">
-                    <SiteswapLink pattern={entry.height}>{entry.height}</SiteswapLink> m
                     {entry.siteswap !== entry.height ? (
-                      <>
-                        {' '}
-                        (normalized{' '}
-                        <SiteswapLink pattern={entry.siteswap}>{entry.siteswap}</SiteswapLink>)
-                      </>
-                    ) : null}
-                    , {entry.balls} balls
+                      <Trans
+                        i18nKey="plz.mountainMapNormalizedPatternSummary"
+                        values={{
+                          height: entry.height,
+                          siteswap: entry.siteswap,
+                          balls: entry.balls,
+                        }}
+                        components={{
+                          height: <SiteswapLink pattern={entry.height} />,
+                          normalized: <SiteswapLink pattern={entry.siteswap} />,
+                        }}
+                      />
+                    ) : (
+                      <Trans
+                        i18nKey="plz.mountainMapPatternSummary"
+                        values={{ height: entry.height, balls: entry.balls }}
+                        components={{ height: <SiteswapLink pattern={entry.height} /> }}
+                      />
+                    )}
                   </Text>
                   {imageCredit(entry) ? (
                     <Text size="xs" c="dimmed">
-                      Picture: {imageCredit(entry)}
+                      {t('plz.picture2', 'Picture:')} {imageCredit(entry)}
                     </Text>
                   ) : null}
                 </Stack>

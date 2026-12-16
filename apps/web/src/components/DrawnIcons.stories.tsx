@@ -14,6 +14,7 @@ import {
   SiteswapToolsIcon,
 } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
+import { useTranslation } from 'react-i18next'
 
 const props = [
   ['Balls', BallPropIcon],
@@ -54,28 +55,31 @@ type Story = StoryObj<Args>
  * one to nine and an asterisk from ten on, and ignores it.
  */
 export const All: Story = {
-  render: ({ size, weight }) => (
-    <Stack gap="lg">
-      <Title order={4}>Props</Title>
-      <Group gap="lg">
-        {props.map(([label, PropIcon]) => (
-          <Stack key={label} gap={4} align="center">
-            <PropIcon size={size} weight={weight} aria-hidden />
-            <Text size="sm">{label}</Text>
-          </Stack>
-        ))}
-      </Group>
-      <Title order={4}>Siteswap tools</Title>
-      <SiteswapToolsIcon size={size} weight={weight} aria-hidden />
-      <Title order={4}>Prop count</Title>
-      <Group gap="lg">
-        {counts.map((count) => (
-          <Stack key={count} gap={4} align="center">
-            <PropCountIcon count={count} size={size} />
-            <Text size="sm">{count}</Text>
-          </Stack>
-        ))}
-      </Group>
-    </Stack>
-  ),
+  render: function Render({ size, weight }) {
+    const { t } = useTranslation()
+    return (
+      <Stack gap="lg">
+        <Title order={4}>{t('shared.props', 'Props')}</Title>
+        <Group gap="lg">
+          {props.map(([label, PropIcon]) => (
+            <Stack key={label} gap={4} align="center">
+              <PropIcon size={size} weight={weight} aria-hidden />
+              <Text size="sm">{label}</Text>
+            </Stack>
+          ))}
+        </Group>
+        <Title order={4}>{t('shared.siteswapTools', 'Siteswap tools')}</Title>
+        <SiteswapToolsIcon size={size} weight={weight} aria-hidden />
+        <Title order={4}>{t('propCount', 'Prop count')}</Title>
+        <Group gap="lg">
+          {counts.map((count) => (
+            <Stack key={count} gap={4} align="center">
+              <PropCountIcon count={count} size={size} />
+              <Text size="sm">{count}</Text>
+            </Stack>
+          ))}
+        </Group>
+      </Stack>
+    )
+  },
 }

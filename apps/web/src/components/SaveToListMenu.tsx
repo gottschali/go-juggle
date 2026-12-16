@@ -9,6 +9,8 @@ import type { TrickList } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListIcon } from './ListIcon'
 import { NewListModal } from './ListForm'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 interface ListMembershipMenuProps {
   /** Ids of the user's lists that already hold the item. */
@@ -31,6 +33,7 @@ interface ListMembershipMenuProps {
  * given bars on its own page, not unticked here.
  */
 function RoutineMenuItems({ onAdd }: { onAdd: (templateId: string) => Promise<unknown> }) {
+  const { t } = useTranslation()
   const templatesQuery = useQuery(templateQueries.list())
   const [added, setAdded] = useState<string[]>([])
   const add = useMutation({
@@ -43,7 +46,7 @@ function RoutineMenuItems({ onAdd }: { onAdd: (templateId: string) => Promise<un
   return (
     <>
       <Menu.Divider />
-      <Menu.Label>Add to a routine</Menu.Label>
+      <Menu.Label>{t('list.addToARoutine', 'Add to a routine')}</Menu.Label>
       {templates.map((template) => (
         <Menu.Item
           key={template.id}
@@ -68,6 +71,7 @@ function ListMembershipMenu({
   onCreate,
   onAddToRoutine,
 }: ListMembershipMenuProps) {
+  const { t } = useTranslation()
   const listsQuery = useQuery(listQueries.list())
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [creating, setCreating] = useState(false)
@@ -81,7 +85,10 @@ function ListMembershipMenu({
         opened={menuOpened}
         onChange={setMenuOpened}
       >
-        <Tooltip label="Add to a list or routine" disabled={menuOpened}>
+        <Tooltip
+          label={t('list.addToAListOrRoutine', 'Add to a list or routine')}
+          disabled={menuOpened}
+        >
           <Menu.Target>
             <Button
               size="xs"
@@ -89,12 +96,13 @@ function ListMembershipMenu({
               leftSection={<DoneIcon size={14} />}
               rightSection={<DropdownIcon size={12} />}
             >
-              Saved{containing.size > 0 ? ` (${containing.size})` : ''}
+              {t('shared.saved2', 'Saved')}
+              {containing.size > 0 ? ` (${containing.size})` : ''}
             </Button>
           </Menu.Target>
         </Tooltip>
         <Menu.Dropdown>
-          <Menu.Label>Add to a list</Menu.Label>
+          <Menu.Label>{t('list.addToAList', 'Add to a list')}</Menu.Label>
           {own.map((list) => (
             <Menu.Item
               key={list.id}
@@ -111,7 +119,7 @@ function ListMembershipMenu({
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            New list...
+            {t('shared.newEntityEllipsis', 'New {{entity}}…', { entity: entityName('list', 1) })}
           </Menu.Item>
           {onAddToRoutine ? <RoutineMenuItems onAdd={onAddToRoutine} /> : null}
         </Menu.Dropdown>
@@ -120,7 +128,7 @@ function ListMembershipMenu({
         opened={creating}
         onClose={() => setCreating(false)}
         onCreated={onCreate}
-        submitLabel="Create and save"
+        submitLabel={t('list.createAndSave', 'Create and save')}
       />
     </>
   )

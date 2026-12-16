@@ -4,6 +4,7 @@ import { DoneIcon, UpNextIcon } from '../icons'
 import { fetchUpNext, planQueries, putOnUpNext } from '../api/plans'
 import { useUpNextPlan } from '../hooks/useUpNextPlan'
 import { achievedColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Puts a trick on the "Up next" queue: the undated plan, created on
@@ -22,6 +23,7 @@ export function AddToUpNextButton({
   /** An icon only, for a row of suggestions rather than a page's actions. */
   compact?: boolean
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const upNext = useUpNextPlan()
   const entriesQuery = useQuery({
@@ -35,15 +37,26 @@ export function AddToUpNextButton({
 
   const put = useMutation({
     mutationFn: async () => putOnUpNext(await fetchUpNext(), { kind: 'trick', trickId }),
-    meta: { errorTitle: `Could not put ${trickName} on Up next`, startsGuest: true },
+    meta: {
+      errorTitle: t('ui.couldNotPutTrickNameOnUpNext', 'Could not put {{trickName}} on Up next', {
+        trickName,
+      }),
+      startsGuest: true,
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
   })
 
   const label = !queued
-    ? `Put ${trickName} on the Up next queue`
+    ? t('ui.putTrickNameOnTheUpNextQueue', 'Put {{trickName}} on the Up next queue', { trickName })
     : atFront
-      ? `${trickName} is first in the Up next queue`
-      : `${trickName} is queued. Move it to the front of the Up next queue`
+      ? t('ui.trickNameIsFirstInTheUpNextQueue', '{{trickName}} is first in the Up next queue', {
+          trickName,
+        })
+      : t(
+          'ui.trickNameIsQueuedMoveItToTheFrontOfTheUp',
+          '{{trickName}} is queued. Move it to the front of the Up next queue',
+          { trickName },
+        )
   if (compact) {
     return (
       <Tooltip label={label}>
@@ -77,7 +90,7 @@ export function AddToUpNextButton({
         data-disabled={atFront ? true : undefined}
         aria-disabled={atFront ? true : undefined}
       >
-        {queued ? 'Queued' : 'Queue'}
+        {queued ? t('ui.queued', 'Queued') : t('ui.queue', 'Queue')}
       </Button>
     </Tooltip>
   )

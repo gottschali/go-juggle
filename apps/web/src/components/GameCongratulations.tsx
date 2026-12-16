@@ -9,6 +9,7 @@ import {
   type Achievement,
 } from '../lib/siteswapGame/share'
 import { ShareButton } from './ShareButton'
+import { useTranslation } from 'react-i18next'
 
 interface GameCongratulationsProps {
   /** What was achieved; null keeps the screen closed. */
@@ -25,11 +26,12 @@ const reached = (achievement: Achievement) =>
  * every level in words and a button to share it, to challenge friends.
  */
 export function GameCongratulations({ achievement, onClose }: GameCongratulationsProps) {
+  const { t } = useTranslation()
   return (
     <Modal
       opened={achievement !== null}
       onClose={onClose}
-      title="Congratulations"
+      title={t('siteswapGame.congratulations', 'Congratulations')}
       centered
       // Above the full screen game (300) and below the confetti (500).
       zIndex={450}
@@ -43,8 +45,8 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
             <Stack gap={2}>
               <Text fw={700} size="lg">
                 {achievement.kind === 'hardcore-record'
-                  ? 'A new hardcore record!'
-                  : 'You cleared the game!'}
+                  ? t('siteswapGame.aNewHardcoreRecord', 'A new hardcore record!')
+                  : t('siteswapGame.youClearedTheGame', 'You cleared the game!')}
               </Text>
               <Text c="dimmed">{achievementTitle(achievement, LEVELS.length)}</Text>
             </Stack>
@@ -59,16 +61,16 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
               <ShareButton
                 size={22}
                 content={() => ({
-                  title: 'Siteswap Game',
+                  title: t('siteswapGame.siteswapGame', 'Siteswap Game'),
                   text: shareText(achievement, reached(achievement)),
                   url: `${window.location.origin}/apps/game`,
                 })}
               />
               <Text size="sm" c="dimmed">
-                Challenge a friend
+                {t('siteswapGame.challengeAFriend', 'Challenge a friend')}
               </Text>
             </Group>
-            <Button onClick={onClose}>Keep playing</Button>
+            <Button onClick={onClose}>{t('siteswapGame.keepPlaying', 'Keep playing')}</Button>
           </Group>
         </Stack>
       )}

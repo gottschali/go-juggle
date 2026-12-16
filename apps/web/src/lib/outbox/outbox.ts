@@ -1,4 +1,5 @@
 import type { NewOutboxEntry, OutboxEntry, OutboxStore, SendResult } from './types'
+import i18next from 'i18next'
 
 export interface OutboxOptions {
   store: OutboxStore
@@ -22,7 +23,7 @@ export class RefusedError extends Error {
   readonly status: number
   constructor(status: number, detail: string) {
     super(detail)
-    this.name = 'RefusedError'
+    this.name = i18next.t('ui.refusederror', 'RefusedError')
     this.status = status
   }
 }

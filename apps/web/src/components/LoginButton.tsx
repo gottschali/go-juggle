@@ -2,6 +2,8 @@ import { Button, Modal, type ButtonProps } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { LoginForm, type LoginMode } from './LoginForm'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /**
  * A button opening the login form in a modal, for pages that work without
@@ -10,10 +12,11 @@ import { LoginForm, type LoginMode } from './LoginForm'
  * creating an account, for an invitation to sign up rather than back in.
  */
 export function LoginButton({
-  label = 'Log in',
+  label = i18next.t('shared.logIn', 'Log in'),
   mode = 'login',
   ...props
 }: { label?: string; mode?: LoginMode } & ButtonProps) {
+  const { t } = useTranslation()
   const me = useCurrentUser()
   const [opened, { open, close }] = useDisclosure(false)
   return (
@@ -24,7 +27,11 @@ export function LoginButton({
       <Modal
         opened={opened && !me.data}
         onClose={close}
-        title={mode === 'register' ? 'Join Go Juggle' : 'Log in'}
+        title={
+          mode === 'register'
+            ? t('logs.joinGoJuggle', 'Join Go Juggle')
+            : t('shared.logIn', 'Log in')
+        }
       >
         <LoginForm initialMode={mode} />
       </Modal>

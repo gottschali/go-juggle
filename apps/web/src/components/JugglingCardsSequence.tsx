@@ -26,6 +26,7 @@ import { JugglingCardsDiagram } from './JugglingCardDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './JugglingCardsSequence.module.css'
 import { dangerColor, invalidColor, neutralColor } from '../colors'
+import { useTranslation, Trans } from 'react-i18next'
 
 interface JugglingCardsSequenceProps {
   balls: number
@@ -47,6 +48,7 @@ export function JugglingCardsSequence({
   onRemove,
   onClear,
 }: JugglingCardsSequenceProps) {
+  const { t } = useTranslation()
   // A plain PointerSensor covers touch input too (it listens for pointer
   // events, not the legacy mouse-only HTML5 DnD API), which is what makes
   // this work on mobile.
@@ -79,7 +81,10 @@ export function JugglingCardsSequence({
   if (selected.length === 0) {
     return (
       <Text ta="center" c="dimmed" py="xl">
-        Pick cards above to build a juggling sequence.
+        {t(
+          'jugglingCards.pickCardsAboveToBuildAJugglingSequence',
+          'Pick cards above to build a juggling sequence.',
+        )}
       </Text>
     )
   }
@@ -102,10 +107,12 @@ export function JugglingCardsSequence({
     <Stack gap="md">
       <Group justify="space-between">
         <Text fw={600}>
-          Sequence{' '}
-          <Text component="span" size="sm" c="dimmed">
-            (drag to reorder)
-          </Text>
+          <Trans i18nKey="jugglingCards.sequenceDragToReorder">
+            Sequence{' '}
+            <Text component="span" size="sm" c="dimmed">
+              (drag to reorder)
+            </Text>
+          </Trans>
         </Text>
         <Button
           size="compact-sm"
@@ -114,14 +121,17 @@ export function JugglingCardsSequence({
           leftSection={<DeleteIcon size={14} />}
           onClick={onClear}
         >
-          Clear
+          {t('common:clear', 'Clear')}
         </Button>
       </Group>
 
       {patternCount !== null && (
         <Text size="sm" c="dimmed">
-          {patternCount.toString()} distinct juggling pattern{patternCount === 1n ? '' : 's'} of
-          period {selected.length} are possible with these cards.
+          {t(
+            'jugglingCards.cardSequencePatternCount',
+            '{{count}} distinct juggling patterns of period {{period}} are possible with these cards.',
+            { count: patternCount.toString(), period: selected.length },
+          )}
         </Text>
       )}
 
@@ -169,7 +179,13 @@ export function JugglingCardsSequence({
 
       {!closed ? (
         <Text c="dimmed" ta="center">
-          Return to {compositionLabel(selected[0].arrival)} to close the loop.
+          {t(
+            'jugglingCards.returnToCloseCardSequenceLoop',
+            'Return to {{state}} to close the loop.',
+            {
+              state: compositionLabel(selected[0].arrival),
+            },
+          )}
         </Text>
       ) : throws !== null && notationQuery.isPending ? (
         <Group justify="center" gap="xs">
@@ -177,15 +193,21 @@ export function JugglingCardsSequence({
         </Group>
       ) : !isValid || throws === null ? (
         <Text c={invalidColor} ta="center">
-          This card walk does not resolve to a valid siteswap.
+          {t(
+            'jugglingCards.thisCardWalkDoesNotResolveToAValid',
+            'This card walk does not resolve to a valid siteswap.',
+          )}
         </Text>
       ) : (
         <Stack align="center" gap={4}>
           <SiteswapLink pattern={notation} />
           {ballsMismatch && (
             <Text size="sm" c={invalidColor}>
-              The active throws only use {averageHeight} balls (some balls are parked aloft for the
-              whole period).
+              {t(
+                'jugglingCards.theActiveThrowsOnlyUseAverageHeightBalls',
+                'The active throws only use {{averageHeight}} balls (some balls are parked aloft for the whole period).',
+                { averageHeight },
+              )}
             </Text>
           )}
         </Stack>
@@ -202,13 +224,16 @@ interface SequenceRowContentProps {
 }
 
 function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowContentProps) {
+  const { t } = useTranslation()
   return (
     <Group justify="space-between" wrap="nowrap">
       <Group gap="xs" wrap="nowrap">
         <ActionIcon
           color={neutralColor}
           className={classes.handle}
-          aria-label={`Reorder card ${index + 1}`}
+          aria-label={t('jugglingCards.reorderCardIndex', 'Reorder card {{index}}', {
+            index: index + 1,
+          })}
           data-testid={`sequence-chip-${index}`}
           {...handleProps}
         >
@@ -224,7 +249,9 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
           color={dangerColor}
           variant="transparent"
           onClick={onRemove}
-          aria-label={`Remove card ${index + 1}`}
+          aria-label={t('jugglingCards.removeCardIndex', 'Remove card {{index}}', {
+            index: index + 1,
+          })}
         >
           <RemoveIcon size={14} />
         </ActionIcon>

@@ -17,6 +17,7 @@ import type { LayoutId, Positions, SimLink } from '../graph/layouts/types'
 import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceConfig'
 import { SiteswapLink } from './SiteswapLink'
 import { accentColor, dangerColor, neutralColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The drawing's height for its width: landscape on a wide screen, square
@@ -133,6 +134,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     },
     ref,
   ) {
+    const { t } = useTranslation()
     const svgRef = useRef<SVGSVGElement>(null)
     const [derivedPattern, setDerivedPattern] = useState<string | null>(null)
     const [segments, setSegments] = useState<SelectionSegment[]>([])
@@ -519,24 +521,34 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           }}
         >
           {exploreHref && (
-            <Tooltip label="Open in the graph app">
+            <Tooltip label={t('stateGraph.openInTheGraphApp', 'Open in the graph app')}>
               <ActionIcon
                 component={Link}
                 to={exploreHref}
                 color={neutralColor}
                 size="sm"
-                aria-label="Open in the graph app"
+                aria-label={t('stateGraph.openInTheGraphApp', 'Open in the graph app')}
                 style={{ position: 'absolute', top: 6, right: 6, zIndex: 1 }}
               >
                 <StateGraphIcon size={14} />
               </ActionIcon>
             </Tooltip>
           )}
-          <Tooltip label={expanded ? 'Exit full screen' : 'Full screen'}>
+          <Tooltip
+            label={
+              expanded
+                ? t('shared.exitFullScreen', 'Exit full screen')
+                : t('shared.fullScreen', 'Full screen')
+            }
+          >
             <ActionIcon
               color={neutralColor}
               size="sm"
-              aria-label={expanded ? 'Exit full screen' : 'Full screen'}
+              aria-label={
+                expanded
+                  ? t('shared.exitFullScreen', 'Exit full screen')
+                  : t('shared.fullScreen', 'Full screen')
+              }
               onClick={toggleFullscreen}
               style={{ position: 'absolute', top: 6, right: exploreHref ? 34 : 6, zIndex: 1 }}
             >
@@ -548,7 +560,11 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
         {!hideStats && (
           <Text size="xs" c="dimmed">
-            {stats.nodes} states · {stats.edges} transitions
+            {t(
+              'stateGraph.nodesStatesEdgesTransitions',
+              '{{nodes}} states · {{edges}} transitions',
+              { nodes: stats.nodes, edges: stats.edges },
+            )}
           </Text>
         )}
 
@@ -557,7 +573,10 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           <>
             {!hasInteracted ? (
               <Text size="sm" c="dimmed">
-                Click edges to build a siteswap cycle. Drag nodes to rearrange.
+                {t(
+                  'stateGraph.clickEdgesToBuildASiteswapCycleDragNodes',
+                  'Click edges to build a siteswap cycle. Drag nodes to rearrange.',
+                )}
               </Text>
             ) : segments.length === 0 ? null : (
               <Stack gap="xs">
@@ -568,14 +587,14 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                       <Paper key={segIdx} p="xs" radius="sm">
                         <Group gap={4} align="center">
                           <Text size="xs" c="dimmed">
-                            starting at
+                            {t('stateGraph.startingAt', 'starting at')}
                           </Text>
                           <Badge variant="outline" color={accentColor} radius="sm" tt="none" px={6}>
                             <Code fz="xs">{seg.startSource}</Code>
                           </Badge>
-                          <Tooltip label="Remove">
+                          <Tooltip label={t('common:remove', 'Remove')}>
                             <ActionIcon
-                              aria-label="Remove"
+                              aria-label={t('common:remove', 'Remove')}
                               size="xs"
                               color={dangerColor}
                               onClick={() => removeSegment(segIdx)}
@@ -624,9 +643,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                                 {/* eslint-disable-next-line gojuggle/no-em-dash -- arrow glyph, not a written dash */}
                                 —{item.value}→
                               </Text>
-                              <Tooltip label="Erase this step">
+                              <Tooltip label={t('stateGraph.eraseThisStep', 'Erase this step')}>
                                 <ActionIcon
-                                  aria-label="Erase this step"
+                                  aria-label={t('stateGraph.eraseThisStep', 'Erase this step')}
                                   size="xs"
                                   color={neutralColor}
                                   onClick={() => eraseStep(segIdx, item.keyIdx)}
@@ -637,9 +656,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                             </Group>
                           ),
                         )}
-                        <Tooltip label="Remove this path">
+                        <Tooltip label={t('stateGraph.removeThisPath', 'Remove this path')}>
                           <ActionIcon
-                            aria-label="Remove this path"
+                            aria-label={t('stateGraph.removeThisPath', 'Remove this path')}
                             size="sm"
                             color={dangerColor}
                             onClick={() => removeSegment(segIdx)}
@@ -657,7 +676,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
             {derivedPattern ? (
               <Group gap="xs">
                 <Text size="sm" c="dimmed">
-                  Selected pattern:
+                  {t('stateGraph.selectedPattern', 'Selected pattern:')}
                 </Text>
                 <SiteswapLink pattern={derivedPattern} />
               </Group>

@@ -51,6 +51,8 @@ import { BarMark, BarEditor } from './BarEditor'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /**
  * One ordered entry of a plan or a template: a trick to practise, a note
@@ -122,12 +124,13 @@ interface PlanEntryListProps<E extends PlanListEntry> {
 }
 
 function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | undefined }) {
+  const { t } = useTranslation()
   if (entry.kind === 'review_slot') {
     return (
       <Group gap={4} wrap="nowrap" flex={1} miw={0}>
         <ReviewSlotIcon size={14} />
         <Text size="sm" c="dimmed">
-          Review slot
+          {t('list.reviewSlot', 'Review slot')}
         </Text>
       </Group>
     )
@@ -143,7 +146,7 @@ function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | unde
   if (!trick) {
     return (
       <Text size="sm" c="dimmed" flex={1}>
-        Trick
+        {t('shared.trick', 'Trick')}
       </Text>
     )
   }
@@ -170,6 +173,7 @@ function EntryBarModal<E extends PlanListEntry>({
   opened: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const save = useMutation({
     mutationFn: (fields: { bar: Bar | null; alarm: boolean }) =>
       api.update(entry.id, { note: entry.note, bar: fields.bar, alarm: fields.alarm }),
@@ -184,17 +188,30 @@ function EntryBarModal<E extends PlanListEntry>({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={entry.bar ? 'Change the bar' : 'Set a bar'}
+      title={entry.bar ? t('list.changeTheBar', 'Change the bar') : t('list.setABar', 'Set a bar')}
       size="sm"
     >
       <Stack gap="xs">
         <Text size="xs" c="dimmed">
-          {entry.achieved != null ? `${entryProgress(entry)} so far. ` : ''}
+          {entry.achieved != null
+            ? t('list.entryProgressSoFar', '{{entryProgress}} so far.', {
+                entryProgress: entryProgress(entry),
+              })
+            : ''}
           {entry.fromOverride
-            ? "This entry's own bar, which decides when it is ticked off."
+            ? t(
+                'list.thisEntrysOwnBarWhichDecidesWhenItIs',
+                "This entry's own bar, which decides when it is ticked off.",
+              )
             : entry.bar
-              ? "The trick's own bar. Saving here gives this entry one of its own instead."
-              : 'What counts as having practised it in this session.'}
+              ? t(
+                  'list.theTricksOwnBarSavingHereGivesThisEntry',
+                  "The trick's own bar. Saving here gives this entry one of its own instead.",
+                )
+              : t(
+                  'list.whatCountsAsHavingPractisedItInThis',
+                  'What counts as having practised it in this session.',
+                )}
         </Text>
         <BarEditor
           value={entry.bar}
@@ -206,7 +223,7 @@ function EntryBarModal<E extends PlanListEntry>({
           error={save.error}
           onSave={(bar, alarm) => save.mutate({ bar, alarm })}
           onClear={entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined}
-          clearLabel="Use the trick's bar"
+          clearLabel={t('list.useTheTricksBar', "Use the trick's bar")}
         />
       </Stack>
     </Modal>
@@ -230,6 +247,7 @@ function EntryRow<E extends PlanListEntry>({
   removeLabel: string
   onChanged: () => void
 }) {
+  const { t } = useTranslation()
   const [editingBar, setEditingBar] = useState(false)
   const trick = entry.trick
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -257,7 +275,7 @@ function EntryRow<E extends PlanListEntry>({
         <ActionIcon
           color={neutralColor}
           size="sm"
-          aria-label="Drag to reorder"
+          aria-label={t('shared.dragToReorder', 'Drag to reorder')}
           // PointerSensor only sees a touch drag if the browser is told
           // not to scroll from the handle instead (dnd-kit's touch-action
           // requirement), which is why reordering did nothing on a phone.
@@ -275,16 +293,25 @@ function EntryRow<E extends PlanListEntry>({
         <BarMark bar={entry.bar} fromOverride={entry.fromOverride} />
       ) : null}
       {entry.alarm && entry.ringsAt == null ? (
-        <StatusMark icon={AlarmIcon} color={alarmColor} tooltip="Rings when the time is up">
-          Alarm
+        <StatusMark
+          icon={AlarmIcon}
+          color={alarmColor}
+          tooltip={t('list.ringsWhenTheTimeIsUp', 'Rings when the time is up')}
+        >
+          {t('list.alarm', 'Alarm')}
         </StatusMark>
       ) : null}
       {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
       {editable ? (
-        <MoreActionsMenu label={trick ? trickLabel(trick) : 'this entry'} compact>
+        <MoreActionsMenu
+          label={trick ? trickLabel(trick) : t('list.thisEntry', 'this entry')}
+          compact
+        >
           {entry.kind !== 'note' ? (
             <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
-              {entry.bar ? 'Change the bar' : 'Set a bar'}
+              {entry.bar
+                ? t('list.changeTheBar', 'Change the bar')
+                : t('list.setABar', 'Set a bar')}
             </Menu.Item>
           ) : null}
           {menuItems?.(entry, onChanged)}
@@ -327,6 +354,7 @@ function AddEntry<E extends PlanListEntry>({
   constraints?: TrickConstraints
   constraintsControl?: ReactNode
 }) {
+  const { t } = useTranslation()
   const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
   // While the advanced search adds several tricks, the picker around it stays.
   const [searching, setSearching] = useState(false)
@@ -350,7 +378,7 @@ function AddEntry<E extends PlanListEntry>({
           leftSection={<AddIcon size={14} />}
           onClick={() => setAdding(adding === 'trick' ? null : 'trick')}
         >
-          Trick
+          {t('shared.trick', 'Trick')}
         </Button>
         <Button
           size="compact-sm"
@@ -358,9 +386,14 @@ function AddEntry<E extends PlanListEntry>({
           leftSection={<PlanNoteIcon size={14} />}
           onClick={() => setAdding(adding === 'note' ? null : 'note')}
         >
-          Note
+          {t('shared.note', 'Note')}
         </Button>
-        <Tooltip label="A space for the scheduler to fill from the review queue">
+        <Tooltip
+          label={t(
+            'list.aSpaceForTheSchedulerToFillFromTheReview',
+            'A space for the scheduler to fill from the review queue',
+          )}
+        >
           <Button
             size="compact-sm"
             variant="subtle"
@@ -369,7 +402,7 @@ function AddEntry<E extends PlanListEntry>({
             onClick={() => add.mutate({ id: uuidv7(), kind: 'review_slot' })}
             loading={add.isPending && add.variables?.kind === 'review_slot'}
           >
-            Review slot
+            {t('list.reviewSlot', 'Review slot')}
           </Button>
         </Tooltip>
         {constraintsControl}
@@ -379,7 +412,7 @@ function AddEntry<E extends PlanListEntry>({
         <TrickPicker
           value=""
           onChange={(trickId) => add.mutate({ id: uuidv7(), kind: 'trick', trickId })}
-          placeholder="Which trick?"
+          placeholder={t('shared.whichTrick', 'Which trick?')}
           exclude={entryTrickIds(entries)}
           constraints={constraints}
           multiple
@@ -393,8 +426,8 @@ function AddEntry<E extends PlanListEntry>({
         <Group gap="xs">
           <TextInput
             size="xs"
-            placeholder="Stretch 5 minutes"
-            aria-label="Note"
+            placeholder={t('list.stretch5Minutes', 'Stretch 5 minutes')}
+            aria-label={t('shared.note', 'Note')}
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
             w={240}
@@ -406,7 +439,7 @@ function AddEntry<E extends PlanListEntry>({
             disabled={note.trim() === ''}
             loading={add.isPending && add.variables?.kind === 'note'}
           >
-            Add
+            {t('common:add', 'Add')}
           </Button>
         </Group>
       ) : null}
@@ -427,9 +460,9 @@ export function PlanEntryList<E extends PlanListEntry>({
   api,
   trailing,
   entryMenuItems,
-  removeLabel = 'Remove from the plan',
+  removeLabel = i18next.t('list.removeFromThePlan', 'Remove from the plan'),
   editable = true,
-  emptyText = 'Nothing planned yet.',
+  emptyText = i18next.t('list.nothingPlannedYet', 'Nothing planned yet.'),
   constraints,
   constraintsControl,
 }: PlanEntryListProps<E>) {

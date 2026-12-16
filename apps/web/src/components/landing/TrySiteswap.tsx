@@ -4,12 +4,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PlayIcon, SiteswapInfoIcon } from '../../icons'
 import { siteswapInfoHref } from '../../lib/routes'
 import { SiteswapPatternInput } from '../SiteswapPatternInput'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The start page's way in: a siteswap to type, which opens its Siteswap Info
  * page, and a Play button beside it that opens the Siteswap Game.
  */
 export function TrySiteswap() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [pattern, setPattern] = useState('531')
   return (
@@ -24,10 +26,14 @@ export function TrySiteswap() {
       <Group align="flex-end" gap="sm" maw={480}>
         <Group align="flex-end" gap="sm" wrap="nowrap" flex={1} miw={240}>
           <Box flex={1}>
-            <SiteswapPatternInput label="Try a siteswap" value={pattern} onChange={setPattern} />
+            <SiteswapPatternInput
+              label={t('ui.tryASiteswap', 'Try a siteswap')}
+              value={pattern}
+              onChange={setPattern}
+            />
           </Box>
           <Button type="submit" size="md" leftSection={<SiteswapInfoIcon />} mb={1}>
-            Info
+            {t('shared.info', 'Info')}
           </Button>
         </Group>
         <Button
@@ -38,7 +44,7 @@ export function TrySiteswap() {
           leftSection={<PlayIcon />}
           mb={1}
         >
-          Play
+          {t('shared.play', 'Play')}
         </Button>
       </Group>
     </form>

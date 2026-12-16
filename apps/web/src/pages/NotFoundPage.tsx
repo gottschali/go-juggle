@@ -6,6 +6,7 @@ import { DroppedBalls } from '../components/DroppedBalls'
 import { ErrorReport } from '../components/ErrorReport'
 import { BackIcon, DashboardIcon } from '../icons'
 import { updateForMissingPage } from '../lib/appUpdate'
+import { Trans, useTranslation } from 'react-i18next'
 
 /**
  * A URL no route matches, inside the app's header and navigation so the
@@ -13,6 +14,7 @@ import { updateForMissingPage } from '../lib/appUpdate'
  * to the tools, and a broken link to report. A crash is JugglingErrorPage.
  */
 export default function NotFoundPage() {
+  const { t } = useTranslation()
   const { pathname, search, hash, key } = useLocation()
   const navigate = useNavigate()
   const path = `${pathname}${search}${hash}`
@@ -33,7 +35,10 @@ export default function NotFoundPage() {
         <Stack align="center" gap="md">
           <Loader />
           <Text c="dimmed" ta="center">
-            Loading the newest version of Go Juggle...
+            {t(
+              'pages.loadingTheNewestVersionOfGoJuggle',
+              'Loading the newest version of Go Juggle...',
+            )}
           </Text>
         </Stack>
       </Container>
@@ -45,11 +50,14 @@ export default function NotFoundPage() {
         <DroppedBalls />
         <Stack align="center" gap="xs">
           <Title order={1} size="h2" ta="center">
-            Page not found
+            {t('pages.pageNotFound', 'Page not found')}
           </Title>
           <Text c="dimmed" ta="center" maw={440}>
-            Nothing lives at <Code>{path}</Code> (error 404). The link may be old, or the address
-            mistyped.
+            <Trans
+              i18nKey="pages.notFoundPathMessage"
+              values={{ path }}
+              components={{ path: <Code /> }}
+            />
           </Text>
         </Stack>
         <Group justify="center">
@@ -60,11 +68,11 @@ export default function NotFoundPage() {
               leftSection={<BackIcon size={18} />}
               onClick={() => navigate(-1)}
             >
-              Back
+              {t('common:back', 'Back')}
             </Button>
           ) : null}
           <Button component={Link} to="/" leftSection={<DashboardIcon size={18} />}>
-            Home
+            {t('shared.home', 'Home')}
           </Button>
           <Button
             component={Link}
@@ -77,11 +85,18 @@ export default function NotFoundPage() {
         </Group>
         <Paper p="md" w="100%">
           <Text size="sm" mb="sm">
-            Followed a link here from Go Juggle itself? Then it's ours to fix: let us know.
+            {t(
+              'pages.followedALinkHereFromGoJuggleItselfThen',
+              "Followed a link here from Go Juggle itself? Then it's ours to fix: let us know.",
+            )}
           </Text>
           <ErrorReport
-            subject={`Go Juggle: page not found (${pathname})`.slice(0, 120)}
-            details={`404 Not Found: ${path}`}
+            subject={t(
+              'pages.goJugglePageNotFoundPathname',
+              'Go Juggle: page not found ({{pathname}})',
+              { pathname },
+            ).slice(0, 120)}
+            details={t('pages.notFoundPath', '404 Not Found: {{path}}', { path })}
           />
         </Paper>
       </Stack>

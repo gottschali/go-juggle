@@ -3,6 +3,7 @@ import { curvePath } from '../graph/renderers/edgePath'
 import { ballCount, compareThrows } from '../lib/siteswapExplorer'
 import type { PatternEdge, PatternNode } from '../lib/patternGraph'
 import { formatThrows } from '../lib/siteswapNotation'
+import { useTranslation } from 'react-i18next'
 
 interface SiteswapExplorerGraphProps {
   nodes: Record<string, PatternNode>
@@ -121,6 +122,7 @@ export function SiteswapExplorerGraph({
   currentId,
   onSelectNode,
 }: SiteswapExplorerGraphProps) {
+  const { t } = useTranslation()
   const list = useMemo(() => Object.values(nodes), [nodes])
   const { positions, width, height, periods, bandCenter, balls, levels } = useMemo(
     () => computeLayout(list),
@@ -141,7 +143,11 @@ export function SiteswapExplorerGraph({
               strokeWidth="1"
             />
             <text x={8} y={TOP + level * ROW_H + 4} fontSize="10" fill={DIMMED}>
-              {level === 0 ? 'Ground' : `Max ${formatThrows([balls + level])}`}
+              {level === 0
+                ? t('siteswapExplorer.ground', 'Ground')
+                : t('siteswapExplorer.maxVal', 'Max {{val}}', {
+                    val: formatThrows([balls + level]),
+                  })}
             </text>
           </g>
         ))}
@@ -155,7 +161,7 @@ export function SiteswapExplorerGraph({
             fill={DIMMED}
             fontWeight="700"
           >
-            Period {period}
+            {t('siteswapExplorer.period2', 'Period {{period}}', { period })}
           </text>
         ))}
         {edges.map((edge) => {

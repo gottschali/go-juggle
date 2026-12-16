@@ -1,6 +1,7 @@
 import { Chip, Group, SegmentedControl, Text, Tooltip } from '@mantine/core'
 import { HandSideIcon } from '../icons'
 import { sideLabel, type HandRequirement, type HandSide } from '../lib/handSide'
+import { useTranslation } from 'react-i18next'
 
 /** A hand, mirrored for the left. */
 export function HandSideMark({ side, size = 12 }: { side: HandSide; size?: number }) {
@@ -15,14 +16,19 @@ export function HandSideMark({ side, size = 12 }: { side: HandSide; size?: numbe
 
 /** A small "L"/"R" with the hand, for a log's or goal's side. */
 export function HandSideLabel({ side }: { side: HandSide }) {
+  const { t } = useTranslation()
   return (
-    <Tooltip label={`${sideLabel(side)} side`}>
+    <Tooltip
+      label={t('practiceTools.sideLabelSide', '{{sideLabel}} side', { sideLabel: sideLabel(side) })}
+    >
       <Group
         gap={2}
         wrap="nowrap"
         c="dimmed"
         role="img"
-        aria-label={`${sideLabel(side)} side`}
+        aria-label={t('practiceTools.sideLabelSide', '{{sideLabel}} side', {
+          sideLabel: sideLabel(side),
+        })}
         style={{ flexShrink: 0 }}
       >
         <HandSideMark side={side} />
@@ -52,10 +58,11 @@ export function HandSidePicker({
    */
   anyLabel?: string
 }) {
+  const { t } = useTranslation()
   return (
     <SegmentedControl
       size="xs"
-      aria-label="Side"
+      aria-label={t('practiceTools.side', 'Side')}
       value={value}
       onChange={(v) => onChange(v as HandSide | '')}
       data={[
@@ -89,27 +96,32 @@ export function HandRequirementPicker({
   value: HandRequirement | ''
   onChange: (side: HandRequirement | '') => void
 }) {
+  const { t } = useTranslation()
   const left = value === 'both' || value === 'left'
   const right = value === 'both' || value === 'right'
   const set = (left: boolean, right: boolean) => {
     onChange(left && right ? 'both' : left ? 'left' : right ? 'right' : '')
   }
   return (
-    <Group gap="xs" role="group" aria-label="Hands required">
+    <Group gap="xs" role="group" aria-label={t('practiceTools.handsRequired', 'Hands required')}>
       <Chip size="xs" checked={left} onChange={(checked) => set(checked, right)}>
         <Group gap={4} wrap="nowrap">
           <HandSideMark side="left" />
-          Left
+          {t('practiceTools.left', 'Left')}
         </Group>
       </Chip>
       <Chip size="xs" checked={right} onChange={(checked) => set(left, checked)}>
         <Group gap={4} wrap="nowrap">
-          Right
+          {t('practiceTools.right', 'Right')}
           <HandSideMark side="right" />
         </Group>
       </Chip>
       <Text size="xs" c="dimmed" aria-live="polite">
-        {value === 'both' ? 'Each hand separately' : value === '' ? 'All logs' : 'One hand only'}
+        {value === 'both'
+          ? t('practiceTools.eachHandSeparately', 'Each hand separately')
+          : value === ''
+            ? t('practiceTools.allLogs', 'All logs')
+            : t('practiceTools.oneHandOnly', 'One hand only')}
       </Text>
     </Group>
   )

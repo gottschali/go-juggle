@@ -6,6 +6,8 @@ import classes from './ExperimentalRibbon.module.css'
 import { experimentalColor } from '../colors'
 import { FeedbackModal } from './FeedbackForm'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /** What a beta mark's tooltip says: the click is the way to tell us. */
 const betaTooltip = "Still in beta: click to tell us what you think or what doesn't work"
@@ -23,7 +25,11 @@ interface ExperimentalRibbonProps {
  * feature that is a whole view rather than one control, BetaMark beside its
  * title says the same.
  */
-export function ExperimentalRibbon({ children, label = 'Beta' }: ExperimentalRibbonProps) {
+export function ExperimentalRibbon({
+  children,
+  label = i18next.t('ui.beta', 'Beta'),
+}: ExperimentalRibbonProps) {
+  const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
   return (
     <Box className={classes.wrapper}>
@@ -38,7 +44,7 @@ export function ExperimentalRibbon({ children, label = 'Beta' }: ExperimentalRib
           size="xs"
           radius="sm"
           onClick={open}
-          aria-label={`${label}: send feedback`}
+          aria-label={t('ui.labelSendFeedback', '{{label}}: send feedback', { label })}
         >
           {label}
         </Badge>
@@ -64,6 +70,7 @@ export function BetaMark({
    */
   onOpenChange?: (opened: boolean) => void
 }) {
+  const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false, {
     onOpen: () => onOpenChange?.(true),
     onClose: () => onOpenChange?.(false),
@@ -71,9 +78,9 @@ export function BetaMark({
   return (
     <>
       <Tooltip label={betaTooltip} multiline maw={280}>
-        <UnstyledButton onClick={open} aria-label="Beta: send feedback">
+        <UnstyledButton onClick={open} aria-label={t('ui.betaSendFeedback', 'Beta: send feedback')}>
           <StatusMark icon={ExperimentalIcon} color={experimentalColor}>
-            Beta
+            {t('ui.beta', 'Beta')}
           </StatusMark>
         </UnstyledButton>
       </Tooltip>
@@ -89,9 +96,12 @@ export function BetaMark({
  * does.
  */
 export function AppBetaMark() {
+  const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
-  const tooltip =
-    "Go Juggle is still early: much is moving. Click to tell us what you think or what doesn't work"
+  const tooltip = t(
+    'ui.goJuggleIsStillEarlyMuchIsMovingClickTo',
+    "Go Juggle is still early: much is moving. Click to tell us what you think or what doesn't work",
+  )
   return (
     <>
       <Tooltip label={tooltip} multiline maw={280}>
@@ -106,9 +116,9 @@ export function AppBetaMark() {
           size="xs"
           radius="sm"
           onClick={open}
-          aria-label="Beta: send feedback"
+          aria-label={t('ui.betaSendFeedback', 'Beta: send feedback')}
         >
-          Beta
+          {t('ui.beta', 'Beta')}
         </Badge>
       </Tooltip>
       <Tooltip label={tooltip} multiline maw={280}>
@@ -117,7 +127,7 @@ export function AppBetaMark() {
           variant="transparent"
           c={experimentalColor}
           onClick={open}
-          aria-label="Beta: send feedback"
+          aria-label={t('ui.betaSendFeedback', 'Beta: send feedback')}
         >
           <ExperimentalIcon size={18} />
         </ActionIcon>

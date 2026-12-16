@@ -7,6 +7,8 @@ import type { PracticeLog } from '../api/types'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { DurationInput } from './DurationInput'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * Corrects one log: the value and when it was practiced. For fixing a
@@ -22,6 +24,7 @@ export function EditLogModal({
   opened: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [value, setValue] = useState<number | ''>(log.maxValue ?? '')
   // A catches log may carry the time of its run too (#203); clearing it
@@ -56,15 +59,25 @@ export function EditLogModal({
   })
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Edit log" size="sm">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('shared.editNoun', 'Edit {{noun}}', { noun: entityName('log', 1) })}
+      size="sm"
+    >
       <Stack gap="xs">
         {log.metric === 'duration' ? (
-          <DurationInput value={value} onChange={setValue} label="Duration" size="xs" />
+          <DurationInput
+            value={value}
+            onChange={setValue}
+            label={t('shared.duration', 'Duration')}
+            size="xs"
+          />
         ) : (
           <>
             <NumberInput
               size="xs"
-              label="Catches"
+              label={t('shared.catchesLabel', 'Catches')}
               min={0}
               value={value}
               onChange={(v) => setValue(v === '' ? '' : Number(v))}
@@ -72,8 +85,11 @@ export function EditLogModal({
             <DurationInput
               value={seconds}
               onChange={setSeconds}
-              label="Time"
-              description="How long the run took, if you timed it"
+              label={t('shared.time', 'Time')}
+              description={t(
+                'logs.howLongTheRunTookIfYouTimedIt',
+                'How long the run took, if you timed it',
+              )}
               size="xs"
             />
           </>
@@ -81,19 +97,22 @@ export function EditLogModal({
         <TextInput
           type="datetime-local"
           size="xs"
-          label="Practiced"
+          label={t('logs.practiced', 'Practiced')}
           value={at}
           onChange={(e) => setAt(e.currentTarget.value)}
         />
         {log.sessionId ? (
           <Text size="xs" c="dimmed">
-            This log belongs to a session, which keeps its own times.
+            {t(
+              'logs.thisLogBelongsToASessionWhichKeepsItsOwn',
+              'This log belongs to a session, which keeps its own times.',
+            )}
           </Text>
         ) : null}
-        <ErrorAlert error={save.error} title="Could not save" compact />
+        <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
           <Button
             size="xs"
@@ -101,7 +120,7 @@ export function EditLogModal({
             loading={save.isPending}
             disabled={value === '' || at === ''}
           >
-            Save
+            {t('common:save', 'Save')}
           </Button>
         </Group>
       </Stack>

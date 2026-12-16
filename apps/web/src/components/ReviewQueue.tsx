@@ -15,6 +15,7 @@ import { dueColor, neutralColor, overdueColor } from '../colors'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { LogTrickButton } from './LogTrickButton'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
 
 /** Longer trick names are cut short so the rows line up, as in the staleness suggestions. */
 const NAME_LENGTH = 25
@@ -24,27 +25,45 @@ const FETCHED = 20
 
 /** How the scheduler currently rates a trick: its interval, and the lapses behind it. */
 function ScheduleNote({ due }: { due: DueTrick }) {
+  const { t } = useTranslation()
   return (
     <Group gap={6} wrap="nowrap">
       {due.intervalDays !== null ? (
         <Tooltip
-          label={`The interval the last grade produced${due.ease !== null ? `, ease ${due.ease.toFixed(2)}` : ''}`}
+          label={
+            due.ease !== null
+              ? t(
+                  'ui.theIntervalTheLastGradeProducedEase',
+                  'The interval the last grade produced, ease {{ease}}',
+                  { ease: due.ease.toFixed(2) },
+                )
+              : t('ui.theIntervalTheLastGradeProduced', 'The interval the last grade produced')
+          }
         >
           <Text size="xs" c="dimmed">
             {due.intervalDays}d
           </Text>
         </Tooltip>
       ) : (
-        <Tooltip label="Snoozed rather than graded: a due date with no interval behind it yet">
+        <Tooltip
+          label={t(
+            'ui.snoozedRatherThanGradedADueDateWithNo',
+            'Snoozed rather than graded: a due date with no interval behind it yet',
+          )}
+        >
           <Text size="xs" c="dimmed">
-            new
+            {t('shared.new', 'new')}
           </Text>
         </Tooltip>
       )}
       {due.lapses > 0 ? (
         <StatusMark
           color={overdueColor}
-          tooltip={`Failed ${due.lapses} ${due.lapses === 1 ? 'time' : 'times'}`}
+          tooltip={t('failedCountTimes', {
+            defaultValue_one: 'Failed {{count}} time',
+            defaultValue_other: 'Failed {{count}} times',
+            count: due.lapses,
+          })}
         >
           {due.lapses}x
         </StatusMark>
@@ -55,9 +74,16 @@ function ScheduleNote({ due }: { due: DueTrick }) {
 
 /** Says a suggestion list keeps to the running session's training constraints. */
 export function ConstrainedNote() {
+  const { t } = useTranslation()
   return (
-    <StatusMark icon={FilterIcon} tooltip="Only tricks that keep to this session's constraints">
-      Constrained
+    <StatusMark
+      icon={FilterIcon}
+      tooltip={t(
+        'ui.onlyTricksThatKeepToThisSessions',
+        "Only tricks that keep to this session's constraints",
+      )}
+    >
+      {t('ui.constrained', 'Constrained')}
     </StatusMark>
   )
 }
@@ -71,6 +97,7 @@ function DueRow({
   onSnoozed: () => void
   onLog?: (trickId: string) => void
 }) {
+  const { t } = useTranslation()
   const name = trickLabel(due.trick)
   const short = truncate(name, NAME_LENGTH)
   const snooze = useMutation({ mutationFn: () => snoozeTrick(due.trick.id), onSuccess: onSnoozed })
@@ -78,7 +105,12 @@ function DueRow({
   return (
     <Group gap="xs" wrap="nowrap" align="center">
       <Group gap={6} wrap="nowrap" flex={1} miw={0}>
-        <Tooltip label={`${name}: due ${relativeTime(due.dueAt)}`}>
+        <Tooltip
+          label={t('ui.nameDueRelativeTime', '{{name}}: due {{relativeTime}}', {
+            name,
+            relativeTime: relativeTime(due.dueAt),
+          })}
+        >
           <Anchor component={Link} to={trickHref(due.trick.id)} size="sm" truncate>
             {short}
           </Anchor>
@@ -89,10 +121,10 @@ function DueRow({
         <LogTrickButton size="md" trickName={name} onLog={() => onLog(due.trick.id)} />
       ) : null}
       <AddToUpNextButton trickId={due.trick.id} trickName={name} compact />
-      <Tooltip label="Snooze: push its next review out">
+      <Tooltip label={t('ui.snoozePushItsNextReviewOut', 'Snooze: push its next review out')}>
         <ActionIcon
           color={neutralColor}
-          aria-label={`Snooze ${name}`}
+          aria-label={t('shared.snoozeName', 'Snooze {{name}}', { name })}
           onClick={() => snooze.mutate()}
           loading={snooze.isPending}
         >
@@ -117,6 +149,7 @@ export function ReviewQueue({
   /** Asked to log a trick: the page picks it in its log form. Without it the rows have no log button. */
   onLog?: (trickId: string) => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
   const constrainedBy = useConstrainedSessionId()
@@ -133,7 +166,7 @@ export function ReviewQueue({
     <Stack gap={4}>
       <Group gap={4}>
         <Text size="sm" fw={500}>
-          Due for review
+          {t('ui.dueForReview', 'Due for review')}
         </Text>
         <Badge size="xs" color={dueColor}>
           {due.length}
@@ -152,7 +185,9 @@ export function ReviewQueue({
           onClick={() => setShowAll((s) => !s)}
           w="fit-content"
         >
-          {showAll ? 'Show fewer' : `Show all ${due.length}`}
+          {showAll
+            ? t('shared.showFewer', 'Show fewer')
+            : t('ui.showAllLength', 'Show all {{length}}', { length: due.length })}
         </Button>
       ) : null}
     </Stack>

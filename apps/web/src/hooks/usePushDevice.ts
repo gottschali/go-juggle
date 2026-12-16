@@ -8,6 +8,7 @@ import {
   unsubscribe,
   type PushSupport,
 } from '../lib/push'
+import i18next from 'i18next'
 
 /**
  * Push notifications in this browser, as the settings show them:
@@ -53,17 +54,32 @@ export function usePushDevice(): PushDevice {
 
   const turnOn = useMutation({
     mutationFn: () => subscribe(keyQuery.data!),
-    meta: { errorTitle: 'Could not turn on notifications' },
+    meta: {
+      errorTitle: i18next.t(
+        'notifications.couldNotTurnOnNotifications',
+        'Could not turn on notifications',
+      ),
+    },
     onSuccess: setSubscription,
   })
   const turnOff = useMutation({
     mutationFn: () => unsubscribe(subscription!),
-    meta: { errorTitle: 'Could not turn off notifications' },
+    meta: {
+      errorTitle: i18next.t(
+        'notifications.couldNotTurnOffNotifications',
+        'Could not turn off notifications',
+      ),
+    },
     onSuccess: () => setSubscription(null),
   })
   const test = useMutation({
     mutationFn: sendTestPush,
-    meta: { errorTitle: 'Could not send a test notification' },
+    meta: {
+      errorTitle: i18next.t(
+        'notifications.couldNotSendATestNotification',
+        'Could not send a test notification',
+      ),
+    },
   })
 
   const support = pushSupport()

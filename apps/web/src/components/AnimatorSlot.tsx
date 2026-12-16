@@ -33,6 +33,8 @@ import {
 import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 // The embed shows the whole scene; layers and the camera are the full
 // animator's to change.
@@ -40,9 +42,24 @@ const LAYERS: Layers = { props: true, hands: true, traces: true, body: true, flo
 const STAGE_HEIGHT = 340
 
 const PROP_OPTIONS: { label: string; value: PropType }[] = [
-  { label: 'Balls', value: 'ball' },
-  { label: 'Rings', value: 'ring' },
-  { label: 'Clubs', value: 'club' },
+  {
+    get label() {
+      return i18next.t('shared.balls', 'Balls')
+    },
+    value: 'ball',
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.rings', 'Rings')
+    },
+    value: 'ring',
+  },
+  {
+    get label() {
+      return i18next.t('patternAnimator.clubs', 'Clubs')
+    },
+    value: 'club',
+  },
 ]
 
 const propStyle = (type: PropType): PropStyle => ({
@@ -82,13 +99,18 @@ function AnimatorSettingsMenu({
   settings: AnimatorSettings
   onChange: (next: AnimatorSettings) => void
 }) {
+  const { t } = useTranslation()
   const presets = useMemo(() => presetsFor(pattern), [pattern])
   const set = (patch: Partial<AnimatorSettings>) => onChange({ ...settings, ...patch })
   return (
     <Popover position="bottom-end" withinPortal>
-      <Tooltip label="Animation settings">
+      <Tooltip label={t('patternAnimator.animationSettings', 'Animation settings')}>
         <Popover.Target>
-          <ActionIcon variant="default" size="md" aria-label="Animation settings">
+          <ActionIcon
+            variant="default"
+            size="md"
+            aria-label={t('patternAnimator.animationSettings', 'Animation settings')}
+          >
             <SettingsIcon size={16} />
           </ActionIcon>
         </Popover.Target>
@@ -97,7 +119,7 @@ function AnimatorSettingsMenu({
         <Stack gap="sm">
           <Select
             size="xs"
-            label="Hand movement"
+            label={t('patternAnimator.handMovement', 'Hand movement')}
             value={settings.preset}
             data={presets}
             allowDeselect={false}
@@ -105,7 +127,11 @@ function AnimatorSettingsMenu({
             onChange={(v) => v && onChange(withPreset(settings, v))}
           />
           <Stack gap={2}>
-            <Text size="xs">Tempo: {settings.tempo.toFixed(1)} beats/s</Text>
+            <Text size="xs">
+              {t('patternAnimator.tempoBeatss', 'Tempo: {{tempo}} beats/s', {
+                tempo: settings.tempo.toFixed(1),
+              })}
+            </Text>
             <Slider
               size="xs"
               {...ANIMATOR_RANGES.tempo}
@@ -113,11 +139,15 @@ function AnimatorSettingsMenu({
               value={settings.tempo}
               onChange={(tempo) => set({ tempo })}
               label={null}
-              thumbLabel="Tempo"
+              thumbLabel={t('patternAnimator.tempo', 'Tempo')}
             />
           </Stack>
           <Stack gap={2}>
-            <Text size="xs">Dwell: {settings.dwellPct.toFixed(0)}%</Text>
+            <Text size="xs">
+              {t('patternAnimator.dwellPct', 'Dwell: {{dwellPct}}%', {
+                dwellPct: settings.dwellPct.toFixed(0),
+              })}
+            </Text>
             <Slider
               size="xs"
               {...ANIMATOR_RANGES.dwellPct}
@@ -125,11 +155,15 @@ function AnimatorSettingsMenu({
               value={settings.dwellPct}
               onChange={(dwellPct) => set({ dwellPct })}
               label={null}
-              thumbLabel="Dwell"
+              thumbLabel={t('shared.dwell', 'Dwell')}
             />
           </Stack>
           <Stack gap={2}>
-            <Text size="xs">Playback speed: {settings.speed.toFixed(2)}x</Text>
+            <Text size="xs">
+              {t('patternAnimator.playbackSpeedX', 'Playback speed: {{speed}}x', {
+                speed: settings.speed.toFixed(2),
+              })}
+            </Text>
             <Slider
               size="xs"
               {...ANIMATOR_RANGES.speed}
@@ -137,7 +171,7 @@ function AnimatorSettingsMenu({
               value={settings.speed}
               onChange={(speed) => set({ speed })}
               label={null}
-              thumbLabel="Playback speed"
+              thumbLabel={t('shared.playbackSpeed', 'Playback speed')}
             />
           </Stack>
         </Stack>
@@ -155,6 +189,7 @@ function AnimatorSettingsMenu({
  * (OpenPatternIn).
  */
 export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotProps) {
+  const { t } = useTranslation()
   const [playing, setPlaying] = useState(true)
   const [metronome, setMetronome] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -176,12 +211,12 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
   return (
     <Stack gap="xs">
       <Group justify="space-between" align="center" gap="xs">
-        {bare ? <span /> : <Title order={5}>Animate</Title>}
+        {bare ? <span /> : <Title order={5}>{t('shared.animate', 'Animate')}</Title>}
         {error ? null : (
           <Group gap="xs">
             <SegmentedControl
               size="xs"
-              aria-label="Props"
+              aria-label={t('shared.props', 'Props')}
               value={settings.prop}
               onChange={(v) => setSettings((s) => ({ ...s, prop: v as PropType }))}
               data={PROP_OPTIONS}
@@ -213,28 +248,44 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
           />
           {error ? (
             <Text size="sm" c="dimmed" className={classes.message}>
-              The animator can't draw this pattern yet. Try it in another animator from the Open in
-              menu above.
+              {t(
+                'patternAnimator.theAnimatorCantDrawThisPatternYetTryItIn',
+                "The animator can't draw this pattern yet. Try it in another animator from the Open in menu above.",
+              )}
             </Text>
           ) : (
             <>
-              <Tooltip label="Open in the Pattern Animator">
+              <Tooltip
+                label={t(
+                  'patternAnimator.openInThePatternAnimator',
+                  'Open in the Pattern Animator',
+                )}
+              >
                 <ActionIcon
                   component={Link}
                   to={patternAnimatorHref(pattern, { ...settings, preset })}
                   color={neutralColor}
                   size="sm"
-                  aria-label="Open in the Pattern Animator"
+                  aria-label={t(
+                    'patternAnimator.openInThePatternAnimator',
+                    'Open in the Pattern Animator',
+                  )}
                   className={classes.open}
                 >
                   <AnimatorIcon size={14} />
                 </ActionIcon>
               </Tooltip>
-              <Tooltip label={metronome ? 'Metronome off' : 'Metronome on'}>
+              <Tooltip
+                label={
+                  metronome
+                    ? t('patternAnimator.metronomeOff', 'Metronome off')
+                    : t('patternAnimator.metronomeOn', 'Metronome on')
+                }
+              >
                 <ActionIcon
                   size="lg"
                   variant={metronome ? 'filled' : 'default'}
-                  aria-label="Metronome"
+                  aria-label={t('shared.metronome', 'Metronome')}
                   aria-pressed={metronome}
                   className={classes.metronome}
                   onClick={() => {
@@ -245,11 +296,11 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
                   <MetronomeIcon size={18} />
                 </ActionIcon>
               </Tooltip>
-              <Tooltip label={playing ? 'Pause' : 'Play'}>
+              <Tooltip label={playing ? t('shared.pause', 'Pause') : t('shared.play', 'Play')}>
                 <ActionIcon
                   size="lg"
                   variant="default"
-                  aria-label={playing ? 'Pause' : 'Play'}
+                  aria-label={playing ? t('shared.pause', 'Pause') : t('shared.play', 'Play')}
                   className={classes.play}
                   onClick={() => setPlaying((p) => !p)}
                 >
@@ -270,7 +321,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
             style={{ alignSelf: 'flex-start' }}
             onClick={() => setFeedbackOpen(true)}
           >
-            Something look wrong? Let us know
+            {t('patternAnimator.somethingLookWrongLetUsKnow', 'Something look wrong? Let us know')}
           </Anchor>
           <FeedbackModal opened={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
         </>

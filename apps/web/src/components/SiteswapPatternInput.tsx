@@ -6,6 +6,8 @@ import { siteswapQueries } from '../api/siteswap'
 import { describeFeatures, featuresOf, unsupportedFeatures } from '../lib/patternFeatures'
 import { PatternSupportMatrix } from './PatternSupportMatrix'
 import { PatternValidityIcon } from './PatternValidityIcon'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 interface Props {
   value: string
@@ -23,9 +25,10 @@ interface Props {
 export function SiteswapPatternInput({
   value,
   onChange,
-  label = 'Siteswap pattern',
+  label = i18next.t('shared.siteswapPattern', 'Siteswap pattern'),
   appId,
 }: Props) {
+  const { t } = useTranslation()
   const [debouncedValue] = useDebouncedValue(value, 350)
 
   const { data } = useQuery({
@@ -45,7 +48,7 @@ export function SiteswapPatternInput({
   return (
     <TextInput
       label={label}
-      placeholder="e.g. 531, 97531"
+      placeholder={t('ui.eg53197531', 'e.g. 531, 97531')}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
       rightSection={rightSection}
@@ -54,8 +57,15 @@ export function SiteswapPatternInput({
         app?.pattern && unsupported.length > 0 ? (
           <Stack gap={4}>
             <Text size="xs" c="inherit">
-              {app.label} does not handle {describeFeatures(unsupported)} patterns. What it does
-              handle:
+              {t(
+                'ui.unsupportedPatternNotationForApp',
+                '{{label}} does not handle {{unsupported}} patterns. It supports {{supported}}.',
+                {
+                  label: app.label,
+                  unsupported: describeFeatures(unsupported),
+                  supported: describeFeatures(app.pattern.supports),
+                },
+              )}
             </Text>
             <PatternSupportMatrix supports={app.pattern.supports} needed={needed} />
           </Stack>

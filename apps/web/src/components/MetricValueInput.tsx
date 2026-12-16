@@ -19,6 +19,7 @@ import { DurationInput } from './DurationInput'
 import { DurationTimer } from './DurationTimer'
 import { MetricToggle } from './MetricToggle'
 import classes from './MetricValueInput.module.css'
+import { useTranslation } from 'react-i18next'
 
 interface MetricValueInputProps {
   metric: Metric
@@ -51,6 +52,7 @@ function CatchesInput({
 }: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'> & {
   onDuration?: (seconds: number) => void
 }) {
+  const { t } = useTranslation()
   const infoQuery = useQuery({
     ...siteswapQueries.info(siteswap ?? ''),
     enabled: Boolean(siteswap),
@@ -83,8 +85,12 @@ function CatchesInput({
       <TextInput
         size="xs"
         variant="unstyled"
-        placeholder={perRound ? 'Catches or 5r' : 'Catches'}
-        aria-label="Catches"
+        placeholder={
+          perRound
+            ? t('practiceTools.catchesOr5r', 'Catches or 5r')
+            : t('shared.catchesLabel', 'Catches')
+        }
+        aria-label={t('shared.catchesLabel', 'Catches')}
         inputMode="numeric"
         value={text}
         onChange={(e) => change(e.currentTarget.value)}
@@ -106,10 +112,15 @@ function CatchesInput({
       />
       {perRound ? (
         <Tooltip
-          label={`Count in rounds: one round of ${siteswap} is ${perRound} ${perRound === 1 ? 'catch' : 'catches'}`}
+          label={t('countInRoundsOneRoundOfSiteswapIsCount', {
+            defaultValue_one: 'Count in rounds: one round of {{siteswap}} is {{count}} catch',
+            defaultValue_other: 'Count in rounds: one round of {{siteswap}} is {{count}} catches',
+            count: perRound,
+            siteswap,
+          })}
         >
           <UnstyledButton
-            aria-label="Count in rounds"
+            aria-label={t('practiceTools.countInRounds', 'Count in rounds')}
             aria-pressed={inRounds}
             onClick={() => change(inRounds ? text.replace(/\s*r\s*$/i, '') : `${text.trim()}r`)}
             fz="xs"
@@ -138,14 +149,15 @@ function ValueField({
   asCount = false,
   onDuration,
 }: Omit<MetricValueInputProps, 'onMetricChange'> & { onDuration?: (seconds: number) => void }) {
+  const { t } = useTranslation()
   return (
     <>
       {asCount ? (
         <NumberInput
           size="xs"
           variant="unstyled"
-          placeholder="Attempts"
-          aria-label="Attempts"
+          placeholder={t('shared.attempts', 'Attempts')}
+          aria-label={t('shared.attempts', 'Attempts')}
           value={value}
           onChange={(v) => onValueChange(typeof v === 'number' ? v : '')}
           min={0}
@@ -160,7 +172,7 @@ function ValueField({
             variant="unstyled"
             value={value}
             onChange={onValueChange}
-            aria-label="Duration"
+            aria-label={t('shared.duration', 'Duration')}
           />
           <DurationTimer onUse={onValueChange} />
         </>
@@ -228,11 +240,16 @@ export function SecondReadingInput({
   onRemove,
   siteswap,
 }: Omit<MetricValueInputProps, 'onMetricChange' | 'asCount'> & { onRemove: () => void }) {
+  const { t } = useTranslation()
   const Icon = metric === 'duration' ? DurationIcon : CatchesIcon
   const label = metric === 'duration' ? 'Duration' : 'Catches'
   return (
     <div className={classes.box}>
-      <Tooltip label={`The same run as ${label.toLowerCase()}`}>
+      <Tooltip
+        label={t('practiceTools.theSameRunAsLabel', 'The same run as {{label}}', {
+          label: label.toLowerCase(),
+        })}
+      >
         <Center px={4} c="dimmed">
           <Icon size={14} />
           <VisuallyHidden>{label}</VisuallyHidden>
@@ -240,8 +257,13 @@ export function SecondReadingInput({
       </Tooltip>
       <span className={classes.divider} />
       <ValueField metric={metric} value={value} onValueChange={onValueChange} siteswap={siteswap} />
-      <Tooltip label="Measure this run one way only">
-        <ActionIcon size="xs" c="dimmed" aria-label="Drop the second reading" onClick={onRemove}>
+      <Tooltip label={t('practiceTools.measureThisRunOneWayOnly', 'Measure this run one way only')}>
+        <ActionIcon
+          size="xs"
+          c="dimmed"
+          aria-label={t('practiceTools.dropTheSecondReading', 'Drop the second reading')}
+          onClick={onRemove}
+        >
           <RemoveIcon size={12} />
         </ActionIcon>
       </Tooltip>

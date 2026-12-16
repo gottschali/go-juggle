@@ -22,6 +22,8 @@ import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { HelpLink } from './HelpLink'
 import { dangerColor, tagPalette, themeVar } from '../colors'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * Picks a tag's color from the palette, or clears it back to the one
@@ -37,11 +39,16 @@ function TagColorPicker({
   onPick: (color: string) => void
   saving: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <Popover position="bottom-end">
-      <Tooltip label="Color">
+      <Tooltip label={t('ui.color', 'Color')}>
         <Popover.Target>
-          <ActionIcon size="sm" aria-label={`Color ${tag.name}`} loading={saving}>
+          <ActionIcon
+            size="sm"
+            aria-label={t('ui.colorName', 'Color {{name}}', { name: tag.name })}
+            loading={saving}
+          >
             <ColorIcon size={14} />
           </ActionIcon>
         </Popover.Target>
@@ -63,7 +70,7 @@ function TagColorPicker({
             ))}
           </Group>
           <Button size="xs" variant="subtle" onClick={() => onPick('')} disabled={!tag.color}>
-            Pick for me
+            {t('ui.pickForMe', 'Pick for me')}
           </Button>
         </Stack>
       </Popover.Dropdown>
@@ -72,6 +79,7 @@ function TagColorPicker({
 }
 
 function TagManageRow({ tag }: { tag: Tag }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(tag.name)
@@ -100,7 +108,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
             size="xs"
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
-            aria-label="Tag name"
+            aria-label={t('shared.tagName', 'Tag name')}
             // eslint-disable-next-line jsx-a11y/no-autofocus -- the field the user just asked to edit, not focus moved on page load
             autoFocus
             flex={1}
@@ -111,10 +119,10 @@ function TagManageRow({ tag }: { tag: Tag }) {
             loading={renameMutation.isPending}
             disabled={!name.trim()}
           >
-            Save
+            {t('common:save', 'Save')}
           </Button>
           <Button size="xs" variant="subtle" onClick={() => setEditing(false)}>
-            Cancel
+            {t('common:cancel', 'Cancel')}
           </Button>
         </Group>
       ) : (
@@ -127,13 +135,17 @@ function TagManageRow({ tag }: { tag: Tag }) {
             onPick={(color) => recolorMutation.mutate(color)}
             saving={recolorMutation.isPending}
           />
-          <ActionIcon size="sm" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
+          <ActionIcon
+            size="sm"
+            aria-label={t('ui.renameName', 'Rename {{name}}', { name: tag.name })}
+            onClick={() => setEditing(true)}
+          >
             <EditIcon size={14} />
           </ActionIcon>
           <ActionIcon
             size="sm"
             color={dangerColor}
-            aria-label={`Delete ${tag.name}`}
+            aria-label={t('ui.deleteName', 'Delete {{name}}', { name: tag.name })}
             onClick={() => setConfirmingDelete(true)}
           >
             <DeleteIcon size={14} />
@@ -141,19 +153,24 @@ function TagManageRow({ tag }: { tag: Tag }) {
           <DeleteConfirmModal
             opened={confirmingDelete}
             onClose={() => setConfirmingDelete(false)}
-            what={`the tag "${tag.name}"`}
+            what={t('ui.theTagName', 'the tag "{{name}}"', { name: tag.name })}
             onConfirm={async () => {
               await deleteTag(tag.id)
               invalidate()
             }}
           >
-            <Text size="sm">It comes off every trick it's on; the tricks themselves stay.</Text>
+            <Text size="sm">
+              {t(
+                'ui.itComesOffEveryTrickItsOnTheTricks',
+                "It comes off every trick it's on; the tricks themselves stay.",
+              )}
+            </Text>
           </DeleteConfirmModal>
         </Group>
       )}
       {tag.isFixed && !editing ? (
         <Text size="xs" c="dimmed">
-          system tag
+          {t('ui.systemTag', 'system tag')}
         </Text>
       ) : null}
     </Group>
@@ -162,6 +179,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
 
 /** Creates a tag, to assign to tricks afterwards. */
 function AddTagForm({ existing }: { existing: Tag[] }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const trimmed = name.trim()
@@ -186,13 +204,13 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
       <Group gap="xs" wrap="nowrap" align="flex-start">
         <TextInput
           size="xs"
-          placeholder="New tag"
-          aria-label="New tag name"
+          placeholder={t('ui.newTag', 'New tag')}
+          aria-label={t('ui.newTagName', 'New tag name')}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
           error={
             taken
-              ? 'There is already a tag with this name'
+              ? t('ui.thereIsAlreadyATagWithThisName', 'There is already a tag with this name')
               : create.error
                 ? errorMessage(create.error)
                 : null
@@ -206,7 +224,7 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
           loading={create.isPending}
           disabled={!trimmed || taken}
         >
-          Add tag
+          {t('ui.addTag', 'Add tag')}
         </Button>
       </Group>
     </form>
@@ -214,26 +232,33 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
 }
 
 export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const tagsQuery = useQuery(tagQueries.list())
   const tags = tagsQuery.data ?? []
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Manage tags">
+    <Modal opened={opened} onClose={onClose} title={t('shared.manageTags', 'Manage tags')}>
       <Stack gap="xs">
         <Group gap={4}>
           <Text size="xs" c="dimmed">
-            Labels you put on tricks, to filter your library by.
+            {t(
+              'ui.labelsYouPutOnTricksToFilterYourLibrary',
+              'Labels you put on tricks, to filter your library by.',
+            )}
           </Text>
           <HelpLink
             topic="tags"
-            label="What tags are for, and how they differ from lists"
+            label={t(
+              'ui.whatTagsAreForAndHowTheyDifferFromLists',
+              'What tags are for, and how they differ from lists',
+            )}
             size={12}
           />
         </Group>
         <AddTagForm existing={tags} />
         {tags.length === 0 ? (
           <Text size="sm" c="dimmed">
-            No tags yet.
+            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('tag', 0) })}
           </Text>
         ) : (
           tags.map((tag) => <TagManageRow key={tag.id} tag={tag} />)

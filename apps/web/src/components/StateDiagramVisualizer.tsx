@@ -24,6 +24,7 @@ import { CompositeIcon, PrimeIcon } from '../icons'
 import { siteswapQueries } from '../api/siteswap'
 import { Term } from './Term'
 import { StatusMark } from './StatusMark'
+import { useTranslation, Trans } from 'react-i18next'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -255,26 +256,41 @@ function useDiagramWalk(grid: DiagramGrid): Walk {
 }
 
 function HowToUse({ showKeyHints }: { showKeyHints: boolean }) {
+  const { t } = useTranslation()
   return (
     <Stack gap="xs">
       <Text size="sm">
-        Each column and row is a juggling <em>state</em>. A bold number at the crossing of two
-        states is the throw that takes you from the column state to the row state.
+        <Trans i18nKey="stateGraph.eachColumnAndRowIsAJugglingStateABold">
+          Each column and row is a juggling <em>state</em>. A bold number at the crossing of two
+          states is the throw that takes you from the column state to the row state.
+        </Trans>
       </Text>
       <List size="sm" spacing={4}>
-        <List.Item>Type a vanilla siteswap above to trace its path through the diagram.</List.Item>
         <List.Item>
-          Click a <span className={styles.glyph}>↻</span> or <span className={styles.glyph}>·</span>{' '}
-          to start walking from that state.
+          {t(
+            'stateGraph.typeAVanillaSiteswapAboveToTraceItsPath',
+            'Type a vanilla siteswap above to trace its path through the diagram.',
+          )}
         </List.Item>
         <List.Item>
-          Each move jumps to the next junction{showKeyHints ? ' (arrow keys or the pad)' : ''}: go
-          up/down to pick a throw, then left/right to travel to the next state.
+          <Trans i18nKey="stateGraph.clickAOrToStartWalkingFromThatState">
+            Click a <span className={styles.glyph}>↻</span> or{' '}
+            <span className={styles.glyph}>·</span> to start walking from that state.
+          </Trans>
         </List.Item>
         <List.Item>
-          Reverse a move to undo it{showKeyHints ? ' (or press Backspace)' : ''}. Return to where
-          you started to complete a pattern - the first loop is a prime siteswap, longer loops are
-          composite.
+          {t(
+            'stateGraph.stateWalkMoveInstruction',
+            'Each move jumps to the next junction{{hints}}: go up/down to pick a throw, then left/right to travel to the next state.',
+            { hints: showKeyHints ? ' (arrow keys or the pad)' : '' },
+          )}
+        </List.Item>
+        <List.Item>
+          {t(
+            'stateGraph.stateWalkUndoInstruction',
+            'Reverse a move to undo it{{hint}}. Return to where you started to complete a pattern. The first loop is a prime siteswap, and longer loops are composite.',
+            { hint: showKeyHints ? ' or press Backspace' : '' },
+          )}
         </List.Item>
       </List>
     </Stack>
@@ -288,6 +304,7 @@ interface DiagramTableProps {
 }
 
 function DiagramTable({ grid, pathSet, walk }: DiagramTableProps) {
+  const { t } = useTranslation()
   const beats = Array.from({ length: grid.height }, (_, i) => grid.height - 1 - i)
 
   return (
@@ -310,7 +327,7 @@ function DiagramTable({ grid, pathSet, walk }: DiagramTableProps) {
             </Table.Tr>
           ))}
           <Table.Tr>
-            <Table.Th className={styles.corner}>to ↓ / from →</Table.Th>
+            <Table.Th className={styles.corner}>{t('stateGraph.toFrom', 'to ↓ / from →')}</Table.Th>
             {grid.states.map((state) => (
               <Table.Th key={`col-${state.id}`} scope="col" className={styles.colLabel}>
                 {state.label}
@@ -340,7 +357,13 @@ function DiagramTable({ grid, pathSet, walk }: DiagramTableProps) {
                     key={k}
                     className={classes.join(' ')}
                     role={home ? 'button' : undefined}
-                    aria-label={home ? `Start at state ${grid.states[cell.row].label}` : undefined}
+                    aria-label={
+                      home
+                        ? t('stateGraph.startAtStateLabel', 'Start at state {{label}}', {
+                            label: grid.states[cell.row].label,
+                          })
+                        : undefined
+                    }
                     onClick={home ? () => walk.startAt(cell) : undefined}
                   >
                     <span className={styles.cellInner}>
@@ -365,11 +388,12 @@ interface WalkControlsProps {
 }
 
 function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
+  const { t } = useTranslation()
   const dirButton = (dir: Direction, label: string) => (
     <ActionIcon
       variant="default"
       size="lg"
-      aria-label={`Move ${dir}`}
+      aria-label={t('stateGraph.moveDir', 'Move {{dir}}', { dir })}
       disabled={!walk.current || !walk.available[dir]}
       onClick={() => walk.move(dir)}
     >
@@ -395,36 +419,51 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
         </Box>
         <Group gap="xs">
           <Button variant="default" size="xs" onClick={walk.undo} disabled={!walk.canReset}>
-            Undo
+            {t('shared.undo', 'Undo')}
           </Button>
           <Button variant="default" size="xs" onClick={onReset} disabled={!walk.canReset}>
-            Reset
+            {t('shared.reset', 'Reset')}
           </Button>
         </Group>
       </Group>
 
       {walk.discovered !== null ? (
-        <Alert color={discoveredInfo?.is_prime ? primeColor : compositeColor} title="Pattern found">
+        <Alert
+          color={discoveredInfo?.is_prime ? primeColor : compositeColor}
+          title={t('stateGraph.patternFound', 'Pattern found')}
+        >
           <Group gap="xs">
             <Text fw={700} className={styles.glyph}>
-              {walk.discovered ? <SiteswapLink pattern={walk.discovered} /> : '(empty)'}
+              {walk.discovered ? (
+                <SiteswapLink pattern={walk.discovered} />
+              ) : (
+                t('stateGraph.empty', '(empty)')
+              )}
             </Text>
             {discoveredInfo ? (
               <StatusMark
                 icon={discoveredInfo.is_prime ? PrimeIcon : CompositeIcon}
                 color={discoveredInfo.is_prime ? primeColor : compositeColor}
               >
-                {discoveredInfo.is_prime ? 'Prime' : 'Composite'}
+                {discoveredInfo.is_prime
+                  ? t('shared.prime', 'Prime')
+                  : t('stateGraph.composite', 'Composite')}
               </StatusMark>
             ) : null}
           </Group>
           <Text size="xs" c="dimmed" mt={4}>
-            Keep going to build a longer (composite) pattern, or reset to start over.
+            {t(
+              'stateGraph.keepGoingToBuildALongerCompositePattern',
+              'Keep going to build a longer (composite) pattern, or reset to start over.',
+            )}
           </Text>
         </Alert>
       ) : walk.current ? (
         <Text size="xs" c="dimmed">
-          Walking from a state - pick up throws and return to the start to close a pattern.
+          {t(
+            'stateGraph.walkingFromAStatePickUpThrowsAndReturnTo',
+            'Walking from a state - pick up throws and return to the start to close a pattern.',
+          )}
         </Text>
       ) : null}
     </Stack>
@@ -450,6 +489,7 @@ export function StateDiagramVisualizer({
   pathError,
   fetchInfo,
 }: StateDiagramVisualizerProps) {
+  const { t } = useTranslation()
   const isMobile = useIsMobile()
   const showKeyHints = !isMobile
   const [helpOpened, helpHandlers] = useDisclosure(false)
@@ -485,12 +525,24 @@ export function StateDiagramVisualizer({
   const heightFits = (patternInfo?.max_height ?? 0) <= grid.height
   let highlightNote: string | null = null
   if (pattern.trim().length > 0 && patternInfo) {
-    if (!patternInfo.valid) highlightNote = 'Not a valid siteswap.'
+    if (!patternInfo.valid) highlightNote = t('shared.notAValidSiteswap', 'Not a valid siteswap.')
     else if (patternInfo.props !== grid.props)
-      highlightNote = `Pattern uses ${patternInfo.props} props; this diagram shows ${grid.props}.`
+      highlightNote = t(
+        'stateGraph.patternUsesPropsThisDiagramShowsGrid',
+        'Pattern uses {{props}} props; this diagram shows {{grid}}.',
+        { props: patternInfo.props, grid: grid.props },
+      )
     else if (!heightFits)
-      highlightNote = `Increase max height to at least ${patternInfo.max_height} to show this pattern.`
-    else if (pathError) highlightNote = 'Could not map this pattern onto the diagram.'
+      highlightNote = t(
+        'stateGraph.increaseMaxHeightToAtLeastMaxHeightTo',
+        'Increase max height to at least {{max_height}} to show this pattern.',
+        { max_height: patternInfo.max_height },
+      )
+    else if (pathError)
+      highlightNote = t(
+        'stateGraph.couldNotMapThisPatternOntoTheDiagram',
+        'Could not map this pattern onto the diagram.',
+      )
   }
 
   const tooLarge = grid.states.length > MAX_INTERACTIVE_STATES
@@ -501,8 +553,8 @@ export function StateDiagramVisualizer({
     <Stack gap="md">
       <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
         <TextInput
-          label="Highlight a siteswap"
-          placeholder="e.g. 531"
+          label={t('stateGraph.highlightASiteswap', 'Highlight a siteswap')}
+          placeholder={t('shared.eg531', 'e.g. 531')}
           value={pattern}
           onChange={(event) => onPatternChange(event.currentTarget.value)}
           w={{ base: '100%', xs: 220 }}
@@ -511,12 +563,12 @@ export function StateDiagramVisualizer({
         {isMobile ? (
           <>
             <Button variant="subtle" size="xs" onClick={helpHandlers.open}>
-              How to use
+              {t('stateGraph.howToUse', 'How to use')}
             </Button>
             <Drawer
               opened={helpOpened}
               onClose={helpHandlers.close}
-              title="How to use"
+              title={t('stateGraph.howToUse', 'How to use')}
               position="bottom"
               size="auto"
             >
@@ -527,7 +579,7 @@ export function StateDiagramVisualizer({
           <Popover width={340} position="bottom-end">
             <Popover.Target>
               <Button variant="subtle" size="xs">
-                How to use
+                {t('stateGraph.howToUse', 'How to use')}
               </Button>
             </Popover.Target>
             <Popover.Dropdown>{help}</Popover.Dropdown>
@@ -537,33 +589,45 @@ export function StateDiagramVisualizer({
 
       <Box className={styles.legend}>
         <span className={styles.legendItem}>
-          <span className={styles.glyph}>↻</span> <Term id="ground-state">ground state</Term>
+          <span className={styles.glyph}>↻</span>{' '}
+          <Term id="ground-state">{t('stateGraph.groundState', 'ground state')}</Term>
         </span>
         <span className={styles.legendItem}>
-          <span className={styles.glyph}>·</span> <Term id="state">state</Term>
+          <span className={styles.glyph}>·</span>{' '}
+          <Term id="state">{t('stateGraph.state', 'state')}</Term>
         </span>
         <span className={styles.legendItem}>
-          <span className={styles.glyph}>↑ ↓ ← →</span> corridor
+          <Trans i18nKey="stateGraph.corridor">
+            <span className={styles.glyph}>↑ ↓ ← →</span> corridor
+          </Trans>
         </span>
         <span className={styles.legendItem}>
-          <Text span fw={700} className={styles.glyph}>
-            5
-          </Text>{' '}
-          throw height
+          <Trans i18nKey="stateGraph.throwHeight">
+            <Text span fw={700} className={styles.glyph}>
+              5
+            </Text>{' '}
+            throw height
+          </Trans>
         </span>
       </Box>
 
       {tooLarge ? (
-        <Alert color={warningColor} title="Diagram too large to render">
-          This diagram has {grid.states.length} states. Reduce the props or max height, or use the
-          raw ASCII view below.
+        <Alert
+          color={warningColor}
+          title={t('stateGraph.diagramTooLargeToRender', 'Diagram too large to render')}
+        >
+          {t(
+            'stateGraph.thisDiagramHasLengthStatesReduceTheProps',
+            'This diagram has {{length}} states. Reduce the props or max height, or use the raw ASCII view below.',
+            { length: grid.states.length },
+          )}
         </Alert>
       ) : (
         <>
           {propsMatch && heightFits && path && pattern.trim() ? (
             <Text size="sm">
-              Showing the path for <SiteswapLink pattern={path.notation} /> (
-              {path.throws.join(' → ')}
+              {t('stateGraph.showingThePathFor', 'Showing the path for')}{' '}
+              <SiteswapLink pattern={path.notation} /> ({path.throws.join(' → ')}
               ).
             </Text>
           ) : null}

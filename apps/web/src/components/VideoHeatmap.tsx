@@ -3,6 +3,7 @@ import { Stack, Text } from '@mantine/core'
 import type { VideoAnalysis } from '@gojuggle/video-tracker-react'
 import { flightDensity } from '../lib/flightDensity'
 import classes from './VideoTrackerPanel.module.css'
+import { useTranslation } from 'react-i18next'
 
 /** Pixels of the analysed picture to a cell. */
 const CELL = 6
@@ -13,6 +14,7 @@ const CELL = 6
  * Shows at a glance how steady the pattern's columns and the hands' places are.
  */
 export function VideoHeatmap({ result }: { result: VideoAnalysis }) {
+  const { t } = useTranslation()
   const canvas = useRef<HTMLCanvasElement>(null)
   const density = useMemo(
     () => flightDensity(result.analysis.flights, result.width, result.height, CELL),
@@ -37,13 +39,16 @@ export function VideoHeatmap({ result }: { result: VideoAnalysis }) {
   if (density.max === 0) return null
   return (
     <Stack gap="xs">
-      <Text fw={500}>Where the balls went</Text>
+      <Text fw={500}>{t('video.whereTheBallsWent', 'Where the balls went')}</Text>
       <canvas
         ref={canvas}
         className={classes.heatmap}
         style={{ aspectRatio: `${result.width} / ${result.height}` }}
         role="img"
-        aria-label="Heatmap of where the balls were, over all the flights"
+        aria-label={t(
+          'video.heatmapOfWhereTheBallsWereOverAllThe',
+          'Heatmap of where the balls were, over all the flights',
+        )}
       />
     </Stack>
   )

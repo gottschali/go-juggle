@@ -1,3 +1,4 @@
+import { lowercaseFirst } from '../lib/translationText'
 import {
   Alert,
   Anchor,
@@ -43,6 +44,8 @@ import { dangerColor, dueColor, neutralColor, overdueColor, reviewGradeColors } 
 import { BarMark, BarEditor } from './BarEditor'
 import { HelpLink } from './HelpLink'
 import { errorMessage } from '../api/auth'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 const grades: ReviewGrade[] = ['fail', 'hard', 'good', 'easy']
 
@@ -63,6 +66,7 @@ const when = (iso: string) =>
  * easy warmup override cannot stretch the intervals.
  */
 function CriterionSection({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const criterionQuery = useQuery(criterionQueries.forTrick(trick.id))
   const criterion = criterionQuery.data ?? null
@@ -98,12 +102,15 @@ function CriterionSection({ trick }: { trick: Trick }) {
       <Group gap="xs">
         <BarIcon size={14} />
         <Text size="sm" fw={500}>
-          The bar
+          {t('trick.theBar', 'The bar')}
         </Text>
         {criterion ? <BarMark bar={criterion.bar} /> : null}
         <HelpLink
           topic="plans"
-          label="What counts as having practised this trick in one session. A plan entry without a bar of its own uses this one, and the review grade is always read against it."
+          label={t(
+            'trick.whatCountsAsHavingPractisedThisTrickIn',
+            'What counts as having practised this trick in one session. A plan entry without a bar of its own uses this one, and the review grade is always read against it.',
+          )}
         />
       </Group>
       {/* Dropped as soon as there is a bar: the query that read the
@@ -114,16 +121,22 @@ function CriterionSection({ trick }: { trick: Trick }) {
         <Alert color={neutralColor} p="xs">
           <Stack gap={4} align="flex-start">
             <Text size="xs">
-              Read from {suggestion.sessions} {suggestion.sessions === 1 ? 'session' : 'sessions'}:
-              your best is{' '}
-              {suggestion.best !== null
-                ? formatMetricValue(suggested.metric, suggestion.best)
-                : 'unknown'}
-              , typically{' '}
-              {suggestion.typical !== null
-                ? formatMetricValue(suggested.metric, suggestion.typical)
-                : 'unknown'}
-              .
+              {t(
+                'trick.suggestedBarSummary',
+                'Based on {{count}} {{sessions}}: your best is {{best}}, typically {{typical}}.',
+                {
+                  count: suggestion.sessions,
+                  sessions: entityName('session', suggestion.sessions),
+                  best:
+                    suggestion.best !== null
+                      ? formatMetricValue(suggested.metric, suggestion.best)
+                      : t('trick.unknown', 'unknown'),
+                  typical:
+                    suggestion.typical !== null
+                      ? formatMetricValue(suggested.metric, suggestion.typical)
+                      : t('trick.unknown', 'unknown'),
+                },
+              )}
             </Text>
             <Group gap="xs">
               <BarMark bar={suggested} />
@@ -132,7 +145,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
                 onClick={() => save.mutate(suggested)}
                 loading={save.isPending}
               >
-                Use this
+                {t('trick.useThis', 'Use this')}
               </Button>
             </Group>
           </Stack>
@@ -146,10 +159,12 @@ function CriterionSection({ trick }: { trick: Trick }) {
         withLimit={false}
         pending={save.isPending || remove.isPending}
         error={latestError(save, remove)}
-        saveLabel={criterion ? 'Save the bar' : 'Set the bar'}
+        saveLabel={
+          criterion ? t('trick.saveTheBar', 'Save the bar') : t('trick.setTheBar', 'Set the bar')
+        }
         onSave={(bar) => save.mutate(bar)}
         onClear={criterion ? () => remove.mutate() : undefined}
-        clearLabel="Clear the bar"
+        clearLabel={t('trick.clearTheBar', 'Clear the bar')}
       />
     </Stack>
   )
@@ -157,13 +172,21 @@ function CriterionSection({ trick }: { trick: Trick }) {
 
 /** The schedule as it stands: when the trick comes back, and how the algorithm rates it. */
 function ScheduleSummary({ review }: { review: Review }) {
+  const { t } = useTranslation()
   const schedule = review.schedule
   if (!schedule) {
     return (
-      <Text size="xs" c="dimmed">
-        No schedule yet. This trick comes back around on staleness, under "Haven't practiced in a
-        while", until it is graded once.
-      </Text>
+      <Stack gap={2}>
+        <Text size="xs" c="dimmed">
+          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('schedule', 0) })}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {t(
+            'trick.scheduleStartsAfterFirstGrade',
+            'This trick comes back around on staleness, under "Haven\'t practiced in a while", until it is graded once.',
+          )}
+        </Text>
+      </Stack>
     )
   }
   // eslint-disable-next-line react/purity -- reads the clock on purpose: whether it is overdue now
@@ -175,30 +198,40 @@ function ScheduleSummary({ review }: { review: Review }) {
         color={overdue ? overdueColor : dueColor}
         tooltip={when(schedule.dueAt)}
       >
-        Due {relativeTime(schedule.dueAt)}
+        {t('trick.due', 'Due')} {relativeTime(schedule.dueAt)}
       </StatusMark>
       {schedule.intervalDays !== null ? (
-        <Tooltip label="How long the last grade pushed it out">
+        <Tooltip
+          label={t('trick.howLongTheLastGradePushedItOut', 'How long the last grade pushed it out')}
+        >
           <Text size="xs" c="dimmed">
-            {schedule.intervalDays} day interval
+            {t('trick.intervalDaysDayInterval', '{{intervalDays}} day interval', {
+              intervalDays: schedule.intervalDays,
+            })}
           </Text>
         </Tooltip>
       ) : null}
       {schedule.ease !== null ? (
-        <Tooltip label="How easy the algorithm thinks it is; a higher ease stretches the interval faster">
+        <Tooltip
+          label={t(
+            'trick.howEasyTheAlgorithmThinksItIsAHigherEase',
+            'How easy the algorithm thinks it is; a higher ease stretches the interval faster',
+          )}
+        >
           <Text size="xs" c="dimmed">
-            ease {schedule.ease.toFixed(2)}
+            {t('trick.ease', 'ease {{ease}}', { ease: schedule.ease.toFixed(2) })}
           </Text>
         </Tooltip>
       ) : null}
       {schedule.lapses > 0 ? (
         <StatusMark color={overdueColor}>
-          {schedule.lapses} {schedule.lapses === 1 ? 'lapse' : 'lapses'}
+          {schedule.lapses}{' '}
+          {schedule.lapses === 1 ? t('trick.lapse', 'lapse') : t('trick.lapses', 'lapses')}
         </StatusMark>
       ) : null}
       {schedule.lastReviewedAt ? (
         <Text size="xs" c="dimmed">
-          last graded {relativeTime(schedule.lastReviewedAt)}
+          {t('trick.lastGraded', 'last graded')} {relativeTime(schedule.lastReviewedAt)}
         </Text>
       ) : null}
     </Group>
@@ -207,6 +240,7 @@ function ScheduleSummary({ review }: { review: Review }) {
 
 /** One grading, with the schedule it produced, so the history stays readable after the algorithm is tuned. */
 function HistoryRow({ event }: { event: ReviewEvent }) {
+  const { t } = useTranslation()
   return (
     <Table.Tr>
       <Table.Td>
@@ -221,8 +255,11 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
         <Tooltip
           label={
             event.source === 'derived'
-              ? "Read from the session's logs against the bar"
-              : 'Given by hand'
+              ? t(
+                  'trick.readFromTheSessionsLogsAgainstTheBar',
+                  "Read from the session's logs against the bar",
+                )
+              : t('trick.givenByHand', 'Given by hand')
           }
         >
           <Text size="xs" c="dimmed">
@@ -239,13 +276,16 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
       </Table.Td>
       <Table.Td>
         <Text size="xs">
-          {event.intervalDaysAfter}d, ease {event.easeAfter.toFixed(2)}
+          {t('trick.intervalDaysAfterDEaseAfter', '{{intervalDaysAfter}}d, ease {{easeAfter}}', {
+            intervalDaysAfter: event.intervalDaysAfter,
+            easeAfter: event.easeAfter.toFixed(2),
+          })}
         </Text>
       </Table.Td>
       <Table.Td>
         {event.sessionId ? (
           <Anchor component={Link} to={sessionHref(event.sessionId)} size="xs">
-            session
+            {t('shared.session', 'session')}
           </Anchor>
         ) : null}
       </Table.Td>
@@ -255,6 +295,7 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
 
 /** Grading by hand, and the two ways to stop a trick coming back: a snooze, and opting it out for good. */
 function ReviewActions({ trickId, review }: { trickId: string; review: Review }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const key = reviewQueries.forTrick(trickId).queryKey
   const refresh = (updated?: Review) => {
@@ -288,11 +329,14 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
       <Stack gap={4}>
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            Grade it by hand
+            {t('trick.gradeItByHand', 'Grade it by hand')}
           </Text>
           <HelpLink
             topic="plans"
-            label="A trick with a bar is graded automatically when the session ends. Grade it here when there is no bar to read, or when you disagree with what was read."
+            label={t(
+              'trick.aTrickWithABarIsGradedAutomaticallyWhen',
+              'A trick with a bar is graded automatically when the session ends. Grade it here when there is no bar to read, or when you disagree with what was read.',
+            )}
           />
         </Group>
         <Group gap="xs">
@@ -319,15 +363,20 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
           onClick={() => snooze.mutate()}
           loading={snooze.isPending}
         >
-          Snooze
+          {t('trick.snooze', 'Snooze')}
         </Button>
-        <Tooltip label="Takes the trick out of the review queue. Yours only: review state is per user, not a property of the pattern.">
+        <Tooltip
+          label={t(
+            'trick.takesTheTrickOutOfTheReviewQueueYours',
+            'Takes the trick out of the review queue. Yours only: review state is per user, not a property of the pattern.',
+          )}
+        >
           <Switch
             size="xs"
             label={
               <Group gap={4} wrap="nowrap">
                 <ExcludeIcon size={12} />
-                <Text size="xs">Out of review</Text>
+                <Text size="xs">{t('trick.outOfReview', 'Out of review')}</Text>
               </Group>
             }
             checked={review.schedule?.optedOut ?? false}
@@ -347,6 +396,7 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
  * cannot be examined is impossible to trust or debug.
  */
 export function TrickReview({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
   const [opened, { toggle }] = useDisclosure(false)
   // Loaded whether or not the section is open: the "due" mark above is
   // the reason to show the schedule at all without unfolding the rest.
@@ -361,12 +411,12 @@ export function TrickReview({ trick }: { trick: Trick }) {
         <Group gap="xs" wrap="nowrap">
           <ReviewIcon size={14} />
           <Text size="sm" fw={500}>
-            Review and the bar
+            {t('trick.reviewAndTheBar', 'Review and the bar')}
           </Text>
           {criterion ? <BarMark bar={criterion.bar} /> : null}
           {review?.schedule ? (
             <StatusMark icon={DueIcon} color={dueColor}>
-              due {relativeTime(review.schedule.dueAt)}
+              {lowercaseFirst(t('trick.due', 'due'))} {relativeTime(review.schedule.dueAt)}
             </StatusMark>
           ) : null}
           {opened ? <MoveUpIcon size={14} /> : <MoveDownIcon size={14} />}
@@ -377,7 +427,12 @@ export function TrickReview({ trick }: { trick: Trick }) {
           {reviewQuery.isLoading ? (
             <Loader />
           ) : reviewQuery.error ? (
-            <Alert color={dangerColor} title="Unable to load the review">
+            <Alert
+              color={dangerColor}
+              title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+                noun: lowercaseFirst(t('trick.review', 'Review')),
+              })}
+            >
               {errorMessage(reviewQuery.error)}
             </Alert>
           ) : review ? (
@@ -385,7 +440,7 @@ export function TrickReview({ trick }: { trick: Trick }) {
               <CriterionSection trick={trick} />
               <Stack gap={4}>
                 <Text size="sm" fw={500}>
-                  The schedule
+                  {t('trick.theSchedule', 'The schedule')}
                 </Text>
                 <ScheduleSummary review={review} />
               </Stack>
@@ -393,17 +448,17 @@ export function TrickReview({ trick }: { trick: Trick }) {
               {review.history.length > 0 ? (
                 <Stack gap={4}>
                   <Text size="sm" fw={500}>
-                    Gradings
+                    {t('trick.gradings', 'Gradings')}
                   </Text>
                   <Table.ScrollContainer minWidth={480}>
                     <Table verticalSpacing={4} horizontalSpacing="xs">
                       <Table.Thead>
                         <Table.Tr>
-                          <Table.Th>When</Table.Th>
-                          <Table.Th>Grade</Table.Th>
-                          <Table.Th>From</Table.Th>
-                          <Table.Th>Achieved</Table.Th>
-                          <Table.Th>Became</Table.Th>
+                          <Table.Th>{t('shared.when', 'When')}</Table.Th>
+                          <Table.Th>{t('trick.grade', 'Grade')}</Table.Th>
+                          <Table.Th>{t('shared.from', 'From')}</Table.Th>
+                          <Table.Th>{t('shared.achieved', 'Achieved')}</Table.Th>
+                          <Table.Th>{t('trick.became', 'Became')}</Table.Th>
                           <Table.Th />
                         </Table.Tr>
                       </Table.Thead>
@@ -416,7 +471,11 @@ export function TrickReview({ trick }: { trick: Trick }) {
                   </Table.ScrollContainer>
                   {review.totalGradings > review.history.length ? (
                     <Text size="xs" c="dimmed">
-                      The latest {review.history.length} of {review.totalGradings} gradings.
+                      {t(
+                        'trick.theLatestLengthOfTotalGradings',
+                        'The latest {{length}} of {{totalGradings}} gradings.',
+                        { length: review.history.length, totalGradings: review.totalGradings },
+                      )}
                     </Text>
                   ) : null}
                 </Stack>

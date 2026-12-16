@@ -14,6 +14,7 @@ import { FeedbackSection } from '../components/FeedbackForm'
 import { HelpArticleHeader } from '../components/HelpArticleHeader'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { parseHelpArticle } from '../lib/helpArticle'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The help articles, written in Markdown under src/content/help: what the
@@ -38,6 +39,7 @@ export type HelpTopic = Exclude<keyof typeof articles, 'index'>
 
 /** One help article, or the index for no topic and for a topic that doesn't exist. */
 export default function HelpPage() {
+  const { t } = useTranslation()
   const { topic } = useParams<{ topic?: string }>()
   const known = topic && topic in articles && topic !== 'index' ? (topic as HelpTopic) : null
   const name = known ?? 'index'
@@ -49,7 +51,7 @@ export default function HelpPage() {
         {known ? (
           <Breadcrumbs>
             <Anchor component={Link} to="/help" size="sm">
-              Help
+              {t('shared.help', 'Help')}
             </Anchor>
           </Breadcrumbs>
         ) : null}

@@ -22,6 +22,8 @@ import { truncate } from '../lib/text'
 import { layoutTrickGraph, type TrickGraphLink, type TrickGraphNode } from '../lib/trickGraph'
 import { referenceColors, sharedTrickColor, themeVar } from '../colors'
 import { ErrorAlert } from './ErrorAlert'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * The drawing's height for a given width: landscape on a wide screen, and
@@ -222,6 +224,7 @@ export function TrickGraphModal({
   onClose: () => void
   onPick: (trickId: string) => void
 }) {
+  const { t } = useTranslation()
   const [scope, setScope] = useState<'owned' | 'readable'>('owned')
   const [kinds, setKinds] = useState<string[]>(allKinds)
   const graphQuery = useQuery({ ...trickQueries.graph(scope), enabled: opened })
@@ -232,7 +235,12 @@ export function TrickGraphModal({
   )
 
   return (
-    <Modal opened={opened} onClose={onClose} title="How your tricks connect" size={1000}>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('trick.howYourTricksConnect', 'How your tricks connect')}
+      size={1000}
+    >
       <Stack gap="sm">
         <Group justify="space-between" gap="sm">
           <SegmentedControl
@@ -240,8 +248,8 @@ export function TrickGraphModal({
             value={scope}
             onChange={(v) => setScope(v as 'owned' | 'readable')}
             data={[
-              { value: 'owned', label: 'My tricks' },
-              { value: 'readable', label: 'With built-in lists' },
+              { value: 'owned', label: t('trick.myTricks', 'My tricks') },
+              { value: 'readable', label: t('trick.withBuiltinLists', 'With built-in lists') },
             ]}
           />
           <Chip.Group multiple value={kinds} onChange={setKinds}>
@@ -266,16 +274,33 @@ export function TrickGraphModal({
           </Chip.Group>
         </Group>
         <Text size="xs" c="dimmed">
-          Arrows point onwards: from a prerequisite to the trick it leads to, from a trick to its
-          variations. Drag to rearrange, scroll to zoom, click a trick to open it.
+          {t(
+            'trick.arrowsPointOnwardsFromAPrerequisiteToThe',
+            'Arrows point onwards: from a prerequisite to the trick it leads to, from a trick to its variations. Drag to rearrange, scroll to zoom, click a trick to open it.',
+          )}
         </Text>
         {graphQuery.isLoading ? <Loader /> : null}
-        <ErrorAlert error={graphQuery.error} title="Could not load the graph" />
+        <ErrorAlert
+          error={graphQuery.error}
+          title={t('trick.couldNotLoadTheGraph', 'Could not load the graph')}
+        />
         {drawn && drawn.nodes.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            No relations yet. Add prerequisites, variations, or related tricks on a trick's page
-            {scope === 'owned' ? ', or include the built-in lists' : ''}.
-          </Text>
+          <Stack gap={2}>
+            <Text size="sm" c="dimmed">
+              {t('shared.noEntitiesYet', 'No {{entity}} yet.', {
+                entity: entityName('relation', 0),
+              })}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t(
+                'trick.addRelationsFromTrickPage',
+                "Add prerequisites, variations, or related tricks on a trick's page.",
+              )}
+              {scope === 'owned'
+                ? ` ${t('trick.includeBuiltinLists', 'Include the built-in lists.')}`
+                : ''}
+            </Text>
+          </Stack>
         ) : null}
         {drawn && drawn.nodes.length > 0 ? (
           <Box

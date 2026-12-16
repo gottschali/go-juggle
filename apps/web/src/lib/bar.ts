@@ -1,6 +1,7 @@
 import type { Bar, CriterionStat, PlanEntry } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
+import i18next from 'i18next'
 
 /**
  * A bar is what counts as having practiced a trick: a metric, a statistic
@@ -28,10 +29,51 @@ export const canRing = (bar: Pick<Bar, 'metric' | 'stat' | 'side'>) =>
 
 /** What each statistic reads over a session, for a picker's labels. */
 export const statOptions: { value: CriterionStat; label: string; description: string }[] = [
-  { value: 'best', label: 'Best', description: 'The best single attempt of the session' },
-  { value: 'mean', label: 'Average', description: 'The mean over the session' },
-  { value: 'total', label: 'Total', description: 'Everything of the session added up' },
-  { value: 'count', label: 'Attempts', description: 'How many attempts the session holds' },
+  {
+    value: 'best',
+    get label() {
+      return i18next.t('shared.best', 'Best')
+    },
+    get description() {
+      return i18next.t(
+        'practiceTools.theBestSingleAttemptOfTheSession',
+        'The best single attempt of the session',
+      )
+    },
+  },
+  {
+    value: 'mean',
+    get label() {
+      return i18next.t('practiceTools.average', 'Average')
+    },
+    get description() {
+      return i18next.t('practiceTools.theMeanOverTheSession', 'The mean over the session')
+    },
+  },
+  {
+    value: 'total',
+    get label() {
+      return i18next.t('shared.total', 'Total')
+    },
+    get description() {
+      return i18next.t(
+        'practiceTools.everythingOfTheSessionAddedUp',
+        'Everything of the session added up',
+      )
+    },
+  },
+  {
+    value: 'count',
+    get label() {
+      return i18next.t('shared.attempts', 'Attempts')
+    },
+    get description() {
+      return i18next.t(
+        'practiceTools.howManyAttemptsTheSessionHolds',
+        'How many attempts the session holds',
+      )
+    },
+  },
 ]
 
 /**
@@ -62,7 +104,11 @@ function quantity(bar: Bar, compact: boolean): string {
  */
 export function barSummary(bar: Bar, { compact = false }: { compact?: boolean } = {}): string {
   const side = bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : ''
-  const limit = isLimit(bar) ? (compact ? '\u2264' : 'at most ') : ''
+  const limit = isLimit(bar)
+    ? compact
+      ? '\u2264'
+      : i18next.t('practiceTools.atMost', 'at most ')
+    : ''
   return `${limit}${quantity(bar, compact)}${side}`
 }
 
@@ -89,10 +135,18 @@ export function entryProgress(
 ): string | null {
   const { bar, achieved } = entry
   if (!bar || achieved == null) return null
-  if (bar.stat === 'count') return `${Math.round(achieved)} of ${bar.target}`
+  if (bar.stat === 'count')
+    return i18next.t('practiceTools.achievedOfTarget', '{{achieved}} of {{target}}', {
+      achieved: Math.round(achieved),
+      target: bar.target,
+    })
   const unit = bar.metric === 'catches' ? ` ${catchesUnit(compact)}` : ''
   const decimals = bar.stat === 'mean' ? 1 : 0
-  return `${formatMetricValue(bar.metric, achieved, decimals)} of ${formatMetricValue(bar.metric, bar.target, decimals)}${unit}`
+  return i18next.t('practiceTools.metricOfMetric2Unit', '{{metric}} of {{metric2}}{{unit}}', {
+    metric: formatMetricValue(bar.metric, achieved, decimals),
+    metric2: formatMetricValue(bar.metric, bar.target, decimals),
+    unit,
+  })
 }
 
 /** How far an entry is along its bar, 0 to 1; null without a bar. A limit fills up as its budget is used. */
@@ -117,28 +171,33 @@ export interface BarPreset {
  * without one.
  */
 export function barPresets(props: number | null | undefined): BarPreset[] {
+  const hundredCatches = 100
   const base = { stat: 'best', comparator: 'gte' } as const
   const presets: BarPreset[] = []
   if (props && props > 0) {
     presets.push({
       id: 'flash',
-      label: `Flash (${props})`,
+      label: i18next.t('practiceTools.flashProps', 'Flash ({{props}})', { props }),
       bar: { metric: 'catches', target: props, ...base },
     })
     presets.push({
       id: 'qualify',
-      label: `Qualify (${2 * props})`,
+      label: i18next.t('practiceTools.qualifyVal', 'Qualify ({{val}})', { val: 2 * props }),
       bar: { metric: 'catches', target: 2 * props, ...base },
     })
   }
   presets.push({
     id: 'catches100',
-    label: '100 catches',
-    bar: { metric: 'catches', target: 100, ...base },
+    label: i18next.t('countCatches', {
+      defaultValue_one: '{{count}} catch',
+      defaultValue_other: '{{count}} catches',
+      count: hundredCatches,
+    }),
+    bar: { metric: 'catches', target: hundredCatches, ...base },
   })
   presets.push({
     id: 'minute',
-    label: '1 minute',
+    label: i18next.t('shared.minute', '1 minute'),
     bar: { metric: 'duration', target: 60, ...base },
   })
   return presets
@@ -148,17 +207,23 @@ export function barPresets(props: number | null | undefined): BarPreset[] {
 export const volumePresets: BarPreset[] = [
   {
     id: 'reps10',
-    label: '10 attempts',
+    get label() {
+      return i18next.t('practiceTools.attempts2', '10 attempts')
+    },
     bar: { metric: 'catches', stat: 'count', comparator: 'gte', target: 10 },
   },
   {
     id: 'minutes10',
-    label: '10 minutes',
+    get label() {
+      return i18next.t('practiceTools.minutes', '10 minutes')
+    },
     bar: { metric: 'duration', stat: 'total', comparator: 'gte', target: 600 },
   },
   {
     id: 'cap15',
-    label: 'At most 15 minutes',
+    get label() {
+      return i18next.t('practiceTools.atMost15Minutes', 'At most 15 minutes')
+    },
     bar: { metric: 'duration', stat: 'total', comparator: 'lte', target: 900 },
   },
 ]

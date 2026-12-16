@@ -19,6 +19,7 @@ import type { StateEdge, StateGraphData } from '../siteswapStateGraph'
 import { walkPattern } from '../siteswapStateGraph'
 import { parseVanillaThrows, throwToChar } from '../siteswapNotation'
 import { canonicalRotation } from '../siteswapExplorer'
+import i18next from 'i18next'
 
 /** The height a key stands for: '7' is 7, 'a' is 10, ... 'z' is 35. */
 export function throwHeight(char: string): number | null {
@@ -84,14 +85,42 @@ export type GameOverReason =
   | 'too-high'
 
 export const GAME_OVER_TEXT: Record<GameOverReason, string> = {
-  'too-slow': 'Too slow',
-  'too-early': 'Too early: wait for the marked part of the beat',
-  'wrong-side': 'Wrong side: the swipe has to begin on the hand that throws',
-  'wrong-throw': 'Wrong throw',
-  dropped: 'A ball came down and you did not throw it',
-  'no-ball': 'No ball to throw',
-  collision: 'Two balls came down at once',
-  'too-high': 'That throw is higher than this game goes',
+  get 'too-slow'() {
+    return i18next.t('ui.tooSlow', 'Too slow')
+  },
+  get 'too-early'() {
+    return i18next.t(
+      'ui.tooEarlyWaitForTheMarkedPartOfTheBeat',
+      'Too early: wait for the marked part of the beat',
+    )
+  },
+  get 'wrong-side'() {
+    return i18next.t(
+      'ui.wrongSideTheSwipeHasToBeginOnTheHandThat',
+      'Wrong side: the swipe has to begin on the hand that throws',
+    )
+  },
+  get 'wrong-throw'() {
+    return i18next.t('ui.wrongThrow', 'Wrong throw')
+  },
+  get dropped() {
+    return i18next.t(
+      'ui.aBallCameDownAndYouDidNotThrowIt',
+      'A ball came down and you did not throw it',
+    )
+  },
+  get 'no-ball'() {
+    return i18next.t('ui.noBallToThrow', 'No ball to throw')
+  },
+  get collision() {
+    return i18next.t('ui.twoBallsCameDownAtOnce', 'Two balls came down at once')
+  },
+  get 'too-high'() {
+    return i18next.t(
+      'ui.thatThrowIsHigherThanThisGameGoes',
+      'That throw is higher than this game goes',
+    )
+  },
 }
 
 export type GameStatus = 'ready' | 'playing' | 'over' | 'complete'

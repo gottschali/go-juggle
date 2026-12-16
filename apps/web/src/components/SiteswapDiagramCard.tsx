@@ -1,3 +1,4 @@
+import { capitalizeFirst } from '../lib/translationText'
 import { Button, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -9,6 +10,7 @@ import { notifyFailure } from '../lib/notify'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapDiagram, type DiagramColorBy, type DiagramShape } from './SiteswapDiagram'
+import { useTranslation } from 'react-i18next'
 
 type Length = 'period' | 'twice' | 'full' | 'endless'
 
@@ -31,6 +33,7 @@ const beatsAcross = (width: number) =>
  * SiteswapDiagram to draw one you already have, or a draft from throw heights.
  */
 export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
+  const { t } = useTranslation()
   const [shape, setShape] = useState<DiagramShape>('line')
   const [hands, setHands] = useState<DiagramHands>(2)
   const [length, setLength] = useState<Length>('period')
@@ -57,71 +60,73 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch (err) {
-      void notifyFailure(err, 'Could not copy the diagram')
+      void notifyFailure(err, t('ui.couldNotCopyTheDiagram', 'Could not copy the diagram'))
     }
   }
 
   return (
     <Stack gap="xs">
       <CornerSettingsPopover
-        label="Diagram settings"
+        label={t('ui.diagramSettings', 'Diagram settings')}
         settings={
           <Stack gap="xs">
             <SegmentedControl
-              aria-label="Shape"
+              aria-label={t('ui.shape', 'Shape')}
               value={shape}
               onChange={(v) => setShape(v as DiagramShape)}
               data={[
-                { value: 'line', label: 'Line' },
-                { value: 'circle', label: 'Circle' },
+                { value: 'line', label: t('shared.line', 'Line') },
+                { value: 'circle', label: capitalizeFirst(t('shared.circle', 'Circle')) },
               ]}
               size="xs"
             />
             <SegmentedControl
-              aria-label="Rows"
+              aria-label={t('ui.rows', 'Rows')}
               value={String(hands)}
               onChange={(v) => setHands(Number(v) as DiagramHands)}
               data={[
-                { value: '2', label: 'Ladder' },
-                { value: '1', label: 'Axis' },
+                { value: '2', label: t('ui.ladder', 'Ladder') },
+                { value: '1', label: t('ui.axis', 'Axis') },
               ]}
               size="xs"
             />
             <Stack gap={4}>
               <Text size="xs" c="dimmed">
-                Show
+                {t('shared.show', 'Show')}
               </Text>
               <SegmentedControl
-                aria-label="Length"
+                aria-label={t('ui.length', 'Length')}
                 value={shown}
                 onChange={(v) => setLength(v as Length)}
                 data={[
-                  { value: 'period', label: 'Period' },
-                  { value: 'twice', label: 'Twice' },
-                  { value: 'full', label: 'Full period' },
-                  ...(shape === 'line' ? [{ value: 'endless', label: 'Endless' }] : []),
+                  { value: 'period', label: t('shared.period', 'Period') },
+                  { value: 'twice', label: t('ui.twice', 'Twice') },
+                  { value: 'full', label: t('shared.fullPeriod', 'Full period') },
+                  ...(shape === 'line'
+                    ? [{ value: 'endless', label: t('ui.endless', 'Endless') }]
+                    : []),
                 ]}
                 size="xs"
               />
             </Stack>
             <Stack gap={4}>
               <Text size="xs" c="dimmed">
-                Color by
+                {t('ui.colorBy', 'Color by')}
               </Text>
               <SegmentedControl
-                aria-label="Color by"
+                aria-label={t('ui.colorBy', 'Color by')}
                 value={colorBy}
                 onChange={(v) => setColorBy(v as DiagramColorBy)}
                 data={[
-                  { value: 'orbit', label: 'Orbit' },
-                  { value: 'prop', label: 'Prop' },
-                  { value: 'height', label: 'Height' },
+                  { value: 'orbit', label: capitalizeFirst(t('shared.orbit', 'Orbit')) },
+                  { value: 'prop', label: t('shared.prop', 'Prop') },
+                  { value: 'height', label: t('shared.height', 'Height') },
                 ]}
                 size="xs"
               />
             </Stack>
             <Button size="xs" variant="default" leftSection={<CopyIcon size={14} />} onClick={copy}>
-              {copied ? 'Copied' : 'Copy as text'}
+              {copied ? t('shared.copied', 'Copied') : t('ui.copyAsText', 'Copy as text')}
             </Button>
           </Stack>
         }
@@ -138,16 +143,25 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
           </div>
         ) : query.isError ? (
           <Text size="sm" c="dimmed">
-            The diagram could not be drawn: {query.error.message}
+            {t(
+              'ui.theDiagramCouldNotBeDrawnMessage',
+              'The diagram could not be drawn: {{message}}',
+              {
+                message: query.error.message,
+              },
+            )}
           </Text>
         ) : (
-          <JugglingLoader message="Drawing the diagram" />
+          <JugglingLoader message={t('ui.drawingTheDiagram', 'Drawing the diagram')} />
         )}
       </CornerSettingsPopover>
       {query.data && shown === 'full' ? (
         <Text size="xs" c="dimmed" ta="center">
-          The full period is {query.data.full_period} beats: after that every prop is back in the
-          hand it started in.
+          {t(
+            'ui.theFullPeriodIsFullPeriodBeatsAfterThat',
+            'The full period is {{full_period}} beats: after that every prop is back in the hand it started in.',
+            { full_period: query.data.full_period },
+          )}
         </Text>
       ) : null}
     </Stack>

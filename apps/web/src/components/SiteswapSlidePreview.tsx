@@ -7,6 +7,7 @@ import type { Ladder } from '../api/types'
 import { slidHeight } from '../lib/ladderLayout'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapDiagram } from './SiteswapDiagram'
+import { useTranslation } from 'react-i18next'
 
 /** Compares a solo pattern's hand timing with its slide results, including blocked slides. */
 export function SiteswapSlidePreview({
@@ -18,6 +19,7 @@ export function SiteswapSlidePreview({
   failed: boolean
   results: { notation: string; span?: number }[]
 }) {
+  const { t } = useTranslation()
   const info = useQuery(siteswapQueries.info(pattern))
   const span = Math.max(info.data?.span ?? 0, ...results.map((result) => result.span ?? 0))
   // Give every ladder the same window, within the Go ladder's 2000-beat limit.
@@ -37,10 +39,10 @@ export function SiteswapSlidePreview({
         {model ? (
           <AnimatedSlideLadder model={model} pattern={pattern} />
         ) : query.isPending ? (
-          <JugglingLoader message="Drawing the diagram" />
+          <JugglingLoader message={t('ui.drawingTheDiagram', 'Drawing the diagram')} />
         ) : (
           <Text size="sm" c="dimmed">
-            The original diagram could not be drawn.
+            {t('ui.theOriginalDiagramCouldNotBeDrawn', 'The original diagram could not be drawn.')}
           </Text>
         )}
         {results.map(({ notation }) => (
@@ -60,6 +62,7 @@ function hasBlockedSlide(model: Ladder): boolean {
 }
 
 function AnimatedSlideLadder({ model, pattern }: { model: Ladder; pattern: string }) {
+  const { t } = useTranslation()
   const reducedMotion = useReducedMotion()
   const [animation, setAnimation] = useState<{ hand: 0 | 1 } | null>(null)
   const [progress, setProgress] = useState(0)
@@ -86,27 +89,36 @@ function AnimatedSlideLadder({ model, pattern }: { model: Ladder; pattern: strin
 
   return (
     <Stack gap="xs">
-      <Text size="sm">Original · {pattern}</Text>
+      <Text size="sm">{t('ui.originalPattern', 'Original · {{pattern}}', { pattern })}</Text>
       <Group gap="xs">
         <Button size="xs" onClick={() => play(1)}>
-          Slide left hand
+          {t('ui.slideLeftHand', 'Slide left hand')}
         </Button>
         <Button size="xs" variant="default" onClick={() => play(0)}>
-          Slide right hand
+          {t('ui.slideRightHand', 'Slide right hand')}
         </Button>
       </Group>
       <SiteswapDiagram
         model={model}
         firstBeat={0}
         align="start"
-        label={`${progress === 0 ? 'Original' : 'Sliding'} ladder diagram of ${pattern}`}
+        label={t('slidingLadderDiagramOfPattern', {
+          defaultValue_zero: 'Original ladder diagram of {{pattern}}',
+          defaultValue_other: 'Sliding ladder diagram of {{pattern}}',
+          count: progress,
+          pattern,
+        })}
         slide={{ hand, progress }}
       />
       {blocked ? (
         <Text size="sm" role="status">
-          {progress === 1
-            ? 'The highlighted crossing is now 0x. It would have to land on the same beat it was thrown.'
-            : 'The highlighted 1 has only one beat to reach the other hand. Watch what happens when that hand moves.'}
+          {t('theHighlighted1HasOnlyOneBeatToReachThe', {
+            defaultValue_one:
+              'The highlighted crossing is now 0x. It would have to land on the same beat it was thrown.',
+            defaultValue_other:
+              'The highlighted 1 has only one beat to reach the other hand. Watch what happens when that hand moves.',
+            count: progress,
+          })}
         </Text>
       ) : null}
     </Stack>
@@ -114,24 +126,27 @@ function AnimatedSlideLadder({ model, pattern }: { model: Ladder; pattern: strin
 }
 
 function SlideLadder({ pattern, repeat }: { pattern: string; repeat: LadderRepeat }) {
+  const { t } = useTranslation()
   const query = useQuery(siteswapQueries.ladder(pattern, repeat))
 
   return (
     <Stack gap="xs">
-      <Text size="sm">Slid · {pattern}</Text>
+      <Text size="sm">{t('ui.slidPattern', 'Slid · {{pattern}}', { pattern })}</Text>
       {query.data ? (
         <SiteswapDiagram
           model={query.data}
           firstBeat={0}
           align="start"
-          label={`Slid ladder diagram of ${pattern}`}
+          label={t('ui.slidLadderDiagramOfPattern', 'Slid ladder diagram of {{pattern}}', {
+            pattern,
+          })}
         />
       ) : query.isError ? (
         <Text size="sm" c="dimmed">
-          The diagram could not be drawn.
+          {t('ui.theDiagramCouldNotBeDrawn', 'The diagram could not be drawn.')}
         </Text>
       ) : (
-        <JugglingLoader message="Drawing the diagram" />
+        <JugglingLoader message={t('ui.drawingTheDiagram', 'Drawing the diagram')} />
       )}
     </Stack>
   )

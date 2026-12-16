@@ -6,6 +6,9 @@ import { createTemplate, templateQueries, type TemplateFields } from '../api/tem
 import type { PracticeTemplate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
+import i18next from 'i18next'
 
 /** Name, description, and icon: used to create a template and to edit one. */
 export function TemplateForm({
@@ -22,6 +25,7 @@ export function TemplateForm({
   error: unknown
   onSubmit: (fields: TemplateFields) => void
 }) {
+  const { t } = useTranslation()
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: {
@@ -29,7 +33,7 @@ export function TemplateForm({
       description: initial?.description ?? '',
       icon: initial?.icon ?? 'ListBullets',
     },
-    validate: { name: isNotEmpty('Give the routine a name') },
+    validate: { name: isNotEmpty(t('plans.giveTheRoutineAName', 'Give the routine a name')) },
     transformValues: (values): TemplateFields => ({
       name: values.name.trim(),
       description: values.description.trim(),
@@ -41,23 +45,29 @@ export function TemplateForm({
     <form onSubmit={form.onSubmit(onSubmit)}>
       <Stack gap="xs">
         <TextInput
-          label="Name"
-          placeholder="Evening routine"
+          label={t('common:name', 'Name')}
+          placeholder={t('plans.eveningRoutine', 'Evening routine')}
           data-autofocus
           withAsterisk
           key={form.key('name')}
           {...form.getInputProps('name')}
         />
         <Textarea
-          label="Description"
-          placeholder="Warmup, the two tricks I am learning, a cooldown"
+          label={t('common:description', 'Description')}
+          placeholder={t(
+            'plans.warmupTheTwoTricksIAmLearningACooldown',
+            'Warmup, the two tricks I am learning, a cooldown',
+          )}
           autosize
           minRows={2}
           key={form.key('description')}
           {...form.getInputProps('description')}
         />
         <ListIconSelect key={form.key('icon')} {...form.getInputProps('icon')} />
-        <ErrorAlert error={error} title="Could not save the template" />
+        <ErrorAlert
+          error={error}
+          title={t('plans.couldNotSaveTheTemplate', 'Could not save the template')}
+        />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}
@@ -90,8 +100,9 @@ export function NewTemplateModal({
   fromSessionId,
   fromListId,
   onCreated,
-  title = 'New routine',
+  title = i18next.t('shared.newEntity', 'New {{entity}}', { entity: entityName('routine', 1) }),
 }: NewTemplateModalProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: (fields: TemplateFields) =>
@@ -109,12 +120,16 @@ export function NewTemplateModal({
       <Stack gap="xs">
         {fromSessionId ? (
           <Text size="sm" c="dimmed">
-            The entries of this plan are copied into the routine, bars included. Changing one
-            afterwards leaves the other alone.
+            {t(
+              'plans.theEntriesOfThisPlanAreCopiedIntoThe',
+              'The entries of this plan are copied into the routine, bars included. Changing one afterwards leaves the other alone.',
+            )}
           </Text>
         ) : null}
         <TemplateForm
-          submitLabel="Create routine"
+          submitLabel={t('shared.createEntity', 'Create {{entity}}', {
+            entity: entityName('routine', 1),
+          })}
           pending={create.isPending}
           error={create.error}
           onSubmit={(f) => create.mutate(f)}

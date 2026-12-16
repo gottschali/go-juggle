@@ -11,6 +11,7 @@ import {
 } from '../lib/animatorSettings'
 import { trickHref } from '../lib/routes'
 import { ErrorText } from './ErrorAlert'
+import { useTranslation } from 'react-i18next'
 
 const same = (a: AnimatorSettings, b: AnimatorSettings) =>
   JSON.stringify(toTrickAnimation(a)) === JSON.stringify(toTrickAnimation(b))
@@ -29,6 +30,7 @@ export function TrickAnimationBar({
   /** The animator's settings as they are now. */
   settings: AnimatorSettings
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: (clear: boolean) =>
@@ -44,14 +46,17 @@ export function TrickAnimationBar({
     <Paper radius="md" p="xs">
       <Group justify="space-between" gap="xs">
         <Text size="sm">
-          Animating{' '}
+          {t('trick.animating', 'Animating')}{' '}
           <Anchor component={Link} to={trickHref(trick.id)}>
             {trickLabel(trick)}
           </Anchor>
           {trick.owned
             ? saved
-              ? ': these are its settings.'
-              : ': save these settings so its page animates it this way.'
+              ? t('trick.theseAreItsSettings', ': these are its settings.')
+              : t(
+                  'trick.saveTheseSettingsSoItsPageAnimatesItThis',
+                  ': save these settings so its page animates it this way.',
+                )
             : '.'}
         </Text>
         {trick.owned ? (
@@ -64,7 +69,7 @@ export function TrickAnimationBar({
                 loading={save.isPending && save.variables}
                 onClick={() => save.mutate(true)}
               >
-                Use the defaults
+                {t('trick.useTheDefaults', 'Use the defaults')}
               </Button>
             ) : null}
             <Button
@@ -74,7 +79,7 @@ export function TrickAnimationBar({
               loading={save.isPending && !save.variables}
               onClick={() => save.mutate(false)}
             >
-              Save to this trick
+              {t('trick.saveToThisTrick', 'Save to this trick')}
             </Button>
           </Group>
         ) : null}

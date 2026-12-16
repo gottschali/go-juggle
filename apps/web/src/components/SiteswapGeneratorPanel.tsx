@@ -52,6 +52,8 @@ import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
+import { useTranslation } from 'react-i18next'
+import { lowercaseFirst } from '../lib/translationText'
 
 /** The results table's sort until one is chosen. */
 const RESULTS_SORT = { columnAccessor: 'notation', direction: 'asc' } as const
@@ -66,6 +68,7 @@ const MAX_SYNC_PERIOD = 5
 const MAX_CYCLES = 3
 
 export default function SiteswapGeneratorPanel() {
+  const { t } = useTranslation()
   // Every setting is in the address, so back from a pattern, a reload and
   // Share all come back to the same search (src/lib/urlState.ts).
   const [propsValue, setPropsValue] = useUrlState('generatorProps')
@@ -239,11 +242,19 @@ export default function SiteswapGeneratorPanel() {
   // that produced it.
   const shareResults = () => {
     const params = submittedParams!
-    const header =
-      `${filteredSiteswaps.length} ${params.rhythm ? `${params.rhythm} ` : ''}siteswaps for ${params.props} props ` +
-      `(height ${params.height}, period ${params.period})`
+    const header = t(
+      'generator.generatorShareSummary',
+      '{{length}} {{rhythm}}siteswaps for {{props}} props (height {{height}}, period {{period}})',
+      {
+        length: filteredSiteswaps.length,
+        rhythm: params.rhythm ? `${params.rhythm} ` : '',
+        props: params.props,
+        height: params.height,
+        period: params.period,
+      },
+    )
     return {
-      title: 'Generated siteswaps',
+      title: t('generator.generatedSiteswaps', 'Generated siteswaps'),
       text: `${header}:\n${filteredSiteswaps.map(formatRow).join('\n')}`,
       url: window.location.href,
     }
@@ -271,8 +282,13 @@ export default function SiteswapGeneratorPanel() {
 
   // The count line doubles as the live progress readout while a search runs.
   const countLabel = search
-    ? `Found ${filteredSiteswaps.length} of ${siteswaps.length} siteswaps`
-    : `Found ${siteswaps.length} siteswaps`
+    ? t('generator.foundLengthOfSiteswaps', 'Found {{length}} of {{siteswaps}} siteswaps', {
+        length: filteredSiteswaps.length,
+        siteswaps: siteswaps.length,
+      })
+    : t('generator.foundLengthSiteswaps', 'Found {{length}} siteswaps', {
+        length: siteswaps.length,
+      })
 
   return (
     <form onSubmit={handleSubmit}>
@@ -280,17 +296,20 @@ export default function SiteswapGeneratorPanel() {
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           <PropsBallPicker value={propsValue} onChange={(n) => void setPropsValue(n)} />
           <FilterRange
-            label="Height range"
+            label={t('shared.heightRange', 'Height range')}
             min={0}
             max={20}
             value={[heightLow, heightHigh]}
             onChange={([lo, hi]) => void setHeightRange([lo, Math.max(hi, propsValue)])}
             format={throwToChar}
-            thumbLabels={['Lowest throw height', 'Highest throw height']}
+            thumbLabels={[
+              t('shared.lowestThrowHeight', 'Lowest throw height'),
+              t('shared.highestThrowHeight', 'Highest throw height'),
+            ]}
           />
 
           <FilterRange
-            label={rhythm ? 'Cycles' : 'Period'}
+            label={rhythm ? t('generator.cycles', 'Cycles') : t('shared.period', 'Period')}
             min={1}
             max={passingInterface ? Math.max(maxPeriod, periodHigh) : maxPeriod}
             minRange={passingInterface ? 0 : 1}
@@ -302,12 +321,21 @@ export default function SiteswapGeneratorPanel() {
             }
             description={
               passingInterface
-                ? 'Each passing interface tile is one beat. Add or remove tiles in Filters to change the period.'
+                ? t(
+                    'generator.eachPassingInterfaceTileIsOneBeatAddOr',
+                    'Each passing interface tile is one beat. Add or remove tiles in Filters to change the period.',
+                  )
                 : rhythm
-                  ? `Cycles of ${rhythm}, up to 3.`
+                  ? t('generator.cyclesOfRhythmUpTo3', 'Cycles of {{rhythm}}, up to 3.', { rhythm })
                   : withSync
-                    ? 'Sync periods count pairs of throws, each two beats, so capped at 5.'
-                    : "Capped at 11 while generation runs on a single core - raise once it's faster."
+                    ? t(
+                        'generator.syncPeriodsCountPairsOfThrowsEachTwo',
+                        'Sync periods count pairs of throws, each two beats, so capped at 5.',
+                      )
+                    : t(
+                        'generator.cappedAt11WhileGenerationRunsOnASingle',
+                        "Capped at 11 while generation runs on a single core - raise once it's faster.",
+                      )
             }
           />
         </SimpleGrid>
@@ -321,7 +349,9 @@ export default function SiteswapGeneratorPanel() {
               leftSection={<FilterIcon size={14} />}
               onClick={() => setFiltersOpened(true)}
             >
-              {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
+              {filterCount > 0
+                ? t('generator.filtersFilterCount', 'Filters ({{filterCount}})', { filterCount })
+                : t('shared.filters', 'Filters')}
             </Button>
             {filterSummary.length > 0 ? (
               <Text size="xs" c="dimmed">
@@ -332,11 +362,11 @@ export default function SiteswapGeneratorPanel() {
           <Group gap="xs" ml="auto">
             {running ? (
               <Button variant="default" onClick={stop}>
-                Stop
+                {t('shared.stop', 'Stop')}
               </Button>
             ) : null}
             <Button type="submit" disabled={!currentParams || running}>
-              Generate patterns
+              {t('generator.generatePatterns', 'Generate patterns')}
             </Button>
           </Group>
         </Group>
@@ -352,12 +382,23 @@ export default function SiteswapGeneratorPanel() {
 
         {running ? (
           <JugglingLoader
-            message={`Generating patterns… ${siteswaps.length.toLocaleString('en-US')} found`}
+            message={t(
+              'generator.generatingPatternsLengthFound',
+              'Generating patterns… {{length}} found',
+              {
+                length: siteswaps.length.toLocaleString('en-US'),
+              },
+            )}
           />
         ) : null}
 
         {error ? (
-          <Alert color={dangerColor} title="Unable to generate patterns">
+          <Alert
+            color={dangerColor}
+            title={t('shared.unableToGenerateNoun', 'Unable to generate {{noun}}', {
+              noun: lowercaseFirst(t('shared.patterns', 'Patterns')),
+            })}
+          >
             {error.message}
           </Alert>
         ) : null}
@@ -367,15 +408,25 @@ export default function SiteswapGeneratorPanel() {
             <Stack gap="xs">
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="sm" c="dimmed">
-                  {running ? `${countLabel} so far…` : countLabel}
+                  {running
+                    ? t('generator.countLabelSoFar', '{{countLabel}} so far…', { countLabel })
+                    : countLabel}
                 </Text>
                 {siteswaps.length > 0 ? (
                   <Group gap="xs" wrap="nowrap">
-                    <Tooltip label={viewMode === 'list' ? 'Table view' : 'List view'}>
+                    <Tooltip
+                      label={
+                        viewMode === 'list'
+                          ? t('generator.tableView', 'Table view')
+                          : t('generator.listView', 'List view')
+                      }
+                    >
                       <ActionIcon
                         className={classes.printButton}
                         aria-label={
-                          viewMode === 'list' ? 'Switch to table view' : 'Switch to list view'
+                          viewMode === 'list'
+                            ? t('generator.switchToTableView', 'Switch to table view')
+                            : t('generator.switchToListView', 'Switch to list view')
                         }
                         onClick={() => void setViewMode(viewMode === 'list' ? 'table' : 'list')}
                       >
@@ -386,19 +437,25 @@ export default function SiteswapGeneratorPanel() {
                         )}
                       </ActionIcon>
                     </Tooltip>
-                    <Tooltip label={copied ? 'Copied!' : 'Copy results'}>
+                    <Tooltip
+                      label={
+                        copied
+                          ? t('shared.copied2', 'Copied!')
+                          : t('generator.copyResults', 'Copy results')
+                      }
+                    >
                       <ActionIcon
                         className={classes.printButton}
-                        aria-label="Copy results"
+                        aria-label={t('generator.copyResults', 'Copy results')}
                         onClick={handleCopy}
                       >
                         {copied ? <DoneIcon size={32} /> : <CopyIcon size={32} />}
                       </ActionIcon>
                     </Tooltip>
-                    <Tooltip label="Print results">
+                    <Tooltip label={t('generator.printResults', 'Print results')}>
                       <ActionIcon
                         className={classes.printButton}
-                        aria-label="Print results"
+                        aria-label={t('generator.printResults', 'Print results')}
                         onClick={() => window.print()}
                       >
                         <PrintIcon size={32} />
@@ -406,10 +463,10 @@ export default function SiteswapGeneratorPanel() {
                     </Tooltip>
                     <ShareButton content={shareResults} className={classes.printButton} />
                     {meQuery.data ? (
-                      <Tooltip label="Save to a list">
+                      <Tooltip label={t('generator.saveToAList', 'Save to a list')}>
                         <ActionIcon
                           className={classes.printButton}
-                          aria-label="Save results to a list"
+                          aria-label={t('generator.saveResultsToAList', 'Save results to a list')}
                           onClick={() => setSavingToList(true)}
                           disabled={filteredSiteswaps.length === 0}
                         >
@@ -423,21 +480,27 @@ export default function SiteswapGeneratorPanel() {
 
               {truncated ? (
                 <Alert color={warningColor} py="xs">
-                  Stopped at the limit of {formatLimit(limit)} patterns - raise the result limit to
-                  search further.
+                  {t(
+                    'generator.stoppedAtTheLimitOfLimitPatternsRaiseThe',
+                    'Stopped at the limit of {{limit}} patterns - raise the result limit to search further.',
+                    { limit: formatLimit(limit) },
+                  )}
                 </Alert>
               ) : null}
 
               {status === 'stopped' && !truncated ? (
                 <Alert color={infoColor} py="xs">
-                  Search stopped early; these are the patterns found so far.
+                  {t(
+                    'generator.searchStoppedEarlyTheseAreThePatterns',
+                    'Search stopped early; these are the patterns found so far.',
+                  )}
                 </Alert>
               ) : null}
 
               {siteswaps.length > 0 ? (
                 <FilterSearch
-                  placeholder="Filter by notation"
-                  aria-label="Filter by notation"
+                  placeholder={t('generator.filterByNotation', 'Filter by notation')}
+                  aria-label={t('generator.filterByNotation', 'Filter by notation')}
                   value={search}
                   onChange={(text) => void setSearch(text)}
                   error={regexError}
@@ -447,13 +510,24 @@ export default function SiteswapGeneratorPanel() {
 
               {siteswaps.length === 0 ? (
                 <Text size="sm">
-                  {running ? 'Searching…' : reason || 'No siteswaps found matching the criteria.'}
+                  {running
+                    ? t('generator.searching', 'Searching…')
+                    : reason ||
+                      t(
+                        'generator.noSiteswapsFoundMatchingTheCriteria',
+                        'No siteswaps found matching the criteria.',
+                      )}
                 </Text>
               ) : filteredSiteswaps.length === 0 ? (
                 <Text size="sm" c="dimmed">
                   {regexError
-                    ? 'Fix the regular expression above to see matches.'
-                    : `No siteswaps match “${search}”.`}
+                    ? t(
+                        'generator.fixTheRegularExpressionAboveToSeeMatches',
+                        'Fix the regular expression above to see matches.',
+                      )
+                    : t('generator.noSiteswapsMatchSearch', 'No siteswaps match “{{search}}”.', {
+                        search,
+                      })}
                 </Text>
               ) : (
                 <>
@@ -493,8 +567,20 @@ export default function SiteswapGeneratorPanel() {
                 opened
                 onClose={() => setSavingToList(false)}
                 notations={filteredSiteswaps.map((s) => s.notation)}
-                defaultName={`${submittedParams.rhythm ? `${submittedParams.rhythm}, ` : ''}${submittedParams.props} props, height ${submittedParams.height}, period ${submittedParams.period}`}
-                defaultDescription="Saved from the Siteswap Generator."
+                defaultName={t(
+                  'generator.valPropsHeightPeriod',
+                  '{{val}}{{props}} props, height {{height}}, period {{period}}',
+                  {
+                    val: submittedParams.rhythm ? `${submittedParams.rhythm}, ` : '',
+                    props: submittedParams.props,
+                    height: submittedParams.height,
+                    period: submittedParams.period,
+                  },
+                )}
+                defaultDescription={t(
+                  'generator.savedFromTheSiteswapGenerator',
+                  'Saved from the Siteswap Generator.',
+                )}
               />
             ) : null}
           </Paper>

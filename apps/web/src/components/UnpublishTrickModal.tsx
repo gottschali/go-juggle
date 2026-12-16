@@ -4,9 +4,11 @@ import { listQueries } from '../api/lists'
 import { trickLabel, trickQueries, unpublishTrick } from '../api/tricks'
 import type { Trick } from '../api/types'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { useTranslation } from 'react-i18next'
 
 /** Returns a community trick to its publisher while its library use allows it. */
 export function UnpublishTrickModal({ trick, onClose }: { trick: Trick; onClose: () => void }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
 
   return (
@@ -24,10 +26,14 @@ export function UnpublishTrickModal({ trick, onClose }: { trick: Trick; onClose:
       }}
     >
       <Text size="sm">
-        You’ll own the trick again and it will leave the community catalog. This is available while
-        nobody else has it in their library. Publishing it again uses another publication slot.
+        {t(
+          'trick.youllOwnTheTrickAgainAndItWillLeaveThe',
+          'You’ll own the trick again and it will leave the community catalog. This is available while nobody else has it in their library. Publishing it again uses another publication slot.',
+        )}
       </Text>
-      <Text size="sm">It can still be seen on lists you share.</Text>
+      <Text size="sm">
+        {t('trick.itCanStillBeSeenOnListsYouShare', 'It can still be seen on lists you share.')}
+      </Text>
     </DeleteConfirmModal>
   )
 }

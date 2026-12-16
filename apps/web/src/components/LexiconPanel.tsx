@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { SearchIcon } from '../icons'
 import { glossaryTerms, searchGlossary } from '../lib/glossary'
 import { glossaryHref } from '../lib/routes'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The Lexicon mini app: every glossary term on a card with its one-line
@@ -11,20 +12,23 @@ import { glossaryHref } from '../lib/routes'
  * page, where the longer articles are.
  */
 export default function LexiconPanel() {
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const terms = search.trim() === '' ? sortedTerms : searchGlossary(search)
   return (
     <Stack gap="md">
       <TextInput
-        placeholder="Search terms"
-        aria-label="Search terms"
+        placeholder={t('ui.searchTerms', 'Search terms')}
+        aria-label={t('ui.searchTerms', 'Search terms')}
         leftSection={<SearchIcon size={16} />}
         value={search}
         onChange={(event) => setSearch(event.currentTarget.value)}
         maw={360}
       />
       {terms.length === 0 ? (
-        <Text c="dimmed">No term matches “{search.trim()}”.</Text>
+        <Text c="dimmed">
+          {t('ui.noTermMatchesSearch', 'No term matches “{{search}}”.', { search: search.trim() })}
+        </Text>
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
           {terms.map((term) => (
@@ -39,7 +43,7 @@ export default function LexiconPanel() {
                 <Text size="sm">{term.short}</Text>
                 {term.hasMore ? (
                   <Text size="xs" c="dimmed">
-                    More on its page
+                    {t('ui.moreOnItsPage', 'More on its page')}
                   </Text>
                 ) : null}
               </Stack>

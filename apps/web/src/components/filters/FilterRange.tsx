@@ -1,6 +1,7 @@
 import { Group, RangeSlider, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { accentColor } from '../../colors'
+import i18next from 'i18next'
 
 interface FilterRangeProps {
   /** What the range narrows, shown above the slider. */
@@ -38,7 +39,10 @@ export function FilterRange({
   format = String,
   description,
   size = 'md',
-  thumbLabels = [`Lowest ${label.toLowerCase()}`, `Highest ${label.toLowerCase()}`],
+  thumbLabels = [
+    i18next.t('ui.lowestLabel', 'Lowest {{label}}', { label: label.toLowerCase() }),
+    i18next.t('ui.highestLabel', 'Highest {{label}}', { label: label.toLowerCase() }),
+  ],
   disabled,
 }: FilterRangeProps) {
   const textSize = size === 'xs' ? 'xs' : 'sm'

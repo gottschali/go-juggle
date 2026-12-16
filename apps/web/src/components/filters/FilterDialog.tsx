@@ -1,6 +1,8 @@
 import { Button, Group, Modal, Stack } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { ResetIcon } from '../../icons'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 interface FilterDialogProps {
   opened: boolean
@@ -28,13 +30,14 @@ interface FilterDialogProps {
 export function FilterDialog({
   opened,
   onClose,
-  title = 'Filters',
+  title = i18next.t('shared.filters', 'Filters'),
   onReset,
   canReset = true,
   onDone,
   doneLoading = false,
   children,
 }: FilterDialogProps) {
+  const { t } = useTranslation()
   return (
     <Modal opened={opened} onClose={onClose} title={title} size="lg">
       <Stack gap="lg">
@@ -55,11 +58,11 @@ export function FilterDialog({
               onClick={onReset}
               disabled={!canReset}
             >
-              Reset
+              {t('shared.reset', 'Reset')}
             </Button>
           ) : null}
           <Button onClick={onDone ?? onClose} loading={doneLoading}>
-            Done
+            {t('common:done', 'Done')}
           </Button>
         </Group>
       </Stack>

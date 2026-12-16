@@ -13,12 +13,12 @@ describe('parseFrontMatter', () => {
 
   it('reads Windows line endings', () => {
     const { fields, body } = parseFrontMatter('---\r\nicon: GoalIcon\r\n---\r\nText', ['icon'])
-    expect(fields.get('icon')).toBe('GoalIcon')
+    expect(fields.get('shared.icon')).toBe('GoalIcon')
     expect(body).toBe('Text')
   })
 
   it('allows an empty value, for the caller to judge', () => {
-    expect(parseFrontMatter('---\nicon:\n---\n', ['icon']).fields.get('icon')).toBe('')
+    expect(parseFrontMatter('---\nicon:\n---\n', ['icon']).fields.get('shared.icon')).toBe('')
   })
 
   it.each([
@@ -34,22 +34,20 @@ describe('parseFrontMatter', () => {
 
 describe('parseList', () => {
   it('reads the trimmed entries, and none from []', () => {
-    expect(parseList('tags', '[a,  b c ]')).toEqual(['a', 'b c'])
-    expect(parseList('tags', '[ ]')).toEqual([])
+    expect(parseList('shared.tags', '[a,  b c ]')).toEqual(['a', 'b c'])
+    expect(parseList('shared.tags', '[ ]')).toEqual([])
   })
 
   it('keeps a comma inside parentheses or brackets in its entry', () => {
-    expect(parseList('related', '[app:info?pattern=(4,2x)(2x,4), ([44],2), /help]')).toEqual([
-      'app:info?pattern=(4,2x)(2x,4)',
-      '([44],2)',
-      '/help',
-    ])
+    expect(parseList('shared.related', '[app:info?pattern=(4,2x)(2x,4), ([44],2), /help]')).toEqual(
+      ['app:info?pattern=(4,2x)(2x,4)', '([44],2)', '/help'],
+    )
   })
 
   it.each([
     ['a, b', 'list in brackets'],
     ['[a, , b]', '"tags" has an empty entry'],
   ])('rejects %j', (value, message) => {
-    expect(() => parseList('tags', value)).toThrow(message)
+    expect(() => parseList('shared.tags', value)).toThrow(message)
   })
 })

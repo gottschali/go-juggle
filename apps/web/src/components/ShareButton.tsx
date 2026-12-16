@@ -1,6 +1,7 @@
 import { ActionIcon, Button, Tooltip } from '@mantine/core'
 import { DoneIcon, ShareIcon } from '../icons'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export interface ShareContent {
   title: string
@@ -29,6 +30,7 @@ interface ShareButtonProps {
  * a `label`, a button saying it.
  */
 export function ShareButton({ content, size = 32, className, label }: ShareButtonProps) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   const handleShare = async () => {
@@ -52,12 +54,16 @@ export function ShareButton({ content, size = 32, className, label }: ShareButto
   if (label)
     return (
       <Button variant="light" leftSection={icon} onClick={handleShare} className={className}>
-        {copied ? 'Link copied' : label}
+        {copied ? t('sharing.linkCopied', 'Link copied') : label}
       </Button>
     )
   return (
-    <Tooltip label={copied ? 'Copied!' : 'Share'}>
-      <ActionIcon aria-label="Share" onClick={handleShare} className={className}>
+    <Tooltip label={copied ? t('shared.copied2', 'Copied!') : t('common:share', 'Share')}>
+      <ActionIcon
+        aria-label={t('common:share', 'Share')}
+        onClick={handleShare}
+        className={className}
+      >
         {icon}
       </ActionIcon>
     </Tooltip>

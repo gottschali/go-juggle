@@ -5,6 +5,7 @@ import { OnwardIcon, type Icon } from '../../icons'
 import { helpTopicOf } from '../../lib/help'
 import { HelpPreview } from '../HelpPreview'
 import { JugglingLoader, JugglingLoaderSuspense } from '../JugglingLoader'
+import { useTranslation } from 'react-i18next'
 
 /**
  * A link inside a section's text: in-app through the router, anything else
@@ -57,6 +58,7 @@ export function LandingSection({
   onward?: { label: string; to: string }
   preview?: ReactNode
 }) {
+  const { t } = useTranslation()
   const card = (
     <Paper p="lg" radius="lg">
       <Stack gap="sm">
@@ -98,8 +100,14 @@ export function LandingSection({
     <Grid>
       <Grid.Col span={{ base: 12, md: 6 }}>{card}</Grid.Col>
       <Grid.Col span={{ base: 12, md: 6 }}>
-        <NearScreen placeholder={<JugglingLoader message="Loading preview..." />}>
-          <JugglingLoaderSuspense message="Loading preview...">{preview}</JugglingLoaderSuspense>
+        <NearScreen
+          placeholder={
+            <JugglingLoader message={t('landing.loadingPreview', 'Loading preview...')} />
+          }
+        >
+          <JugglingLoaderSuspense message={t('landing.loadingPreview', 'Loading preview...')}>
+            {preview}
+          </JugglingLoaderSuspense>
         </NearScreen>
       </Grid.Col>
     </Grid>

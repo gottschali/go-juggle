@@ -3,6 +3,7 @@ import { Button, Group, SegmentedControl, Stack, Text } from '@mantine/core'
 import { DeleteIcon, SaveIcon, UndoIcon } from '../icons'
 import type { CatchLabel, useCatchLabels } from '../lib/catchLabels'
 import classes from './VideoTrackerPanel.module.css'
+import { useTranslation } from 'react-i18next'
 
 const SPEEDS = ['0.25', '0.5', '1']
 /** A frame of a 60 frames a second clip, for stepping with the arrow keys, seconds. */
@@ -23,6 +24,7 @@ export function CatchClickLayer({
   video: RefObject<HTMLVideoElement | null>
   labels: Labels
 }) {
+  const { t } = useTranslation()
   const [now, setNow] = useState(0)
   useEffect(() => {
     const element = video.current
@@ -49,7 +51,7 @@ export function CatchClickLayer({
       <button
         type="button"
         className={classes.clickLayer}
-        aria-label="Mark a catch where you click"
+        aria-label={t('video.markACatchWhereYouClick', 'Mark a catch where you click')}
         onClick={mark}
       />
       {labels.labels
@@ -87,6 +89,7 @@ function CatchTimeline({
   labels: Labels
   onSeek: (t: number) => void
 }) {
+  const { t } = useTranslation()
   const strip = useRef<HTMLDivElement>(null)
   const cursor = useRef<HTMLSpanElement>(null)
   const [duration, setDuration] = useState(0)
@@ -154,7 +157,9 @@ function CatchTimeline({
               data-odd={k > 0 && gaps[k - 1] < TOO_CLOSE * usual ? true : undefined}
               data-selected={label === chosen || undefined}
               style={{ left: label.t * PX_PER_SEC }}
-              aria-label={`Catch at ${label.t.toFixed(2)} seconds`}
+              aria-label={t('video.catchAtTSeconds', 'Catch at {{t}} seconds', {
+                t: label.t.toFixed(2),
+              })}
               aria-pressed={label === chosen}
               onClick={() => {
                 setSelected(label)
@@ -168,8 +173,15 @@ function CatchTimeline({
       <Group gap="sm">
         <Text size="sm" c="dimmed">
           {close === 0 && far === 0
-            ? 'The marks are evenly spaced.'
-            : `${close} very close to the one before, ${far} long ${far === 1 ? 'gap' : 'gaps'}: click a mark to go there.`}
+            ? t('video.theMarksAreEvenlySpaced', 'The marks are evenly spaced.')
+            : t('closeVeryCloseToTheOneBeforeCountLong', {
+                defaultValue_one:
+                  '{{close}} very close to the one before, {{count}} long gap: click a mark to go there.',
+                defaultValue_other:
+                  '{{close}} very close to the one before, {{count}} long gaps: click a mark to go there.',
+                count: far,
+                close,
+              })}
         </Text>
         {chosen && (
           <Button
@@ -181,7 +193,7 @@ function CatchTimeline({
               setSelected(undefined)
             }}
           >
-            Remove the mark at {chosen.t.toFixed(2)} s
+            {t('video.removeTheMarkAtTS', 'Remove the mark at {{t}} s', { t: chosen.t.toFixed(2) })}
           </Button>
         )}
       </Group>
@@ -214,6 +226,7 @@ export function CatchLabelControls({
   /** Takes the video to a moment, seconds, and pauses it there. */
   onSeek: (t: number) => void
 }) {
+  const { t } = useTranslation()
   const [speed, setSpeed] = useState('1')
   const [saved, setSaved] = useState<string>()
   const { add, undo } = labels
@@ -248,7 +261,13 @@ export function CatchLabelControls({
     )
     if (saveTo) {
       const response = await fetch(saveTo, { method: 'POST', body }).catch(() => undefined)
-      setSaved(response?.ok ? `Saved ${labels.labels.length} catches.` : 'Saving failed.')
+      setSaved(
+        response?.ok
+          ? t('video.savedLengthCatches', 'Saved {{length}} catches.', {
+              length: labels.labels.length,
+            })
+          : t('video.savingFailed', 'Saving failed.'),
+      )
       return
     }
     const link = document.createElement('a')
@@ -256,22 +275,32 @@ export function CatchLabelControls({
     link.download = `${clip}.labels.json`
     link.click()
     URL.revokeObjectURL(link.href)
-    setSaved(`Downloaded ${labels.labels.length} catches.`)
+    setSaved(
+      t('video.downloadedLengthCatches', 'Downloaded {{length}} catches.', {
+        length: labels.labels.length,
+      }),
+    )
   }
 
   return (
     <Stack gap="xs">
       <Text size="sm">
-        <b>{labels.labels.length} catches marked.</b>{' '}
+        <b>
+          {t('video.lengthCatchesMarked', '{{length}} catches marked.', {
+            length: labels.labels.length,
+          })}
+        </b>{' '}
         <Text span c="dimmed">
-          Press C at each catch, or click the ball in the picture. Z takes the last one back, space
-          plays and pauses, the arrow keys step a frame.
+          {t(
+            'video.pressCAtEachCatchOrClickTheBallInThe',
+            'Press C at each catch, or click the ball in the picture. Z takes the last one back, space plays and pauses, the arrow keys step a frame.',
+          )}
         </Text>
       </Text>
       <CatchTimeline video={video} labels={labels} onSeek={onSeek} />
       <Group>
         <SegmentedControl
-          aria-label="Playback speed"
+          aria-label={t('shared.playbackSpeed', 'Playback speed')}
           data={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
           value={speed}
           onChange={play}
@@ -282,7 +311,7 @@ export function CatchLabelControls({
           onClick={labels.undo}
           disabled={labels.labels.length === 0}
         >
-          Take back
+          {t('video.takeBack', 'Take back')}
         </Button>
         <Button
           variant="default"
@@ -290,14 +319,14 @@ export function CatchLabelControls({
           onClick={labels.clear}
           disabled={labels.labels.length === 0}
         >
-          Clear
+          {t('common:clear', 'Clear')}
         </Button>
         <Button
           leftSection={<SaveIcon />}
           onClick={() => void save()}
           disabled={labels.labels.length === 0}
         >
-          Save
+          {t('common:save', 'Save')}
         </Button>
         {saved && (
           <Text size="sm" c="dimmed">

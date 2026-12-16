@@ -10,6 +10,9 @@ import type { Trick } from '../api/types'
 import { achievedColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { uuidv7 } from '../lib/uuid'
+import { useTranslation } from 'react-i18next'
+import { lowercaseFirst } from '../lib/translationText'
+import i18next from 'i18next'
 
 const MAX_MESSAGE = 5000
 
@@ -20,6 +23,7 @@ const MAX_MESSAGE = 5000
  * For a crash with its details, the error pages have ErrorReport instead.
  */
 export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 'siteswap'> }) {
+  const { t } = useTranslation()
   const { pathname } = useLocation()
   const { data: user } = useCurrentUser()
   const registered = user?.isGuest === false
@@ -32,12 +36,16 @@ export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 's
     validate: {
       message: (value) =>
         !value.trim()
-          ? 'Write a message'
+          ? t('ui.writeAMessage', 'Write a message')
           : value.length > MAX_MESSAGE
-            ? `At most ${MAX_MESSAGE} characters`
+            ? t('ui.atMostMaxMessageCharacters', 'At most {{MAX_MESSAGE}} characters', {
+                MAX_MESSAGE,
+              })
             : null,
       email: (value) =>
-        !offersEmail || !value.trim() ? null : isEmail('Not an email address')(value),
+        !offersEmail || !value.trim()
+          ? null
+          : isEmail(t('ui.notAnEmailAddress', 'Not an email address'))(value),
     },
   })
 
@@ -59,11 +67,11 @@ export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 's
 
   if (sent) {
     return (
-      <Alert color={achievedColor} title="Thanks, it's on its way">
+      <Alert color={achievedColor} title={t('ui.thanksItsOnItsWay', "Thanks, it's on its way")}>
         <Stack gap="xs" align="flex-start">
-          <Text size="sm">We read every message.</Text>
+          <Text size="sm">{t('ui.weReadEveryMessage', 'We read every message.')}</Text>
           <Button variant="subtle" size="compact-sm" onClick={() => setSent(false)}>
-            Send another
+            {t('ui.sendAnother', 'Send another')}
           </Button>
         </Stack>
       </Alert>
@@ -73,10 +81,19 @@ export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 's
   return (
     <form onSubmit={form.onSubmit((values) => mutation.mutate(values))}>
       <Stack gap="xs">
-        {trick && <Text size="sm">About {trickLabel(trick)}</Text>}
+        {trick && (
+          <Text size="sm">
+            {t('ui.about', 'About')} {trickLabel(trick)}
+          </Text>
+        )}
         <Textarea
-          label="Your feedback"
-          placeholder="An idea, something that didn't work, a pattern we should know..."
+          label={t('shared.yourNoun', 'Your {{noun}}', {
+            noun: lowercaseFirst(t('shared.feedback', 'Feedback')),
+          })}
+          placeholder={t(
+            'ui.anIdeaSomethingThatDidntWorkAPatternWe',
+            "An idea, something that didn't work, a pattern we should know...",
+          )}
           autosize
           minRows={3}
           maxRows={10}
@@ -86,12 +103,17 @@ export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 's
         />
         {registered ? (
           <Text size="xs" c="dimmed">
-            Sent with your account, so we can answer you.
+            {t(
+              'ui.sentWithYourAccountSoWeCanAnswerYou',
+              'Sent with your account, so we can answer you.',
+            )}
           </Text>
         ) : offersEmail ? (
           <TextInput
-            label="Your email"
-            description="Optional, if you'd like an answer."
+            label={t('shared.yourNoun', 'Your {{noun}}', {
+              noun: lowercaseFirst(t('shared.email', 'Email')),
+            })}
+            description={t('ui.optionalIfYoudLikeAnAnswer', "Optional, if you'd like an answer.")}
             type="email"
             autoComplete="email"
             key={form.key('email')}
@@ -100,10 +122,10 @@ export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 's
         ) : null}
         <Group>
           <Button type="submit" loading={mutation.isPending}>
-            Send feedback
+            {t('ui.sendFeedback', 'Send feedback')}
           </Button>
         </Group>
-        <ErrorAlert error={mutation.error} title="Not sent" />
+        <ErrorAlert error={mutation.error} title={t('ui.notSent', 'Not sent')} />
       </Stack>
     </form>
   )
@@ -114,11 +136,15 @@ export function FeedbackForm({ trick }: { trick?: Pick<Trick, 'id' | 'name' | 's
  * help index); `#feedback` links straight to it.
  */
 export function FeedbackSection() {
+  const { t } = useTranslation()
   return (
     <Stack gap="xs" id="feedback" mt="xl">
-      <Title order={2}>Send feedback</Title>
+      <Title order={2}>{t('ui.sendFeedback', 'Send feedback')}</Title>
       <Text c="dimmed" size="sm">
-        Something missing, broken, or just nice? Tell us here.
+        {t(
+          'ui.somethingMissingBrokenOrJustNiceTellUs',
+          'Something missing, broken, or just nice? Tell us here.',
+        )}
       </Text>
       <FeedbackForm />
     </Stack>
@@ -132,7 +158,7 @@ export function FeedbackSection() {
 export function FeedbackModal({
   opened,
   onClose,
-  title = 'Send feedback',
+  title = i18next.t('ui.sendFeedback', 'Send feedback'),
   trick,
 }: {
   opened: boolean

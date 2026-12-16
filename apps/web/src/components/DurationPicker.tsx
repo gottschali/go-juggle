@@ -3,11 +3,13 @@ import { useDisclosure } from '@mantine/hooks'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { formatDuration, splitDuration } from '../lib/duration'
 import classes from './DurationPicker.module.css'
+import { useTranslation } from 'react-i18next'
 
 const ITEM_HEIGHT = 40
 
 /** Durations offered with one tap. */
 const QUICK_PICKS = [10, 30, 60, 120, 300, 600]
+const INCREMENT_SECONDS = 5
 
 /**
  * A wheel of the numbers 0 to count - 1: scrolling snaps one under the
@@ -119,6 +121,7 @@ export function DurationPicker({
   disabled,
   'aria-label': ariaLabel,
 }: DurationPickerProps) {
+  const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
   const [draft, setDraft] = useState(0)
   const { hours, minutes, seconds } = splitDuration(draft)
@@ -135,7 +138,7 @@ export function DurationPicker({
         // The name starts from the label and ends with what the button shows.
         aria-label={
           value === ''
-            ? (ariaLabel ?? 'Duration')
+            ? (ariaLabel ?? t('shared.duration', 'Duration'))
             : `${ariaLabel ?? 'Duration'} ${formatDuration(value)}`
         }
         fz={size}
@@ -143,11 +146,18 @@ export function DurationPicker({
         c={value === '' ? 'dimmed' : undefined}
         style={{ whiteSpace: 'nowrap', minWidth: 70 }}
       >
-        {value === '' ? 'Duration' : formatDuration(value)}
+        {value === '' ? t('shared.duration', 'Duration') : formatDuration(value)}
       </UnstyledButton>
       {/* Opened from a popover too (a goal's target), which floats at 300 over a
           modal's 200 and would cover it. */}
-      <Modal opened={opened} onClose={close} title="Duration" centered size="sm" zIndex={400}>
+      <Modal
+        opened={opened}
+        onClose={close}
+        title={t('shared.duration', 'Duration')}
+        centered
+        size="sm"
+        zIndex={400}
+      >
         <Stack gap="md">
           <Text ta="center" size="xl" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
             {formatDuration(draft)}
@@ -181,11 +191,14 @@ export function DurationPicker({
             </Group>
           </div>
           <Group justify="center" gap="xs">
-            <Button variant="default" onClick={() => setDraft((d) => Math.max(0, d - 5))}>
-              -5s
+            <Button
+              variant="default"
+              onClick={() => setDraft((d) => Math.max(0, d - INCREMENT_SECONDS))}
+            >
+              −{t('ui.shorthandIncrement', '{{seconds}}s', { seconds: INCREMENT_SECONDS })}
             </Button>
-            <Button variant="default" onClick={() => setDraft((d) => d + 5)}>
-              +5s
+            <Button variant="default" onClick={() => setDraft((d) => d + INCREMENT_SECONDS)}>
+              +{t('ui.shorthandIncrement', '{{seconds}}s', { seconds: INCREMENT_SECONDS })}
             </Button>
           </Group>
           <Group justify="center" gap={6}>
@@ -203,7 +216,7 @@ export function DurationPicker({
                 close()
               }}
             >
-              Clear
+              {t('common:clear', 'Clear')}
             </Button>
             <Button
               onClick={() => {
@@ -211,7 +224,7 @@ export function DurationPicker({
                 close()
               }}
             >
-              Done
+              {t('common:done', 'Done')}
             </Button>
           </Group>
         </Stack>

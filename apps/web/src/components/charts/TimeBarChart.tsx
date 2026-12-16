@@ -3,6 +3,7 @@ import { BarChart } from '@mantine/charts'
 import { Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core'
 import { useState } from 'react'
 import { timeSeriesColor } from '../../colors'
+import { useTranslation } from 'react-i18next'
 
 export interface TimePoint {
   t: Date
@@ -29,6 +30,7 @@ const tickFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: '
  * same numbers without the chart.
  */
 export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: TimeBarChartProps) {
+  const { t } = useTranslation()
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const rows = data.map((p) => ({ t: p.t.getTime(), value: p.value }))
   const max = Math.max(1, ...data.map((p) => p.value))
@@ -40,8 +42,8 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
         value={view}
         onChange={(v) => setView(v as 'chart' | 'table')}
         data={[
-          { value: 'chart', label: 'Chart' },
-          { value: 'table', label: 'Table' },
+          { value: 'chart', label: t('shared.chart', 'Chart') },
+          { value: 'table', label: t('shared.table', 'Table') },
         ]}
         style={{ alignSelf: 'flex-end' }}
       />
@@ -81,7 +83,7 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
           <Table striped>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>When</Table.Th>
+                <Table.Th>{t('shared.when', 'When')}</Table.Th>
                 <Table.Th ta="right">{valueLabel}</Table.Th>
               </Table.Tr>
             </Table.Thead>

@@ -16,6 +16,8 @@ import { filterTricks, isFiltering } from '../lib/trickFilter'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { TrickSearchModal } from './TrickSearchModal'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 /** The user's tricks, most recently practiced first, then the never practiced by name. */
 function byRecency(tricks: SuggestedTrick[]): SuggestedTrick[] {
@@ -68,12 +70,13 @@ export function TrickPicker({
   onChange,
   recent,
   size = 'xs',
-  placeholder = 'Which trick?',
+  placeholder = i18next.t('shared.whichTrick', 'Which trick?'),
   exclude,
   constraints,
   multiple = false,
   onAdvancedChange,
 }: TrickPickerProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   // Shares its cache with the practice log's other trick lookups.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
@@ -98,7 +101,11 @@ export function TrickPicker({
       ]
     : available
   const label = (s: SuggestedTrick) =>
-    fitting.has(s.trick.id) ? trickLabel(s.trick) : `${trickLabel(s.trick)} (outside constraints)`
+    fitting.has(s.trick.id)
+      ? trickLabel(s.trick)
+      : t('trick.trickLabelOutsideConstraints', '{{trickLabel}} (outside constraints)', {
+          trickLabel: trickLabel(s.trick),
+        })
   const { ref, width } = useElementSize()
   const suggestionCount = recent ?? Math.max(3, Math.min(16, Math.floor(width / 90)))
   // Sort the recency-ordered rows stably so recency breaks frequency ties.
@@ -138,7 +145,11 @@ export function TrickPicker({
   return (
     <Stack gap={6} ref={ref}>
       {chips.length > 0 ? (
-        <Group gap={6} role="group" aria-label="Practice suggestions">
+        <Group
+          gap={6}
+          role="group"
+          aria-label={t('trick.practiceSuggestions', 'Practice suggestions')}
+        >
           {chips.map(({ trick }) => (
             <Chip
               key={trick.id}
@@ -154,7 +165,7 @@ export function TrickPicker({
       <CreatableSelect
         size={size}
         placeholder={placeholder}
-        aria-label="Trick"
+        aria-label={t('shared.trick', 'Trick')}
         data={tricks.map((s) => ({ value: s.trick.id, label: label(s) }))}
         value={value || null}
         selectedLabel={selectedTrick ? trickLabel(selectedTrick) : undefined}

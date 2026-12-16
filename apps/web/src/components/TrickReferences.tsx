@@ -14,6 +14,9 @@ import { uuidv7 } from '../lib/uuid'
 import { trickHref } from '../lib/routes'
 import { neutralColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * How a trick's references are grouped on its page. A reference shows on
@@ -22,14 +25,36 @@ import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
  */
 const referenceGroups: { label: string; matches: (r: TrickReference) => boolean }[] = [
   {
-    label: 'Prerequisites',
+    get label() {
+      return i18next.t('trick.prerequisites', 'Prerequisites')
+    },
     matches: (r) => r.kind === 'prerequisite' && r.direction === 'outgoing',
   },
-  { label: 'Leads to', matches: (r) => r.kind === 'prerequisite' && r.direction === 'incoming' },
-  { label: 'Variations', matches: (r) => r.kind === 'variation' && r.direction === 'outgoing' },
-  { label: 'Variation of', matches: (r) => r.kind === 'variation' && r.direction === 'incoming' },
+  {
+    get label() {
+      return i18next.t('trick.leadsTo', 'Leads to')
+    },
+    matches: (r) => r.kind === 'prerequisite' && r.direction === 'incoming',
+  },
+  {
+    get label() {
+      return i18next.t('trick.variations', 'Variations')
+    },
+    matches: (r) => r.kind === 'variation' && r.direction === 'outgoing',
+  },
+  {
+    get label() {
+      return i18next.t('trick.variationOf', 'Variation of')
+    },
+    matches: (r) => r.kind === 'variation' && r.direction === 'incoming',
+  },
   // Symmetric: either way round, it's one relation.
-  { label: 'Related', matches: (r) => r.kind === 'related' },
+  {
+    get label() {
+      return i18next.t('shared.related', 'Related')
+    },
+    matches: (r) => r.kind === 'related',
+  },
 ]
 
 /**
@@ -38,14 +63,50 @@ const referenceGroups: { label: string; matches: (r: TrickReference) => boolean 
  * variation, so they can only point at a trick the user owns.
  */
 const relationOptions: { value: string; label: string; kind: ReferenceKind; inverse: boolean }[] = [
-  { value: 'prerequisite', label: 'Prerequisite', kind: 'prerequisite', inverse: false },
-  { value: 'leads-to', label: 'Leads to', kind: 'prerequisite', inverse: true },
-  { value: 'variation', label: 'Variation', kind: 'variation', inverse: false },
-  { value: 'variation-of', label: 'Variation of', kind: 'variation', inverse: true },
-  { value: 'related', label: 'Related', kind: 'related', inverse: false },
+  {
+    value: 'prerequisite',
+    get label() {
+      return i18next.t('trick.prerequisite', 'Prerequisite')
+    },
+    kind: 'prerequisite',
+    inverse: false,
+  },
+  {
+    value: 'leads-to',
+    get label() {
+      return i18next.t('trick.leadsTo', 'Leads to')
+    },
+    kind: 'prerequisite',
+    inverse: true,
+  },
+  {
+    value: 'variation',
+    get label() {
+      return i18next.t('trick.variation', 'Variation')
+    },
+    kind: 'variation',
+    inverse: false,
+  },
+  {
+    value: 'variation-of',
+    get label() {
+      return i18next.t('trick.variationOf', 'Variation of')
+    },
+    kind: 'variation',
+    inverse: true,
+  },
+  {
+    value: 'related',
+    get label() {
+      return i18next.t('shared.related', 'Related')
+    },
+    kind: 'related',
+    inverse: false,
+  },
 ]
 
 function AddReferenceForm({ trickId }: { trickId: string }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [relation, setRelation] = useState(relationOptions[0])
   const [target, setTarget] = useState<Trick | null>(null)
@@ -72,7 +133,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         <Select
           size="xs"
           w={130}
-          aria-label="Relation"
+          aria-label={t('trick.relation', 'Relation')}
           value={relation.value}
           onChange={(v) => {
             const next = relationOptions.find((o) => o.value === v) ?? relationOptions[0]
@@ -85,9 +146,9 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         />
         <div style={{ flex: 1, minWidth: 110 }}>
           <CreatableSelect
-            aria-label="Related trick"
+            aria-label={t('trick.relatedTrick', 'Related trick')}
             size="xs"
-            placeholder="Pick a trick"
+            placeholder={t('trick.pickATrick', 'Pick a trick')}
             data={options}
             value={target?.id ?? null}
             selectedLabel={target ? trickLabel(target) : undefined}
@@ -97,7 +158,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           />
         </div>
         <AddButton
-          label="Add"
+          label={t('common:add', 'Add')}
           size="xs"
           variant="light"
           onClick={() => target && add.mutate(target.id)}
@@ -134,6 +195,7 @@ export function TrickReferences({
   editing: boolean
   listId?: string
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const refsQuery = useQuery(trickQueries.references(trick.id, listId))
   const [adding, setAdding] = useState(false)
@@ -152,15 +214,15 @@ export function TrickReferences({
     <Stack gap={4}>
       {trick.owned ? (
         <EditableSectionTitle
-          addLabel="Add a related trick"
+          addLabel={t('trick.addARelatedTrick', 'Add a related trick')}
           adding={adding}
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          Related tricks
+          {t('trick.relatedTricks', 'Related tricks')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>Related tricks</SectionTitle>
+        <SectionTitle>{t('trick.relatedTricks', 'Related tricks')}</SectionTitle>
       )}
       {referenceGroups.map(({ label, matches }) => {
         // A related pair stored both ways shows once.
@@ -183,7 +245,9 @@ export function TrickReferences({
                       size="xs"
                       variant="transparent"
                       color={neutralColor}
-                      aria-label={`Remove ${trickLabel(r.trick)}`}
+                      aria-label={t('trick.removeTrickLabel', 'Remove {{trickLabel}}', {
+                        trickLabel: trickLabel(r.trick),
+                      })}
                       onClick={() => remove.mutate(r)}
                     >
                       <DeleteIcon size={10} />
@@ -207,7 +271,7 @@ export function TrickReferences({
       })}
       {refs.length === 0 && editing ? (
         <Text size="xs" c="dimmed">
-          None yet.
+          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('link', 0) })}
         </Text>
       ) : null}
       {trick.owned && (editing || adding) ? <AddReferenceForm trickId={trick.id} /> : null}
@@ -223,6 +287,7 @@ export function TrickReferences({
  * only once.
  */
 export function SamePatternTricks({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
   const patternQuery = useQuery({
     ...trickQueries.pattern(trick.id),
     enabled: Boolean(trick.siteswap),
@@ -233,7 +298,7 @@ export function SamePatternTricks({ trick }: { trick: Trick }) {
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <SectionTitle>Same pattern</SectionTitle>
+        <SectionTitle>{t('trick.samePattern', 'Same pattern')}</SectionTitle>
       </Group>
       <Group gap={4} align="baseline">
         <Text size="xs" c="dimmed" w={100}>

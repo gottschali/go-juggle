@@ -18,19 +18,24 @@ import { HandRequirementPicker } from './HandSide'
 import { ErrorAlert } from './ErrorAlert'
 import { MetricValueInput } from './MetricValueInput'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
 
 /**
  * A bar as the bar icon and what it asks for, with the stored form in a
  * tooltip: in the limit colour for a budget, the accent for an entry's own.
  */
 export function BarMark({ bar, fromOverride = false }: { bar: Bar; fromOverride?: boolean }) {
+  const { t } = useTranslation()
   const limit = isLimit(bar)
-  const own = fromOverride ? ", this entry's own" : ''
+  const own = fromOverride ? t('practiceTools.thisEntrysOwn', ", this entry's own") : ''
   return (
     <StatusMark
       icon={BarIcon}
       color={limit ? limitColor : fromOverride ? accentColor : undefined}
-      tooltip={`Bar: ${barExact(bar)}${own}`}
+      tooltip={t('practiceTools.barExactOwn', 'Bar: {{barExact}}{{own}}', {
+        barExact: barExact(bar),
+        own,
+      })}
     >
       {barSummary(bar, { compact: true })}
     </StatusMark>
@@ -84,6 +89,7 @@ export function BarEditor({
   presets = [],
   withLimit = true,
 }: BarEditorProps) {
+  const { t } = useTranslation()
   const start = value ?? DEFAULT_BAR
   const [metric, setMetric] = useState<Metric>(start.metric)
   const [target, setTarget] = useState<number | ''>(start.target)
@@ -133,7 +139,7 @@ export function BarEditor({
       <Stack gap={2}>
         <SegmentedControl
           size="xs"
-          aria-label="Statistic"
+          aria-label={t('shared.statistic', 'Statistic')}
           value={stat}
           onChange={(v) => setStat(v as CriterionStat)}
           data={statOptions.map((o) => ({ value: o.value, label: o.label }))}
@@ -149,18 +155,24 @@ export function BarEditor({
         <Stack gap={2}>
           <SegmentedControl
             size="xs"
-            aria-label="Target or limit"
+            aria-label={t('practiceTools.targetOrLimit', 'Target or limit')}
             value={comparator}
             onChange={(v) => setComparator(v as Comparator)}
             data={[
-              { value: 'gte', label: 'Target' },
-              { value: 'lte', label: 'Limit' },
+              { value: 'gte', label: t('shared.target2', 'Target') },
+              { value: 'lte', label: t('practiceTools.limit2', 'Limit') },
             ]}
           />
           <Text size="xs" c="dimmed">
             {comparator === 'gte'
-              ? 'Open until the session reaches it, then ticked off.'
-              : 'A budget: respected until it is crossed, and never ticked off.'}
+              ? t(
+                  'practiceTools.openUntilTheSessionReachesItThenTicked',
+                  'Open until the session reaches it, then ticked off.',
+                )
+              : t(
+                  'practiceTools.aBudgetRespectedUntilItIsCrossedAndNever',
+                  'A budget: respected until it is crossed, and never ticked off.',
+                )}
           </Text>
         </Stack>
       ) : null}
@@ -169,8 +181,11 @@ export function BarEditor({
         <Tooltip
           label={
             rings
-              ? 'Ring when the time is up'
-              : 'Alarms are available for total-duration bars that count all logs or one hand'
+              ? t('practiceTools.ringWhenTheTimeIsUp', 'Ring when the time is up')
+              : t(
+                  'practiceTools.alarmsAreAvailableForTotaldurationBars',
+                  'Alarms are available for total-duration bars that count all logs or one hand',
+                )
           }
         >
           <Checkbox
@@ -178,7 +193,7 @@ export function BarEditor({
             label={
               <Group gap={4} wrap="nowrap">
                 <AlarmIcon size={12} />
-                <Text size="xs">Ring when crossed</Text>
+                <Text size="xs">{t('practiceTools.ringWhenCrossed', 'Ring when crossed')}</Text>
               </Group>
             }
             checked={alarm && rings}

@@ -12,12 +12,14 @@ import { PatternPreview } from './PatternPreview'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { useTranslation } from 'react-i18next'
 
 /** The link from an embed on to the pattern's full Siteswap Info page. */
 function InfoLink({ pattern }: { pattern: string }) {
+  const { t } = useTranslation()
   return (
     <Anchor component={Link} to={siteswapInfoHref(pattern)} size="sm">
-      Open {pattern} in Siteswap Info
+      {t('ui.openPatternInSiteswapInfo', 'Open {{pattern}} in Siteswap Info', { pattern })}
     </Anchor>
   )
 }
@@ -48,6 +50,7 @@ function AnimatorEmbed({ pattern, options }: { pattern: string; options?: string
 
 /** An input starting on the pattern, and the info table for whatever is typed into it. */
 function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
+  const { t } = useTranslation()
   const [pattern, setPattern] = useState(initial)
   const [debounced] = useDebouncedValue(pattern.trim(), 350)
   const { data: info } = useQuery({
@@ -60,7 +63,7 @@ function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
       {info?.valid ? <SiteswapInfoTable info={info} details={false} /> : null}
       {info && !info.valid ? (
         <Text size="sm" c="dimmed">
-          {info.error || 'Not a valid siteswap.'}
+          {info.error || t('shared.notAValidSiteswap', 'Not a valid siteswap.')}
         </Text>
       ) : null}
       {debounced ? <InfoLink pattern={debounced} /> : null}

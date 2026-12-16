@@ -17,6 +17,7 @@ import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { StampTemplateButton } from './StampTemplateButton'
 import { TemplateForm } from './TemplateForm'
 import { TrainingConstraints } from './TrainingConstraints'
+import { useTranslation } from 'react-i18next'
 
 /**
  * A routine's page: its entries in the order the session runs them, each
@@ -30,6 +31,7 @@ export function TemplateDetail({
   templateId: string
   onDeleted: () => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const templateQuery = useQuery(templateQueries.detail(templateId))
   const entriesKey = templateQueries.entries(templateId).queryKey
@@ -57,14 +59,18 @@ export function TemplateDetail({
             description: template.description ?? undefined,
             icon: template.icon ?? undefined,
           }}
-          submitLabel="Save"
+          submitLabel={t('common:save', 'Save')}
           pending={form.pending}
           error={form.error}
           onSubmit={form.submit}
         />
       )}
       deleteNote={(template) =>
-        `${template.name}, with its entries. The sessions already stamped from it keep their plans.`
+        t(
+          'ui.nameWithItsEntriesTheSessionsAlready',
+          '{{name}}, with its entries. The sessions already stamped from it keep their plans.',
+          { name: template.name },
+        )
       }
     >
       {(template) => (
@@ -77,9 +83,12 @@ export function TemplateDetail({
               entries={entriesQuery.data ?? []}
               queryKey={entriesKey}
               api={api}
-              emptyText="Nothing in this routine yet. Add the tricks it runs through, in order."
+              emptyText={t(
+                'ui.nothingInThisRoutineYetAddTheTricksIt',
+                'Nothing in this routine yet. Add the tricks it runs through, in order.',
+              )}
               constraints={template.constraints}
-              removeLabel="Remove from the routine"
+              removeLabel={t('ui.removeFromTheRoutine', 'Remove from the routine')}
               constraintsControl={
                 <TrainingConstraints
                   value={template.constraints}
@@ -87,7 +96,10 @@ export function TemplateDetail({
                     await setTemplateConstraints(template.id, constraints)
                     invalidateConstraints(queryClient)
                   }}
-                  description="Every plan made from this routine starts with these constraints."
+                  description={t(
+                    'ui.everyPlanMadeFromThisRoutineStartsWith',
+                    'Every plan made from this routine starts with these constraints.',
+                  )}
                 />
               }
             />

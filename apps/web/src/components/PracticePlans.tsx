@@ -13,23 +13,32 @@ import { uuidv7 } from '../lib/uuid'
 import { plannedColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
 import { OverdueMark, StartPlanButton } from './PlanDetail'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /** How a plan's entries stand, without opening it. */
 function PlanSummary({ plan }: { plan: Plan }) {
+  const { t } = useTranslation()
   const query = useQuery(planQueries.entries(plan.id))
   const entries = query.data
   if (!entries) return null
   if (entries.length === 0) {
     return (
       <Text size="xs" c="dimmed">
-        empty
+        {t('shared.empty2', 'empty')}
       </Text>
     )
   }
   const { met, total } = planScore(entries)
   return (
     <Text size="xs" c="dimmed">
-      {met > 0 ? `${met} of ${total} done` : `${total} ${total === 1 ? 'entry' : 'entries'}`}
+      {met > 0
+        ? t('plans.metOfTotalDone', '{{met}} of {{total}} done', { met, total })
+        : t('countEntries', {
+            defaultValue_one: '{{count}} entry',
+            defaultValue_other: '{{count}} entries',
+            count: total,
+          })}
     </Text>
   )
 }
@@ -58,6 +67,7 @@ function PlanRow({ plan }: { plan: Plan }) {
 
 /** Plans a day: a session scheduled for then, which can be filled in now and started on the day. */
 function NewPlanButton() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [day, setDay] = useState(() => isoDate(new Date()))
@@ -74,7 +84,7 @@ function NewPlanButton() {
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Popover.Target>
         <Button size="xs" variant="light" leftSection={<ScheduleIcon size={14} />} onClick={toggle}>
-          Plan a day
+          {t('plans.planADay', 'Plan a day')}
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
@@ -82,7 +92,7 @@ function NewPlanButton() {
           <TextInput
             type="date"
             size="xs"
-            label="Practising on"
+            label={t('shared.practisingOn', 'Practising on')}
             value={day}
             onChange={(e) => setDay(e.currentTarget.value)}
             data-autofocus
@@ -95,7 +105,7 @@ function NewPlanButton() {
             loading={create.isPending}
             disabled={day === ''}
           >
-            Create plan
+            {t('shared.createEntity', 'Create {{entity}}', { entity: entityName('plan', 1) })}
           </Button>
         </Stack>
       </Popover.Dropdown>
@@ -110,6 +120,7 @@ function NewPlanButton() {
  * you start logging" possible.
  */
 export function PracticePlans() {
+  const { t } = useTranslation()
   const plansQuery = useQuery(planQueries.list())
   const plans = plansQuery.data ?? []
 
@@ -118,7 +129,7 @@ export function PracticePlans() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            Plans
+            {t('plans.plans', 'Plans')}
           </Text>
           {plans.length > 0 ? (
             <Badge size="xs" color={plannedColor}>
@@ -130,7 +141,7 @@ export function PracticePlans() {
       </Group>
       {plans.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No plans yet.
+          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('plan', 0) })}
         </Text>
       ) : (
         <Stack gap={6}>

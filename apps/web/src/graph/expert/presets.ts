@@ -1,4 +1,5 @@
 import { DEFAULT_FORCE_CONFIG, type ForceConfig } from './ForceConfig'
+import i18next from 'i18next'
 
 export interface ForcePreset {
   id: string
@@ -9,7 +10,9 @@ export interface ForcePreset {
 export const FORCE_PRESETS: ForcePreset[] = [
   {
     id: 'tight',
-    label: 'Tight',
+    get label() {
+      return i18next.t('stateGraph.tight', 'Tight')
+    },
     config: {
       linkDistance: 70,
       linkStrength: 1,
@@ -22,12 +25,16 @@ export const FORCE_PRESETS: ForcePreset[] = [
   },
   {
     id: 'readable',
-    label: 'Readable',
+    get label() {
+      return i18next.t('stateGraph.readable', 'Readable')
+    },
     config: DEFAULT_FORCE_CONFIG,
   },
   {
     id: 'airy',
-    label: 'Airy',
+    get label() {
+      return i18next.t('stateGraph.airy', 'Airy')
+    },
     config: {
       linkDistance: 180,
       linkStrength: 0.6,

@@ -2,6 +2,7 @@ import { Group, Stack, Text } from '@mantine/core'
 import { invalidColor, themeVar, validColor } from '../colors'
 import { SupportedIcon, UnsupportedIcon } from '../icons'
 import { PATTERN_FEATURES, type PatternFeature } from '../lib/patternFeatures'
+import { useTranslation } from 'react-i18next'
 
 interface PatternSupportMatrixProps {
   /** The kinds of notation the app handles; plain async patterns always are. */
@@ -16,6 +17,7 @@ interface PatternSupportMatrixProps {
  * wherever the apps are compared.
  */
 export function PatternSupportMatrix({ supports, needed = [] }: PatternSupportMatrixProps) {
+  const { t } = useTranslation()
   return (
     <Stack gap={2} component="ul" m={0} p={0} style={{ listStyle: 'none' }}>
       {PATTERN_FEATURES.map(({ id, label, example }) => {
@@ -26,7 +28,9 @@ export function PatternSupportMatrix({ supports, needed = [] }: PatternSupportMa
             <Icon
               size={14}
               color={themeVar(ok ? validColor : invalidColor)}
-              aria-label={ok ? 'Supported' : 'Not supported'}
+              aria-label={
+                ok ? t('ui.supported', 'Supported') : t('shared.notSupported', 'Not supported')
+              }
             />
             <Text size="xs" fw={needed.includes(id) ? 700 : undefined}>
               {label}

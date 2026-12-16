@@ -12,6 +12,7 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { usePropUsage } from '../hooks/usePropUsage'
 import { MoreIcon, propIcons } from '../icons'
 import { propLabels, rankProps, shownProps, type PropKind } from '../lib/props'
+import { useTranslation } from 'react-i18next'
 
 /** How many props are offered up front; the rest are behind the overflow menu. */
 const SLOTS = 2
@@ -31,6 +32,7 @@ export function PropPicker({
   value: PropKind | null
   onChange: (kind: PropKind) => void
 }) {
+  const { t } = useTranslation()
   const [usage, record] = usePropUsage()
   const [ranked] = useState(() => rankProps(usage))
   const [shown, setShown] = useState(() => shownProps(ranked, SLOTS, value))
@@ -52,7 +54,7 @@ export function PropPicker({
     <Group gap="xs" wrap="nowrap">
       <SegmentedControl
         size={size}
-        aria-label="Prop"
+        aria-label={t('shared.prop', 'Prop')}
         value={value ?? ''}
         onChange={(kind) => pick(kind as PropKind)}
         data={visible.map((kind) => {
@@ -71,9 +73,9 @@ export function PropPicker({
         })}
       />
       <Menu position="bottom-end">
-        <Tooltip label="More props">
+        <Tooltip label={t('ui.moreProps', 'More props')}>
           <Menu.Target>
-            <ActionIcon size={`input-${size}`} aria-label="More props">
+            <ActionIcon size={`input-${size}`} aria-label={t('ui.moreProps', 'More props')}>
               <MoreIcon size={iconSize} />
             </ActionIcon>
           </Menu.Target>

@@ -13,10 +13,12 @@ import { AccountAvatar } from '../components/UserAvatar'
 import { accountName } from '../lib/accounts'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
+import { useTranslation, Trans } from 'react-i18next'
 
 const PracticeMap = lazy(() => import('./profile/PracticeMap'))
 
 export default function PublicProfilePage() {
+  const { t } = useTranslation()
   const { username = '' } = useParams()
   const profile = useQuery(profileQueries.public(username))
   const data = profile.data
@@ -38,12 +40,15 @@ export default function PublicProfilePage() {
     <Container size="lg">
       {profile.isError ? (
         profile.error instanceof HTTPError && profile.error.response.status === 404 ? (
-          <Title order={2}>Profile unavailable</Title>
+          <Title order={2}>{t('profile.profileUnavailable', 'Profile unavailable')}</Title>
         ) : (
-          <ErrorAlert error={profile.error} title="Could not load this profile" />
+          <ErrorAlert
+            error={profile.error}
+            title={t('profile.couldNotLoadThisProfile', 'Could not load this profile')}
+          />
         )
       ) : !data ? (
-        <Loader aria-label="Loading juggler profile" />
+        <Loader aria-label={t('profile.loadingJugglerProfile', 'Loading juggler profile')} />
       ) : (
         <Stack gap="lg">
           <Group wrap="nowrap">
@@ -60,7 +65,7 @@ export default function PublicProfilePage() {
           )}
           {data.signatureTrick && (
             <Stack gap={4}>
-              <Title order={4}>Signature trick</Title>
+              <Title order={4}>{t('profile.signatureTrick', 'Signature trick')}</Title>
               <Anchor component={Link} to={trickHref(data.signatureTrick.id)}>
                 {data.signatureTrick.label}
               </Anchor>
@@ -68,7 +73,7 @@ export default function PublicProfilePage() {
           )}
           {data.currentProjects && (
             <Stack gap={4}>
-              <Title order={4}>Current projects</Title>
+              <Title order={4}>{t('profile.currentProjects', 'Current projects')}</Title>
               <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {data.currentProjects}
               </Text>
@@ -92,7 +97,7 @@ export default function PublicProfilePage() {
           {posts.length > 0 && (
             <Stack component="section" aria-labelledby="profile-blog-posts" gap={4}>
               <Title id="profile-blog-posts" order={3}>
-                Blog posts
+                {t('profile.blogPosts', 'Blog posts')}
               </Title>
               {posts.map((post) => (
                 <Anchor key={post.slug} component={Link} to={blogPostHref(post.slug)}>
@@ -102,25 +107,31 @@ export default function PublicProfilePage() {
             </Stack>
           )}
           {lists.data && lists.data.lists.length > 0 ? (
-            <ListGroup title="Lists" lists={lists.data.lists} />
+            <ListGroup title={t('shared.lists', 'Lists')} lists={lists.data.lists} />
           ) : null}
           {/* The app's own accounts practise nothing: no stats or map. */}
           {data.builtIn ? null : <ProfileStats stats={data.stats} badges={data.badges} />}
           {data.builtIn ? null : data.map.length > 0 ? (
-            <Suspense fallback={<Loader aria-label="Loading practice map" />}>
+            <Suspense
+              fallback={
+                <Loader aria-label={t('profile.loadingPracticeMap', 'Loading practice map')} />
+              }
+            >
               <PracticeMap points={data.map} />
             </Suspense>
           ) : showMapSharingNote ? (
             <Paper p="sm">
               <Stack gap="xs" align="flex-start">
-                <Title order={4}>Practice map</Title>
+                <Title order={4}>{t('shared.practiceMap', 'Practice map')}</Title>
                 <Text size="sm" c="dimmed">
-                  Only you can see this note. Turn on{' '}
-                  <strong>Share practice map on public profile</strong> in settings to show
-                  approximate locations to visitors.
+                  <Trans i18nKey="profile.onlyYouCanSeeThisNoteTurnOnSharePractice">
+                    Only you can see this note. Turn on{' '}
+                    <strong>Share practice map on public profile</strong> in settings to show
+                    approximate locations to visitors.
+                  </Trans>
                 </Text>
                 <Anchor component={Link} to="/profile?tab=settings" size="sm">
-                  Open profile settings
+                  {t('profile.openProfileSettings', 'Open profile settings')}
                 </Anchor>
               </Stack>
             </Paper>

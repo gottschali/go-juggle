@@ -4,6 +4,7 @@ import { appHref } from '../appRegistry'
 import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
 import { helpTopicOf } from './help'
+import i18next from 'i18next'
 
 /**
  * A heading's anchor: its text in lower case, words joined by hyphens
@@ -170,10 +171,10 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
     // its `[^label]: ...` note, listed under a Notes heading at the end
     // with a link back. A post cites its sources this way.
     markedFootnote({
-      description: 'Notes',
+      description: i18next.t('shared.notes', 'Notes'),
       headingClass: '',
       sectionClass: 'footnotes',
-      backRefLabel: 'Back to the text',
+      backRefLabel: i18next.t('shared.backToTheText', 'Back to the text'),
     }),
     {
       renderer: {
@@ -201,18 +202,30 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
           // info page, with its animation on hover (SiteswapMention).
           if (href.startsWith('siteswap:')) {
             const pattern = href.slice('siteswap:'.length)
-            return `<span data-siteswap="${escapeHtml(pattern)}">${text}</span>`
+            return i18next.t(
+              'shared.spanDatasiteswapEscapeHtmlTextSpan',
+              '<span data-siteswap="{{escapeHtml}}">{{text}}</span>',
+              { escapeHtml: escapeHtml(pattern), text },
+            )
           }
           const topic = helpTopicOf(href)
           if (!topic) return false
-          return `<span data-help-link="${escapeHtml(href)}">${text}</span>`
+          return i18next.t(
+            'shared.spanDatahelplinkEscapeHtmlTextSpan',
+            '<span data-help-link="{{escapeHtml}}">{{text}}</span>',
+            { escapeHtml: escapeHtml(href), text },
+          )
         },
         // An image loads as it nears the screen, from its built URL where
         // the document has one.
         image({ href, title, text }) {
           const src = options.images?.[href] ?? href
           const titled = title ? ` title="${escapeHtml(title)}"` : ''
-          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${titled} loading="lazy">`
+          return i18next.t(
+            'shared.imgSrcEscapeHtmlAltTextTitledLoadinglazy',
+            '<img src="{{escapeHtml}}" alt="{{text}}"{{titled}} loading="lazy">',
+            { escapeHtml: escapeHtml(src), text: escapeHtml(text), titled },
+          )
         },
         // A fence naming an embed is a placeholder MarkdownContent renders
         // the embed into; any other fence is code.
@@ -221,14 +234,23 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
           if (!kind) return false
           const options = fenceOptions(raw)
           const withOptions = options ? ` data-options="${escapeHtml(options)}"` : ''
-          return `<div data-embed="${kind}" data-pattern="${escapeHtml(text.trim())}"${withOptions}></div>\n`
+          return i18next.t(
+            'shared.divDataembedKindDatapatternEscapeHtml',
+            '<div data-embed="{{kind}}" data-pattern="{{escapeHtml}}"{{withOptions}}></div>',
+            { kind, escapeHtml: escapeHtml(text.trim()), withOptions },
+          )
         },
       },
       extensions: [
         ...(options.math ? (mathExtensions(options.math) ?? []) : []),
         {
           ...glossaryTerm,
-          renderer: (token) => `<span data-term="${token.id}">${escapeHtml(token.text)}</span>`,
+          renderer: (token) =>
+            i18next.t(
+              'shared.spanDatatermIdEscapeHtmlSpan',
+              '<span data-term="{{id}}">{{escapeHtml}}</span>',
+              { id: token.id, escapeHtml: escapeHtml(token.text) },
+            ),
         },
       ],
       hooks: {

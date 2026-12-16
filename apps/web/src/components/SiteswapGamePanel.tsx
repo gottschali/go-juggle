@@ -105,6 +105,7 @@ import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapReel } from './SiteswapReel'
 import { StatusMark } from './StatusMark'
+import { Trans, useTranslation } from 'react-i18next'
 
 // The graph view pulls in the force layout, so it loads only when asked for.
 const SiteswapStateGraph = lazy(() =>
@@ -198,6 +199,7 @@ interface Run {
  * hand's side.
  */
 export default function SiteswapGamePanel() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const { mode: modeParam } = useParams()
@@ -387,14 +389,16 @@ export default function SiteswapGamePanel() {
       <GameCongratulations achievement={achievement} onClose={() => setAchievement(null)} />
       <Stack gap={4}>
         <Text size="sm">
-          Try juggling <Term id="siteswap">siteswaps</Term> without juggling balls, using your
-          keyboard or touchscreen.
+          <Trans
+            i18nKey="siteswapGame.tryJugglingSiteswaps"
+            components={{ siteswaps: <Term id="siteswap" /> }}
+          />
         </Text>
         <Text size="sm" c="dimmed">
-          In Levels you juggle a pattern against the clock by keying in the throws, or swiping on a
-          phone. Later levels bring more balls and a quicker pace. Can you clear them all and
-          ascend? Freestyle lets you practice and explore patterns without constraints, and Pattern
-          lets you pick the pattern yourself. Turn on the metronome for audible cues.
+          {t(
+            'siteswapGame.inLevelsYouJuggleAPatternAgainstTheClock',
+            'In Levels you juggle a pattern against the clock by keying in the throws, or swiping on a phone. Later levels bring more balls and a quicker pace. Can you clear them all and ascend? Freestyle lets you practice and explore patterns without constraints, and Pattern lets you pick the pattern yourself. Turn on the metronome for audible cues.',
+          )}
         </Text>
       </Stack>
       <Group justify="space-between">
@@ -410,19 +414,19 @@ export default function SiteswapGamePanel() {
             onClick={() => setImmersive(true)}
             disabled={!setup}
           >
-            Play
+            {t('shared.play', 'Play')}
           </Button>
           <ActionIcon
             hiddenFrom="sm"
             variant="default"
             size="lg"
             onClick={restart}
-            aria-label="Restart"
+            aria-label={t('siteswapGame.restart', 'Restart')}
           >
             <ResetIcon />
           </ActionIcon>
           <Button visibleFrom="sm" variant="default" leftSection={<ResetIcon />} onClick={restart}>
-            Restart
+            {t('siteswapGame.restart', 'Restart')}
           </Button>
         </Group>
       </Group>
@@ -433,9 +437,11 @@ export default function SiteswapGamePanel() {
             <Group gap="xs" wrap="nowrap" align="flex-start">
               <LivesLeft left={lives.left - (hardcoreFailed ? 1 : 0)} />
               <Text size="sm">
-                Hardcore: level {level.number} of {LEVELS.length}. A failed level costs a life and
-                is tried again; lose all {MAX_LIVES} and you start again from level 1. A level
-                cleared without a mistake gives a life back.
+                {t(
+                  'siteswapGame.hardcoreLevelNumberOfLengthAFailedLevel',
+                  'Hardcore: level {{number}} of {{length}}. A failed level costs a life and is tried again; lose all {{MAX_LIVES}} and you start again from level 1. A level cleared without a mistake gives a life back.',
+                  { number: level.number, length: LEVELS.length, MAX_LIVES },
+                )}
               </Text>
             </Group>
           ) : (
@@ -449,7 +455,11 @@ export default function SiteswapGamePanel() {
                     w={220}
                     label={
                       locked
-                        ? `Clear level ${l.number - 1} first to unlock this one.`
+                        ? t(
+                            'siteswapGame.clearLevelNumberFirstToUnlockThisOne',
+                            'Clear level {{number}} first to unlock this one.',
+                            { number: l.number - 1 },
+                          )
                         : describeLevel(l)
                     }
                   >
@@ -461,7 +471,11 @@ export default function SiteswapGamePanel() {
                         disabled={locked}
                         leftSection={locked ? <PrivateIcon /> : undefined}
                         onClick={() => selectLevel(i)}
-                        aria-label={`Level ${l.number}, ${l.name}`}
+                        aria-label={t(
+                          'siteswapGame.levelNumberName',
+                          'Level {{number}}, {{name}}',
+                          { number: l.number, name: l.name },
+                        )}
                       >
                         {l.number}
                       </Button>
@@ -475,28 +489,43 @@ export default function SiteswapGamePanel() {
             <Group gap="xs">
               <StatusMark
                 icon={MilestoneIcon}
-                tooltip="The highest level you have cleared in this browser"
+                tooltip={t(
+                  'siteswapGame.theHighestLevelYouHaveClearedInThis',
+                  'The highest level you have cleared in this browser',
+                )}
               >
-                {clearedShown > 0 ? `Best: level ${clearedShown}` : 'No level cleared yet'}
+                {clearedShown > 0
+                  ? t('siteswapGame.bestLevelClearedShown', 'Best: level {{clearedShown}}', {
+                      clearedShown,
+                    })
+                  : t('siteswapGame.noLevelClearedYet', 'No level cleared yet')}
               </StatusMark>
               {hardcoreShown > 0 && (
                 <StatusMark
                   icon={StreakIcon}
                   color={dangerColor}
-                  tooltip="Most levels cleared in a row on hardcore"
+                  tooltip={t(
+                    'siteswapGame.mostLevelsClearedInARowOnHardcore',
+                    'Most levels cleared in a row on hardcore',
+                  )}
                 >
-                  Hardcore best: {hardcoreShown}
+                  {t('siteswapGame.hardcoreBestHardcoreShown', 'Hardcore best: {{hardcoreShown}}', {
+                    hardcoreShown,
+                  })}
                 </StatusMark>
               )}
             </Group>
             <Tooltip
-              label="Hardcore: you have 3 lives. A failed level costs one and is tried again; lose them all and you start over from level 1, with new patterns. A level cleared without a mistake gives a life back. The hints fade as the levels go on. Clearing levels in a row sets your hardcore record, and clearing all of them counts as finishing the game."
+              label={t(
+                'siteswapGame.hardcoreYouHave3LivesAFailedLevelCosts',
+                'Hardcore: you have 3 lives. A failed level costs one and is tried again; lose them all and you start over from level 1, with new patterns. A level cleared without a mistake gives a life back. The hints fade as the levels go on. Clearing levels in a row sets your hardcore record, and clearing all of them counts as finishing the game.',
+              )}
               multiline
               w={260}
             >
               <Switch
                 size="xs"
-                label="Hardcore"
+                label={t('siteswapGame.hardcore', 'Hardcore')}
                 checked={hardcore}
                 onChange={(e) => changeHardcore(e.currentTarget.checked)}
               />
@@ -517,13 +546,18 @@ export default function SiteswapGamePanel() {
           <Box style={{ flex: 1 }}>
             <SiteswapPatternInput appId="game" value={patternText} onChange={setPatternText} />
           </Box>
-          <Tooltip label="Loop for ever: the pattern starts again when it ends">
+          <Tooltip
+            label={t(
+              'siteswapGame.loopForEverThePatternStartsAgainWhenIt',
+              'Loop for ever: the pattern starts again when it ends',
+            )}
+          >
             <Box mb={6}>
               <Checkbox
                 checked={loop}
                 onChange={(e) => setLoop(e.currentTarget.checked)}
                 label={<InfinityIcon size={20} aria-hidden />}
-                aria-label="Loop for ever"
+                aria-label={t('siteswapGame.loopForEver', 'Loop for ever')}
               />
             </Box>
           </Tooltip>
@@ -531,21 +565,28 @@ export default function SiteswapGamePanel() {
       )}
       {mode === 'pattern' && (
         <Tooltip
-          label="The pattern plays itself as an animation with the reel and metronome: no keys needed."
+          label={t(
+            'siteswapGame.thePatternPlaysItselfAsAnAnimationWith',
+            'The pattern plays itself as an animation with the reel and metronome: no keys needed.',
+          )}
           multiline
           w={240}
         >
           <Switch
             checked={watch}
             onChange={(e) => setWatch(e.currentTarget.checked)}
-            label="Autoplay"
+            label={t('siteswapGame.autoplay', 'Autoplay')}
             w="fit-content"
           />
         </Tooltip>
       )}
       {mode !== 'levels' && (
         <Stack gap={4}>
-          <Text size="sm">Seconds per throw: {beatSeconds.toFixed(2)}</Text>
+          <Text size="sm">
+            {t('siteswapGame.secondsPerThrowBeatSeconds', 'Seconds per throw: {{beatSeconds}}', {
+              beatSeconds: beatSeconds.toFixed(2),
+            })}
+          </Text>
           <Slider
             min={0.1}
             max={1.2}
@@ -553,7 +594,7 @@ export default function SiteswapGamePanel() {
             value={beatSeconds}
             onChange={setBeatSeconds}
             label={null}
-            thumbLabel="Seconds per throw"
+            thumbLabel={t('siteswapGame.secondsPerThrow', 'Seconds per throw')}
           />
         </Stack>
       )}
@@ -568,28 +609,39 @@ export default function SiteswapGamePanel() {
             onChange={(value) => setAssistChoice(Number(value) as Assist)}
             data={HINT_OPTIONS}
             disabled={hardcoreRun}
-            aria-label="Hints"
+            aria-label={t('siteswapGame.hints', 'Hints')}
           />
         )}
         <Group gap="sm">
-          <Tooltip label={metronome ? 'Mute the metronome' : 'Metronome'}>
+          <Tooltip
+            label={
+              metronome
+                ? t('siteswapGame.muteTheMetronome', 'Mute the metronome')
+                : t('shared.metronome', 'Metronome')
+            }
+          >
             <ActionIcon
               variant={metronome ? 'filled' : 'default'}
               onClick={() => {
                 resumeAudio()
                 setMetronome(!metronome)
               }}
-              aria-label="Metronome"
+              aria-label={t('shared.metronome', 'Metronome')}
               aria-pressed={metronome}
             >
               <MetronomeIcon size={18} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label="Show where you are in the state graph, as you throw">
+          <Tooltip
+            label={t(
+              'siteswapGame.showWhereYouAreInTheStateGraphAsYouThrow',
+              'Show where you are in the state graph, as you throw',
+            )}
+          >
             <Switch
               checked={advanced}
               onChange={(e) => setAdvanced(e.currentTarget.checked)}
-              label="State graph"
+              label={t('shared.stateGraph', 'State graph')}
             />
           </Tooltip>
         </Group>
@@ -598,8 +650,14 @@ export default function SiteswapGamePanel() {
       {mode === 'pattern' && !setup ? (
         <Alert color={dangerColor}>
           {patternTooHigh
-            ? 'This game goes up to throws of f (15).'
-            : 'Enter a valid vanilla siteswap, like 531 or 97531.'}
+            ? t(
+                'siteswapGame.thisGameGoesUpToThrowsOfF15',
+                'This game goes up to throws of f (15).',
+              )
+            : t(
+                'siteswapGame.enterAValidVanillaSiteswapLike531Or97531',
+                'Enter a valid vanilla siteswap, like 531 or 97531.',
+              )}
         </Alert>
       ) : !graph || !setup ? (
         <Group justify="center" p="xl">
@@ -677,6 +735,7 @@ function GameRun({
   onRestart,
   onExit,
 }: GameRunProps) {
+  const { t } = useTranslation()
   const [state, setState] = useState<GameState>(() => createGame(graph, setup.required)!)
   const [beat, setBeat] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -980,11 +1039,13 @@ function GameRun({
 
   const announcement =
     state.status === 'over' && state.reason
-      ? `Game over. ${GAME_OVER_TEXT[state.reason]}.`
+      ? t('siteswapGame.gameOverVal', 'Game over. {{val}}.', { val: GAME_OVER_TEXT[state.reason] })
       : state.status === 'complete'
         ? mode === 'levels'
-          ? `Level ${level.number} complete.`
-          : 'Pattern complete.'
+          ? t('siteswapGame.levelNumberComplete', 'Level {{number}} complete.', {
+              number: level.number,
+            })
+          : t('siteswapGame.patternComplete', 'Pattern complete.')
         : paused
           ? 'Paused.'
           : ''
@@ -1026,32 +1087,46 @@ function GameRun({
       />
       {paused && (
         <StageBanner>
-          Paused. {touch ? 'Tap the stage' : 'Press any key or click'} to go on.
+          {touch
+            ? t('siteswapGame.pausedTapStage', 'Paused. Tap the stage to go on.')
+            : t('siteswapGame.pausedPressKeyOrClick', 'Paused. Press any key or click to go on.')}
         </StageBanner>
       )}
       {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
       {state.status === 'ready' && !auto && !touch && (
-        <StageBanner>Press a key to start</StageBanner>
+        <StageBanner>{t('siteswapGame.pressAKeyToStart', 'Press a key to start')}</StageBanner>
       )}
       {state.status === 'over' && state.reason && (
         <StageBanner tone="over">
           {GAME_OVER_TEXT[state.reason]}.{' '}
           {hardcore && mode === 'levels'
             ? lives > 1
-              ? `${lives - 1} ${lives - 1 === 1 ? 'life' : 'lives'} left: the level again. `
-              : 'No lives left: back to level 1. '
+              ? t('countLivesLeftTheLevelAgain', {
+                  defaultValue_one: '{{count}} life left: the level again.',
+                  defaultValue_other: '{{count}} lives left: the level again.',
+                  count: lives - 1,
+                })
+              : t('siteswapGame.noLivesLeftBackToLevel1', 'No lives left: back to level 1. ')
             : ''}
-          {touch ? 'Tap the stage to try again.' : 'Press Enter or click to try again.'}
+          {touch
+            ? t('siteswapGame.tapTheStageToTryAgain', 'Tap the stage to try again.')
+            : t('siteswapGame.pressEnterOrClickToTryAgain', 'Press Enter or click to try again.')}
         </StageBanner>
       )}
       {state.status === 'complete' && (
         <StageBanner tone="done">
           {mode === 'levels'
             ? level.number < LEVELS.length
-              ? `Level ${level.number} complete. The next level is open. `
-              : 'You finished the game! '
-            : 'You played the whole pattern. '}
-          {touch ? 'Tap the stage to play again.' : 'Press Enter or click to play again.'}
+              ? t(
+                  'siteswapGame.levelNumberCompleteTheNextLevelIsOpen',
+                  'Level {{number}} complete. The next level is open.',
+                  { number: level.number },
+                )
+              : t('siteswapGame.youFinishedTheGame', 'You finished the game! ')
+            : t('siteswapGame.youPlayedTheWholePattern', 'You played the whole pattern. ')}
+          {touch
+            ? t('siteswapGame.tapTheStageToPlayAgain', 'Tap the stage to play again.')
+            : t('siteswapGame.pressEnterOrClickToPlayAgain', 'Press Enter or click to play again.')}
         </StageBanner>
       )}
       {touch && !auto && (state.status === 'ready' || state.status === 'playing') && (
@@ -1092,24 +1167,40 @@ function GameRun({
         <Stack gap={2}>
           <Text ta="center" c="dimmed" size={immersive ? 'sm' : undefined}>
             {mode === 'levels' &&
-              `Level ${level.number}, ${level.name}: ${level.props} balls, ${level.beatSeconds}s per throw. `}
-            {mode !== 'levels' && `${setup.props} balls. `}
+              t(
+                'siteswapGame.levelNumberNamePropsBallsBeatSecondsSPer',
+                'Level {{number}}, {{name}}: {{props}} balls, {{beatSeconds}}s per throw.',
+                {
+                  number: level.number,
+                  name: level.name,
+                  props: level.props,
+                  beatSeconds: level.beatSeconds,
+                },
+              )}
+            {mode !== 'levels' &&
+              t('siteswapGame.propsBalls', '{{props}} balls.', { props: setup.props })}
             {auto
-              ? 'Playing the pattern for you.'
+              ? t('siteswapGame.playingThePatternForYou', 'Playing the pattern for you.')
               : touch
-                ? 'Swipe up from the highlighted side to start. Where a swipe ends counts: as high as the throw on the scale, on the same side for an even throw and across for an odd one.'
-                : 'Keys 1 to f throw that high.'}
+                ? t(
+                    'siteswapGame.swipeUpFromTheHighlightedSideToStart',
+                    'Swipe up from the highlighted side to start. Where a swipe ends counts: as high as the throw on the scale, on the same side for an even throw and across for an odd one.',
+                  )
+                : t('siteswapGame.keys1ToFThrowThatHigh', 'Keys 1 to f throw that high.')}
           </Text>
           {!touch && !auto && (
             <Text ta="center" c="dimmed" size="sm">
-              Playing on a phone is more fun: there you swipe up for each throw. Give it a try.
+              {t(
+                'siteswapGame.playingOnAPhoneIsMoreFunThereYouSwipeUp',
+                'Playing on a phone is more fun: there you swipe up for each throw. Give it a try.',
+              )}
             </Text>
           )}
         </Stack>
       )}
       {diagram && (
         // The stage already says it is over; this adds the picture of what went wrong.
-        <Alert color={dangerColor} title="What went wrong">
+        <Alert color={dangerColor} title={t('siteswapGame.whatWentWrong', 'What went wrong')}>
           <SiteswapDiagram
             model={draftLadder(diagram.throws)}
             hands={1}
@@ -1129,7 +1220,7 @@ function GameRun({
         onClick={togglePause}
         disabled={state.status !== 'playing'}
       >
-        {paused ? 'Resume' : 'Pause'}
+        {paused ? t('shared.resume', 'Resume') : t('shared.pause', 'Pause')}
       </Button>
     </Group>
   )
@@ -1158,7 +1249,9 @@ function GameRun({
   )
   const nextLevel = state.status === 'complete' &&
     mode === 'levels' &&
-    level.number < LEVELS.length && <Button onClick={onNextLevel}>Next level</Button>
+    level.number < LEVELS.length && (
+      <Button onClick={onNextLevel}>{t('siteswapGame.nextLevel', 'Next level')}</Button>
+    )
 
   if (immersive) {
     return (
@@ -1176,13 +1269,21 @@ function GameRun({
       >
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
-            <ActionIcon variant="default" size="lg" onClick={onExit} aria-label="Leave full screen">
+            <ActionIcon
+              variant="default"
+              size="lg"
+              onClick={onExit}
+              aria-label={t('siteswapGame.leaveFullScreen', 'Leave full screen')}
+            >
               <ExitFullscreenIcon />
             </ActionIcon>
             {mode === 'levels' && (
               <Text fw={700} c={hardcore ? dangerColor : undefined}>
                 {/* In hardcore the red level and the hearts on the stage say so. */}
-                Level {level.number} of {LEVELS.length}
+                {t('siteswapGame.levelNumberOfLength', 'Level {{number}} of {{length}}', {
+                  number: level.number,
+                  length: LEVELS.length,
+                })}
               </Text>
             )}
           </Group>
@@ -1191,7 +1292,12 @@ function GameRun({
               {reel}
             </Paper>
           )}
-          <ActionIcon variant="default" size="lg" onClick={onRestart} aria-label="Restart">
+          <ActionIcon
+            variant="default"
+            size="lg"
+            onClick={onRestart}
+            aria-label={t('siteswapGame.restart', 'Restart')}
+          >
             <ResetIcon />
           </ActionIcon>
         </Group>
@@ -1248,8 +1354,14 @@ function GameRun({
 
       <Text size="sm" c="dimmed">
         {auto
-          ? 'Space pauses and resumes, Esc starts the pattern again.'
-          : 'Key each throw before its beat is up. A wrong key, a late one, a ball you do not throw, a throw with no ball or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.'}
+          ? t(
+              'siteswapGame.spacePausesAndResumesEscStartsThePattern',
+              'Space pauses and resumes, Esc starts the pattern again.',
+            )
+          : t(
+              'siteswapGame.keyEachThrowBeforeItsBeatIsUpAWrongKeyA',
+              'Key each throw before its beat is up. A wrong key, a late one, a ball you do not throw, a throw with no ball or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.',
+            )}
       </Text>
     </Stack>
   )
@@ -1321,12 +1433,16 @@ function DueThrow({ height }: { height: number | undefined }) {
 
 /** The lives left in a hardcore run, as hearts: full for each one left. */
 function LivesLeft({ left }: { left: number }) {
+  const { t } = useTranslation()
   return (
     <Group
       gap={2}
       wrap="nowrap"
       role="img"
-      aria-label={`${left} of ${MAX_LIVES} lives left`}
+      aria-label={t('siteswapGame.leftOfMaxLivesLeft', '{{left}} of {{MAX_LIVES}} lives left', {
+        left,
+        MAX_LIVES,
+      })}
       c={themeVar(dangerColor)}
     >
       {Array.from({ length: MAX_LIVES }, (_, i) => (
@@ -1435,6 +1551,7 @@ function ExpectedSwipe({
   maxHeight: number
   hand: 0 | 1
 }) {
+  const { t } = useTranslation()
   const startX = hand === 0 ? 75 : 25
   const endX = height % 2 === 1 ? 100 - startX : startX
   const startY = HAND_LINE * 100
@@ -1483,10 +1600,10 @@ function ExpectedSwipe({
         fontSize={16}
         fill={color}
       >
-        Expected: {throwToChar(height)}
+        {t('siteswapGame.expected', 'Expected:')} {throwToChar(height)}
         {detected !== null && (
           <tspan x={`${endX}%`} dy={20} fill={themeVar(dangerColor)}>
-            Detected: {throwToChar(detected)}
+            {t('siteswapGame.detected', 'Detected:')} {throwToChar(detected)}
           </tspan>
         )}
       </text>
@@ -1501,6 +1618,7 @@ function ExpectedSwipe({
  * words, so the banner saying what happened stays readable.
  */
 function SwipeZones({ activeHand, labelled = true }: { activeHand: number; labelled?: boolean }) {
+  const { t } = useTranslation()
   // Hand 0 is drawn on the right of the screen, hand 1 on the left.
   const zone = (hand: 0 | 1) => {
     const active = hand === activeHand
@@ -1525,7 +1643,9 @@ function SwipeZones({ activeHand, labelled = true }: { activeHand: number; label
           <>
             <SwipeUpIcon size={28} aria-hidden />
             <Text size="sm" fw={500}>
-              {active ? 'Swipe up from here' : 'Then from here'}
+              {active
+                ? t('siteswapGame.swipeUpFromHere', 'Swipe up from here')
+                : t('siteswapGame.thenFromHere', 'Then from here')}
             </Text>
           </>
         )}
@@ -1560,10 +1680,11 @@ function startStates(graph: WalkGraph, game: GameState): string[] {
 
 /** The time to the next throw: the whole window is the range a key counts in, ending on the beat. */
 function TimingWindow({ progress }: { progress: number }) {
+  const { t } = useTranslation()
   return (
     <Box
       role="progressbar"
-      aria-label="Time to the next throw"
+      aria-label={t('siteswapGame.timeToTheNextThrow', 'Time to the next throw')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress)}
@@ -1579,7 +1700,7 @@ function TimingWindow({ progress }: { progress: number }) {
       {/* The part of the beat before a key counts: a key here comes too early. */}
       <Box
         h="100%"
-        title="Too early"
+        title={t('siteswapGame.tooEarly', 'Too early')}
         style={{
           position: 'absolute',
           left: 0,
@@ -1616,15 +1737,19 @@ function TimingWindow({ progress }: { progress: number }) {
 
 /** The prime patterns a freestyle run has closed, each linked to its info page. */
 function Discovered({ patterns }: { patterns: string[] }) {
+  const { t } = useTranslation()
   return (
     <Stack gap="xs">
       <Group gap="xs">
-        <Text fw={500}>Patterns found</Text>
+        <Text fw={500}>{t('siteswapGame.patternsFound', 'Patterns found')}</Text>
         <Badge>{patterns.length}</Badge>
       </Group>
       {patterns.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Come back to a state you were in and the loop you juggled shows up here.
+          {t(
+            'siteswapGame.comeBackToAStateYouWereInAndTheLoopYou',
+            'Come back to a state you were in and the loop you juggled shows up here.',
+          )}
         </Text>
       ) : (
         <Group gap="sm">

@@ -1,6 +1,7 @@
 import { ActionIcon, Menu, Tooltip } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { MoreIcon } from '../icons'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The three-dots menu every record's secondary actions sit behind: a button
@@ -18,13 +19,18 @@ export function MoreActionsMenu({
   compact?: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <Menu position="bottom-end" withinPortal>
-      <Tooltip label="More actions">
+      <Tooltip label={t('shared.moreActions', 'More actions')}>
         <Menu.Target>
           <ActionIcon
             size={compact ? 'sm' : undefined}
-            aria-label={label ? `More actions for ${label}` : 'More actions'}
+            aria-label={
+              label
+                ? t('ui.moreActionsForLabel', 'More actions for {{label}}', { label })
+                : t('shared.moreActions', 'More actions')
+            }
           >
             <MoreIcon size={compact ? 14 : 16} />
           </ActionIcon>

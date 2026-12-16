@@ -10,6 +10,7 @@ import { planQueries } from '../api/plans'
 import { planHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { ErrorText } from './ErrorAlert'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Runs a routine: it is stamped into a plan for a day, which is then an
@@ -26,6 +27,7 @@ export function StampTemplateButton({
   templateId: string
   variant?: 'light' | 'subtle' | 'filled'
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
@@ -49,7 +51,7 @@ export function StampTemplateButton({
           leftSection={<StampTemplateIcon size={14} />}
           onClick={toggle}
         >
-          Plan it
+          {t('ui.planIt', 'Plan it')}
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
@@ -57,7 +59,7 @@ export function StampTemplateButton({
           <TextInput
             type="date"
             size="xs"
-            label="Practising on"
+            label={t('shared.practisingOn', 'Practising on')}
             value={day}
             onChange={(e) => setDay(e.currentTarget.value)}
             data-autofocus
@@ -69,7 +71,7 @@ export function StampTemplateButton({
             loading={stamp.isPending}
             disabled={day === ''}
           >
-            Make the plan
+            {t('ui.makeThePlan', 'Make the plan')}
           </Button>
         </Stack>
       </Popover.Dropdown>

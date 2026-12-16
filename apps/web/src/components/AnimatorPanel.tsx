@@ -14,6 +14,7 @@ import type { Positions } from '../graph/layouts/types'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { warningColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 const WIDTH = 640
 const HEIGHT = 480
@@ -29,6 +30,7 @@ function settle(graph: StateGraphData, forceConfig: ForceConfig): Positions {
 }
 
 export default function AnimatorPanel() {
+  const { t } = useTranslation()
   const [propsValue, setPropsValue] = useState<number | string>(3)
   const [heightValue, setHeightValue] = useState<number | string>(5)
   const [pattern, setPattern] = useState('531')
@@ -118,11 +120,17 @@ export default function AnimatorPanel() {
         onPropsChange={setPropsValue}
         onHeightChange={setHeightValue}
       />
-      <SiteswapPatternInput label="Pattern to animate" value={pattern} onChange={setPattern} />
+      <SiteswapPatternInput
+        label={t('patternAnimator.patternToAnimate', 'Pattern to animate')}
+        value={pattern}
+        onChange={setPattern}
+      />
 
       <Stack gap={2}>
         <Text size="xs" c="dimmed">
-          Speed: {secondsPerThrow.toFixed(2)}s / throw
+          {t('patternAnimator.speedSecondsPerThrowSThrow', 'Speed: {{secondsPerThrow}}s / throw', {
+            secondsPerThrow: secondsPerThrow.toFixed(2),
+          })}
         </Text>
         <Slider
           min={0.15}
@@ -135,8 +143,14 @@ export default function AnimatorPanel() {
       </Stack>
 
       {graphResult && !walk ? (
-        <Alert color={warningColor} title="Cannot walk this pattern">
-          Enter a valid, traceable siteswap for the current props/height.
+        <Alert
+          color={warningColor}
+          title={t('patternAnimator.cannotWalkThisPattern', 'Cannot walk this pattern')}
+        >
+          {t(
+            'patternAnimator.enterAValidTraceableSiteswapForThe',
+            'Enter a valid, traceable siteswap for the current props/height.',
+          )}
         </Alert>
       ) : null}
 
@@ -162,7 +176,7 @@ export default function AnimatorPanel() {
           disabled={!walk || recording}
           loading={recording}
         >
-          Download PNG sequence
+          {t('patternAnimator.downloadPngSequence', 'Download PNG sequence')}
         </Button>
         {recording ? <Progress value={progress} w={120} size="sm" /> : null}
       </Group>

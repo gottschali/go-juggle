@@ -1,3 +1,4 @@
+import i18next from 'i18next'
 /** What a catches field's text stands for. */
 export interface ParsedCatches {
   /** The catches, '' for nothing (yet) or something unreadable. */
@@ -27,11 +28,23 @@ export function parseCatches(text: string, catchesPerRound?: number | null): Par
   if (plain) return { value: Number(t) }
   const rounds = /^(\d+)\s*r$/.exec(t)
   if (rounds) {
-    if (!catchesPerRound) return { value: '', error: 'Rounds need a trick with a siteswap' }
+    if (!catchesPerRound)
+      return {
+        value: '',
+        error: i18next.t(
+          'shared.roundsNeedATrickWithASiteswap',
+          'Rounds need a trick with a siteswap',
+        ),
+      }
     const n = Number(rounds[1])
     return { value: n * catchesPerRound, rounds: n }
   }
   const time = /^(?:(\d+)\s*m\s*)?(\d+)\s*s$/.exec(t)
   if (time) return { value: '', seconds: Number(time[1] ?? 0) * 60 + Number(time[2]) }
-  return { value: '', error: catchesPerRound ? 'A number, or rounds like 12r' : 'A number' }
+  return {
+    value: '',
+    error: catchesPerRound
+      ? i18next.t('shared.aNumberOrRoundsLike12r', 'A number, or rounds like 12r')
+      : i18next.t('shared.aNumber', 'A number'),
+  }
 }

@@ -2,12 +2,14 @@ import { Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { useState, type ReactNode } from 'react'
 import { ErrorAlert } from './ErrorAlert'
 import { dangerColor } from '../colors'
+import { useTranslation } from 'react-i18next'
 
 interface DeleteConfirmModalProps {
   opened: boolean
   onClose: () => void
   /** What's being deleted, as it reads in "Delete <what>?", e.g. "this log". */
   what: string
+  title?: string
   /** For taking something off rather than destroying it ("Remove"): the title and the button. */
   verb?: string
   /** Leaves out "This can't be undone", for a change that is easy to take back. */
@@ -27,11 +29,13 @@ export function DeleteConfirmModal({
   opened,
   onClose,
   what,
+  title,
   verb = 'Delete',
   reversible = false,
   onConfirm,
   children,
 }: DeleteConfirmModalProps) {
+  const { t } = useTranslation('common')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
@@ -53,21 +57,32 @@ export function DeleteConfirmModal({
   }
 
   return (
-    <Modal opened={opened} onClose={close} title={`${verb} ${what}?`} centered>
+    <Modal
+      opened={opened}
+      onClose={close}
+      title={
+        title ??
+        t(
+          `confirm.${verb === 'Remove' ? 'remove' : verb === 'Unpublish' ? 'unpublish' : 'delete'}Title`,
+          { what },
+        )
+      }
+      centered
+    >
       <Stack gap="sm">
         {children}
         {reversible ? null : (
           <Text size="sm" c="dimmed">
-            This can't be undone.
+            {t('confirm.undoWarning')}
           </Text>
         )}
-        <ErrorAlert error={error} title={`Could not ${verb.toLowerCase()}`} />
+        <ErrorAlert error={error} title={t(`confirm.couldNot${verb}`)} />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={close}>
-            Cancel
+            {t('confirm.cancel')}
           </Button>
           <Button color={dangerColor} onClick={confirm} loading={pending} data-autofocus>
-            {verb}
+            {t(`confirm.${verb.toLowerCase()}`)}
           </Button>
         </Group>
       </Stack>

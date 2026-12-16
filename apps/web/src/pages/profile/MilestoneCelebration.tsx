@@ -2,10 +2,12 @@ import { Button, Flex, Modal, Portal, Stack, Text, Title, VisuallyHidden } from 
 import type { Achievement, AchievementCandidate } from '../../api/achievements'
 import { Confetti } from '../../components/Confetti'
 import { formatDuration } from '../../lib/duration'
+import { goalTargetSummary } from '../../lib/achievementText'
 import { MilestoneProgress } from './MilestoneProgress'
 import { ShareAchievement } from './ShareAchievement'
 import classes from './MilestoneCelebration.module.css'
 import milestoneArt from './milestone-art.png'
+import { useTranslation } from 'react-i18next'
 
 export default function MilestoneCelebration({
   candidates,
@@ -14,6 +16,7 @@ export default function MilestoneCelebration({
   candidates: AchievementCandidate[]
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const milestone = candidates[0]
   return (
     <>
@@ -22,7 +25,11 @@ export default function MilestoneCelebration({
       </Portal>
       <Modal
         opened
-        title={<VisuallyHidden>Practice achievement</VisuallyHidden>}
+        title={
+          <VisuallyHidden>
+            {t('profile.practiceAchievement', 'Practice achievement')}
+          </VisuallyHidden>
+        }
         centered
         zIndex={450}
         onClose={onClose}
@@ -34,9 +41,12 @@ export default function MilestoneCelebration({
           )}
           <Flex direction={{ base: 'column-reverse', xs: 'row' }} gap="xs">
             <Button variant="default" onClick={onClose}>
-              Keep juggling
+              {t('profile.keepJuggling', 'Keep juggling')}
             </Button>
-            <ShareAchievement candidate={milestone} label="Share milestone" />
+            <ShareAchievement
+              candidate={milestone}
+              label={t('profile.shareMilestone', 'Share milestone')}
+            />
           </Flex>
         </Stack>
       </Modal>
@@ -45,16 +55,21 @@ export default function MilestoneCelebration({
 }
 
 export function MilestoneHighlight({ milestone }: { milestone: Achievement }) {
+  const { t } = useTranslation()
   const amount =
     milestone.target == null
       ? null
       : milestone.metric === 'duration'
         ? formatDuration(milestone.target)
-        : `${milestone.target.toLocaleString()} ${milestone.target === 1 ? 'catch' : 'catches'}`
-  const qualifier =
-    milestone.stat === 'best' ? ' in one run' : milestone.stat === 'mean' ? ' on average' : ' total'
-  const hand = milestone.side ? ` (${milestone.side} hand)` : ''
-  const result = amount ? `${amount}${qualifier}${hand}` : milestone.description
+        : t('targetCatches', {
+            defaultValue_one: '{{target}} catch',
+            defaultValue_other: '{{target}} catches',
+            count: milestone.target,
+            target: milestone.target.toLocaleString(),
+          })
+  const result = amount
+    ? goalTargetSummary(amount, milestone.stat, milestone.side)
+    : milestone.description
 
   return (
     <Stack
@@ -66,7 +81,7 @@ export function MilestoneHighlight({ milestone }: { milestone: Achievement }) {
     >
       <img className={classes.trophy} src={milestoneArt} alt="" width={96} height={96} />
       <Title className={classes.result} order={2} ta="center">
-        Milestone reached!
+        {t('shared.milestoneReached', 'Milestone reached!')}
       </Title>
       <Text className={classes.result} size="xl" fw={700} ta="center">
         {milestone.trick}

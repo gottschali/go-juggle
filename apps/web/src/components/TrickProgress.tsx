@@ -13,6 +13,8 @@ import { LogPracticeForm } from './LogPracticeForm'
 import { accentColor, themeVar } from '../colors'
 import { CreateGoalForm, GoalPresets, GoalRow, RecordGoals } from './TrickGoals'
 import { TrickRateLine, TrickRecordCard } from './TrickRecords'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 // recharts is big, so the chart loads when it is first opened.
 const TrickProgressionChart = lazy(() =>
@@ -27,6 +29,7 @@ const RECENT_LOGS = 5
 
 /** The newest few logs, under the form that adds them, with the rest a click away. */
 function RecentLogs({ logs }: { logs: PracticeLog[] }) {
+  const { t } = useTranslation()
   const [all, setAll] = useState(false)
   if (logs.length === 0) return null
   const shown = all ? logs : logs.slice(0, RECENT_LOGS)
@@ -40,7 +43,9 @@ function RecentLogs({ logs }: { logs: PracticeLog[] }) {
           onClick={() => setAll((a) => !a)}
           style={{ alignSelf: 'flex-start' }}
         >
-          {all ? 'Show fewer' : `Show all ${logs.length} logs`}
+          {all
+            ? t('shared.showFewer', 'Show fewer')
+            : t('trick.showAllLengthLogs', 'Show all {{length}} logs', { length: logs.length })}
         </Button>
       ) : null}
     </Stack>
@@ -57,6 +62,7 @@ export function TrickProgress({
   props?: number | null
   siteswap?: string | null
 }) {
+  const { t } = useTranslation()
   const statsQuery = useQuery(trickQueries.stats(trickId))
   // The record over every trick of the user's that shares this pattern,
   // shown beside the per-trick one. Only there when they keep more than
@@ -85,11 +91,14 @@ export function TrickProgress({
           <Group gap={4}>
             <PracticeLogIcon size={16} aria-hidden />
             <Text size="sm" fw={500}>
-              Log practice
+              {t('shared.logPractice', 'Log practice')}
             </Text>
             <HelpLink
               topic="practice"
-              label="What a log is, how sessions group them, and the records they add up to"
+              label={t(
+                'trick.whatALogIsHowSessionsGroupThemAndThe',
+                'What a log is, how sessions group them, and the records they add up to',
+              )}
             />
           </Group>
           <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
@@ -100,7 +109,7 @@ export function TrickProgress({
       <Stack gap={4}>
         <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
           <Text size="sm" fw={500}>
-            Records
+            {t('trick.records', 'Records')}
           </Text>
           {logs.length > 0 ? (
             <Group gap={2} wrap="nowrap">
@@ -112,14 +121,14 @@ export function TrickProgress({
                 onClick={() => setChartOpen((o) => !o)}
                 aria-expanded={chartOpen}
               >
-                Progress
+                {t('trick.progress', 'Progress')}
               </Button>
             </Group>
           ) : null}
         </Group>
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
-            No logs yet.
+            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('log', 0) })}
           </Text>
         ) : (
           <TrickRecordCard
@@ -132,7 +141,7 @@ export function TrickProgress({
         )}
         <Collapse expanded={chartOpen}>
           {chartOpen ? (
-            <JugglingLoaderSuspense message="Loading chart...">
+            <JugglingLoaderSuspense message={t('trick.loadingChart', 'Loading chart...')}>
               <TrickProgressionChart
                 logs={logs}
                 rate={rateQuery.data}
@@ -147,11 +156,14 @@ export function TrickProgress({
       <Stack gap={4} data-tour="goals">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            Goals
+            {t('shared.goals', 'Goals')}
           </Text>
           <HelpLink
             topic="goals"
-            label="Goals read from your logs, and goals you tick off yourself"
+            label={t(
+              'trick.goalsReadFromYourLogsAndGoalsYouTickOff',
+              'Goals read from your logs, and goals you tick off yourself',
+            )}
           />
         </Group>
         {sortGoals(goalsQuery.data ?? [], 'completion').map((g) => (

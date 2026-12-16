@@ -2,9 +2,11 @@ import { Anchor, Group, Stack, Text } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import { LoveIcon } from '../icons'
 import { staticPages } from '../lib/routes'
+import { Trans, useTranslation } from 'react-i18next'
 
 /** The static pages, and who made this, at the bottom of the navigation. */
 export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation()
   // Rows far enough apart for a finger to hit the link it means.
   return (
     <Stack gap="xs" px="xs" pb={4}>
@@ -17,19 +19,31 @@ export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </Group>
       <Text size="xs" c="dimmed">
-        Made with{' '}
-        <LoveIcon size={11} weight="fill" aria-label="love" style={{ verticalAlign: 'middle' }} />{' '}
-        by{' '}
-        <Anchor
-          href="https://www.instagram.com/ali.g.juggles/"
-          target="_blank"
-          rel="noreferrer"
-          size="xs"
-          c="dimmed"
-          underline="hover"
-        >
-          @ali.g.juggles
-        </Anchor>
+        <Trans
+          i18nKey="practiceTools.madeWithLoveBy"
+          components={{
+            love: (
+              <LoveIcon
+                size={11}
+                weight="fill"
+                aria-label={t('practiceTools.love', 'love')}
+                style={{ verticalAlign: 'middle' }}
+              />
+            ),
+            author: (
+              <Anchor
+                href="https://www.instagram.com/ali.g.juggles/"
+                target="_blank"
+                rel="noreferrer"
+                size="xs"
+                c="dimmed"
+                underline="hover"
+              >
+                @ali.g.juggles
+              </Anchor>
+            ),
+          }}
+        />
       </Text>
     </Stack>
   )

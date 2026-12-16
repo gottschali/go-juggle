@@ -5,6 +5,7 @@ import { accentColor } from '../colors'
 import type { PracticeClip } from '../lib/practice/usePractice'
 import VideoTrackerPanel from './VideoTrackerPanel'
 import { VideoPracticePanel } from './VideoPracticePanel'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The Video app: Practice, the camera shown a few seconds late with a
@@ -14,6 +15,7 @@ import { VideoPracticePanel } from './VideoPracticePanel'
  * there when the user comes back from the analysis.
  */
 export default function VideoPage() {
+  const { t } = useTranslation()
   const [tab, setTab] = useState<string | null>('practice')
   const [clip, setClip] = useState<PracticeClip & { url: string }>()
   // The clip's address outlives the analysis panel, which is why it is made and revoked here.
@@ -25,7 +27,7 @@ export default function VideoPage() {
     <Tabs value={tab} onChange={setTab} keepMounted>
       <Tabs.List mb="md">
         <Tabs.Tab value="practice" leftSection={<LoopIcon size={16} />}>
-          Practice
+          {t('shared.practice', 'Practice')}
         </Tabs.Tab>
         <Tabs.Tab value="analyse" leftSection={<AnalyseIcon size={16} />}>
           <Indicator
@@ -36,7 +38,7 @@ export default function VideoPage() {
             offset={-6}
             position="middle-end"
           >
-            Analyse a video
+            {t('video.analyseAVideo', 'Analyse a video')}
           </Indicator>
         </Tabs.Tab>
       </Tabs.List>

@@ -57,6 +57,8 @@ import { MetricValueInput } from './MetricValueInput'
 import { NewListModal } from './ListForm'
 import { achievedColor, openGoalColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
+import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 /**
  * Which list the goal belongs to: picking one puts the goal (and its
@@ -64,6 +66,7 @@ import { ErrorText } from './ErrorAlert'
  * belongs to at most one list, so this is a radio, not a set of checks.
  */
 function GoalListMenu({ goal }: { goal: Goal }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const listsQuery = useQuery(listQueries.list())
   const [creating, setCreating] = useState(false)
@@ -81,12 +84,18 @@ function GoalListMenu({ goal }: { goal: Goal }) {
   return (
     <>
       <Menu position="bottom-end" closeOnItemClick={false} onClose={() => move.reset()}>
-        <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
+        <Tooltip
+          label={
+            on
+              ? t('goals.onName', 'On {{name}}', { name: on.name })
+              : t('goals.putThisGoalOnAList', 'Put this goal on a list')
+          }
+        >
           <Menu.Target>
             <ActionIcon
               size="sm"
               variant={on ? 'light' : 'subtle'}
-              aria-label="List"
+              aria-label={t('shared.list', 'List')}
               data-tour="goal-lists"
               data-tour-goal={goal.id}
             >
@@ -95,7 +104,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
           </Menu.Target>
         </Tooltip>
         <Menu.Dropdown>
-          <Menu.Label>On a list</Menu.Label>
+          <Menu.Label>{t('goals.onAList', 'On a list')}</Menu.Label>
           {lists.map((l) => {
             const member = l.id === goal.listId
             return (
@@ -118,7 +127,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
                 to={listHref(on.id)}
                 leftSection={<ListIcon name={on.icon} size={14} />}
               >
-                Open {on.name}
+                {t('goals.openName', 'Open {{name}}', { name: on.name })}
               </Menu.Item>
             </>
           ) : null}
@@ -128,14 +137,16 @@ function GoalListMenu({ goal }: { goal: Goal }) {
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            New list...
+            {t('shared.newEntityEllipsis', 'New {{entity}}…', { entity: entityName('list', 1) })}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
       <NewListModal
         opened={creating}
         onClose={() => setCreating(false)}
-        submitLabel="Create list"
+        submitLabel={t('shared.createEntity', 'Create {{entity}}', {
+          entity: entityName('list', 1),
+        })}
         onCreated={(list) =>
           addGoalToList(list.id, goal.id).then(() => invalidateGoals(queryClient))
         }
@@ -149,11 +160,12 @@ function GoalListMenu({ goal }: { goal: Goal }) {
  * list is usually read as part of that list, so make it one click away.
  */
 function GoalListLink({ goal }: { goal: Goal }) {
+  const { t } = useTranslation()
   const listsQuery = useQuery(listQueries.list())
   const list = goal.listId ? listsQuery.data?.find((l) => l.id === goal.listId) : undefined
   if (!list) return null
   return (
-    <Tooltip label={`Open ${list.name}`}>
+    <Tooltip label={t('goals.openName', 'Open {{name}}', { name: list.name })}>
       <Anchor
         component={Link}
         to={listHref(list.id)}
@@ -171,6 +183,7 @@ function GoalListLink({ goal }: { goal: Goal }) {
 }
 
 export function GoalRow({ goal }: { goal: Goal }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const invalidate = () => invalidateGoals(queryClient)
 
@@ -187,12 +200,19 @@ export function GoalRow({ goal }: { goal: Goal }) {
     <Tooltip
       label={
         goal.achievedAt
-          ? `Achieved: marked on ${new Date(goal.achievedAt).toLocaleDateString()}`
-          : 'Achieved: met by your logs'
+          ? t('goals.achievedMarkedOnVal', 'Achieved: marked on {{val}}', {
+              val: new Date(goal.achievedAt).toLocaleDateString(),
+            })
+          : t('goals.achievedMetByYourLogs', 'Achieved: met by your logs')
       }
     >
       <Box c={achievedColor} style={{ display: 'inline-flex', flexShrink: 0 }}>
-        <AchievedIcon size={16} weight="bold" role="img" aria-label="Achieved" />
+        <AchievedIcon
+          size={16}
+          weight="bold"
+          role="img"
+          aria-label={t('shared.achieved', 'Achieved')}
+        />
       </Box>
     </Tooltip>
   )
@@ -203,13 +223,23 @@ export function GoalRow({ goal }: { goal: Goal }) {
         <Group gap={6} wrap="nowrap" miw={0}>
           {goal.milestone ? <MilestoneMark /> : null}
           {stat ? null : (
-            <Tooltip label="A custom goal: only you tick it off">
-              <CustomGoalIcon size={14} style={{ flexShrink: 0 }} aria-label="Custom goal" />
+            <Tooltip
+              label={t('goals.aCustomGoalOnlyYouTickItOff', 'A custom goal: only you tick it off')}
+            >
+              <CustomGoalIcon
+                size={14}
+                style={{ flexShrink: 0 }}
+                aria-label={t('goals.customGoal', 'Custom goal')}
+              />
             </Tooltip>
           )}
           <Text size="sm" fw={goal.milestone ? 700 : undefined}>
             {goalSummary(goal)}
-            {stat ? (current != null ? ` (now ${current})` : ' (no data yet)') : null}
+            {stat
+              ? current != null
+                ? t('shared.nowCurrent', '(now {{current}})', { current })
+                : t('goals.noDataYet', ' (no data yet)')
+              : null}
           </Text>
           <GoalListLink goal={goal} />
         </Group>
@@ -219,12 +249,17 @@ export function GoalRow({ goal }: { goal: Goal }) {
           {goal.achievedAt ? (
             <Tooltip
               label={
-                stat ? 'Take back the mark (your logs may still meet it)' : 'Take back the mark'
+                stat
+                  ? t(
+                      'goals.takeBackTheMarkYourLogsMayStillMeetIt',
+                      'Take back the mark (your logs may still meet it)',
+                    )
+                  : t('goals.takeBackTheMark', 'Take back the mark')
               }
             >
               <ActionIcon
                 size="sm"
-                aria-label="Unmark achieved"
+                aria-label={t('goals.unmarkAchieved', 'Unmark achieved')}
                 onClick={() => undoMutation.mutate()}
                 loading={undoMutation.isPending}
               >
@@ -275,11 +310,14 @@ export function GoalPresets({
   stats: MetricStats[]
   rate?: TrickRate
 }) {
+  const { t } = useTranslation()
   const presets = goalPresets(props).filter(
     (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
   )
   if (presets.length === 0) return null
-  return <PresetButtons trickId={trickId} label="Suggested:" presets={presets} />
+  return (
+    <PresetButtons trickId={trickId} label={t('goals.suggested', 'Suggested:')} presets={presets} />
+  )
 }
 
 /**
@@ -298,6 +336,7 @@ export function RecordGoals({
   stats: MetricStats[]
   rate?: TrickRate
 }) {
+  const { t } = useTranslation()
   const recordsQuery = useQuery(trickQueries.records(trickId))
   const record = relevantRecord(recordsQuery.data ?? [], stats)
   if (!record) return null
@@ -309,7 +348,9 @@ export function RecordGoals({
     <Stack gap={2}>
       <PresetButtons
         trickId={trickId}
-        label={`From ${record.jugglers} jugglers:`}
+        label={t('goals.fromJugglers', 'From {{jugglers}} jugglers:', {
+          jugglers: record.jugglers,
+        })}
         presets={presets}
       />
       <RecordSource record={record} />
@@ -318,14 +359,16 @@ export function RecordGoals({
 }
 
 function RecordSource({ record }: { record: PatternRecord }) {
+  const { t } = useTranslation()
   const from = countryName(record.holderCountry)
   const year = record.performedOn?.slice(0, 4)
   return (
     <Text size="xs" c="dimmed">
-      Record by a juggler{from ? ` from ${from}` : ''}
+      {t('goals.recordByAJuggler', 'Record by a juggler')}
+      {from ? t('goals.fromLocation', 'from {{location}}', { location: from }) : ''}
       {year ? `, ${year}` : ''}.{' '}
       <Anchor href={record.url} target="_blank" rel="noopener noreferrer" size="xs">
-        Juggling Records
+        {t('shared.jugglingRecords', 'Juggling Records')}
       </Anchor>
     </Text>
   )
@@ -396,6 +439,7 @@ export function CreateGoalForm({
   trickId: string
   siteswap: string | null
 }) {
+  const { t } = useTranslation()
   const oneSided = isOneSided(siteswap)
   const queryClient = useQueryClient()
   const [kind, setKind] = useState<GoalKind>('stat')
@@ -428,16 +472,16 @@ export function CreateGoalForm({
         value={kind}
         onChange={(v) => setKind(v as GoalKind)}
         data={[
-          { value: 'stat', label: 'Target' },
-          { value: 'custom', label: 'Custom' },
+          { value: 'stat', label: t('shared.target2', 'Target') },
+          { value: 'custom', label: t('goals.custom', 'Custom') },
         ]}
-        aria-label="Kind of goal"
+        aria-label={t('goals.kindOfGoal', 'Kind of goal')}
       />
       {kind === 'custom' ? (
         <TextInput
           size="xs"
-          placeholder="e.g. Juggle it on the summit"
-          aria-label="Goal"
+          placeholder={t('goals.egJuggleItOnTheSummit', 'e.g. Juggle it on the summit')}
+          aria-label={t('shared.goal', 'Goal')}
           value={description}
           maxLength={MAX_GOAL_DESCRIPTION}
           onChange={(e) => setDescription(e.currentTarget.value)}
@@ -449,14 +493,14 @@ export function CreateGoalForm({
       ) : (
         <>
           <Select
-            aria-label="Statistic"
+            aria-label={t('shared.statistic', 'Statistic')}
             size="xs"
             value={stat}
             onChange={(v) => setStat((v ?? 'best') as GoalStat)}
             data={[
-              { value: 'best', label: 'Best' },
-              { value: 'mean', label: 'Mean' },
-              { value: 'total', label: 'Total' },
+              { value: 'best', label: t('shared.best', 'Best') },
+              { value: 'mean', label: t('shared.mean', 'Mean') },
+              { value: 'total', label: t('shared.total', 'Total') },
             ]}
             w={110}
           />
@@ -482,7 +526,7 @@ export function CreateGoalForm({
         loading={mutation.isPending}
         disabled={!ready}
       >
-        Add goal
+        {t('addEntity', 'Add {{entity}}', { entity: entityName('goal', 1) })}
       </Button>
     </Group>
   )

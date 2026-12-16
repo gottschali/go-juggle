@@ -68,6 +68,8 @@ import {
 } from '../icons'
 import classes from './ResponsiveDataTable.module.css'
 import stretched from './StretchedLink.module.css'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 type RowExpansion<T> = {
   content: (params: { record: T; index: number; collapse: () => void }) => ReactNode
@@ -151,13 +153,15 @@ export function ResponsiveDataTable<T>({
   externalToolbar,
   ...props
 }: ResponsiveDataTableProps<T>) {
+  const { t } = useTranslation()
   const [layout, setLayout] = useTableLayout()
   const cards = renderCard !== undefined && layout === 'cards'
   const toggle =
     renderCard && !externalToolbar ? <LayoutToggle layout={layout} onChange={setLayout} /> : null
   const idAccessor = props.idAccessor ?? 'id'
   const records = props.records ?? []
-  const handleLabel = (record: T) => sortable?.handleLabel?.(record) ?? 'Drag to reorder'
+  const handleLabel = (record: T) =>
+    sortable?.handleLabel?.(record) ?? t('shared.dragToReorder', 'Drag to reorder')
 
   const content = cards ? (
     <DataCards<T>
@@ -179,7 +183,7 @@ export function ResponsiveDataTable<T>({
           columns={[
             {
               accessor: 'drag-handle',
-              title: <VisuallyHidden>Order</VisuallyHidden>,
+              title: <VisuallyHidden>{t('tables.order', 'Order')}</VisuallyHidden>,
               width: 1,
               render: (record) => <DragHandle label={handleLabel(record)} />,
             },
@@ -229,6 +233,7 @@ export function LayoutToggle({
   onShowGraph?: () => void
   graphShown?: boolean
 }) {
+  const { t } = useTranslation()
   const isMobile = useIsMobile()
   const button = (pressed: boolean, label: string, icon: ReactNode, onClick: () => void) => (
     <Tooltip label={label}>
@@ -246,11 +251,16 @@ export function LayoutToggle({
   const option = (value: TableLayout, label: string, icon: ReactNode) =>
     button(!graphShown && layout === value, label, icon, () => onChange(value))
   return (
-    <ActionIcon.Group role="group" aria-label="Layout">
-      {option('cards', 'Show as cards', <CardsViewIcon size={16} />)}
-      {option('table', 'Show as table', <TableViewIcon size={16} />)}
+    <ActionIcon.Group role="group" aria-label={t('tables.layout', 'Layout')}>
+      {option('cards', t('tables.showAsCards', 'Show as cards'), <CardsViewIcon size={16} />)}
+      {option('table', t('tables.showAsTable', 'Show as table'), <TableViewIcon size={16} />)}
       {onShowGraph
-        ? button(graphShown, 'Show as learning path', <GraphViewIcon size={16} />, onShowGraph)
+        ? button(
+            graphShown,
+            t('tables.showAsLearningPath', 'Show as learning path'),
+            <GraphViewIcon size={16} />,
+            onShowGraph,
+          )
         : null}
     </ActionIcon.Group>
   )
@@ -414,7 +424,7 @@ function DataCards<T>({
   columns = [],
   idAccessor = 'id',
   fetching,
-  noRecordsText = 'No records',
+  noRecordsText = i18next.t('tables.noRecords', 'No records'),
   emptyState,
   sortStatus,
   onSortStatusChange,
@@ -438,6 +448,7 @@ function DataCards<T>({
   /** Leads each card with a drag handle; the cards are then sortable. */
   dragHandle?: (record: T) => ReactNode
 }) {
+  const { t } = useTranslation()
   const isMobile = useIsMobile()
   const controlSize = isMobile ? 'sm' : 'xs'
   const idOf = (record: T) => String(getRecordId(record, idAccessor))
@@ -497,14 +508,14 @@ function DataCards<T>({
       <Group gap={4} justify="flex-end">
         {onSelectedRecordsChange && !selecting && records.length > 0 ? (
           <Text size="xs" c="dimmed" mr="auto">
-            Press and hold to select
+            {t('tables.pressAndHoldToSelect', 'Press and hold to select')}
           </Text>
         ) : null}
         {sortStatus && onSortStatusChange && sortable.length > 0 ? (
           <>
             <Select
               size={controlSize}
-              aria-label="Sort by"
+              aria-label={t('shared.sortBy', 'Sort by')}
               data={sortable.map((c) => ({ value: String(c.accessor), label: label(c) }))}
               value={String(sortStatus.columnAccessor)}
               onChange={(accessor) =>
@@ -516,7 +527,11 @@ function DataCards<T>({
             <ActionIcon
               variant="default"
               size={`input-${controlSize}`}
-              aria-label={sortStatus.direction === 'asc' ? 'Sorted ascending' : 'Sorted descending'}
+              aria-label={
+                sortStatus.direction === 'asc'
+                  ? t('tables.sortedAscending', 'Sorted ascending')
+                  : t('tables.sortedDescending', 'Sorted descending')
+              }
               onClick={() =>
                 onSortStatusChange({
                   ...sortStatus,
@@ -608,6 +623,7 @@ function DataCard({
   aside?: ReactNode
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const [expanded, { toggle: toggleExpanded, close: collapse }] = useDisclosure(false)
   // The click that ends a long press would otherwise toggle the card
   // straight back.
@@ -650,7 +666,12 @@ function DataCard({
     >
       <Group gap="sm" wrap="nowrap" align="flex-start">
         {selecting ? (
-          <Checkbox aria-label="Select" checked={selected} onChange={onToggle} mt={2} />
+          <Checkbox
+            aria-label={t('tables.select', 'Select')}
+            checked={selected}
+            onChange={onToggle}
+            mt={2}
+          />
         ) : null}
         {handle ? <Box ml={-6}>{handle}</Box> : null}
         {content}
@@ -667,7 +688,7 @@ function DataCard({
             onClick={toggleExpanded}
             aria-expanded={expanded}
           >
-            {expanded ? 'Show less' : 'Show more'}
+            {expanded ? t('tables.showLess', 'Show less') : t('tables.showMore', 'Show more')}
           </Button>
           {expanded ? <Box mt="xs">{expansion(collapse)}</Box> : null}
         </>

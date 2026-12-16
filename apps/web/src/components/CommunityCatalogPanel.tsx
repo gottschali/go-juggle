@@ -19,6 +19,7 @@ import { FilterRange } from './filters/FilterRange'
 import { difficultyNarrows, MAX_DIFFICULTY, MIN_DIFFICULTY } from '../lib/trickFilter'
 import { TrickFilterToolbar, TrickPropsFilter } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
+import { useTranslation } from 'react-i18next'
 
 /** A page of shared tricks that visitors and guests can use without making copies. */
 export function CommunityCatalogPanel({
@@ -38,6 +39,7 @@ export function CommunityCatalogPanel({
     includeArchived?: boolean
   }
 }) {
+  const { t } = useTranslation()
   const [q] = useDebouncedValue(filters.q.trim(), 250)
   const [filtering, { open, close }] = useDisclosure(false)
   const queryClient = useQueryClient()
@@ -45,7 +47,10 @@ export function CommunityCatalogPanel({
   const catalog = useQuery({ ...options, placeholderData: keepPreviousData })
   const add = useMutation({
     mutationFn: addCommunityTrick,
-    meta: { errorTitle: 'Could not add trick', startsGuest: true },
+    meta: {
+      errorTitle: t('shared.couldNotAddTheTrick', 'Could not add the trick'),
+      startsGuest: true,
+    },
     onSuccess: (_, id) => {
       queryClient.setQueryData(
         options.queryKey,
@@ -77,8 +82,8 @@ export function CommunityCatalogPanel({
       >
         <FilterSearch
           size="xs"
-          label="Search"
-          placeholder="Name or siteswap"
+          label={t('common:search', 'Search')}
+          placeholder={t('shared.nameOrSiteswap', 'Name or siteswap')}
           value={filters.q}
           onChange={(q) => onChange({ q })}
           maxLength={100}
@@ -95,12 +100,12 @@ export function CommunityCatalogPanel({
       <FilterDialog
         opened={filtering}
         onClose={close}
-        title="Advanced filters"
+        title={t('shared.advancedFilters', 'Advanced filters')}
         onReset={() => onChange({ difficulty: defaultCommunityFilters.difficulty })}
         canReset={difficultyActive}
       >
         <FilterRange
-          label="Difficulty"
+          label={t('shared.difficulty', 'Difficulty')}
           min={MIN_DIFFICULTY}
           max={MAX_DIFFICULTY}
           value={filters.difficulty}
@@ -108,19 +113,34 @@ export function CommunityCatalogPanel({
         />
       </FilterDialog>
       {catalog.isPending && <Loader />}
-      <ErrorAlert error={catalog.error} title="Could not load community tricks" />
+      <ErrorAlert
+        error={catalog.error}
+        title={t('community.couldNotLoadCommunityTricks', 'Could not load community tricks')}
+      />
       {results?.length === 0 && (
         <Text size="sm" c="dimmed">
           {catalog.data?.tricks.length
-            ? 'No selectable community tricks on this page.'
-            : 'No community tricks found.'}
+            ? t(
+                'community.noSelectableCommunityTricksOnThisPage',
+                'No selectable community tricks on this page.',
+              )
+            : t('community.noCommunityTricksFound', 'No community tricks found.')}
         </Text>
       )}
       {results && results.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} aria-busy={catalog.isPlaceholderData}>
           {results.map(({ trick, inLibrary, archived }) => {
-            const label = archived ? 'Restore to library' : 'Add'
-            const actionLabel = `${archived ? 'Restore' : 'Add'} ${trickLabel(trick)} to library`
+            const label = archived
+              ? t('shared.restoreToLibrary', 'Restore to library')
+              : t('common:add', 'Add')
+            const actionLabel = t(
+              'community.valTrickLabelToLibrary',
+              '{{val}} {{trickLabel}} to library',
+              {
+                val: archived ? t('shared.restore', 'Restore') : t('common:add', 'Add'),
+                trickLabel: trickLabel(trick),
+              },
+            )
             const unavailable = selection?.unavailable?.has(trick.id)
             const selectionLabel = unavailable ? 'Already added' : 'Select'
             return (
@@ -146,7 +166,7 @@ export function CommunityCatalogPanel({
                       // As tall as the button it replaces, so the card keeps its size.
                       <Group gap={4} h={30} wrap="nowrap" c="dimmed" style={{ flexShrink: 0 }}>
                         <DoneIcon size={14} aria-hidden />
-                        <Text size="xs">In library</Text>
+                        <Text size="xs">{t('community.inLibrary', 'In library')}</Text>
                       </Group>
                     ) : (
                       <Button
@@ -176,14 +196,14 @@ export function CommunityCatalogPanel({
             disabled={filters.page <= 1 || catalog.isPlaceholderData}
             onClick={() => onChange({ page: filters.page - 1 })}
           >
-            Previous
+            {t('shared.previous', 'Previous')}
           </Button>
           <Button
             variant="default"
             disabled={!catalog.data?.hasMore || catalog.isPlaceholderData}
             onClick={() => onChange({ page: filters.page + 1 })}
           >
-            Next
+            {t('common:next', 'Next')}
           </Button>
         </Group>
       )}

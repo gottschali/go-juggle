@@ -9,6 +9,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { isClosedSequence, newArrivalCounts, type JugglingCard } from './jugglingCards'
 import { fetchSiteswapInfo } from '../api/siteswap'
 import { throwToChar } from './siteswapNotation'
+import i18next from 'i18next'
 
 interface CardStep {
   isThrow: boolean
@@ -112,7 +113,7 @@ type CardsResult = { cards: JugglingCard[]; balls: number; multiplex: number } |
 
 function cardsFromThrows(throws: number[][]): CardsResult {
   const period = throws.length
-  if (period === 0) return { error: 'Empty pattern.' }
+  if (period === 0) return { error: i18next.t('jugglingCards.emptyPattern', 'Empty pattern.') }
 
   const maxHeight = Math.max(0, ...throws.flat())
   const mod = (n: number) => ((n % period) + period) % period
@@ -139,7 +140,11 @@ function cardsFromThrows(throws: number[][]): CardsResult {
     const landingNow = arrivalGroups.find(([offset]) => offset === 0)?.[1] ?? 0
     if (landingNow !== throws[beat].length) {
       return {
-        error: `Beat ${beat + 1}: ${landingNow} ball(s) land but ${throws[beat].length} were thrown.`,
+        error: i18next.t(
+          'jugglingCards.beatLandingNowBallsLandButLengthWere',
+          'Beat {{beat}}: {{landingNow}} ball(s) land but {{length}} were thrown.',
+          { beat: beat + 1, landingNow, length: throws[beat].length },
+        ),
       }
     }
 
@@ -148,7 +153,13 @@ function cardsFromThrows(throws: number[][]): CardsResult {
       if (offset === 0) continue
       const targetIndex = departureGroups.findIndex(([depOffset]) => depOffset === offset - 1)
       if (targetIndex === -1) {
-        return { error: `Beat ${beat + 1}: could not match a continuing group to the next beat.` }
+        return {
+          error: i18next.t(
+            'jugglingCards.beatCouldNotMatchAContinuingGroupToThe',
+            'Beat {{beat}}: could not match a continuing group to the next beat.',
+            { beat: beat + 1 },
+          ),
+        }
       }
       continuations.push(targetIndex)
     }
@@ -172,7 +183,7 @@ const SOLO_ASYNC_ONLY_ERROR =
 /** Parses siteswap notation (via the Go siteswap library, over WASM - the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
 export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {
   const trimmed = pattern.trim()
-  if (!trimmed) return { error: 'Enter a siteswap.' }
+  if (!trimmed) return { error: i18next.t('jugglingCards.enterASiteswap', 'Enter a siteswap.') }
   // Sync notation always wraps each beat in parentheses (grammar.peg); reject
   // it up front rather than letting it silently parse as if it were a
   // multiplex async pattern (its beat tokens are structurally indistinguishable
@@ -180,7 +191,8 @@ export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {
   if (trimmed.includes('(')) return { error: SOLO_ASYNC_ONLY_ERROR }
 
   const info = await fetchSiteswapInfo(trimmed)
-  if (!info.valid || !info.beats) return { error: info.error || 'Invalid siteswap.' }
+  if (!info.valid || !info.beats)
+    return { error: info.error || i18next.t('shared.invalidSiteswap', 'Invalid siteswap.') }
   if (info.beats.length !== 1) return { error: SOLO_ASYNC_ONLY_ERROR }
 
   return cardsFromThrows(info.beats[0].map((token) => token.heights))

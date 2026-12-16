@@ -18,6 +18,7 @@ export function DroppedBalls() {
   const [toss, setToss] = useState(0)
   return (
     <div className={classes.stage} aria-hidden="true" onClick={() => setToss((n) => n + 1)}>
+      {/* i18next-instrument-ignore-next-line */}
       <div className={classes.juggler}>(╯°_°)╯</div>
       <div className={classes.floor} />
       {BALLS.map((ball, i) => (

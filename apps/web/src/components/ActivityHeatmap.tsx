@@ -5,6 +5,8 @@ import type { AchievedGoal, DayActivity } from '../api/types'
 import { formatDuration } from '../lib/duration'
 import { activityAchievementColor, activityPalette, milestoneColor } from '../colors'
 import { ActivityDay } from './ActivityDay'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const CELL = 12
 const GAP = 3
@@ -50,12 +52,41 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
   const plain = achieved.length - milestones
   const goals =
     (milestones > 0
-      ? `, ${milestones} ${milestones === 1 ? 'milestone' : 'milestones'} reached`
-      : '') + (plain > 0 ? `, ${plain} ${plain === 1 ? 'goal' : 'goals'} achieved` : '')
-  if (!day) return `${when}: no practice${goals}`
+      ? i18next.t('countMilestonesReached', {
+          defaultValue_one: ', {{count}} milestone reached',
+          defaultValue_other: ', {{count}} milestones reached',
+          count: milestones,
+        })
+      : '') +
+    (plain > 0
+      ? i18next.t('countGoalsAchieved', {
+          defaultValue_one: ', {{count}} goal achieved',
+          defaultValue_other: ', {{count}} goals achieved',
+          count: plain,
+        })
+      : '')
+  if (!day)
+    return i18next.t('activity.whenNoPracticeGoals', '{{when}}: no practice{{goals}}', {
+      when,
+      goals,
+    })
   const parts = []
-  if (day.logs > 0) parts.push(`${day.logs} ${day.logs === 1 ? 'log' : 'logs'}`)
-  if (day.sessions > 0) parts.push(`${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}`)
+  if (day.logs > 0)
+    parts.push(
+      i18next.t('countLogs', {
+        defaultValue_one: '{{count}} log',
+        defaultValue_other: '{{count}} logs',
+        count: day.logs,
+      }),
+    )
+  if (day.sessions > 0)
+    parts.push(
+      i18next.t('countSessions', {
+        defaultValue_one: '{{count}} session',
+        defaultValue_other: '{{count}} sessions',
+        count: day.sessions,
+      }),
+    )
   if (day.seconds > 0) parts.push(formatDuration(day.seconds))
   return `${when}: ${parts.join(', ')}${goals}`
 }
@@ -78,6 +109,7 @@ export function ActivityHeatmap({
   end: Date
   weeks?: number
 }) {
+  const { t } = useTranslation()
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days])
   const achievedByDate = useMemo(() => {
     const map = new Map<string, AchievedGoal[]>()
@@ -163,7 +195,7 @@ export function ActivityHeatmap({
           width={width}
           height={height}
           role="img"
-          aria-label="Practice activity calendar"
+          aria-label={t('activity.practiceActivityCalendar', 'Practice activity calendar')}
           style={{ display: 'block' }}
         >
           {months.map((m) => (
@@ -191,7 +223,7 @@ export function ActivityHeatmap({
       </ScrollArea>
       <Group gap={4} justify="flex-end">
         <Text size="xs" c="dimmed">
-          Less
+          {t('shared.less', 'Less')}
         </Text>
         {levelColors.map((color, i) => (
           <svg key={i} width={CELL} height={CELL} aria-hidden>
@@ -199,7 +231,7 @@ export function ActivityHeatmap({
           </svg>
         ))}
         <Text size="xs" c="dimmed">
-          More
+          {t('shared.more', 'More')}
         </Text>
         {achievements.some((a) => !a.goal.milestone) ? (
           <>
@@ -208,7 +240,7 @@ export function ActivityHeatmap({
               <circle cx={CELL / 2} cy={CELL / 2} r={GOAL_DOT} fill={activityAchievementColor} />
             </svg>
             <Text size="xs" c="dimmed">
-              Goal achieved
+              {t('activity.goalAchieved', 'Goal achieved')}
             </Text>
           </>
         ) : null}
@@ -219,7 +251,7 @@ export function ActivityHeatmap({
               <circle cx={CELL / 2} cy={CELL / 2} r={MILESTONE_DOT} fill={milestoneColor} />
             </svg>
             <Text size="xs" c="dimmed">
-              Milestone
+              {t('shared.milestone', 'Milestone')}
             </Text>
           </>
         ) : null}

@@ -3,6 +3,7 @@ import { BackIcon, DashboardIcon, RetryIcon } from '../icons'
 import { describeError } from '../lib/errorReport'
 import { DroppedBalls } from './DroppedBalls'
 import { ErrorReport } from './ErrorReport'
+import { useTranslation } from 'react-i18next'
 
 const homeUrl = import.meta.env.BASE_URL
 
@@ -20,6 +21,7 @@ interface JugglingErrorPageProps {
  * URL the app doesn't know is NotFoundPage instead, inside the app.
  */
 export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
+  const { t } = useTranslation()
   const { status, summary, details } = describeError(error)
   const canGoBack = window.history.length > 1
   return (
@@ -29,11 +31,19 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           <DroppedBalls />
           <Stack align="center" gap="xs">
             <Title order={1} size="h2" ta="center">
-              We dropped the ball.
+              {t('errors.weDroppedTheBall', 'We dropped the ball.')}
             </Title>
             <Text c="dimmed" ta="center" maw={420}>
-              Something broke mid-juggle{status ? ` (error ${status})` : ''}. Trying again often
-              helps; if it doesn't, tell us what happened.
+              {status
+                ? t(
+                    'errors.jugglingErrorWithStatus',
+                    'Something broke mid-juggle (error {{status}}). Trying again often helps; if it doesn’t, tell us what happened.',
+                    { status },
+                  )
+                : t(
+                    'errors.jugglingErrorWithoutStatus',
+                    'Something broke mid-juggle. Trying again often helps; if it doesn’t, tell us what happened.',
+                  )}
             </Text>
           </Stack>
           <Group justify="center">
@@ -41,7 +51,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
               leftSection={<RetryIcon size={18} />}
               onClick={onRetry ?? (() => window.location.reload())}
             >
-              Try again
+              {t('errors.tryAgain', 'Try again')}
             </Button>
             {canGoBack ? (
               <Button
@@ -54,7 +64,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
                   onRetry?.()
                 }}
               >
-                Back
+                {t('common:back', 'Back')}
               </Button>
             ) : null}
             <Button
@@ -63,11 +73,16 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
               variant="default"
               leftSection={<DashboardIcon size={18} />}
             >
-              Home
+              {t('shared.home', 'Home')}
             </Button>
           </Group>
           <Paper p="md" w="100%">
-            <ErrorReport subject={`Go Juggle error: ${summary}`.slice(0, 120)} details={details} />
+            <ErrorReport
+              subject={t('errors.goJuggleErrorSummary', 'Go Juggle error: {{summary}}', {
+                summary,
+              }).slice(0, 120)}
+              details={details}
+            />
           </Paper>
         </Stack>
       </Container>

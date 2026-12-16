@@ -13,6 +13,7 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { SearchIcon } from '../icons'
 import { useState } from 'react'
 import { matchesSearch } from '../lib/search'
+import { useTranslation } from 'react-i18next'
 
 interface CreatableSelectOption {
   value: string
@@ -62,6 +63,7 @@ export function CreatableSelect({
   onAdvancedSearch,
   onCommunitySearch,
 }: CreatableSelectProps) {
+  const { t } = useTranslation()
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
   })
@@ -123,7 +125,7 @@ export function CreatableSelect({
             ) : onAdvancedSearch ? (
               <Group gap={2} wrap="nowrap">
                 {mobile ? (
-                  <Tooltip label="Advanced search">
+                  <Tooltip label={t('ui.advancedSearch', 'Advanced search')}>
                     <ActionIcon size="sm" {...advanced}>
                       <SearchIcon size={14} />
                     </ActionIcon>
@@ -135,7 +137,7 @@ export function CreatableSelect({
                     leftSection={<SearchIcon size={12} />}
                     {...advanced}
                   >
-                    Advanced
+                    {t('shared.advanced', 'Advanced')}
                   </Button>
                 )}
                 <Combobox.Chevron onClick={() => combobox.openDropdown()} />
@@ -157,19 +159,27 @@ export function CreatableSelect({
             </Combobox.Option>
           ))}
           {!exactMatch && onCommunitySearch ? (
-            <Combobox.Option value={COMMUNITY_VALUE}>Search community</Combobox.Option>
+            <Combobox.Option value={COMMUNITY_VALUE}>
+              {t('ui.searchCommunity', 'Search community')}
+            </Combobox.Option>
           ) : null}
           {trimmed && !exactMatch && onCreate ? (
-            <Combobox.Option value={CREATE_VALUE}>+ Create &quot;{trimmed}&quot;</Combobox.Option>
+            <Combobox.Option value={CREATE_VALUE}>
+              {t('shared.createTrimmed', '+ Create "{{trimmed}}"', { trimmed })}
+            </Combobox.Option>
           ) : null}
           {filtered.length === 0 && !onCommunitySearch && (!trimmed || exactMatch || !onCreate) ? (
-            <Combobox.Empty>Nothing found</Combobox.Empty>
+            <Combobox.Empty>{t('shared.nothingFound', 'Nothing found')}</Combobox.Empty>
           ) : null}
         </Combobox.Options>
         {limited ? (
           <Combobox.Footer>
             <Text size="xs" c="dimmed">
-              {initialLimit} of {matching.length}, type to search all
+              {t(
+                'ui.initialLimitOfLengthTypeToSearchAll',
+                '{{initialLimit}} of {{length}}, type to search all',
+                { initialLimit, length: matching.length },
+              )}
             </Text>
           </Combobox.Footer>
         ) : null}

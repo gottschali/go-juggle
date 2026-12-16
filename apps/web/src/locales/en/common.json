@@ -1,0 +1,27 @@
+{
+  "confirm": {
+    "cancel": "Cancel",
+    "deleteTitle": "Delete {{what}}?",
+    "removeTitle": "Remove {{what}}?",
+    "undoWarning": "This can't be undone.",
+    "unpublishTitle": "Unpublish {{what}}?"
+  },
+  "cancel": "Cancel",
+  "save": "Save",
+  "close": "Close",
+  "delete": "Delete",
+  "edit": "Edit",
+  "add": "Add",
+  "share": "Share",
+  "copy": "Copy",
+  "clear": "Clear",
+  "done": "Done",
+  "back": "Back",
+  "next": "Next",
+  "search": "Search",
+  "name": "Name",
+  "description": "Description",
+  "actions": "Actions",
+  "settings": "Settings",
+  "remove": "Remove"
+}

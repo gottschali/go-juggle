@@ -16,6 +16,7 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { useNotices } from '../hooks/useNotices'
 import { NotificationsIcon } from '../icons'
 import type { Notice } from './notices'
+import { useTranslation } from 'react-i18next'
 
 /** One notice in the list: an icon, what it says, and what can be done about it. */
 function NoticeItem({ notice }: { notice: Notice }) {
@@ -51,6 +52,7 @@ export type NotificationsMenuProps = {
  * instead: those go away on their own.
  */
 export function NotificationsMenu({ notices }: NotificationsMenuProps) {
+  const { t } = useTranslation()
   const [opened, setOpened] = useState(false)
   const mobile = useIsMobile()
   const close = () => setOpened(false)
@@ -64,7 +66,9 @@ export function NotificationsMenu({ notices }: NotificationsMenuProps) {
   }
 
   if (notices.length === 0) return null
-  const label = `Notifications (${notices.length})`
+  const label = t('notifications.notificationsLength', 'Notifications ({{length}})', {
+    length: notices.length,
+  })
   const list = (
     <Stack gap="sm">
       {notices.map((notice, i) => (
@@ -86,16 +90,22 @@ export function NotificationsMenu({ notices }: NotificationsMenuProps) {
       {mobile ? (
         <>
           {bell}
-          <Modal opened={opened} onClose={close} title="Notifications">
+          <Modal
+            opened={opened}
+            onClose={close}
+            title={t('notifications.notifications', 'Notifications')}
+          >
             {list}
           </Modal>
         </>
       ) : (
         <Popover opened={opened} onChange={setOpened} position="bottom-end" width={340}>
-          <Tooltip label="Notifications" disabled={opened}>
+          <Tooltip label={t('notifications.notifications', 'Notifications')} disabled={opened}>
             <Popover.Target>{bell}</Popover.Target>
           </Tooltip>
-          <Popover.Dropdown aria-label="Notifications">{list}</Popover.Dropdown>
+          <Popover.Dropdown aria-label={t('notifications.notifications', 'Notifications')}>
+            {list}
+          </Popover.Dropdown>
         </Popover>
       )}
     </Indicator>

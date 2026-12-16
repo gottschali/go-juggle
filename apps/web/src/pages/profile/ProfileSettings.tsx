@@ -26,6 +26,7 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { requestDeviceLocationAccess } from '../../lib/deviceLocation'
 import { publicProfileHref, trickHref } from '../../lib/routes'
+import { useTranslation } from 'react-i18next'
 
 function signatureTrickID(link: string) {
   try {
@@ -56,6 +57,7 @@ async function preparePicture(file: File): Promise<string> {
 }
 
 function ProfileForm({ settings }: { settings: Settings }) {
+  const { t } = useTranslation()
   const me = useCurrentUser().data
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<ProfilePreferences>(settings)
@@ -139,15 +141,24 @@ function ProfileForm({ settings }: { settings: Settings }) {
         }}
       >
         <Stack gap="sm">
-          <Title order={5}>Juggler profile</Title>
+          <Title order={5}>{t('profile.jugglerProfile', 'Juggler profile')}</Title>
           <Switch
-            label="Public profile"
+            label={t('profile.publicProfile', 'Public profile')}
             description={
               me?.isGuest
-                ? 'Upgrade your guest account to publish your profile.'
+                ? t(
+                    'profile.upgradeYourGuestAccountToPublishYour',
+                    'Upgrade your guest account to publish your profile.',
+                  )
                 : !settings.public && hasUnsavedChanges
-                  ? 'Save your profile changes before publishing.'
-                  : 'Anyone with the profile URL can see your bio, links and all-time practice stats.'
+                  ? t(
+                      'profile.saveYourProfileChangesBeforePublishing',
+                      'Save your profile changes before publishing.',
+                    )
+                  : t(
+                      'profile.anyoneWithTheProfileUrlCanSeeYourBio',
+                      'Anyone with the profile URL can see your bio, links and all-time practice stats.',
+                    )
             }
             disabled={
               me?.isGuest ||
@@ -159,15 +170,21 @@ function ProfileForm({ settings }: { settings: Settings }) {
             onChange={(event) => visibility.mutate(event.currentTarget.checked)}
           />
           {visibility.isError && (
-            <ErrorAlert error={visibility.error} title="Could not change profile visibility" />
+            <ErrorAlert
+              error={visibility.error}
+              title={t(
+                'profile.couldNotChangeProfileVisibility',
+                'Could not change profile visibility',
+              )}
+            />
           )}
           {settings.public && me && (
             <Anchor component={Link} to={publicProfileHref(me.username)} size="sm">
-              View public profile
+              {t('profile.viewPublicProfile', 'View public profile')}
             </Anchor>
           )}
           <Textarea
-            label="Bio"
+            label={t('profile.bio', 'Bio')}
             maxLength={2000}
             value={draft.bio}
             onChange={(e) => update({ bio: e.currentTarget.value })}
@@ -175,8 +192,8 @@ function ProfileForm({ settings }: { settings: Settings }) {
           <Group align="end">
             <Avatar src={draft.pictureUrl || undefined} />
             <FileInput
-              label="Profile picture"
-              placeholder="Choose an image"
+              label={t('profile.profilePicture', 'Profile picture')}
+              placeholder={t('shared.chooseAnImage', 'Choose an image')}
               accept="image/jpeg,image/png,image/webp"
               value={null}
               disabled={picture.isPending}
@@ -190,38 +207,57 @@ function ProfileForm({ settings }: { settings: Settings }) {
                 disabled={picture.isPending}
                 onClick={() => update({ pictureUrl: '' })}
               >
-                Remove picture
+                {t('profile.removePicture', 'Remove picture')}
               </Button>
             )}
           </Group>
           {picture.isError && (
-            <ErrorAlert error={picture.error} title="Could not prepare profile picture" />
+            <ErrorAlert
+              error={picture.error}
+              title={t(
+                'profile.couldNotPrepareProfilePicture',
+                'Could not prepare profile picture',
+              )}
+            />
           )}
           <TextInput
-            label="Signature trick"
-            description="Paste a link to a Go Juggle trick anyone can open."
+            label={t('profile.signatureTrick', 'Signature trick')}
+            description={t(
+              'profile.pasteALinkToAGoJuggleTrickAnyoneCanOpen',
+              'Paste a link to a Go Juggle trick anyone can open.',
+            )}
             value={signatureLink}
-            error={signatureError ? 'Enter a Go Juggle trick link.' : undefined}
+            error={
+              signatureError
+                ? t('profile.enterAGoJuggleTrickLink', 'Enter a Go Juggle trick link.')
+                : undefined
+            }
             onChange={(e) => {
               setSignatureLink(e.currentTarget.value)
               setSignatureError(false)
             }}
           />
           <Textarea
-            label="Current projects"
+            label={t('profile.currentProjects', 'Current projects')}
             maxLength={2000}
             value={draft.currentProjects}
             onChange={(e) => update({ currentProjects: e.currentTarget.value })}
           />
           <Textarea
-            label="Links"
-            description="One URL per line, up to 10."
+            label={t('shared.links', 'Links')}
+            description={t('profile.oneUrlPerLineUpTo10', 'One URL per line, up to 10.')}
             value={links}
             onChange={(e) => setLinks(e.currentTarget.value)}
           />
           <Switch
-            label="Add device location to new sessions"
-            description="Turn this on to ask your browser for permission to pin where you start future practice sessions. Pins stay private unless you share your map."
+            label={t(
+              'profile.addDeviceLocationToNewSessions',
+              'Add device location to new sessions',
+            )}
+            description={t(
+              'profile.turnThisOnToAskYourBrowserForPermission',
+              'Turn this on to ask your browser for permission to pin where you start future practice sessions. Pins stay private unless you share your map.',
+            )}
             checked={draft.autoLocation}
             disabled={locationAccess.isPending}
             onChange={(event) => {
@@ -232,28 +268,45 @@ function ProfileForm({ settings }: { settings: Settings }) {
             }}
           />
           {locationAccess.isError && (
-            <ErrorAlert error={locationAccess.error} title="Could not get location access" />
+            <ErrorAlert
+              error={locationAccess.error}
+              title={t('profile.couldNotGetLocationAccess', 'Could not get location access')}
+            />
           )}
           <Switch
-            label="Share practice map on public profile"
-            description="Visitors see approximate locations, rounded to a grid about 1 km high."
+            label={t(
+              'profile.sharePracticeMapOnPublicProfile',
+              'Share practice map on public profile',
+            )}
+            description={t(
+              'profile.visitorsSeeApproximateLocationsRoundedTo',
+              'Visitors see approximate locations, rounded to a grid about 1 km high.',
+            )}
             checked={draft.shareMap}
             onChange={(event) => update({ shareMap: event.currentTarget.checked })}
           />
           <Switch
-            label="Practice badges"
-            description="Show achievements and their rarity on your profile."
+            label={t('profile.practiceBadges', 'Practice badges')}
+            description={t(
+              'profile.showAchievementsAndTheirRarityOnYour',
+              'Show achievements and their rarity on your profile.',
+            )}
             checked={draft.showBadges}
             onChange={(event) => update({ showBadges: event.currentTarget.checked })}
           />
-          {save.isError && <ErrorAlert error={save.error} title="Could not save profile" />}
+          {save.isError && (
+            <ErrorAlert
+              error={save.error}
+              title={t('profile.couldNotSaveProfile', 'Could not save profile')}
+            />
+          )}
           <Button
             type="submit"
             loading={save.isPending}
             disabled={picture.isPending || visibility.isPending}
             w="fit-content"
           >
-            Save profile
+            {t('profile.saveProfile', 'Save profile')}
           </Button>
         </Stack>
       </form>
@@ -262,9 +315,16 @@ function ProfileForm({ settings }: { settings: Settings }) {
 }
 
 export function ProfileSettings() {
+  const { t } = useTranslation()
   const profile = useQuery(profileQueries.settings())
   if (profile.isError)
-    return <ErrorAlert error={profile.error} title="Could not load profile settings" />
-  if (!profile.data) return <Loader aria-label="Loading profile settings" />
+    return (
+      <ErrorAlert
+        error={profile.error}
+        title={t('profile.couldNotLoadProfileSettings', 'Could not load profile settings')}
+      />
+    )
+  if (!profile.data)
+    return <Loader aria-label={t('profile.loadingProfileSettings', 'Loading profile settings')} />
   return <ProfileForm settings={profile.data} />
 }

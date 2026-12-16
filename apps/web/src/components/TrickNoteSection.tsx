@@ -8,6 +8,7 @@ import { DifficultyPicker } from './DifficultyPicker'
 import { PrivateMark } from './PrivateMark'
 import { dangerColor, neutralColor, themeVar } from '../colors'
 import { SectionTitle } from './TrickSectionTitle'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The user's private note and difficulty rating, saved a moment after they
@@ -15,6 +16,7 @@ import { SectionTitle } from './TrickSectionTitle'
  * the saved value.
  */
 function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [note, setNote] = useState(saved.note ?? '')
   const [difficulty, setDifficulty] = useState<number | ''>(saved.difficulty ?? '')
@@ -49,25 +51,33 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
     >
       <Stack gap={4}>
         <Group gap="xs" justify="space-between">
-          <SectionTitle>My notes</SectionTitle>
+          <SectionTitle>{t('trick.myNotes', 'My notes')}</SectionTitle>
           <Group gap="xs">
             {status !== 'idle' && (
               <Text size="xs" c={status === 'error' ? dangerColor : 'dimmed'}>
                 {status === 'saving'
-                  ? 'Saving...'
+                  ? t('trick.saving', 'Saving...')
                   : status === 'saved'
-                    ? 'Saved'
-                    : 'Could not save'}
+                    ? t('shared.saved2', 'Saved')
+                    : t('shared.couldNotSave', 'Could not save')}
               </Text>
             )}
-            <PrivateMark tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
+            <PrivateMark
+              tooltip={t(
+                'trick.yourNotesAndDifficultyRatingAreYours',
+                'Your notes and difficulty rating are yours alone, even on a shared trick',
+              )}
+            />
           </Group>
         </Group>
         {/* The rating drops below the note on a phone, rather than squeezing it. */}
         <Group align="flex-start">
           <Textarea
-            aria-label="Note"
-            placeholder="Cues, what to work on, how it felt..."
+            aria-label={t('shared.note', 'Note')}
+            placeholder={t(
+              'trick.cuesWhatToWorkOnHowItFelt',
+              'Cues, what to work on, how it felt...',
+            )}
             autosize
             minRows={2}
             value={note}
@@ -80,7 +90,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
             miw={220}
           />
           <DifficultyPicker
-            label="My difficulty"
+            label={t('trick.myDifficulty', 'My difficulty')}
             height={18}
             value={difficulty}
             onChange={(value) => {

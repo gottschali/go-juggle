@@ -3,10 +3,10 @@ import { apiClient } from './client'
 import type { Goal, GoalStat, Metric } from './types'
 
 /** All of the current user's goals, newest first. */
-export const fetchGoals = async (): Promise<Goal[]> => apiClient.get('goals').json<Goal[]>()
+export const fetchGoals = async (): Promise<Goal[]> => apiClient.get('shared.goals').json<Goal[]>()
 
 export const fetchGoalsForTrick = async (trickId: string): Promise<Goal[]> =>
-  apiClient.get('goals', { searchParams: { trickId } }).json<Goal[]>()
+  apiClient.get('shared.goals', { searchParams: { trickId } }).json<Goal[]>()
 
 /** A goal on a stat of the trick's logs, e.g. best >= 100 catches. */
 export interface StatGoalInput {
@@ -32,7 +32,7 @@ export type CreateGoalInput = {
 } & (StatGoalInput | CustomGoalInput)
 
 export const createGoal = async (input: CreateGoalInput): Promise<Goal> =>
-  apiClient.post('goals', { json: input }).json<Goal>()
+  apiClient.post('shared.goals', { json: input }).json<Goal>()
 
 /**
  * What editing a goal may change: a stat goal's stat and target, a custom

@@ -5,6 +5,7 @@ import { playChord, resumeAudio } from '../lib/beatAudio'
 import { formatClock, formatDuration } from '../lib/duration'
 import { alarmColor, neutralColor } from '../colors'
 import { StatusMark } from './StatusMark'
+import { useTranslation } from 'react-i18next'
 
 /** Two tones together, twice, so the ring carries over a room with juggling in it. */
 const ALARM_TONES = [880, 1174]
@@ -26,6 +27,7 @@ function ring() {
  * clock has to do the predicting.
  */
 export function GateAlarm({ seconds, label }: { seconds: number; label: string }) {
+  const { t } = useTranslation()
   const [endsAt, setEndsAt] = useState<number | null>(null)
   const [rang, setRang] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -56,16 +58,16 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
 
   if (rang) {
     return (
-      <Tooltip label={`${label}: the time is up`}>
+      <Tooltip label={t('timers.labelTheTimeIsUp', '{{label}}: the time is up', { label })}>
         <Button
           size="compact-xs"
           variant="light"
           color={alarmColor}
           leftSection={<AlarmIcon size={11} />}
-          aria-label={`Stop the alarm for ${label}`}
+          aria-label={t('timers.stopTheAlarmForLabel', 'Stop the alarm for {{label}}', { label })}
           onClick={stop}
         >
-          Time
+          {t('shared.time', 'Time')}
         </Button>
       </Tooltip>
     )
@@ -77,11 +79,11 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
         <StatusMark icon={AlarmIcon} color={alarmColor}>
           {formatClock(Math.max(0, (endsAt - now) / 1000))}
         </StatusMark>
-        <Tooltip label="Stop the alarm">
+        <Tooltip label={t('timers.stopTheAlarm', 'Stop the alarm')}>
           <ActionIcon
             size="sm"
             color={neutralColor}
-            aria-label={`Stop the alarm for ${label}`}
+            aria-label={t('timers.stopTheAlarmForLabel', 'Stop the alarm for {{label}}', { label })}
             onClick={stop}
           >
             <StopIcon size={12} />
@@ -92,11 +94,13 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   }
 
   return (
-    <Tooltip label={`Ring in ${formatDuration(seconds)}`}>
+    <Tooltip
+      label={t('timers.ringInSeconds', 'Ring in {{seconds}}', { seconds: formatDuration(seconds) })}
+    >
       <ActionIcon
         size="sm"
         color={alarmColor}
-        aria-label={`Start the alarm for ${label}`}
+        aria-label={t('timers.startTheAlarmForLabel', 'Start the alarm for {{label}}', { label })}
         // Browsers only let audio start from a gesture, so the context is
         // resumed here rather than when the countdown runs out.
         onClick={() => {

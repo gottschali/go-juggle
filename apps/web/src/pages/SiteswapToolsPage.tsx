@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { siteswapTools } from '../appRegistry'
 import { siteswapInfoHref } from '../lib/routes'
 import { Term } from '../components/Term'
+import { Trans } from 'react-i18next'
 
 /**
  * The siteswap tools' front door: what a siteswap is in a few lines, then
@@ -14,21 +15,24 @@ export default function SiteswapToolsPage() {
     <Stack gap="lg">
       <Stack gap="xs" maw={720}>
         <Text>
-          A siteswap writes a juggling pattern as numbers: how many beats each throw stays in the
-          air.{' '}
-          <Anchor component={Link} to={siteswapInfoHref('3')}>
-            3
-          </Anchor>{' '}
-          is the three-ball cascade, and{' '}
-          <Anchor component={Link} to={siteswapInfoHref('531')}>
-            531
-          </Anchor>{' '}
-          throws a high one, a cascade throw and a quick pass across. These tools analyse, find and
-          draw such patterns, all computed in your browser.
+          <Trans
+            i18nKey="pages.exampleSiteswap531"
+            components={{
+              pattern3: (
+                <Anchor component={Link} to={siteswapInfoHref('3')}>
+                  {' '}
+                </Anchor>
+              ),
+              pattern531: (
+                <Anchor component={Link} to={siteswapInfoHref('531')}>
+                  {' '}
+                </Anchor>
+              ),
+            }}
+          />
         </Text>
         <Text size="sm" c="dimmed">
-          New to <Term id="siteswap">siteswaps</Term>? Start with Siteswap Info and type in a
-          pattern.
+          <Trans i18nKey="pages.newToSiteswaps" components={{ siteswap: <Term id="siteswap" /> }} />
         </Text>
       </Stack>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">

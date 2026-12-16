@@ -13,6 +13,8 @@ import { ListGroup } from '../../components/TrickListsPanel'
 import { trickHref } from '../../lib/routes'
 import type { ListOrder } from '../../lib/listSort'
 import { useUrlState } from '../../lib/urlState'
+import { Trans, useTranslation } from 'react-i18next'
+import { entityName } from '../../lib/entityName'
 
 const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
   name: (r) => trickLabel(r.trick).toLowerCase(),
@@ -22,6 +24,7 @@ const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
 }
 
 export function TricksTab() {
+  const { t } = useTranslation()
   const tricksQuery = useQuery(trickQueries.library())
   // In the address, like the library's own table.
   const [sortStatus, setSortStatus] = useUrlState('sort')
@@ -30,11 +33,17 @@ export function TricksTab() {
   if (tricks.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        No tricks yet. Add some in the{' '}
-        <Anchor component={Link} to="/apps/tricks">
-          Trick Library
-        </Anchor>
-        .
+        <Trans
+          i18nKey="library.noTricksYetAddSomeInThe"
+          values={{ entity: entityName('trick', 0) }}
+          components={{
+            library: (
+              <Anchor component={Link} to="/apps/tricks">
+                {' '}
+              </Anchor>
+            ),
+          }}
+        />
       </Text>
     )
   }
@@ -65,7 +74,7 @@ export function TricksTab() {
       columns={[
         {
           accessor: 'name',
-          title: 'Trick',
+          title: t('shared.trick', 'Trick'),
           sortable: true,
           render: ({ trick }) => (
             <Anchor component={Link} to={trickHref(trick.id)} size="sm">
@@ -75,20 +84,20 @@ export function TricksTab() {
         },
         {
           accessor: 'siteswap',
-          title: 'Siteswap',
+          title: t('shared.siteswap', 'Siteswap'),
           sortable: true,
           render: ({ trick }) => trick.siteswap ?? '',
         },
         {
           accessor: 'props',
-          title: 'Props',
+          title: t('shared.props', 'Props'),
           sortable: true,
           textAlign: 'right',
           render: ({ trick }) => trick.props ?? '',
         },
         {
           accessor: 'difficulty',
-          title: 'Difficulty',
+          title: t('shared.difficulty', 'Difficulty'),
           sortable: true,
           textAlign: 'right',
           render: ({ trick }) => trick.difficulty ?? '',
@@ -99,6 +108,7 @@ export function TricksTab() {
 }
 
 export function ListsTab() {
+  const { t } = useTranslation()
   const [order, setOrder] = useUrlState('listOrder')
   const listsQuery = useQuery(listQueries.list())
   if (listsQuery.isLoading) return <Loader />
@@ -106,13 +116,25 @@ export function ListsTab() {
   return (
     <Stack gap="md">
       <ListGroup
-        title="Your lists"
+        title={t('shared.yourNoun', 'Your {{noun}}', { noun: entityName('list', 2) })}
         lists={lists.filter((l) => l.owned)}
-        empty={'No lists yet. Make one in Trick Lists to collect tricks and set goals on them.'}
+        empty={
+          <Stack gap={2}>
+            <Text size="sm" c="dimmed">
+              {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('list', 0) })}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t(
+                'library.makeListInTrickLists',
+                'Make one in Trick Lists to collect tricks and set goals on them.',
+              )}
+            </Text>
+          </Stack>
+        }
         order={order}
         onOrderChange={(o: ListOrder) => void setOrder(o)}
       />
-      <ListGroup title="Saved" lists={lists.filter((l) => l.following)} />
+      <ListGroup title={t('shared.saved2', 'Saved')} lists={lists.filter((l) => l.following)} />
     </Stack>
   )
 }

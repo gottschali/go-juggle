@@ -28,9 +28,9 @@ describe('listedPosts', () => {
   it('lists pinned posts first, then the newest, and leaves out unlisted ones', () => {
     const posts = [
       post('old', { published: '2026-01-01' }),
-      post('new', { published: '2026-11-01' }),
-      post('pinned', { published: '2025-01-01', pinned: true }),
-      post('unlisted', { visibility: 'unlisted' }),
+      post('shared.new', { published: '2026-11-01' }),
+      post('blog.pinned', { published: '2025-01-01', pinned: true }),
+      post('blog.unlisted', { visibility: 'unlisted' }),
     ]
     expect(listedPosts(posts, '2026-11-21').map((p) => p.slug)).toEqual(['pinned', 'new', 'old'])
   })
@@ -40,8 +40,8 @@ describe('draft visibility', () => {
   it('lists drafts and scheduled posts in dev and previews unlisted posts on request', () => {
     const posts = [
       post('draft', { visibility: 'private' }),
-      post('scheduled', { published: '2026-11-22' }),
-      post('unlisted', { visibility: 'unlisted' }),
+      post('shared.scheduled', { published: '2026-11-22' }),
+      post('blog.unlisted', { visibility: 'unlisted' }),
     ]
     try {
       vi.stubEnv('DEV', true)
@@ -67,10 +67,10 @@ describe('publishedPostsByProfile', () => {
     const posts = [
       post('solo', { authors: ['alig'] }),
       post('together', { authors: ['someone', 'alig'], published: '2026-11-21' }),
-      post('guest', { authors: ['someone'] }),
+      post('shared.guest', { authors: ['someone'] }),
       post('draft', { authors: ['alig'], visibility: 'private' }),
-      post('unlisted', { authors: ['alig'], visibility: 'unlisted' }),
-      post('scheduled', { authors: ['alig'], published: '2026-11-22' }),
+      post('blog.unlisted', { authors: ['alig'], visibility: 'unlisted' }),
+      post('shared.scheduled', { authors: ['alig'], published: '2026-11-22' }),
     ]
     expect(publishedPostsByProfile('AliG', posts, '2026-11-21').map(({ slug }) => slug)).toEqual([
       'together',
@@ -112,8 +112,8 @@ describe('postsToNotify', () => {
       post('older', { published: '2026-11-08', notify: 'N.' }),
       post('newer', { published: '2026-11-20', notify: 'N.' }),
       post('gone', { published: '2026-11-07', notify: 'N.' }),
-      post('unlisted', { published: '2026-11-20', notify: 'N.', visibility: 'unlisted' }),
-      post('scheduled', { published: '2026-11-22', notify: 'N.' }),
+      post('blog.unlisted', { published: '2026-11-20', notify: 'N.', visibility: 'unlisted' }),
+      post('shared.scheduled', { published: '2026-11-22', notify: 'N.' }),
     ]
     expect(postsToNotify(posts, '2026-11-21').map((p) => p.slug)).toEqual(['newer', 'older'])
   })

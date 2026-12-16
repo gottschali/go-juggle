@@ -13,6 +13,8 @@ import type { BlogPostInfo } from '../lib/blogPost'
 import { blogPostHref } from '../lib/routes'
 import { timeAgo } from '../lib/relativeTime'
 import { ReloadButton } from './ReloadButton'
+import i18next from 'i18next'
+import { Trans } from 'react-i18next'
 
 /** One notice in the bell's list. */
 export interface Notice {
@@ -43,13 +45,19 @@ export function updateNotice({
   return {
     key: 'update',
     icon: noticeIcon(infoColor, <ResetIcon size={16} />),
-    title: 'A new version of Go Juggle is ready',
-    body: 'Reload to switch to it. Anything unsaved on this page would be lost.',
+    title: i18next.t(
+      'notifications.aNewVersionOfGoJuggleIsReady',
+      'A new version of Go Juggle is ready',
+    ),
+    body: i18next.t(
+      'notifications.reloadToSwitchToItAnythingUnsavedOnThis',
+      'Reload to switch to it. Anything unsaved on this page would be lost.',
+    ),
     actions: (
       <>
         <ReloadButton onReload={onReload} />
         <Button size="xs" variant="default" onClick={onDismiss}>
-          Later
+          {i18next.t('notifications.later', 'Later')}
         </Button>
       </>
     ),
@@ -67,23 +75,29 @@ export function practiceReminderNotice({
   return {
     key: 'reminder',
     icon: noticeIcon(streakColor, <StreakIcon size={16} weight="fill" />),
-    title: streak > 0 ? `Keep your ${streak}-day streak going` : 'Time to practice?',
+    title:
+      streak > 0
+        ? i18next.t(
+            'notifications.keepYourStreakDayStreakGoing',
+            'Keep your {{streak}}-day streak going',
+            { streak },
+          )
+        : i18next.t('notifications.timeToPractice', 'Time to practice?'),
     body: (
-      <>
-        You haven&apos;t practiced yet today.{' '}
-        <Anchor component={Link} to="/apps/practice-log" size="sm">
-          Log a practice
-        </Anchor>{' '}
-        or count a run with the{' '}
-        <Anchor component={Link} to="/apps/audio" size="sm">
-          Audio Counter
-        </Anchor>
-        .
-      </>
+      <Trans
+        i18nKey="notifications.practiceReminderNotice"
+        components={{
+          practiceLog: (
+            <Anchor component={Link} to="/apps/practice-log" size="sm">
+              {' '}
+            </Anchor>
+          ),
+        }}
+      />
     ),
     actions: (
       <Button size="xs" variant="default" onClick={onDismiss}>
-        Dismiss for today
+        {i18next.t('notifications.dismissForToday', 'Dismiss for today')}
       </Button>
     ),
   }
@@ -94,13 +108,13 @@ function readMore(link: string): ReactNode {
   if (link.startsWith('/')) {
     return (
       <Anchor component={Link} to={link} inherit>
-        Read more
+        {i18next.t('notifications.readMore', 'Read more')}
       </Anchor>
     )
   }
   return (
     <Anchor href={link} target="_blank" rel="noopener noreferrer" inherit>
-      Read more
+      {i18next.t('notifications.readMore', 'Read more')}
     </Anchor>
   )
 }
@@ -130,7 +144,7 @@ export function announcementNotice(
     ),
     actions: (
       <Button size="xs" variant="default" onClick={() => onDismiss(announcement.id)}>
-        Dismiss
+        {i18next.t('notifications.dismiss', 'Dismiss')}
       </Button>
     ),
   }
@@ -150,10 +164,10 @@ export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => 
     actions: (
       <>
         <Button size="xs" component={Link} to={blogPostHref(post.slug)}>
-          Read
+          {i18next.t('notifications.read', 'Read')}
         </Button>
         <Button size="xs" variant="default" onClick={() => onDismiss(post.slug)}>
-          Dismiss
+          {i18next.t('notifications.dismiss', 'Dismiss')}
         </Button>
       </>
     ),

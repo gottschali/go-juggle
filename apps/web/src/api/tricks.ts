@@ -32,13 +32,14 @@ import type {
 import { signedInRead } from '../lib/session'
 
 /** The current user's own tricks. */
-export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
+export const fetchTricks = async (): Promise<Trick[]> =>
+  apiClient.get('shared.tricks').json<Trick[]>()
 
 const fetchTrickLibrary = async (): Promise<Trick[]> =>
-  apiClient.get('tricks', { searchParams: { scope: 'library' } }).json<Trick[]>()
+  apiClient.get('shared.tricks', { searchParams: { scope: 'library' } }).json<Trick[]>()
 
 const fetchArchivedTricks = (): Promise<Trick[]> =>
-  apiClient.get('tricks', { searchParams: { scope: 'archived' } }).json<Trick[]>()
+  apiClient.get('shared.tricks', { searchParams: { scope: 'archived' } }).json<Trick[]>()
 
 const fetchTrickLibraryEntry = async (id: string): Promise<TrickLibraryEntry | null> => {
   try {
@@ -99,14 +100,14 @@ export const addCommunityBasics = async (): Promise<void> => {
 
 /** Library tricks and readable private tricks from lists. The catalog is paginated. */
 export const fetchReadableTricks = async (): Promise<Trick[]> =>
-  apiClient.get('tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
+  apiClient.get('shared.tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
 
 /** A trick the viewer can read, including through a supplied list. */
 export const fetchTrick = async (id: string, listId?: string): Promise<Trick> =>
   apiClient.get(listId ? `lists/${listId}/tricks/${id}` : `tricks/${id}`).json<Trick>()
 
 export const createTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
-  apiClient.post('tricks', { json: { id, ...fields } }).json<Trick>()
+  apiClient.post('shared.tricks', { json: { id, ...fields } }).json<Trick>()
 
 /**
  * The pattern a new trick with this siteswap is stored as (its canonical

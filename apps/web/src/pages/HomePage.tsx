@@ -13,6 +13,7 @@ import { TrySiteswap } from '../components/landing/TrySiteswap'
 import { LoginButton } from '../components/LoginButton'
 import { YourPractice } from '../components/YourPractice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The pitch to a first-time visitor: what Go Juggle is, what it offers in
@@ -20,23 +21,30 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
  * It mounts no tool: the previews are written-out examples.
  */
 function LandingPage() {
+  const { t } = useTranslation()
   return (
     <Container size="lg">
       <Stack gap="xl">
         <Stack gap="md" maw={720} py={{ base: 'md', sm: 'xl' }}>
           <Title order={1} fz={{ base: 40, sm: 56 }}>
-            Go Juggle!
+            {t('landing.goJuggle2', 'Go Juggle!')}
           </Title>
           <Text size="lg">
-            Go Juggle is the Swiss army knife for siteswaps and juggling. It lets you explore
-            tricks, organize them in your library, track your training, and visualize the
-            mathematics underneath. All in one place.
+            {t(
+              'landing.goJuggleIsTheSwissArmyKnifeForSiteswaps',
+              'Go Juggle is the Swiss army knife for siteswaps and juggling. It lets you explore tricks, organize them in your library, track your training, and visualize the mathematics underneath. All in one place.',
+            )}
           </Text>
           <TrySiteswap />
           <Group gap="sm">
-            <LoginButton label="Create a free account" mode="register" size="md" variant="filled" />
+            <LoginButton
+              label={t('landing.createAFreeAccount', 'Create a free account')}
+              mode="register"
+              size="md"
+              variant="filled"
+            />
             <Button component={Link} to="/apps/siteswap" size="md" variant="light">
-              Explore siteswaps
+              {t('landing.exploreSiteswaps', 'Explore siteswaps')}
             </Button>
           </Group>
         </Stack>
@@ -74,8 +82,9 @@ function SignedInHome() {
 
 /** The index route: the landing page signed out, the juggler's own home signed in. */
 export function HomePage() {
+  const { t } = useTranslation()
   const me = useCurrentUser()
   // Briefly, rather than the pitch flashing up before a returning juggler's home.
-  if (me.isLoading) return <JugglingLoader message="Loading..." />
+  if (me.isLoading) return <JugglingLoader message={t('shared.loading', 'Loading...')} />
   return me.data ? <SignedInHome /> : <LandingPage />
 }

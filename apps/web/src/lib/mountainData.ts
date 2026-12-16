@@ -7,6 +7,7 @@ import { queryOptions } from '@tanstack/react-query'
 // picture (from Wikimedia Commons, with its credit).
 
 import type { ChallengeEntry, ChallengeSpec } from './siteswapChallenge'
+import i18next from 'i18next'
 
 export interface MountainEntry {
   name: string
@@ -74,9 +75,15 @@ export function filterMountains(entries: MountainEntry[], query: string): Mounta
 
 /** The Mountain Challenge: juggling every mountain's height on its summit. */
 export const MOUNTAIN_CHALLENGE: ChallengeSpec = {
-  name: 'Mountain Challenge',
-  description:
-    'Juggle every Swiss mountain whose height is a valid siteswap, on its summit. Tick each goal off by hand once you have.',
+  get name() {
+    return i18next.t('plz.mountainChallenge', 'Mountain Challenge')
+  },
+  get description() {
+    return i18next.t(
+      'plz.juggleEverySwissMountainWhoseHeightIsA',
+      'Juggle every Swiss mountain whose height is a valid siteswap, on its summit. Tick each goal off by hand once you have.',
+    )
+  },
   goalPrefix: 'Mountain Challenge',
 }
 

@@ -51,6 +51,7 @@ import {
   queryPersister,
 } from './lib/persistedQueries'
 import { startPracticeOutbox } from './lib/outbox/setup'
+import './i18n'
 import { ensureSession } from './lib/session'
 
 const queryClient = new QueryClient({

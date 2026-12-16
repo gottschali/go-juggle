@@ -13,6 +13,7 @@ import { lazy, Suspense, useState } from 'react'
 import { profileQueries, setSessionCoordinates, type PracticeMapPoint } from '../../api/profile'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { deviceLocation } from '../../lib/deviceLocation'
+import { useTranslation } from 'react-i18next'
 
 const PracticeMap = lazy(() => import('./PracticeMap'))
 
@@ -27,6 +28,7 @@ function LocationForm({
   nearby?: PracticeMapPoint
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [latitude, setLatitude] = useState<number | string>(point?.latitude ?? '')
   const [longitude, setLongitude] = useState<number | string>(point?.longitude ?? '')
@@ -57,13 +59,19 @@ function LocationForm({
   const draft = valid ? { latitude, longitude } : null
   return (
     <Stack>
-      <Suspense fallback={<Loader aria-label="Loading pin picker" />}>
+      <Suspense fallback={<Loader aria-label={t('logs.loadingPinPicker', 'Loading pin picker')} />}>
         <PracticeMap points={draft ? [draft] : []} onPick={select} nearby={nearby} />
       </Suspense>
       <Group grow>
-        <NumberInput label="Latitude" value={latitude} onChange={setLatitude} min={-90} max={90} />
         <NumberInput
-          label="Longitude"
+          label={t('logs.latitude', 'Latitude')}
+          value={latitude}
+          onChange={setLatitude}
+          min={-90}
+          max={90}
+        />
+        <NumberInput
+          label={t('logs.longitude', 'Longitude')}
           value={longitude}
           onChange={setLongitude}
           min={-180}
@@ -72,23 +80,33 @@ function LocationForm({
       </Group>
       <Group>
         <Button variant="light" loading={locate.isPending} onClick={() => locate.mutate()}>
-          Use device location
+          {t('logs.useDeviceLocation', 'Use device location')}
         </Button>
         <Button disabled={!draft} loading={save.isPending} onClick={() => save.mutate(draft)}>
-          Save pin
+          {t('logs.savePin', 'Save pin')}
         </Button>
         {point && (
-          <Tooltip label="Remove pin">
+          <Tooltip label={t('logs.removePin', 'Remove pin')}>
             <CloseButton
-              aria-label="Remove pin"
+              aria-label={t('logs.removePin', 'Remove pin')}
               disabled={save.isPending}
               onClick={() => save.mutate(null)}
             />
           </Tooltip>
         )}
       </Group>
-      {locate.isError && <ErrorAlert error={locate.error} title="Could not get device location" />}
-      {save.isError && <ErrorAlert error={save.error} title="Could not save session location" />}
+      {locate.isError && (
+        <ErrorAlert
+          error={locate.error}
+          title={t('logs.couldNotGetDeviceLocation', 'Could not get device location')}
+        />
+      )}
+      {save.isError && (
+        <ErrorAlert
+          error={save.error}
+          title={t('logs.couldNotSaveSessionLocation', 'Could not save session location')}
+        />
+      )}
     </Stack>
   )
 }
@@ -100,11 +118,15 @@ export function SessionLocationEditor({
   sessionId: string
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const points = useQuery(profileQueries.map())
   return (
-    <Modal opened onClose={onClose} title="Session map pin" size="lg">
+    <Modal opened onClose={onClose} title={t('logs.sessionMapPin', 'Session map pin')} size="lg">
       {points.isError ? (
-        <ErrorAlert error={points.error} title="Could not load session location" />
+        <ErrorAlert
+          error={points.error}
+          title={t('logs.couldNotLoadSessionLocation', 'Could not load session location')}
+        />
       ) : points.data ? (
         <LocationForm
           sessionId={sessionId}
@@ -113,7 +135,7 @@ export function SessionLocationEditor({
           onClose={onClose}
         />
       ) : (
-        <Loader aria-label="Loading session location" />
+        <Loader aria-label={t('logs.loadingSessionLocation', 'Loading session location')} />
       )}
     </Modal>
   )

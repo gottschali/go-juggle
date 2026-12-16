@@ -5,6 +5,7 @@ import type { Trick } from '../api/types'
 import { emptyTrickFilter, type TrickRow } from '../lib/trickFilter'
 import { CommunityCatalogPanel } from './CommunityCatalogPanel'
 import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
+import { useTranslation } from 'react-i18next'
 
 interface TrickSearchModalProps {
   opened: boolean
@@ -21,11 +22,12 @@ interface TrickSearchModalProps {
 
 /** Advanced search for the library and the community catalog. */
 export function TrickSearchModal({ opened, ...props }: TrickSearchModalProps) {
+  const { t } = useTranslation()
   return (
     <Modal
       opened={opened}
       onClose={props.onClose}
-      title="Find a trick"
+      title={t('trick.findATrick', 'Find a trick')}
       size={1000}
       returnFocus={false}
     >
@@ -42,6 +44,7 @@ function TrickSearch({
   communitySearch,
   multiple = false,
 }: Omit<TrickSearchModalProps, 'opened'>) {
+  const { t } = useTranslation()
   const [tab, setTab] = useState(communitySearch === undefined ? 'library' : 'community')
   const [library, setLibrary] = useState<TrickTableView>({
     filter: { ...emptyTrickFilter, search: communitySearch?.slice(0, 100) ?? '' },
@@ -87,8 +90,8 @@ function TrickSearch({
         onChange={(value) => setTab(value === 'community' ? 'community' : 'library')}
       >
         <Tabs.List>
-          <Tabs.Tab value="library">My library</Tabs.Tab>
-          <Tabs.Tab value="community">Community</Tabs.Tab>
+          <Tabs.Tab value="library">{t('shared.myLibrary', 'My library')}</Tabs.Tab>
+          <Tabs.Tab value="community">{t('shared.community', 'Community')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="library" pt="md">
           <TrickTable rows={rows} view={library} onViewChange={changeLibrary} onPick={pick} />
@@ -106,10 +109,14 @@ function TrickSearch({
       {multiple ? (
         <Group justify="space-between">
           <Text size="sm" c="dimmed" aria-live="polite">
-            {picked.size === 0 ? 'Select tricks to add them' : `${picked.size} added`}
+            {t('countAdded', {
+              defaultValue_zero: 'Select tricks to add them',
+              defaultValue_other: '{{count}} added',
+              count: picked.size,
+            })}
           </Text>
           <Button size="xs" onClick={onClose}>
-            Done
+            {t('common:done', 'Done')}
           </Button>
         </Group>
       ) : null}

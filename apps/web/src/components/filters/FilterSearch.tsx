@@ -1,6 +1,7 @@
 import { ActionIcon, TextInput, Tooltip, type TextInputProps } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { CodeIcon, SearchIcon } from '../../icons'
+import { useTranslation } from 'react-i18next'
 
 interface FilterSearchProps extends Omit<
   TextInputProps,
@@ -19,6 +20,7 @@ interface FilterSearchProps extends Omit<
  * and optionally a toggle that reads the text as a regular expression.
  */
 export function FilterSearch({ value, onChange, error, regex, size, ...props }: FilterSearchProps) {
+  const { t } = useTranslation()
   return (
     <TextInput
       size={size}
@@ -27,11 +29,17 @@ export function FilterSearch({ value, onChange, error, regex, size, ...props }: 
       // whether or not the input has a label or an error under it.
       rightSection={
         regex ? (
-          <Tooltip label={regex.on ? 'Regex mode (on)' : 'Regex mode (off)'}>
+          <Tooltip
+            label={
+              regex.on
+                ? t('ui.regexModeOn', 'Regex mode (on)')
+                : t('ui.regexModeOff', 'Regex mode (off)')
+            }
+          >
             <ActionIcon
               variant={regex.on ? 'filled' : 'subtle'}
               size={size === 'xs' ? 'sm' : 'md'}
-              aria-label="Toggle regex mode"
+              aria-label={t('ui.toggleRegexMode', 'Toggle regex mode')}
               aria-pressed={regex.on}
               onClick={regex.onToggle}
             >

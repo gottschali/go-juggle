@@ -1,3 +1,5 @@
+import { capitalizeFirst } from '../lib/translationText'
+import { entityName } from '../lib/entityName'
 import { Button, Group, Modal, ScrollArea, Stack, Text, Textarea } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -7,6 +9,8 @@ import type { PatternLineResult } from '../api/types'
 import { parsePastedPatterns, type PastedPattern } from '../lib/pastedPatterns'
 import { ErrorAlert } from './ErrorAlert'
 import { MAX_SAVED_SITESWAPS } from './SaveSiteswapsToListModal'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const adds = (l: PatternLineResult) =>
   l.outcome === 'reused' || l.outcome === 'renamed' || l.outcome === 'created'
@@ -16,27 +20,54 @@ function detail(l: PatternLineResult, line: number): string {
   switch (l.outcome) {
     case 'reused':
       if (l.community) {
-        return l.trickName ? `Community trick “${l.trickName}”` : 'Community trick for this pattern'
+        return l.trickName
+          ? i18next.t('ui.communityTrickName', 'Community trick “{{trickName}}”', {
+              trickName: l.trickName,
+            })
+          : i18next.t('ui.communityTrickForThisPattern', 'Community trick for this pattern')
       }
       return l.trickName && l.trickName !== l.name
-        ? `As your trick "${l.trickName}"`
-        : 'Your trick for this pattern'
+        ? i18next.t('ui.asYourTrickName', 'As your trick "{{trickName}}"', {
+            trickName: l.trickName,
+          })
+        : i18next.t('shared.yourNounForPattern', 'Your {{noun}} for this pattern', {
+            noun: entityName('trick', 1),
+          })
     case 'renamed':
-      return 'Your unnamed trick for this pattern gets the name'
+      return i18next.t(
+        'ui.yourUnnamedTrickForThisPatternGetsThe',
+        'Your unnamed trick for this pattern gets the name',
+      )
     case 'renamedOnList':
-      return 'Gets the name and keeps its place on the list'
+      return i18next.t(
+        'ui.getsTheNameAndKeepsItsPlaceOnTheList',
+        'Gets the name and keeps its place on the list',
+      )
     case 'created':
-      return l.name ? 'A new trick' : 'A new trick with just the siteswap'
+      return l.name
+        ? i18next.t('ui.aNewTrick', 'A new trick')
+        : i18next.t('ui.aNewTrickWithJustTheSiteswap', 'A new trick with just the siteswap')
     case 'onList':
       return l.trickName
-        ? `Skipped: "${l.trickName}" is already on the list`
-        : 'Skipped: already on the list'
+        ? i18next.t(
+            'ui.skippedTrickNameIsAlreadyOnTheList',
+            'Skipped: "{{trickName}}" is already on the list',
+            { trickName: l.trickName },
+          )
+        : i18next.t('ui.skippedAlreadyOnTheList', 'Skipped: already on the list')
     case 'repeated':
-      return 'Skipped: repeats an earlier line'
+      return i18next.t('ui.skippedRepeatsAnEarlierLine', 'Skipped: repeats an earlier line')
     case 'invalid':
-      return `Line ${line}: not a siteswap${l.error ? ` (${l.error})` : ''}`
+      return i18next.t('ui.lineNotASiteswapVal', 'Line {{line}}: not a siteswap{{val}}', {
+        line,
+        val: l.error ? ` (${l.error})` : '',
+      })
     case 'nameTaken':
-      return `Line ${line}: another of your tricks has this name`
+      return i18next.t(
+        'ui.lineAnotherOfYourTricksHasThisName',
+        'Line {{line}}: another of your tricks has this name',
+        { line },
+      )
   }
 }
 
@@ -62,11 +93,21 @@ function summary(lines: PatternLineResult[], committed: boolean): string {
   const added = lines.filter(adds).length
   const renamedOnList = lines.filter((l) => l.outcome === 'renamedOnList').length
   const skipped = lines.length - added - renamedOnList
-  const what = `${added} of ${lines.length} ${lines.length === 1 ? 'pattern' : 'patterns'}`
+  const what = i18next.t('addedOfCountPatterns', {
+    defaultValue_one: '{{added}} of {{count}} pattern',
+    defaultValue_other: '{{added}} of {{count}} patterns',
+    count: lines.length,
+    added,
+  })
   const additions = `${committed ? 'Added' : 'Will add'} ${what}`
-  const names = `${committed ? 'Named' : 'Will name'} ${renamedOnList} ${renamedOnList === 1 ? 'trick' : 'tricks'} in place`
+  const names = i18next.t('valCountTricksInPlace', {
+    defaultValue_one: '{{val}} {{count}} trick in place',
+    defaultValue_other: '{{val}} {{count}} tricks in place',
+    count: renamedOnList,
+    val: committed ? i18next.t('ui.named', 'Named') : i18next.t('ui.willName', 'Will name'),
+  })
   const changes = renamedOnList === 0 ? additions : added === 0 ? names : `${additions}. ${names}`
-  return `${changes}${skipped > 0 ? `, skipping ${skipped}` : ''}.`
+  return `${changes}${skipped > 0 ? i18next.t('ui.skippingSkipped', ', skipping {{skipped}}', { skipped }) : ''}.`
 }
 
 interface PastePatternsModalProps {
@@ -85,6 +126,7 @@ interface PastePatternsModalProps {
  * of patterns found elsewhere in the app, SaveSiteswapsToListModal.
  */
 export function PastePatternsModal({ listId, opened, onClose }: PastePatternsModalProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [preview, setPreview] = useState<PatternLineResult[] | null>(null)
@@ -133,7 +175,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
   const hasNamesToSave = preview?.some((l) => l.outcome === 'renamedOnList') ?? false
 
   return (
-    <Modal opened={opened} onClose={close} title="Paste patterns">
+    <Modal opened={opened} onClose={close} title={t('shared.pastePatterns', 'Paste patterns')}>
       {shown ? (
         <Stack gap="sm">
           <Text size="sm">{summary(shown, done !== null)}</Text>
@@ -142,7 +184,11 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
             type="auto"
             offsetScrollbars
             // Focusable, so the lines can be scrolled with the keyboard.
-            viewportProps={{ tabIndex: 0, role: 'region', 'aria-label': 'What each line does' }}
+            viewportProps={{
+              tabIndex: 0,
+              role: 'region',
+              'aria-label': t('ui.whatEachLineDoes', 'What each line does'),
+            }}
           >
             <Stack component="ul" gap={0} m={0} p={0} style={{ listStyle: 'none' }}>
               {shown.map((result, i) => (
@@ -155,10 +201,13 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
               ))}
             </Stack>
           </ScrollArea.Autosize>
-          <ErrorAlert error={save.error} title="Could not add the patterns" />
+          <ErrorAlert
+            error={save.error}
+            title={t('ui.couldNotAddThePatterns', 'Could not add the patterns')}
+          />
           <Group justify="flex-end">
             {done ? (
-              <Button onClick={close}>Done</Button>
+              <Button onClick={close}>{t('common:done', 'Done')}</Button>
             ) : (
               <>
                 <Button
@@ -168,7 +217,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
                     setPreview(null)
                   }}
                 >
-                  Edit
+                  {t('common:edit', 'Edit')}
                 </Button>
                 <Button
                   onClick={() => save.mutate()}
@@ -176,8 +225,12 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
                   disabled={toAdd === 0 && !hasNamesToSave}
                 >
                   {hasNamesToSave
-                    ? 'Apply changes'
-                    : `Add ${toAdd} ${toAdd === 1 ? 'pattern' : 'patterns'}`}
+                    ? t('ui.applyChanges', 'Apply changes')
+                    : t('addCountPatterns', {
+                        defaultValue_one: 'Add {{count}} pattern',
+                        defaultValue_other: 'Add {{count}} patterns',
+                        count: toAdd,
+                      })}
                 </Button>
               </>
             )}
@@ -186,9 +239,12 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
       ) : (
         <Stack gap="sm">
           <Textarea
-            label="Patterns"
-            description="One per line: the siteswap, then a name if you like. Lines starting with # are skipped."
-            placeholder={'441 Shower\n531\n(4,2x)(2x,4) Box'}
+            label={capitalizeFirst(t('shared.patterns', 'Patterns'))}
+            description={t(
+              'ui.onePerLineTheSiteswapThenANameIfYouLike',
+              'One per line: the siteswap, then a name if you like. Lines starting with # are skipped.',
+            )}
+            placeholder={t('ui.shower53142x2x4Box', '441 Shower\n531\n(4,2x)(2x,4) Box')}
             value={text}
             onChange={(e) => setText(e.currentTarget.value)}
             autosize
@@ -201,27 +257,38 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
             styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
             error={
               tooMany
-                ? `At most ${MAX_SAVED_SITESWAPS} patterns at a time; this has ${parsed.length}.`
+                ? t(
+                    'ui.atMostMaxSavedSiteswapsPatternsAtATime',
+                    'At most {{MAX_SAVED_SITESWAPS}} patterns at a time; this has {{length}}.',
+                    { MAX_SAVED_SITESWAPS, length: parsed.length },
+                  )
                 : undefined
             }
           />
-          <ErrorAlert error={check.error} title="Could not check the patterns" />
+          <ErrorAlert
+            error={check.error}
+            title={t('ui.couldNotCheckThePatterns', 'Could not check the patterns')}
+          />
           <Group justify="space-between">
             <Text size="sm" c="dimmed">
               {parsed.length > 0
-                ? `${parsed.length} ${parsed.length === 1 ? 'pattern' : 'patterns'}`
+                ? t('countPatterns', {
+                    defaultValue_one: '{{count}} pattern',
+                    defaultValue_other: '{{count}} patterns',
+                    count: parsed.length,
+                  })
                 : null}
             </Text>
             <Group gap="xs">
               <Button variant="subtle" onClick={close}>
-                Cancel
+                {t('common:cancel', 'Cancel')}
               </Button>
               <Button
                 onClick={() => check.mutate(parsed)}
                 loading={check.isPending}
                 disabled={parsed.length === 0 || tooMany}
               >
-                Preview
+                {t('ui.preview', 'Preview')}
               </Button>
             </Group>
           </Group>

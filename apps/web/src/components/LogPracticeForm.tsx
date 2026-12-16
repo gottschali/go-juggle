@@ -1,3 +1,4 @@
+import { lowercaseFirst } from '../lib/translationText'
 import { Button, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -16,6 +17,7 @@ import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 import { errorMessage } from '../api/auth'
+import { useTranslation } from 'react-i18next'
 
 /** A request for the log form to take up a trick; a new `request` number asks again. */
 export interface LogPrefill {
@@ -63,6 +65,7 @@ export function LogPracticeForm({
   performedAt,
   prefill,
 }: LogPracticeFormProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
@@ -194,15 +197,29 @@ export function LogPracticeForm({
         {second === null ? (
           value === '' ? null : (
             <Tooltip
-              label={`Measure this run as ${otherMetric === 'duration' ? 'a duration' : 'catches'} too, which says how fast you juggle it`}
+              label={t(
+                'logs.measureThisRunAsValTooWhichSaysHowFast',
+                'Measure this run as {{val}} too, which says how fast you juggle it',
+                {
+                  val:
+                    otherMetric === 'duration'
+                      ? t('logs.aDuration', 'a duration')
+                      : lowercaseFirst(t('shared.catchesLabel', 'Catches')),
+                },
+              )}
             >
               <UnstyledButton
                 fz="xs"
                 c="dimmed"
                 onClick={() => setSecond('')}
-                aria-label={`Also log ${otherMetric}`}
+                aria-label={t('logs.alsoLogOtherMetric', 'Also log {{otherMetric}}', {
+                  otherMetric,
+                })}
               >
-                + {otherMetric === 'duration' ? 'time' : 'catches'}
+                +{' '}
+                {otherMetric === 'duration'
+                  ? lowercaseFirst(t('shared.time', 'time'))
+                  : lowercaseFirst(t('shared.catchesLabel', 'Catches'))}
               </UnstyledButton>
             </Tooltip>
           )
@@ -228,12 +245,18 @@ export function LogPracticeForm({
           loading={mutation.isPending}
           disabled={!canSubmit}
         >
-          Log
+          {t('shared.log', 'Log')}
         </Button>
       </Group>
       {unread ? (
         <Text size="xs" c="dimmed">
-          This trick's bar is {barSummary(unread)}, so this log won't count towards it.
+          {t(
+            'logs.practiceLogBelowBar',
+            'This trick’s bar is {{bar}}, so this log won’t count towards it.',
+            {
+              bar: barSummary(unread),
+            },
+          )}
         </Text>
       ) : null}
       {mutation.isError ? (

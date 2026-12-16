@@ -2,6 +2,7 @@ import { Button, Tooltip, type ButtonProps } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { startGuest } from '../api/auth'
 import { invalidateSession } from '../lib/invalidate'
+import { useTranslation } from 'react-i18next'
 
 /**
  * What a signed-out visitor gets where a signed-in user has an action to
@@ -18,6 +19,7 @@ export function StartGuestButton({
   label: string
   onStarted?: () => void
 } & Omit<ButtonProps, 'loading' | 'onClick' | 'children'>) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const start = useMutation({
     mutationFn: startGuest,
@@ -28,7 +30,12 @@ export function StartGuestButton({
     meta: { showsError: true },
   })
   return (
-    <Tooltip label="Start without an account: what you make stays in this browser until you add an email">
+    <Tooltip
+      label={t(
+        'account.startWithoutAnAccountWhatYouMakeStaysIn',
+        'Start without an account: what you make stays in this browser until you add an email',
+      )}
+    >
       <Button size="xs" {...buttonProps} onClick={() => start.mutate()} loading={start.isPending}>
         {label}
       </Button>

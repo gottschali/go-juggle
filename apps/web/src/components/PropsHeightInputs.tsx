@@ -1,5 +1,6 @@
 import { Group, NumberInput } from '@mantine/core'
 import { PropsBallPicker } from './PropsBallPicker'
+import { useTranslation } from 'react-i18next'
 
 interface PropsHeightInputsProps {
   propsValue: number | string
@@ -14,11 +15,12 @@ export function PropsHeightInputs({
   onPropsChange,
   onHeightChange,
 }: PropsHeightInputsProps) {
+  const { t } = useTranslation()
   return (
     <Group grow>
       <PropsBallPicker mode="input" min={1} max={20} value={propsValue} onChange={onPropsChange} />
       <NumberInput
-        label="Max height"
+        label={t('shared.maxHeight', 'Max height')}
         min={0}
         max={20}
         value={heightValue}

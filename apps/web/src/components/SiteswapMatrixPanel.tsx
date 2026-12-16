@@ -26,6 +26,8 @@ import classes from './SiteswapMatrixPanel.module.css'
 import { DeleteIcon } from '../icons'
 import { useNumberDraft } from '../hooks/useNumberDraft'
 import { useUrlState } from '../lib/urlState'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const cellDataState = (selectable: boolean, state: ReturnType<typeof cellStateAt>) => {
   if (!selectable) return 'invalid'
@@ -36,10 +38,16 @@ const cellDataState = (selectable: boolean, state: ReturnType<typeof cellStateAt
 
 const modeHelp: Record<MatrixMode, string> = {
   pattern: 'Cells show throw heights. Pick one per row and column to build a siteswap.',
-  permutation: "Cells show the values reduced modulo the period (Probert's validity check).",
+  get permutation() {
+    return i18next.t(
+      'ui.cellsShowTheValuesReducedModuloThePeriod',
+      "Cells show the values reduced modulo the period (Probert's validity check).",
+    )
+  },
 }
 
 export default function SiteswapMatrixPanel() {
+  const { t } = useTranslation()
   // In the address, so back and a link come back to the same matrix.
   const [ballCount, setBallCount] = useUrlState('matrixProps')
   const [balls, setBalls] = useNumberDraft(
@@ -87,20 +95,27 @@ export default function SiteswapMatrixPanel() {
       <Group align="flex-end" gap="sm">
         <PropsBallPicker
           mode="input"
-          label="Balls"
+          label={t('shared.balls', 'Balls')}
           min={0}
           max={35}
           value={balls}
           onChange={setBalls}
           w={100}
         />
-        <NumberInput label="Period" min={1} max={12} value={period} onChange={setPeriod} w={100} />
+        <NumberInput
+          label={t('shared.period', 'Period')}
+          min={1}
+          max={12}
+          value={period}
+          onChange={setPeriod}
+          w={100}
+        />
         <SegmentedControl
           value={mode}
           onChange={(value) => void setMode(value as MatrixMode)}
           data={[
-            { label: 'Heights', value: 'pattern' },
-            { label: 'Permutation test', value: 'permutation' },
+            { label: t('ui.heights', 'Heights'), value: 'pattern' },
+            { label: t('ui.permutationTest', 'Permutation test'), value: 'permutation' },
           ]}
         />
         <Button
@@ -108,7 +123,7 @@ export default function SiteswapMatrixPanel() {
           leftSection={<DeleteIcon size={16} />}
           onClick={() => setSelection(createSelection(safePeriod))}
         >
-          Clear
+          {t('common:clear', 'Clear')}
         </Button>
       </Group>
 
@@ -119,7 +134,7 @@ export default function SiteswapMatrixPanel() {
       <div
         className={classes.matrix}
         role="group"
-        aria-label="Siteswap matrix"
+        aria-label={t('ui.siteswapMatrix', 'Siteswap matrix')}
         style={{
           gridTemplateColumns: `repeat(${patternMatrix.length}, 2.5rem)`,
         }}
@@ -137,7 +152,11 @@ export default function SiteswapMatrixPanel() {
                 data-state={cellDataState(selectable, state)}
                 disabled={!selectable || state === BLOCKED}
                 aria-pressed={state === SELECTED}
-                aria-label={`Row ${row + 1}, column ${col + 1}, value ${shown}`}
+                aria-label={t(
+                  'ui.rowColumnColValueShown',
+                  'Row {{row}}, column {{col}}, value {{shown}}',
+                  { row: row + 1, col: col + 1, shown },
+                )}
                 onClick={() => setSelection((current) => toggleCell(current, row, col))}
               >
                 {selectable ? throwToChar(shown) : shown}
@@ -150,7 +169,7 @@ export default function SiteswapMatrixPanel() {
       {siteswap && (
         <Group gap="xs">
           <Text size="sm" c="dimmed">
-            Selected siteswap:
+            {t('ui.selectedSiteswap', 'Selected siteswap:')}
           </Text>
           <SiteswapLink pattern={siteswap}>
             <Text span fw={700}>

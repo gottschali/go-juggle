@@ -5,6 +5,7 @@ import { DeleteIcon, EditIcon } from '../../icons'
 import { DeleteConfirmModal } from '../DeleteConfirmModal'
 import { MoreActionsMenu } from '../MoreActionsMenu'
 import { useEntityActions, type EntityModel } from './model'
+import { useTranslation } from 'react-i18next'
 
 /** What an edit form is given: the save's state and how to send the new fields. */
 export interface EntityFormState<F> {
@@ -73,6 +74,7 @@ export function EntityActions<T extends { id: string }, F>({
   onDeleted,
   label,
 }: EntityActionsProps<T, F>) {
+  const { t } = useTranslation()
   const { save, remove } = useEntityActions(model, entity.id, { entity })
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -82,7 +84,7 @@ export function EntityActions<T extends { id: string }, F>({
   const showDelete = canDelete(entity) && model.remove !== undefined
   const deleteBlocked = deleteBlockedReason?.(entity) ?? null
   const iconSize = compact ? 14 : 16
-  const editLabel = `Edit ${model.noun}`
+  const editLabel = t('shared.editNoun', 'Edit {{noun}}', { noun: model.noun })
 
   const closeEditor = () => {
     setEditing(false)
@@ -112,7 +114,7 @@ export function EntityActions<T extends { id: string }, F>({
               aria-label={editLabel}
               data-tour={`edit-${model.noun}`}
             >
-              Edit
+              {t('common:edit', 'Edit')}
             </Button>
           )
         ) : null}
@@ -143,7 +145,7 @@ export function EntityActions<T extends { id: string }, F>({
                     if (deleteBlocked === null) setConfirming(true)
                   }}
                 >
-                  Delete {model.noun}
+                  {t('ui.deleteNoun', 'Delete {{noun}}', { noun: model.noun })}
                 </Menu.Item>
               </Tooltip>
             ) : null}
@@ -163,7 +165,7 @@ export function EntityActions<T extends { id: string }, F>({
         <DeleteConfirmModal
           opened={confirming}
           onClose={() => setConfirming(false)}
-          what={deleteWhat ?? `this ${model.noun}`}
+          what={deleteWhat ?? t('ui.thisNoun', 'this {{noun}}', { noun: model.noun })}
           onConfirm={async () => {
             await remove.mutateAsync()
             onDeleted?.()

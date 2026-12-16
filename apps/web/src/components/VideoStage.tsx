@@ -31,6 +31,7 @@ import { drawStrokes, type Paint } from '../lib/practice/usePaint'
 import type { Replay } from '../lib/practice/useReplay'
 import { VideoPracticeTimeline } from './VideoPracticeTimeline'
 import classes from './VideoPractice.module.css'
+import { useTranslation } from 'react-i18next'
 
 const pct = (value: number) => `${value * 100}%`
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
@@ -246,6 +247,7 @@ export function VideoStage({
   replay,
   children,
 }: StageProps) {
+  const { t } = useTranslation()
   const picture = useRef<HTMLDivElement>(null)
   const feedBox = useRef<HTMLDivElement>(null)
   const shown = shownCrop(crop, mirror)
@@ -279,14 +281,18 @@ export function VideoStage({
         {cropped && (
           <span className={classes.chip}>
             <CropIcon />
-            Cropped {scale.toFixed(1)}×
+            {t('video.croppedScale', 'Cropped {{scale}}×', { scale: scale.toFixed(1) })}
           </span>
         )}
       </div>
       {kind !== 'idle' && (
         <>
           <StageButton
-            label={cropEditing ? 'Finish cropping (C)' : 'Crop (C)'}
+            label={
+              cropEditing
+                ? t('video.finishCroppingC', 'Finish cropping (C)')
+                : t('video.cropC', 'Crop (C)')
+            }
             active={cropEditing}
             onVideo={onVideo}
             onClick={() => onCropEditing(!cropEditing)}
@@ -295,7 +301,11 @@ export function VideoStage({
           </StageButton>
           {kind === 'replay' && (
             <StageButton
-              label={paint.on ? 'Stop drawing (D)' : 'Draw on the picture (D)'}
+              label={
+                paint.on
+                  ? t('video.stopDrawingD', 'Stop drawing (D)')
+                  : t('video.drawOnThePictureD', 'Draw on the picture (D)')
+              }
               active={paint.on}
               onVideo={onVideo}
               onClick={() => paint.setOn(!paint.on)}
@@ -304,17 +314,30 @@ export function VideoStage({
             </StageButton>
           )}
           {onMirror && (
-            <StageButton label="Mirror (M)" active={mirror} onVideo={onVideo} onClick={onMirror}>
+            <StageButton
+              label={t('video.mirrorM', 'Mirror (M)')}
+              active={mirror}
+              onVideo={onVideo}
+              onClick={onMirror}
+            >
               <MirrorIcon size={18} />
             </StageButton>
           )}
           {fullscreen && onSettings && (
-            <StageButton label="Settings" onVideo={onVideo} onClick={onSettings}>
+            <StageButton
+              label={t('common:settings', 'Settings')}
+              onVideo={onVideo}
+              onClick={onSettings}
+            >
               <SettingsIcon size={18} />
             </StageButton>
           )}
           <Tooltip
-            label={fullscreen ? 'Exit full screen (F)' : 'Full screen (F)'}
+            label={
+              fullscreen
+                ? t('video.exitFullScreenF', 'Exit full screen (F)')
+                : t('video.fullScreenF', 'Full screen (F)')
+            }
             withinPortal={false}
           >
             <Button
@@ -332,11 +355,17 @@ export function VideoStage({
                   </Kbd>
                 )
               }
-              aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
+              aria-label={
+                fullscreen
+                  ? t('shared.exitFullScreen', 'Exit full screen')
+                  : t('shared.fullScreen', 'Full screen')
+              }
               onClick={onToggleFullscreen}
             >
               <span className={classes.fullscreenLabel}>
-                {fullscreen ? 'Exit full screen' : 'Full screen'}
+                {fullscreen
+                  ? t('shared.exitFullScreen', 'Exit full screen')
+                  : t('shared.fullScreen', 'Full screen')}
               </span>
             </Button>
           </Tooltip>
@@ -349,24 +378,32 @@ export function VideoStage({
     <div
       className={fullscreen ? classes.paintTools : classes.paintToolsInline}
       role="group"
-      aria-label="Drawing tools"
+      aria-label={t('video.drawingTools', 'Drawing tools')}
     >
       {paintColors.map((color, i) => (
         <ActionIcon
           key={color}
           size={28}
           radius="xl"
-          aria-label={`${PEN_NAMES[i]} pen`}
+          aria-label={t('video.valPen', '{{val}} pen', { val: PEN_NAMES[i] })}
           aria-pressed={paint.color === color}
           className={paint.color === color ? classes.penOn : classes.pen}
           style={{ background: color }}
           onClick={() => paint.setColor(color)}
         />
       ))}
-      <StageButton label="Undo the last line" onVideo={onVideo} onClick={paint.undo}>
+      <StageButton
+        label={t('video.undoTheLastLine', 'Undo the last line')}
+        onVideo={onVideo}
+        onClick={paint.undo}
+      >
         <ResetIcon size={16} />
       </StageButton>
-      <StageButton label="Clear the drawing" onVideo={onVideo} onClick={paint.clear}>
+      <StageButton
+        label={t('video.clearTheDrawing', 'Clear the drawing')}
+        onVideo={onVideo}
+        onClick={paint.clear}
+      >
         <ClearIcon size={16} />
       </StageButton>
     </div>
@@ -375,16 +412,19 @@ export function VideoStage({
   const cropBar = cropEditing && (
     <div className={fullscreen ? classes.bottom : classes.cropBarInline}>
       <Text size="xs" className={fullscreen ? classes.hint : classes.hintInline}>
-        Drag the box or its corners. Applies to the view, downloads and analysis.
+        {t(
+          'video.dragTheBoxOrItsCornersAppliesToTheView',
+          'Drag the box or its corners. Applies to the view, downloads and analysis.',
+        )}
       </Text>
       <Button
         variant="default"
         className={onVideo ? classes.stageButton : undefined}
         onClick={() => onCrop({ x: 0, y: 0, w: 1, h: 1 })}
       >
-        Reset
+        {t('shared.reset', 'Reset')}
       </Button>
-      <Button onClick={() => onCropEditing(false)}>Done</Button>
+      <Button onClick={() => onCropEditing(false)}>{t('common:done', 'Done')}</Button>
     </div>
   )
 
@@ -402,7 +442,7 @@ export function VideoStage({
             className={onVideo ? classes.stageButton : undefined}
             onClick={player.startHere}
           >
-            Start here
+            {t('video.startHere', 'Start here')}
           </Button>
           <Button
             size="compact-md"
@@ -410,7 +450,7 @@ export function VideoStage({
             className={onVideo ? classes.stageButton : undefined}
             onClick={player.endHere}
           >
-            End here
+            {t('video.endHere', 'End here')}
           </Button>
           <span className={classes.grow} />
           {replay.clipRow}
@@ -425,18 +465,18 @@ export function VideoStage({
       />
       <div className={classes.transport}>
         <StageButton
-          label="Previous frame (←)"
+          label={t('video.previousFrame', 'Previous frame (←)')}
           onVideo={onVideo}
           onClick={() => player.step(-1 / 30)}
         >
           <FrameBackIcon size={16} />
         </StageButton>
-        <Tooltip label="Play or pause (Space)" withinPortal={false}>
+        <Tooltip label={t('video.playOrPauseSpace', 'Play or pause (Space)')} withinPortal={false}>
           <ActionIcon
             size={34}
             w={42}
             variant="filled"
-            aria-label={player.playing ? 'Pause' : 'Play'}
+            aria-label={player.playing ? t('shared.pause', 'Pause') : t('shared.play', 'Play')}
             onClick={player.togglePlay}
           >
             {player.playing ? (
@@ -446,14 +486,18 @@ export function VideoStage({
             )}
           </ActionIcon>
         </Tooltip>
-        <StageButton label="Next frame (→)" onVideo={onVideo} onClick={() => player.step(1 / 30)}>
+        <StageButton
+          label={t('video.nextFrame', 'Next frame (→)')}
+          onVideo={onVideo}
+          onClick={() => player.step(1 / 30)}
+        >
           <FrameForwardIcon size={16} />
         </StageButton>
         <span className={onVideo ? classes.time : classes.timePlain}>{clock(player.head)}</span>
         <span className={classes.grow} />
         <div
           role="group"
-          aria-label="Replay speed"
+          aria-label={t('video.replaySpeed', 'Replay speed')}
           className={onVideo ? classes.speed : classes.speedPlain}
         >
           {[0.25, 0.5, 1].map((speed) => (
@@ -470,7 +514,7 @@ export function VideoStage({
           ))}
         </div>
         <StageButton
-          label="Loop"
+          label={t('video.loop', 'Loop')}
           active={player.loop}
           onVideo={onVideo}
           onClick={() => player.setLoop(!player.loop)}
@@ -543,7 +587,7 @@ export function VideoStage({
                 aria-hidden
               >
                 <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={14} height={14} />
-                Go Juggle
+                {t('shared.goJuggle', 'Go Juggle')}
               </div>
             )}
           </div>
@@ -555,7 +599,9 @@ export function VideoStage({
         {countdown > 0 && (
           <div className={classes.countdown}>
             <span className={classes.count}>{Math.max(1, Math.ceil(countdown))}</span>
-            <Text>Building up the delay. Start juggling.</Text>
+            <Text>
+              {t('video.buildingUpTheDelayStartJuggling', 'Building up the delay. Start juggling.')}
+            </Text>
           </div>
         )}
 
@@ -592,6 +638,7 @@ export function StopButton({
   /** A key shown on the button, for a desktop. */
   hint?: string
 }) {
+  const { t } = useTranslation()
   return (
     <Button
       color={recordingColor}
@@ -610,7 +657,7 @@ export function StopButton({
       }
       onClick={onClick}
     >
-      Stop
+      {t('shared.stop', 'Stop')}
     </Button>
   )
 }

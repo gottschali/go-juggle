@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { glossaryTerm } from '../lib/glossary'
 import { glossaryHref } from '../lib/routes'
 import classes from './Term.module.css'
+import { useTranslation } from 'react-i18next'
 
 // How long the mouse rests on a word before its definition shows, so
 // moving across a page doesn't flash every tooltip on the way.
@@ -44,6 +45,7 @@ export function Term({
   withIcon?: boolean
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   const term = glossaryTerm(id)
   const [opened, setOpened] = useState(false)
   // Whether the last pointer was a finger, which a hover can't come from.
@@ -97,7 +99,12 @@ export function Term({
     </>
   )
 
-  const more = link && term.hasMore ? (touch ? 'Tap again for more.' : 'Click for more.') : null
+  const more =
+    link && term.hasMore
+      ? touch
+        ? t('glossary.tapAgainForMore', 'Tap again for more.')
+        : t('glossary.clickForMore', 'Click for more.')
+      : null
 
   return (
     <Tooltip

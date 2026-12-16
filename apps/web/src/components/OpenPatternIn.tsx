@@ -10,6 +10,7 @@ import {
   unsupportedFeatures,
 } from '../lib/patternFeatures'
 import { PATTERN_SITES } from '../lib/patternSites'
+import { useTranslation } from 'react-i18next'
 
 interface OpenPatternInProps {
   pattern: string
@@ -32,6 +33,7 @@ interface OpenPatternInProps {
  * button, or opens at the cursor for a right click on a `SiteswapLink`.
  */
 export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternInProps) {
+  const { t } = useTranslation()
   // The analysis is cached, so a pattern shown with its info costs nothing.
   const { info } = useDetectedSiteswap(pattern, 0)
   const needed = info ? featuresOf(info) : []
@@ -42,7 +44,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
   // when the analysis arrives would drop the focus and close the menu.
   const items = (
     <Menu.Dropdown>
-      <Menu.Label>Open {pattern} in</Menu.Label>
+      <Menu.Label>{t('ui.openPatternIn', 'Open {{pattern}} in', { pattern })}</Menu.Label>
       {patternApps
         .filter((app) => app.id !== without)
         .map((app) => {
@@ -62,7 +64,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
           )
         })}
       <Menu.Divider />
-      <Menu.Label>Elsewhere</Menu.Label>
+      <Menu.Label>{t('ui.elsewhere', 'Elsewhere')}</Menu.Label>
       {PATTERN_SITES.map((site) => (
         <Entry
           key={site.id}
@@ -111,7 +113,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
     <Menu position="bottom-end">
       <Menu.Target>
         <Button variant="default" size="xs" rightSection={<DropdownIcon size={12} />}>
-          Open in
+          {t('ui.openIn', 'Open in')}
         </Button>
       </Menu.Target>
       {items}
@@ -143,8 +145,13 @@ function Entry({
   description?: string
   onNavigate?: () => void
 }) {
+  const { t } = useTranslation()
   const disabled = blocked.length > 0
-  const note = disabled ? `No ${describeFeatures(blocked)} patterns` : description
+  const note = disabled
+    ? t('ui.noDescribeFeaturesPatterns', 'No {{describeFeatures}} patterns', {
+        describeFeatures: describeFeatures(blocked),
+      })
+    : description
   return (
     <Menu.Item
       {...(item as object)}

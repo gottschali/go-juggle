@@ -7,10 +7,23 @@ import {
 } from '@mantine/core'
 import { CatchesIcon, DurationIcon } from '../icons'
 import type { Metric } from '../api/types'
+import i18next from 'i18next'
 
 const metrics: { value: Metric; label: string; Icon: typeof CatchesIcon }[] = [
-  { value: 'catches', label: 'Catches', Icon: CatchesIcon },
-  { value: 'duration', label: 'Duration', Icon: DurationIcon },
+  {
+    value: 'catches',
+    get label() {
+      return i18next.t('shared.catchesLabel', 'Catches')
+    },
+    Icon: CatchesIcon,
+  },
+  {
+    value: 'duration',
+    get label() {
+      return i18next.t('shared.duration', 'Duration')
+    },
+    Icon: DurationIcon,
+  },
 ]
 
 interface MetricToggleProps {

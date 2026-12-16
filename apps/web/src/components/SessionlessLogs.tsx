@@ -10,6 +10,7 @@ import { formatLogValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { HandSideLabel } from './HandSide'
+import { useTranslation } from 'react-i18next'
 
 /** Local midnight at the start of the day `from` falls on, and at the end of the day of `to`. */
 function dayBounds(from: string, to: string): [string, string] {
@@ -34,6 +35,7 @@ export function SessionlessLogs({
   /** Names of the tricks the logs may be for, by id. */
   trickNames: Map<string, string>
 }) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   // The day the session started through the day it ended, or today for a
   // running one. Taken once, so the key does not change on every render.
@@ -66,7 +68,7 @@ export function SessionlessLogs({
     <Stack gap={4}>
       <Group justify="space-between" gap="xs">
         <Text size="sm" fw={500}>
-          Logged without a session
+          {t('logs.loggedWithoutASession', 'Logged without a session')}
         </Text>
         {logs.length > 1 ? (
           <Button
@@ -77,13 +79,15 @@ export function SessionlessLogs({
             disabled={attach.isPending}
             onClick={() => attach.mutate(logs)}
           >
-            Add all to this session
+            {t('logs.addAllToThisSession', 'Add all to this session')}
           </Button>
         ) : null}
       </Group>
       <Text size="xs" c="dimmed">
-        Practice logged on this session&apos;s day that is in no session, such as before it was
-        started.
+        {t(
+          'logs.practiceLoggedOnThisSessionsDayThatIsIn',
+          "Practice logged on this session's day that is in no session, such as before it was started.",
+        )}
       </Text>
       <ErrorAlert error={attach.error} compact />
       <Table verticalSpacing={4} highlightOnHover>
@@ -113,12 +117,16 @@ export function SessionlessLogs({
                     size="compact-xs"
                     variant="subtle"
                     leftSection={<AddIcon size={12} />}
-                    aria-label={`Add the ${name} log to this session`}
+                    aria-label={t(
+                      'logs.addTheNameLogToThisSession',
+                      'Add the {{name}} log to this session',
+                      { name },
+                    )}
                     loading={pending.length === 1 && pending[0].id === log.id}
                     disabled={attach.isPending}
                     onClick={() => attach.mutate([log])}
                   >
-                    Add
+                    {t('common:add', 'Add')}
                   </Button>
                 </Table.Td>
               </Table.Tr>

@@ -13,6 +13,6 @@ export function onMilestoneCelebration(show: (achievements: AchievementCandidate
 
 export function showMilestoneCelebration(achievements: AchievementCandidate[]) {
   return !celebrations.dispatchEvent(
-    new CustomEvent('milestone', { detail: achievements, cancelable: true }),
+    new CustomEvent('shared.milestone', { detail: achievements, cancelable: true }),
   )
 }

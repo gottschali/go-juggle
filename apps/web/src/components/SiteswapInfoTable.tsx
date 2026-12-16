@@ -9,6 +9,8 @@ import {
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
@@ -28,28 +30,50 @@ interface InfoItem {
 // cycles of its rhythm, which it shows with the same pattern in sync
 // notation on hover.
 const getInfoItems = (info: SiteswapInfo): InfoItem[] => [
-  { label: 'Valid', term: 'valid', value: formatBoolean(info.valid) },
-  { label: 'Props', value: na_ize(info.props) },
-  { label: 'Jugglers', value: na_ize(info.jugglers) },
-  { label: 'Max height', value: na_ize(info.max_height) },
+  { label: i18next.t('shared.valid', 'Valid'), term: 'valid', value: formatBoolean(info.valid) },
+  { label: i18next.t('shared.props', 'Props'), value: na_ize(info.props) },
+  { label: i18next.t('siteswapInfo.jugglers', 'Jugglers'), value: na_ize(info.jugglers) },
+  { label: i18next.t('shared.maxHeight', 'Max height'), value: na_ize(info.max_height) },
   {
-    label: 'Period',
+    label: i18next.t('shared.period', 'Period'),
     term: 'period',
     value: info.polyrhythm
-      ? `${info.period} ${info.period === 1 ? 'cycle' : 'cycles'}`
+      ? i18next.t('countCycles', {
+          defaultValue_one: '{{count}} cycle',
+          defaultValue_other: '{{count}} cycles',
+          count: info.period,
+        })
       : na_ize(info.period),
   },
-  { label: 'Full period', term: 'full-period', value: na_ize(info.full_period) },
-  { label: 'Prime', term: 'prime', value: formatBoolean(info.is_prime) },
-  { label: 'Excited', term: 'excited', value: formatBoolean(info.is_excited) },
-  { label: 'Multiplex', term: 'multiplex', value: na_ize(info.multiplex) },
+  {
+    label: i18next.t('shared.fullPeriod', 'Full period'),
+    term: 'full-period',
+    value: na_ize(info.full_period),
+  },
+  { label: i18next.t('shared.prime', 'Prime'), term: 'prime', value: formatBoolean(info.is_prime) },
+  {
+    label: i18next.t('shared.excited', 'Excited'),
+    term: 'excited',
+    value: formatBoolean(info.is_excited),
+  },
+  {
+    label: i18next.t('shared.multiplex', 'Multiplex'),
+    term: 'multiplex',
+    value: na_ize(info.multiplex),
+  },
   ...(info.polyrhythm
     ? [
         {
-          label: 'Polyrhythm',
+          label: i18next.t('siteswapInfo.polyrhythm', 'Polyrhythm'),
           term: 'polyrhythm',
           value: `${info.polyrhythm.fast}:${info.polyrhythm.slow}`,
-          hint: info.sync_notation ? `In sync notation: ${info.sync_notation}` : undefined,
+          hint: info.sync_notation
+            ? i18next.t(
+                'siteswapInfo.inSyncNotationSyncNotation',
+                'In sync notation: {{sync_notation}}',
+                { sync_notation: info.sync_notation },
+              )
+            : undefined,
         },
       ]
     : []),
@@ -98,6 +122,7 @@ export function SiteswapInfoTable({
   onStateClick?: (state: string) => void
   activeState?: string | null
 }) {
+  const { t } = useTranslation()
   return (
     <>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs">
@@ -125,19 +150,25 @@ export function SiteswapInfoTable({
               for 441), a repeat (531531 for 531), a sync pattern spelled out
               ((4,2x)(2x,4) for (4,2x)*). */}
           {info.normalized && info.normalized !== info.notation ? (
-            <Row label="Normalized" term="normalized">
+            <Row label={t('shared.normalized', 'Normalized')} term="normalized">
               <SiteswapLink pattern={info.normalized} />
             </Row>
           ) : null}
           {/* A sync pattern whose hands throw at two rates, written as the
               polyrhythm it is: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) as ({4,4,4},{6,6}). */}
           {info.polyrhythm_notation ? (
-            <Row label="As a polyrhythm" term="polyrhythm">
+            <Row label={t('siteswapInfo.asAPolyrhythm', 'As a polyrhythm')} term="polyrhythm">
               <SiteswapLink pattern={info.polyrhythm_notation} />
             </Row>
           ) : null}
           {info.slides?.length ? (
-            <Row label={info.flags?.Sync ? 'Slide to async' : 'Slide to sync'}>
+            <Row
+              label={
+                info.flags?.Sync
+                  ? t('siteswapInfo.slideToAsync', 'Slide to async')
+                  : t('siteswapInfo.slideToSync', 'Slide to sync')
+              }
+            >
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.slides.map((pattern) => (
                   <SiteswapLink key={pattern} pattern={pattern} />
@@ -146,19 +177,19 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.is_excited && info.entry ? (
-            <Row label="Entry">
+            <Row label={t('siteswapInfo.entry', 'Entry')}>
               <Text size="sm">{info.entry}</Text>
             </Row>
           ) : null}
           {/* TODO: add a link to a transition app that allows to
               calculate arbitrary transition from/to of this pattern */}
           {info.is_excited && info.exit ? (
-            <Row label="Exit">
+            <Row label={t('siteswapInfo.exit', 'Exit')}>
               <Text size="sm">{info.exit}</Text>
             </Row>
           ) : null}
           {info.states && info.states.length > 0 ? (
-            <Row label="States" term="state">
+            <Row label={t('shared.states', 'States')} term="state">
               <SiteswapStatesSequence
                 states={info.states}
                 onStateClick={onStateClick}
@@ -167,7 +198,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.composition && info.composition.length > 0 ? (
-            <Row label="Decomposition" term="decomposition">
+            <Row label={t('siteswapInfo.decomposition', 'Decomposition')} term="decomposition">
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.composition.map((p, i) => (
                   <SiteswapLink key={i} pattern={p} />
@@ -178,7 +209,7 @@ export function SiteswapInfoTable({
           {/* An orbit of a vanilla pattern is a pattern of its own, 51 of 531;
               a polyrhythm's is a list of values, which is not. */}
           {info.site_orbits && info.site_orbits.length > 0 ? (
-            <Row label="Orbits" term="orbit">
+            <Row label={t('shared.orbits', 'Orbits')} term="orbit">
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.site_orbits.map((p, i) =>
                   info.polyrhythm ? (
@@ -193,7 +224,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.inverse ? (
-            <Row label="Inverse" term="inverse">
+            <Row label={t('siteswapInfo.inverse', 'Inverse')} term="inverse">
               <SiteswapLink pattern={info.inverse} />
             </Row>
           ) : null}
@@ -201,8 +232,10 @@ export function SiteswapInfoTable({
               are passes. Patterns that share it are compatible, so it links
               to the generator's search for them. */}
           {info.passing_interface && looksLikePassing(info) ? (
-            <Row label="Passing Interface">
-              <Tooltip label="Find the compatible patterns">
+            <Row label={t('shared.passingInterface', 'Passing Interface')}>
+              <Tooltip
+                label={t('siteswapInfo.findTheCompatiblePatterns', 'Find the compatible patterns')}
+              >
                 <Anchor
                   component={Link}
                   to={compatiblePatternsHref(info.passing_interface, info.props ?? 0)}

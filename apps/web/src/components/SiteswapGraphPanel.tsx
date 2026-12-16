@@ -58,6 +58,7 @@ import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
+import { Trans, useTranslation } from 'react-i18next'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -80,6 +81,7 @@ function loadForceConfig(): ForceConfig {
 }
 
 export default function SiteswapGraphPanel() {
+  const { t } = useTranslation()
   const location = useLocation()
   // The graph's settings are in the address, so back, a reload and a link
   // come back to the same graph (src/lib/urlState.ts).
@@ -218,11 +220,20 @@ export default function SiteswapGraphPanel() {
   )
   const stateFieldId = useId()
   const distanceNote = !centre
-    ? 'Choose a state first, by typing it or clicking one in the graph.'
+    ? t(
+        'stateGraph.chooseAStateFirstByTypingItOrClickingOne',
+        'Choose a state first, by typing it or clicking one in the graph.',
+      )
     : centreReach !== undefined && Number(distance) > centreReach
       ? centreReach === 0
-        ? 'No throw leads to or from this state.'
-        : `Every state connected to it is within ${centreReach} ${centreReach === 1 ? 'throw' : 'throws'}: a larger distance shows nothing more.`
+        ? t('stateGraph.noThrowLeadsToOrFromThisState', 'No throw leads to or from this state.')
+        : t('everyStateConnectedToItIsWithinCount', {
+            defaultValue_one:
+              'Every state connected to it is within {{count}} throw: a larger distance shows nothing more.',
+            defaultValue_other:
+              'Every state connected to it is within {{count}} throws: a larger distance shows nothing more.',
+            count: centreReach,
+          })
       : undefined
   const distanceFieldId = useId()
   const shownGraph = useMemo(() => {
@@ -288,9 +299,14 @@ export default function SiteswapGraphPanel() {
 
   const intro = (
     <Text size="sm" c="dimmed">
-      In the <Term id="state-graph">state graph</Term> every node is a <Term id="state">state</Term>{' '}
-      and every edge a <Term id="transition">transition</Term>: the throw that takes you from one
-      state to the next. Click a state to look only at its surroundings.
+      <Trans
+        i18nKey="stateGraph.stateGraphIntroduction"
+        components={{
+          graph: <Term id="state-graph" />,
+          state: <Term id="state" />,
+          transition: <Term id="transition" />,
+        }}
+      />
     </Text>
   )
 
@@ -306,7 +322,7 @@ export default function SiteswapGraphPanel() {
       {mode === 'interactive' ? (
         <SiteswapPatternInput
           appId="graph"
-          label="Highlight pattern"
+          label={t('stateGraph.highlightPattern', 'Highlight pattern')}
           value={patternValue}
           onChange={handlePatternChange}
         />
@@ -319,11 +335,15 @@ export default function SiteswapGraphPanel() {
               fieldId={stateFieldId}
               label={
                 <>
-                  Around <Term id="state">state</Term>
+                  {t('stateGraph.around', 'Around')}{' '}
+                  <Term id="state">{t('stateGraph.state', 'state')}</Term>
                 </>
               }
-              hintLabel="About around state"
-              hint="Only the states near it, and the transitions between them. Empty shows the whole graph."
+              hintLabel={t('stateGraph.aboutAroundState', 'About around state')}
+              hint={t(
+                'stateGraph.onlyTheStatesNearItAndTheTransitions',
+                'Only the states near it, and the transitions between them. Empty shows the whole graph.',
+              )}
             />
             <Autocomplete
               {...fieldHintProps(stateFieldId)}
@@ -331,16 +351,23 @@ export default function SiteswapGraphPanel() {
               data={stateSuggestions}
               limit={12}
               value={aroundState}
-              error={unknownState ? 'No such state in this graph' : undefined}
+              error={
+                unknownState
+                  ? t('stateGraph.noSuchStateInThisGraph', 'No such state in this graph')
+                  : undefined
+              }
               onChange={(value) => void setAroundState(value)}
             />
           </Stack>
           <Stack gap={0}>
             <FieldLabel
               fieldId={distanceFieldId}
-              label="Max distance"
-              hintLabel="About max distance"
-              hint="Throws away from that state, in either direction."
+              label={t('stateGraph.maxDistance', 'Max distance')}
+              hintLabel={t('stateGraph.aboutMaxDistance', 'About max distance')}
+              hint={t(
+                'stateGraph.throwsAwayFromThatStateInEitherDirection',
+                'Throws away from that state, in either direction.',
+              )}
             />
             <NumberInput
               {...fieldHintProps(distanceFieldId)}
@@ -361,7 +388,9 @@ export default function SiteswapGraphPanel() {
       <Stack gap="sm">
         {intro}
         {mode === 'interactive' ? (
-          <JugglingLoaderSuspense message="Loading interactive graph...">
+          <JugglingLoaderSuspense
+            message={t('stateGraph.loadingInteractiveGraph', 'Loading interactive graph...')}
+          >
             {wantsGraph ? (
               shownGraph ? (
                 <SiteswapStateGraph
@@ -386,24 +415,42 @@ export default function SiteswapGraphPanel() {
                 />
               ) : graphQuery.isError ? (
                 <Text size="sm" c={dangerColor}>
-                  Could not compute the state graph: {errorMessage(graphQuery.error)}
+                  {t('shared.couldNotComputeTheStateGraph', 'Could not compute the state graph:')}{' '}
+                  {errorMessage(graphQuery.error)}
                 </Text>
               ) : (
-                <JugglingLoader message="Computing state graph..." />
+                <JugglingLoader
+                  message={t('shared.computingStateGraph', 'Computing state graph...')}
+                />
               )
             ) : (
               <Text size="sm" c="dimmed">
-                Provide props and height to render the graph.
+                {t(
+                  'stateGraph.providePropsAndHeightToRenderTheGraph',
+                  'Provide props and height to render the graph.',
+                )}
               </Text>
             )}
           </JugglingLoaderSuspense>
         ) : (
           <>
-            {loadState === 'loading' ? <JugglingLoader message="Generating graph…" /> : null}
+            {loadState === 'loading' ? (
+              <JugglingLoader message={t('stateGraph.generatingGraph', 'Generating graph…')} />
+            ) : null}
 
             {loadState === 'error' ? (
-              <Alert color={dangerColor} title="Could not load graph from server">
-                Make sure the backend is running. Attempted URL: <Code>{graphUrl}</Code>
+              <Alert
+                color={dangerColor}
+                title={t(
+                  'stateGraph.couldNotLoadGraphFromServer',
+                  'Could not load graph from server',
+                )}
+              >
+                {t(
+                  'stateGraph.makeSureTheBackendIsRunningAttemptedUrl',
+                  'Make sure the backend is running. Attempted URL:',
+                )}{' '}
+                <Code>{graphUrl}</Code>
               </Alert>
             ) : null}
 
@@ -412,7 +459,7 @@ export default function SiteswapGraphPanel() {
                 <Image
                   key={graphUrl}
                   src={graphUrl}
-                  alt="Siteswap state graph"
+                  alt={t('stateGraph.siteswapStateGraph', 'Siteswap state graph')}
                   fit="contain"
                   onLoad={() => setImageStatus((c) => ({ ...c, [graphUrl]: 'loaded' }))}
                   onError={() => setImageStatus((c) => ({ ...c, [graphUrl]: 'error' }))}
@@ -420,7 +467,10 @@ export default function SiteswapGraphPanel() {
               </Paper>
             ) : (
               <Text size="sm" c="dimmed">
-                Provide props and height to render the graph.
+                {t(
+                  'stateGraph.providePropsAndHeightToRenderTheGraph',
+                  'Provide props and height to render the graph.',
+                )}
               </Text>
             )}
           </>
@@ -442,7 +492,7 @@ export default function SiteswapGraphPanel() {
         ) : null}
         <Paper p="sm">
           <Stack gap="sm">
-            <Text fw={500}>Graph settings</Text>
+            <Text fw={500}>{t('stateGraph.graphSettings', 'Graph settings')}</Text>
             <Stack gap="sm">
               {mode === 'interactive' && Number.isInteger(heightNumber) && heightNumber >= 0 ? (
                 <HeightFilter
@@ -467,8 +517,8 @@ export default function SiteswapGraphPanel() {
                 onChange={handleModeChange}
                 size="xs"
                 data={[
-                  { label: 'Interactive', value: 'interactive' },
-                  { label: 'Static', value: 'static' },
+                  { label: t('stateGraph.interactive', 'Interactive'), value: 'interactive' },
+                  { label: t('stateGraph.static', 'Static'), value: 'static' },
                 ]}
               />
               {mode === 'interactive' ? (
@@ -482,8 +532,11 @@ export default function SiteswapGraphPanel() {
               {mode === 'interactive' ? (
                 <Switch
                   size="xs"
-                  label="Hide dead ends"
-                  description="With heights left out, hide the states and throws no pattern can use any more"
+                  label={t('stateGraph.hideDeadEnds', 'Hide dead ends')}
+                  description={t(
+                    'stateGraph.withHeightsLeftOutHideTheStatesAndThrows',
+                    'With heights left out, hide the states and throws no pattern can use any more',
+                  )}
                   checked={hideDeadEnds}
                   onChange={(e) => setHideDeadEnds(e.currentTarget.checked)}
                 />
@@ -494,8 +547,11 @@ export default function SiteswapGraphPanel() {
               {mode === 'interactive' ? (
                 <Switch
                   size="xs"
-                  label="Sync"
-                  description="The graph of sync patterns, where both hands throw together"
+                  label={t('shared.sync', 'Sync')}
+                  description={t(
+                    'stateGraph.theGraphOfSyncPatternsWhereBothHands',
+                    'The graph of sync patterns, where both hands throw together',
+                  )}
                   checked={sync}
                   onChange={(e) => handleSyncChange(e.currentTarget.checked)}
                 />

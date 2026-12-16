@@ -9,6 +9,7 @@ import {
   type HeightState,
 } from '../../lib/heightStates'
 import { excludedHeightColor, heightChipColors, requiredHeightColor, themeVar } from '../../colors'
+import { useTranslation } from 'react-i18next'
 
 export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST }
 export type { HeightState }
@@ -71,6 +72,7 @@ export function HeightFilter({
   multiplexStates = {},
   onSetMultiplexState,
 }: HeightFilterProps) {
+  const { t } = useTranslation()
   const labelId = useId()
   const cycle = withMust ? FULL_CYCLE : BINARY_CYCLE
   const canReset = [...Object.values(states), ...Object.values(multiplexStates)].some(
@@ -83,7 +85,7 @@ export function HeightFilter({
   return (
     <div>
       <Text id={labelId} size="sm" fw={600} mb={4} lh={1.3}>
-        Height filter
+        {t('ui.heightFilter', 'Height filter')}
       </Text>
       <Group gap={6} mih={36} role="group" aria-labelledby={labelId}>
         {heights.map((h) => (
@@ -100,9 +102,9 @@ export function HeightFilter({
       {multiplexThrows.length > 0 && onSetMultiplexState ? (
         <>
           <Text size="xs" c="dimmed" mt={8} mb={4}>
-            Multiplex throws
+            {t('ui.multiplexThrows', 'Multiplex throws')}
           </Text>
-          <Group gap={6} role="group" aria-label="Multiplex throws">
+          <Group gap={6} role="group" aria-label={t('ui.multiplexThrows', 'Multiplex throws')}>
             {multiplexThrows.map((label) => (
               <Chip
                 key={label}
@@ -119,7 +121,7 @@ export function HeightFilter({
       {/* Wraps on a phone rather than pushing the reset link off screen. */}
       <Group gap={18} mt={12}>
         <Text size="xs" c="dimmed">
-          Click to cycle
+          {t('ui.clickToCycle', 'Click to cycle')}
         </Text>
         <LegendItem styleKey={HEIGHT_INCLUDE} />
         <LegendItem styleKey={HEIGHT_EXCLUDE} />
@@ -143,7 +145,7 @@ export function HeightFilter({
             }}
           >
             <ResetIcon size={12} />
-            Reset
+            {t('shared.reset', 'Reset')}
           </Anchor>
         )}
       </Group>
@@ -187,14 +189,22 @@ function Chip({
   cycle: HeightState[]
   onSetState: (next: HeightState) => void
 }) {
+  const { t } = useTranslation()
   const next = cycle[(cycle.indexOf(state) + 1) % cycle.length]
   return (
     <UnstyledButton
       onClick={() => onSetState(next)}
       // Three states, so not aria-pressed: the label says which one,
       // and what a click changes it to.
-      aria-label={`${name}: ${STATE_LABELS[state].toLowerCase()}, click to ${STATE_LABELS[next].toLowerCase()}`}
-      title={`${name}: ${STATE_LABELS[state].toLowerCase()} (click to cycle)`}
+      aria-label={t('ui.nameValClickToVal2', '{{name}}: {{val}}, click to {{val2}}', {
+        name,
+        val: STATE_LABELS[state].toLowerCase(),
+        val2: STATE_LABELS[next].toLowerCase(),
+      })}
+      title={t('ui.nameValClickToCycle', '{{name}}: {{val}} (click to cycle)', {
+        name,
+        val: STATE_LABELS[state].toLowerCase(),
+      })}
       style={{
         ...CHIP_STYLES[state],
         minWidth: 34,
