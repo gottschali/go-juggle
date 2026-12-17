@@ -34,7 +34,7 @@ import { NewTemplateModal } from './TemplateForm'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadFailedText } from '../lib/translationText'
+import { failedText } from '../lib/translationText'
 
 /**
  * The day a plan is for, or none for the "Up next" queue, which has no date,
@@ -153,7 +153,7 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
   const online = useOnline()
   const start = useMutation({
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
-    meta: { errorTitle: t('plans.detail.startSessionFailed') },
+    meta: { errorTitle: failedText('start', t('practice.theSession')) },
     onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       invalidateSessionEnd(queryClient)
@@ -233,7 +233,7 @@ function UpNextInsteadItem({ plan }: { plan: Plan }) {
     mutationFn: () => reschedulePlan(plan.id, null),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
     meta: {
-      errorTitle: t('plans.detail.movePlanFailed'),
+      errorTitle: failedText('moveToUpNext', t('plans.detail.thePlan')),
     },
   })
   return (
@@ -280,7 +280,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
       )}
       deleteNote={(p) => t('plans.detail.titleEverythingNothing', { planTitle: planTitle(p) })}
       renderError={(error) => (
-        <ErrorAlert error={error} title={loadFailedText(t('plans.detail.yourPlans'))} />
+        <ErrorAlert error={error} title={failedText('load', t('plans.detail.yourPlans'))} />
       )}
       notFound={
         <Alert color={neutralColor} title={t('plans.detail.notWaiting')}>

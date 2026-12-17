@@ -23,6 +23,7 @@ import { listHref, trickHref } from '../lib/routes'
 import { infoColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
+import { failedText } from '../lib/translationText'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -177,7 +178,7 @@ export function SaveSiteswapsToListModal({
                   </Group>
                 )}
               />
-              <ErrorAlert error={save.error} title={t('common.saveFailed')} />
+              <ErrorAlert error={save.error} title={failedText('save')} />
               <Group justify="flex-end">
                 <Button
                   onClick={() => save.mutate(undefined)}

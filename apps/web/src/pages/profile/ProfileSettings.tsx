@@ -28,7 +28,7 @@ import { requestDeviceLocationAccess } from '../../lib/deviceLocation'
 import { publicProfileHref, trickHref } from '../../lib/routes'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../../lib/noun'
-import { loadingText, loadFailedText } from '../../lib/translationText'
+import { loadingText, failedText } from '../../lib/translationText'
 
 function signatureTrickID(link: string) {
   try {
@@ -165,7 +165,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
           {visibility.isError && (
             <ErrorAlert
               error={visibility.error}
-              title={t('profile.settings.changeProfileFailed')}
+              title={failedText('change', t('profile.settings.profileVisibility'))}
             />
           )}
           {settings.public && me && (
@@ -241,7 +241,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
           {locationAccess.isError && (
             <ErrorAlert
               error={locationAccess.error}
-              title={t('profile.settings.getLocationFailed')}
+              title={failedText('get', t('profile.settings.locationAccess'))}
             />
           )}
           <Switch
@@ -257,7 +257,10 @@ function ProfileForm({ settings }: { settings: Settings }) {
             onChange={(event) => update({ showBadges: event.currentTarget.checked })}
           />
           {save.isError && (
-            <ErrorAlert error={save.error} title={t('profile.settings.saveProfileFailed')} />
+            <ErrorAlert
+              error={save.error}
+              title={failedText('save', t('profile.settings.profile'))}
+            />
           )}
           <Button
             type="submit"
@@ -280,7 +283,7 @@ export function ProfileSettings() {
     return (
       <ErrorAlert
         error={profile.error}
-        title={loadFailedText(t('profile.settings.profileSettings'))}
+        title={failedText('load', t('profile.settings.profileSettings'))}
       />
     )
   if (!profile.data)

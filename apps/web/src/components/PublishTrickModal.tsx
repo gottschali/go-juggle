@@ -9,6 +9,7 @@ import { trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { failedText } from '../lib/translationText'
 
 type CommunityMatch = PublicationPreview['matches'][number]
 
@@ -108,7 +109,7 @@ export function PublishTrickModal({
             {mode === 'publish' && <Text size="sm">{t('tricks.publishTrick.anyoneSeeTrick')}</Text>}
             <ErrorAlert
               error={preview.error}
-              title={t('tricks.publishTrick.checkCommunityFailed')}
+              title={failedText('check', t('tricks.publishTrick.forCommunityMatches'))}
             />
             {matches.length > 0 && (
               <Stack gap={4}>
@@ -161,7 +162,10 @@ export function PublishTrickModal({
                   maxLength={500}
                   autosize
                 />
-                <ErrorAlert error={publish.error} title={t('tricks.publishTrick.failed')} />
+                <ErrorAlert
+                  error={publish.error}
+                  title={failedText('publish', t('tricks.theTrick'))}
+                />
               </>
             )}
             <Group justify="flex-end">

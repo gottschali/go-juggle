@@ -14,6 +14,7 @@ import {
   type MergeField,
 } from '../lib/trickMerge'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 /** The trick to keep by default: the first one with a name, else the first. */
 const defaultKeep = (tricks: Trick[]) => tricks.find((t) => t.name) ?? tricks[0]
@@ -149,7 +150,7 @@ export function MergeTricksModal({
           </Table.Tbody>
         </Table>
 
-        <ErrorAlert error={merge.error} title={t('tricks.mergeTricks.mergeFailed')} />
+        <ErrorAlert error={merge.error} title={failedText('merge')} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             {t('common.cancel')}

@@ -10,6 +10,7 @@ import { dangerColor, neutralColor, themeVar } from '../colors'
 import { SectionTitle } from './TrickSectionTitle'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
+import { failedText } from '../lib/translationText'
 
 /**
  * The user's private note and difficulty rating, saved a moment after they
@@ -60,7 +61,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
                   ? t('tricks.note.saving')
                   : status === 'saved'
                     ? t('common.saved')
-                    : t('common.saveFailed')}
+                    : failedText('save')}
               </Text>
             )}
             <PrivateMark tooltip={t('tricks.note.notesDifficultyRating')} />

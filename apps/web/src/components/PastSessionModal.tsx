@@ -23,7 +23,7 @@ import { uuidv7 } from '../lib/uuid'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadingText } from '../lib/translationText'
+import { loadingText, failedText } from '../lib/translationText'
 
 const PracticeMap = lazy(() => import('../pages/profile/PracticeMap'))
 
@@ -160,7 +160,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
               {t('practice.pastSession.addMapPin')}
             </Button>
           )}
-          <ErrorAlert error={save.error} title={t('practice.pastSession.saveSessionFailed')} />
+          <ErrorAlert error={save.error} title={failedText('save', t('practice.theSession'))} />
           <Group justify="flex-end">
             <Button variant="subtle" onClick={onClose}>
               {t('common.cancel')}

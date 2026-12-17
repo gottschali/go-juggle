@@ -16,6 +16,7 @@ import {
 } from '../lib/practiceSession'
 import { warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () => void }) {
   const { t } = useTranslation()
@@ -90,7 +91,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           <Text size="xs">{problem}</Text>
         </Alert>
       ) : null}
-      <ErrorAlert error={save.error} title={t('common.saveFailed')} compact />
+      <ErrorAlert error={save.error} title={failedText('save')} compact />
       <Group gap="xs">
         <Button
           size="xs"

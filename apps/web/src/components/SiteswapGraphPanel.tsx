@@ -60,7 +60,7 @@ import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { Trans, useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadingText, loadFailedText } from '../lib/translationText'
+import { loadingText, failedText } from '../lib/translationText'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -413,7 +413,7 @@ export default function SiteswapGraphPanel() {
             ) : null}
 
             {loadState === 'error' ? (
-              <Alert color={dangerColor} title={loadFailedText(t('graph.graphFromServer'))}>
+              <Alert color={dangerColor} title={failedText('load', t('graph.graphFromServer'))}>
                 {t('graph.makeSureBackend')} <Code>{graphUrl}</Code>
               </Alert>
             ) : null}

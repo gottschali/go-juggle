@@ -8,7 +8,7 @@ import { UploadIcon } from '../../icons'
 import { EdgeCsvError, parseConnectionsCsv } from '../../lib/edgeCsv'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
-import { listParts } from '../../lib/translationText'
+import { listParts, failedText } from '../../lib/translationText'
 
 const MY_DATA_URL = 'https://jugglingedge.com/mydata.php'
 
@@ -140,7 +140,7 @@ export function EdgeImport() {
           </Button>
           {parseError && <Alert color={dangerColor}>{parseError}</Alert>}
           {upload.isError && !parseError && (
-            <ErrorAlert error={upload.error} title={t('common.importFailed')} />
+            <ErrorAlert error={upload.error} title={failedText('import')} />
           )}
           {upload.data && <Summary result={upload.data} />}
           <Text size="xs" c="dimmed">

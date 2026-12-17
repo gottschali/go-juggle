@@ -11,6 +11,7 @@ import { useEntityActions } from './entity/model'
 import { goalModel } from './entity/models'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
+import { failedText } from '../lib/translationText'
 
 /** How many milestones not yet achieved the server allows at once. */
 export const MAX_OPEN_MILESTONES = 5
@@ -111,7 +112,7 @@ export function EditGoalModal({
           }
           description={t('goals.mattersMuch', { MAX_OPEN_MILESTONES })}
         />
-        <ErrorAlert error={save.error} title={t('common.saveFailed')} compact />
+        <ErrorAlert error={save.error} title={failedText('save')} compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
             {t('common.cancel')}

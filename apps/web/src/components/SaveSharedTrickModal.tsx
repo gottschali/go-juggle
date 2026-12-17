@@ -9,6 +9,7 @@ import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 /** Saves a community match, with a copy as the fallback when there is no match. */
 export function SaveSharedTrickModal({
@@ -52,7 +53,7 @@ export function SaveSharedTrickModal({
           <Loader aria-label={t('tricks.saveSharedTrick.findingCommunityMatches')} />
         ) : null}
         <ErrorAlert error={matches.error} title={t('tricks.saveSharedTrick.findCommunityFailed')} />
-        <ErrorAlert error={save.error} title={t('tricks.addTrickFailed')} />
+        <ErrorAlert error={save.error} title={failedText('add', t('tricks.theTrick'))} />
         {options.length > 0 ? (
           <>
             <Text size="sm">

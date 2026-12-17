@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { addCommunityBasics } from '../api/tricks'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 /** Adds the built-in starter set, starting a guest session first if needed. */
 export function CommunityBasicsButton() {
@@ -11,7 +12,7 @@ export function CommunityBasicsButton() {
   const add = useMutation({
     mutationFn: addCommunityBasics,
     meta: {
-      errorTitle: t('tricks.addBasicsFailed'),
+      errorTitle: failedText('add', t('tricks.theBasics')),
       startsGuest: true,
     },
     onSuccess: () => invalidateTrickLibrary(queryClient),

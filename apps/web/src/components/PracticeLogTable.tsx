@@ -40,7 +40,7 @@ import { PastLogModal } from './PastLogModal'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { Trans, useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadFailedText } from '../lib/translationText'
+import { failedText } from '../lib/translationText'
 
 const PAGE_SIZE = 100
 
@@ -314,7 +314,10 @@ export function PracticeLogTable() {
           <AddPastLogButton />
         </Group>
       </Group>
-      <ErrorAlert error={logsQuery.error} title={loadFailedText(t('practice.log.practiceLogs'))} />
+      <ErrorAlert
+        error={logsQuery.error}
+        title={failedText('load', t('practice.log.practiceLogs'))}
+      />
       {logs.length > 0 ? (
         <LogsTable logs={logs} trickName={nameOf} />
       ) : !logsQuery.isError ? (

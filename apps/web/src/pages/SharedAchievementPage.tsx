@@ -8,7 +8,7 @@ import { achievementText, achievementTitle } from '../lib/achievementText'
 import { MilestoneHighlight } from './profile/MilestoneCelebration'
 import { trickHref } from '../lib/routes'
 import { useTranslation } from 'react-i18next'
-import { loadingText, loadFailedText } from '../lib/translationText'
+import { loadingText, failedText } from '../lib/translationText'
 
 export default function SharedAchievementPage() {
   const { t } = useTranslation()
@@ -23,7 +23,7 @@ export default function SharedAchievementPage() {
         ) : (
           <ErrorAlert
             error={query.error}
-            title={loadFailedText(t('goals.sharedAchievement.achievement'))}
+            title={failedText('load', t('goals.sharedAchievement.achievement'))}
           />
         )
       ) : !query.data ? (

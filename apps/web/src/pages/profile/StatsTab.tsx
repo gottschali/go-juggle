@@ -12,7 +12,7 @@ import { StatTile } from './OverviewTab'
 import { ProfileBadges } from './ProfileBadges'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../../lib/noun'
-import { loadingText, loadFailedText, capitalizeFirst } from '../../lib/translationText'
+import { loadingText, capitalizeFirst, failedText } from '../../lib/translationText'
 
 const PracticeMap = lazy(() => import('./PracticeMap'))
 const logs = '/profile?tab=logs'
@@ -112,7 +112,10 @@ export function StatsTab() {
 
   if (stats.isError)
     return (
-      <ErrorAlert error={stats.error} title={loadFailedText(t('profile.stats.practiceStats'))} />
+      <ErrorAlert
+        error={stats.error}
+        title={failedText('load', t('profile.stats.practiceStats'))}
+      />
     )
   if (!stats.data) return <Loader aria-label={loadingText(t('profile.stats.practiceStats'))} />
   return (
@@ -138,7 +141,7 @@ export function StatsTab() {
       {points.isError && (
         <ErrorAlert
           error={points.error}
-          title={loadFailedText(t('profile.stats.practiceLocations'))}
+          title={failedText('load', t('profile.stats.practiceLocations'))}
         />
       )}
     </Stack>

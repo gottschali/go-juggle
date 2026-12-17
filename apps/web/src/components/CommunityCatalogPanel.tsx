@@ -20,7 +20,7 @@ import { difficultyNarrows, MAX_DIFFICULTY, MIN_DIFFICULTY } from '../lib/trickF
 import { TrickFilterToolbar, TrickPropsFilter } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
 import { useTranslation } from 'react-i18next'
-import { loadFailedText } from '../lib/translationText'
+import { failedText } from '../lib/translationText'
 
 /** A page of shared tricks that visitors and guests can use without making copies. */
 export function CommunityCatalogPanel({
@@ -49,7 +49,7 @@ export function CommunityCatalogPanel({
   const add = useMutation({
     mutationFn: addCommunityTrick,
     meta: {
-      errorTitle: t('tricks.addTrickFailed'),
+      errorTitle: failedText('add', t('tricks.theTrick')),
       startsGuest: true,
     },
     onSuccess: (_, id) => {
@@ -116,7 +116,7 @@ export function CommunityCatalogPanel({
       {catalog.isPending && <Loader />}
       <ErrorAlert
         error={catalog.error}
-        title={loadFailedText(t('tricks.communityCatalog.communityTricks'))}
+        title={failedText('load', t('tricks.communityCatalog.communityTricks'))}
       />
       {results?.length === 0 && (
         <Text size="sm" c="dimmed">

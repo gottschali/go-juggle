@@ -38,6 +38,7 @@ import { LogTrickButton } from './LogTrickButton'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { ZenMode } from './ZenMode'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 const planEntriesKey = (sessionId: string) => planQueries.entries(sessionId).queryKey
 
@@ -173,7 +174,7 @@ function MoveToUpNextItem({
       })
       await deletePlanEntry(entry.id)
     },
-    meta: { errorTitle: t('plans.entries.moveNextFailed') },
+    meta: { errorTitle: failedText('moveToUpNext', t('plans.entries.it')) },
     // Settled, not succeeded: a move that added to the queue but could not
     // remove the entry leaves both plans changed.
     onSettled: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),

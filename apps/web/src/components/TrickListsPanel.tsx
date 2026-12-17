@@ -69,7 +69,7 @@ import fourHandedSiteswapsPhoto from '../assets/lists/four-handed-siteswaps.webp
 import { useTranslation, Trans } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { noun, countOf } from '../lib/noun'
-import { lowercaseFirst, loadFailedText } from '../lib/translationText'
+import { lowercaseFirst, failedText } from '../lib/translationText'
 import i18next from 'i18next'
 
 /** The images above built-in lists, by list name, with the credit their licence asks for. */
@@ -338,7 +338,7 @@ function PublicLists() {
       {query.isLoading ? <Loader /> : null}
       <ErrorAlert
         error={query.error}
-        title={loadFailedText(lowercaseFirst(t('lists.publicLists')))}
+        title={failedText('load', lowercaseFirst(t('lists.publicLists')))}
       />
       {query.data && query.data.lists.length === 0 ? (
         <Text size="sm" c="dimmed">
@@ -398,7 +398,7 @@ function ListsOverview() {
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
 
       {listsQuery.isLoading ? <Loader /> : null}
-      <ErrorAlert error={listsQuery.error} title={loadFailedText(noun('list', 2))} />
+      <ErrorAlert error={listsQuery.error} title={failedText('load', noun('list', 2))} />
       {listsQuery.data ? (
         <>
           {loggedIn ? (
@@ -625,7 +625,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       )}
       renderError={(error) =>
         loggedIn ? (
-          <Alert color={dangerColor} title={loadFailedText(noun('list', 1))}>
+          <Alert color={dangerColor} title={failedText('load', noun('list', 1))}>
             {errorMessage(error)}
           </Alert>
         ) : (
