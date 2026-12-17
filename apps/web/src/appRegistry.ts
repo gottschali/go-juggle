@@ -325,15 +325,19 @@ const linkableApps = [homeLink, siteswapToolsOverview, ...apps, ...devApps]
 
 /**
  * Where an `app:` link in the app's Markdown leads: `app:generator` is the
- * generator's page, `app:info?pattern=441` the info page on 441. Naming the
+ * generator's page, `app:info?pattern=441` the info page on 441, and
+ * `app:transform/prechac` one of an app's views (`viewRoutes`). Naming the
  * app rather than its path keeps the link working when the path moves.
- * Undefined for a link that names no app, or that is no `app:` link.
+ * Undefined for a link that names no app or view, or that is no `app:` link.
  */
 export function appHref(link: string): string | undefined {
-  const match = /^app:([a-z0-9-]+)([?#].*)?$/.exec(link)
+  const match = /^app:([a-z0-9-]+)(?:\/([a-z0-9-]+))?([?#].*)?$/.exec(link)
   if (!match) return undefined
-  const app = linkableApps.find((candidate) => candidate.id === match[1])
-  return app ? app.to + (match[2] ?? '') : undefined
+  const [, id, view, rest = ''] = match
+  const app = linkableApps.find((candidate) => candidate.id === id)
+  if (!app) return undefined
+  if (!view) return app.to + rest
+  return app.viewRoutes?.includes(view) ? `${app.to}/${view}${rest}` : undefined
 }
 
 /** The apps that open a siteswap given as `?pattern=`, in navigation order. */
