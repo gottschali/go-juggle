@@ -24,7 +24,7 @@ interface DifficultyPickerProps {
 export function DifficultyPicker({
   value,
   onChange,
-  label = i18next.t('shared.difficulty', 'Difficulty'),
+  label = i18next.t('common.difficulty'),
   height = 22,
 }: DifficultyPickerProps) {
   const { t } = useTranslation()
@@ -49,7 +49,7 @@ export function DifficultyPicker({
                 key={n}
                 label={
                   value === n
-                    ? t('ui.nOutOfMClickToClear', '{{n}}/{{m}} (click to clear)', {
+                    ? t('tricks.nMClick', {
                         n,
                         m: MAX_DIFFICULTY,
                       })
@@ -59,7 +59,7 @@ export function DifficultyPicker({
                 <UnstyledButton
                   role="radio"
                   aria-checked={value === n}
-                  aria-label={t('shared.difficultyNOutOfM', 'Difficulty {{n}} of {{m}}', {
+                  aria-label={t('tricks.difficultyNM', {
                     n,
                     m: MAX_DIFFICULTY,
                   })}
@@ -88,7 +88,7 @@ export function DifficultyPicker({
           style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', userSelect: 'none' }}
         >
           {value === '' ? (
-            t('ui.notRated', 'Not rated')
+            t('tricks.notRated')
           ) : (
             <>
               <Text component="span" fw={700} c="var(--mantine-color-text)">

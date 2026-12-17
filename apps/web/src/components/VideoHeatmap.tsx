@@ -39,16 +39,13 @@ export function VideoHeatmap({ result }: { result: VideoAnalysis }) {
   if (density.max === 0) return null
   return (
     <Stack gap="xs">
-      <Text fw={500}>{t('video.whereTheBallsWent', 'Where the balls went')}</Text>
+      <Text fw={500}>{t('video.whereBallsWent')}</Text>
       <canvas
         ref={canvas}
         className={classes.heatmap}
         style={{ aspectRatio: `${result.width} / ${result.height}` }}
         role="img"
-        aria-label={t(
-          'video.heatmapOfWhereTheBallsWereOverAllThe',
-          'Heatmap of where the balls were, over all the flights',
-        )}
+        aria-label={t('video.heatmapWhereBalls')}
       />
     </Stack>
   )

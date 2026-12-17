@@ -28,9 +28,7 @@ export function PatternSupportMatrix({ supports, needed = [] }: PatternSupportMa
             <Icon
               size={14}
               color={themeVar(ok ? validColor : invalidColor)}
-              aria-label={
-                ok ? t('ui.supported', 'Supported') : t('shared.notSupported', 'Not supported')
-              }
+              aria-label={ok ? t('siteswap.supported') : t('common.notSupported')}
             />
             <Text size="xs" fw={needed.includes(id) ? 700 : undefined}>
               {label}

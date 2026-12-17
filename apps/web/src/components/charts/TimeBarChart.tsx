@@ -42,8 +42,8 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
         value={view}
         onChange={(v) => setView(v as 'chart' | 'table')}
         data={[
-          { value: 'chart', label: t('shared.chart', 'Chart') },
-          { value: 'table', label: t('shared.table', 'Table') },
+          { value: 'chart', label: t('common.chart') },
+          { value: 'table', label: t('common.table') },
         ]}
         style={{ alignSelf: 'flex-end' }}
       />
@@ -83,7 +83,7 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
           <Table striped>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>{t('shared.when', 'When')}</Table.Th>
+                <Table.Th>{t('common.when')}</Table.Th>
                 <Table.Th ta="right">{valueLabel}</Table.Th>
               </Table.Tr>
             </Table.Thead>

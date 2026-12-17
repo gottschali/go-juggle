@@ -50,7 +50,7 @@ const logWhen = (log: PracticeLog) =>
 function LogWhen({ log, size = 'sm' }: { log: PracticeLog; size?: 'xs' | 'sm' }) {
   const { t } = useTranslation()
   return log.sessionId ? (
-    <Tooltip label={t('logs.openThePracticeSession', 'Open the practice session')}>
+    <Tooltip label={t('practice.log.openPracticeSession')}>
       <Anchor component={Link} to={sessionHref(log.sessionId)} size={size}>
         {logWhen(log)}
       </Anchor>
@@ -103,9 +103,7 @@ const logRate = (log: PracticeLog) => {
 /** Correct or delete one log. */
 function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
   const { t } = useTranslation()
-  const which = name
-    ? t('logs.theNameLog', 'the {{name}} log', { name })
-    : t('logs.thisLog', 'this log')
+  const which = name ? t('practice.nameLog', { name }) : t('practice.log.log')
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -122,14 +120,14 @@ function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
     <>
       <MoreActionsMenu label={which} compact>
         <Menu.Item leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
-          {t('common:edit', 'Edit')}
+          {t('common.edit')}
         </Menu.Item>
         <Menu.Item
           {...dangerMenuItemProps}
           leftSection={<DeleteIcon size={14} />}
           onClick={() => setConfirming(true)}
         >
-          {t('common:delete', 'Delete')}
+          {t('common.delete')}
         </Menu.Item>
       </MoreActionsMenu>
       {editing && <EditLogModal log={log} opened onClose={() => setEditing(false)} />}
@@ -142,7 +140,7 @@ function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
         >
           <Text size="sm">
             {name ? `${name}: ` : ''}
-            {t('logs.logLogged', '{{log}}, logged', { log: formatLogValue(log) })} {logWhen(log)}.
+            {t('practice.log.logged', { log: formatLogValue(log) })} {logWhen(log)}.
           </Text>
         </DeleteConfirmModal>
       )}
@@ -162,7 +160,7 @@ function AddPastLogButton() {
         leftSection={<AddIcon size={14} />}
         onClick={() => setAdding(true)}
       >
-        {t('logs.addAPastLog', 'Add a past log')}
+        {t('practice.addPastLog')}
       </Button>
       <PastLogModal opened={adding} onClose={() => setAdding(false)} />
     </>
@@ -186,7 +184,7 @@ export function LogsTable({
   const columns: DataTableColumn<PracticeLog>[] = [
     {
       accessor: 'performedAt',
-      title: t('shared.when', 'When'),
+      title: t('common.when'),
       noWrap: true,
       render: (log) => <LogWhen log={log} />,
     },
@@ -194,7 +192,7 @@ export function LogsTable({
       ? [
           {
             accessor: 'trickId',
-            title: t('shared.trick', 'Trick'),
+            title: t('common.trick'),
             render: (log: PracticeLog) => (
               <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
                 {trickName(log)}
@@ -205,25 +203,17 @@ export function LogsTable({
       : []),
     {
       accessor: 'catches',
-      title: <IconTitle label={t('shared.catchesLabel', 'Catches')} Icon={CatchesIcon} />,
+      title: <IconTitle label={t('common.catches')} Icon={CatchesIcon} />,
       render: (log) => <LogCatches log={log} />,
     },
     {
       accessor: 'time',
-      title: <IconTitle label={t('shared.time', 'Time')} Icon={DurationIcon} />,
+      title: <IconTitle label={t('common.time')} Icon={DurationIcon} />,
       render: logTime,
     },
     {
       accessor: 'rate',
-      title: (
-        <IconTitle
-          label={t(
-            'logs.catchesPerSecondForARunLoggedBothWays',
-            'Catches per second, for a run logged both ways',
-          )}
-          Icon={RateIcon}
-        />
-      ),
+      title: <IconTitle label={t('practice.log.catchesPerSecond')} Icon={RateIcon} />,
       render: (log) => (
         <Text size="sm" c="dimmed">
           {logRate(log)}
@@ -232,7 +222,7 @@ export function LogsTable({
     },
     {
       accessor: 'actions',
-      title: <VisuallyHidden>{t('common:actions', 'Actions')}</VisuallyHidden>,
+      title: <VisuallyHidden>{t('common.actions')}</VisuallyHidden>,
       width: 44,
       render: (log) => <LogActions log={log} name={trickName?.(log)} />,
     },
@@ -303,12 +293,7 @@ export function PracticeLogTable() {
     <Stack gap="xs">
       <Group justify="space-between" gap="xs">
         {logs.length > 0 ? (
-          <Tooltip
-            label={t(
-              'logs.everyPracticeLogWithItsTrickAndSessionAs',
-              'Every practice log, with its trick and session, as a spreadsheet',
-            )}
-          >
+          <Tooltip label={t('practice.log.logTrick')}>
             <Button
               component="a"
               href={apiUrl('export/practice-logs.csv')}
@@ -317,7 +302,7 @@ export function PracticeLogTable() {
               size="xs"
               leftSection={<DownloadIcon size={14} />}
             >
-              {t('logs.exportCsv', 'Export CSV')}
+              {t('practice.log.exportCSV')}
             </Button>
           </Tooltip>
         ) : (
@@ -328,20 +313,17 @@ export function PracticeLogTable() {
           <AddPastLogButton />
         </Group>
       </Group>
-      <ErrorAlert
-        error={logsQuery.error}
-        title={t('logs.couldNotLoadPracticeLogs', 'Could not load practice logs')}
-      />
+      <ErrorAlert error={logsQuery.error} title={t('practice.log.loadPracticeFailed')} />
       {logs.length > 0 ? (
         <LogsTable logs={logs} trickName={nameOf} />
       ) : !logsQuery.isError ? (
         <Stack gap={2}>
           <Text size="sm" c="dimmed">
-            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('log', 0) })}
+            {t('common.noEntityYet', { entity: entityName('log', 0) })}
           </Text>
           <Text size="sm" c="dimmed">
             <Trans
-              i18nKey="logs.logPracticeOnTrickOrPracticeLog"
+              i18nKey="practice.log.practiceTricks"
               components={{
                 practiceLog: (
                   <Anchor component={Link} to="/apps/practice-log" inherit>
@@ -357,7 +339,7 @@ export function PracticeLogTable() {
         <Group justify="center">
           {currentPage > 0 && (
             <Button size="xs" variant="light" onClick={() => setPage(currentPage - 1)}>
-              {t('logs.showNewerLogs', 'Show newer logs')}
+              {t('practice.log.showNewerLogs')}
             </Button>
           )}
           {hasOlder && (
@@ -367,7 +349,7 @@ export function PracticeLogTable() {
               onClick={older}
               loading={logsQuery.isFetchingNextPage}
             >
-              {t('logs.showOlderLogs', 'Show older logs')}
+              {t('practice.log.showOlderLogs')}
             </Button>
           )}
         </Group>

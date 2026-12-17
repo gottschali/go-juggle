@@ -26,25 +26,17 @@ export function DuplicateTricksModal({
   const groups = query.data ?? []
   return (
     <>
-      <Modal
-        opened={opened && !merging}
-        onClose={onClose}
-        title={t('trick.tricksOfTheSamePattern', 'Tricks of the same pattern')}
-        size="lg"
-      >
+      <Modal opened={opened && !merging} onClose={onClose} title={t('tricks.pattern')} size="lg">
         {query.isLoading ? (
           <Loader />
         ) : groups.length === 0 ? (
           <Text size="sm" c="dimmed">
-            {t('trick.noTwoOfYourTricksShareAPattern', 'No two of your tricks share a pattern.')}
+            {t('tricks.noTwoTricks')}
           </Text>
         ) : (
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              {t(
-                'trick.theirSiteswapsAreRotationsOfEachOtherSo',
-                'Their siteswaps are rotations of each other, so they are one pattern. Merge them to keep one trick with all their logs and goals.',
-              )}
+              {t('tricks.theirSiteswapsRotations')}
             </Text>
             {groups.map((g) => (
               <Paper key={g.pattern} p="xs" radius="sm" data-testid={`duplicates-${g.pattern}`}>
@@ -72,7 +64,7 @@ export function DuplicateTricksModal({
                     leftSection={<MergeIcon size={14} />}
                     onClick={() => setMerging(g)}
                   >
-                    {t('shared.merge', 'Merge')}
+                    {t('tricks.merge')}
                   </Button>
                 </Group>
               </Paper>

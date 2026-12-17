@@ -23,13 +23,12 @@ export function PracticeActivity() {
       <Paper p="md" radius="md">
         <Stack gap="xs">
           <Group justify="space-between">
-            <Text fw={500}>{t('logs.activity', 'Activity')}</Text>
+            <Text fw={500}>{t('practice.activity')}</Text>
             <Text size="xs" c="dimmed">
-              {t(
-                'logs.lengthPracticeDaysPracticedInTheLastYear',
-                '{{length}} practice days, {{practiced}} in the last year',
-                { length: activity.days.length, practiced: formatDuration(practiced) },
-              )}
+              {t('practice.lengthPracticeDays', {
+                length: activity.days.length,
+                practiced: formatDuration(practiced),
+              })}
             </Text>
           </Group>
           <ActivityHeatmap days={activity.days} achievements={activity.achievements} end={end} />

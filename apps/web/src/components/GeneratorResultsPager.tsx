@@ -32,8 +32,8 @@ export function GeneratorResultsPager({
     <Group justify="space-between" gap="xs" wrap="wrap">
       <Text size="xs" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {total === 0
-          ? t('generator.noResults', 'No results')
-          : t('generator.showingFirstLastOfTotal', 'Showing {{first}}–{{last}} of {{total}}', {
+          ? t('generator.resultsPager.noResults')
+          : t('generator.resultsPager.showingFirstLast', {
               first,
               last,
               total,
@@ -41,13 +41,13 @@ export function GeneratorResultsPager({
       </Text>
       <Group gap="xs" wrap="nowrap">
         <Select
-          aria-label={t('generator.resultsPerPage', 'Results per page')}
+          aria-label={t('generator.resultsPager.resultsPerPage')}
           data={PAGE_SIZES.map((value) => ({
             value,
             label:
               value === 'all'
-                ? t('generator.all', 'All')
-                : t('generator.valuePage', '{{value}} / page', { value }),
+                ? t('generator.resultsPager.all')
+                : t('generator.resultsPager.valuePage', { value }),
           }))}
           value={pageSize}
           onChange={(value) => onPageSizeChange(value ?? DEFAULT_PAGE_SIZE)}

@@ -56,15 +56,8 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
         <TextInput
           type="date"
           size="xs"
-          label={t('plans.plannedFor', 'Planned for')}
-          description={
-            plan.scheduledFor
-              ? undefined
-              : t(
-                  'plans.unplannedTheQueueForYourNextSession',
-                  'Unplanned: the queue for your next session',
-                )
-          }
+          label={t('plans.detail.planned')}
+          description={plan.scheduledFor ? undefined : t('plans.detail.unplannedQueueNext')}
           value={plan.scheduledFor ?? ''}
           // Only a plausible date is sent. A half-typed one reads as
           // empty, and empty here would quietly move the plan to the Up
@@ -110,8 +103,8 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
     <Stack gap="xs">
       <TextInput
         size="xs"
-        label={t('shared.location', 'Location')}
-        placeholder={t('plans.theGymThePark', 'The gym, the park, ...')}
+        label={t('common.location')}
+        placeholder={t('plans.detail.gymPark')}
         value={location ?? plan.location ?? ''}
         onChange={(e) => setLocation(e.currentTarget.value)}
         onBlur={() => {
@@ -121,8 +114,8 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
       />
       <Textarea
         size="xs"
-        label={t('shared.note', 'Note')}
-        placeholder={t('plans.whatThisSessionIsFor', 'What this session is for')}
+        label={t('common.note')}
+        placeholder={t('plans.detail.whatSession')}
         autosize
         minRows={2}
         value={note ?? plan.note ?? ''}
@@ -140,15 +133,8 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
 export function OverdueMark() {
   const { t } = useTranslation()
   return (
-    <StatusMark
-      icon={OverdueIcon}
-      color={overdueColor}
-      tooltip={t(
-        'plans.theDayHasPassedThePlanIsKeptAsItIsAnd',
-        'The day has passed. The plan is kept as it is and still offered first.',
-      )}
-    >
-      {t('plans.overdue', 'Overdue')}
+    <StatusMark icon={OverdueIcon} color={overdueColor} tooltip={t('plans.detail.dayPassedPlan')}>
+      {t('plans.detail.overdue')}
     </StatusMark>
   )
 }
@@ -165,7 +151,7 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
   const online = useOnline()
   const start = useMutation({
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
-    meta: { errorTitle: t('plans.couldNotStartTheSession', 'Could not start the session') },
+    meta: { errorTitle: t('plans.detail.startSessionFailed') },
     onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       invalidateSessionEnd(queryClient)
@@ -189,17 +175,17 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
     <Tooltip
       label={
         !online
-          ? t('plans.needsAConnection', 'Needs a connection')
+          ? t('plans.detail.needsConnection')
           : running
-            ? t('plans.endYourRunningSessionFirst', 'End your running session first')
-            : t('plans.startPractisingThisPlanNow', 'Start practising this plan now')
+            ? t('plans.detail.endRunningSession')
+            : t('plans.detail.startPractisingPlan')
       }
     >
       {compact ? (
         // Named for its plan: a list holds one of these on every row.
         <ActionIcon
           variant="light"
-          aria-label={t('plans.startPlanTitle', 'Start {{planTitle}}', {
+          aria-label={t('plans.detail.startPlanTitle', {
             planTitle: planTitle(plan),
           })}
           {...props}
@@ -208,7 +194,7 @@ export function StartPlanButton({ plan, compact = false }: { plan: Plan; compact
         </ActionIcon>
       ) : (
         <Button size="xs" leftSection={<PlayIcon size={14} />} {...props}>
-          {t('shared.startSession', 'Start session')}
+          {t('common.startSession')}
         </Button>
       )}
     </Tooltip>
@@ -228,7 +214,7 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
     <Group gap={4}>
       <TemplateIcon size={14} aria-hidden />
       <Text size="xs" c="dimmed">
-        {t('plans.fromTheRoutine', 'From the routine')}
+        {t('plans.detail.routine')}
       </Text>
       <Anchor component={Link} to={templateHref(templateId)} size="xs">
         {template.name}
@@ -245,7 +231,7 @@ function UpNextInsteadItem({ plan }: { plan: Plan }) {
     mutationFn: () => reschedulePlan(plan.id, null),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planQueries.all() }),
     meta: {
-      errorTitle: t('plans.couldNotMoveThePlanToUpNext', 'Could not move the plan to Up next'),
+      errorTitle: t('plans.detail.movePlanFailed'),
     },
   })
   return (
@@ -256,9 +242,7 @@ function UpNextInsteadItem({ plan }: { plan: Plan }) {
       disabled={reschedule.isPending}
       onClick={() => reschedule.mutate()}
     >
-      {reschedule.isPending
-        ? t('plans.moving', 'Moving...')
-        : t('plans.moveToUpNext', 'Move to Up next')}
+      {reschedule.isPending ? t('plans.moving') : t('plans.moveNext')}
     </Menu.Item>
   )
 }
@@ -288,37 +272,20 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
         <>
           {p.scheduledFor ? <UpNextInsteadItem plan={p} /> : null}
           <Menu.Item leftSection={<TemplateIcon size={14} />} onClick={() => setSaving(true)}>
-            {t('shared.saveAsRoutine', 'Save as routine')}
+            {t('common.saveRoutine')}
           </Menu.Item>
         </>
       )}
-      deleteNote={(p) =>
-        t(
-          'plans.planTitleWithEverythingOnItNothingHas',
-          '{{planTitle}}, with everything on it. Nothing has been logged against it.',
-          { planTitle: planTitle(p) },
-        )
-      }
+      deleteNote={(p) => t('plans.detail.titleEverythingNothing', { planTitle: planTitle(p) })}
       renderError={(error) => (
-        <ErrorAlert
-          error={error}
-          title={t('plans.unableToLoadYourPlans', 'Unable to load your plans')}
-        />
+        <ErrorAlert error={error} title={t('plans.detail.unableLoadPlans')} />
       )}
       notFound={
-        <Alert
-          color={neutralColor}
-          title={t('plans.thisPlanIsNotWaitingAnyMore', 'This plan is not waiting any more')}
-        >
+        <Alert color={neutralColor} title={t('plans.detail.notWaiting')}>
           <Stack gap="xs" align="flex-start">
-            <Text size="sm">
-              {t(
-                'plans.itHasEitherStartedOrBeenDeletedAPlanThat',
-                'It has either started or been deleted. A plan that started is a session.',
-              )}
-            </Text>
+            <Text size="sm">{t('plans.detail.eitherStartedDeleted')}</Text>
             <Anchor component={Link} to={sessionHref(planId)} size="sm">
-              {t('plans.openItAsASession', 'Open it as a session')}
+              {t('plans.detail.openSession')}
             </Anchor>
           </Stack>
         </Alert>
@@ -347,7 +314,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
             opened={saving}
             onClose={() => setSaving(false)}
             fromSessionId={p.id}
-            title={t('plans.saveThisPlanAsARoutine', 'Save this plan as a routine')}
+            title={t('plans.detail.savePlanRoutine')}
           />
         </>
       )}

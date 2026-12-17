@@ -66,7 +66,7 @@ function PlzCard({ entry, challenge }: { entry: PlzEntry; challenge: SiteswapCha
       <Group gap={6} wrap="nowrap">
         <CantonFlag canton={entry.canton} size={12} />
         <Text size="xs" c="dimmed">
-          {t('plz.cantonBallsNormalized', '{{canton}} · {{balls}} balls · normalized', {
+          {t('plz.cantonBallsNormalized', {
             canton: entry.canton,
             balls: entry.balls,
           })}
@@ -90,14 +90,9 @@ function SiteswapGroupCard({
     <Stack gap={4}>
       <SiteswapLink pattern={row.siteswap} />
       <Text size="xs" c="dimmed">
-        {t('shared.ballsCountPlaces', {
-          defaultValue_one: '{{balls}} balls · {{count}} place',
-          defaultValue_other: '{{balls}} balls · {{count}} places',
-          count: row.places,
-          balls: row.balls,
-        })}
+        {t('plz.ballsCountPlaces', { count: row.places, balls: row.balls })}
         {withChallenge
-          ? t('plz.donePlacesDone', '· {{done}} / {{places}} done', {
+          ? t('plz.donePlaces', {
               done: row.done,
               places: row.places,
             })
@@ -163,18 +158,18 @@ function PlzEntriesTable({
       withTableBorder={!compact}
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
-      noRecordsText={t('plz.noMatchingPostalCodes', 'No matching postal codes')}
+      noRecordsText={t('plz.noMatchingPostal')}
       {...paginationProps}
       columns={[
         {
           accessor: 'plz',
-          title: t('plz.plz', 'PLZ'),
+          title: t('plz.pLZ'),
           sortable: true,
           render: (entry) => <SiteswapLink pattern={entry.plz} />,
         },
         {
           accessor: 'town',
-          title: t('plz.town', 'Town'),
+          title: t('plz.town'),
           sortable: true,
           render: (entry) => (
             <Group gap="xs" wrap="nowrap">
@@ -185,7 +180,7 @@ function PlzEntriesTable({
         },
         {
           accessor: 'canton',
-          title: t('plz.canton', 'Canton'),
+          title: t('plz.canton'),
           sortable: true,
           render: (entry) => (
             <Group gap="xs" wrap="nowrap">
@@ -196,13 +191,13 @@ function PlzEntriesTable({
         },
         {
           accessor: 'balls',
-          title: t('shared.balls', 'Balls'),
+          title: t('common.balls'),
           sortable: true,
           textAlign: 'right',
         },
         {
           accessor: 'siteswap',
-          title: t('shared.normalized', 'Normalized'),
+          title: t('common.normalized'),
           sortable: true,
           render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
         },
@@ -210,7 +205,7 @@ function PlzEntriesTable({
           ? [
               {
                 accessor: 'status',
-                title: t('plz.challenge', 'Challenge'),
+                title: t('plz.challenge'),
                 sortable: true,
                 render: (entry: PlzEntry) => (
                   <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />
@@ -277,7 +272,7 @@ function SiteswapGroupsTable({
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
-      noRecordsText={t('shared.noMatchingSiteswaps', 'No matching siteswaps')}
+      noRecordsText={t('common.noMatchingSiteswaps')}
       totalRecords={sorted.length}
       recordsPerPage={pageSize}
       page={page}
@@ -287,19 +282,19 @@ function SiteswapGroupsTable({
       columns={[
         {
           accessor: 'siteswap',
-          title: t('shared.siteswap', 'Siteswap'),
+          title: t('common.siteswap'),
           sortable: true,
           render: (row) => <SiteswapLink pattern={row.siteswap} />,
         },
         {
           accessor: 'balls',
-          title: t('shared.balls', 'Balls'),
+          title: t('common.balls'),
           sortable: true,
           textAlign: 'right',
         },
         {
           accessor: 'places',
-          title: t('plz.places', 'Places'),
+          title: t('plz.places'),
           sortable: true,
           textAlign: 'right',
         },
@@ -307,7 +302,7 @@ function SiteswapGroupsTable({
           ? [
               {
                 accessor: 'done',
-                title: t('common:done', 'Done'),
+                title: t('common.done'),
                 sortable: true,
                 render: (row: SiteswapGroupRow) => (
                   <Text size="sm">

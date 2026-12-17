@@ -62,21 +62,17 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
           onClick={toggle}
           loading={tag.isPending}
         >
-          {t('trick.tag', 'Tag')}
+          {t('tricks.batchActions.tag')}
         </Button>
       </Popover.Target>
       <Popover.Dropdown p="xs">
         <Stack gap={4}>
           <Text size="xs" c="dimmed">
-            {t('shared.tagCountTricksWith', {
-              defaultValue_one: 'Tag {{count}} trick with',
-              defaultValue_other: 'Tag {{count}} tricks with',
-              count: trickIds.length,
-            })}
+            {t('tricks.batchActions.tagCountTricks', { count: trickIds.length })}
           </Text>
           <CreatableSelect
-            placeholder={t('shared.tagName', 'Tag name')}
-            aria-label={t('shared.tagName', 'Tag name')}
+            placeholder={t('tricks.tagName')}
+            aria-label={t('tricks.tagName')}
             size="xs"
             data={(tagsQuery.data ?? []).map((t: Tag) => ({ value: t.id, label: t.name }))}
             value={null}
@@ -158,20 +154,16 @@ function BatchGoalModal({
     <Modal
       opened={opened}
       onClose={close}
-      title={t('shared.setAGoalForCountTricks', {
-        defaultValue_one: 'Set a goal for {{count}} trick',
-        defaultValue_other: 'Set a goal for {{count}} tricks',
-        count: trickIds.length,
-      })}
+      title={t('tricks.batchActions.setGoalCount', { count: trickIds.length })}
     >
       {done ? (
         <Stack gap="sm">
           <Text size="sm">
-            {t('trick.everyTrickNowHasTheGoal', 'Every trick now has the goal')}{' '}
+            {t('tricks.batchActions.nowGoal')}{' '}
             {goalSummary({ metric, stat, target: Number(target) })}
             {done.listId ? (
               <>
-                {t('trick.gatheredOn', ', gathered on')}{' '}
+                {t('tricks.batchActions.gathered')}{' '}
                 {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click */}
                 <Anchor component={Link} to={listHref(done.listId)} onClick={close}>
                   {done.listName}
@@ -181,7 +173,7 @@ function BatchGoalModal({
             .
           </Text>
           <Group justify="flex-end">
-            <Button onClick={close}>{t('common:close', 'Close')}</Button>
+            <Button onClick={close}>{t('common.close')}</Button>
           </Group>
         </Stack>
       ) : (
@@ -189,20 +181,20 @@ function BatchGoalModal({
           <Group gap="xs" align="flex-end">
             <Select
               size="xs"
-              label={t('shared.stat', 'Stat')}
+              label={t('common.stat')}
               value={stat}
               onChange={(v) => setStat((v ?? 'best') as GoalStat)}
               data={[
-                { value: 'best', label: t('shared.best', 'Best') },
-                { value: 'mean', label: t('shared.mean', 'Mean') },
-                { value: 'total', label: t('shared.total', 'Total') },
+                { value: 'best', label: t('common.best') },
+                { value: 'mean', label: t('common.mean') },
+                { value: 'total', label: t('common.total') },
               ]}
               allowDeselect={false}
               w={100}
             />
             <Stack gap={2}>
               <Text size="xs" fw={500}>
-                {t('trick.atLeast', 'At least')}
+                {t('tricks.batchActions.least')}
               </Text>
               <MetricValueInput
                 metric={metric}
@@ -217,39 +209,39 @@ function BatchGoalModal({
           </Group>
           <Stack gap={4}>
             <Text size="xs" fw={500}>
-              {t('trick.gatherOnAList', 'Gather on a list')}
+              {t('tricks.batchActions.gatherList')}
             </Text>
             <SegmentedControl
               size="xs"
               value={listChoice}
               onChange={(v) => setListChoice(v as ListChoice)}
               data={[
-                { value: 'none', label: t('trick.none', 'None') },
+                { value: 'none', label: t('tricks.batchActions.none') },
                 {
                   value: 'new',
-                  label: t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) }),
+                  label: t('common.newEntity', { entity: entityName('list', 1) }),
                 },
                 {
                   value: 'existing',
-                  label: t('trick.existing', 'Existing'),
+                  label: t('tricks.existing'),
                   disabled: ownLists.length === 0,
                 },
               ]}
             />
             {listChoice === 'new' ? (
               <TextInput
-                aria-label={t('trick.listName', 'List name')}
+                aria-label={t('tricks.batchActions.listName')}
                 size="xs"
-                placeholder={t('trick.listName', 'List name')}
+                placeholder={t('tricks.batchActions.listName')}
                 value={listName}
                 onChange={(e) => setListName(e.currentTarget.value)}
               />
             ) : null}
             {listChoice === 'existing' ? (
               <Select
-                aria-label={t('shared.list', 'List')}
+                aria-label={t('common.list')}
                 size="xs"
-                placeholder={t('trick.pickAList', 'Pick a list')}
+                placeholder={t('tricks.batchActions.pickList')}
                 data={ownLists.map((l) => ({ value: l.id, label: l.name }))}
                 value={pickedList}
                 onChange={setPickedList}
@@ -258,29 +250,19 @@ function BatchGoalModal({
             ) : null}
           </Stack>
           <Text size="xs" c="dimmed">
-            {t(
-              'trick.aTrickThatAlreadyHasThisGoalKeepsIt',
-              'A trick that already has this goal keeps it instead of getting a second one.',
-            )}
+            {t('tricks.batchActions.alreadyGoal')}
           </Text>
-          <ErrorAlert
-            error={save.error}
-            title={t('trick.couldNotSetTheGoals', 'Could not set the goals')}
-          />
+          <ErrorAlert error={save.error} title={t('tricks.batchActions.setGoalsFailed')} />
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
-              {t('common:cancel', 'Cancel')}
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={() => save.mutate()}
               loading={save.isPending}
               disabled={target === '' || listMissing}
             >
-              {t('shared.setCountGoals', {
-                defaultValue_one: 'Set {{count}} goal',
-                defaultValue_other: 'Set {{count}} goals',
-                count: trickIds.length,
-              })}
+              {t('tricks.batchActions.setCountGoals', { count: trickIds.length })}
             </Button>
           </Group>
         </Stack>
@@ -305,7 +287,7 @@ export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; li
         leftSection={<GoalIcon size={14} />}
         onClick={() => setSettingGoal(true)}
       >
-        {t('shared.goal', 'Goal')}
+        {t('common.goal')}
       </Button>
       <BatchGoalModal
         trickIds={trickIds}

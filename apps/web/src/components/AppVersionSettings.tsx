@@ -12,19 +12,13 @@ import i18next from 'i18next'
 
 const messages: Record<UpdateCheck, string> = {
   get available() {
-    return i18next.t(
-      'settings.aNewerVersionIsReadyReloadingIntoIt',
-      'A newer version is ready. Reloading into it...',
-    )
+    return i18next.t('settings.newerVersionReady')
   },
   get current() {
-    return i18next.t('settings.youreOnTheNewestVersion', "You're on the newest version.")
+    return i18next.t('settings.youreNewestVersion')
   },
   get 'no-service-worker'() {
-    return i18next.t(
-      'settings.thisPageIsNotCachedForOfflineUseSoIt',
-      'This page is not cached for offline use, so it always loads the newest version.',
-    )
+    return i18next.t('settings.pageNotCached')
   },
 }
 
@@ -46,7 +40,7 @@ export function AppVersionSettings() {
   return (
     <Paper p="md" radius="md">
       <Stack gap="sm">
-        <Title order={5}>{t('settings.app', 'App')}</Title>
+        <Title order={5}>{t('settings.app')}</Title>
         <Group gap="sm" justify="space-between" wrap="wrap">
           <BuildInfo />
           <Button
@@ -56,7 +50,7 @@ export function AppVersionSettings() {
             onClick={() => check.mutate()}
             loading={check.isPending}
           >
-            {t('settings.checkForUpdates', 'Check for updates')}
+            {t('settings.checkUpdates')}
           </Button>
         </Group>
         {check.data ? (
@@ -66,8 +60,7 @@ export function AppVersionSettings() {
         ) : null}
         {check.isError ? (
           <Text size="xs" c={dangerColor}>
-            {t('settings.couldNotCheckForUpdates', 'Could not check for updates:')}{' '}
-            {errorMessage(check.error)}
+            {t('settings.checkUpdatesFailed')} {errorMessage(check.error)}
           </Text>
         ) : null}
         <Group gap="sm">

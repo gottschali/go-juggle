@@ -46,37 +46,19 @@ export function SaveSharedTrickModal({
   const options = matches.data ?? []
   const label = trickLabel(trick)
   return (
-    <Modal
-      opened
-      title={t('trick.addLabelToYourLibrary', 'Add {{label}} to your library', { label })}
-      onClose={onClose}
-    >
+    <Modal opened title={t('tricks.saveSharedTrick.addLabelLibrary', { label })} onClose={onClose}>
       <Stack gap="sm">
         {matches.isPending ? (
-          <Loader aria-label={t('trick.findingCommunityMatches', 'Finding community matches')} />
+          <Loader aria-label={t('tricks.saveSharedTrick.findingCommunityMatches')} />
         ) : null}
-        <ErrorAlert
-          error={matches.error}
-          title={t('trick.couldNotFindCommunityMatches', 'Could not find community matches')}
-        />
-        <ErrorAlert
-          error={save.error}
-          title={t('shared.couldNotAddTheTrick', 'Could not add the trick')}
-        />
+        <ErrorAlert error={matches.error} title={t('tricks.saveSharedTrick.findCommunityFailed')} />
+        <ErrorAlert error={save.error} title={t('tricks.addTrickFailed')} />
         {options.length > 0 ? (
           <>
             <Text size="sm">
               {options.length === 1
-                ? t(
-                    'trick.labelIsInTheCommunityCatalogAddItToYour',
-                    '{{label}} is in the community catalog. Add it to your library to log practice and set goals on it.',
-                    { label },
-                  )
-                : t(
-                    'trick.labelIsInTheCommunityCatalogMoreThanOnce',
-                    '{{label}} is in the community catalog more than once. Pick the one to add to your library.',
-                    { label },
-                  )}
+                ? t('tricks.saveSharedTrick.labelCommunityCatalogAdd', { label })
+                : t('tricks.saveSharedTrick.labelCommunityCatalog', { label })}
             </Text>
             {options.map((match) => {
               const name = match.name ?? label
@@ -84,24 +66,18 @@ export function SaveSharedTrickModal({
                 <Group key={match.id} justify="space-between" wrap="nowrap">
                   <Text size="sm">
                     {name}
-                    {match.props
-                      ? t('shared.countProps', {
-                          defaultValue_one: '{{count}} prop',
-                          defaultValue_other: '{{count}} props',
-                          count: match.props,
-                        })
-                      : ''}
+                    {match.props ? t('common.countProps', { count: match.props }) : ''}
                   </Text>
                   <Button
                     size="xs"
                     variant={options.length === 1 ? 'filled' : 'default'}
                     leftSection={<AddIcon size={14} />}
-                    aria-label={t('trick.addToLibraryName', 'Add to library: {{name}}', { name })}
+                    aria-label={t('tricks.saveSharedTrick.addLibraryName', { name })}
                     loading={save.isPending && save.variables === match.id}
                     disabled={save.isPending}
                     onClick={() => save.mutate(match.id)}
                   >
-                    {t('trick.addToLibrary', 'Add to library')}
+                    {t('tricks.saveSharedTrick.addLibrary')}
                   </Button>
                 </Group>
               )
@@ -109,16 +85,10 @@ export function SaveSharedTrickModal({
           </>
         ) : matches.isSuccess ? (
           <>
-            <Text size="sm">
-              {t(
-                'trick.labelIsNotInTheCommunityCatalogCopyItTo',
-                '{{label}} is not in the community catalog. Copy it to your library to log practice on it; the copy is yours to edit.',
-                { label },
-              )}
-            </Text>
+            <Text size="sm">{t('tricks.saveSharedTrick.labelNotCommunity', { label })}</Text>
             <Group justify="flex-end">
               <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>
-                {t('trick.copyToMyLibrary', 'Copy to my library')}
+                {t('tricks.copyLibrary')}
               </Button>
             </Group>
           </>

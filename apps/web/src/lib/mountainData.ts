@@ -76,13 +76,10 @@ export function filterMountains(entries: MountainEntry[], query: string): Mounta
 /** The Mountain Challenge: juggling every mountain's height on its summit. */
 export const MOUNTAIN_CHALLENGE: ChallengeSpec = {
   get name() {
-    return i18next.t('plz.mountainChallenge', 'Mountain Challenge')
+    return i18next.t('plz.mountainChallenge')
   },
   get description() {
-    return i18next.t(
-      'plz.juggleEverySwissMountainWhoseHeightIsA',
-      'Juggle every Swiss mountain whose height is a valid siteswap, on its summit. Tick each goal off by hand once you have.',
-    )
+    return i18next.t('plz.juggleSwissMountain')
   },
   goalPrefix: 'Mountain Challenge',
 }

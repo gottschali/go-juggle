@@ -57,7 +57,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
         <TextInput
           type="datetime-local"
           size="xs"
-          label={t('logs.started', 'Started')}
+          label={t('practice.started')}
           value={start}
           onChange={(e) => setStart(e.currentTarget.value)}
         />
@@ -65,21 +65,21 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           <TextInput
             type="datetime-local"
             size="xs"
-            label={t('logs.ended', 'Ended')}
+            label={t('practice.ended')}
             value={end}
             onChange={(e) => setEnd(e.currentTarget.value)}
           />
         ) : null}
       </Group>
       <TextInput
-        label={t('logs.mapTag', 'Map tag')}
+        label={t('practice.mapTag')}
         maxLength={80}
         value={mapTag}
         onChange={(e) => setMapTag(e.currentTarget.value)}
       />
       <TextInput
-        label={t('logs.photoOrVideoLink', 'Photo or video link')}
-        description={t('logs.onlyYouCanSeeThisLink', 'Only you can see this link.')}
+        label={t('practice.photoVideoLink')}
+        description={t('practice.seeLink')}
         type="url"
         maxLength={2048}
         value={linkUrl}
@@ -90,7 +90,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           <Text size="xs">{problem}</Text>
         </Alert>
       ) : null}
-      <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} compact />
+      <ErrorAlert error={save.error} title={t('common.saveFailed')} compact />
       <Group gap="xs">
         <Button
           size="xs"
@@ -98,10 +98,10 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           loading={save.isPending}
           disabled={problem !== null}
         >
-          {t('common:save', 'Save')}
+          {t('common.save')}
         </Button>
         <Button size="xs" variant="subtle" onClick={onDone}>
-          {t('common:cancel', 'Cancel')}
+          {t('common.cancel')}
         </Button>
       </Group>
     </Stack>
@@ -130,19 +130,15 @@ export function SessionTimesEditor({
     <Stack gap={4}>
       {session.endedAt && (
         <Text size="sm" c="dimmed">
-          {t(
-            'logs.endedAtPracticedSecondsPracticed',
-            'Ended {{endedAt}}, {{practicedSeconds}} practiced',
-            {
-              endedAt: formatSessionDateTime(session.endedAt),
-              practicedSeconds: formatDuration(practicedSeconds(session)),
-            },
-          )}
+          {t('practice.endedEndedAtPracticedSeconds', {
+            endedAt: formatSessionDateTime(session.endedAt),
+            practicedSeconds: formatDuration(practicedSeconds(session)),
+          })}
         </Text>
       )}
       {session.linkUrl && (
         <Anchor href={session.linkUrl} target="_blank" rel="noreferrer" size="sm">
-          {t('logs.viewPhotoOrVideo', 'View photo or video')}
+          {t('common.viewPhotoVideo')}
         </Anchor>
       )}
     </Stack>

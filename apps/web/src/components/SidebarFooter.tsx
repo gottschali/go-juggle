@@ -20,13 +20,13 @@ export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
       </Group>
       <Text size="xs" c="dimmed">
         <Trans
-          i18nKey="practiceTools.madeWithLoveBy"
+          i18nKey="app.madeLoveAli"
           components={{
             love: (
               <LoveIcon
                 size={11}
                 weight="fill"
-                aria-label={t('practiceTools.love', 'love')}
+                aria-label={t('app.love')}
                 style={{ verticalAlign: 'middle' }}
               />
             ),

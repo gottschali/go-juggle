@@ -23,50 +23,33 @@ export function VideoPatternCheck({ analysis }: { analysis: Analysis }) {
   return (
     <div>
       <TextInput
-        label={t('video.thePatternYouJuggled', 'The pattern you juggled')}
-        description={t(
-          'video.aSiteswapSuchAs531Or441ToCompareTheClip',
-          'A siteswap such as 531 or 441, to compare the clip against',
-        )}
+        label={t('video.check.patternJuggled')}
+        description={t('video.check.siteswap531441')}
         value={text}
         onChange={(event) => setText(event.currentTarget.value)}
-        error={
-          text.trim() && !pattern ? t('shared.invalidSiteswap', 'Invalid siteswap.') : undefined
-        }
+        error={text.trim() && !pattern ? t('common.invalidSiteswap') : undefined}
         w={260}
       />
       {check && (
         <Text size="sm" mt="xs">
           {check.missed > 0
-            ? t(
-                'video.patternCheckWithMissedThrows',
-                '{{matched}} of {{compared}} throws match the pattern. It has {{patternBalls}} balls, and {{missed}} throws were not seen. The clip shows {{clipBalls}} balls.',
-                {
-                  matched: check.matched,
-                  compared: check.compared,
-                  patternBalls: Number.isInteger(check.balls)
-                    ? check.balls
-                    : check.balls.toFixed(1),
-                  missed: check.missed,
-                  clipBalls: analysis.balls,
-                },
-              )
-            : t(
-                'video.patternCheckMatchedThrows',
-                '{{matched}} of {{compared}} throws match the pattern. It has {{patternBalls}} balls, and the clip shows {{clipBalls}} balls.',
-                {
-                  matched: check.matched,
-                  compared: check.compared,
-                  patternBalls: Number.isInteger(check.balls)
-                    ? check.balls
-                    : check.balls.toFixed(1),
-                  clipBalls: analysis.balls,
-                },
-              )}
+            ? t('video.check.matchedComparedThrowsMatch', {
+                matched: check.matched,
+                compared: check.compared,
+                patternBalls: Number.isInteger(check.balls) ? check.balls : check.balls.toFixed(1),
+                missed: check.missed,
+                clipBalls: analysis.balls,
+              })
+            : t('video.check.matchedComparedThrows', {
+                matched: check.matched,
+                compared: check.compared,
+                patternBalls: Number.isInteger(check.balls) ? check.balls : check.balls.toFixed(1),
+                clipBalls: analysis.balls,
+              })}
           {check.mismatches.length > 0 && (
             <Text span c="dimmed">
               {' '}
-              {t('video.patternMismatches', 'Different throws on beats {{mismatches}}{{more}}.', {
+              {t('video.check.differentThrowsBeats', {
                 mismatches: check.mismatches
                   .slice(0, 8)
                   .map((m) => `${m.beat} (${m.seen || 'none'}, not ${m.expected})`)

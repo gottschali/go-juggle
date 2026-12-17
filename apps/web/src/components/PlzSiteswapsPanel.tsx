@@ -50,8 +50,8 @@ export default function PlzSiteswapsPanel() {
     return (
       <Alert
         color={dangerColor}
-        title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
-          noun: t('plz.plzDataset', 'PLZ dataset'),
+        title={t('common.unableLoadNoun', {
+          noun: t('plz.dataset'),
         })}
       >
         {query.error.message}
@@ -65,20 +65,17 @@ export default function PlzSiteswapsPanel() {
         challenge={challenge}
         noun="postal codes"
         where="in its town"
-        pitch={t(
-          'plz.collectThemAllThePlzChallengeTracksWhich',
-          'Collect them all: the PLZ Challenge tracks which ones you have juggled in their town.',
-        )}
+        pitch={t('plz.collectThemPLZ')}
         summary={
           <>
             <Text span fw={600}>
               {entries.length}
             </Text>{' '}
-            {t('plz.postalCodesAreValidSiteswaps', 'postal codes are valid siteswaps')}
+            {t('plz.postalCodesValid')}
             {visibleEntries.length !== entries.length ? (
               <Text span c="dimmed">
                 {' '}
-                {t('plz.lengthShown', '({{length}} shown)', { length: visibleEntries.length })}
+                {t('plz.lengthShown', { length: visibleEntries.length })}
               </Text>
             ) : null}
           </>
@@ -87,8 +84,8 @@ export default function PlzSiteswapsPanel() {
 
       <Group gap="sm" wrap="wrap">
         <TextInput
-          placeholder={t('plz.searchPlzTownCantonSiteswap', 'Search PLZ, town, canton, siteswap')}
-          aria-label={t('common:search', 'Search')}
+          placeholder={t('plz.searchPLZTown')}
+          aria-label={t('common.search')}
           leftSection={<SearchIcon size={16} />}
           value={search}
           onChange={(event) => void setSearch(event.currentTarget.value)}
@@ -102,7 +99,7 @@ export default function PlzSiteswapsPanel() {
         />
       </Group>
 
-      <JugglingLoaderSuspense message={t('plz.loadingMap', 'Loading map...')}>
+      <JugglingLoaderSuspense message={t('plz.loadingMap')}>
         <PlzMap
           entries={visibleEntries}
           challenge={challenge}
@@ -122,8 +119,8 @@ export default function PlzSiteswapsPanel() {
             void setPage(null)
           }}
           data={[
-            { label: t('plz.byPlz', 'By PLZ'), value: 'plz' },
-            { label: t('plz.bySiteswap', 'By siteswap'), value: 'siteswap' },
+            { label: t('plz.byPLZ'), value: 'plz' },
+            { label: t('plz.siteswap'), value: 'siteswap' },
           ]}
         />
       </Group>

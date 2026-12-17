@@ -44,8 +44,8 @@ function RecentLogs({ logs }: { logs: PracticeLog[] }) {
           style={{ alignSelf: 'flex-start' }}
         >
           {all
-            ? t('shared.showFewer', 'Show fewer')
-            : t('trick.showAllLengthLogs', 'Show all {{length}} logs', { length: logs.length })}
+            ? t('common.showFewer')
+            : t('tricks.progress.showLengthLogs', { length: logs.length })}
         </Button>
       ) : null}
     </Stack>
@@ -91,15 +91,9 @@ export function TrickProgress({
           <Group gap={4}>
             <PracticeLogIcon size={16} aria-hidden />
             <Text size="sm" fw={500}>
-              {t('shared.logPractice', 'Log practice')}
+              {t('common.logPractice')}
             </Text>
-            <HelpLink
-              topic="practice"
-              label={t(
-                'trick.whatALogIsHowSessionsGroupThemAndThe',
-                'What a log is, how sessions group them, and the records they add up to',
-              )}
-            />
+            <HelpLink topic="practice" label={t('tricks.progress.whatLogHow')} />
           </Group>
           <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
           <RecentLogs logs={logs} />
@@ -109,7 +103,7 @@ export function TrickProgress({
       <Stack gap={4}>
         <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
           <Text size="sm" fw={500}>
-            {t('trick.records', 'Records')}
+            {t('tricks.progress.records')}
           </Text>
           {logs.length > 0 ? (
             <Group gap={2} wrap="nowrap">
@@ -121,14 +115,14 @@ export function TrickProgress({
                 onClick={() => setChartOpen((o) => !o)}
                 aria-expanded={chartOpen}
               >
-                {t('trick.progress', 'Progress')}
+                {t('tricks.progress.progress')}
               </Button>
             </Group>
           ) : null}
         </Group>
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
-            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('log', 0) })}
+            {t('common.noEntityYet', { entity: entityName('log', 0) })}
           </Text>
         ) : (
           <TrickRecordCard
@@ -141,7 +135,7 @@ export function TrickProgress({
         )}
         <Collapse expanded={chartOpen}>
           {chartOpen ? (
-            <JugglingLoaderSuspense message={t('trick.loadingChart', 'Loading chart...')}>
+            <JugglingLoaderSuspense message={t('tricks.progress.loadingChart')}>
               <TrickProgressionChart
                 logs={logs}
                 rate={rateQuery.data}
@@ -156,15 +150,9 @@ export function TrickProgress({
       <Stack gap={4} data-tour="goals">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {t('shared.goals', 'Goals')}
+            {t('common.goals')}
           </Text>
-          <HelpLink
-            topic="goals"
-            label={t(
-              'trick.goalsReadFromYourLogsAndGoalsYouTickOff',
-              'Goals read from your logs, and goals you tick off yourself',
-            )}
-          />
+          <HelpLink topic="goals" label={t('tricks.progress.goalsReadLogs')} />
         </Group>
         {sortGoals(goalsQuery.data ?? [], 'completion').map((g) => (
           <GoalRow key={g.id} goal={g} />

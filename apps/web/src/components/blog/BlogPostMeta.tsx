@@ -26,17 +26,17 @@ export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
     <Group gap={6}>
       {draft ? (
         <StatusMark icon={DraftIcon} color={draftColor}>
-          {t('blog.draftDevOnly', 'Draft (dev only)')}
+          {t('blog.draftDev')}
         </StatusMark>
       ) : null}
       {unlistedPreview ? (
         <StatusMark icon={PrivateIcon} color={draftColor}>
-          {t('blog.unlisted', 'Unlisted')}
+          {t('blog.unlisted')}
         </StatusMark>
       ) : null}
       {scheduled ? (
         <StatusMark icon={ScheduleIcon} color={draftColor}>
-          {t('blog.scheduledForPublishedDevOnly', 'Scheduled for {{published}} (dev only)', {
+          {t('blog.scheduledPublishedDev', {
             published: formatDay(post.published),
           })}
         </StatusMark>
@@ -49,9 +49,9 @@ export function BlogPostStatus({ post }: { post: BlogPostInfo }) {
 export function PinnedMark() {
   const { t } = useTranslation()
   return (
-    <Tooltip label={t('blog.pinned', 'Pinned')}>
+    <Tooltip label={t('blog.pinned')}>
       <Box component="span" c={accentColor} mr={8} style={{ verticalAlign: '-0.1em' }}>
-        <PinnedIcon size="0.9em" role="img" aria-label={t('blog.pinned', 'Pinned')} />
+        <PinnedIcon size="0.9em" role="img" aria-label={t('blog.pinned')} />
       </Box>
     </Tooltip>
   )
@@ -101,15 +101,15 @@ export function BlogByline({
         </Text>
       </Group>
       <Text size="sm" c="dimmed">
-        {t('blog.published', 'Published {{published}}', { published: formatDay(post.published) })}
+        {t('blog.published', { published: formatDay(post.published) })}
         {withUpdated && post.updated
-          ? t('blog.updated', '· Updated {{updated}}', { updated: formatDay(post.updated) })
+          ? t('blog.updated', { updated: formatDay(post.updated) })
           : null}
       </Text>
       <Group gap={4} wrap="nowrap">
         <ReadingTimeIcon size={14} aria-hidden />
         <Text size="sm" c="dimmed">
-          {t('blog.readingMinutesMinRead', '{{readingMinutes}} min read', {
+          {t('blog.readingMinutesMinRead', {
             readingMinutes: post.readingMinutes,
           })}
         </Text>

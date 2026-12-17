@@ -55,7 +55,7 @@ export const documentPages = [
   {
     to: '/jif',
     get label() {
-      return i18next.t('shared.jif', 'JIF')
+      return i18next.t('app.jIF')
     },
   },
 ]

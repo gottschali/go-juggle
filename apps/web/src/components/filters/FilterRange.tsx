@@ -40,8 +40,8 @@ export function FilterRange({
   description,
   size = 'md',
   thumbLabels = [
-    i18next.t('ui.lowestLabel', 'Lowest {{label}}', { label: label.toLowerCase() }),
-    i18next.t('ui.highestLabel', 'Highest {{label}}', { label: label.toLowerCase() }),
+    i18next.t('filters.lowestLabel', { label: label.toLowerCase() }),
+    i18next.t('filters.highestLabel', { label: label.toLowerCase() }),
   ],
   disabled,
 }: FilterRangeProps) {

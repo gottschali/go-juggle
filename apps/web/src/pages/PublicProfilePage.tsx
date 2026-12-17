@@ -40,15 +40,12 @@ export default function PublicProfilePage() {
     <Container size="lg">
       {profile.isError ? (
         profile.error instanceof HTTPError && profile.error.response.status === 404 ? (
-          <Title order={2}>{t('profile.profileUnavailable', 'Profile unavailable')}</Title>
+          <Title order={2}>{t('profile.publicProfile.unavailable')}</Title>
         ) : (
-          <ErrorAlert
-            error={profile.error}
-            title={t('profile.couldNotLoadThisProfile', 'Could not load this profile')}
-          />
+          <ErrorAlert error={profile.error} title={t('profile.publicProfile.loadProfileFailed')} />
         )
       ) : !data ? (
-        <Loader aria-label={t('profile.loadingJugglerProfile', 'Loading juggler profile')} />
+        <Loader aria-label={t('profile.publicProfile.loadingJugglerProfile')} />
       ) : (
         <Stack gap="lg">
           <Group wrap="nowrap">
@@ -65,7 +62,7 @@ export default function PublicProfilePage() {
           )}
           {data.signatureTrick && (
             <Stack gap={4}>
-              <Title order={4}>{t('profile.signatureTrick', 'Signature trick')}</Title>
+              <Title order={4}>{t('profile.signatureTrick')}</Title>
               <Anchor component={Link} to={trickHref(data.signatureTrick.id)}>
                 {data.signatureTrick.label}
               </Anchor>
@@ -73,7 +70,7 @@ export default function PublicProfilePage() {
           )}
           {data.currentProjects && (
             <Stack gap={4}>
-              <Title order={4}>{t('profile.currentProjects', 'Current projects')}</Title>
+              <Title order={4}>{t('profile.currentProjects')}</Title>
               <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {data.currentProjects}
               </Text>
@@ -97,7 +94,7 @@ export default function PublicProfilePage() {
           {posts.length > 0 && (
             <Stack component="section" aria-labelledby="profile-blog-posts" gap={4}>
               <Title id="profile-blog-posts" order={3}>
-                {t('profile.blogPosts', 'Blog posts')}
+                {t('profile.publicProfile.blogPosts')}
               </Title>
               {posts.map((post) => (
                 <Anchor key={post.slug} component={Link} to={blogPostHref(post.slug)}>
@@ -107,31 +104,27 @@ export default function PublicProfilePage() {
             </Stack>
           )}
           {lists.data && lists.data.lists.length > 0 ? (
-            <ListGroup title={t('shared.lists', 'Lists')} lists={lists.data.lists} />
+            <ListGroup title={t('common.lists')} lists={lists.data.lists} />
           ) : null}
           {/* The app's own accounts practise nothing: no stats or map. */}
           {data.builtIn ? null : <ProfileStats stats={data.stats} badges={data.badges} />}
           {data.builtIn ? null : data.map.length > 0 ? (
-            <Suspense
-              fallback={
-                <Loader aria-label={t('profile.loadingPracticeMap', 'Loading practice map')} />
-              }
-            >
+            <Suspense fallback={<Loader aria-label={t('profile.loadingPracticeMap')} />}>
               <PracticeMap points={data.map} />
             </Suspense>
           ) : showMapSharingNote ? (
             <Paper p="sm">
               <Stack gap="xs" align="flex-start">
-                <Title order={4}>{t('shared.practiceMap', 'Practice map')}</Title>
+                <Title order={4}>{t('profile.practiceMap')}</Title>
                 <Text size="sm" c="dimmed">
-                  <Trans i18nKey="profile.onlyYouCanSeeThisNoteTurnOnSharePractice">
+                  <Trans i18nKey="profile.publicProfile.seeNoteTurn">
                     Only you can see this note. Turn on{' '}
                     <strong>Share practice map on public profile</strong> in settings to show
                     approximate locations to visitors.
                   </Trans>
                 </Text>
                 <Anchor component={Link} to="/profile?tab=settings" size="sm">
-                  {t('profile.openProfileSettings', 'Open profile settings')}
+                  {t('profile.publicProfile.openProfileSettings')}
                 </Anchor>
               </Stack>
             </Paper>

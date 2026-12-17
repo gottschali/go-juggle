@@ -19,7 +19,7 @@ const FAILURE_MS = 8000
 /** Says that something failed, and why: the server's reason, or the error's. */
 export async function notifyFailure(
   err: unknown,
-  title = i18next.t('shared.somethingWentWrong', 'Something went wrong'),
+  title = i18next.t('app.somethingWentWrong'),
 ): Promise<void> {
   // A namespace, not `const { notifications } = await import(...)`: with
   // that destructuring, Rolldown splits some 40 modules the entry shares

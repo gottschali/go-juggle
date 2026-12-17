@@ -24,18 +24,18 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
   const losesAnimation =
     source.animation && JSON.stringify(source.animation) !== JSON.stringify(target.animation)
   const affected = [
-    { count: preview.links, label: t('shared.links', 'Links') },
-    { count: preview.references, label: t('shared.references', 'References') },
-    { count: preview.listEntries, label: t('community.listEntries', 'List entries') },
-    { count: preview.practiceRecords, label: t('community.practiceRecords', 'Practice records') },
+    { count: preview.links, label: t('common.links') },
+    { count: preview.references, label: t('common.references') },
+    { count: preview.listEntries, label: t('tricks.communityMerge.listEntries') },
+    { count: preview.practiceRecords, label: t('tricks.communityMerge.practiceRecords') },
   ]
 
   return (
     <Stack gap="sm">
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
         {[
-          { label: t('shared.keep', 'Keep'), trick: target },
-          { label: t('community.mergeFrom', 'Merge from'), trick: source },
+          { label: t('tricks.keep'), trick: target },
+          { label: t('tricks.communityMerge.merge'), trick: source },
         ].map(({ label, trick }) => (
           <Stack key={label} gap={4} miw={0} style={{ overflowWrap: 'anywhere' }}>
             <Text size="xs" c="dimmed">
@@ -44,22 +44,13 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
             <Text fw={600}>{trickLabel(trick)}</Text>
             <Text size="sm">
               {trick.siteswap
-                ? t('shared.siteswap2', 'Siteswap {{siteswap}}', { siteswap: trick.siteswap })
-                : t('community.noSiteswap', 'No siteswap')}
-              {trick.props != null ? (
-                <>
-                  {' '}
-                  {t('shared.countProps', {
-                    defaultValue_one: '{{count}} prop',
-                    defaultValue_other: '{{count}} props',
-                    count: trick.props,
-                  })}
-                </>
-              ) : null}
+                ? t('tricks.siteswap', { siteswap: trick.siteswap })
+                : t('tricks.communityMerge.noSiteswap')}
+              {trick.props != null ? <> {t('common.countProps', { count: trick.props })}</> : null}
               {trick.difficulty != null ? (
                 <>
                   {' '}
-                  {t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+                  {t('common.difficultyNM', {
                     n: trick.difficulty,
                     m: MAX_DIFFICULTY,
                   })}
@@ -68,14 +59,14 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
             </Text>
             {trick.publishedBy ? (
               <Text size="xs" c="dimmed">
-                {t('community.publishedByPublishedBy', 'Published by @{{publishedBy}}', {
+                {t('tricks.communityMerge.publishedPublishedBy', {
                   publishedBy: trick.publishedBy,
                 })}
               </Text>
             ) : null}
             {descriptionsDiffer ? (
               <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                {trick.description || t('community.noDescription', 'No description')}
+                {trick.description || t('tricks.communityMerge.noDescription')}
               </Text>
             ) : null}
           </Stack>
@@ -83,29 +74,19 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
       </SimpleGrid>
       <Text size="sm">
         <Trans
-          i18nKey="community.communityTrickMergeLinksSummary"
+          i18nKey="tricks.communityMerge.targetKeepsCatalog"
           values={{ target: trickLabel(target), source: trickLabel(source) }}
         />
       </Text>
       {source.description && descriptionsDiffer ? (
-        <Text size="sm">
-          {t(
-            'community.theSourceDescriptionWillBeDropped',
-            'The source description will be dropped.',
-          )}
-        </Text>
+        <Text size="sm">{t('tricks.communityMerge.sourceDescriptionDropped')}</Text>
       ) : null}
       {losesAnimation ? (
-        <Text size="sm">
-          {t(
-            'community.theSourcesCustomAnimationWillBeDropped',
-            'The source’s custom animation will be dropped.',
-          )}
-        </Text>
+        <Text size="sm">{t('tricks.communityMerge.sourcesCustomAnimation')}</Text>
       ) : null}
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          {t('community.sourceRecordsAffected', 'Source records affected')}
+          {t('tricks.communityMerge.sourceRecordsAffected')}
         </Text>
         {affected.map(({ count, label }) => (
           <Group key={label} justify="space-between">
@@ -118,21 +99,12 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
       </Stack>
       {preview.combinedListEntries > 0 ? (
         <Text size="sm" c="dimmed">
-          {t('shared.countListsAlreadyContainBothTricksThose', {
-            defaultValue_one:
-              '{{count}} list already contains both tricks. Those entries will be combined.',
-            defaultValue_other:
-              '{{count}} lists already contain both tricks. Those entries will be combined.',
-            count: preview.combinedListEntries,
-          })}
+          {t('tricks.communityMerge.countListsAlready', { count: preview.combinedListEntries })}
         </Text>
       ) : null}
       {preview.links > 0 || preview.references > 0 ? (
         <Text size="sm" c="dimmed">
-          {t(
-            'community.duplicateLinksAndReferencesAreCombined',
-            'Duplicate links and references are combined. References that would point to the surviving trick itself are dropped.',
-          )}
+          {t('tricks.communityMerge.duplicateLinksReferences')}
         </Text>
       ) : null}
     </Stack>
@@ -164,7 +136,7 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
     <Modal
       opened
       onClose={onClose}
-      title={t('community.mergeTrickLabel', 'Merge {{trickLabel}}', {
+      title={t('tricks.communityMerge.mergeTrickLabel', {
         trickLabel: trickLabel(trick),
       })}
       size={target ? 'md' : 'xl'}
@@ -172,17 +144,11 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
       {target ? (
         <Stack gap="sm">
           {preview.isPending ? (
-            <Loader aria-label={t('community.loadingMergePreview', 'Loading merge preview')} />
+            <Loader aria-label={t('tricks.communityMerge.loadingMergePreview')} />
           ) : null}
-          <ErrorAlert
-            error={preview.error}
-            title={t('community.couldNotPreviewTheMerge', 'Could not preview the merge')}
-          />
+          <ErrorAlert error={preview.error} title={t('tricks.communityMerge.previewMergeFailed')} />
           {preview.data ? <MergePreview preview={preview.data} /> : null}
-          <ErrorAlert
-            error={merge.error}
-            title={t('community.couldNotMergeTheTricks', 'Could not merge the tricks')}
-          />
+          <ErrorAlert error={merge.error} title={t('tricks.communityMerge.mergeTricksFailed')} />
           <Group justify="space-between">
             <Button
               variant="default"
@@ -191,7 +157,7 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
                 setTarget(null)
               }}
             >
-              {t('common:back', 'Back')}
+              {t('common.back')}
             </Button>
             <Button
               color={dangerColor}
@@ -199,7 +165,7 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
               disabled={!preview.isSuccess || preview.isFetching}
               onClick={() => merge.mutate(target.id)}
             >
-              {t('community.mergeTricks', 'Merge tricks')}
+              {t('tricks.communityMerge.mergeTricks')}
             </Button>
           </Group>
         </Stack>

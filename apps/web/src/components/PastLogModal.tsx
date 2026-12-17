@@ -14,22 +14,17 @@ export function PastLogModal({ opened, onClose }: { opened: boolean; onClose: ()
   const [at, setAt] = useState(() => toLocalInput(new Date().toISOString()))
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={t('logs.addAPastLog', 'Add a past log')}
-      size="sm"
-    >
+    <Modal opened={opened} onClose={onClose} title={t('practice.addPastLog')} size="sm">
       <Stack gap="xs">
         <TextInput
           type="datetime-local"
           size="xs"
-          label={t('logs.practiced', 'Practiced')}
+          label={t('practice.practiced')}
           value={at}
           onChange={(e) => setAt(e.currentTarget.value)}
         />
         <Text size="xs" c="dimmed">
-          {t('logs.loggedOnItsOwnOutsideAnySession', 'Logged on its own, outside any session.')}
+          {t('practice.loggedOutsideSession')}
         </Text>
         {at ? (
           <LogPracticeForm sessionId={null} performedAt={fromLocalInput(at).toISOString()} />

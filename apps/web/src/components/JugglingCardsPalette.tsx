@@ -54,12 +54,8 @@ export function JugglingCardsPalette({
       {inProgress && others.length > 0 && (
         <div>
           <UnstyledButton onClick={() => setShowOtherStates((v) => !v)} className={classes.toggle}>
-            {showOtherStates ? t('jugglingCards.hide', 'Hide') : t('shared.show', 'Show')}{' '}
-            {t('shared.countOtherStartingStatesStartANewPattern', {
-              defaultValue_one: '{{count}} other starting state (start a new pattern)',
-              defaultValue_other: '{{count}} other starting states (start a new pattern)',
-              count: others.length,
-            })}
+            {showOtherStates ? t('cards.hide') : t('common.show')}{' '}
+            {t('cards.countOtherStarting', { count: others.length })}
           </UnstyledButton>
           {showOtherStates && (
             <Stack gap="lg" mt="sm" opacity={0.5}>
@@ -102,7 +98,7 @@ function CardGroup({
     <div>
       {showLabel && (
         <Text size="xs" c="dimmed" mb={4}>
-          {t('jugglingCards.fromState', 'from state')}{' '}
+          {t('cards.state')}{' '}
           <Text component="span" fw={600}>
             {compositionLabel(arrival)}
           </Text>

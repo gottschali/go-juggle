@@ -27,24 +27,19 @@ function LandingPage() {
       <Stack gap="xl">
         <Stack gap="md" maw={720} py={{ base: 'md', sm: 'xl' }}>
           <Title order={1} fz={{ base: 40, sm: 56 }}>
-            {t('landing.goJuggle2', 'Go Juggle!')}
+            {t('landing.home.goJuggle')}
           </Title>
-          <Text size="lg">
-            {t(
-              'landing.goJuggleIsTheSwissArmyKnifeForSiteswaps',
-              'Go Juggle is the Swiss army knife for siteswaps and juggling. It lets you explore tricks, organize them in your library, track your training, and visualize the mathematics underneath. All in one place.',
-            )}
-          </Text>
+          <Text size="lg">{t('landing.home.goJuggleSwiss')}</Text>
           <TrySiteswap />
           <Group gap="sm">
             <LoginButton
-              label={t('landing.createAFreeAccount', 'Create a free account')}
+              label={t('landing.home.createFreeAccount')}
               mode="register"
               size="md"
               variant="filled"
             />
             <Button component={Link} to="/apps/siteswap" size="md" variant="light">
-              {t('landing.exploreSiteswaps', 'Explore siteswaps')}
+              {t('landing.home.exploreSiteswaps')}
             </Button>
           </Group>
         </Stack>
@@ -85,6 +80,6 @@ export function HomePage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   // Briefly, rather than the pitch flashing up before a returning juggler's home.
-  if (me.isLoading) return <JugglingLoader message={t('shared.loading', 'Loading...')} />
+  if (me.isLoading) return <JugglingLoader message={t('common.loading')} />
   return me.data ? <SignedInHome /> : <LandingPage />
 }

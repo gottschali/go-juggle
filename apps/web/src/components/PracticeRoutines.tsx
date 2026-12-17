@@ -30,15 +30,9 @@ export function PracticeRoutines() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {t('routines.routines', 'Routines')}
+            {t('plans.routines')}
           </Text>
-          <HelpLink
-            topic="plans"
-            label={t(
-              'routines.plansRoutinesTheBarAndSpacedRepetition',
-              'Plans, routines, the bar and spaced repetition: how the app decides what to practise',
-            )}
-          />
+          <HelpLink topic="plans" label={t('plans.routinesBar')} />
           {templates.length > 0 ? (
             <Badge size="xs" color={plannedColor}>
               {templates.length}
@@ -51,12 +45,12 @@ export function PracticeRoutines() {
           leftSection={<AddIcon size={14} />}
           onClick={() => setCreating(true)}
         >
-          {t('shared.newEntity', 'New {{entity}}', { entity: entityName('routine', 1) })}
+          {t('common.newEntity', { entity: entityName('routine', 1) })}
         </Button>
       </Group>
       {templates.length === 0 ? (
         <Text size="xs" c="dimmed">
-          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('routine', 0) })}
+          {t('common.noEntityYet', { entity: entityName('routine', 0) })}
         </Text>
       ) : (
         <Stack gap={6}>

@@ -38,7 +38,7 @@ const ringColor: Record<PathwayStatus, string> = {
 const statusText: Record<PathwayStatus, string> = {
   done: 'Done',
   get next() {
-    return i18next.t('list.nextUp', 'Next up')
+    return i18next.t('common.next')
   },
   later: 'Later',
 }
@@ -180,7 +180,7 @@ export function ListPathwayGraph({
   }
   const label = (id: string) => {
     const e = byId.get(id)
-    return e ? nodeLabel(e) : t('list.anItem', 'an item')
+    return e ? nodeLabel(e) : t('graph.pathwayGraph.item')
   }
   const drawn = (list: PathwayEdge[]) =>
     list.filter((e) => layout.place.has(e.from) && layout.place.has(e.to))
@@ -197,21 +197,9 @@ export function ListPathwayGraph({
       {editable ? (
         <Text size="xs" c="dimmed" mb={4} aria-live="polite">
           {picked
-            ? t(
-                'list.chooseWhatComesAfterLabelOrChooseItAgain',
-                'Choose what comes after {{label}}, or choose it again (or press Escape) to cancel.',
-                { label: label(picked) },
-              )
-            : t(
-                'list.chooseAnItemThenTheOneThatComesAfterIt',
-                'Choose an item, then the one that comes after it. Click a solid line to take it away.',
-              )}
-          {suggestions.length > 0 &&
-            !picked &&
-            t(
-              'list.dashedLinesArePrerequisitesFromTheTrick',
-              ' Dashed lines are prerequisites from the trick pages. Click one to add it.',
-            )}
+            ? t('graph.pathwayGraph.chooseWhatComes', { label: label(picked) })
+            : t('graph.pathwayGraph.chooseItemComes')}
+          {suggestions.length > 0 && !picked && t('graph.pathwayGraph.dashedLinesPrerequisites')}
         </Text>
       ) : null}
       {center !== null ? (
@@ -220,18 +208,17 @@ export function ListPathwayGraph({
             size="xs"
             w={220}
             searchable
-            aria-label={t('list.centreThePathOn', 'Centre the path on')}
+            aria-label={t('graph.pathwayGraph.centrePath')}
             allowDeselect={false}
             data={entries.map((e) => ({ value: e.id, label: nodeLabel(e) }))}
             value={center}
             onChange={(id) => id && setChosen(id)}
           />
           <Text size="xs" c="dimmed">
-            {t(
-              'list.lengthOfEntriesWhatLeadsToItAndWhatIt',
-              '{{length}} of {{entries}}: what leads to it and what it unlocks. Click a trick to centre on it.',
-              { length: shown.length, entries: entries.length },
-            )}
+            {t('graph.pathwayGraph.lengthEntriesWhat', {
+              length: shown.length,
+              entries: entries.length,
+            })}
           </Text>
         </Group>
       ) : null}
@@ -290,11 +277,10 @@ export function ListPathwayGraph({
                   style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
                   role="button"
                   tabIndex={0}
-                  aria-label={t(
-                    'list.takeAwayLabelAfterFrom',
-                    'Take away: {{label}} after {{from}}',
-                    { label: label(e.to), from: label(e.from) },
-                  )}
+                  aria-label={t('graph.pathwayGraph.takeAwayLabel', {
+                    label: label(e.to),
+                    from: label(e.from),
+                  })}
                   onClick={() => onRemoveEdge?.(e.from, e.to)}
                   onKeyDown={(ev) => {
                     if (ev.key === 'Enter' || ev.key === ' ') {
@@ -336,11 +322,10 @@ export function ListPathwayGraph({
                     style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
                     role="button"
                     tabIndex={0}
-                    aria-label={t(
-                      'list.addTheSuggestedConnectionLabelAfterFrom',
-                      'Add the suggested connection: {{label}} after {{from}}',
-                      { label: label(e.to), from: label(e.from) },
-                    )}
+                    aria-label={t('graph.pathwayGraph.addSuggestedConnection', {
+                      label: label(e.to),
+                      from: label(e.from),
+                    })}
                     onClick={() => onAddEdge?.(e.from, e.to)}
                     onKeyDown={(ev) => {
                       if (ev.key === 'Enter' || ev.key === ' ') {
@@ -358,14 +343,14 @@ export function ListPathwayGraph({
               const { x, y } = pos(entry.id)
               // Beside the item's link rather than in it, over its bottom right corner.
               return (
-                <Tooltip key={entry.id} label={t('list.iCanDoThis', 'I can do this')} withArrow>
+                <Tooltip key={entry.id} label={t('graph.pathwayGraph.iCanDo')} withArrow>
                   <Checkbox
                     size="xs"
                     pos="absolute"
                     left={x + NODE_W - 24}
                     top={y + NODE_H - 24}
                     style={{ zIndex: 1 }}
-                    aria-label={t('list.iCanDoNodeLabel', 'I can do {{nodeLabel}}', {
+                    aria-label={t('graph.pathwayGraph.nodeLabel', {
                       nodeLabel: nodeLabel(entry),
                     })}
                     checked={tick.ticked.has(entry.id)}
@@ -398,7 +383,7 @@ export function ListPathwayGraph({
                     size={14}
                     color={ringColor.done}
                     role="img"
-                    aria-label={t('common:done', 'Done')}
+                    aria-label={t('common.done')}
                   />
                 ) : null}
               </Group>
@@ -414,14 +399,7 @@ export function ListPathwayGraph({
                   </Text>
                 )}
                 {beyond > 0 ? (
-                  <Text
-                    size="xs"
-                    c="dimmed"
-                    title={t(
-                      'list.connectionsOutsideThisViewCentreOnItTo',
-                      'Connections outside this view: centre on it to see them',
-                    )}
-                  >
+                  <Text size="xs" c="dimmed" title={t('graph.pathwayGraph.connectionsOutsideView')}>
                     +{beyond}
                   </Text>
                 ) : null}
@@ -436,7 +414,7 @@ export function ListPathwayGraph({
             height: NODE_H,
             padding: '4px 8px',
             borderRadius: 'var(--mantine-radius-sm)',
-            border: t('list.valPxSolidVal2', '{{val}}px solid {{val2}}', {
+            border: t('graph.pathwayGraph.valPxSolid', {
               val: state === 'next' || selected || centred ? 2 : 1,
               val2: selected || centred ? themeVar(accentColor) : ringColor[state],
             }),

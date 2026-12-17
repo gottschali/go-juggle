@@ -52,41 +52,18 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
   const plain = achieved.length - milestones
   const goals =
     (milestones > 0
-      ? i18next.t('shared.countMilestonesReached', {
-          defaultValue_one: ', {{count}} milestone reached',
-          defaultValue_other: ', {{count}} milestones reached',
-          count: milestones,
-        })
+      ? i18next.t('practice.activityHeatmap.countMilestonesReached', { count: milestones })
       : '') +
-    (plain > 0
-      ? i18next.t('shared.countGoalsAchieved', {
-          defaultValue_one: ', {{count}} goal achieved',
-          defaultValue_other: ', {{count}} goals achieved',
-          count: plain,
-        })
-      : '')
+    (plain > 0 ? i18next.t('practice.activityHeatmap.countGoalsAchieved', { count: plain }) : '')
   if (!day)
-    return i18next.t('activity.whenNoPracticeGoals', '{{when}}: no practice{{goals}}', {
+    return i18next.t('practice.activityHeatmap.whenNoPractice', {
       when,
       goals,
     })
   const parts = []
-  if (day.logs > 0)
-    parts.push(
-      i18next.t('shared.countLogs', {
-        defaultValue_one: '{{count}} log',
-        defaultValue_other: '{{count}} logs',
-        count: day.logs,
-      }),
-    )
+  if (day.logs > 0) parts.push(i18next.t('practice.activityHeatmap.countLogs', { count: day.logs }))
   if (day.sessions > 0)
-    parts.push(
-      i18next.t('shared.countSessions', {
-        defaultValue_one: '{{count}} session',
-        defaultValue_other: '{{count}} sessions',
-        count: day.sessions,
-      }),
-    )
+    parts.push(i18next.t('practice.activityHeatmap.countSessions', { count: day.sessions }))
   if (day.seconds > 0) parts.push(formatDuration(day.seconds))
   return `${when}: ${parts.join(', ')}${goals}`
 }
@@ -195,7 +172,7 @@ export function ActivityHeatmap({
           width={width}
           height={height}
           role="img"
-          aria-label={t('activity.practiceActivityCalendar', 'Practice activity calendar')}
+          aria-label={t('practice.activityHeatmap.activityCalendar')}
           style={{ display: 'block' }}
         >
           {months.map((m) => (
@@ -223,7 +200,7 @@ export function ActivityHeatmap({
       </ScrollArea>
       <Group gap={4} justify="flex-end">
         <Text size="xs" c="dimmed">
-          {t('shared.less', 'Less')}
+          {t('common.less')}
         </Text>
         {levelColors.map((color, i) => (
           <svg key={i} width={CELL} height={CELL} aria-hidden>
@@ -231,7 +208,7 @@ export function ActivityHeatmap({
           </svg>
         ))}
         <Text size="xs" c="dimmed">
-          {t('shared.more', 'More')}
+          {t('common.more')}
         </Text>
         {achievements.some((a) => !a.goal.milestone) ? (
           <>
@@ -240,7 +217,7 @@ export function ActivityHeatmap({
               <circle cx={CELL / 2} cy={CELL / 2} r={GOAL_DOT} fill={activityAchievementColor} />
             </svg>
             <Text size="xs" c="dimmed">
-              {t('activity.goalAchieved', 'Goal achieved')}
+              {t('practice.activityHeatmap.goalAchieved')}
             </Text>
           </>
         ) : null}
@@ -251,7 +228,7 @@ export function ActivityHeatmap({
               <circle cx={CELL / 2} cy={CELL / 2} r={MILESTONE_DOT} fill={milestoneColor} />
             </svg>
             <Text size="xs" c="dimmed">
-              {t('shared.milestone', 'Milestone')}
+              {t('common.milestone')}
             </Text>
           </>
         ) : null}

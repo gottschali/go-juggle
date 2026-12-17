@@ -21,19 +21,19 @@ const MODES: { value: FilterMode; label: string }[] = [
   {
     value: 'include',
     get label() {
-      return i18next.t('shared.include', 'Include')
+      return i18next.t('common.include')
     },
   },
   {
     value: 'only',
     get label() {
-      return i18next.t('glossary.only', 'Only')
+      return i18next.t('filters.only')
     },
   },
   {
     value: 'exclude',
     get label() {
-      return i18next.t('glossary.exclude', 'Exclude')
+      return i18next.t('filters.exclude')
     },
   },
 ]

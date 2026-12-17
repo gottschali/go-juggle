@@ -31,7 +31,7 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
     <Modal
       opened={achievement !== null}
       onClose={onClose}
-      title={t('siteswapGame.congratulations', 'Congratulations')}
+      title={t('game.congratulations.congratulations')}
       centered
       // Above the full screen game (300) and below the confetti (500).
       zIndex={450}
@@ -45,8 +45,8 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
             <Stack gap={2}>
               <Text fw={700} size="lg">
                 {achievement.kind === 'hardcore-record'
-                  ? t('siteswapGame.aNewHardcoreRecord', 'A new hardcore record!')
-                  : t('siteswapGame.youClearedTheGame', 'You cleared the game!')}
+                  ? t('game.congratulations.newHardcoreRecord')
+                  : t('game.congratulations.clearedGame')}
               </Text>
               <Text c="dimmed">{achievementTitle(achievement, LEVELS.length)}</Text>
             </Stack>
@@ -61,16 +61,16 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
               <ShareButton
                 size={22}
                 content={() => ({
-                  title: t('siteswapGame.siteswapGame', 'Siteswap Game'),
+                  title: t('game.congratulations.siteswapGame'),
                   text: shareText(achievement, reached(achievement)),
                   url: `${window.location.origin}/apps/game`,
                 })}
               />
               <Text size="sm" c="dimmed">
-                {t('siteswapGame.challengeAFriend', 'Challenge a friend')}
+                {t('game.congratulations.challengeFriend')}
               </Text>
             </Group>
-            <Button onClick={onClose}>{t('siteswapGame.keepPlaying', 'Keep playing')}</Button>
+            <Button onClick={onClose}>{t('game.congratulations.keepPlaying')}</Button>
           </Group>
         </Stack>
       )}

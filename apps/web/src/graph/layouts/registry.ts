@@ -15,19 +15,19 @@ export const LAYOUT_OPTIONS: { value: LayoutId; label: string }[] = [
   {
     value: 'force',
     get label() {
-      return i18next.t('stateGraph.force', 'Force')
+      return i18next.t('graph.force')
     },
   },
   {
     value: 'circle',
     get label() {
-      return capitalizeFirst(i18next.t('shared.circle', 'Circle'))
+      return capitalizeFirst(i18next.t('common.circle'))
     },
   },
   {
     value: 'concentric',
     get label() {
-      return i18next.t('stateGraph.concentric', 'Concentric')
+      return i18next.t('graph.concentric')
     },
   },
 ]

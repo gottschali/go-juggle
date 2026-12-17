@@ -16,19 +16,13 @@ const REFERENCES: Reference[] = [
   {
     id: 'bcks19',
     get authors() {
-      return i18next.t('jugglingCards.sButlerJChoiKKimKSeo', 'S. Butler, J. Choi, K. Kim, K. Seo')
+      return i18next.t('cards.sButlerJ')
     },
     get title() {
-      return i18next.t(
-        'jugglingCards.enumeratingMultiplexJugglingPatterns',
-        'Enumerating Multiplex Juggling Patterns',
-      )
+      return i18next.t('cards.enumeratingMultiplexJuggling')
     },
     get venue() {
-      return i18next.t(
-        'jugglingCards.jIntegerSeq222019Article1917',
-        'J. Integer Seq. 22 (2019), Article 19.1.7',
-      )
+      return i18next.t('cards.jIntegerSeq')
     },
     url: 'https://cs.uwaterloo.ca/journals/JIS/VOL22/Butler/butler12.html',
   },
@@ -95,7 +89,7 @@ export default function JugglingCardsPanel() {
   return (
     <Stack gap="xl">
       <Text size="sm" c="dimmed">
-        <Trans i18nKey="jugglingCards.jugglingCardsBuildPatternsWithNBalls">
+        <Trans i18nKey="cards.jugglingCardsBuild">
           Juggling cards build patterns with <i>n</i> balls, where the hand catches and throws at
           most <i>m</i> balls per beat. Each card shows an arrival grouping on the left and a
           departure grouping on the right; the bottom group (if any) drops to the hand and is
@@ -109,11 +103,7 @@ export default function JugglingCardsPanel() {
       </Group>
 
       <Text size="sm" c="dimmed">
-        {t('shared.countCardsForTheseParameters', {
-          defaultValue_one: '{{count}} card for these parameters.',
-          defaultValue_other: '{{count}} cards for these parameters.',
-          count: cards.length,
-        })}
+        {t('cards.countCardsParameters', { count: cards.length })}
       </Text>
 
       <JugglingCardsImport onImport={handleImport} />

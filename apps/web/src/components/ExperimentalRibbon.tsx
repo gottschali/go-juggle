@@ -27,7 +27,7 @@ interface ExperimentalRibbonProps {
  */
 export function ExperimentalRibbon({
   children,
-  label = i18next.t('ui.beta', 'Beta'),
+  label = i18next.t('app.experimentalRibbon.beta'),
 }: ExperimentalRibbonProps) {
   const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
@@ -44,7 +44,7 @@ export function ExperimentalRibbon({
           size="xs"
           radius="sm"
           onClick={open}
-          aria-label={t('ui.labelSendFeedback', '{{label}}: send feedback', { label })}
+          aria-label={t('app.experimentalRibbon.labelSendFeedback', { label })}
         >
           {label}
         </Badge>
@@ -78,9 +78,9 @@ export function BetaMark({
   return (
     <>
       <Tooltip label={betaTooltip} multiline maw={280}>
-        <UnstyledButton onClick={open} aria-label={t('ui.betaSendFeedback', 'Beta: send feedback')}>
+        <UnstyledButton onClick={open} aria-label={t('app.experimentalRibbon.betaSendFeedback')}>
           <StatusMark icon={ExperimentalIcon} color={experimentalColor}>
-            {t('ui.beta', 'Beta')}
+            {t('app.experimentalRibbon.beta')}
           </StatusMark>
         </UnstyledButton>
       </Tooltip>
@@ -98,10 +98,7 @@ export function BetaMark({
 export function AppBetaMark() {
   const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
-  const tooltip = t(
-    'ui.goJuggleIsStillEarlyMuchIsMovingClickTo',
-    "Go Juggle is still early: much is moving. Click to tell us what you think or what doesn't work",
-  )
+  const tooltip = t('app.experimentalRibbon.goJuggleStill')
   return (
     <>
       <Tooltip label={tooltip} multiline maw={280}>
@@ -116,9 +113,9 @@ export function AppBetaMark() {
           size="xs"
           radius="sm"
           onClick={open}
-          aria-label={t('ui.betaSendFeedback', 'Beta: send feedback')}
+          aria-label={t('app.experimentalRibbon.betaSendFeedback')}
         >
-          {t('ui.beta', 'Beta')}
+          {t('app.experimentalRibbon.beta')}
         </Badge>
       </Tooltip>
       <Tooltip label={tooltip} multiline maw={280}>
@@ -127,7 +124,7 @@ export function AppBetaMark() {
           variant="transparent"
           c={experimentalColor}
           onClick={open}
-          aria-label={t('ui.betaSendFeedback', 'Beta: send feedback')}
+          aria-label={t('app.experimentalRibbon.betaSendFeedback')}
         >
           <ExperimentalIcon size={18} />
         </ActionIcon>

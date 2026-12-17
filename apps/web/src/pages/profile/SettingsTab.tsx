@@ -54,10 +54,10 @@ export function SettingsTab() {
       <ProfileSettings />
       <Paper p="md" radius="md">
         <Stack gap="sm">
-          <Title order={5}>{t('profile.appearance', 'Appearance')}</Title>
+          <Title order={5}>{t('profile.settings.appearance')}</Title>
           <Stack gap={4}>
             <Text size="sm" fw={500}>
-              {t('profile.colorScheme', 'Color scheme')}
+              {t('profile.settings.colorScheme')}
             </Text>
             <SegmentedControl
               value={settings.colorScheme}
@@ -72,17 +72,14 @@ export function SettingsTab() {
                 update.mutate({ colorScheme })
               }}
               data={[
-                { value: 'auto', label: t('profile.system', 'System') },
-                { value: 'light', label: t('profile.light', 'Light') },
-                { value: 'dark', label: t('profile.dark', 'Dark') },
+                { value: 'auto', label: t('profile.settings.system') },
+                { value: 'light', label: t('profile.settings.light') },
+                { value: 'dark', label: t('profile.settings.dark') },
               ]}
               w={300}
             />
             <Text size="xs" c="dimmed">
-              {t(
-                'profile.systemFollowsYourDevicesLightOrDarkMode',
-                "System follows your device's light or dark mode.",
-              )}
+              {t('profile.settings.systemFollowsDevices')}
             </Text>
           </Stack>
         </Stack>
@@ -95,16 +92,13 @@ export function SettingsTab() {
       />
       <Paper p="md" radius="md">
         <Stack gap="sm">
-          <Title order={5}>{t('shared.practice', 'Practice')}</Title>
+          <Title order={5}>{t('common.practice')}</Title>
           <NumberInput
-            label={t('profile.snoozeSuggestionsFor', 'Snooze suggestions for')}
-            description={t(
-              'profile.snoozingATrickInHaventPracticedInAWhile',
-              'Snoozing a trick in "Haven\'t practiced in a while" hides it this many days.',
-            )}
+            label={t('profile.settings.snoozeSuggestions')}
+            description={t('profile.settings.snoozingTrickHavent')}
             rightSection={
               <Text size="xs" c="dimmed" pr="xs">
-                {t('profile.days', 'days')}
+                {t('profile.settings.days')}
               </Text>
             }
             rightSectionWidth={44}
@@ -126,8 +120,8 @@ export function SettingsTab() {
           />
           {update.isError ? (
             <Text size="xs" c={dangerColor}>
-              {t('shared.labelWithColon', '{{label}}:', {
-                label: t('shared.couldNotSave', 'Could not save'),
+              {t('common.label', {
+                label: t('common.saveFailed'),
               })}{' '}
               {errorMessage(update.error)}
             </Text>
@@ -136,13 +130,10 @@ export function SettingsTab() {
       </Paper>
       <Paper p="md" radius="md">
         <Stack gap="sm">
-          <Title order={5}>{t('shared.email', 'Email')}</Title>
+          <Title order={5}>{t('common.email')}</Title>
           <Switch
-            label={t('shared.emailMeAboutNews', 'Email me about news')}
-            description={t(
-              'shared.nowAndThenAboutNewFeaturesYourAddressIs',
-              'Now and then, about new features. Your address is never shared with third parties.',
-            )}
+            label={t('common.emailNews')}
+            description={t('common.nowNewFeatures')}
             checked={settings.newsEmails}
             disabled={update.isPending}
             onChange={(e) => update.mutate({ newsEmails: e.currentTarget.checked })}
@@ -151,12 +142,9 @@ export function SettingsTab() {
       </Paper>
       <Paper p="md" radius="md">
         <Stack gap="sm" align="flex-start">
-          <Title order={5}>{t('shared.guidedTour', 'Guided tour')}</Title>
+          <Title order={5}>{t('common.guidedTour')}</Title>
           <Text size="sm" c="dimmed">
-            {t(
-              'profile.aWalkThroughThePracticeSideStepByStepAdd',
-              'A walk through the practice side, step by step: add and copy tricks, find them, set a goal, put it on a list, and log your practice.',
-            )}
+            {t('profile.settings.walkThroughPractice')}
           </Text>
           <Button
             size="xs"
@@ -169,8 +157,8 @@ export function SettingsTab() {
             }}
           >
             {settings.tourCompleted
-              ? t('profile.takeTheTourAgain', 'Take the tour again')
-              : t('profile.theTourIsRunning', 'The tour is running')}
+              ? t('profile.settings.takeTourAgain')
+              : t('profile.settings.tourRunning')}
           </Button>
         </Stack>
       </Paper>
@@ -200,20 +188,15 @@ function AccountSettings() {
   return (
     <Paper p="md" radius="md">
       <Stack gap="sm">
-        <Title order={5}>{t('profile.account', 'Account')}</Title>
+        <Title order={5}>{t('profile.settings.account')}</Title>
         {me?.isGuest ? (
           <Stack gap="xs">
-            <Text size="sm">
-              {t(
-                'profile.youAreUsingAGuestAccountYourPracticeIs',
-                'You are using a guest account. Your practice is only in this browser and not backed up.',
-              )}
-            </Text>
+            <Text size="sm">{t('profile.settings.usingGuestAccount')}</Text>
             <UpgradeForm />
           </Stack>
         ) : me ? (
           <Text size="sm">
-            {t('profile.signedInAs', 'Signed in as')} <b>{me.username}</b> ({me.email})
+            {t('profile.settings.signed')} <b>{me.username}</b> ({me.email})
           </Text>
         ) : null}
         <Group>
@@ -226,7 +209,7 @@ function AccountSettings() {
             }
             loading={logoutMutation.isPending}
           >
-            {t('profile.logOut', 'Log out')}
+            {t('profile.settings.log')}
           </Button>
         </Group>
       </Stack>
@@ -235,27 +218,16 @@ function AccountSettings() {
         onClose={() => setAsking(false)}
         title={
           me?.isGuest
-            ? t('profile.logOutOfTheGuestAccount', 'Log out of the guest account?')
-            : t('profile.logOutWithUnsyncedPractice', 'Log out with unsynced practice?')
+            ? t('profile.settings.logGuestAccount')
+            : t('profile.settings.logUnsyncedPractice')
         }
       >
         <Stack gap="sm">
           {me?.isGuest ? (
-            <Text size="sm">
-              {t(
-                'profile.aGuestAccountIsKeptByThisBrowserAlone',
-                'A guest account is kept by this browser alone. Logging out loses everything in it for good. Add an email above to keep it.',
-              )}
-            </Text>
+            <Text size="sm">{t('profile.settings.guestAccountKept')}</Text>
           ) : (
             <Text size="sm">
-              {t('shared.countWritesAreOnThisDeviceAndNotOnThe', {
-                defaultValue_one:
-                  '{{count}} write is on this device and not on the server yet. Keep them and they go out when you log in again, or discard them.',
-                defaultValue_other:
-                  '{{count}} writes are on this device and not on the server yet. Keep them and they go out when you log in again, or discard them.',
-                count: unsent.length,
-              })}
+              {t('profile.settings.countWritesDevice', { count: unsent.length })}
             </Text>
           )}
           <Group justify="flex-end">
@@ -269,7 +241,7 @@ function AccountSettings() {
                   logoutMutation.mutate()
                 }}
               >
-                {t('shared.discard', 'Discard')}
+                {t('common.discard')}
               </Button>
             )}
             <Button
@@ -280,9 +252,7 @@ function AccountSettings() {
                 logoutMutation.mutate()
               }}
             >
-              {me?.isGuest
-                ? t('profile.logOutAnyway', 'Log out anyway')
-                : t('profile.keepForNextLogIn', 'Keep for next log in')}
+              {me?.isGuest ? t('profile.settings.logAnyway') : t('profile.settings.keepNextLog')}
             </Button>
           </Group>
         </Stack>

@@ -22,10 +22,7 @@ export function useAnnouncements(): {
   const dismissOnServer = useMutation({
     mutationFn: dismissAnnouncement,
     meta: {
-      errorTitle: i18next.t(
-        'shared.couldNotDismissTheAnnouncement',
-        'Could not dismiss the announcement',
-      ),
+      errorTitle: i18next.t('app.dismissAnnouncementFailed'),
     },
     // A failed dismissal brings the announcement back.
     onSettled: () => queryClient.invalidateQueries({ queryKey: announcementQueries.all() }),

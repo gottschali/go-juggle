@@ -243,7 +243,7 @@ function LineDiagram({
         role={interactive ? 'group' : 'img'}
         aria-label={
           label ??
-          t('ui.ladderDiagramOfNotation', 'Ladder diagram of {{notation}}', {
+          t('siteswap.diagram.ladderDiagramNotation', {
             notation: model.notation,
           })
         }
@@ -370,9 +370,7 @@ function LineDiagram({
                 style={pick ? { cursor: 'pointer' } : undefined}
                 role={pick ? 'button' : undefined}
                 tabIndex={pick ? 0 : undefined}
-                aria-label={
-                  pick ? t('ui.beatSite', 'Beat {{site}}', { site: site + 1 }) : undefined
-                }
+                aria-label={pick ? t('siteswap.diagram.beatSite', { site: site + 1 }) : undefined}
                 onKeyDown={
                   pick
                     ? (e) => {
@@ -493,7 +491,7 @@ function LineDiagram({
             fontWeight="700"
             fill="var(--mantine-color-text)"
           >
-            {t('ui.stateText', 'state {{text}}', { text: beatState.text })}
+            {t('siteswap.diagram.stateText', { text: beatState.text })}
           </text>
         ) : null}
       </svg>
@@ -540,7 +538,7 @@ function CircleDiagram({
       role={interactive ? 'group' : 'img'}
       aria-label={
         label ??
-        t('ui.permutationCircleOfNotation', 'Permutation circle of {{notation}}', {
+        t('siteswap.diagram.permutationCircleNotation', {
           notation: model.notation,
         })
       }
@@ -673,11 +671,11 @@ function CircleDiagram({
                 tabIndex={0}
                 aria-label={
                   n.throw
-                    ? t('ui.beatSiteThrowToChar', 'Beat {{site}}, throw {{throwToChar}}', {
+                    ? t('siteswap.diagram.beatSiteThrow', {
                         site: site + 1,
                         throwToChar: throwToChar(n.throw.height),
                       })
-                    : t('ui.beatSite', 'Beat {{site}}', { site: site + 1 })
+                    : t('siteswap.diagram.beatSite', { site: site + 1 })
                 }
                 onClick={pick}
                 onKeyDown={(e) => {

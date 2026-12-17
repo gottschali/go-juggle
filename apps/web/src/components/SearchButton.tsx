@@ -21,11 +21,11 @@ export function SearchButton({ onClick }: { onClick: () => void }) {
       <Group gap="xs" wrap="nowrap">
         <SearchIcon size={18} />
         <Text size="md" c="dimmed" flex={1}>
-          {t('common:search', 'Search')}
+          {t('common.search')}
         </Text>
         {/* aria-keyshortcuts says it to a screen reader. */}
         <Kbd size="xs" visibleFrom="sm" aria-hidden>
-          {mac ? t('ui.k', '⌘K') : t('ui.ctrlk', 'Ctrl+K')}
+          {mac ? t('app.k') : t('app.ctrlK')}
         </Kbd>
       </Group>
     </UnstyledButton>

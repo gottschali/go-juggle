@@ -46,7 +46,7 @@ function RoutineMenuItems({ onAdd }: { onAdd: (templateId: string) => Promise<un
   return (
     <>
       <Menu.Divider />
-      <Menu.Label>{t('list.addToARoutine', 'Add to a routine')}</Menu.Label>
+      <Menu.Label>{t('lists.saveToList.addRoutine')}</Menu.Label>
       {templates.map((template) => (
         <Menu.Item
           key={template.id}
@@ -85,10 +85,7 @@ function ListMembershipMenu({
         opened={menuOpened}
         onChange={setMenuOpened}
       >
-        <Tooltip
-          label={t('list.addToAListOrRoutine', 'Add to a list or routine')}
-          disabled={menuOpened}
-        >
+        <Tooltip label={t('lists.saveToList.addListRoutine')} disabled={menuOpened}>
           <Menu.Target>
             <Button
               size="xs"
@@ -96,13 +93,13 @@ function ListMembershipMenu({
               leftSection={<DoneIcon size={14} />}
               rightSection={<DropdownIcon size={12} />}
             >
-              {t('shared.saved2', 'Saved')}
+              {t('common.saved')}
               {containing.size > 0 ? ` (${containing.size})` : ''}
             </Button>
           </Menu.Target>
         </Tooltip>
         <Menu.Dropdown>
-          <Menu.Label>{t('list.addToAList', 'Add to a list')}</Menu.Label>
+          <Menu.Label>{t('lists.saveToList.addList')}</Menu.Label>
           {own.map((list) => (
             <Menu.Item
               key={list.id}
@@ -119,7 +116,7 @@ function ListMembershipMenu({
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            {t('shared.newEntityEllipsis', 'New {{entity}}…', { entity: entityName('list', 1) })}
+            {t('common.newEntity2', { entity: entityName('list', 1) })}
           </Menu.Item>
           {onAddToRoutine ? <RoutineMenuItems onAdd={onAddToRoutine} /> : null}
         </Menu.Dropdown>
@@ -128,7 +125,7 @@ function ListMembershipMenu({
         opened={creating}
         onClose={() => setCreating(false)}
         onCreated={onCreate}
-        submitLabel={t('list.createAndSave', 'Create and save')}
+        submitLabel={t('lists.saveToList.createSave')}
       />
     </>
   )

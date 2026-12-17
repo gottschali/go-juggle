@@ -68,7 +68,7 @@ export function SessionlessLogs({
     <Stack gap={4}>
       <Group justify="space-between" gap="xs">
         <Text size="sm" fw={500}>
-          {t('logs.loggedWithoutASession', 'Logged without a session')}
+          {t('practice.sessionlessLogs.loggedWithoutSession')}
         </Text>
         {logs.length > 1 ? (
           <Button
@@ -79,15 +79,12 @@ export function SessionlessLogs({
             disabled={attach.isPending}
             onClick={() => attach.mutate(logs)}
           >
-            {t('logs.addAllToThisSession', 'Add all to this session')}
+            {t('practice.sessionlessLogs.addSession')}
           </Button>
         ) : null}
       </Group>
       <Text size="xs" c="dimmed">
-        {t(
-          'logs.practiceLoggedOnThisSessionsDayThatIsIn',
-          "Practice logged on this session's day that is in no session, such as before it was started.",
-        )}
+        {t('practice.sessionlessLogs.loggedSessions')}
       </Text>
       <ErrorAlert error={attach.error} compact />
       <Table verticalSpacing={4} highlightOnHover>
@@ -117,16 +114,12 @@ export function SessionlessLogs({
                     size="compact-xs"
                     variant="subtle"
                     leftSection={<AddIcon size={12} />}
-                    aria-label={t(
-                      'logs.addTheNameLogToThisSession',
-                      'Add the {{name}} log to this session',
-                      { name },
-                    )}
+                    aria-label={t('practice.sessionlessLogs.addNameLog', { name })}
                     loading={pending.length === 1 && pending[0].id === log.id}
                     disabled={attach.isPending}
                     onClick={() => attach.mutate([log])}
                   >
-                    {t('common:add', 'Add')}
+                    {t('common.add')}
                   </Button>
                 </Table.Td>
               </Table.Tr>

@@ -91,11 +91,11 @@ export function VideoPracticeTimeline({
         <div
           role="slider"
           tabIndex={0}
-          aria-label={t('video.clipStart', 'Clip start')}
+          aria-label={t('video.timeline.clipStart')}
           aria-valuemin={0}
           aria-valuemax={Math.floor(range[1]) - 1}
           aria-valuenow={range[0]}
-          aria-valuetext={t('video.valSeconds', '{{val}} seconds', { val: range[0] })}
+          aria-valuetext={t('video.timeline.valSeconds', { val: range[0] })}
           className={classes.handle}
           style={{ left: pct(range[0]) }}
           onPointerDown={grab('start')}
@@ -110,11 +110,11 @@ export function VideoPracticeTimeline({
         <div
           role="slider"
           tabIndex={0}
-          aria-label={t('video.clipEnd', 'Clip end')}
+          aria-label={t('video.timeline.clipEnd')}
           aria-valuemin={range[0] + 1}
           aria-valuemax={Math.ceil(duration)}
           aria-valuenow={range[1]}
-          aria-valuetext={t('video.valSeconds', '{{val}} seconds', { val: range[1] })}
+          aria-valuetext={t('video.timeline.valSeconds', { val: range[1] })}
           className={classes.handle}
           style={{ left: pct(range[1]) }}
           onPointerDown={grab('end')}
@@ -131,9 +131,9 @@ export function VideoPracticeTimeline({
       </div>
       <div className={onVideo ? classes.trackLabels : classes.trackLabelsPlain}>
         <span>
-          {span(duration)} {t('video.beforeStop', 'before Stop')}
+          {span(duration)} {t('video.timeline.beforeStop')}
         </span>
-        <span>{t('shared.stop', 'Stop')}</span>
+        <span>{t('common.stop')}</span>
       </div>
     </div>
   )

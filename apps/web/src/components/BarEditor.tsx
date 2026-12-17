@@ -27,12 +27,12 @@ import { useTranslation } from 'react-i18next'
 export function BarMark({ bar, fromOverride = false }: { bar: Bar; fromOverride?: boolean }) {
   const { t } = useTranslation()
   const limit = isLimit(bar)
-  const own = fromOverride ? t('practiceTools.thisEntrysOwn', ", this entry's own") : ''
+  const own = fromOverride ? t('practice.bar.entrys') : ''
   return (
     <StatusMark
       icon={BarIcon}
       color={limit ? limitColor : fromOverride ? accentColor : undefined}
-      tooltip={t('practiceTools.barExactOwn', 'Bar: {{barExact}}{{own}}', {
+      tooltip={t('practice.bar.barExact', {
         barExact: barExact(bar),
         own,
       })}
@@ -139,7 +139,7 @@ export function BarEditor({
       <Stack gap={2}>
         <SegmentedControl
           size="xs"
-          aria-label={t('shared.statistic', 'Statistic')}
+          aria-label={t('common.statistic')}
           value={stat}
           onChange={(v) => setStat(v as CriterionStat)}
           data={statOptions.map((o) => ({ value: o.value, label: o.label }))}
@@ -155,45 +155,32 @@ export function BarEditor({
         <Stack gap={2}>
           <SegmentedControl
             size="xs"
-            aria-label={t('practiceTools.targetOrLimit', 'Target or limit')}
+            aria-label={t('practice.bar.targetLimit')}
             value={comparator}
             onChange={(v) => setComparator(v as Comparator)}
             data={[
-              { value: 'gte', label: t('shared.target2', 'Target') },
-              { value: 'lte', label: t('practiceTools.limit2', 'Limit') },
+              { value: 'gte', label: t('common.target') },
+              { value: 'lte', label: t('practice.bar.limit') },
             ]}
           />
           <Text size="xs" c="dimmed">
             {comparator === 'gte'
-              ? t(
-                  'practiceTools.openUntilTheSessionReachesItThenTicked',
-                  'Open until the session reaches it, then ticked off.',
-                )
-              : t(
-                  'practiceTools.aBudgetRespectedUntilItIsCrossedAndNever',
-                  'A budget: respected until it is crossed, and never ticked off.',
-                )}
+              ? t('practice.bar.openUntilSession')
+              : t('practice.bar.budgetRespectedUntil')}
           </Text>
         </Stack>
       ) : null}
 
       {withAlarm ? (
         <Tooltip
-          label={
-            rings
-              ? t('practiceTools.ringWhenTheTimeIsUp', 'Ring when the time is up')
-              : t(
-                  'practiceTools.alarmsAreAvailableForTotaldurationBars',
-                  'Alarms are available for total-duration bars that count all logs or one hand',
-                )
-          }
+          label={rings ? t('practice.bar.ringWhenTime') : t('practice.bar.alarmsAvailableTotal')}
         >
           <Checkbox
             size="xs"
             label={
               <Group gap={4} wrap="nowrap">
                 <AlarmIcon size={12} />
-                <Text size="xs">{t('practiceTools.ringWhenCrossed', 'Ring when crossed')}</Text>
+                <Text size="xs">{t('practice.bar.ringWhenCrossed')}</Text>
               </Group>
             }
             checked={alarm && rings}

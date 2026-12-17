@@ -66,7 +66,7 @@ export function NotificationsMenu({ notices }: NotificationsMenuProps) {
   }
 
   if (notices.length === 0) return null
-  const label = t('notifications.notificationsLength', 'Notifications ({{length}})', {
+  const label = t('app.notificationsLength', {
     length: notices.length,
   })
   const list = (
@@ -90,22 +90,16 @@ export function NotificationsMenu({ notices }: NotificationsMenuProps) {
       {mobile ? (
         <>
           {bell}
-          <Modal
-            opened={opened}
-            onClose={close}
-            title={t('notifications.notifications', 'Notifications')}
-          >
+          <Modal opened={opened} onClose={close} title={t('app.notifications')}>
             {list}
           </Modal>
         </>
       ) : (
         <Popover opened={opened} onChange={setOpened} position="bottom-end" width={340}>
-          <Tooltip label={t('notifications.notifications', 'Notifications')} disabled={opened}>
+          <Tooltip label={t('app.notifications')} disabled={opened}>
             <Popover.Target>{bell}</Popover.Target>
           </Tooltip>
-          <Popover.Dropdown aria-label={t('notifications.notifications', 'Notifications')}>
-            {list}
-          </Popover.Dropdown>
+          <Popover.Dropdown aria-label={t('app.notifications')}>{list}</Popover.Dropdown>
         </Popover>
       )}
     </Indicator>

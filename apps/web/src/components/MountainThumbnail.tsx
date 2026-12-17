@@ -33,11 +33,7 @@ export function MountainThumbnail({ entry, height }: { entry: MountainEntry; hei
       href={entry.imagePage}
       target="_blank"
       rel="noopener noreferrer"
-      title={t(
-        'plz.nameTheFullPictureOnWikimediaCommons',
-        '{{name}}: the full picture on Wikimedia Commons',
-        { name: entry.name },
-      )}
+      title={t('plz.nameFullPicture', { name: entry.name })}
     >
       {img}
     </a>

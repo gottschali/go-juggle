@@ -197,29 +197,25 @@ export function LogPracticeForm({
         {second === null ? (
           value === '' ? null : (
             <Tooltip
-              label={t(
-                'logs.measureThisRunAsValTooWhichSaysHowFast',
-                'Measure this run as {{val}} too, which says how fast you juggle it',
-                {
-                  val:
-                    otherMetric === 'duration'
-                      ? t('logs.aDuration', 'a duration')
-                      : lowercaseFirst(t('shared.catchesLabel', 'Catches')),
-                },
-              )}
+              label={t('practice.logPractice.measureRunVal', {
+                val:
+                  otherMetric === 'duration'
+                    ? t('practice.logPractice.duration')
+                    : lowercaseFirst(t('common.catches')),
+              })}
             >
               <UnstyledButton
                 fz="xs"
                 c="dimmed"
                 onClick={() => setSecond('')}
-                aria-label={t('logs.alsoLogOtherMetric', 'Also log {{otherMetric}}', {
+                aria-label={t('practice.logPractice.logOtherMetric', {
                   otherMetric,
                 })}
               >
                 +{' '}
                 {otherMetric === 'duration'
-                  ? lowercaseFirst(t('shared.time', 'time'))
-                  : lowercaseFirst(t('shared.catchesLabel', 'Catches'))}
+                  ? lowercaseFirst(t('practice.logPractice.time'))
+                  : lowercaseFirst(t('common.catches'))}
               </UnstyledButton>
             </Tooltip>
           )
@@ -245,18 +241,14 @@ export function LogPracticeForm({
           loading={mutation.isPending}
           disabled={!canSubmit}
         >
-          {t('shared.log', 'Log')}
+          {t('common.log')}
         </Button>
       </Group>
       {unread ? (
         <Text size="xs" c="dimmed">
-          {t(
-            'logs.practiceLogBelowBar',
-            "This trick's bar is {{bar}}, so this log won't count towards it.",
-            {
-              bar: barSummary(unread),
-            },
-          )}
+          {t('practice.logPractice.tricksBarLog', {
+            bar: barSummary(unread),
+          })}
         </Text>
       ) : null}
       {mutation.isError ? (

@@ -87,7 +87,7 @@ function UploadStep({
     <Stack gap="sm">
       <Text size="sm">
         <Trans
-          i18nKey="trick.importPracticeRecordsInstructions"
+          i18nKey="tricks.importTricks.bringRecordsKeep"
           components={{
             records: (
               <Anchor href="https://juggling-records.com" target="_blank" rel="noreferrer">
@@ -98,14 +98,11 @@ function UploadStep({
         />
       </Text>
       <Text size="sm" c="dimmed">
-        {t(
-          'trick.youllSeeEverythingBeforeAnythingIsAdded',
-          "You'll see everything before anything is added.",
-        )}
+        {t('tricks.importTricks.youllSeeEverything')}
       </Text>
       <FileInput
-        label={t('trick.csvFile', 'CSV file')}
-        placeholder={t('trick.pickAFile', 'Pick a file')}
+        label={t('tricks.importTricks.cSVFile')}
+        placeholder={t('tricks.importTricks.pickFile')}
         accept=".csv,text/csv"
         leftSection={<UploadIcon size={14} />}
         value={file}
@@ -113,25 +110,19 @@ function UploadStep({
         clearable
       />
       <TextInput
-        label={t('trick.tagForNewTricks', 'Tag for new tricks')}
-        description={t(
-          'trick.toFindThemAgainInYourLibraryLeaveEmpty',
-          'To find them again in your library; leave empty for none',
-        )}
+        label={t('tricks.importTricks.tagNewTricks')}
+        description={t('tricks.importTricks.findThemAgain')}
         value={tag}
         onChange={(e) => onTagChange(e.currentTarget.value)}
       />
-      <ErrorAlert
-        error={preview.error}
-        title={t('trick.couldNotReadTheFile', 'Could not read the file')}
-      />
+      <ErrorAlert error={preview.error} title={t('tricks.importTricks.readFileFailed')} />
       <Group justify="flex-end">
         <Button
           onClick={() => file && preview.mutate(file)}
           disabled={!file}
           loading={preview.isPending}
         >
-          {t('trick.review', 'Review')}
+          {t('common.review')}
         </Button>
       </Group>
     </Stack>
@@ -179,32 +170,24 @@ function ReviewStep({
   return (
     <Stack gap="sm">
       <Text size="sm">
-        {t(
-          'trick.importedTricksSummary',
-          '{{created}} new tricks{{tagNote}}; {{matched}} matched existing tricks, with {{logs}} results to log{{duplicatesNote}}.',
-          {
-            created,
-            tagNote: tag.trim() ? ` (tagged "${tag.trim()}")` : '',
-            matched: chosen.length - created,
-            logs,
-            duplicatesNote:
-              duplicates > 0 ? ` ${duplicates} results are logged already and left out.` : '',
-          },
-        )}
+        {t('tricks.importTricks.createdNewTricks', {
+          created,
+          tagNote: tag.trim() ? ` (tagged "${tag.trim()}")` : '',
+          matched: chosen.length - created,
+          logs,
+          duplicatesNote:
+            duplicates > 0 ? ` ${duplicates} results are logged already and left out.` : '',
+        })}
       </Text>
       {plan.skipped.length > 0 ? (
         <Alert
           color={warningColor}
-          title={t('shared.countRowsCantBeImported', {
-            defaultValue_one: "{{count}} row can't be imported",
-            defaultValue_other: "{{count}} rows can't be imported",
-            count: plan.skipped.length,
-          })}
+          title={t('tricks.importTricks.countRowsCant', { count: plan.skipped.length })}
         >
           <List size="xs">
             {plan.skipped.slice(0, 5).map((s) => (
               <List.Item key={s.line}>
-                {t('trick.lineReason', 'Line {{line}}: {{reason}}', {
+                {t('tricks.importTricks.lineReason', {
                   line: s.line,
                   reason: s.reason,
                 })}
@@ -212,7 +195,7 @@ function ReviewStep({
             ))}
             {plan.skipped.length > 5 ? (
               <List.Item>
-                {t('trick.andLengthMore', 'and {{length}} more', {
+                {t('tricks.importTricks.length', {
                   length: plan.skipped.length - 5,
                 })}
               </List.Item>
@@ -225,11 +208,11 @@ function ReviewStep({
           <Table.Thead>
             <Table.Tr>
               <Table.Th w={30}>
-                <VisuallyHidden>{t('shared.include', 'Include')}</VisuallyHidden>
+                <VisuallyHidden>{t('common.include')}</VisuallyHidden>
               </Table.Th>
-              <Table.Th>{t('shared.trick', 'Trick')}</Table.Th>
-              <Table.Th w={{ base: 72, sm: 140 }}>{t('shared.siteswap', 'Siteswap')}</Table.Th>
-              <Table.Th>{t('trick.results', 'Results')}</Table.Th>
+              <Table.Th>{t('common.trick')}</Table.Th>
+              <Table.Th w={{ base: 72, sm: 140 }}>{t('common.siteswap')}</Table.Th>
+              <Table.Th>{t('tricks.importTricks.results')}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -240,7 +223,7 @@ function ReviewStep({
                 <Table.Tr key={row.trick.name} opacity={row.include ? 1 : 0.5}>
                   <Table.Td>
                     <Checkbox
-                      aria-label={t('trick.importName', 'Import {{name}}', { name: row.name })}
+                      aria-label={t('tricks.importTricks.importName', { name: row.name })}
                       checked={row.include}
                       onChange={(e) => update(i, { include: e.currentTarget.checked })}
                     />
@@ -250,22 +233,20 @@ function ReviewStep({
                       <Group gap={6}>
                         <Text size="sm">{row.trick.existingName || row.name}</Text>
                         <StatusMark>
-                          {row.trick.community
-                            ? t('shared.community', 'Community')
-                            : t('trick.existing', 'Existing')}
+                          {row.trick.community ? t('tricks.community') : t('tricks.existing')}
                         </StatusMark>
                       </Group>
                     ) : (
                       <Group gap={6} wrap="nowrap">
                         <TextInput
                           size="xs"
-                          aria-label={t('common:name', 'Name')}
+                          aria-label={t('common.name')}
                           value={row.name}
                           onChange={(e) => update(i, { name: e.currentTarget.value })}
                           flex={1}
                         />
                         <StatusMark icon={AddIcon} color={achievedColor}>
-                          {capitalizeFirst(t('shared.new', 'New'))}
+                          {capitalizeFirst(t('tricks.importTricks.new'))}
                         </StatusMark>
                       </Group>
                     )}
@@ -276,10 +257,10 @@ function ReviewStep({
                     ) : (
                       <TextInput
                         size="xs"
-                        aria-label={t('trick.siteswapOfName', 'Siteswap of {{name}}', {
+                        aria-label={t('tricks.importTricks.siteswapName', {
                           name: row.name,
                         })}
-                        placeholder={lowercaseFirst(t('trick.none', 'none'))}
+                        placeholder={lowercaseFirst(t('tricks.importTricks.none'))}
                         value={row.siteswap}
                         onChange={(e) => update(i, { siteswap: e.currentTarget.value })}
                       />
@@ -289,24 +270,22 @@ function ReviewStep({
                     <Text size="xs">
                       {pending}{' '}
                       {pending === 1
-                        ? lowercaseFirst(t('shared.log', 'log'))
-                        : lowercaseFirst(t('shared.logs', 'logs'))}
+                        ? lowercaseFirst(t('tricks.importTricks.log'))
+                        : lowercaseFirst(t('common.logs'))}
                       {pending < row.trick.logs.length
-                        ? t('trick.valAlreadyLogged', '({{val}} already logged)', {
+                        ? t('tricks.importTricks.valAlreadyLogged', {
                             val: row.trick.logs.length - pending,
                           })
                         : ''}
                       {row.trick.videos.length > 0
-                        ? t('shared.countVideosVal', {
-                            defaultValue_one: ', {{count}} video{{val}}',
-                            defaultValue_other: ', {{count}} videos{{val}}',
+                        ? t('tricks.importTricks.countVideosVal', {
                             count: row.trick.videos.length,
-                            val: row.trick.community ? t('trick.inMyNotes', ' in My notes') : '',
+                            val: row.trick.community ? t('tricks.importTricks.notes') : '',
                           })
                         : ''}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      {lowercaseFirst(t('shared.best', 'best'))} {bestResults(row.trick)}
+                      {lowercaseFirst(t('tricks.importTricks.best'))} {bestResults(row.trick)}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
@@ -315,21 +294,17 @@ function ReviewStep({
           </Table.Tbody>
         </Table>
       </ScrollArea.Autosize>
-      <ErrorAlert error={commit.error} title={t('shared.couldNotImport', 'Could not import')} />
+      <ErrorAlert error={commit.error} title={t('common.importFailed')} />
       <Group justify="space-between">
         <Button variant="default" onClick={onBack}>
-          {t('common:back', 'Back')}
+          {t('common.back')}
         </Button>
         <Button
           onClick={() => commit.mutate()}
           loading={commit.isPending}
           disabled={chosen.length === 0}
         >
-          {t('shared.importCountTricks', {
-            defaultValue_one: 'Import {{count}} trick',
-            defaultValue_other: 'Import {{count}} tricks',
-            count: chosen.length,
-          })}
+          {t('tricks.importTricks.importCountTricks', { count: chosen.length })}
         </Button>
       </Group>
     </Stack>
@@ -358,16 +333,11 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
   }
 
   return (
-    <Modal
-      opened={opened}
-      onClose={close}
-      title={t('trick.importTricksAndRecords', 'Import tricks and records')}
-      size="xl"
-    >
+    <Modal opened={opened} onClose={close} title={t('tricks.importTricks.records')} size="xl">
       <Stepper active={step} size="sm" allowNextStepsSelect={false}>
         <Stepper.Step
-          label={t('trick.upload', 'Upload')}
-          description={t('trick.aCsvExport', 'A CSV export')}
+          label={t('tricks.importTricks.upload')}
+          description={t('tricks.importTricks.cSVExport')}
         >
           <UploadStep
             tag={tag}
@@ -380,8 +350,8 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           />
         </Stepper.Step>
         <Stepper.Step
-          label={t('trick.review', 'Review')}
-          description={t('trick.whatGetsAdded', 'What gets added')}
+          label={t('common.review')}
+          description={t('tricks.importTricks.whatGetsAdded')}
         >
           {plan ? (
             <ReviewStep
@@ -409,34 +379,26 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           {result ? (
             <Stack gap="sm">
               <Text size="sm">
-                {t('shared.addedCountLogsOn', {
-                  defaultValue_one: 'Added {{count}} log on',
-                  defaultValue_other: 'Added {{count}} logs on',
-                  count: result.logsAdded,
-                })}{' '}
+                {t('tricks.importTricks.addedCountLogs', { count: result.logsAdded })}{' '}
                 {result.tricksCreated + result.tricksUpdated}{' '}
                 {result.tricksCreated + result.tricksUpdated === 1
-                  ? lowercaseFirst(t('shared.trick', 'trick'))
-                  : lowercaseFirst(t('shared.tricks', 'tricks'))}
+                  ? lowercaseFirst(t('tricks.importTricks.trick'))
+                  : lowercaseFirst(t('tricks.importTricks.tricks'))}
                 {result.tricksCreated > 0
-                  ? t('trick.tricksCreatedNew', '({{tricksCreated}} new)', {
+                  ? t('tricks.importTricks.createdNew', {
                       tricksCreated: result.tricksCreated,
                     })
                   : ''}
                 {result.linksAdded > 0
-                  ? t('shared.withCountVideos', {
-                      defaultValue_one: ', with {{count}} video',
-                      defaultValue_other: ', with {{count}} videos',
-                      count: result.linksAdded,
-                    })
+                  ? t('tricks.importTricks.countVideos', { count: result.linksAdded })
                   : ''}
                 .
               </Text>
               <Group justify="flex-end">
                 <Button component={Link} to="/apps/practice-log" variant="default" onClick={close}>
-                  {t('trick.openThePracticeLog', 'Open the practice log')}
+                  {t('tricks.importTricks.openPracticeLog')}
                 </Button>
-                <Button onClick={close}>{t('common:done', 'Done')}</Button>
+                <Button onClick={close}>{t('common.done')}</Button>
               </Group>
             </Stack>
           ) : null}

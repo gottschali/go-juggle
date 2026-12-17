@@ -154,21 +154,13 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
     <Stack gap="sm">
       <Group justify="space-between">
         <Group gap={4}>
-          <Title order={4}>
-            {t('shared.yourNoun', 'Your {{noun}}', { noun: entityName('trick', 2) })}
-          </Title>
-          <HelpLink
-            topic="tricks"
-            label={t(
-              'library.whatATrickCarriesAPatternLinksRelated',
-              'What a trick carries: a pattern, links, related tricks, tags and your notes',
-            )}
-          />
+          <Title order={4}>{t('common.noun', { noun: entityName('trick', 2) })}</Title>
+          <HelpLink topic="tricks" label={t('tricks.library.whatTrickCarries')} />
         </Group>
         <Menu position="bottom-end" withinPortal>
-          <Tooltip label={t('shared.moreActions', 'More actions')}>
+          <Tooltip label={t('common.moreActions')}>
             <Menu.Target>
-              <ActionIcon aria-label={t('shared.moreActions', 'More actions')}>
+              <ActionIcon aria-label={t('common.moreActions')}>
                 <MoreIcon size={16} />
               </ActionIcon>
             </Menu.Target>
@@ -178,28 +170,28 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
               leftSection={<TrickGraphIcon size={14} />}
               onClick={() => setGraphOpened(true)}
             >
-              {t('shared.graph', 'Graph')}
+              {t('common.graph')}
             </Menu.Item>
             <Menu.Item leftSection={<UploadIcon size={14} />} onClick={() => setImporting(true)}>
-              {t('shared.import', 'Import')}
+              {t('common.import')}
             </Menu.Item>
             <Menu.Item
               leftSection={<MergeIcon size={14} />}
               onClick={() => setDuplicatesOpened(true)}
             >
-              {t('library.duplicates', 'Duplicates')}
+              {t('tricks.library.duplicates')}
             </Menu.Item>
             <Menu.Item
               leftSection={<SettingsIcon size={14} />}
               onClick={() => setManageTagsOpened(true)}
             >
-              {t('shared.manageTags', 'Manage tags')}
+              {t('tricks.manageTags2')}
             </Menu.Item>
             <Menu.Item
               leftSection={<ArchiveIcon size={14} />}
               onClick={() => setArchiveOpened(true)}
             >
-              {t('library.viewArchive', 'View archive')}
+              {t('tricks.library.viewArchive')}
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
@@ -234,17 +226,14 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
         }}
       >
         <TextInput
-          aria-label={t('library.trickNameOrSiteswap', 'Trick name or siteswap')}
-          placeholder={t(
-            'library.trickNameOrSiteswapEg3BallCascade531',
-            'Trick name or siteswap (e.g. 3 ball cascade, 531)',
-          )}
+          aria-label={t('tricks.library.nameSiteswap')}
+          placeholder={t('tricks.library.nameSiteswapE')}
           value={newTrickName}
           onChange={(e) => setNewTrickName(e.currentTarget.value)}
           flex={1}
         />
         <AddButton
-          label={t('shared.addEntity', 'Add {{entity}}', { entity: entityName('trick', 1) })}
+          label={t('common.addEntity', { entity: entityName('trick', 1) })}
           disabled={!newTrickName.trim()}
           loading={createMutation.isPending}
         />
@@ -257,7 +246,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
           data-testid="same-pattern"
         >
           <Text size="sm">
-            {t('library.youAlreadyHaveThisPattern', 'You already have this pattern:')}{' '}
+            {t('tricks.library.alreadyPattern')}{' '}
             {samePattern.tricks.map((t, i) => (
               <span key={t.id}>
                 {i > 0 ? ', ' : ''}
@@ -269,38 +258,27 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
             ))}
             .
             {samePattern.pattern !== typedSiteswap
-              ? t(
-                  'library.aNewTrickIsSavedAsPatternTheSamePattern',
-                  'A new trick is saved as {{pattern}}, the same pattern rotated.',
-                  { pattern: samePattern.pattern },
-                )
+              ? t('tricks.library.newTrickSaved', { pattern: samePattern.pattern })
               : ''}
           </Text>
         </Alert>
       ) : samePattern && samePattern.pattern !== typedSiteswap ? (
         <Text size="xs" c="dimmed" data-testid="same-pattern">
-          {t(
-            'library.savedAsPatternTheSamePatternRotated',
-            'Saved as {{pattern}}, the same pattern rotated.',
-            { pattern: samePattern.pattern },
-          )}
+          {t('tricks.library.savedPatternRotated', { pattern: samePattern.pattern })}
         </Text>
       ) : null}
-      <ErrorAlert
-        error={createMutation.error}
-        title={t('shared.couldNotAddTheTrick', 'Could not add the trick')}
-      />
+      <ErrorAlert error={createMutation.error} title={t('tricks.addTrickFailed')} />
 
       {tricksQuery.isLoading ? (
         <Group gap="xs">
           <Loader />
-          <Text size="sm">{t('library.loadingTricks', 'Loading tricks...')}</Text>
+          <Text size="sm">{t('tricks.library.loadingTricks')}</Text>
         </Group>
       ) : null}
       {tricksQuery.error instanceof Error ? (
         <Alert
           color={dangerColor}
-          title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+          title={t('common.unableLoadNoun', {
             noun: entityName('trick', 2),
           })}
         >
@@ -339,7 +317,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
                       leftSection={<MergeIcon size={14} />}
                       onClick={() => setMergingSelected(true)}
                     >
-                      {t('shared.merge', 'Merge')}
+                      {t('tricks.merge')}
                     </Button>
                   ) : null}
                 </>
@@ -399,20 +377,15 @@ function TrickLibraryTabs() {
       keepMounted={false}
     >
       <Tabs.List>
-        <Tabs.Tab value="library">{t('shared.myLibrary', 'My library')}</Tabs.Tab>
-        <Tabs.Tab value="community">{t('shared.community', 'Community')}</Tabs.Tab>
+        <Tabs.Tab value="library">{t('tricks.myLibrary')}</Tabs.Tab>
+        <Tabs.Tab value="community">{t('tricks.community')}</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="library" pt="md">
         <TrickLibrary onBrowse={browse} />
       </Tabs.Panel>
       <Tabs.Panel value="community" pt="md">
         <CommunityCatalogPanel
-          help={
-            <HelpLink
-              topic="tricks"
-              label={t('library.aboutCommunityTricks', 'About community tricks')}
-            />
-          }
+          help={<HelpLink topic="tricks" label={t('tricks.library.communityTricks')} />}
           filters={{ q, page, props, difficulty }}
           onChange={(change) => {
             if (change.q !== undefined) void setSearch(change.q)

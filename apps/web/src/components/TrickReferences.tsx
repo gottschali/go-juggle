@@ -26,32 +26,32 @@ import { entityName } from '../lib/entityName'
 const referenceGroups: { label: string; matches: (r: TrickReference) => boolean }[] = [
   {
     get label() {
-      return i18next.t('trick.prerequisites', 'Prerequisites')
+      return i18next.t('tricks.references.prerequisites')
     },
     matches: (r) => r.kind === 'prerequisite' && r.direction === 'outgoing',
   },
   {
     get label() {
-      return i18next.t('trick.leadsTo', 'Leads to')
+      return i18next.t('tricks.references.leads')
     },
     matches: (r) => r.kind === 'prerequisite' && r.direction === 'incoming',
   },
   {
     get label() {
-      return i18next.t('trick.variations', 'Variations')
+      return i18next.t('tricks.references.variations')
     },
     matches: (r) => r.kind === 'variation' && r.direction === 'outgoing',
   },
   {
     get label() {
-      return i18next.t('trick.variationOf', 'Variation of')
+      return i18next.t('tricks.references.variationOf')
     },
     matches: (r) => r.kind === 'variation' && r.direction === 'incoming',
   },
   // Symmetric: either way round, it's one relation.
   {
     get label() {
-      return i18next.t('shared.related', 'Related')
+      return i18next.t('common.related')
     },
     matches: (r) => r.kind === 'related',
   },
@@ -66,7 +66,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'prerequisite',
     get label() {
-      return i18next.t('trick.prerequisite', 'Prerequisite')
+      return i18next.t('tricks.references.prerequisite')
     },
     kind: 'prerequisite',
     inverse: false,
@@ -74,7 +74,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'leads-to',
     get label() {
-      return i18next.t('trick.leadsTo', 'Leads to')
+      return i18next.t('tricks.references.leads')
     },
     kind: 'prerequisite',
     inverse: true,
@@ -82,7 +82,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'variation',
     get label() {
-      return i18next.t('trick.variation', 'Variation')
+      return i18next.t('tricks.references.variation')
     },
     kind: 'variation',
     inverse: false,
@@ -90,7 +90,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'variation-of',
     get label() {
-      return i18next.t('trick.variationOf', 'Variation of')
+      return i18next.t('tricks.references.variationOf')
     },
     kind: 'variation',
     inverse: true,
@@ -98,7 +98,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'related',
     get label() {
-      return i18next.t('shared.related', 'Related')
+      return i18next.t('common.related')
     },
     kind: 'related',
     inverse: false,
@@ -133,7 +133,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         <Select
           size="xs"
           w={130}
-          aria-label={t('trick.relation', 'Relation')}
+          aria-label={t('tricks.references.relation')}
           value={relation.value}
           onChange={(v) => {
             const next = relationOptions.find((o) => o.value === v) ?? relationOptions[0]
@@ -146,9 +146,9 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         />
         <div style={{ flex: 1, minWidth: 110 }}>
           <CreatableSelect
-            aria-label={t('trick.relatedTrick', 'Related trick')}
+            aria-label={t('tricks.references.relatedTrick')}
             size="xs"
-            placeholder={t('trick.pickATrick', 'Pick a trick')}
+            placeholder={t('tricks.references.pickTrick')}
             data={options}
             value={target?.id ?? null}
             selectedLabel={target ? trickLabel(target) : undefined}
@@ -158,7 +158,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           />
         </div>
         <AddButton
-          label={t('common:add', 'Add')}
+          label={t('common.add')}
           size="xs"
           variant="light"
           onClick={() => target && add.mutate(target.id)}
@@ -214,15 +214,15 @@ export function TrickReferences({
     <Stack gap={4}>
       {trick.owned ? (
         <EditableSectionTitle
-          addLabel={t('trick.addARelatedTrick', 'Add a related trick')}
+          addLabel={t('tricks.references.addRelatedTrick')}
           adding={adding}
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          {t('trick.relatedTricks', 'Related tricks')}
+          {t('tricks.references.relatedTricks')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>{t('trick.relatedTricks', 'Related tricks')}</SectionTitle>
+        <SectionTitle>{t('tricks.references.relatedTricks')}</SectionTitle>
       )}
       {referenceGroups.map(({ label, matches }) => {
         // A related pair stored both ways shows once.
@@ -245,7 +245,7 @@ export function TrickReferences({
                       size="xs"
                       variant="transparent"
                       color={neutralColor}
-                      aria-label={t('trick.removeTrickLabel', 'Remove {{trickLabel}}', {
+                      aria-label={t('tricks.references.removeTrickLabel', {
                         trickLabel: trickLabel(r.trick),
                       })}
                       onClick={() => remove.mutate(r)}
@@ -271,7 +271,7 @@ export function TrickReferences({
       })}
       {refs.length === 0 && editing ? (
         <Text size="xs" c="dimmed">
-          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('link', 0) })}
+          {t('common.noEntityYet', { entity: entityName('link', 0) })}
         </Text>
       ) : null}
       {trick.owned && (editing || adding) ? <AddReferenceForm trickId={trick.id} /> : null}
@@ -298,7 +298,7 @@ export function SamePatternTricks({ trick }: { trick: Trick }) {
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <SectionTitle>{t('trick.samePattern', 'Same pattern')}</SectionTitle>
+        <SectionTitle>{t('tricks.references.pattern')}</SectionTitle>
       </Group>
       <Group gap={4} align="baseline">
         <Text size="xs" c="dimmed" w={100}>

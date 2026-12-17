@@ -84,7 +84,7 @@ function PracticePins({
       >
         {group.length > 1 && sessions.length > 0 && (
           <Tooltip direction="top">
-            {t('logs.lengthSessions', '{{length}} sessions', { length: sessions.length })}
+            {t('profile.map.lengthSessions', { length: sessions.length })}
           </Tooltip>
         )}
         {sessions.length > 0 && (
@@ -102,7 +102,7 @@ function PracticePins({
                   )}
                   {session.linkUrl && (
                     <Anchor href={session.linkUrl} target="_blank" rel="noreferrer" size="sm">
-                      {t('logs.viewPhotoOrVideo', 'View photo or video')}
+                      {t('common.viewPhotoVideo')}
                     </Anchor>
                   )}
                   {session.note && (
@@ -142,8 +142,8 @@ function EdgePins({ pins }: { pins: EdgePin[] }) {
           </Anchor>
           {pin.startDate && <Text size="sm">{pin.startDate}</Text>}
           <Text size="sm" c="dimmed">
-            {t('logs.jugglingEdgeRole', 'Juggling Edge, {{role}}', { role: pin.role })}
-            {pin.approximate && t('logs.approximatePlace', ', approximate place')}
+            {t('profile.map.jugglingEdgeRole', { role: pin.role })}
+            {pin.approximate && t('profile.map.approximatePlace')}
           </Text>
         </Stack>
       </Popup>
@@ -173,9 +173,7 @@ export default function PracticeMap({
   )
   return (
     <Stack gap="xs">
-      <Title order={4}>
-        {onPick ? t('logs.placeAPin', 'Place a pin') : t('shared.practiceMap', 'Practice map')}
-      </Title>
+      <Title order={4}>{onPick ? t('profile.map.placePin') : t('profile.practiceMap')}</Title>
       <div className="plz-map-wrapper">
         <MapContainer
           bounds={initialBounds}

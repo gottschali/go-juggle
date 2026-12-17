@@ -75,16 +75,13 @@ export function MergeTricksModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('trick.mergeLengthTricks', 'Merge {{length}} tricks', { length: tricks.length })}
+      title={t('tricks.mergeTricks.mergeLengthTricks', { length: tricks.length })}
       size="lg"
     >
       <Stack gap="md">
         <Radio.Group
-          label={t('shared.keep', 'Keep')}
-          description={t(
-            'trick.theOthersLogsGoalsTagsLinksRelationsList',
-            "The others' logs, goals, tags, links, relations, list places and notes move to it, and they are deleted.",
-          )}
+          label={t('tricks.keep')}
+          description={t('tricks.mergeTricks.othersLogsGoals')}
           value={keep.id}
           onChange={pickKeep}
         >
@@ -112,12 +109,7 @@ export function MergeTricksModal({
         {conflicts.length > 0 ? (
           <Stack gap={6}>
             <Text size="sm" fw={500}>
-              {t('shared.theTricksDisagreeOnCountFieldsPickThe', {
-                defaultValue_one: "The tricks disagree on one field: pick the merged trick's",
-                defaultValue_other:
-                  "The tricks disagree on {{count}} fields: pick the merged trick's",
-                count: conflicts.length,
-              })}
+              {t('tricks.mergeTricks.disagreeCount', { count: conflicts.length })}
             </Text>
             {conflicts.map((field) => (
               <Radio.Group
@@ -157,17 +149,17 @@ export function MergeTricksModal({
           </Table.Tbody>
         </Table>
 
-        <ErrorAlert error={merge.error} title={t('trick.couldNotMerge', 'Could not merge')} />
+        <ErrorAlert error={merge.error} title={t('tricks.mergeTricks.mergeFailed')} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             leftSection={<MergeIcon size={16} />}
             onClick={() => merge.mutate()}
             loading={merge.isPending}
           >
-            {t('trick.mergeInto', 'Merge into')} {trickLabel(keep)}
+            {t('tricks.mergeTricks.merge')} {trickLabel(keep)}
           </Button>
         </Group>
       </Stack>

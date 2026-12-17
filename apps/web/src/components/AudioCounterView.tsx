@@ -44,13 +44,8 @@ import i18next from 'i18next'
 
 /** What the counter is doing right now, in a sentence. */
 function statusText(counter: AudioCounterState): string {
-  if (!counter.isRecording)
-    return i18next.t(
-      'audio.startRecordingThenJuggleEachRunIsTimedOn',
-      'Start recording, then juggle: each run is timed on its own.',
-    )
-  if (!counter.isJuggling)
-    return i18next.t('audio.listeningForJuggling', 'Listening for juggling...')
+  if (!counter.isRecording) return i18next.t('audio.startRecordingJuggle')
+  if (!counter.isJuggling) return i18next.t('audio.listeningJuggling')
   return 'Juggling'
 }
 
@@ -117,8 +112,8 @@ export function AudioCounterView({
         <AudioPracticeMode practice={practice} onTrick={(label) => counter.setPattern(label)} />
       ) : (
         <TextInput
-          label={capitalizeFirst(t('shared.pattern', 'Pattern'))}
-          placeholder={t('audio.eg5BallCascade', 'e.g. 5 ball cascade')}
+          label={capitalizeFirst(t('audio.pattern'))}
+          placeholder={t('audio.eG5')}
           value={counter.pattern}
           onChange={(e) => counter.setPattern(e.currentTarget.value)}
           maw={320}
@@ -139,9 +134,7 @@ export function AudioCounterView({
           }
           onClick={counter.toggle}
         >
-          {isRecording
-            ? t('shared.stopRecording', 'Stop recording')
-            : t('audio.startRecording', 'Start recording')}
+          {isRecording ? t('common.stopRecording') : t('audio.startRecording')}
         </Button>
 
         <FileButton onChange={(f) => f && void counter.analyzeFile(f)} accept="audio/*,video/*">
@@ -152,9 +145,7 @@ export function AudioCounterView({
               disabled={isRecording || isAnalyzing}
               leftSection={isAnalyzing ? <Loader size={16} /> : <UploadIcon size={18} />}
             >
-              {isAnalyzing
-                ? t('audio.analyzing', 'Analyzing...')
-                : t('audio.uploadARecording', 'Upload a recording')}
+              {isAnalyzing ? t('audio.analyzing') : t('audio.uploadRecording')}
             </Button>
           )}
         </FileButton>
@@ -173,7 +164,7 @@ export function AudioCounterView({
           </Text>
           {catchesSoFar != null ? (
             <Text c="dimmed">
-              {t('audio.aboutCatchesSoFarCatches', 'about {{catchesSoFar}} catches', {
+              {t('audio.catchesSoFarCatches', {
                 catchesSoFar,
               })}
             </Text>
@@ -185,35 +176,24 @@ export function AudioCounterView({
       </Stack>
 
       {counter.isNoisy ? (
-        <Alert
-          color={warningColor}
-          icon={<WarningIcon size={18} />}
-          title={t('audio.itIsLoudHere', 'It is loud here')}
-        >
-          {t(
-            'audio.overMusicAFanOrACrowdTheCatchesDoNot',
-            'Over music, a fan or a crowd the catches do not stand out, so runs can be missed or cut short. Bring the device closer or find a quieter spot. Otherwise time this practice by hand: logging a trick has a stopwatch.',
-          )}
+        <Alert color={warningColor} icon={<WarningIcon size={18} />} title={t('audio.loud')}>
+          {t('audio.musicFanCrowd')}
         </Alert>
       ) : null}
       {counter.micError ? (
         <Alert
           color={dangerColor}
           icon={<WarningIcon size={18} />}
-          title={t('audio.microphoneUnavailable', 'Microphone unavailable')}
+          title={t('audio.microphoneUnavailable')}
         >
-          {t(
-            'audio.micErrorCheckThatAMicrophoneIsConnected',
-            '{{micError}}. Check that a microphone is connected and that this site is allowed to use it, then try again.',
-            { micError: counter.micError },
-          )}
+          {t('audio.micErrorCheckMicrophone', { micError: counter.micError })}
         </Alert>
       ) : null}
       {counter.fileError ? (
         <Alert
           color={dangerColor}
           icon={<WarningIcon size={18} />}
-          title={t('audio.thatRecordingCouldNotBeAnalyzed', 'That recording could not be analyzed')}
+          title={t('audio.recordingNotAnalyzed')}
         >
           {counter.fileError}.
         </Alert>
@@ -224,21 +204,21 @@ export function AudioCounterView({
           <Group gap="xs">
             <TableViewIcon size={18} />
             <Text fw={600} size="sm">
-              {t('audio.completedRuns', 'Completed runs')}
+              {t('audio.completedRuns')}
             </Text>
           </Group>
           <Table.ScrollContainer minWidth={520}>
             <Table withTableBorder withColumnBorders striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>{t('shared.run', 'Run')}</Table.Th>
-                  <Table.Th>{capitalizeFirst(t('shared.pattern', 'Pattern'))}</Table.Th>
-                  <Table.Th>{t('shared.time', 'Time')}</Table.Th>
-                  <Table.Th>{t('shared.catchesLabel', 'Catches')}</Table.Th>
-                  <Table.Th>{t('audio.finished', 'Finished')}</Table.Th>
-                  {loggedIn ? <Table.Th>{t('audio.practiceLog', 'Practice Log')}</Table.Th> : null}
+                  <Table.Th>{t('common.run')}</Table.Th>
+                  <Table.Th>{capitalizeFirst(t('audio.pattern'))}</Table.Th>
+                  <Table.Th>{t('common.time')}</Table.Th>
+                  <Table.Th>{t('common.catches')}</Table.Th>
+                  <Table.Th>{t('audio.finished')}</Table.Th>
+                  {loggedIn ? <Table.Th>{t('audio.practiceLog')}</Table.Th> : null}
                   <Table.Th>
-                    <VisuallyHidden>{t('common:actions', 'Actions')}</VisuallyHidden>
+                    <VisuallyHidden>{t('common.actions')}</VisuallyHidden>
                   </Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -251,9 +231,7 @@ export function AudioCounterView({
                       <Table.Td>{i + 1}</Table.Td>
                       <Table.Td>{run.pattern || '-'}</Table.Td>
                       <Table.Td>{formatDuration(run.durationSec)}</Table.Td>
-                      <Table.Td>
-                        {count == null ? '-' : t('shared.aboutCount', 'about {{count}}', { count })}
-                      </Table.Td>
+                      <Table.Td>{count == null ? '-' : t('audio.count', { count })}</Table.Td>
                       <Table.Td>{run.endedAt.toLocaleTimeString()}</Table.Td>
                       {loggedIn ? (
                         <Table.Td>
@@ -270,18 +248,10 @@ export function AudioCounterView({
                             runs[i - 1].source === run.source &&
                             practice.runs.get(runs[i - 1])?.status !== 'logging' &&
                             practice.runs.get(run)?.status !== 'logging' ? (
-                              <Tooltip
-                                label={t(
-                                  'audio.mergeWithTheRunAboveOneRunCutInTwo',
-                                  'Merge with the run above: one run, cut in two',
-                                )}
-                              >
+                              <Tooltip label={t('audio.mergeRunAboveCut')}>
                                 <ActionIcon
                                   color={neutralColor}
-                                  aria-label={t(
-                                    'audio.mergeWithTheRunAbove',
-                                    'Merge with the run above',
-                                  )}
+                                  aria-label={t('audio.mergeRunAbove')}
                                   onClick={() => merge(runs[i - 1], run)}
                                 >
                                   <MergeIcon size={16} />
@@ -291,7 +261,7 @@ export function AudioCounterView({
                           }
                           <ActionIcon
                             color={dangerColor}
-                            aria-label={t('audio.removeRun', 'Remove run')}
+                            aria-label={t('audio.removeRun')}
                             onClick={() => {
                               // A logged run goes from the practice log too.
                               void practice.unlog(run)
@@ -311,19 +281,16 @@ export function AudioCounterView({
           {loggedIn ? null : (
             <Group gap="xs">
               <Text size="sm" c="dimmed">
-                {t(
-                  'audio.theseRunsAreGoneWhenYouLeaveThisPage',
-                  'These runs are gone when you leave this page.',
-                )}
+                {t('audio.runsGoneWhen')}
               </Text>
-              <LoginButton label={t('audio.logInToKeepThem', 'Log in to keep them')} />
+              <LoginButton label={t('audio.logKeepThem')} />
               <Button
                 size="xs"
                 variant="subtle"
                 onClick={() => guest.mutate()}
                 loading={guest.isPending}
               >
-                {t('audio.startWithoutAnAccount', 'Start without an account')}
+                {t('audio.startWithoutAccount')}
               </Button>
             </Group>
           )}
@@ -331,17 +298,9 @@ export function AudioCounterView({
       ) : null}
 
       <Alert color={neutralColor} icon={<PrivacyIcon size={18} />}>
-        <Text size="sm">
-          {t(
-            'audio.audioIsProcessedEntirelyOnYourDeviceAnd',
-            'Audio is processed entirely on your device and never leaves it.',
-          )}
-        </Text>
+        <Text size="sm">{t('audio.processedEntirely')}</Text>
         <Text size="sm" c="dimmed" mt={4}>
-          {t(
-            'audio.theCounterListensForTheRhythmOfCatches',
-            "The counter listens for the rhythm of catches and times each run from start to stop. The catch count is an estimate from the run's length and tempo, not a tally of every catch. It works best with the device within a few metres; loud music or a second juggler nearby can throw it off.",
-          )}
+          {t('audio.counterListensRhythm')}
         </Text>
       </Alert>
     </Stack>

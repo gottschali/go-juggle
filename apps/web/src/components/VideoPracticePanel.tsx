@@ -162,16 +162,10 @@ export function VideoPracticePanel({
       <Alert
         color={warningColor}
         icon={<WarningIcon />}
-        title={t(
-          'video.practiceIsNotSupportedInThisBrowser',
-          'Practice is not supported in this browser',
-        )}
+        title={t('video.practice.notSupported')}
         maw={720}
       >
-        {t(
-          'video.itNeedsSafari164OrLaterOnIphoneAndIpadOr',
-          'It needs Safari 16.4 or later on iPhone and iPad, or a recent Chrome, Edge or Firefox. Please update, or open this page on another device. Analysing a video still works.',
-        )}
+        {t('video.practice.needsSafari16')}
       </Alert>
     )
   }
@@ -205,15 +199,15 @@ export function VideoPracticePanel({
             <span className={`${classes.chip} ${classes.chipStrong}`}>
               <span className={live ? classes.dotLive : classes.dotReplay} />
               {live
-                ? t('video.delaySBehindLive', '{{delay}} s behind live', { delay: practice.delay })
+                ? t('video.practice.delaySBehind', { delay: practice.delay })
                 : replay.playing
-                  ? t('video.replaySpeed2', 'Replay {{speed}}×', { speed: replay.speed })
-                  : t('video.paused', 'Paused')}
+                  ? t('video.practice.replaySpeed', { speed: replay.speed })
+                  : t('video.practice.paused')}
             </span>
             {stopped && (
               <span className={classes.chip}>
                 <span className={classes.dotLive} />
-                {t('video.stillRecording', 'Still recording')}
+                {t('video.practice.stillRecording')}
               </span>
             )}
           </>
@@ -223,18 +217,16 @@ export function VideoPracticePanel({
         <>
           <CameraIcon size={40} aria-hidden />
           <Text maw={380} ta="center" className={classes.idleText}>
-            {t(
-              'video.videoPracticeSetupInstruction',
-              'Prop the {{device}} up where it sees you, start the camera and step back. When you drop, walk over and press Stop. The drop is still on its way.',
-              { device: phone ? t('video.phone', 'phone') : t('video.laptop', 'laptop') },
-            )}
+            {t('video.practice.propDeviceWhere', {
+              device: phone ? t('video.practice.phone') : t('video.practice.laptop'),
+            })}
           </Text>
         </>
       }
       live={{
         canvasRef: practice.canvasRef,
         countdown: live ? practice.delay - practice.elapsed : undefined,
-        hint: t('video.delaySDelayClockWholeKept', '{{delay}} s delay · {{clockWhole}} kept', {
+        hint: t('video.practice.delaySClockWhole', {
           delay: practice.delay,
           clockWhole: clockWhole(Math.min(practice.buffered, practice.keep)),
         }),
@@ -256,10 +248,10 @@ export function VideoPracticePanel({
                 loading={saving}
                 onClick={() => void save()}
               >
-                {phone ? t('common:save', 'Save') : t('video.download', 'Download')}
+                {phone ? t('common.save') : t('video.practice.download')}
               </Button>
               <Button size="compact-md" leftSection={<AnalyseIcon />} onClick={analyse}>
-                {t('video.analyse', 'Analyse')}
+                {t('video.analyse')}
               </Button>
               <Button
                 size="compact-md"
@@ -267,7 +259,7 @@ export function VideoPracticePanel({
                 leftSection={<PlayIcon />}
                 onClick={resume}
               >
-                {t('shared.live', 'Live')}
+                {t('common.live')}
               </Button>
             </>
           ),
@@ -286,7 +278,7 @@ export function VideoPracticePanel({
             leftSection={<CameraIcon size={20} />}
             onClick={() => void practice.start()}
           >
-            {t('video.startCamera', 'Start camera')}
+            {t('video.practice.startCamera')}
           </Button>
           {practice.error && (
             <Alert color={warningColor} icon={<WarningIcon />} role="alert">
@@ -333,10 +325,10 @@ export function VideoPracticePanel({
           <Divider />
           <div className={classes.session}>
             <Text size="xs" c="dimmed">
-              {t('video.cameraOnFor', 'Camera on for')} {clockWhole(practice.elapsed)}
+              {t('video.practice.camera')} {clockWhole(practice.elapsed)}
             </Text>
             <Anchor component="button" type="button" size="sm" onClick={practice.turnOff}>
-              {t('video.turnCameraOff', 'Turn camera off')}
+              {t('video.practice.turnCameraOff')}
             </Anchor>
           </div>
         </>
@@ -358,9 +350,9 @@ export function VideoPracticePanel({
             p="md"
           >
             <div className={classes.sheetHead}>
-              <Text fw={700}>{t('common:settings', 'Settings')}</Text>
+              <Text fw={700}>{t('common.settings')}</Text>
               <Button variant="subtle" size="compact-sm" onClick={() => setSettingsOpen(false)}>
-                {t('common:close', 'Close')}
+                {t('common.close')}
               </Button>
             </div>
             {panelBody}
@@ -409,32 +401,32 @@ function ClipPanel({
       <Paper p="sm">
         <Stack gap="xs">
           <div className={classes.clipHead}>
-            <Text fw={600}>{t('video.clip', 'Clip')}</Text>
+            <Text fw={600}>{t('video.practice.clip')}</Text>
             <Text size="sm" style={{ fontVariantNumeric: 'tabular-nums' }}>
               {rangeText(range)}
             </Text>
           </div>
           <div className={classes.pair}>
             <Button variant="default" size="xs" onClick={onStartHere}>
-              {t('video.startHere', 'Start here')}
+              {t('video.start')}
             </Button>
             <Button variant="default" size="xs" onClick={onEndHere}>
-              {t('video.endHere', 'End here')}
+              {t('video.end')}
             </Button>
           </div>
           <div className={classes.clipHead}>
             <Text size="xs" c="dimmed">
-              {t('video.cutOnWholeSeconds', 'Cut on whole seconds.')}
+              {t('video.practice.cutWholeSeconds')}
             </Text>
             <Anchor component="button" type="button" size="xs" onClick={onSelectAll}>
-              {t('video.selectAll', 'Select all')} {span(Math.round(duration))}
+              {t('video.practice.select')} {span(Math.round(duration))}
             </Anchor>
           </div>
         </Stack>
       </Paper>
       <Stack gap="xs">
         <Button h={40} leftSection={<AnalyseIcon size={18} />} onClick={onAnalyse}>
-          {t('video.analyseThisClip', 'Analyse this clip')}
+          {t('video.practice.analyseClip')}
         </Button>
         <Button
           variant="default"
@@ -442,13 +434,11 @@ function ClipPanel({
           loading={saving}
           onClick={onSave}
         >
-          {phone
-            ? t('video.saveToPhotos', 'Save to Photos')
-            : t('video.downloadMp4', 'Download MP4')}
+          {phone ? t('video.practice.savePhotos') : t('video.practice.downloadMP4')}
         </Button>
         {saved && (
           <Text size="xs" c={achievedColor} role="status" className={classes.saved}>
-            <DoneIcon /> {t('video.saved', '{{saved}} saved', { saved })}
+            <DoneIcon /> {t('video.practice.saved', { saved })}
           </Text>
         )}
         {saveError && (
@@ -460,14 +450,10 @@ function ClipPanel({
       <Divider />
       <Stack gap={6}>
         <Button variant="default" leftSection={<PlayIcon />} onClick={onResume}>
-          {t('shared.backToLive', 'Back to live')}
+          {t('common.backLive')}
         </Button>
         <Text size="xs" c="dimmed">
-          {t(
-            'video.recordingNeverStoppedThisReplayStays',
-            'Recording never stopped. This replay stays available until it is older than',
-          )}{' '}
-          {span(keep)}.
+          {t('video.practice.recordingNeverStopped')} {span(keep)}.
         </Text>
       </Stack>
     </>

@@ -49,32 +49,29 @@ export function ListHeaderImageModal({
     <Modal
       opened
       onClose={save.isPending ? () => undefined : onClose}
-      title={t('list.listHeaderImage', 'List header image')}
+      title={t('lists.headerImage.headerImage')}
     >
       <Stack gap="sm">
         {src ? <Image src={src} alt="" h={140} fit="cover" radius="md" /> : null}
         {canReplace ? (
           <FileInput
-            label={t('shared.chooseAnImage', 'Choose an image')}
+            label={t('common.chooseImage')}
             accept="image/jpeg,image/png,image/webp"
             value={file}
             onChange={chooseFile}
             disabled={save.isPending}
           />
         ) : null}
-        <ErrorAlert
-          error={save.error}
-          title={t('list.couldNotSaveTheListHeader', 'Could not save the list header')}
-        />
+        <ErrorAlert error={save.error} title={t('lists.headerImage.saveListFailed')} />
         <Group justify="flex-end">
           {list.headerImageUrl ? (
             <Button variant="subtle" disabled={save.isPending} onClick={() => save.mutate(null)}>
-              {t('list.removeImage', 'Remove image')}
+              {t('lists.headerImage.removeImage')}
             </Button>
           ) : null}
           {canReplace ? (
             <Button disabled={!file} loading={save.isPending} onClick={() => save.mutate(file)}>
-              {t('list.saveImage', 'Save image')}
+              {t('lists.headerImage.saveImage')}
             </Button>
           ) : null}
         </Group>

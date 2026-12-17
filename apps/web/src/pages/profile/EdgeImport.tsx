@@ -14,12 +14,7 @@ const MY_DATA_URL = 'https://jugglingedge.com/mydata.php'
 const PENDING_TEXT =
   'Events appear on the map once our event index has them and knows where they took place. That can take a few days.'
 
-const eventCount = (n: number) =>
-  i18next.t('shared.countJugglingEdgeEvents', {
-    defaultValue_one: '{{count}} Juggling Edge event',
-    defaultValue_other: '{{count}} Juggling Edge events',
-    count: n,
-  })
+const eventCount = (n: number) => i18next.t('profile.edgeImport.countJugglingEdge', { count: n })
 
 function Summary({ result }: { result: EdgeImportResult }) {
   const { t } = useTranslation()
@@ -29,28 +24,22 @@ function Summary({ result }: { result: EdgeImportResult }) {
       color={waiting > 0 ? warningColor : undefined}
       title={
         waiting > 0
-          ? t(
-              'profile.importedWaitingNotOnYourMapYet',
-              'Imported, {{waiting}} not on your map yet',
-              { waiting },
-            )
-          : t('profile.imported', 'Imported')
+          ? t('profile.edgeImport.importedWaitingNot', { waiting })
+          : t('profile.edgeImport.imported')
       }
     >
       <Text size="sm">
         {eventCount(result.total)}
-        {t('profile.placedOnYourMap', ', {{placed}} on your map', { placed: result.placed })}
+        {t('profile.edgeImport.placedMap', { placed: result.placed })}
         {result.changed > 0 &&
-          t('profile.changedNewOrChanged', ', {{changed}} new or changed', {
+          t('profile.edgeImport.changedNew', {
             changed: result.changed,
           })}
         {result.skippedHidden > 0 &&
-          t('profile.skippedHiddenOnEdgeLeftOut', ', {{skippedHidden}} hidden on Edge left out', {
+          t('profile.edgeImport.skippedHiddenHiddenEdge', {
             skippedHidden: result.skippedHidden,
           })}
-        {result.removed > 0 &&
-          t('profile.removed', ', {{removed}} removed', { removed: result.removed })}
-        .
+        {result.removed > 0 && t('profile.edgeImport.removed', { removed: result.removed })}.
       </Text>
       {waiting > 0 && <Text size="sm">{PENDING_TEXT}</Text>}
     </Alert>
@@ -69,7 +58,7 @@ function PendingNotice() {
   return (
     <Alert
       color={warningColor}
-      title={t('profile.eventCountNotOnYourMapYet', '{{eventCount}} not on your map yet', {
+      title={t('profile.edgeImport.eventCountNotMap', {
         eventCount: eventCount(waiting),
       })}
     >
@@ -108,12 +97,10 @@ export function EdgeImport() {
       {!upload.data && <PendingNotice />}
       <Paper p="sm">
         <Stack gap="xs" align="flex-start">
-          <Title order={4}>
-            {t('profile.importEventsFromJugglingEdge', 'Import events from Juggling Edge')}
-          </Title>
+          <Title order={4}>{t('profile.edgeImport.importEventsJuggling')}</Title>
           <Text size="sm" c="dimmed">
             <Trans
-              i18nKey="profile.downloadEdgeConnectionsInstructions"
+              i18nKey="profile.edgeImport.downloadConnectionsData"
               components={{
                 b: <b />,
                 link: (
@@ -125,8 +112,8 @@ export function EdgeImport() {
             />
           </Text>
           <FileInput
-            aria-label={t('profile.myConnectionsFile', 'My connections file')}
-            placeholder={t('profile.chooseTheFile', 'Choose the file')}
+            aria-label={t('profile.edgeImport.connectionsFile')}
+            placeholder={t('profile.edgeImport.chooseFile')}
             accept=".csv,text/csv"
             value={file}
             onChange={(f) => {
@@ -138,16 +125,13 @@ export function EdgeImport() {
           <Switch
             checked={includeHidden}
             onChange={(e) => setIncludeHidden(e.currentTarget.checked)}
-            label={t('profile.includeEventsIHidOnEdge', 'Include events I hid on Edge')}
+            label={t('profile.edgeImport.includeEventsHid')}
           />
           <Switch
             checked={replace}
             onChange={(e) => setReplace(e.currentTarget.checked)}
-            label={t('profile.replaceMyEarlierEdgeImport', 'Replace my earlier Edge import')}
-            description={t(
-              'profile.removesEdgeEventsThatAreNotInThisFile',
-              'Removes Edge events that are not in this file. Pins you set yourself stay.',
-            )}
+            label={t('profile.edgeImport.replaceEarlierEdge')}
+            description={t('profile.edgeImport.removesEdgeEvents')}
           />
           <Button
             leftSection={<UploadIcon />}
@@ -155,21 +139,15 @@ export function EdgeImport() {
             loading={upload.isPending}
             onClick={() => upload.mutate()}
           >
-            {t('shared.import', 'Import')}
+            {t('common.import')}
           </Button>
           {parseError && <Alert color={dangerColor}>{parseError}</Alert>}
           {upload.isError && !parseError && (
-            <ErrorAlert
-              error={upload.error}
-              title={t('shared.couldNotImport', 'Could not import')}
-            />
+            <ErrorAlert error={upload.error} title={t('common.importFailed')} />
           )}
           {upload.data && <Summary result={upload.data} />}
           <Text size="xs" c="dimmed">
-            {t(
-              'profile.dashedPinsAreApproximateAnotherYearOfThe',
-              'Dashed pins are approximate: another year of the same event, or the country.',
-            )}
+            {t('profile.edgeImport.dashedPinsApproximate')}
           </Text>
         </Stack>
       </Paper>

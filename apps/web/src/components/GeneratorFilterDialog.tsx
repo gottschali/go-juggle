@@ -52,7 +52,7 @@ export function GeneratorFilterDialog({
     <FilterDialog
       opened={opened}
       onClose={onClose}
-      title={t('generator.generatorFilters', 'Generator filters')}
+      title={t('generator.filter.filters')}
       onReset={() => onChange(defaultGeneratorFilters)}
       canReset={generatorFilterCount(value) > 0}
     >
@@ -67,7 +67,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="prime" link={false}>
-              {t('shared.prime', 'Prime')}
+              {t('common.prime')}
             </Term>
           }
           value={value.prime}
@@ -77,7 +77,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="excited" link={false}>
-              {t('shared.excited', 'Excited')}
+              {t('common.excited')}
             </Term>
           }
           value={value.excited}
@@ -87,7 +87,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="monorb" link={false}>
-              {t('generator.singleOrbit', 'Single orbit')}
+              {t('generator.singleOrbit')}
             </Term>
           }
           value={value.orbit}
@@ -97,7 +97,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="repeated" link={false}>
-              {t('generator.repeats', 'Repeats')}
+              {t('generator.filter.repeats')}
             </Term>
           }
           value={value.repeated}
@@ -107,7 +107,7 @@ export function GeneratorFilterDialog({
         <FilterModeRadio
           label={
             <Term id="sync" link={false}>
-              {t('shared.sync', 'Sync')}
+              {t('common.sync')}
             </Term>
           }
           value={value.sync}
@@ -122,13 +122,10 @@ export function GeneratorFilterDialog({
       />
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
         <Select
-          label={t('shared.rhythm2', 'Rhythm')}
-          description={t(
-            'generator.chooseAPolyrhythmOrLetBothHandsThrowAt',
-            'Choose a polyrhythm or let both hands throw at the same rate',
-          )}
+          label={t('common.rhythm')}
+          description={t('generator.filter.choosePolyrhythmLet')}
           data={[
-            { value: EVEN, label: t('generator.bothHandsAlike', 'Both hands alike') },
+            { value: EVEN, label: t('generator.filter.bothHandsAlike') },
             ...RHYTHMS.map((rhythm) => ({ value: rhythm, label: rhythm })),
           ]}
           value={value.rhythm || EVEN}
@@ -139,11 +136,8 @@ export function GeneratorFilterDialog({
         />
         <MultiplexInput value={value.multiplex} onChange={(multiplex) => set({ multiplex })} />
         <Select
-          label={t('generator.resultLimit', 'Result limit')}
-          description={t(
-            'generator.stopTheSearchOnceItHasFoundThisMany',
-            'Stop the search once it has found this many patterns',
-          )}
+          label={t('generator.filter.resultLimit')}
+          description={t('generator.filter.stopSearchOnce')}
           data={LIMIT_OPTIONS.map((v) => ({ value: v, label: formatLimit(v) }))}
           value={value.limit}
           onChange={(limit) => set({ limit: limit ?? DEFAULT_LIMIT })}

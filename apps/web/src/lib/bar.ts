@@ -32,46 +32,37 @@ export const statOptions: { value: CriterionStat; label: string; description: st
   {
     value: 'best',
     get label() {
-      return i18next.t('shared.best', 'Best')
+      return i18next.t('common.best')
     },
     get description() {
-      return i18next.t(
-        'practiceTools.theBestSingleAttemptOfTheSession',
-        'The best single attempt of the session',
-      )
+      return i18next.t('practice.bar.bestSingleAttempt')
     },
   },
   {
     value: 'mean',
     get label() {
-      return i18next.t('practiceTools.average', 'Average')
+      return i18next.t('practice.bar.average')
     },
     get description() {
-      return i18next.t('practiceTools.theMeanOverTheSession', 'The mean over the session')
+      return i18next.t('practice.bar.meanSession')
     },
   },
   {
     value: 'total',
     get label() {
-      return i18next.t('shared.total', 'Total')
+      return i18next.t('common.total')
     },
     get description() {
-      return i18next.t(
-        'practiceTools.everythingOfTheSessionAddedUp',
-        'Everything of the session added up',
-      )
+      return i18next.t('practice.bar.everythingSessionAdded')
     },
   },
   {
     value: 'count',
     get label() {
-      return i18next.t('shared.attempts', 'Attempts')
+      return i18next.t('practice.attempts')
     },
     get description() {
-      return i18next.t(
-        'practiceTools.howManyAttemptsTheSessionHolds',
-        'How many attempts the session holds',
-      )
+      return i18next.t('practice.bar.howManyAttempts')
     },
   },
 ]
@@ -104,11 +95,7 @@ function quantity(bar: Bar, compact: boolean): string {
  */
 export function barSummary(bar: Bar, { compact = false }: { compact?: boolean } = {}): string {
   const side = bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : ''
-  const limit = isLimit(bar)
-    ? compact
-      ? '\u2264'
-      : i18next.t('practiceTools.atMost', 'at most ')
-    : ''
+  const limit = isLimit(bar) ? (compact ? '\u2264' : i18next.t('practice.bar.atMost')) : ''
   return `${limit}${quantity(bar, compact)}${side}`
 }
 
@@ -136,13 +123,13 @@ export function entryProgress(
   const { bar, achieved } = entry
   if (!bar || achieved == null) return null
   if (bar.stat === 'count')
-    return i18next.t('practiceTools.achievedOfTarget', '{{achieved}} of {{target}}', {
+    return i18next.t('practice.bar.achievedTarget', {
       achieved: Math.round(achieved),
       target: bar.target,
     })
   const unit = bar.metric === 'catches' ? ` ${catchesUnit(compact)}` : ''
   const decimals = bar.stat === 'mean' ? 1 : 0
-  return i18next.t('practiceTools.metricOfMetric2Unit', '{{metric}} of {{metric2}}{{unit}}', {
+  return i18next.t('practice.bar.metricMetric2Unit', {
     metric: formatMetricValue(bar.metric, achieved, decimals),
     metric2: formatMetricValue(bar.metric, bar.target, decimals),
     unit,
@@ -177,27 +164,23 @@ export function barPresets(props: number | null | undefined): BarPreset[] {
   if (props && props > 0) {
     presets.push({
       id: 'flash',
-      label: i18next.t('practiceTools.flashProps', 'Flash ({{props}})', { props }),
+      label: i18next.t('practice.bar.flashProps', { props }),
       bar: { metric: 'catches', target: props, ...base },
     })
     presets.push({
       id: 'qualify',
-      label: i18next.t('practiceTools.qualifyVal', 'Qualify ({{val}})', { val: 2 * props }),
+      label: i18next.t('practice.bar.qualifyVal', { val: 2 * props }),
       bar: { metric: 'catches', target: 2 * props, ...base },
     })
   }
   presets.push({
     id: 'catches100',
-    label: i18next.t('shared.countCatches', {
-      defaultValue_one: '{{count}} catch',
-      defaultValue_other: '{{count}} catches',
-      count: hundredCatches,
-    }),
+    label: i18next.t('practice.countCatches', { count: hundredCatches }),
     bar: { metric: 'catches', target: hundredCatches, ...base },
   })
   presets.push({
     id: 'minute',
-    label: i18next.t('shared.minute', '1 minute'),
+    label: i18next.t('common.1Minute'),
     bar: { metric: 'duration', target: 60, ...base },
   })
   return presets
@@ -208,21 +191,21 @@ export const volumePresets: BarPreset[] = [
   {
     id: 'reps10',
     get label() {
-      return i18next.t('practiceTools.attempts2', '10 attempts')
+      return i18next.t('practice.bar.10Attempts')
     },
     bar: { metric: 'catches', stat: 'count', comparator: 'gte', target: 10 },
   },
   {
     id: 'minutes10',
     get label() {
-      return i18next.t('practiceTools.minutes', '10 minutes')
+      return i18next.t('practice.bar.10Minutes')
     },
     bar: { metric: 'duration', stat: 'total', comparator: 'gte', target: 600 },
   },
   {
     id: 'cap15',
     get label() {
-      return i18next.t('practiceTools.atMost15Minutes', 'At most 15 minutes')
+      return i18next.t('practice.bar.15Minutes')
     },
     bar: { metric: 'duration', stat: 'total', comparator: 'lte', target: 900 },
   },

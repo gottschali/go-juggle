@@ -51,7 +51,7 @@ export function CatchClickLayer({
       <button
         type="button"
         className={classes.clickLayer}
-        aria-label={t('video.markACatchWhereYouClick', 'Mark a catch where you click')}
+        aria-label={t('video.catchLabels.markCatchWhere')}
         onClick={mark}
       />
       {labels.labels
@@ -157,7 +157,7 @@ function CatchTimeline({
               data-odd={k > 0 && gaps[k - 1] < TOO_CLOSE * usual ? true : undefined}
               data-selected={label === chosen || undefined}
               style={{ left: label.t * PX_PER_SEC }}
-              aria-label={t('video.catchAtTSeconds', 'Catch at {{t}} seconds', {
+              aria-label={t('video.catchLabels.catchTSeconds', {
                 t: label.t.toFixed(2),
               })}
               aria-pressed={label === chosen}
@@ -173,15 +173,8 @@ function CatchTimeline({
       <Group gap="sm">
         <Text size="sm" c="dimmed">
           {close === 0 && far === 0
-            ? t('video.theMarksAreEvenlySpaced', 'The marks are evenly spaced.')
-            : t('shared.closeVeryCloseToTheOneBeforeCountLong', {
-                defaultValue_one:
-                  '{{close}} very close to the one before, {{count}} long gap: click a mark to go there.',
-                defaultValue_other:
-                  '{{close}} very close to the one before, {{count}} long gaps: click a mark to go there.',
-                count: far,
-                close,
-              })}
+            ? t('video.catchLabels.marksEvenlySpaced')
+            : t('video.catchLabels.closeBeforeCount', { count: far, close })}
         </Text>
         {chosen && (
           <Button
@@ -193,7 +186,7 @@ function CatchTimeline({
               setSelected(undefined)
             }}
           >
-            {t('video.removeTheMarkAtTS', 'Remove the mark at {{t}} s', { t: chosen.t.toFixed(2) })}
+            {t('video.catchLabels.removeMarkT', { t: chosen.t.toFixed(2) })}
           </Button>
         )}
       </Group>
@@ -263,10 +256,10 @@ export function CatchLabelControls({
       const response = await fetch(saveTo, { method: 'POST', body }).catch(() => undefined)
       setSaved(
         response?.ok
-          ? t('video.savedLengthCatches', 'Saved {{length}} catches.', {
+          ? t('video.catchLabels.savedLengthCatches', {
               length: labels.labels.length,
             })
-          : t('video.savingFailed', 'Saving failed.'),
+          : t('video.catchLabels.savingFailed'),
       )
       return
     }
@@ -276,7 +269,7 @@ export function CatchLabelControls({
     link.click()
     URL.revokeObjectURL(link.href)
     setSaved(
-      t('video.downloadedLengthCatches', 'Downloaded {{length}} catches.', {
+      t('video.catchLabels.downloadedLengthCatches', {
         length: labels.labels.length,
       }),
     )
@@ -286,21 +279,18 @@ export function CatchLabelControls({
     <Stack gap="xs">
       <Text size="sm">
         <b>
-          {t('video.lengthCatchesMarked', '{{length}} catches marked.', {
+          {t('video.catchLabels.lengthCatchesMarked', {
             length: labels.labels.length,
           })}
         </b>{' '}
         <Text span c="dimmed">
-          {t(
-            'video.pressCAtEachCatchOrClickTheBallInThe',
-            'Press C at each catch, or click the ball in the picture. Z takes the last one back, space plays and pauses, the arrow keys step a frame.',
-          )}
+          {t('video.catchLabels.pressCCatch')}
         </Text>
       </Text>
       <CatchTimeline video={video} labels={labels} onSeek={onSeek} />
       <Group>
         <SegmentedControl
-          aria-label={t('shared.playbackSpeed', 'Playback speed')}
+          aria-label={t('common.playbackSpeed')}
           data={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
           value={speed}
           onChange={play}
@@ -311,7 +301,7 @@ export function CatchLabelControls({
           onClick={labels.undo}
           disabled={labels.labels.length === 0}
         >
-          {t('video.takeBack', 'Take back')}
+          {t('video.catchLabels.takeBack')}
         </Button>
         <Button
           variant="default"
@@ -319,14 +309,14 @@ export function CatchLabelControls({
           onClick={labels.clear}
           disabled={labels.labels.length === 0}
         >
-          {t('common:clear', 'Clear')}
+          {t('common.clear')}
         </Button>
         <Button
           leftSection={<SaveIcon />}
           onClick={() => void save()}
           disabled={labels.labels.length === 0}
         >
-          {t('common:save', 'Save')}
+          {t('common.save')}
         </Button>
         {saved && (
           <Text size="sm" c="dimmed">

@@ -33,14 +33,8 @@ function WalkSummary({ walk }: { walk: GraphWalk }) {
     .filter((p) => p.kind === 'transition')
     .reduce((sum, p) => sum + (p.end - p.start), 0)
   const shape = walk.closed
-    ? t('shared.aSiteswapOfCountThrows', {
-        defaultValue_one: 'A siteswap of {{count}} throw',
-        defaultValue_other: 'A siteswap of {{count}} throws',
-        count: throws,
-      })
-    : t('shared.aWalkOfCountThrowsFromValToWalk', {
-        defaultValue_one: 'A walk of {{count}} throw, from {{val}} to {{walk}}',
-        defaultValue_other: 'A walk of {{count}} throws, from {{val}} to {{walk}}',
+    ? t('graph.algorithm.siteswapCountThrows', { count: throws })
+    : t('graph.algorithm.walkCountThrows', {
         count: throws,
         val: walk.walk[0],
         walk: walk.walk[walk.walk.length - 1],
@@ -49,20 +43,12 @@ function WalkSummary({ walk }: { walk: GraphWalk }) {
     <Text size="sm">
       {shape}
       {walk.repeated > 0
-        ? t('shared.repeatingCountTransitions', {
-            defaultValue_one: ', repeating {{count}} transition.',
-            defaultValue_other: ', repeating {{count}} transitions.',
-            count: walk.repeated,
-          })
+        ? t('graph.algorithm.repeatingCountTransitions', { count: walk.repeated })
         : '.'}
       {walk.parts
-        ? t(
-            'stateGraph.betweenOfThemBetweenThePatterns',
-            '{{between}} of them between the patterns.',
-            {
-              between,
-            },
-          )
+        ? t('graph.algorithm.betweenThemPatterns', {
+            between,
+          })
         : null}
     </Text>
   )
@@ -73,10 +59,7 @@ function WalkResult({ walk }: { walk: GraphWalk }) {
   if (walk.throws.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        {t(
-          'stateGraph.youAreAlreadyThereNoThrowsNeeded',
-          'You are already there: no throws needed.',
-        )}
+        {t('graph.algorithm.alreadyNoThrows')}
       </Text>
     )
   }
@@ -107,11 +90,8 @@ function WalkResult({ walk }: { walk: GraphWalk }) {
       ) : null}
       <Text size="xs" c="dimmed">
         {walk.repeated > 0
-          ? t(
-              'stateGraph.theTransitionsItTakesMoreThanOnceStand',
-              'The transitions it takes more than once stand out in the graph.',
-            )
-          : t('stateGraph.theWalkStandsOutInTheGraph', 'The walk stands out in the graph.')}
+          ? t('graph.algorithm.transitionsTakesOnce')
+          : t('graph.algorithm.walkStandsGraph')}
       </Text>
     </Stack>
   )
@@ -150,11 +130,11 @@ export function GraphAlgorithmPanel({
   return (
     <Paper p="sm">
       <Stack gap="sm">
-        <Text fw={500}>{t('stateGraph.algorithms', 'Algorithms')}</Text>
+        <Text fw={500}>{t('graph.algorithm.algorithms')}</Text>
         <Select
-          label={t('stateGraph.runOnThisGraph', 'Run on this graph')}
+          label={t('graph.algorithm.runGraph')}
           description={chosen?.description}
-          placeholder={t('stateGraph.chooseAnAlgorithm', 'Choose an algorithm')}
+          placeholder={t('graph.algorithm.chooseAlgorithm')}
           clearable
           data={GRAPH_ALGORITHMS.map(({ value, label }) => ({ value, label }))}
           value={options.algorithm}
@@ -167,13 +147,13 @@ export function GraphAlgorithmPanel({
           <>
             <SegmentedControl
               size="xs"
-              aria-label={t('stateGraph.kindOfWalk', 'Kind of walk')}
+              aria-label={t('graph.algorithm.kindWalk')}
               value={options.open ? 'open' : 'closed'}
               onChange={(v) => onChange({ ...options, open: v === 'open' })}
               data={[
-                { label: t('stateGraph.closedASiteswap', 'Closed: a siteswap'), value: 'closed' },
+                { label: t('graph.algorithm.closedSiteswap'), value: 'closed' },
                 {
-                  label: t('stateGraph.openStartAndEndAnywhere', 'Open: start and end anywhere'),
+                  label: t('graph.algorithm.openStartEnd'),
                   value: 'open',
                 },
               ]}
@@ -182,12 +162,11 @@ export function GraphAlgorithmPanel({
               <Select
                 label={
                   <>
-                    {t('shared.start', 'Start')}{' '}
-                    <Term id="state">{t('stateGraph.state', 'state')}</Term>
+                    {t('common.start')} <Term id="state">{t('graph.state')}</Term>
                   </>
                 }
                 description={HINT}
-                placeholder={capitalizeFirst(t('stateGraph.groundState', 'Ground state'))}
+                placeholder={capitalizeFirst(t('graph.algorithm.groundState'))}
                 searchable
                 clearable
                 limit={12}
@@ -203,28 +182,28 @@ export function GraphAlgorithmPanel({
           <>
             <SegmentedControl
               size="xs"
-              aria-label={t('stateGraph.whatToJoin', 'What to join')}
+              aria-label={t('graph.algorithm.whatJoin')}
               value={options.source}
               onChange={(v) =>
                 onChange({ ...options, source: v as GraphAlgorithmOptions['source'] })
               }
               data={[
-                { label: t('stateGraph.throughStates', 'Through states'), value: 'states' },
-                { label: t('stateGraph.betweenPatterns', 'Between patterns'), value: 'patterns' },
+                { label: t('graph.algorithm.throughStates'), value: 'states' },
+                { label: t('graph.algorithm.betweenPatterns'), value: 'patterns' },
               ]}
             />
             <SegmentedControl
               size="xs"
-              aria-label={t('stateGraph.roundTripOrOneWay', 'Round trip or one way')}
+              aria-label={t('graph.algorithm.roundTripWay')}
               value={options.open ? 'one-way' : 'round'}
               onChange={(v) => onChange({ ...options, open: v === 'one-way' })}
               data={[
                 {
-                  label: t('stateGraph.roundTripASiteswap', 'Round trip: a siteswap'),
+                  label: t('graph.algorithm.roundTripSiteswap'),
                   value: 'round',
                 },
                 {
-                  label: t('stateGraph.oneWayFirstToLast', 'One way: first to last'),
+                  label: t('graph.algorithm.wayFirstLast'),
                   value: 'one-way',
                 },
               ]}
@@ -233,19 +212,10 @@ export function GraphAlgorithmPanel({
               <MultiSelect
                 label={
                   <>
-                    <Term id="state">{t('shared.states', 'States')}</Term>{' '}
-                    {t('stateGraph.toPassThrough', 'to pass through')}
+                    <Term id="state">{t('common.states')}</Term> {t('graph.algorithm.passThrough')}
                   </>
                 }
-                description={
-                  options.open
-                    ? t(
-                        'stateGraph.hintItStartsAtTheFirstAndEndsAtTheLast',
-                        '{{HINT}} It starts at the first and ends at the last.',
-                        { HINT },
-                      )
-                    : HINT
-                }
+                description={options.open ? t('graph.algorithm.hINTStartsFirst', { HINT }) : HINT}
                 placeholder={options.states.length > 0 ? undefined : '111'}
                 searchable
                 limit={12}
@@ -255,17 +225,11 @@ export function GraphAlgorithmPanel({
               />
             ) : (
               <TagsInput
-                label={t('stateGraph.patternsToJuggle', 'Patterns to juggle')}
+                label={t('graph.algorithm.patternsJuggle')}
                 description={
                   options.open
-                    ? t(
-                        'stateGraph.eachOnceFromTheFirstToTheLastInWhichever',
-                        'Each once, from the first to the last, in whichever order and rotation take the fewest throws between. Press Enter after each.',
-                      )
-                    : t(
-                        'stateGraph.eachOnceInWhicheverOrderAndRotationTake',
-                        'Each once, in whichever order and rotation take the fewest throws. Press Enter after each.',
-                      )
+                    ? t('graph.algorithm.onceFirstLast')
+                    : t('graph.algorithm.onceWhicheverOrder')
                 }
                 placeholder={options.patterns.length > 0 ? undefined : '531'}
                 splitChars={[',', ' ']}
@@ -279,13 +243,13 @@ export function GraphAlgorithmPanel({
         {options.algorithm ? (
           <Group>
             <Button size="xs" onClick={onRun} loading={running} disabled={!canRun(options)}>
-              {t('shared.run', 'Run')}
+              {t('common.run')}
             </Button>
           </Group>
         ) : null}
 
         {error ? (
-          <Alert color={dangerColor} title={t('stateGraph.couldNotRunThis', 'Could not run this')}>
+          <Alert color={dangerColor} title={t('graph.algorithm.runFailed')}>
             {error}
           </Alert>
         ) : null}

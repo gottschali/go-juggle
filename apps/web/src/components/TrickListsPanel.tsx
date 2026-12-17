@@ -80,19 +80,13 @@ const builtInHeaders: Record<
   'Library of Juggling': {
     src: earlyEgyptianJugglingArt,
     get title() {
-      return i18next.t('list.earlyEgyptianJugglingArt', 'Early Egyptian juggling art')
+      return i18next.t('lists.earlyEgyptianJuggling')
     },
     get alt() {
-      return i18next.t(
-        'list.ancientEgyptianLineDrawingOfFourFigures',
-        'Ancient Egyptian line drawing of four figures tossing and catching balls.',
-      )
+      return i18next.t('lists.ancientEgyptianLine')
     },
     get credit() {
-      return i18next.t(
-        'list.oxymoronEnglishWikipediaUploadedTo',
-        'Oxymoron (English Wikipedia), uploaded to Commons by Shizhao on 19 May 2006',
-      )
+      return i18next.t('lists.oxymoronEnglishWikipedia')
     },
     license: 'Public domain',
     source: 'https://commons.wikimedia.org/wiki/File:Early_Egyptian_juggling_art.jpg',
@@ -100,20 +94,14 @@ const builtInHeaders: Record<
   'Named four-handed siteswaps': {
     src: fourHandedSiteswapsPhoto,
     get title() {
-      return i18next.t(
-        'list.jugglingClubsManuelAndChristophMitasch11',
-        'Juggling Clubs Manuel and Christoph Mitasch 11 club passing',
-      )
+      return i18next.t('lists.jugglingClubsManuel')
     },
     get alt() {
-      return i18next.t(
-        'list.twoJugglersOnAStagePassingElevenOrange',
-        'Two jugglers on a stage passing eleven orange clubs between them.',
-      )
+      return i18next.t('lists.twoJugglersStage')
     },
     credit: 'Cmitasch, cropped',
     get license() {
-      return i18next.t('list.creativeCommonsBySaLicense', 'CC BY-SA 3.0')
+      return i18next.t('lists.cCSA3')
     },
     source:
       'https://commons.wikimedia.org/wiki/File:Juggling_Clubs_Manuel_and_Christoph_Mitasch_11_club_passing.jpg',
@@ -130,25 +118,17 @@ function VisibilityMark({ list }: { list: TrickList }) {
       icon={PublicIcon}
       color={sharedColor}
       tooltip={
-        list.visibility === 'public'
-          ? t(
-              'list.publicListedForEveryoneToFindSaveAndCopy',
-              'Public: listed for everyone to find, save and copy',
-            )
-          : t(
-              'list.sharedByLinkAnyoneWithTheLinkCanSeeItBut',
-              'Shared by link: anyone with the link can see it, but it is listed nowhere',
-            )
+        list.visibility === 'public' ? t('lists.publicListedEveryone') : t('lists.sharedLinkAnyone')
       }
     >
-      {list.visibility === 'public' ? t('shared.public', 'Public') : t('list.byLink', 'By link')}
+      {list.visibility === 'public' ? t('common.public') : t('lists.byLink')}
     </StatusMark>
   )
 }
 
 const doneMark = (
   <StatusMark icon={CompletedIcon} color={achievedColor}>
-    <Trans i18nKey="done">Done</Trans>
+    <Trans i18nKey="common.done" />
   </StatusMark>
 )
 
@@ -156,12 +136,7 @@ const doneMark = (
 function goalStats(list: TrickList): string {
   if (list.goals.length === 0) return ''
   const achieved = list.goals.filter((g) => g.achieved).length
-  return i18next.t('shared.achievedCountGoalsAchieved', {
-    defaultValue_one: '{{achieved}}/{{count}} goal achieved',
-    defaultValue_other: '{{achieved}}/{{count}} goals achieved',
-    count: list.goals.length,
-    achieved,
-  })
+  return i18next.t('lists.achievedCountGoals', { count: list.goals.length, achieved })
 }
 
 /**
@@ -170,33 +145,12 @@ function goalStats(list: TrickList): string {
  * list's own page, whose batch actions say how many there are).
  */
 function listStats(list: TrickList, withTricks = true): string {
-  const parts = withTricks
-    ? [
-        i18next.t('shared.countTricks', {
-          defaultValue_one: '{{count}} trick',
-          defaultValue_other: '{{count}} tricks',
-          count: list.itemCount,
-        }),
-      ]
-    : []
+  const parts = withTricks ? [i18next.t('lists.countTricks', { count: list.itemCount })] : []
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
-    parts.push(
-      i18next.t('shared.savedCountTimes', {
-        defaultValue_one: 'saved once',
-        defaultValue_other: 'saved {{count}} times',
-        count: list.followerCount,
-      }),
-    )
-  if (list.forkCount > 0)
-    parts.push(
-      i18next.t('shared.countCopies', {
-        defaultValue_one: '{{count}} copy',
-        defaultValue_other: '{{count}} copies',
-        count: list.forkCount,
-      }),
-    )
+    parts.push(i18next.t('lists.savedCountTimes', { count: list.followerCount }))
+  if (list.forkCount > 0) parts.push(i18next.t('lists.countCopies', { count: list.forkCount }))
   return parts.join(' · ')
 }
 
@@ -231,7 +185,7 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
         toggle.mutate()
       }}
     >
-      {list.following ? t('shared.saved2', 'Saved') : t('common:save', 'Save')}
+      {list.following ? t('common.saved') : t('common.save')}
     </Button>
   )
 }
@@ -303,7 +257,7 @@ export function ListGroup({
         {order && onOrderChange && lists.length > 1 ? (
           <Select
             size="xs"
-            aria-label={t('list.sortTitle', 'Sort {{title}}', { title: title.toLowerCase() })}
+            aria-label={t('lists.sortTitle', { title: title.toLowerCase() })}
             leftSection={<SortDescendingIcon size={14} />}
             data={listOrderOptions}
             value={order}
@@ -356,13 +310,13 @@ function PublicLists() {
     <Stack gap="xs" data-tour="builtin-lists">
       <Group justify="space-between" align="flex-end">
         <Text size="sm" fw={500}>
-          {t('list.publicLists', 'Public lists')}
+          {t('lists.publicLists')}
         </Text>
         <Group gap="xs" wrap="nowrap">
           <TextInput
             size="xs"
-            placeholder={t('list.searchByName', 'Search by name')}
-            aria-label={t('list.searchPublicLists', 'Search public lists')}
+            placeholder={t('lists.searchName')}
+            aria-label={t('lists.searchPublicLists')}
             leftSection={<SearchIcon size={14} />}
             value={search}
             onChange={(e) => {
@@ -378,8 +332,8 @@ function PublicLists() {
               void setPage(null)
             }}
             data={[
-              { value: 'popular', label: t('list.popular', 'Popular') },
-              { value: 'recent', label: t('list.newest', 'Newest') },
+              { value: 'popular', label: t('lists.popular') },
+              { value: 'recent', label: t('lists.newest') },
             ]}
           />
         </Group>
@@ -387,19 +341,15 @@ function PublicLists() {
       {query.isLoading ? <Loader /> : null}
       <ErrorAlert
         error={query.error}
-        title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
-          noun: lowercaseFirst(t('list.publicLists', 'Public lists')),
+        title={t('common.unableLoadNoun', {
+          noun: lowercaseFirst(t('lists.publicLists')),
         })}
       />
       {query.data && query.data.lists.length === 0 ? (
         <Text size="sm" c="dimmed">
           {debouncedSearch
-            ? t(
-                'list.noPublicListsMatchDebouncedSearch',
-                'No public lists match "{{debouncedSearch}}".',
-                { debouncedSearch },
-              )
-            : t('list.noOneHasSharedAPublicListYet', 'No one has shared a public list yet.')}
+            ? t('lists.noPublicLists', { debouncedSearch })
+            : t('lists.noSharedPublic')}
         </Text>
       ) : null}
       {query.data && query.data.lists.length > 0 ? (
@@ -435,22 +385,16 @@ function ListsOverview() {
     <Stack gap="md">
       <Group justify="space-between">
         <Group gap={4}>
-          <Title order={4}>{t('shared.trickLists', 'Trick lists')}</Title>
-          <HelpLink
-            topic="lists"
-            label={t(
-              'list.whatAListIsForAnOrderYouChooseGoalsOnIts',
-              'What a list is for: an order you choose, goals on its items, private or shared',
-            )}
-          />
+          <Title order={4}>{t('common.trickLists')}</Title>
+          <HelpLink topic="lists" label={t('lists.whatListOrder')} />
         </Group>
         {loggedIn ? (
           <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
-            {t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) })}
+            {t('common.newEntity', { entity: entityName('list', 1) })}
           </Button>
         ) : (
           <StartGuestButton
-            label={t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) })}
+            label={t('common.newEntity', { entity: entityName('list', 1) })}
             leftSection={<AddIcon size={14} />}
             onStarted={() => setCreating(true)}
           />
@@ -461,7 +405,7 @@ function ListsOverview() {
       {listsQuery.isLoading ? <Loader /> : null}
       <ErrorAlert
         error={listsQuery.error}
-        title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+        title={t('common.unableLoadNoun', {
           noun: entityName('list', 2),
         })}
       />
@@ -469,20 +413,17 @@ function ListsOverview() {
         <>
           {loggedIn ? (
             <ListGroup
-              title={t('shared.yourNoun', 'Your {{noun}}', { noun: entityName('list', 2) })}
+              title={t('common.noun', { noun: entityName('list', 2) })}
               lists={lists.filter((l) => l.owned)}
               empty={
                 <Stack gap={2}>
                   <Text size="sm" c="dimmed">
-                    {t('shared.noEntitiesYet', 'No {{entity}} yet.', {
+                    {t('common.noEntityYet', {
                       entity: entityName('list', 0),
                     })}
                   </Text>
                   <Text size="sm" c="dimmed">
-                    {t(
-                      'list.createListToCollectAndOrderTricks',
-                      'Create one to collect tricks, order them, and set goals on them.',
-                    )}
+                    {t('lists.createCollectTricks')}
                   </Text>
                 </Stack>
               }
@@ -490,7 +431,7 @@ function ListsOverview() {
               onOrderChange={(o) => void setOrder(o)}
             />
           ) : null}
-          <ListGroup title={t('shared.saved2', 'Saved')} lists={lists.filter((l) => l.following)} />
+          <ListGroup title={t('common.saved')} lists={lists.filter((l) => l.following)} />
         </>
       ) : null}
       <PublicLists />
@@ -512,12 +453,7 @@ function ForkButton({ list }: { list: TrickList }) {
     },
   })
   return (
-    <Tooltip
-      label={t(
-        'list.copyThisListIntoYourOwnListsToChangeItAs',
-        'Copy this list into your own lists, to change it as you like',
-      )}
-    >
+    <Tooltip label={t('lists.copyListLists')}>
       <Button
         size="xs"
         variant="light"
@@ -525,7 +461,7 @@ function ForkButton({ list }: { list: TrickList }) {
         onClick={() => fork.mutate()}
         loading={fork.isPending}
       >
-        {t('common:copy', 'Copy')}
+        {t('lists.copy')}
       </Button>
     </Tooltip>
   )
@@ -567,10 +503,10 @@ function ListOwnerCredit({ list }: { list: TrickList }) {
       <Text size="xs" c="dimmed">
         {/* A built-in list is Go Juggle's own, or from a site it credits. */}
         {!list.builtIn
-          ? t('list.sharedBy', 'Shared by ')
+          ? t('lists.shared')
           : isGoJuggle(list.owner, true)
-            ? t('shared.builtInto', 'Built into ')
-            : t('list.fromThe', 'From the ')}
+            ? t('common.built')
+            : t('lists.fromThe')}
         {list.ownerProfilePublic ? (
           <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
             {name}
@@ -606,11 +542,11 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
           ? () => (
               <>
                 <Menu.Item leftSection={<PasteIcon size={14} />} onClick={openPaste}>
-                  {t('shared.pastePatterns', 'Paste patterns')}
+                  {t('common.pastePatterns')}
                 </Menu.Item>
                 {canSetHeader || listQuery.data?.headerImageUrl ? (
                   <Menu.Item leftSection={<ListHeaderImageIcon size={14} />} onClick={openHeader}>
-                    {t('list.headerImage', 'Header image')}
+                    {t('lists.headerImage2')}
                   </Menu.Item>
                 ) : null}
               </>
@@ -626,7 +562,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
               <Box component="figcaption" mt={4}>
                 <details>
                   <Text component="summary" size="xs" c="dimmed" style={{ cursor: 'pointer' }}>
-                    {t('shared.imageCredit', 'Image credit')}
+                    {t('lists.imageCredit')}
                   </Text>
                   <Text size="xs" c="dimmed" mt={4}>
                     <Anchor
@@ -685,7 +621,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
         <ListForm
           key={list.updatedAt}
           initial={list}
-          submitLabel={t('common:save', 'Save')}
+          submitLabel={t('common.save')}
           pending={form.pending}
           error={form.error}
           onSubmit={form.submit}
@@ -695,21 +631,16 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
         loggedIn ? (
           <Alert
             color={dangerColor}
-            title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
+            title={t('common.unableLoadNoun', {
               noun: entityName('list', 1),
             })}
           >
             {errorMessage(error)}
           </Alert>
         ) : (
-          <Alert
-            color={neutralColor}
-            title={t('list.thisListIsntPublic', "This list isn't public")}
-          >
+          <Alert color={neutralColor} title={t('lists.isntPublic')}>
             <Stack gap="xs" align="flex-start">
-              <Text size="sm">
-                {t('shared.ifItsYoursLogInToSeeIt', "If it's yours, log in to see it.")}
-              </Text>
+              <Text size="sm">{t('common.logSee')}</Text>
               <LoginButton />
             </Stack>
           </Alert>
@@ -751,7 +682,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             ) : null}
             {list.forkedFrom ? (
               <Text size="xs" c="dimmed">
-                {t('list.copiedFrom', 'Copied from')}{' '}
+                {t('lists.copied')}{' '}
                 <Anchor component={Link} to={listHref(list.forkedFrom.id)} size="xs">
                   {list.forkedFrom.name}
                 </Anchor>

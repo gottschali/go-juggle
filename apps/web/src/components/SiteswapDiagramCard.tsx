@@ -60,50 +60,50 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch (err) {
-      void notifyFailure(err, t('ui.couldNotCopyTheDiagram', 'Could not copy the diagram'))
+      void notifyFailure(err, t('siteswap.diagram.copyDiagramFailed'))
     }
   }
 
   return (
     <Stack gap="xs">
       <CornerSettingsPopover
-        label={t('ui.diagramSettings', 'Diagram settings')}
+        label={t('siteswap.diagram.settings')}
         settings={
           <Stack gap="xs">
             <SegmentedControl
-              aria-label={t('ui.shape', 'Shape')}
+              aria-label={t('siteswap.diagram.shape')}
               value={shape}
               onChange={(v) => setShape(v as DiagramShape)}
               data={[
-                { value: 'line', label: t('shared.line', 'Line') },
-                { value: 'circle', label: capitalizeFirst(t('shared.circle', 'Circle')) },
+                { value: 'line', label: t('common.line') },
+                { value: 'circle', label: capitalizeFirst(t('common.circle')) },
               ]}
               size="xs"
             />
             <SegmentedControl
-              aria-label={t('ui.rows', 'Rows')}
+              aria-label={t('siteswap.diagram.rows')}
               value={String(hands)}
               onChange={(v) => setHands(Number(v) as DiagramHands)}
               data={[
-                { value: '2', label: t('ui.ladder', 'Ladder') },
-                { value: '1', label: t('ui.axis', 'Axis') },
+                { value: '2', label: t('siteswap.diagram.ladder') },
+                { value: '1', label: t('siteswap.diagram.axis') },
               ]}
               size="xs"
             />
             <Stack gap={4}>
               <Text size="xs" c="dimmed">
-                {t('shared.show', 'Show')}
+                {t('common.show')}
               </Text>
               <SegmentedControl
-                aria-label={t('ui.length', 'Length')}
+                aria-label={t('siteswap.diagram.length')}
                 value={shown}
                 onChange={(v) => setLength(v as Length)}
                 data={[
-                  { value: 'period', label: t('shared.period', 'Period') },
-                  { value: 'twice', label: t('ui.twice', 'Twice') },
-                  { value: 'full', label: t('shared.fullPeriod', 'Full period') },
+                  { value: 'period', label: t('common.period') },
+                  { value: 'twice', label: t('siteswap.diagram.twice') },
+                  { value: 'full', label: t('siteswap.fullPeriod') },
                   ...(shape === 'line'
-                    ? [{ value: 'endless', label: t('ui.endless', 'Endless') }]
+                    ? [{ value: 'endless', label: t('siteswap.diagram.endless') }]
                     : []),
                 ]}
                 size="xs"
@@ -111,22 +111,22 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
             </Stack>
             <Stack gap={4}>
               <Text size="xs" c="dimmed">
-                {t('ui.colorBy', 'Color by')}
+                {t('siteswap.diagram.color')}
               </Text>
               <SegmentedControl
-                aria-label={t('ui.colorBy', 'Color by')}
+                aria-label={t('siteswap.diagram.color')}
                 value={colorBy}
                 onChange={(v) => setColorBy(v as DiagramColorBy)}
                 data={[
-                  { value: 'orbit', label: capitalizeFirst(t('shared.orbit', 'Orbit')) },
-                  { value: 'prop', label: t('shared.prop', 'Prop') },
-                  { value: 'height', label: t('shared.height', 'Height') },
+                  { value: 'orbit', label: capitalizeFirst(t('siteswap.diagram.orbit')) },
+                  { value: 'prop', label: t('common.prop') },
+                  { value: 'height', label: t('common.height') },
                 ]}
                 size="xs"
               />
             </Stack>
             <Button size="xs" variant="default" leftSection={<CopyIcon size={14} />} onClick={copy}>
-              {copied ? t('shared.copied', 'Copied') : t('ui.copyAsText', 'Copy as text')}
+              {copied ? t('common.copied') : t('siteswap.diagram.copyText')}
             </Button>
           </Stack>
         }
@@ -143,25 +143,17 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
           </div>
         ) : query.isError ? (
           <Text size="sm" c="dimmed">
-            {t(
-              'ui.theDiagramCouldNotBeDrawnMessage',
-              'The diagram could not be drawn: {{message}}',
-              {
-                message: query.error.message,
-              },
-            )}
+            {t('siteswap.diagram.notDrawn', {
+              message: query.error.message,
+            })}
           </Text>
         ) : (
-          <JugglingLoader message={t('ui.drawingTheDiagram', 'Drawing the diagram')} />
+          <JugglingLoader message={t('siteswap.drawingDiagram')} />
         )}
       </CornerSettingsPopover>
       {query.data && shown === 'full' ? (
         <Text size="xs" c="dimmed" ta="center">
-          {t(
-            'ui.theFullPeriodIsFullPeriodBeatsAfterThat',
-            'The full period is {{full_period}} beats: after that every prop is back in the hand it started in.',
-            { full_period: query.data.full_period },
-          )}
+          {t('siteswap.diagram.fullPeriodBeats', { full_period: query.data.full_period })}
         </Text>
       ) : null}
     </Stack>

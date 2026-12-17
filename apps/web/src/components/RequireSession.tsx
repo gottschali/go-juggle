@@ -24,7 +24,7 @@ export function RequireSession({
     return (
       <Group gap="xs">
         <Loader />
-        <Text size="sm">{t('logs.checkingSession', 'Checking session...')}</Text>
+        <Text size="sm">{t('app.checkingSession')}</Text>
       </Group>
     )
   }

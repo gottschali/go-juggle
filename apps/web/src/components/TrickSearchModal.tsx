@@ -27,7 +27,7 @@ export function TrickSearchModal({ opened, ...props }: TrickSearchModalProps) {
     <Modal
       opened={opened}
       onClose={props.onClose}
-      title={t('trick.findATrick', 'Find a trick')}
+      title={t('tricks.findTrick')}
       size={1000}
       returnFocus={false}
     >
@@ -90,8 +90,8 @@ function TrickSearch({
         onChange={(value) => setTab(value === 'community' ? 'community' : 'library')}
       >
         <Tabs.List>
-          <Tabs.Tab value="library">{t('shared.myLibrary', 'My library')}</Tabs.Tab>
-          <Tabs.Tab value="community">{t('shared.community', 'Community')}</Tabs.Tab>
+          <Tabs.Tab value="library">{t('tricks.myLibrary')}</Tabs.Tab>
+          <Tabs.Tab value="community">{t('tricks.community')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="library" pt="md">
           <TrickTable rows={rows} view={library} onViewChange={changeLibrary} onPick={pick} />
@@ -109,14 +109,10 @@ function TrickSearch({
       {multiple ? (
         <Group justify="space-between">
           <Text size="sm" c="dimmed" aria-live="polite">
-            {t('shared.countAdded', {
-              defaultValue_zero: 'Select tricks to add them',
-              defaultValue_other: '{{count}} added',
-              count: picked.size,
-            })}
+            {t('tricks.countAdded', { count: picked.size })}
           </Text>
           <Button size="xs" onClick={onClose}>
-            {t('common:done', 'Done')}
+            {t('common.done')}
           </Button>
         </Group>
       ) : null}

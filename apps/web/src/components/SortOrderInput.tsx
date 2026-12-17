@@ -50,7 +50,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
   return (
     <div>
       <Text size="sm" fw={600} mb={4} lh={1.3}>
-        {t('ui.sortOrder', 'Sort order')}
+        {t('filters.sortOrder.sortOrder')}
       </Text>
 
       <Stack gap="xs">
@@ -63,7 +63,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
 
           const selectField = (
             <Select
-              aria-label={t('ui.sortCriterionIndex', 'Sort criterion {{index}}', {
+              aria-label={t('filters.sortOrder.sortCriterionIndex', {
                 index: index + 1,
               })}
               data={options}
@@ -87,7 +87,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
               <Group gap={2} wrap="nowrap">
                 <ActionIcon
                   color={neutralColor}
-                  aria-label={t('ui.moveUp', 'Move up')}
+                  aria-label={t('filters.sortOrder.move')}
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
                 >
@@ -95,7 +95,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                 </ActionIcon>
                 <ActionIcon
                   color={neutralColor}
-                  aria-label={t('ui.moveDown', 'Move down')}
+                  aria-label={t('filters.sortOrder.moveDown')}
                   disabled={index === value.length - 1}
                   onClick={() => move(index, 1)}
                 >
@@ -115,7 +115,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
 
               <div style={{ flex: 1 }}>
                 {criterion.key === 'difficulty' ? (
-                  <ExperimentalRibbon label={t('ui.heuristic', 'Heuristic')}>
+                  <ExperimentalRibbon label={t('filters.sortOrder.heuristic')}>
                     {selectField}
                   </ExperimentalRibbon>
                 ) : (
@@ -124,19 +124,15 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
               </div>
 
               <Tooltip
-                label={isAsc ? t('ui.ascending', 'Ascending') : t('ui.descending', 'Descending')}
+                label={isAsc ? t('filters.sortOrder.ascending') : t('filters.sortOrder.descending')}
               >
                 <ActionIcon
                   variant="default"
-                  aria-label={t(
-                    'ui.toggleDirectionCurrentlyVal',
-                    'Toggle direction (currently {{val}})',
-                    {
-                      val: isAsc
-                        ? lowercaseFirst(t('ui.ascending', 'ascending'))
-                        : lowercaseFirst(t('ui.descending', 'descending')),
-                    },
-                  )}
+                  aria-label={t('filters.sortOrder.toggleDirectionCurrently', {
+                    val: isAsc
+                      ? lowercaseFirst(t('filters.sortOrder.ascending2'))
+                      : lowercaseFirst(t('filters.sortOrder.descending2')),
+                  })}
                   onClick={() =>
                     updateAt(index, { ...criterion, direction: isAsc ? 'desc' : 'asc' })
                   }
@@ -145,10 +141,10 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                 </ActionIcon>
               </Tooltip>
 
-              <Tooltip label={t('common:remove', 'Remove')}>
+              <Tooltip label={t('common.remove')}>
                 <ActionIcon
                   color={dangerColor}
-                  aria-label={t('ui.removeCriterion', 'Remove criterion')}
+                  aria-label={t('filters.sortOrder.removeCriterion')}
                   onClick={() => removeAt(index)}
                 >
                   <DeleteIcon size={18} />
@@ -167,10 +163,10 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
           onClick={addCriterion}
           disabled={!firstUnusedKey}
         >
-          {t('ui.addCriterion', 'Add criterion')}
+          {t('filters.sortOrder.addCriterion')}
         </Button>
         <Text size="xs" c="dimmed" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          {t('ui.thenByNotation', 'Then by notation')}
+          {t('filters.sortOrder.notation')}
           <SortAscendingIcon size={13} />
         </Text>
       </Group>

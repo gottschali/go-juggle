@@ -59,18 +59,14 @@ export function TemplateDetail({
             description: template.description ?? undefined,
             icon: template.icon ?? undefined,
           }}
-          submitLabel={t('common:save', 'Save')}
+          submitLabel={t('common.save')}
           pending={form.pending}
           error={form.error}
           onSubmit={form.submit}
         />
       )}
       deleteNote={(template) =>
-        t(
-          'ui.nameWithItsEntriesTheSessionsAlready',
-          '{{name}}, with its entries. The sessions already stamped from it keep their plans.',
-          { name: template.name },
-        )
+        t('plans.templateDetail.nameEntriesSessions', { name: template.name })
       }
     >
       {(template) => (
@@ -83,12 +79,9 @@ export function TemplateDetail({
               entries={entriesQuery.data ?? []}
               queryKey={entriesKey}
               api={api}
-              emptyText={t(
-                'ui.nothingInThisRoutineYetAddTheTricksIt',
-                'Nothing in this routine yet. Add the tricks it runs through, in order.',
-              )}
+              emptyText={t('plans.templateDetail.nothingRoutineYet')}
               constraints={template.constraints}
-              removeLabel={t('ui.removeFromTheRoutine', 'Remove from the routine')}
+              removeLabel={t('plans.templateDetail.removeRoutine')}
               constraintsControl={
                 <TrainingConstraints
                   value={template.constraints}
@@ -96,10 +89,7 @@ export function TemplateDetail({
                     await setTemplateConstraints(template.id, constraints)
                     invalidateConstraints(queryClient)
                   }}
-                  description={t(
-                    'ui.everyPlanMadeFromThisRoutineStartsWith',
-                    'Every plan made from this routine starts with these constraints.',
-                  )}
+                  description={t('plans.templateDetail.madeRoutine')}
                 />
               }
             />

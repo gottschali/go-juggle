@@ -51,7 +51,7 @@ export function StampTemplateButton({
           leftSection={<StampTemplateIcon size={14} />}
           onClick={toggle}
         >
-          {t('ui.planIt', 'Plan it')}
+          {t('plans.plan')}
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
@@ -59,7 +59,7 @@ export function StampTemplateButton({
           <TextInput
             type="date"
             size="xs"
-            label={t('shared.practisingOn', 'Practising on')}
+            label={t('plans.practising')}
             value={day}
             onChange={(e) => setDay(e.currentTarget.value)}
             data-autofocus
@@ -71,7 +71,7 @@ export function StampTemplateButton({
             loading={stamp.isPending}
             disabled={day === ''}
           >
-            {t('ui.makeThePlan', 'Make the plan')}
+            {t('plans.makePlan')}
           </Button>
         </Stack>
       </Popover.Dropdown>

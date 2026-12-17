@@ -55,21 +55,18 @@ export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose
     <Modal
       opened
       onClose={onClose}
-      title={t('trick.mergeTrickLabelWith', 'Merge {{trickLabel}} with', {
+      title={t('tricks.mergeWithTricks.mergeTrickLabel', {
         trickLabel: trickLabel(trick),
       })}
     >
       <Stack gap="md">
         <MultiSelect
-          label={t('trick.tricksToMergeIn', 'Tricks to merge in')}
-          placeholder={chosen.length > 0 ? undefined : t('trick.pickTricks', 'Pick tricks')}
+          label={t('tricks.mergeWithTricks.merge')}
+          placeholder={chosen.length > 0 ? undefined : t('tricks.mergeWithTricks.pickTricks')}
           description={
             sameIds.length > 0
-              ? t(
-                  'trick.theTricksOfTheSamePatternArePickedForYou',
-                  'The tricks of the same pattern are picked for you. Add any other of yours.',
-                )
-              : t('trick.anyOfYourTricks', 'Any of your tricks.')
+              ? t('tricks.mergeWithTricks.patternPicked')
+              : t('tricks.mergeWithTricks.tricks')
           }
           data={others.map((t) => ({
             value: t.id,
@@ -79,18 +76,15 @@ export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose
           onChange={setPicked}
           searchable
           filter={looseOptionsFilter}
-          nothingFoundMessage={t('trick.noOtherTrickOfYours', 'No other trick of yours')}
+          nothingFoundMessage={t('tricks.mergeWithTricks.noOtherTrick')}
           clearable
         />
         <Text size="sm" c="dimmed">
-          {t(
-            'trick.youChooseWhichOneStaysOnTheNextStepLogs',
-            'You choose which one stays on the next step. Logs, goals, tags, links and list places of the others move to it.',
-          )}
+          {t('tricks.mergeWithTricks.chooseWhichStays')}
         </Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             leftSection={<MergeIcon size={16} />}
@@ -99,7 +93,7 @@ export function MergeWithTricksModal({ trick, onClose }: { trick: Trick; onClose
             // Not the picker, which would open its list over the dialog.
             data-autofocus
           >
-            {t('common:next', 'Next')}
+            {t('tricks.next')}
           </Button>
         </Group>
       </Stack>

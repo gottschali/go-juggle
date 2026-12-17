@@ -29,19 +29,19 @@ function statusOf(a: AdminAnnouncement, now = Date.now()): Status {
 const statusMark: Record<Status, { label: string; color: string }> = {
   scheduled: {
     get label() {
-      return i18next.t('shared.scheduled', 'Scheduled')
+      return i18next.t('admin.announcements.scheduled')
     },
     color: plannedColor,
   },
   live: {
     get label() {
-      return i18next.t('shared.live', 'Live')
+      return i18next.t('common.live')
     },
     color: achievedColor,
   },
   expired: {
     get label() {
-      return i18next.t('admin.expired', 'Expired')
+      return i18next.t('admin.announcements.expired')
     },
     color: neutralColor,
   },
@@ -93,14 +93,14 @@ function NewAnnouncementForm() {
       >
         <Stack gap="xs">
           <TextInput
-            label={t('shared.title', 'Title')}
+            label={t('common.title')}
             required
             maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.currentTarget.value)}
           />
           <Textarea
-            label={t('admin.text', 'Text')}
+            label={t('admin.announcements.text')}
             autosize
             minRows={2}
             maxLength={2000}
@@ -108,11 +108,8 @@ function NewAnnouncementForm() {
             onChange={(e) => setBody(e.currentTarget.value)}
           />
           <TextInput
-            label={t('shared.link', 'Link')}
-            description={t(
-              'admin.whereReadMoreGoesAPageOfTheAppChangelog',
-              'Where Read more goes: a page of the app (/changelog) or an https:// address',
-            )}
+            label={t('common.link')}
+            description={t('admin.announcements.whereReadGoes')}
             maxLength={500}
             value={link}
             onChange={(e) => setLink(e.currentTarget.value)}
@@ -120,23 +117,20 @@ function NewAnnouncementForm() {
           <Group grow align="flex-start">
             <TextInput
               type="datetime-local"
-              label={t('admin.publishAt', 'Publish at')}
-              description={t('admin.emptyNow', 'Empty: now')}
+              label={t('admin.announcements.publish')}
+              description={t('admin.announcements.emptyNow')}
               value={publishAt}
               onChange={(e) => setPublishAt(e.currentTarget.value)}
             />
             <TextInput
               type="datetime-local"
-              label={t('admin.expiresAt', 'Expires at')}
-              description={t('admin.emptyNever', 'Empty: never')}
+              label={t('admin.announcements.expires')}
+              description={t('admin.announcements.emptyNever')}
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.currentTarget.value)}
             />
           </Group>
-          <ErrorAlert
-            error={create.error}
-            title={t('admin.couldNotAnnounceIt', 'Could not announce it')}
-          />
+          <ErrorAlert error={create.error} title={t('admin.announcements.announceFailed')} />
           <Group justify="flex-end">
             <Button
               type="submit"
@@ -144,7 +138,7 @@ function NewAnnouncementForm() {
               loading={create.isPending}
               disabled={title.trim() === ''}
             >
-              {publishAt ? t('admin.schedule', 'Schedule') : t('admin.announce', 'Announce')}
+              {publishAt ? t('admin.announcements.schedule') : t('admin.announcements.announce')}
             </Button>
           </Group>
         </Stack>
@@ -165,10 +159,10 @@ function AnnouncementRow({
   const status = statusOf(a)
   const shows =
     status === 'scheduled'
-      ? t('admin.showsRelativeTime', 'shows {{relativeTime}}', {
+      ? t('admin.announcements.showsRelativeTime', {
           relativeTime: relativeTime(a.publishAt),
         })
-      : t('admin.publishedRelativeTime', 'published {{relativeTime}}', {
+      : t('admin.announcements.publishedRelativeTime', {
           relativeTime: relativeTime(a.publishAt),
         })
   const ends = a.expiresAt
@@ -191,7 +185,7 @@ function AnnouncementRow({
             leftSection={<DeleteIcon size={12} />}
             onClick={onWithdraw}
           >
-            {t('admin.withdraw', 'Withdraw')}
+            {t('admin.announcements.withdraw')}
           </Button>
         </Group>
         {a.body ? (
@@ -200,13 +194,9 @@ function AnnouncementRow({
           </Text>
         ) : null}
         <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-          {a.author ?? t('admin.aFormerAdmin', 'a former admin')}{' '}
-          {t(
-            'admin.showsEndsDismissedByDismissals',
-            '· {{shows}}{{ends}} · dismissed by {{dismissals}}',
-            { shows, ends, dismissals: a.dismissals },
-          )}
-          {a.link ? t('admin.linksToLink', '· links to {{link}}', { link: a.link }) : ''}
+          {a.author ?? t('admin.announcements.formerAdmin')}{' '}
+          {t('admin.announcements.showsEndsDismissed', { shows, ends, dismissals: a.dismissals })}
+          {a.link ? t('admin.announcements.linksLink', { link: a.link }) : ''}
         </Text>
       </Stack>
     </Paper>
@@ -237,13 +227,13 @@ export function AdminAnnouncements() {
   return (
     <Stack gap="xs">
       <Title order={3} size="h4">
-        {t('shared.announcements', 'Announcements')}
+        {t('common.announcements')}
       </Title>
       <NewAnnouncementForm />
       <ErrorAlert error={announcementsQuery.error} />
       {announcementsQuery.isSuccess && announcements.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {t('admin.nothingAnnouncedYet', 'Nothing announced yet.')}
+          {t('admin.announcements.nothingAnnouncedYet')}
         </Text>
       ) : null}
       {announcements.map((a) => (
@@ -257,10 +247,7 @@ export function AdminAnnouncements() {
       >
         <Text size="sm">
           &ldquo;{withdrawing?.title}
-          {t(
-            'admin.stopsShowingToEveryoneIncludingThoseWho',
-            '” stops showing to everyone, including those who have not seen it yet.',
-          )}
+          {t('admin.announcements.stopsShowingEveryone')}
         </Text>
       </DeleteConfirmModal>
     </Stack>

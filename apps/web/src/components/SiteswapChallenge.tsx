@@ -83,7 +83,7 @@ function ChallengeProgress({ stats, noun }: { stats: ChallengeStats; noun: strin
   return (
     <Progress.Root size="md" radius="xl">
       <Tooltip
-        label={t('ui.percentDoneOfNounDone', '{{percentDone}}% of {{noun}} done', {
+        label={t('plans.challenge.percentDoneNounDone', {
           percentDone: stats.percentDone,
           noun,
         })}
@@ -91,11 +91,7 @@ function ChallengeProgress({ stats, noun }: { stats: ChallengeStats; noun: strin
         <Progress.Section value={stats.percentDone} color={achievedColor} />
       </Tooltip>
       <Tooltip
-        label={t(
-          'ui.percentAnyCountingTheOnesARotationOf',
-          '{{percentAny}}% counting the ones a rotation of which is done',
-          { percentAny: stats.percentAny },
-        )}
+        label={t('plans.challenge.percentAnyCountingRotation', { percentAny: stats.percentAny })}
       >
         <Progress.Section value={stats.percentAny - stats.percentDone} color={partialColor} />
       </Tooltip>
@@ -144,7 +140,7 @@ export function ChallengeBar({
               <Text span fw={600} c={achievedColor}>
                 {stats.done} / {stats.total}
               </Text>{' '}
-              {t('ui.donePercentDone', 'done ({{percentDone}}%)', {
+              {t('plans.challenge.donePercentDone', {
                 percentDone: stats.percentDone,
               })}
             </Text>
@@ -152,14 +148,14 @@ export function ChallengeBar({
               <Text span fw={600} c={partialTextColor}>
                 +{stats.partial}
               </Text>{' '}
-              {t('ui.byRotationPercentAny', 'by rotation ({{percentAny}}%)', {
+              {t('plans.challenge.rotationPercentAny', {
                 percentAny: stats.percentAny,
               })}
             </Text>
             <Anchor component={Link} to={listHref(list.id)} size="sm">
               <Group gap={4} wrap="nowrap">
                 <TrickListsIcon size={14} />
-                {t('shared.list', 'List')}
+                {t('common.list')}
               </Group>
             </Anchor>
           </Group>
@@ -172,34 +168,20 @@ export function ChallengeBar({
             <Alert color={partialColor} p="xs">
               <Group gap="xs" justify="space-between" wrap="wrap">
                 <Text size="xs">
-                  {t(
-                    'ui.legacyOfYourChallengesGoalsAreCatchGoals',
-                    "{{legacy}} of your challenge's goals are catch goals, which practice anywhere completes. Switch to goals you tick off by hand once you have juggled the pattern {{where}}. The catch goals stay on their tricks; the ones you marked achieved by hand stay ticked.",
-                    { legacy, where },
-                  )}
+                  {t('plans.challenge.legacyChallengesGoals', { legacy, where })}
                 </Text>
                 <Button size="compact-xs" onClick={run} loading={start.isPending}>
-                  {t('ui.switch', 'Switch')}
+                  {t('plans.challenge.switch')}
                 </Button>
               </Group>
             </Alert>
           ) : missing > 0 ? (
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                {t('shared.countOfTheNounHaveNoGoalInYourChallenge', {
-                  defaultValue_one: '{{count}} of the {{noun}} has no goal in your challenge yet.',
-                  defaultValue_other:
-                    '{{count}} of the {{noun}} have no goal in your challenge yet.',
-                  count: missing,
-                  noun,
-                })}
+                {t('plans.challenge.countNounNo', { count: missing, noun })}
               </Text>
               <Button size="compact-xs" variant="light" onClick={run} loading={start.isPending}>
-                {t('shared.addThem', {
-                  defaultValue_one: 'Add it',
-                  defaultValue_other: 'Add them',
-                  count: missing,
-                })}
+                {t('plans.challenge.addThem', { count: missing })}
               </Button>
             </Group>
           ) : null}
@@ -215,10 +197,10 @@ export function ChallengeBar({
               leftSection={<GoalIcon size={14} />}
               onClick={() => setConfirming(true)}
             >
-              {t('ui.startTheName', 'Start the {{name}}', { name: spec.name })}
+              {t('plans.challenge.startName', { name: spec.name })}
             </Button>
           ) : (
-            <LoginButton label={t('ui.logInToTakeTheChallenge', 'Log in to take the challenge')} />
+            <LoginButton label={t('plans.challenge.logTakeChallenge')} />
           )}
         </Group>
       )}
@@ -226,39 +208,32 @@ export function ChallengeBar({
         <ErrorAlert
           error={start.error}
           mt="xs"
-          title={t('ui.couldNotUpdateTheChallenge', 'Could not update the challenge')}
+          title={t('plans.challenge.updateChallengeFailed')}
         />
       ) : null}
 
       <Modal
         opened={confirming}
         onClose={() => setConfirming(false)}
-        title={t('ui.startTheName', 'Start the {{name}}', { name: spec.name })}
+        title={t('plans.challenge.startName', { name: spec.name })}
       >
         <Stack gap="sm">
           <Text size="sm">
-            {t(
-              'ui.thisAddsATrickListCalledNameWithAGoalFor',
-              'This adds a trick list called "{{name}}" with a goal for each of the {{length}} {{noun}}: juggle its pattern {{where}}.',
-              { name: spec.name, length: entries.length, noun, where },
-            )}
+            {t('plans.challenge.addsTrickList', {
+              name: spec.name,
+              length: entries.length,
+              noun,
+              where,
+            })}
           </Text>
-          <Text size="sm">
-            {t(
-              'ui.eachGoalGoesOnYourTrickForThatSiteswap',
-              "Each goal goes on your trick for that siteswap; the ones you don't have yet are added to your trick library and to the list. Practice doesn't complete these goals: tick each one off by hand once you have done it, here or on the trick's page.",
-            )}
-          </Text>
-          <ErrorAlert
-            error={start.error}
-            title={t('ui.couldNotStartTheChallenge', 'Could not start the challenge')}
-          />
+          <Text size="sm">{t('plans.challenge.goalGoesTrick')}</Text>
+          <ErrorAlert error={start.error} title={t('plans.challenge.startChallengeFailed')} />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirming(false)}>
-              {t('common:cancel', 'Cancel')}
+              {t('common.cancel')}
             </Button>
             <Button onClick={run} loading={start.isPending}>
-              {t('shared.start', 'Start')}
+              {t('common.start')}
             </Button>
           </Group>
         </Stack>
@@ -286,21 +261,18 @@ export function ChallengeStatusCell({
     <Group gap={6} wrap="nowrap" data-testid={`challenge-status-${entryKey}`}>
       {status === 'done' ? (
         <StatusMark icon={CompletedIcon} color={achievedColor}>
-          {t('common:done', 'Done')}
+          {t('common.done')}
         </StatusMark>
       ) : status === 'partial' ? (
-        <StatusMark
-          color={achievedColor}
-          tooltip={t('ui.aRotationOfThisSiteswapIsDone', 'A rotation of this siteswap is done')}
-        >
-          {t('ui.rotation', 'Rotation')}
+        <StatusMark color={achievedColor} tooltip={t('plans.challenge.rotationSiteswapDone')}>
+          {t('plans.challenge.rotation')}
         </StatusMark>
       ) : null}
       {goal && status !== 'done' ? (
         <>
           <GoalAchieveButton goal={goal} />
           <Anchor component={Link} to={trickHref(goal.trickId)} size="xs">
-            {t('shared.trick', 'Trick')}
+            {t('common.trick')}
           </Anchor>
         </>
       ) : null}

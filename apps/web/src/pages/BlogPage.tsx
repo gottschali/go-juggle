@@ -32,25 +32,20 @@ export default function BlogPage() {
           <ThemeIcon size={56} radius="xl" variant="light" aria-hidden>
             <BlogIcon size={32} />
           </ThemeIcon>
-          <Title order={1}>{t('shared.blog', 'Blog')}</Title>
+          <Title order={1}>{t('common.blog')}</Title>
         </Group>
-        <Text c="dimmed">
-          {t(
-            'blog.explanationsTriviaAndNewsFromTheMakingOf',
-            'Explanations, trivia and news from the making of Go Juggle.',
-          )}
-        </Text>
+        <Text c="dimmed">{t('blog.explanationsTriviaNews')}</Text>
         {listed.length > 0 ? (
           <TextInput
-            aria-label={t('blog.searchPosts', 'Search posts')}
-            placeholder={t('blog.searchPosts', 'Search posts')}
+            aria-label={t('blog.searchPosts')}
+            placeholder={t('blog.searchPosts')}
             leftSection={<SearchIcon size={16} />}
             value={query}
             onChange={(event) => void setQuery(event.currentTarget.value)}
           />
         ) : null}
         {tags.length > 0 ? (
-          <Group gap="xs" role="group" aria-label={t('shared.tags', 'Tags')}>
+          <Group gap="xs" role="group" aria-label={t('common.tags')}>
             {tags.map((name) => (
               <Chip key={name} size="sm" checked={name === tag} onChange={() => chooseTag(name)}>
                 {name}
@@ -64,8 +59,8 @@ export default function BlogPage() {
         {shown.length === 0 ? (
           <Text c="dimmed">
             {listed.length === 0
-              ? t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('post', 0) })
-              : t('blog.noEntitiesMatch', 'No {{entity}} match.', {
+              ? t('common.noEntityYet', { entity: entityName('post', 0) })
+              : t('blog.noEntityMatch', {
                   entity: entityName('post', 2),
                 })}
           </Text>

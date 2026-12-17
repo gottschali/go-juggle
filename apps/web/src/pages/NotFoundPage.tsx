@@ -35,10 +35,7 @@ export default function NotFoundPage() {
         <Stack align="center" gap="md">
           <Loader />
           <Text c="dimmed" ta="center">
-            {t(
-              'pages.loadingTheNewestVersionOfGoJuggle',
-              'Loading the newest version of Go Juggle...',
-            )}
+            {t('errors.loadingNewestVersion')}
           </Text>
         </Stack>
       </Container>
@@ -50,11 +47,11 @@ export default function NotFoundPage() {
         <DroppedBalls />
         <Stack align="center" gap="xs">
           <Title order={1} size="h2" ta="center">
-            {t('pages.pageNotFound', 'Page not found')}
+            {t('errors.pageNotFound')}
           </Title>
           <Text c="dimmed" ta="center" maw={440}>
             <Trans
-              i18nKey="pages.notFoundPathMessage"
+              i18nKey="errors.nothingLivesPath"
               values={{ path }}
               components={{ path: <Code /> }}
             />
@@ -68,11 +65,11 @@ export default function NotFoundPage() {
               leftSection={<BackIcon size={18} />}
               onClick={() => navigate(-1)}
             >
-              {t('common:back', 'Back')}
+              {t('common.back')}
             </Button>
           ) : null}
           <Button component={Link} to="/" leftSection={<DashboardIcon size={18} />}>
-            {t('shared.home', 'Home')}
+            {t('errors.home')}
           </Button>
           <Button
             component={Link}
@@ -85,18 +82,11 @@ export default function NotFoundPage() {
         </Group>
         <Paper p="md" w="100%">
           <Text size="sm" mb="sm">
-            {t(
-              'pages.followedALinkHereFromGoJuggleItselfThen',
-              "Followed a link here from Go Juggle itself? Then it's ours to fix: let us know.",
-            )}
+            {t('errors.followedLinkGo')}
           </Text>
           <ErrorReport
-            subject={t(
-              'pages.goJugglePageNotFoundPathname',
-              'Go Juggle: page not found ({{pathname}})',
-              { pathname },
-            ).slice(0, 120)}
-            details={t('pages.notFoundPath', '404 Not Found: {{path}}', { path })}
+            subject={t('errors.goJugglePage', { pathname }).slice(0, 120)}
+            details={t('errors.404NotFound', { path })}
           />
         </Paper>
       </Stack>

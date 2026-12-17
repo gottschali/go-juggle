@@ -99,12 +99,7 @@ export function Term({
     </>
   )
 
-  const more =
-    link && term.hasMore
-      ? touch
-        ? t('glossary.tapAgainForMore', 'Tap again for more.')
-        : t('glossary.clickForMore', 'Click for more.')
-      : null
+  const more = link && term.hasMore ? (touch ? t('help.tapAgain') : t('help.click')) : null
 
   return (
     <Tooltip

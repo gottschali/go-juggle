@@ -81,10 +81,7 @@ export function JugglingCardsSequence({
   if (selected.length === 0) {
     return (
       <Text ta="center" c="dimmed" py="xl">
-        {t(
-          'jugglingCards.pickCardsAboveToBuildAJugglingSequence',
-          'Pick cards above to build a juggling sequence.',
-        )}
+        {t('cards.pickCardsAbove')}
       </Text>
     )
   }
@@ -107,7 +104,7 @@ export function JugglingCardsSequence({
     <Stack gap="md">
       <Group justify="space-between">
         <Text fw={600}>
-          <Trans i18nKey="jugglingCards.sequenceDragToReorder">
+          <Trans i18nKey="cards.sequenceDragReorder">
             Sequence{' '}
             <Text component="span" size="sm" c="dimmed">
               (drag to reorder)
@@ -121,17 +118,16 @@ export function JugglingCardsSequence({
           leftSection={<DeleteIcon size={14} />}
           onClick={onClear}
         >
-          {t('common:clear', 'Clear')}
+          {t('common.clear')}
         </Button>
       </Group>
 
       {patternCount !== null && (
         <Text size="sm" c="dimmed">
-          {t(
-            'jugglingCards.cardSequencePatternCount',
-            '{{count}} distinct juggling patterns of period {{period}} are possible with these cards.',
-            { count: Number(patternCount), period: selected.length },
-          )}
+          {t('cards.countDistinctJuggling', {
+            count: Number(patternCount),
+            period: selected.length,
+          })}
         </Text>
       )}
 
@@ -179,13 +175,9 @@ export function JugglingCardsSequence({
 
       {!closed ? (
         <Text c="dimmed" ta="center">
-          {t(
-            'jugglingCards.returnToCloseCardSequenceLoop',
-            'Return to {{state}} to close the loop.',
-            {
-              state: compositionLabel(selected[0].arrival),
-            },
-          )}
+          {t('cards.returnStateClose', {
+            state: compositionLabel(selected[0].arrival),
+          })}
         </Text>
       ) : throws !== null && notationQuery.isPending ? (
         <Group justify="center" gap="xs">
@@ -193,21 +185,14 @@ export function JugglingCardsSequence({
         </Group>
       ) : !isValid || throws === null ? (
         <Text c={invalidColor} ta="center">
-          {t(
-            'jugglingCards.thisCardWalkDoesNotResolveToAValid',
-            'This card walk does not resolve to a valid siteswap.',
-          )}
+          {t('cards.walkNot')}
         </Text>
       ) : (
         <Stack align="center" gap={4}>
           <SiteswapLink pattern={notation} />
           {ballsMismatch && (
             <Text size="sm" c={invalidColor}>
-              {t(
-                'jugglingCards.theActiveThrowsOnlyUseAverageHeightBalls',
-                'The active throws only use {{averageHeight}} balls (some balls are parked aloft for the whole period).',
-                { averageHeight },
-              )}
+              {t('cards.activeThrowsUse', { averageHeight })}
             </Text>
           )}
         </Stack>
@@ -231,7 +216,7 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
         <ActionIcon
           color={neutralColor}
           className={classes.handle}
-          aria-label={t('jugglingCards.reorderCardIndex', 'Reorder card {{index}}', {
+          aria-label={t('cards.reorderCardIndex', {
             index: index + 1,
           })}
           data-testid={`sequence-chip-${index}`}
@@ -249,7 +234,7 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
           color={dangerColor}
           variant="transparent"
           onClick={onRemove}
-          aria-label={t('jugglingCards.removeCardIndex', 'Remove card {{index}}', {
+          aria-label={t('cards.removeCardIndex', {
             index: index + 1,
           })}
         >

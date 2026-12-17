@@ -54,7 +54,7 @@ export function PropPicker({
     <Group gap="xs" wrap="nowrap">
       <SegmentedControl
         size={size}
-        aria-label={t('shared.prop', 'Prop')}
+        aria-label={t('common.prop')}
         value={value ?? ''}
         onChange={(kind) => pick(kind as PropKind)}
         data={visible.map((kind) => {
@@ -73,9 +73,9 @@ export function PropPicker({
         })}
       />
       <Menu position="bottom-end">
-        <Tooltip label={t('ui.moreProps', 'More props')}>
+        <Tooltip label={t('animator.props')}>
           <Menu.Target>
-            <ActionIcon size={`input-${size}`} aria-label={t('ui.moreProps', 'More props')}>
+            <ActionIcon size={`input-${size}`} aria-label={t('animator.props')}>
               <MoreIcon size={iconSize} />
             </ActionIcon>
           </Menu.Target>

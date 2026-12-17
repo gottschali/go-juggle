@@ -7,21 +7,17 @@ import { lowercaseFirst } from './translationText'
 export function goalTargetSummary(amount: string, stat?: string, side?: string) {
   const qualifier =
     stat === 'best'
-      ? i18next.t('sharing.inOneRun', 'in one run')
+      ? i18next.t('goals.achievementText.run')
       : stat === 'mean'
-        ? i18next.t('sharing.onAverage', 'on average')
-        : lowercaseFirst(i18next.t('shared.total', 'Total'))
+        ? i18next.t('goals.achievementText.average')
+        : lowercaseFirst(i18next.t('common.total'))
   return side
-    ? i18next.t(
-        'sharing.goalTargetWithQualifierAndHand',
-        '{{amount}} {{qualifier}} ({{side}} hand)',
-        {
-          amount,
-          qualifier,
-          side,
-        },
-      )
-    : i18next.t('sharing.goalTargetWithQualifier', '{{amount}} {{qualifier}}', {
+    ? i18next.t('goals.achievementText.amountQualifierSide', {
+        amount,
+        qualifier,
+        side,
+      })
+    : i18next.t('goals.achievementText.amountQualifier', {
         amount,
         qualifier,
       })
@@ -29,25 +25,20 @@ export function goalTargetSummary(amount: string, stat?: string, side?: string) 
 
 export const achievementTitle = (achievement: Achievement) =>
   achievement.kind === 'record'
-    ? i18next.t('sharing.newPersonalRecord', 'New personal record!')
+    ? i18next.t('goals.achievementText.newPersonalRecord')
     : achievement.kind === 'milestone'
-      ? i18next.t('shared.milestoneReached', 'Milestone reached!')
-      : i18next.t('sharing.goalReached', 'Goal reached!')
+      ? i18next.t('goals.milestoneReached')
+      : i18next.t('goals.achievementText.reached')
 
 export function achievementText(achievement: Achievement) {
   if (achievement.kind === 'record' && achievement.value != null) {
     const value = (n: number) =>
       achievement.metric === 'duration'
         ? formatDuration(n)
-        : i18next.t('shared.nCatches', {
-            defaultValue_one: '{{n}} catch',
-            defaultValue_other: '{{n}} catches',
-            count: n,
-            n: n.toLocaleString(),
-          })
+        : i18next.t('goals.achievementText.nCatches', { count: n, n: n.toLocaleString() })
     const previous =
       achievement.previous != null
-        ? i18next.t('sharing.previousBestValue', '(previous best: {{value}})', {
+        ? i18next.t('goals.achievementText.previousBestValue', {
             value: value(achievement.previous),
           })
         : ''
@@ -66,11 +57,7 @@ export function achievementText(achievement: Achievement) {
 export function achievementShareText(achievement: Achievement) {
   const details = achievementText(achievement)
   if (achievement.kind === 'record') {
-    return i18next.t(
-      'sharing.iJustSetANewPersonalRecordOnGoJuggle',
-      'I just set a new personal record on Go Juggle (juggle.ch)! {{details}}.',
-      { details },
-    )
+    return i18next.t('goals.achievementText.setNewPersonal', { details })
   }
   const type = achievement.kind === 'milestone' ? 'milestone' : 'goal'
   const amount =
@@ -78,9 +65,7 @@ export function achievementShareText(achievement: Achievement) {
       ? ''
       : achievement.metric === 'duration'
         ? formatDuration(achievement.target)
-        : i18next.t('shared.targetCatches', {
-            defaultValue_one: '{{target}} catch',
-            defaultValue_other: '{{target}} catches',
+        : i18next.t('goals.targetCatches2', {
             count: achievement.target,
             target: achievement.target.toLocaleString(),
           })
@@ -89,14 +74,13 @@ export function achievementShareText(achievement: Achievement) {
   const trick =
     subject === achievement.trick
       ? ''
-      : i18next.t('sharing.forTrick', 'for {{trick}}', { trick: achievement.trick })
-  const context =
-    achievement.description && target
-      ? i18next.t('sharing.target', 'Target: {{target}}.', { target })
-      : ''
-  return i18next.t(
-    'sharing.iJustAchievedMyTypeOfSubjectTrickOnGo',
-    'I just achieved my {{type}} of “{{subject}}”{{trick}} on Go Juggle (juggle.ch)!{{context}}',
-    { type, subject, trick, context },
-  )
+      : i18next.t('goals.achievementText.trick', { trick: achievement.trick })
+  const targetNote =
+    achievement.description && target ? i18next.t('goals.achievementText.target', { target }) : ''
+  return i18next.t('goals.achievementText.achievedTypeSubject', {
+    type,
+    subject,
+    trick,
+    targetNote,
+  })
 }

@@ -346,7 +346,7 @@ export const navGroups: NavGroup[] = [
   {
     id: 'tools',
     get label() {
-      return i18next.t('shared.siteswapTools', 'Siteswap Tools')
+      return i18next.t('app.siteswapTools')
     },
     Icon: SiteswapToolsIcon,
     defaultOpened: true,
@@ -355,7 +355,7 @@ export const navGroups: NavGroup[] = [
   {
     id: 'practice',
     get label() {
-      return i18next.t('shared.practice', 'Practice')
+      return i18next.t('common.practice')
     },
     Icon: PracticeIcon,
     defaultOpened: true,
@@ -364,7 +364,7 @@ export const navGroups: NavGroup[] = [
   {
     id: 'dev',
     get label() {
-      return i18next.t('navigation.dev', 'Dev')
+      return i18next.t('app.dev')
     },
     Icon: ExperimentalIcon,
     defaultOpened: false,
@@ -372,7 +372,7 @@ export const navGroups: NavGroup[] = [
       {
         id: 'api-docs',
         get label() {
-          return i18next.t('navigation.apiDocs', 'API Docs')
+          return i18next.t('app.aPIDocs')
         },
         href: apiDocsUrl,
         Icon: ApiDocsIcon,

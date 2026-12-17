@@ -144,8 +144,8 @@ export function SiteswapExplorerGraph({
             />
             <text x={8} y={TOP + level * ROW_H + 4} fontSize="10" fill={DIMMED}>
               {level === 0
-                ? t('siteswapExplorer.ground', 'Ground')
-                : t('siteswapExplorer.maxVal', 'Max {{val}}', {
+                ? t('explorer.ground')
+                : t('explorer.maxVal', {
                     val: formatThrows([balls + level]),
                   })}
             </text>
@@ -161,7 +161,7 @@ export function SiteswapExplorerGraph({
             fill={DIMMED}
             fontWeight="700"
           >
-            {t('siteswapExplorer.period2', 'Period {{period}}', { period })}
+            {t('explorer.period', { period })}
           </text>
         ))}
         {edges.map((edge) => {

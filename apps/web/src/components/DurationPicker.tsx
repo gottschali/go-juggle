@@ -138,7 +138,7 @@ export function DurationPicker({
         // The name starts from the label and ends with what the button shows.
         aria-label={
           value === ''
-            ? (ariaLabel ?? t('shared.duration', 'Duration'))
+            ? (ariaLabel ?? t('practice.duration'))
             : `${ariaLabel ?? 'Duration'} ${formatDuration(value)}`
         }
         fz={size}
@@ -146,14 +146,14 @@ export function DurationPicker({
         c={value === '' ? 'dimmed' : undefined}
         style={{ whiteSpace: 'nowrap', minWidth: 70 }}
       >
-        {value === '' ? t('shared.duration', 'Duration') : formatDuration(value)}
+        {value === '' ? t('practice.duration') : formatDuration(value)}
       </UnstyledButton>
       {/* Opened from a popover too (a goal's target), which floats at 300 over a
           modal's 200 and would cover it. */}
       <Modal
         opened={opened}
         onClose={close}
-        title={t('shared.duration', 'Duration')}
+        title={t('practice.duration')}
         centered
         size="sm"
         zIndex={400}
@@ -195,10 +195,10 @@ export function DurationPicker({
               variant="default"
               onClick={() => setDraft((d) => Math.max(0, d - INCREMENT_SECONDS))}
             >
-              −{t('ui.shorthandIncrement', '{{seconds}}s', { seconds: INCREMENT_SECONDS })}
+              −{t('practice.secondsS', { seconds: INCREMENT_SECONDS })}
             </Button>
             <Button variant="default" onClick={() => setDraft((d) => d + INCREMENT_SECONDS)}>
-              +{t('ui.shorthandIncrement', '{{seconds}}s', { seconds: INCREMENT_SECONDS })}
+              +{t('practice.secondsS', { seconds: INCREMENT_SECONDS })}
             </Button>
           </Group>
           <Group justify="center" gap={6}>
@@ -216,7 +216,7 @@ export function DurationPicker({
                 close()
               }}
             >
-              {t('common:clear', 'Clear')}
+              {t('common.clear')}
             </Button>
             <Button
               onClick={() => {
@@ -224,7 +224,7 @@ export function DurationPicker({
                 close()
               }}
             >
-              {t('common:done', 'Done')}
+              {t('common.done')}
             </Button>
           </Group>
         </Stack>

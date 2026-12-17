@@ -33,7 +33,7 @@ export function TemplateForm({
       description: initial?.description ?? '',
       icon: initial?.icon ?? 'ListBullets',
     },
-    validate: { name: isNotEmpty(t('plans.giveTheRoutineAName', 'Give the routine a name')) },
+    validate: { name: isNotEmpty(t('plans.template.giveRoutineName')) },
     transformValues: (values): TemplateFields => ({
       name: values.name.trim(),
       description: values.description.trim(),
@@ -45,29 +45,23 @@ export function TemplateForm({
     <form onSubmit={form.onSubmit(onSubmit)}>
       <Stack gap="xs">
         <TextInput
-          label={t('common:name', 'Name')}
-          placeholder={t('plans.eveningRoutine', 'Evening routine')}
+          label={t('common.name')}
+          placeholder={t('plans.template.eveningRoutine')}
           data-autofocus
           withAsterisk
           key={form.key('name')}
           {...form.getInputProps('name')}
         />
         <Textarea
-          label={t('common:description', 'Description')}
-          placeholder={t(
-            'plans.warmupTheTwoTricksIAmLearningACooldown',
-            'Warmup, the two tricks I am learning, a cooldown',
-          )}
+          label={t('common.description')}
+          placeholder={t('plans.template.warmupTwoTricks')}
           autosize
           minRows={2}
           key={form.key('description')}
           {...form.getInputProps('description')}
         />
         <ListIconSelect key={form.key('icon')} {...form.getInputProps('icon')} />
-        <ErrorAlert
-          error={error}
-          title={t('plans.couldNotSaveTheTemplate', 'Could not save the template')}
-        />
+        <ErrorAlert error={error} title={t('plans.template.saveTemplateFailed')} />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}
@@ -100,7 +94,7 @@ export function NewTemplateModal({
   fromSessionId,
   fromListId,
   onCreated,
-  title = i18next.t('shared.newEntity', 'New {{entity}}', { entity: entityName('routine', 1) }),
+  title = i18next.t('common.newEntity', { entity: entityName('routine', 1) }),
 }: NewTemplateModalProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -120,14 +114,11 @@ export function NewTemplateModal({
       <Stack gap="xs">
         {fromSessionId ? (
           <Text size="sm" c="dimmed">
-            {t(
-              'plans.theEntriesOfThisPlanAreCopiedIntoThe',
-              'The entries of this plan are copied into the routine, bars included. Changing one afterwards leaves the other alone.',
-            )}
+            {t('plans.template.entriesPlanCopied')}
           </Text>
         ) : null}
         <TemplateForm
-          submitLabel={t('shared.createEntity', 'Create {{entity}}', {
+          submitLabel={t('common.createEntity', {
             entity: entityName('routine', 1),
           })}
           pending={create.isPending}

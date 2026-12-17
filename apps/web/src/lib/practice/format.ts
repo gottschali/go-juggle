@@ -20,8 +20,8 @@ export function span(time: number): string {
   const minutes = Math.floor(whole / 60)
   const seconds = whole % 60
   return seconds
-    ? i18next.t('ui.minutesMinSecondsS', '{{minutes}} min {{seconds}} s', { minutes, seconds })
-    : i18next.t('ui.minutesMin', '{{minutes}} min', { minutes })
+    ? i18next.t('practice.minutesMinSeconds', { minutes, seconds })
+    : i18next.t('practice.minutesMin', { minutes })
 }
 
 /** A file name's date and time, local: "2026-12-06-1430". */

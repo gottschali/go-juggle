@@ -11,31 +11,31 @@ export const mergeFields: { field: MergeField; label: string }[] = [
   {
     field: 'name',
     get label() {
-      return i18next.t('common:name', 'Name')
+      return i18next.t('common.name')
     },
   },
   {
     field: 'siteswap',
     get label() {
-      return i18next.t('shared.siteswap', 'Siteswap')
+      return i18next.t('common.siteswap')
     },
   },
   {
     field: 'description',
     get label() {
-      return i18next.t('common:description', 'Description')
+      return i18next.t('common.description')
     },
   },
   {
     field: 'difficulty',
     get label() {
-      return i18next.t('shared.difficulty', 'Difficulty')
+      return i18next.t('common.difficulty')
     },
   },
   {
     field: 'numProps',
     get label() {
-      return i18next.t('shared.props', 'Props')
+      return i18next.t('common.props')
     },
   },
 ]

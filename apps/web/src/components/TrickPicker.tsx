@@ -70,7 +70,7 @@ export function TrickPicker({
   onChange,
   recent,
   size = 'xs',
-  placeholder = i18next.t('shared.whichTrick', 'Which trick?'),
+  placeholder = i18next.t('common.whichTrick'),
   exclude,
   constraints,
   multiple = false,
@@ -103,7 +103,7 @@ export function TrickPicker({
   const label = (s: SuggestedTrick) =>
     fitting.has(s.trick.id)
       ? trickLabel(s.trick)
-      : t('trick.trickLabelOutsideConstraints', '{{trickLabel}} (outside constraints)', {
+      : t('tricks.labelOutsideConstraints', {
           trickLabel: trickLabel(s.trick),
         })
   const { ref, width } = useElementSize()
@@ -145,11 +145,7 @@ export function TrickPicker({
   return (
     <Stack gap={6} ref={ref}>
       {chips.length > 0 ? (
-        <Group
-          gap={6}
-          role="group"
-          aria-label={t('trick.practiceSuggestions', 'Practice suggestions')}
-        >
+        <Group gap={6} role="group" aria-label={t('tricks.practiceSuggestions')}>
           {chips.map(({ trick }) => (
             <Chip
               key={trick.id}
@@ -165,7 +161,7 @@ export function TrickPicker({
       <CreatableSelect
         size={size}
         placeholder={placeholder}
-        aria-label={t('shared.trick', 'Trick')}
+        aria-label={t('common.trick')}
         data={tricks.map((s) => ({ value: s.trick.id, label: label(s) }))}
         value={value || null}
         selectedLabel={selectedTrick ? trickLabel(selectedTrick) : undefined}

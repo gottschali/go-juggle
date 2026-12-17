@@ -38,7 +38,7 @@ export function AddToUpNextButton({
   const put = useMutation({
     mutationFn: async () => putOnUpNext(await fetchUpNext(), { kind: 'trick', trickId }),
     meta: {
-      errorTitle: t('ui.couldNotPutTrickNameOnUpNext', 'Could not put {{trickName}} on Up next', {
+      errorTitle: t('tricks.addToUpNext.putTrickNameFailed', {
         trickName,
       }),
       startsGuest: true,
@@ -47,16 +47,12 @@ export function AddToUpNextButton({
   })
 
   const label = !queued
-    ? t('ui.putTrickNameOnTheUpNextQueue', 'Put {{trickName}} on the Up next queue', { trickName })
+    ? t('tricks.addToUpNext.putTrickNameNext', { trickName })
     : atFront
-      ? t('ui.trickNameIsFirstInTheUpNextQueue', '{{trickName}} is first in the Up next queue', {
+      ? t('tricks.addToUpNext.nameFirstNext', {
           trickName,
         })
-      : t(
-          'ui.trickNameIsQueuedMoveItToTheFrontOfTheUp',
-          '{{trickName}} is queued. Move it to the front of the Up next queue',
-          { trickName },
-        )
+      : t('tricks.addToUpNext.nameQueuedMove', { trickName })
   if (compact) {
     return (
       <Tooltip label={label}>
@@ -90,7 +86,7 @@ export function AddToUpNextButton({
         data-disabled={atFront ? true : undefined}
         aria-disabled={atFront ? true : undefined}
       >
-        {queued ? t('ui.queued', 'Queued') : t('ui.queue', 'Queue')}
+        {queued ? t('tricks.addToUpNext.queued') : t('tricks.addToUpNext.queue')}
       </Button>
     </Tooltip>
   )

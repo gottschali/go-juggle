@@ -40,19 +40,19 @@ export function DeleteConfirmModal({
   const { t } = useTranslation()
   const text = {
     delete: {
-      title: () => t('common:confirm.deleteTitle', { what }),
-      failed: () => t('common:confirm.couldNot.delete'),
-      button: () => t('common:delete'),
+      title: () => t('common.deleteWhat', { what }),
+      failed: () => t('common.deleteFailed'),
+      button: () => t('common.delete'),
     },
     remove: {
-      title: () => t('common:confirm.removeTitle', { what }),
-      failed: () => t('common:confirm.couldNot.remove'),
-      button: () => t('common:remove'),
+      title: () => t('common.removeWhat', { what }),
+      failed: () => t('common.removeFailed'),
+      button: () => t('common.remove'),
     },
     unpublish: {
-      title: () => t('common:confirm.unpublishTitle', { what }),
-      failed: () => t('common:confirm.couldNot.unpublish'),
-      button: () => t('common:unpublish'),
+      title: () => t('common.unpublishWhat', { what }),
+      failed: () => t('common.unpublishFailed'),
+      button: () => t('common.unpublish'),
     },
   }[verb]
   const [pending, setPending] = useState(false)
@@ -81,13 +81,13 @@ export function DeleteConfirmModal({
         {children}
         {reversible ? null : (
           <Text size="sm" c="dimmed">
-            {t('common:confirm.undoWarning')}
+            {t('common.cantUndone')}
           </Text>
         )}
         <ErrorAlert error={error} title={text.failed()} />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={close}>
-            {t('common:confirm.cancel')}
+            {t('common.cancel')}
           </Button>
           <Button color={dangerColor} onClick={confirm} loading={pending} data-autofocus>
             {text.button()}

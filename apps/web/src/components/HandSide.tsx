@@ -18,15 +18,13 @@ export function HandSideMark({ side, size = 12 }: { side: HandSide; size?: numbe
 export function HandSideLabel({ side }: { side: HandSide }) {
   const { t } = useTranslation()
   return (
-    <Tooltip
-      label={t('practiceTools.sideLabelSide', '{{sideLabel}} side', { sideLabel: sideLabel(side) })}
-    >
+    <Tooltip label={t('practice.handSide.sideLabelSide', { sideLabel: sideLabel(side) })}>
       <Group
         gap={2}
         wrap="nowrap"
         c="dimmed"
         role="img"
-        aria-label={t('practiceTools.sideLabelSide', '{{sideLabel}} side', {
+        aria-label={t('practice.handSide.sideLabelSide', {
           sideLabel: sideLabel(side),
         })}
         style={{ flexShrink: 0 }}
@@ -62,7 +60,7 @@ export function HandSidePicker({
   return (
     <SegmentedControl
       size="xs"
-      aria-label={t('practiceTools.side', 'Side')}
+      aria-label={t('practice.handSide.side')}
       value={value}
       onChange={(v) => onChange(v as HandSide | '')}
       data={[
@@ -103,25 +101,25 @@ export function HandRequirementPicker({
     onChange(left && right ? 'both' : left ? 'left' : right ? 'right' : '')
   }
   return (
-    <Group gap="xs" role="group" aria-label={t('practiceTools.handsRequired', 'Hands required')}>
+    <Group gap="xs" role="group" aria-label={t('practice.handSide.handsRequired')}>
       <Chip size="xs" checked={left} onChange={(checked) => set(checked, right)}>
         <Group gap={4} wrap="nowrap">
           <HandSideMark side="left" />
-          {t('practiceTools.left', 'Left')}
+          {t('practice.handSide.left')}
         </Group>
       </Chip>
       <Chip size="xs" checked={right} onChange={(checked) => set(left, checked)}>
         <Group gap={4} wrap="nowrap">
-          {t('practiceTools.right', 'Right')}
+          {t('practice.handSide.right')}
           <HandSideMark side="right" />
         </Group>
       </Chip>
       <Text size="xs" c="dimmed" aria-live="polite">
         {value === 'both'
-          ? t('practiceTools.eachHandSeparately', 'Each hand separately')
+          ? t('practice.handSide.handSeparately')
           : value === ''
-            ? t('practiceTools.allLogs', 'All logs')
-            : t('practiceTools.oneHandOnly', 'One hand only')}
+            ? t('practice.handSide.logs')
+            : t('practice.handSide.hand')}
       </Text>
     </Group>
   )

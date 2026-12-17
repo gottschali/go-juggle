@@ -20,7 +20,7 @@ export function ReloadButton({ onReload }: { onReload: () => void }) {
         onReload()
       }}
     >
-      {t('ui.reload', 'Reload')}
+      {t('app.reload')}
     </Button>
   )
 }

@@ -56,7 +56,7 @@ function Profile() {
             <Title order={2}>{me?.username}</Title>
             {me ? (
               <Text size="sm" c="dimmed">
-                {t('profile.emailMemberSinceVal', '{{email}} · member since {{val}}', {
+                {t('profile.emailMemberSince', {
                   email: me.email,
                   val: new Date(me.createdAt).toLocaleDateString(undefined, {
                     year: 'numeric',
@@ -71,7 +71,7 @@ function Profile() {
       <Tabs value={tab} onChange={(v) => void setTab(v as ProfileTab | null)} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
-            {t('profile.overview', 'Overview')}
+            {t('profile.overview')}
           </Tabs.Tab>
           <Tabs.Tab value="logs" leftSection={<PracticeLogIcon size={14} />}>
             {entityName('log', 2, 'title')}
@@ -86,10 +86,10 @@ function Profile() {
             {entityName('goal', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="practice" leftSection={<PracticeIcon size={14} />}>
-            {t('shared.practice', 'Practice')}
+            {t('common.practice')}
           </Tabs.Tab>
           <Tabs.Tab value="settings" leftSection={<SettingsIcon size={14} />}>
-            {t('common:settings', 'Settings')}
+            {t('common.settings')}
           </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">

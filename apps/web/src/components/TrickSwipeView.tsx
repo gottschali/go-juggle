@@ -70,7 +70,7 @@ function useSaveTrick(listId?: string) {
     // Signed out, the first save starts a guest account (lib/session.ts).
     meta: {
       startsGuest: true,
-      errorTitle: i18next.t('trick.couldNotSaveTheTrick', 'Could not save the trick'),
+      errorTitle: i18next.t('tricks.saveTrickFailed'),
     },
   })
   const inLibrary = (trick: Trick) =>
@@ -105,7 +105,7 @@ function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
         src={media.url}
         alt={
           media.label ??
-          t('trick.trickLabelAnimated', '{{trickLabel}}, animated', {
+          t('tricks.swipe.labelAnimated', {
             trickLabel: trickLabel(trick),
           })
         }
@@ -138,15 +138,9 @@ function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string 
   const { t } = useTranslation()
   const { trick } = entry
   const facts = [
-    trick.props != null
-      ? t('shared.countProps', {
-          defaultValue_one: '{{count}} prop',
-          defaultValue_other: '{{count}} props',
-          count: trick.props,
-        })
-      : null,
+    trick.props != null ? t('common.countProps', { count: trick.props }) : null,
     trick.difficulty != null
-      ? t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+      ? t('common.difficultyNM', {
           n: trick.difficulty,
           m: MAX_DIFFICULTY,
         })
@@ -181,7 +175,7 @@ function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string 
         </Text>
       ) : null}
       <Anchor component={Link} to={trickHref(trick.id, listId)} size="sm">
-        {t('trick.openTheTrick', 'Open the trick')}
+        {t('tricks.swipe.openTrick')}
       </Anchor>
     </Stack>
   )
@@ -201,21 +195,15 @@ function EndOfList({
   return (
     <Stack align="center" justify="center" gap="sm" h="100%">
       <Text fw={500}>
-        {count === 0
-          ? t('shared.thisListIsEmpty', 'This list is empty.')
-          : t('shared.thatsAllCountTricks', {
-              defaultValue_one: "That's all {{count}} trick.",
-              defaultValue_other: "That's all {{count}} tricks.",
-              count: count,
-            })}
+        {count === 0 ? t('common.listEmpty') : t('tricks.swipe.thatsCountTricks', { count: count })}
       </Text>
       <Group gap="xs">
         {count > 0 ? (
           <Button variant="light" onClick={onRestart}>
-            {t('shared.startOver', 'Start over')}
+            {t('common.startOver')}
           </Button>
         ) : null}
-        <Button onClick={onClose}>{t('trick.backToTheList', 'Back to the list')}</Button>
+        <Button onClick={onClose}>{t('tricks.swipe.backList')}</Button>
       </Group>
     </Stack>
   )
@@ -358,16 +346,12 @@ export function TrickSwipeView({
       <Stack gap="sm" flex={1} mih={0} style={{ overflow: 'hidden' }}>
         <Group justify="space-between" gap="xs" wrap="nowrap">
           <Text size="sm" c="dimmed">
-            {entry
-              ? t('trick.atOfLength', '{{at}} of {{length}}', { at: at + 1, length: tricks.length })
-              : ''}
+            {entry ? t('tricks.swipe.length', { at: at + 1, length: tricks.length }) : ''}
           </Text>
           <Text size="xs" c="dimmed" role="status" truncate>
             {lastSaved ? (
               <>
-                {lastSaved.trick.community
-                  ? t('shared.added', 'Added')
-                  : t('shared.copied', 'Copied')}{' '}
+                {lastSaved.trick.community ? t('common.added') : t('common.copied')}{' '}
                 {trickLabel(lastSaved.trick)}
                 {' · '}
                 <Anchor
@@ -376,7 +360,7 @@ export function TrickSwipeView({
                   size="xs"
                   underline="always"
                 >
-                  {t('trick.open', 'Open')}
+                  {t('tricks.swipe.open')}
                 </Anchor>
               </>
             ) : null}
@@ -391,7 +375,7 @@ export function TrickSwipeView({
               radius="lg"
               padding="md"
               h="100%"
-              aria-roledescription={t('trick.trickCard', 'trick card')}
+              aria-roledescription={t('tricks.swipe.card')}
               aria-label={name}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
@@ -417,9 +401,7 @@ export function TrickSwipeView({
                 <Group className={classes.stamp} gap={6} wrap="nowrap" c={likeColor}>
                   <SaveTrickIcon size={22} weight="fill" aria-hidden />
                   <Text fw={800} size="lg" c="inherit">
-                    {entry.trick.community
-                      ? t('common:add', 'Add')
-                      : t('trick.copyToMyLibrary', 'Copy to my library')}
+                    {entry.trick.community ? t('common.add') : t('tricks.copyLibrary')}
                   </Text>
                 </Group>
               ) : null}
@@ -432,20 +414,17 @@ export function TrickSwipeView({
 
         {entry && at === 0 && !lastSaved ? (
           <Text size="xs" c="dimmed" ta="center">
-            {t(
-              'trick.swipeLeftForTheNextTrickUpToSaveIt',
-              'Swipe left for the next trick, up to save it.',
-            )}
+            {t('tricks.swipe.leftNext')}
           </Text>
         ) : null}
 
         <Group justify="center" gap="lg" pb="xs">
-          <Tooltip label={t('trick.previousTrickOrSwipeRight', 'Previous trick (or swipe right)')}>
+          <Tooltip label={t('tricks.swipe.previousTrickSwipe')}>
             <ActionIcon
               size={48}
               radius="xl"
               variant="default"
-              aria-label={t('shared.previousTrick', 'Previous trick')}
+              aria-label={t('common.previousTrick')}
               disabled={!entry || at === 0}
               onClick={() => act('previous')}
             >
@@ -455,10 +434,10 @@ export function TrickSwipeView({
           <Tooltip
             label={
               saved
-                ? t('trick.inYourLibrary', 'In your library')
+                ? t('tricks.swipe.library')
                 : entry?.trick.community
-                  ? t('trick.addToLibraryOrSwipeUp', 'Add to library (or swipe up)')
-                  : t('trick.copyToMyLibraryOrSwipeUp', 'Copy to my library (or swipe up)')
+                  ? t('tricks.swipe.addLibrarySwipe')
+                  : t('tricks.swipe.copyLibrarySwipe')
             }
           >
             <ActionIcon
@@ -468,8 +447,8 @@ export function TrickSwipeView({
               variant={saved ? 'filled' : 'light'}
               aria-label={
                 entry?.trick.community
-                  ? t('trick.addNameToLibrary', 'Add {{name}} to library', { name })
-                  : t('trick.copyNameToMyLibrary', 'Copy {{name}} to my library', { name })
+                  ? t('tricks.swipe.addNameLibrary', { name })
+                  : t('tricks.swipe.copyNameLibrary', { name })
               }
               aria-pressed={saved}
               disabled={!entry}
@@ -478,12 +457,12 @@ export function TrickSwipeView({
               <SaveTrickIcon size={30} weight={saved ? 'fill' : 'regular'} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label={t('trick.nextTrickOrSwipeLeft', 'Next trick (or swipe left)')}>
+          <Tooltip label={t('tricks.swipe.nextTrickSwipe')}>
             <ActionIcon
               size={48}
               radius="xl"
               variant="default"
-              aria-label={t('shared.nextTrick', 'Next trick')}
+              aria-label={t('common.nextTrick')}
               disabled={!entry}
               onClick={() => act('next')}
             >

@@ -89,18 +89,14 @@ function TrickLibraryButton({ notation }: { notation: string }) {
         onClick={() => add.mutate()}
         loading={add.isPending}
       >
-        {t('siteswapInfo.addToMyTricks', 'Add to my tricks')}
+        {t('siteswap.info.addTricks')}
       </Button>
     )
   }
   if (tricks.length === 1) {
     return (
       <Tooltip
-        label={t(
-          'siteswapInfo.openTrickLabelYourTrickForThisPattern',
-          'Open {{trickLabel}}, your trick for this pattern',
-          { trickLabel: trickLabel(tricks[0]) },
-        )}
+        label={t('siteswap.info.openTrickLabelTrick', { trickLabel: trickLabel(tricks[0]) })}
       >
         <Button
           size="xs"
@@ -109,7 +105,7 @@ function TrickLibraryButton({ notation }: { notation: string }) {
           component={Link}
           to={trickHref(tricks[0].id)}
         >
-          {t('siteswapInfo.inYourTricks', 'In your tricks')}
+          {t('siteswap.info.tricks')}
         </Button>
       </Tooltip>
     )
@@ -123,14 +119,14 @@ function TrickLibraryButton({ notation }: { notation: string }) {
           leftSection={<TrickLibraryIcon size={14} />}
           rightSection={<DropdownIcon size={12} />}
         >
-          {t('siteswapInfo.inYourTricksLength', 'In your tricks ({{length}})', {
+          {t('siteswap.info.tricksLength', {
             length: tricks.length,
           })}
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>
-          {t('shared.yourNounForPattern', 'Your {{noun}} for this pattern', {
+          {t('siteswap.nounPattern', {
             noun: entityName('trick', 2),
           })}
         </Menu.Label>
@@ -249,9 +245,9 @@ export default function SiteswapInfoPanel() {
   // and the still where there is one.
   const shareContent = () => {
     const traits = [
-      t('siteswapInfo.naIzeProps', '{{na_ize}} props', { na_ize: na_ize(info!.props) }),
-      t('siteswapInfo.periodNaIze', 'period {{na_ize}}', { na_ize: na_ize(info!.period) }),
-      t('siteswapInfo.maxHeightNaIze', 'max height {{na_ize}}', {
+      t('siteswap.info.naIzeProps', { na_ize: na_ize(info!.props) }),
+      t('siteswap.info.periodNaIze', { na_ize: na_ize(info!.period) }),
+      t('siteswap.info.maxHeightNa', {
         na_ize: na_ize(info!.max_height),
       }),
       info!.is_prime ? 'prime' : null,
@@ -260,18 +256,14 @@ export default function SiteswapInfoPanel() {
     const url = new URL(window.location.href)
     url.search = `?pattern=${encodeURIComponent(info!.notation)}`
     return {
-      title: t('siteswapInfo.siteswapNotation', 'Siteswap {{notation}}', {
+      title: t('siteswap.info.notation', {
         notation: info!.notation,
       }),
-      text: t(
-        'siteswapInfo.siteswapNotationValTraits',
-        'Siteswap {{notation}}{{val}}: {{traits}}',
-        {
-          notation: info!.notation,
-          val: info!.name ? ` (${info!.name})` : '',
-          traits: traits.join(', '),
-        },
-      ),
+      text: t('siteswap.info.notationVal', {
+        notation: info!.notation,
+        val: info!.name ? ` (${info!.name})` : '',
+        traits: traits.join(', '),
+      }),
       url: url.toString(),
       files: shareImageQuery.data ? [shareImageQuery.data] : undefined,
     }
@@ -293,15 +285,15 @@ export default function SiteswapInfoPanel() {
       {query.isLoading ? (
         <Group gap="xs">
           <Loader />
-          <Text size="sm">{t('siteswapInfo.loadingSiteswapInfo', 'Loading siteswap info...')}</Text>
+          <Text size="sm">{t('siteswap.info.loadingSiteswapInfo')}</Text>
         </Group>
       ) : null}
 
       {query.error instanceof Error ? (
         <Alert
           color={dangerColor}
-          title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
-            noun: t('siteswapInfo.siteswapInfoNoun', 'siteswap info'),
+          title={t('common.unableLoadNoun', {
+            noun: t('siteswap.info.info'),
           })}
         >
           {query.error.message}
@@ -320,16 +312,14 @@ export default function SiteswapInfoPanel() {
                 color={info.valid ? validColor : invalidColor}
               >
                 <Term id="valid">
-                  {info.valid ? t('shared.valid', 'Valid') : t('siteswapInfo.invalid', 'Invalid')}
+                  {info.valid ? t('common.valid') : t('siteswap.info.invalid')}
                 </Term>
               </StatusMark>
               {/* The usual case goes without saying; the table below gives the normalized form. */}
               {info.normalized && info.normalized !== info.notation ? (
                 <StatusMark>
-                  {t('siteswapInfo.not', 'Not')}{' '}
-                  <Term id="normalized">
-                    {lowercaseFirst(t('shared.normalized', 'normalized'))}
-                  </Term>
+                  {t('siteswap.info.not')}{' '}
+                  <Term id="normalized">{lowercaseFirst(t('siteswap.info.normalized'))}</Term>
                 </StatusMark>
               ) : null}
             </Group>
@@ -349,7 +339,7 @@ export default function SiteswapInfoPanel() {
           ) : null}
 
           {!info.valid && info.error ? (
-            <Alert color={invalidColor} title={t('siteswapInfo.parsingError', 'Parsing error')}>
+            <Alert color={invalidColor} title={t('siteswap.info.parsingError')}>
               {info.error}
             </Alert>
           ) : null}
@@ -357,10 +347,7 @@ export default function SiteswapInfoPanel() {
           {!info.valid && vanillaThrows && !isValidVanilla(vanillaThrows) ? (
             <Stack gap={4}>
               <Text size="sm" c="dimmed">
-                {t(
-                  'siteswapInfo.throwsThatLandTogetherAreRedAndABeat',
-                  'Throws that land together are red, and a beat nothing lands on is marked with a ?.',
-                )}
+                {t('siteswap.info.throwsLandTogether')}
               </Text>
               <SiteswapDiagram
                 model={draftLadder(vanillaThrows)}
@@ -386,7 +373,7 @@ export default function SiteswapInfoPanel() {
             <>
               <Divider />
               <Stack gap="xs">
-                <Title order={5}>{t('siteswapInfo.ladderDiagram', 'Ladder diagram')}</Title>
+                <Title order={5}>{t('siteswap.info.ladderDiagram')}</Title>
                 <SiteswapDiagramCard pattern={patternTrimmed} />
               </Stack>
             </>
@@ -398,15 +385,15 @@ export default function SiteswapInfoPanel() {
               <Divider />
               <Stack gap="xs" ref={graphSectionRef}>
                 <Group justify="space-between" align="center">
-                  <Title order={5}>{t('shared.stateGraph', 'State graph')}</Title>
+                  <Title order={5}>{t('common.stateGraph')}</Title>
                   <Group gap="xs">
                     <SegmentedControl
                       size="xs"
                       value={graphMode}
                       onChange={(v) => void setGraphMode(v as 'full' | 'condensed')}
                       data={[
-                        { label: t('siteswapInfo.condensed', 'Condensed'), value: 'condensed' },
-                        { label: t('siteswapInfo.full', 'Full'), value: 'full' },
+                        { label: t('siteswap.info.condensed'), value: 'condensed' },
+                        { label: t('siteswap.info.full'), value: 'full' },
                       ]}
                     />
                   </Group>
@@ -416,21 +403,17 @@ export default function SiteswapInfoPanel() {
                   <Alert
                     color={warningColor}
                     icon={<WarningIcon size={18} />}
-                    title={t('siteswapInfo.thisGraphIsLarge', 'This graph is large')}
+                    title={t('siteswap.info.graphLarge')}
                   >
                     <Stack gap="xs" align="flex-start">
                       <Text size="sm">
-                        {t(
-                          'siteswapInfo.largeGraphDescription',
-                          'A {{props}}-prop{{sync}} pattern with throws up to {{maxHeight}} has {{states}} states and {{transitions}} throws between them. Drawing them all can take a while and slow the page down.',
-                          {
-                            props: info.props,
-                            sync: isSync ? ' synchronous' : '',
-                            maxHeight: info.max_height,
-                            states: graphSize.states.toLocaleString('en-US'),
-                            transitions: graphSize.transitions.toLocaleString('en-US'),
-                          },
-                        )}
+                        {t('siteswap.info.propsPropSync', {
+                          props: info.props,
+                          sync: isSync ? ' synchronous' : '',
+                          maxHeight: info.max_height,
+                          states: graphSize.states.toLocaleString('en-US'),
+                          transitions: graphSize.transitions.toLocaleString('en-US'),
+                        })}
                       </Text>
                       <Button
                         size="xs"
@@ -438,14 +421,12 @@ export default function SiteswapInfoPanel() {
                         color={warningColor}
                         onClick={() => setApprovedLargeGraph(graphKey)}
                       >
-                        {t('siteswapInfo.showTheFullGraphAnyway', 'Show the full graph anyway')}
+                        {t('siteswap.info.showFullGraph')}
                       </Button>
                     </Stack>
                   </Alert>
                 ) : graphQuery.data ? (
-                  <JugglingLoaderSuspense
-                    message={t('siteswapInfo.loadingStateGraph', 'Loading state graph...')}
-                  >
+                  <JugglingLoaderSuspense message={t('siteswap.info.loadingStateGraph')}>
                     <SiteswapStateGraph
                       data={graphQuery.data}
                       patternView={patternTrimmed}
@@ -455,14 +436,13 @@ export default function SiteswapInfoPanel() {
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (
                   <Text size="sm" c={dangerColor}>
-                    {t('shared.couldNotComputeTheStateGraph', 'Could not compute the state graph:')}{' '}
-                    {errorMessage(graphQuery.error)}
+                    {t('common.computeStateFailed')} {errorMessage(graphQuery.error)}
                   </Text>
                 ) : (
                   <Group gap="xs">
                     <Loader />
                     <Text size="sm" c="dimmed">
-                      {t('shared.computingStateGraph', 'Computing state graph...')}
+                      {t('common.computingStateGraph')}
                     </Text>
                   </Group>
                 )}
@@ -475,15 +455,12 @@ export default function SiteswapInfoPanel() {
             <>
               <Divider />
               <Stack gap="xs">
-                <Title order={5}>{t('shared.stateGraph', 'State graph')}</Title>
+                <Title order={5}>{t('common.stateGraph')}</Title>
                 <Text size="sm" c="dimmed">
-                  {t(
-                    'siteswapInfo.stateGraphIsNotAvailableFor',
-                    'State graph is not available for',
-                  )}{' '}
+                  {t('siteswap.info.stateGraphNot')}{' '}
                   {isPolyrhythm
-                    ? t('siteswapInfo.polyrhythms', 'polyrhythms')
-                    : t('siteswapInfo.multiplexPatterns', 'multiplex patterns')}
+                    ? t('siteswap.info.polyrhythms')
+                    : t('siteswap.info.multiplexPatterns')}
                   .
                 </Text>
               </Stack>
@@ -496,7 +473,7 @@ export default function SiteswapInfoPanel() {
               <Divider />
               <Stack gap="xs">
                 <Group justify="space-between" align="center">
-                  <Title order={5}>{t('siteswapInfo.jugglingCards', 'Juggling cards')}</Title>
+                  <Title order={5}>{t('siteswap.info.jugglingCards')}</Title>
                   {!('error' in cardsResult) && (
                     <Anchor
                       component={Link}
@@ -504,17 +481,13 @@ export default function SiteswapInfoPanel() {
                       size="xs"
                       c="dimmed"
                     >
-                      {t('siteswapInfo.openInJugglingCards', 'Open in Juggling Cards')}
+                      {t('siteswap.info.openJugglingCards')}
                     </Anchor>
                   )}
                 </Group>
                 {'error' in cardsResult ? (
                   <Text size="sm" c="dimmed">
-                    {t(
-                      'siteswapInfo.cardRepresentationIsNotAvailableForThis',
-                      'Card representation is not available for this pattern ({{error}})',
-                      { error: cardsResult.error },
-                    )}
+                    {t('siteswap.info.cardRepresentationNot', { error: cardsResult.error })}
                   </Text>
                 ) : (
                   <JugglingCardsDiagram cards={cardsResult.cards} cyclic numbered />

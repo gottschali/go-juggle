@@ -30,12 +30,7 @@ export function StartGuestButton({
     meta: { showsError: true },
   })
   return (
-    <Tooltip
-      label={t(
-        'account.startWithoutAnAccountWhatYouMakeStaysIn',
-        'Start without an account: what you make stays in this browser until you add an email',
-      )}
-    >
+    <Tooltip label={t('account.startWithoutAccount')}>
       <Button size="xs" {...buttonProps} onClick={() => start.mutate()} loading={start.isPending}>
         {label}
       </Button>

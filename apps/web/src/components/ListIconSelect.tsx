@@ -11,7 +11,7 @@ const digits = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', '
 const iconLabel = (name: string) => {
   const digit = digits.indexOf(name.replace(/^NumberCircle/, ''))
   if (name.startsWith('NumberCircle') && digit >= 0)
-    return i18next.t('list.numberDigit', 'Number {{digit}}', { digit })
+    return i18next.t('lists.numberDigit', { digit })
   return name.replace(/([a-z])([A-Z])/g, '$1 $2')
 }
 
@@ -41,7 +41,7 @@ export function ListIconSelect({ value, defaultValue, onChange, ...props }: List
   })
   return (
     <Select
-      label={t('shared.icon', 'Icon')}
+      label={t('lists.icon')}
       data={iconOptions}
       value={current}
       onChange={setCurrent}

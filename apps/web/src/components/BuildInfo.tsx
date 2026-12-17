@@ -16,16 +16,16 @@ export function BuildInfo() {
     <Tooltip
       label={
         __APP_COMMIT__
-          ? t('ui.builtAtFromAppCommit', 'Built {{builtAt}} from {{__APP_COMMIT__}}', {
+          ? t('app.builtBuiltAtAPP', {
               builtAt,
               __APP_COMMIT__: __APP_COMMIT__.slice(0, 12),
             })
-          : t('ui.builtAt', 'Built {{builtAt}}', { builtAt })
+          : t('app.builtBuiltAt', { builtAt })
       }
       position="top-start"
     >
       <Text size="xs" c="dimmed" px="xs">
-        {t('ui.version', 'Version')}{' '}
+        {t('app.version')}{' '}
         {__APP_COMMIT__ ? (
           <Anchor
             href={`${repoUrl}/commit/${__APP_COMMIT__}`}

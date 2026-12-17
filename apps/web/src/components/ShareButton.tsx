@@ -54,16 +54,12 @@ export function ShareButton({ content, size = 32, className, label }: ShareButto
   if (label)
     return (
       <Button variant="light" leftSection={icon} onClick={handleShare} className={className}>
-        {copied ? t('sharing.linkCopied', 'Link copied') : label}
+        {copied ? t('common.linkCopied') : label}
       </Button>
     )
   return (
-    <Tooltip label={copied ? t('shared.copied2', 'Copied!') : t('common:share', 'Share')}>
-      <ActionIcon
-        aria-label={t('common:share', 'Share')}
-        onClick={handleShare}
-        className={className}
-      >
+    <Tooltip label={copied ? t('common.copied2') : t('common.share')}>
+      <ActionIcon aria-label={t('common.share')} onClick={handleShare} className={className}>
         {icon}
       </ActionIcon>
     </Tooltip>

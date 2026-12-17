@@ -35,7 +35,7 @@ export function PracticeFilterFields({
       <Stack gap="xs">
         <Group justify="space-between" gap="xs">
           <Text size="sm" fw={500}>
-            {t('logs.personalBest', 'Personal best')}
+            {t('filters.fields.personalBest')}
           </Text>
           <Group gap="xs">
             <MetricToggle
@@ -55,32 +55,28 @@ export function PracticeFilterFields({
         </Group>
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">
           <NumberInput
-            label={t('logs.minimumUnits', 'Minimum {{units}}', { units })}
+            label={t('filters.fields.minimumUnits', { units })}
             value={record.min ?? ''}
             allowNegative={false}
             allowDecimal={record.metric === 'duration'}
             onChange={(min) => onChange({ record: { ...record, min }, practiced })}
           />
           <NumberInput
-            label={t('logs.maximumUnits', 'Maximum {{units}}', { units })}
+            label={t('filters.fields.maximumUnits', { units })}
             value={record.max ?? ''}
             allowNegative={false}
             allowDecimal={record.metric === 'duration'}
-            error={
-              reversedRecordRange(record)
-                ? t('logs.maximumMustBeAtLeastTheMinimum', 'Maximum must be at least the minimum')
-                : undefined
-            }
+            error={reversedRecordRange(record) ? t('filters.fields.maximumMustLeast') : undefined}
             onChange={(max) => onChange({ record: { ...record, max }, practiced })}
           />
         </SimpleGrid>
         <NativeSelect
-          label={t('logs.whenPracticed', 'When practiced')}
+          label={t('filters.fields.whenPracticed')}
           data={[
-            { value: '', label: t('logs.anyTime', 'Any time') },
-            { value: 'during', label: t('logs.withinDates', 'Within dates') },
-            { value: 'not-since', label: t('logs.notSinceADate', 'Not since a date') },
-            { value: 'never', label: t('logs.neverPracticed', 'Never practiced') },
+            { value: '', label: t('filters.fields.time') },
+            { value: 'during', label: t('filters.fields.withinDates') },
+            { value: 'not-since', label: t('filters.fields.notSinceDate') },
+            { value: 'never', label: t('filters.fields.neverPracticed') },
           ]}
           value={practiced?.mode ?? ''}
           onChange={({ currentTarget: { value: mode } }) =>
@@ -97,9 +93,7 @@ export function PracticeFilterFields({
           <SimpleGrid cols={{ base: 1, xs: practiced.mode === 'during' ? 2 : 1 }} spacing="xs">
             <TextInput
               type="date"
-              label={
-                practiced.mode === 'not-since' ? t('logs.since', 'Since') : t('shared.from', 'From')
-              }
+              label={practiced.mode === 'not-since' ? t('filters.fields.since') : t('common.from')}
               value={practiced.from ?? ''}
               onChange={({ currentTarget: { value: from } }) =>
                 onChange({ record, practiced: { ...practiced, from } })
@@ -108,15 +102,10 @@ export function PracticeFilterFields({
             {practiced.mode === 'during' ? (
               <TextInput
                 type="date"
-                label={t('logs.through', 'Through')}
+                label={t('filters.fields.through')}
                 value={practiced.through ?? ''}
                 error={
-                  reversedPracticeDates(practiced)
-                    ? t(
-                        'logs.endDateMustBeOnOrAfterTheStartDate',
-                        'End date must be on or after the start date',
-                      )
-                    : undefined
+                  reversedPracticeDates(practiced) ? t('filters.fields.endDateMust') : undefined
                 }
                 onChange={({ currentTarget: { value: through } }) =>
                   onChange({ record, practiced: { ...practiced, through } })

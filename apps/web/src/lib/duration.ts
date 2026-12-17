@@ -44,7 +44,7 @@ export function formatLogValue(log: {
   if (log.maxValue == null) return ''
   const value = `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
   return log.durationSeconds != null
-    ? i18next.t('shared.valueInDurationSeconds', '{{value}} in {{durationSeconds}}', {
+    ? i18next.t('practice.valueDurationSeconds', {
         value,
         durationSeconds: formatDuration(log.durationSeconds),
       })

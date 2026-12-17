@@ -42,11 +42,11 @@ function TagColorPicker({
   const { t } = useTranslation()
   return (
     <Popover position="bottom-end">
-      <Tooltip label={t('ui.color', 'Color')}>
+      <Tooltip label={t('tricks.manageTags.color')}>
         <Popover.Target>
           <ActionIcon
             size="sm"
-            aria-label={t('ui.colorName', 'Color {{name}}', { name: tag.name })}
+            aria-label={t('tricks.manageTags.colorName', { name: tag.name })}
             loading={saving}
           >
             <ColorIcon size={14} />
@@ -70,7 +70,7 @@ function TagColorPicker({
             ))}
           </Group>
           <Button size="xs" variant="subtle" onClick={() => onPick('')} disabled={!tag.color}>
-            {t('ui.pickForMe', 'Pick for me')}
+            {t('tricks.manageTags.pick')}
           </Button>
         </Stack>
       </Popover.Dropdown>
@@ -108,7 +108,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
             size="xs"
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
-            aria-label={t('shared.tagName', 'Tag name')}
+            aria-label={t('tricks.tagName')}
             // eslint-disable-next-line jsx-a11y/no-autofocus -- the field the user just asked to edit, not focus moved on page load
             autoFocus
             flex={1}
@@ -119,10 +119,10 @@ function TagManageRow({ tag }: { tag: Tag }) {
             loading={renameMutation.isPending}
             disabled={!name.trim()}
           >
-            {t('common:save', 'Save')}
+            {t('common.save')}
           </Button>
           <Button size="xs" variant="subtle" onClick={() => setEditing(false)}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
         </Group>
       ) : (
@@ -137,7 +137,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           />
           <ActionIcon
             size="sm"
-            aria-label={t('ui.renameName', 'Rename {{name}}', { name: tag.name })}
+            aria-label={t('tricks.manageTags.renameName', { name: tag.name })}
             onClick={() => setEditing(true)}
           >
             <EditIcon size={14} />
@@ -145,7 +145,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           <ActionIcon
             size="sm"
             color={dangerColor}
-            aria-label={t('ui.deleteName', 'Delete {{name}}', { name: tag.name })}
+            aria-label={t('tricks.manageTags.deleteName', { name: tag.name })}
             onClick={() => setConfirmingDelete(true)}
           >
             <DeleteIcon size={14} />
@@ -153,24 +153,19 @@ function TagManageRow({ tag }: { tag: Tag }) {
           <DeleteConfirmModal
             opened={confirmingDelete}
             onClose={() => setConfirmingDelete(false)}
-            what={t('ui.theTagName', 'the tag "{{name}}"', { name: tag.name })}
+            what={t('tricks.manageTags.tagName', { name: tag.name })}
             onConfirm={async () => {
               await deleteTag(tag.id)
               invalidate()
             }}
           >
-            <Text size="sm">
-              {t(
-                'ui.itComesOffEveryTrickItsOnTheTricks',
-                "It comes off every trick it's on; the tricks themselves stay.",
-              )}
-            </Text>
+            <Text size="sm">{t('tricks.manageTags.comesOffTrick')}</Text>
           </DeleteConfirmModal>
         </Group>
       )}
       {tag.isFixed && !editing ? (
         <Text size="xs" c="dimmed">
-          {t('ui.systemTag', 'system tag')}
+          {t('tricks.manageTags.systemTag')}
         </Text>
       ) : null}
     </Group>
@@ -204,13 +199,13 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
       <Group gap="xs" wrap="nowrap" align="flex-start">
         <TextInput
           size="xs"
-          placeholder={t('ui.newTag', 'New tag')}
-          aria-label={t('ui.newTagName', 'New tag name')}
+          placeholder={t('tricks.manageTags.newTag')}
+          aria-label={t('tricks.manageTags.newTagName')}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
           error={
             taken
-              ? t('ui.thereIsAlreadyATagWithThisName', 'There is already a tag with this name')
+              ? t('tricks.manageTags.alreadyTagName')
               : create.error
                 ? errorMessage(create.error)
                 : null
@@ -224,7 +219,7 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
           loading={create.isPending}
           disabled={!trimmed || taken}
         >
-          {t('ui.addTag', 'Add tag')}
+          {t('tricks.manageTags.addTag')}
         </Button>
       </Group>
     </form>
@@ -237,28 +232,18 @@ export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose:
   const tags = tagsQuery.data ?? []
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('shared.manageTags', 'Manage tags')}>
+    <Modal opened={opened} onClose={onClose} title={t('tricks.manageTags2')}>
       <Stack gap="xs">
         <Group gap={4}>
           <Text size="xs" c="dimmed">
-            {t(
-              'ui.labelsYouPutOnTricksToFilterYourLibrary',
-              'Labels you put on tricks, to filter your library by.',
-            )}
+            {t('tricks.manageTags.labelsPutTricks')}
           </Text>
-          <HelpLink
-            topic="tags"
-            label={t(
-              'ui.whatTagsAreForAndHowTheyDifferFromLists',
-              'What tags are for, and how they differ from lists',
-            )}
-            size={12}
-          />
+          <HelpLink topic="tags" label={t('tricks.manageTags.whatTagsHow')} size={12} />
         </Group>
         <AddTagForm existing={tags} />
         {tags.length === 0 ? (
           <Text size="sm" c="dimmed">
-            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('tag', 0) })}
+            {t('common.noEntityYet', { entity: entityName('tag', 0) })}
           </Text>
         ) : (
           tags.map((tag) => <TagManageRow key={tag.id} tag={tag} />)

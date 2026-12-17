@@ -30,7 +30,7 @@ export function HelpLink({
         to={helpHref(topic)}
         size="sm"
         color={neutralColor}
-        aria-label={t('help.helpLabel', 'Help: {{label}}', { label })}
+        aria-label={t('help.label', { label })}
       >
         <HelpIcon size={size} />
       </ActionIcon>

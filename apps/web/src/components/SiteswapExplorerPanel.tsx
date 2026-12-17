@@ -49,16 +49,17 @@ const REPEAT_STEP_MS = 680
 
 function describeStep(step: PatternStep): string {
   if (step.type === 'repeat')
-    return i18next.t(
-      'siteswapExplorer.repeatBeforeKTimesToGetAfter',
-      'Repeat {{before}} {{k}} times to get {{after}}',
-      { before: step.before, k: step.k, after: step.after },
-    )
-  return i18next.t(
-    'siteswapExplorer.swapSitesFromAndToInBeforeToGetAfter',
-    'Swap sites {{from}} and {{to}} in {{before}} to get {{after}}',
-    { from: step.from, to: step.to, before: step.before, after: step.after },
-  )
+    return i18next.t('explorer.repeatBeforeK', {
+      before: step.before,
+      k: step.k,
+      after: step.after,
+    })
+  return i18next.t('explorer.swapSitesBefore', {
+    from: step.from,
+    to: step.to,
+    before: step.before,
+    after: step.after,
+  })
 }
 
 // A bare single throw (e.g. "3") is a period-1 pattern with only one site,
@@ -189,14 +190,7 @@ export default function SiteswapExplorerPanel() {
     try {
       const startInfo = await fetchSiteswapInfo(pattern)
       if (!startInfo.valid) {
-        setStartError(
-          startInfo.error ||
-            t(
-              'siteswapExplorer.patternIsNotAValidSiteswap',
-              '{{pattern}} is not a valid siteswap.',
-              { pattern },
-            ),
-        )
+        setStartError(startInfo.error || t('explorer.patternNotValid', { pattern }))
         return
       }
       const { after } = await fetchRepeatPattern(pattern, 1)
@@ -239,16 +233,16 @@ export default function SiteswapExplorerPanel() {
     const goal = steps.length ? steps[steps.length - 1].after : rootPattern
     const stepCount =
       steps.length !== 1
-        ? t('siteswapExplorer.lengthSteps', '{{length}} steps', { length: steps.length })
-        : t('siteswapExplorer.lengthStep', '{{length}} step', { length: steps.length })
+        ? t('explorer.lengthSteps', { length: steps.length })
+        : t('explorer.lengthStep', { length: steps.length })
     setMessage(
       steps.length
-        ? t('siteswapExplorer.stepsFromRootToGoal', '{{steps}} from {{rootPattern}} to {{goal}}.', {
+        ? t('explorer.stepsRootPatternGoal', {
             steps: stepCount,
             rootPattern,
             goal,
           })
-        : t('siteswapExplorer.alreadyAtGoal', 'Already at {{goal}}.', { goal }),
+        : t('explorer.alreadyGoal', { goal }),
     )
     setPlayback({ steps, index: 0, playing: steps.length > 0 })
     // The derivation's patterns in order, from the start to the target.
@@ -257,16 +251,12 @@ export default function SiteswapExplorerPanel() {
       if (path[path.length - 1] !== step.after) path.push(step.after)
     }
     setResult({
-      title: t('siteswapExplorer.derivationOfGoal', 'Derivation of {{goal}}', { goal }),
-      description: t(
-        'siteswapExplorer.stepsFromRootToGoal',
-        '{{steps}} from {{rootPattern}} to {{goal}}.',
-        {
-          steps: stepCount,
-          rootPattern,
-          goal,
-        },
-      ),
+      title: t('explorer.derivationGoal', { goal }),
+      description: t('explorer.stepsRootPatternGoal', {
+        steps: stepCount,
+        rootPattern,
+        goal,
+      }),
       patterns: path,
     })
   }
@@ -335,29 +325,17 @@ export default function SiteswapExplorerPanel() {
       return { nodes, edges }
     })
     setResult({
-      title: t(
-        'siteswapExplorer.patternsReachableFromRootPattern',
-        'Patterns reachable from {{rootPattern}}',
-        {
-          rootPattern,
-        },
-      ),
-      description: t(
-        'siteswapExplorer.patternsUpToPeriodCapFoundByRepeating',
-        'Patterns up to period {{cap}}, found by repeating {{rootPattern}} and swapping landing sites.',
-        { cap: filled.cap, rootPattern },
-      ),
+      title: t('explorer.patternsReachableRootPattern', {
+        rootPattern,
+      }),
+      description: t('explorer.patternsPeriodCap', { cap: filled.cap, rootPattern }),
       patterns: filled.nodes,
     })
     const skipped = filled.skipped_periods
     setMessage(
       skipped.length
-        ? t(
-            'siteswapExplorer.graphFillWithSkippedPeriods',
-            'Filled the graph up to period {{cap}}. Too many patterns to fill {{periods}}.',
-            { cap: filled.cap, periods: skipped.join(', ') },
-          )
-        : t('siteswapExplorer.graphFillComplete', 'Filled the graph up to period {{cap}}.', {
+        ? t('explorer.filledGraphPeriodCap', { cap: filled.cap, periods: skipped.join(', ') })
+        : t('explorer.filledGraphPeriod', {
             cap: filled.cap,
           }),
     )
@@ -367,29 +345,19 @@ export default function SiteswapExplorerPanel() {
     if (playing) {
       return (
         <Text size="xs" c={invalidColor} component="span">
-          {t('siteswapExplorer.playingStepIndexOfLength', 'Playing step {{index}} of {{length}}', {
+          {t('explorer.playingStepIndex', {
             index: Math.min(playback!.index + 1, playback!.steps.length),
             length: playback!.steps.length,
           })}
         </Text>
       )
     }
-    if (selection.length === 0)
-      return t('siteswapExplorer.selectTwoSitesToSwap', 'Select two sites to swap.')
-    if (selection.length === 1)
-      return t('siteswapExplorer.selectTheSecondSite', 'Select the second site.')
+    if (selection.length === 0) return t('explorer.selectTwoSites')
+    if (selection.length === 1) return t('explorer.selectSecondSite')
     if (swapPossible) {
       return (
         <Text size="xs" component="span">
-          {t('shared.swappingSiteFromWithSiteToCountBeats', {
-            defaultValue_one:
-              'Swapping site {{from}} with site {{to}} ({{count}} beat forward) gives',
-            defaultValue_other:
-              'Swapping site {{from}} with site {{to}} ({{count}} beats forward) gives',
-            count: distance,
-            from,
-            to,
-          })}{' '}
+          {t('explorer.swappingSiteCount', { count: distance, from, to })}{' '}
           <Code fw={700}>{preview!.after}</Code>
         </Text>
       )
@@ -407,7 +375,7 @@ export default function SiteswapExplorerPanel() {
         <Stack gap="sm">
           <Group justify="space-between" align="baseline">
             <Text size="sm" fw={600} c="dimmed">
-              {t('siteswapExplorer.currentPattern', 'Current pattern')}
+              {t('explorer.currentPattern')}
             </Text>
             <Code fz="xl" fw={700}>
               {working}
@@ -418,20 +386,16 @@ export default function SiteswapExplorerPanel() {
               {info?.props !== undefined ? (
                 <Text size="xs" c="dimmed">
                   {info.props}{' '}
-                  {info.props === 1
-                    ? t('siteswapExplorer.ball', 'ball')
-                    : lowercaseFirst(t('shared.balls', 'balls'))}
+                  {info.props === 1 ? t('explorer.ball') : lowercaseFirst(t('explorer.balls'))}
                 </Text>
               ) : null}
               <Text size="xs" c="dimmed">
-                {t('siteswapExplorer.period2', 'Period {{period}}', { period })}
+                {t('explorer.period', { period })}
               </Text>
               {info ? (
                 <Text size="xs" c="dimmed">
                   {orbitCount}{' '}
-                  {orbitCount === 1
-                    ? t('shared.orbit', 'orbit')
-                    : lowercaseFirst(t('shared.orbits', 'orbits'))}
+                  {orbitCount === 1 ? t('explorer.orbit') : lowercaseFirst(t('explorer.orbits'))}
                 </Text>
               ) : null}
             </Group>
@@ -445,13 +409,13 @@ export default function SiteswapExplorerPanel() {
                   label: (
                     <>
                       <Term id="permutation" link={false}>
-                        {t('siteswapExplorer.permutation', 'Permutation')}
+                        {t('explorer.permutation')}
                       </Term>{' '}
-                      {t('shared.circle', 'circle')}
+                      {t('explorer.circle')}
                     </>
                   ),
                 },
-                { value: 'arc', label: t('shared.line', 'Line') },
+                { value: 'arc', label: t('common.line') },
               ]}
             />
           </Group>
@@ -484,7 +448,7 @@ export default function SiteswapExplorerPanel() {
             <Tooltip
               label={
                 <Text size="xs" maw={220}>
-                  <Trans i18nKey="siteswapExplorer.theOrderOfTheSitesMattersIn42Swapping">
+                  <Trans i18nKey="explorer.orderSitesMatters">
                     The order of the sites matters. In{' '}
                     <Text component="span" ff="monospace" fw={700}>
                       42
@@ -510,7 +474,7 @@ export default function SiteswapExplorerPanel() {
                 color={primeColor}
                 disabled={!swapPossible || playing}
                 onClick={doSwap}
-                aria-label={t('siteswapExplorer.swapLandingSites', 'Swap landing sites')}
+                aria-label={t('explorer.swapLandingSites')}
               >
                 <SwapSitesIcon size={18} />
               </ActionIcon>
@@ -525,10 +489,10 @@ export default function SiteswapExplorerPanel() {
               <SiteswapPatternInput
                 value={startInput}
                 onChange={setStartInput}
-                label={t('siteswapExplorer.startingPattern', 'Starting pattern')}
+                label={t('explorer.startingPattern')}
               />
               <Button variant="default" onClick={setStart}>
-                {t('shared.startOver', 'Start over')}
+                {t('common.startOver')}
               </Button>
             </Group>
             {startError ? (
@@ -538,7 +502,7 @@ export default function SiteswapExplorerPanel() {
             ) : null}
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                {t('siteswapExplorer.repeat', 'Repeat')}
+                {t('explorer.repeat')}
               </Text>
               <Button
                 size="compact-sm"
@@ -546,7 +510,7 @@ export default function SiteswapExplorerPanel() {
                 disabled={playing}
                 onClick={() => doRepeat(2)}
               >
-                {t('siteswapExplorer.times', '2 times')}
+                {t('explorer.2Times')}
               </Button>
               <Button
                 size="compact-sm"
@@ -554,7 +518,7 @@ export default function SiteswapExplorerPanel() {
                 disabled={playing}
                 onClick={() => doRepeat(3)}
               >
-                {t('siteswapExplorer.times2', '3 times')}
+                {t('explorer.3Times')}
               </Button>
             </Group>
           </Stack>
@@ -564,14 +528,14 @@ export default function SiteswapExplorerPanel() {
       <Card padding="md">
         <Stack gap="sm" h="100%">
           <Text size="sm" fw={600} c="dimmed">
-            {t('siteswapExplorer.patternGraph', 'Pattern graph')}
+            {t('explorer.patternGraph')}
           </Text>
 
           <Group gap="xs" align="flex-end">
             <SiteswapPatternInput
               value={targetInput}
               onChange={setTargetInput}
-              label={t('siteswapExplorer.targetPattern', 'Target pattern')}
+              label={t('explorer.targetPattern')}
             />
             {playing ? (
               <Button
@@ -579,11 +543,11 @@ export default function SiteswapExplorerPanel() {
                 leftSection={<StopIcon size={13} />}
                 onClick={stopPlayback}
               >
-                {t('shared.stop', 'Stop')}
+                {t('common.stop')}
               </Button>
             ) : (
               <Button leftSection={<PlayIcon size={13} />} onClick={doDerive}>
-                {t('siteswapExplorer.findSteps', 'Find steps')}
+                {t('explorer.findSteps')}
               </Button>
             )}
             <Button
@@ -593,7 +557,7 @@ export default function SiteswapExplorerPanel() {
               onClick={doFill}
               ml="auto"
             >
-              {t('siteswapExplorer.fillGraph', 'Fill graph')}
+              {t('explorer.fillGraph')}
             </Button>
           </Group>
           {message ? (
@@ -635,7 +599,7 @@ export default function SiteswapExplorerPanel() {
                   marginRight: 4,
                 }}
               />
-              {t('siteswapExplorer.swap', 'Swap')}
+              {t('explorer.swap')}
             </Text>
             <Text size="xs" c="dimmed">
               <span
@@ -647,26 +611,13 @@ export default function SiteswapExplorerPanel() {
                   marginRight: 4,
                 }}
               />
-              {t('siteswapExplorer.repeat', 'Repeat')}
+              {t('explorer.repeat')}
             </Text>
             <Text size="xs" c="dimmed" ml="auto">
-              {patternCount}{' '}
-              {patternCount === 1
-                ? t('shared.pattern', 'pattern')
-                : t('shared.patterns', 'patterns')}
+              {patternCount} {patternCount === 1 ? t('common.pattern') : t('common.patterns2')}
             </Text>
             <Tooltip
-              label={
-                result
-                  ? t(
-                      'siteswapExplorer.browseOrSaveThePatternsFromTheLastSearch',
-                      'Browse or save the patterns from the last search',
-                    )
-                  : t(
-                      'siteswapExplorer.findStepsOrFillTheGraphFirst',
-                      'Find steps or fill the graph first',
-                    )
-              }
+              label={result ? t('explorer.browseSavePatterns') : t('explorer.findStepsFill')}
             >
               <Button
                 size="compact-xs"
@@ -680,7 +631,7 @@ export default function SiteswapExplorerPanel() {
                       temporaryList: {
                         ...result,
                         source: {
-                          label: t('siteswapExplorer.siteswapExplorer', 'Siteswap Explorer'),
+                          label: t('explorer.siteswapExplorer'),
                           href: '/apps/explorer',
                         },
                       },
@@ -688,7 +639,7 @@ export default function SiteswapExplorerPanel() {
                   })
                 }
               >
-                {t('siteswapExplorer.openAsList', 'Open as list')}
+                {t('explorer.openList')}
               </Button>
             </Tooltip>
           </Group>

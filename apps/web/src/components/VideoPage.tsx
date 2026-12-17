@@ -27,7 +27,7 @@ export default function VideoPage() {
     <Tabs value={tab} onChange={setTab} keepMounted>
       <Tabs.List mb="md">
         <Tabs.Tab value="practice" leftSection={<LoopIcon size={16} />}>
-          {t('shared.practice', 'Practice')}
+          {t('common.practice')}
         </Tabs.Tab>
         <Tabs.Tab value="analyse" leftSection={<AnalyseIcon size={16} />}>
           <Indicator
@@ -38,7 +38,7 @@ export default function VideoPage() {
             offset={-6}
             position="middle-end"
           >
-            {t('video.analyseAVideo', 'Analyse a video')}
+            {t('video.analyseVideo')}
           </Indicator>
         </Tabs.Tab>
       </Tabs.List>

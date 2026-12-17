@@ -43,7 +43,7 @@ export function VideoRhythm({ analysis }: { analysis: Analysis }) {
           leftSection={playing === 'juggled' ? <StopIcon /> : <MetronomeIcon />}
           onClick={() => (playing === 'juggled' ? stop() : play('juggled'))}
         >
-          {t('video.hearItAsJuggled', 'Hear it as juggled')}
+          {t('video.hearJuggled')}
         </Button>
         <Button
           variant="default"
@@ -51,14 +51,11 @@ export function VideoRhythm({ analysis }: { analysis: Analysis }) {
           leftSection={playing === 'even' ? <StopIcon /> : <MetronomeIcon />}
           onClick={() => (playing === 'even' ? stop() : play('even'))}
         >
-          {t('video.hearItOnAnEvenBeat', 'Hear it on an even beat')}
+          {t('video.hearEvenBeat')}
         </Button>
       </Group>
       <Text size="xs" c="dimmed">
-        {t(
-          'video.aTickForEveryThrowHigherForAHigherThrow',
-          'A tick for every throw, higher for a higher throw. The two differ by how uneven the rhythm was.',
-        )}
+        {t('video.tickThrowHigher')}
       </Text>
     </div>
   )

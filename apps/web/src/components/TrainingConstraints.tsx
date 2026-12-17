@@ -66,13 +66,13 @@ export function TrainingConstraints({
           // The word is left out on a phone, so the row of plan actions fits one line.
           aria-label={
             count > 0
-              ? t('shared.constraintsCount', 'Constraints ({{count}})', { count })
-              : t('ui.constraints', 'Constraints')
+              ? t('filters.trainingConstraints.constraintsCount', { count })
+              : t('filters.trainingConstraints.constraints')
           }
           onClick={() => setOpened(true)}
         >
           <Text component="span" inherit visibleFrom="sm">
-            {t('ui.constraints', 'Constraints')}
+            {t('filters.trainingConstraints.constraints')}
           </Text>
           {count > 0 ? (
             <Text component="span" inherit ml={{ sm: 4 }}>
@@ -107,7 +107,7 @@ export function TrainingConstraintsSummary({ value }: { value: TrickConstraints 
   return (
     <Group gap="xs" wrap="wrap">
       <Text size="sm" c="dimmed">
-        {t('ui.constraints', 'Constraints')}
+        {t('filters.trainingConstraints.constraints')}
       </Text>
       {phrases.map((p) => (
         <Badge key={p} size="sm" tt="none">
@@ -154,29 +154,20 @@ function TrainingConstraintsDialog({
       onClose={onClose}
       onDone={save}
       doneLoading={saving}
-      title={t('ui.trainingConstraints', 'Training constraints')}
+      title={t('filters.trainingConstraints.trainingConstraints')}
       onReset={() => setDraft(emptyTrickFilter)}
       canReset={filterToConstraints(draft) !== undefined}
     >
       <Group gap={4} wrap="nowrap" align="flex-start">
         <Text size="sm" c="dimmed">
-          {t(
-            'ui.suggestionsReviewSlotsAndTrickPickers',
-            'Suggestions, review slots and trick pickers keep to these.',
-          )}
+          {t('filters.trainingConstraints.suggestionsReviewSlots')}
         </Text>
-        <HelpLink
-          topic="constraints"
-          label={t(
-            'ui.whyASessionMightKeepToConstraintsAndWhat',
-            'Why a session might keep to constraints, and what they change',
-          )}
-        />
+        <HelpLink topic="constraints" label={t('filters.trainingConstraints.whySessionMight')} />
       </Group>
       <Group gap="md" align="flex-end" wrap="wrap">
         <MultiSelect
-          label={t('shared.props', 'Props')}
-          placeholder={draft.props.length ? undefined : t('shared.any', 'Any')}
+          label={t('common.props')}
+          placeholder={draft.props.length ? undefined : t('filters.any')}
           data={PROP_OPTIONS}
           value={draft.props.map(String)}
           onChange={(values) => set({ props: values.map(Number).sort((a, b) => a - b) })}
@@ -184,8 +175,8 @@ function TrainingConstraintsDialog({
           clearable
         />
         <MultiSelect
-          label={t('shared.tags', 'Tags')}
-          placeholder={draft.tagIds.length ? undefined : t('shared.any', 'Any')}
+          label={t('common.tags')}
+          placeholder={draft.tagIds.length ? undefined : t('filters.any')}
           data={(tagsQuery.data ?? []).map((t) => ({ value: t.id, label: t.name }))}
           value={draft.tagIds}
           onChange={(tagIds) => set({ tagIds })}
@@ -196,7 +187,7 @@ function TrainingConstraintsDialog({
         />
         <div style={{ width: 200, paddingBottom: 6 }}>
           <FilterRange
-            label={t('shared.difficulty', 'Difficulty')}
+            label={t('common.difficulty')}
             min={MIN_DIFFICULTY}
             max={MAX_DIFFICULTY}
             value={draft.difficulty}

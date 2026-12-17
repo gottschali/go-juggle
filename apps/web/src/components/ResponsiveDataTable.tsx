@@ -160,8 +160,7 @@ export function ResponsiveDataTable<T>({
     renderCard && !externalToolbar ? <LayoutToggle layout={layout} onChange={setLayout} /> : null
   const idAccessor = props.idAccessor ?? 'id'
   const records = props.records ?? []
-  const handleLabel = (record: T) =>
-    sortable?.handleLabel?.(record) ?? t('shared.dragToReorder', 'Drag to reorder')
+  const handleLabel = (record: T) => sortable?.handleLabel?.(record) ?? t('common.dragReorder')
 
   const content = cards ? (
     <DataCards<T>
@@ -183,7 +182,7 @@ export function ResponsiveDataTable<T>({
           columns={[
             {
               accessor: 'drag-handle',
-              title: <VisuallyHidden>{t('tables.order', 'Order')}</VisuallyHidden>,
+              title: <VisuallyHidden>{t('common.order')}</VisuallyHidden>,
               width: 1,
               render: (record) => <DragHandle label={handleLabel(record)} />,
             },
@@ -251,16 +250,11 @@ export function LayoutToggle({
   const option = (value: TableLayout, label: string, icon: ReactNode) =>
     button(!graphShown && layout === value, label, icon, () => onChange(value))
   return (
-    <ActionIcon.Group role="group" aria-label={t('tables.layout', 'Layout')}>
-      {option('cards', t('tables.showAsCards', 'Show as cards'), <CardsViewIcon size={16} />)}
-      {option('table', t('tables.showAsTable', 'Show as table'), <TableViewIcon size={16} />)}
+    <ActionIcon.Group role="group" aria-label={t('common.layout')}>
+      {option('cards', t('common.showCards'), <CardsViewIcon size={16} />)}
+      {option('table', t('common.showTable'), <TableViewIcon size={16} />)}
       {onShowGraph
-        ? button(
-            graphShown,
-            t('tables.showAsLearningPath', 'Show as learning path'),
-            <GraphViewIcon size={16} />,
-            onShowGraph,
-          )
+        ? button(graphShown, t('common.showLearningPath'), <GraphViewIcon size={16} />, onShowGraph)
         : null}
     </ActionIcon.Group>
   )
@@ -424,7 +418,7 @@ function DataCards<T>({
   columns = [],
   idAccessor = 'id',
   fetching,
-  noRecordsText = i18next.t('tables.noRecords', 'No records'),
+  noRecordsText = i18next.t('common.noRecords'),
   emptyState,
   sortStatus,
   onSortStatusChange,
@@ -508,14 +502,14 @@ function DataCards<T>({
       <Group gap={4} justify="flex-end">
         {onSelectedRecordsChange && !selecting && records.length > 0 ? (
           <Text size="xs" c="dimmed" mr="auto">
-            {t('tables.pressAndHoldToSelect', 'Press and hold to select')}
+            {t('common.pressHoldSelect')}
           </Text>
         ) : null}
         {sortStatus && onSortStatusChange && sortable.length > 0 ? (
           <>
             <Select
               size={controlSize}
-              aria-label={t('shared.sortBy', 'Sort by')}
+              aria-label={t('common.sort')}
               data={sortable.map((c) => ({ value: String(c.accessor), label: label(c) }))}
               value={String(sortStatus.columnAccessor)}
               onChange={(accessor) =>
@@ -529,8 +523,8 @@ function DataCards<T>({
               size={`input-${controlSize}`}
               aria-label={
                 sortStatus.direction === 'asc'
-                  ? t('tables.sortedAscending', 'Sorted ascending')
-                  : t('tables.sortedDescending', 'Sorted descending')
+                  ? t('common.sortedAscending')
+                  : t('common.sortedDescending')
               }
               onClick={() =>
                 onSortStatusChange({
@@ -666,12 +660,7 @@ function DataCard({
     >
       <Group gap="sm" wrap="nowrap" align="flex-start">
         {selecting ? (
-          <Checkbox
-            aria-label={t('tables.select', 'Select')}
-            checked={selected}
-            onChange={onToggle}
-            mt={2}
-          />
+          <Checkbox aria-label={t('common.select')} checked={selected} onChange={onToggle} mt={2} />
         ) : null}
         {handle ? <Box ml={-6}>{handle}</Box> : null}
         {content}
@@ -688,7 +677,7 @@ function DataCard({
             onClick={toggleExpanded}
             aria-expanded={expanded}
           >
-            {expanded ? t('tables.showLess', 'Show less') : t('tables.showMore', 'Show more')}
+            {expanded ? t('common.showLess') : t('common.showMore')}
           </Button>
           {expanded ? <Box mt="xs">{expansion(collapse)}</Box> : null}
         </>

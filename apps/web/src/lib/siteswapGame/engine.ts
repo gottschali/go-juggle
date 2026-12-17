@@ -86,40 +86,28 @@ export type GameOverReason =
 
 export const GAME_OVER_TEXT: Record<GameOverReason, string> = {
   get 'too-slow'() {
-    return i18next.t('ui.tooSlow', 'Too slow')
+    return i18next.t('game.engine.slow')
   },
   get 'too-early'() {
-    return i18next.t(
-      'ui.tooEarlyWaitForTheMarkedPartOfTheBeat',
-      'Too early: wait for the marked part of the beat',
-    )
+    return i18next.t('game.engine.earlyWaitMarked')
   },
   get 'wrong-side'() {
-    return i18next.t(
-      'ui.wrongSideTheSwipeHasToBeginOnTheHandThat',
-      'Wrong side: the swipe has to begin on the hand that throws',
-    )
+    return i18next.t('game.engine.wrongSideSwipe')
   },
   get 'wrong-throw'() {
-    return i18next.t('ui.wrongThrow', 'Wrong throw')
+    return i18next.t('game.engine.wrongThrow')
   },
   get dropped() {
-    return i18next.t(
-      'ui.aBallCameDownAndYouDidNotThrowIt',
-      'A ball came down and you did not throw it',
-    )
+    return i18next.t('game.engine.ballCameDown')
   },
   get 'no-ball'() {
-    return i18next.t('ui.noBallToThrow', 'No ball to throw')
+    return i18next.t('game.engine.noBallThrow')
   },
   get collision() {
-    return i18next.t('ui.twoBallsCameDownAtOnce', 'Two balls came down at once')
+    return i18next.t('game.engine.twoBallsCame')
   },
   get 'too-high'() {
-    return i18next.t(
-      'ui.thatThrowIsHigherThanThisGameGoes',
-      'That throw is higher than this game goes',
-    )
+    return i18next.t('game.engine.throwHigherGame')
   },
 }
 

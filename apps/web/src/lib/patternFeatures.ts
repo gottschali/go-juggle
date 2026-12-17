@@ -52,7 +52,7 @@ export function describeFeatures(features: readonly PatternFeature[]): string {
     (feature) => PATTERN_FEATURES.find((f) => f.id === feature)?.label.toLowerCase() ?? feature,
   )
   if (names.length <= 1) return names.join('')
-  return i18next.t('shared.namesAndVal', '{{names}} and {{val}}', {
+  return i18next.t('siteswap.namesVal', {
     names: names.slice(0, -1).join(', '),
     val: names[names.length - 1],
   })

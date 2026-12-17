@@ -53,20 +53,14 @@ export function PatternFilterFields({ value, onChange, maxHeight }: PatternFilte
     <>
       <FilterPeriod value={value.period} onChange={(period) => set({ period })} />
       <FilterRange
-        label={t('shared.heightRange', 'Height range')}
+        label={t('common.heightRange')}
         min={MIN_RANGE_HEIGHT}
         max={MAX_RANGE_HEIGHT}
         value={value.heightRange}
         onChange={(heightRange) => set({ heightRange })}
         format={(h) => (h === MAX_RANGE_HEIGHT ? `${throwToChar(h)}+` : throwToChar(h))}
-        thumbLabels={[
-          t('shared.lowestThrowHeight', 'Lowest throw height'),
-          t('shared.highestThrowHeight', 'Highest throw height'),
-        ]}
-        description={t(
-          'ui.everyThrowBetweenTheseHeightsAtTheTop',
-          'Every throw between these heights. At the top, higher throws still show.',
-        )}
+        thumbLabels={[t('common.lowestThrowHeight'), t('common.highestThrowHeight')]}
+        description={t('filters.throwBetweenHeights')}
       />
       {/* No reset of its own: the dialog's resets the filters together. */}
       <HeightFilter min={0} max={maxHeight} states={value.heights} onSetState={setHeight} />
@@ -75,11 +69,8 @@ export function PatternFilterFields({ value, onChange, maxHeight }: PatternFilte
         {PROPERTY_FIELDS.map(modeRadio)}
       </SimpleGrid>
       <FilterCompare
-        label={t('ui.multiplexSize', 'Multiplex size')}
-        description={t(
-          'ui.mostPropsOneHandThrowsAtOnce1Leaves',
-          'Most props one hand throws at once; ≤ 1 leaves multiplex out',
-        )}
+        label={t('filters.multiplexSize')}
+        description={t('filters.propsHandThrows')}
         value={value.multiplex}
         onChange={(multiplex) => set({ multiplex })}
         min={1}

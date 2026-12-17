@@ -25,15 +25,8 @@ export function UnpublishTrickModal({ trick, onClose }: { trick: Trick; onClose:
         queryClient.invalidateQueries({ queryKey: listQueries.all() })
       }}
     >
-      <Text size="sm">
-        {t(
-          'trick.youllOwnTheTrickAgainAndItWillLeaveThe',
-          'You’ll own the trick again and it will leave the community catalog. This is available while nobody else has it in their library. Publishing it again uses another publication slot.',
-        )}
-      </Text>
-      <Text size="sm">
-        {t('trick.itCanStillBeSeenOnListsYouShare', 'It can still be seen on lists you share.')}
-      </Text>
+      <Text size="sm">{t('tricks.youllTrickAgain')}</Text>
+      <Text size="sm">{t('tricks.stillSeenLists')}</Text>
     </DeleteConfirmModal>
   )
 }

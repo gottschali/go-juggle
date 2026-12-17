@@ -83,7 +83,7 @@ export function TrickTags({
               size={mobile ? 'md' : 'xs'}
               variant="transparent"
               color={neutralColor}
-              aria-label={t('trick.removeName', 'Remove {{name}}', { name: tag.name })}
+              aria-label={t('tricks.tags.removeName', { name: tag.name })}
               onClick={() => setRemoving(tag)}
             >
               <RemoveIcon size={mobile ? 14 : 10} />
@@ -91,9 +91,7 @@ export function TrickTags({
           }
         >
           {linked ? (
-            <Tooltip
-              label={t('trick.tricksTaggedName', 'Tricks tagged {{name}}', { name: tag.name })}
-            >
+            <Tooltip label={t('tricks.tags.taggedName', { name: tag.name })}>
               <Anchor component={Link} to={libraryHref(tag.id)} inherit c="inherit">
                 {tag.name}
               </Anchor>
@@ -108,7 +106,7 @@ export function TrickTags({
           <ActionIcon
             size="input-sm"
             color={neutralColor}
-            aria-label={t('trick.tagTrickLabel', 'Tag {{trickLabel}}', {
+            aria-label={t('tricks.tags.tagTrickLabel', {
               trickLabel: trickLabel(trick),
             })}
             onClick={() => setAdding(true)}
@@ -118,7 +116,7 @@ export function TrickTags({
           <TagSheet
             opened={adding}
             onClose={() => setAdding(false)}
-            title={t('trick.tagTrickLabel', 'Tag {{trickLabel}}', {
+            title={t('tricks.tags.tagTrickLabel', {
               trickLabel: trickLabel(trick),
             })}
             available={available}
@@ -134,12 +132,12 @@ export function TrickTags({
         </>
       ) : (
         <Popover opened={adding} onChange={setAdding} position="bottom-start" trapFocus>
-          <Tooltip label={t('trick.addATag', 'Add a tag')} disabled={adding}>
+          <Tooltip label={t('tricks.tags.addTag')} disabled={adding}>
             <Popover.Target>
               <ActionIcon
                 size="sm"
                 color={neutralColor}
-                aria-label={t('trick.tagTrickLabel', 'Tag {{trickLabel}}', {
+                aria-label={t('tricks.tags.tagTrickLabel', {
                   trickLabel: trickLabel(trick),
                 })}
                 onClick={() => setAdding((o) => !o)}
@@ -150,8 +148,8 @@ export function TrickTags({
           </Tooltip>
           <Popover.Dropdown p="xs">
             <CreatableSelect
-              placeholder={t('shared.tagName', 'Tag name')}
-              aria-label={t('shared.tagName', 'Tag name')}
+              placeholder={t('tricks.tagName')}
+              aria-label={t('tricks.tagName')}
               size="xs"
               data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
               value={null}
@@ -171,18 +169,12 @@ export function TrickTags({
       <DeleteConfirmModal
         opened={removing !== null}
         onClose={() => setRemoving(null)}
-        what={t('trick.theTagVal', 'the tag "{{val}}"', { val: removing?.name ?? '' })}
+        what={t('tricks.tags.tagVal', { val: removing?.name ?? '' })}
         verb="remove"
         reversible
         onConfirm={() => (removing ? removeMutation.mutateAsync(removing.id) : Promise.resolve())}
       >
-        <Text size="sm">
-          {t(
-            'trick.tagRemovalExplanation',
-            'The tag is removed from {{trick}}. Your other tricks keep it.',
-            { trick: trickLabel(trick) },
-          )}
-        </Text>
+        <Text size="sm">{t('tricks.tags.tagRemovedTrick', { trick: trickLabel(trick) })}</Text>
       </DeleteConfirmModal>
     </Group>
   )
@@ -236,8 +228,8 @@ function TagSheet({
         }}
       >
         <TextInput
-          placeholder={t('trick.findOrCreateATag', 'Find or create a tag')}
-          aria-label={t('shared.tagName', 'Tag name')}
+          placeholder={t('tricks.tags.findCreateTag')}
+          aria-label={t('tricks.tagName')}
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}
           enterKeyHint={exact || !trimmed ? 'done' : 'go'}
@@ -258,15 +250,12 @@ function TagSheet({
           ))}
           {trimmed && !exact ? (
             <Button variant="default" onClick={create}>
-              {t('shared.createTrimmed', '+ Create "{{trimmed}}"', { trimmed })}
+              {t('common.createTrimmed', { trimmed })}
             </Button>
           ) : null}
           {matching.length === 0 && (!trimmed || exact) ? (
             <Text size="sm" c="dimmed">
-              {t(
-                'trick.noOtherTagsYetTypeANameToCreateOne',
-                'No other tags yet: type a name to create one.',
-              )}
+              {t('tricks.tags.noOtherTags')}
             </Text>
           ) : null}
         </Group>

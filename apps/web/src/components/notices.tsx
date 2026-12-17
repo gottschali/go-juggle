@@ -45,19 +45,13 @@ export function updateNotice({
   return {
     key: 'update',
     icon: noticeIcon(infoColor, <ResetIcon size={16} />),
-    title: i18next.t(
-      'notifications.aNewVersionOfGoJuggleIsReady',
-      'A new version of Go Juggle is ready',
-    ),
-    body: i18next.t(
-      'notifications.reloadToSwitchToItAnythingUnsavedOnThis',
-      'Reload to switch to it. Anything unsaved on this page would be lost.',
-    ),
+    title: i18next.t('common.newVersionGo'),
+    body: i18next.t('common.reloadSwitchAnything'),
     actions: (
       <>
         <ReloadButton onReload={onReload} />
         <Button size="xs" variant="default" onClick={onDismiss}>
-          {i18next.t('notifications.later', 'Later')}
+          {i18next.t('common.later')}
         </Button>
       </>
     ),
@@ -76,16 +70,10 @@ export function practiceReminderNotice({
     key: 'reminder',
     icon: noticeIcon(streakColor, <StreakIcon size={16} weight="fill" />),
     title:
-      streak > 0
-        ? i18next.t(
-            'notifications.keepYourStreakDayStreakGoing',
-            'Keep your {{streak}}-day streak going',
-            { streak },
-          )
-        : i18next.t('notifications.timeToPractice', 'Time to practice?'),
+      streak > 0 ? i18next.t('common.keepStreakDay', { streak }) : i18next.t('common.timePractice'),
     body: (
       <Trans
-        i18nKey="notifications.practiceReminderNotice"
+        i18nKey="common.haventPracticedYet"
         components={{
           practiceLog: (
             <Anchor component={Link} to="/apps/practice-log" size="sm">
@@ -97,7 +85,7 @@ export function practiceReminderNotice({
     ),
     actions: (
       <Button size="xs" variant="default" onClick={onDismiss}>
-        {i18next.t('notifications.dismissForToday', 'Dismiss for today')}
+        {i18next.t('common.dismissToday')}
       </Button>
     ),
   }
@@ -108,13 +96,13 @@ function readMore(link: string): ReactNode {
   if (link.startsWith('/')) {
     return (
       <Anchor component={Link} to={link} inherit>
-        {i18next.t('notifications.readMore', 'Read more')}
+        {i18next.t('common.readMore')}
       </Anchor>
     )
   }
   return (
     <Anchor href={link} target="_blank" rel="noopener noreferrer" inherit>
-      {i18next.t('notifications.readMore', 'Read more')}
+      {i18next.t('common.readMore')}
     </Anchor>
   )
 }
@@ -144,7 +132,7 @@ export function announcementNotice(
     ),
     actions: (
       <Button size="xs" variant="default" onClick={() => onDismiss(announcement.id)}>
-        {i18next.t('notifications.dismiss', 'Dismiss')}
+        {i18next.t('common.dismiss')}
       </Button>
     ),
   }
@@ -164,10 +152,10 @@ export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => 
     actions: (
       <>
         <Button size="xs" component={Link} to={blogPostHref(post.slug)}>
-          {i18next.t('notifications.read', 'Read')}
+          {i18next.t('common.read')}
         </Button>
         <Button size="xs" variant="default" onClick={() => onDismiss(post.slug)}>
-          {i18next.t('notifications.dismiss', 'Dismiss')}
+          {i18next.t('common.dismiss')}
         </Button>
       </>
     ),

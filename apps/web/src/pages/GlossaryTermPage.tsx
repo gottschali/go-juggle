@@ -37,10 +37,10 @@ export default function GlossaryTermPage() {
       <Stack gap="sm">
         <Breadcrumbs>
           <Anchor component={Link} to={helpHref()} size="sm">
-            {t('shared.help', 'Help')}
+            {t('common.help')}
           </Anchor>
           <Anchor component={Link} to={lexiconHref} size="sm">
-            {t('glossary.lexicon', 'Lexicon')}
+            {t('help.lexicon')}
           </Anchor>
         </Breadcrumbs>
         <Group gap="md" wrap="nowrap" align="center">
@@ -54,7 +54,7 @@ export default function GlossaryTermPage() {
         <Text size="lg">{term.short}</Text>
         {term.aliases.length > 0 ? (
           <Text size="sm" c="dimmed">
-            {t('glossary.alsoAliases', 'Also: {{aliases}}', { aliases: term.aliases.join(', ') })}
+            {t('help.aliases', { aliases: term.aliases.join(', ') })}
           </Text>
         ) : null}
         {entry.isLoading ? <Loader /> : null}

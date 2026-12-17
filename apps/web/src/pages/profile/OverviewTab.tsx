@@ -79,14 +79,14 @@ export function Overview() {
           to="/apps/lists"
         />
         <StatTile
-          label={t('profile.entitiesAchieved', '{{entity}} achieved', {
+          label={t('profile.entityAchieved', {
             entity: entityName('goal', 2, 'title'),
           })}
           value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />}
           to="/profile?tab=goals"
         />
         <StatTile
-          label={t('profile.practiceEntities', 'Practice {{entity}}', {
+          label={t('profile.practiceEntity', {
             entity: entityName('log', 2, 'title'),
           })}
           value={count(summary?.totalLogs)}
@@ -94,7 +94,7 @@ export function Overview() {
             summary?.tricksPracticed == null ? (
               <Loader size="xs" />
             ) : (
-              t('profile.acrossEntityCount', 'Across {{count}} {{entity}}', {
+              t('profile.acrossCountEntity', {
                 count: summary.tricksPracticed,
                 entity: entityName('trick', summary.tricksPracticed),
               })

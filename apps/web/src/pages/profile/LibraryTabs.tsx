@@ -34,7 +34,7 @@ export function TricksTab() {
     return (
       <Text size="sm" c="dimmed">
         <Trans
-          i18nKey="library.noTricksYetAddSomeInThe"
+          i18nKey="profile.noEntityYet"
           values={{ entity: entityName('trick', 0) }}
           components={{
             library: (
@@ -74,7 +74,7 @@ export function TricksTab() {
       columns={[
         {
           accessor: 'name',
-          title: t('shared.trick', 'Trick'),
+          title: t('common.trick'),
           sortable: true,
           render: ({ trick }) => (
             <Anchor component={Link} to={trickHref(trick.id)} size="sm">
@@ -84,20 +84,20 @@ export function TricksTab() {
         },
         {
           accessor: 'siteswap',
-          title: t('shared.siteswap', 'Siteswap'),
+          title: t('common.siteswap'),
           sortable: true,
           render: ({ trick }) => trick.siteswap ?? '',
         },
         {
           accessor: 'props',
-          title: t('shared.props', 'Props'),
+          title: t('common.props'),
           sortable: true,
           textAlign: 'right',
           render: ({ trick }) => trick.props ?? '',
         },
         {
           accessor: 'difficulty',
-          title: t('shared.difficulty', 'Difficulty'),
+          title: t('common.difficulty'),
           sortable: true,
           textAlign: 'right',
           render: ({ trick }) => trick.difficulty ?? '',
@@ -116,25 +116,22 @@ export function ListsTab() {
   return (
     <Stack gap="md">
       <ListGroup
-        title={t('shared.yourNoun', 'Your {{noun}}', { noun: entityName('list', 2) })}
+        title={t('common.noun', { noun: entityName('list', 2) })}
         lists={lists.filter((l) => l.owned)}
         empty={
           <Stack gap={2}>
             <Text size="sm" c="dimmed">
-              {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('list', 0) })}
+              {t('common.noEntityYet', { entity: entityName('list', 0) })}
             </Text>
             <Text size="sm" c="dimmed">
-              {t(
-                'library.makeListInTrickLists',
-                'Make one in Trick Lists to collect tricks and set goals on them.',
-              )}
+              {t('profile.makeTrickLists')}
             </Text>
           </Stack>
         }
         order={order}
         onOrderChange={(o: ListOrder) => void setOrder(o)}
       />
-      <ListGroup title={t('shared.saved2', 'Saved')} lists={lists.filter((l) => l.following)} />
+      <ListGroup title={t('common.saved')} lists={lists.filter((l) => l.following)} />
     </Stack>
   )
 }

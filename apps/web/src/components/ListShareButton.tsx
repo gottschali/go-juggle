@@ -27,37 +27,25 @@ type Visibility = ListFields['visibility']
 
 const visibilityNotes: Record<Visibility, string> = {
   get private() {
-    return i18next.t('list.onlyYouCanSeeThisList', 'Only you can see this list.')
+    return i18next.t('lists.seeList')
   },
   get shared() {
-    return i18next.t(
-      'list.anyoneWithTheListsLinkCanSeeItAndHowFar',
-      "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere.",
-    )
+    return i18next.t('lists.anyoneListsLink')
   },
   get public() {
-    return i18next.t(
-      'list.anyoneCanFindSaveOrCopyThisListYourGoals',
-      'Anyone can find, save, or copy this list. Your goals are hidden.',
-    )
+    return i18next.t('lists.anyoneFindSave')
   },
 }
 
 const visibilityTooltips: Record<Visibility, string> = {
   get private() {
-    return i18next.t('list.privateOnlyYouCanSeeIt', 'Private: only you can see it')
+    return i18next.t('lists.share.privateSee')
   },
   get shared() {
-    return i18next.t(
-      'list.sharedByLinkAnyoneWithTheLinkCanSeeIt',
-      'Shared by link: anyone with the link can see it',
-    )
+    return i18next.t('lists.share.sharedLinkAnyone')
   },
   get public() {
-    return i18next.t(
-      'list.publicListedForEveryoneToFindSaveAndCopy',
-      'Public: listed for everyone to find, save and copy',
-    )
+    return i18next.t('lists.publicListedEveryone')
   },
 }
 
@@ -94,18 +82,14 @@ export function ListShareButton({ list }: { list: TrickList }) {
           }
           onClick={open}
         >
-          {t('common:share', 'Share')}
+          {t('common.share')}
         </Button>
       </Tooltip>
-      <Modal
-        opened={opened}
-        onClose={close}
-        title={t('list.shareName', 'Share "{{name}}"', { name: list.name })}
-      >
+      <Modal opened={opened} onClose={close} title={t('lists.share.name', { name: list.name })}>
         <Stack gap="sm">
           <Stack gap={2}>
             <Text size="sm" fw={500}>
-              {t('list.whoCanSeeIt', 'Who can see it')}
+              {t('lists.share.see')}
             </Text>
             <SegmentedControl
               size="xs"
@@ -113,38 +97,32 @@ export function ListShareButton({ list }: { list: TrickList }) {
               onChange={(next) => setVisibility.mutate(next as Visibility)}
               disabled={setVisibility.isPending}
               data={[
-                { value: 'private', label: t('shared.private', 'Private') },
+                { value: 'private', label: t('common.private') },
                 {
                   value: 'shared',
-                  label: t('list.sharedByLink', 'Shared by link'),
+                  label: t('lists.sharedLink'),
                   disabled: isGuest || hasPrivateHeader,
                 },
                 {
                   value: 'public',
-                  label: t('shared.public', 'Public'),
+                  label: t('common.public'),
                   disabled: isGuest || hasPrivateHeader,
                 },
               ]}
             />
             <Text size="xs" c="dimmed">
               {hasPrivateHeader
-                ? t(
-                    'list.removeTheHeaderImageBeforeSharingThis',
-                    'Remove the header image before sharing this list.',
-                  )
+                ? t('lists.share.removeHeaderImage')
                 : visibility === 'private' && isGuest
-                  ? t(
-                      'list.onlyYouCanSeeThisListAddAnEmailToYour',
-                      'Only you can see this list. Add an email to your account to share or publish lists.',
-                    )
+                  ? t('lists.seeListAdd')
                   : visibilityNotes[visibility]}
             </Text>
           </Stack>
           <Stack gap={2}>
             <Group gap="xs" wrap="nowrap" align="flex-end">
               <TextInput
-                label={t('shared.link', 'Link')}
-                aria-label={t('list.linkToTheList', 'Link to the list')}
+                label={t('common.link')}
+                aria-label={t('lists.share.linkList')}
                 value={url}
                 readOnly
                 flex={1}
@@ -157,7 +135,7 @@ export function ListShareButton({ list }: { list: TrickList }) {
                     leftSection={copied ? <DoneIcon size={14} /> : <CopyIcon size={14} />}
                     onClick={copy}
                   >
-                    {copied ? t('shared.copied', 'Copied') : t('common:copy', 'Copy')}
+                    {copied ? t('common.copied') : t('lists.copy')}
                   </Button>
                 )}
               </CopyButton>
@@ -166,11 +144,7 @@ export function ListShareButton({ list }: { list: TrickList }) {
                   size={16}
                   content={() => ({
                     title: list.name,
-                    text: t(
-                      'list.myJugglingListNameOnGoJuggle',
-                      'My juggling list "{{name}}" on Go Juggle',
-                      { name: list.name },
-                    ),
+                    text: t('lists.share.jugglingListName', { name: list.name }),
                     url,
                   })}
                 />
@@ -178,20 +152,11 @@ export function ListShareButton({ list }: { list: TrickList }) {
             </Group>
             {visibility === 'private' ? (
               <Text size="xs" c="dimmed">
-                {t(
-                  'list.theLinkOnlyOpensForYouWhileTheListIs',
-                  'The link only opens for you while the list is private.',
-                )}
+                {t('lists.share.linkOpensWhile')}
               </Text>
             ) : null}
           </Stack>
-          <ErrorAlert
-            error={setVisibility.error}
-            title={t(
-              'list.couldNotChangeWhoCanSeeTheList',
-              'Could not change who can see the list',
-            )}
-          />
+          <ErrorAlert error={setVisibility.error} title={t('lists.share.changeSeeFailed')} />
         </Stack>
       </Modal>
     </>

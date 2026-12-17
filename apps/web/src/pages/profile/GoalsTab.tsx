@@ -34,7 +34,7 @@ function GoalTrick({ goal }: { goal: Goal }) {
         fw={goal.milestone ? 700 : undefined}
         truncate
       >
-        {goal.trick.name ?? goal.trick.siteswap ?? t('shared.trick', 'Trick')}
+        {goal.trick.name ?? goal.trick.siteswap ?? t('common.trick')}
       </Anchor>
     </Group>
   )
@@ -81,13 +81,13 @@ function GoalStatus({ goal }: { goal: Goal }) {
       color={achievedColor}
       tooltip={
         achievedOn
-          ? t('goals.achievedOnVal', 'Achieved on {{val}}', {
+          ? t('goals.achievedVal', {
               val: new Date(achievedOn).toLocaleString(),
             })
           : undefined
       }
     >
-      {achievedOn ? new Date(achievedOn).toLocaleDateString() : t('shared.achieved', 'Achieved')}
+      {achievedOn ? new Date(achievedOn).toLocaleDateString() : t('common.achieved')}
     </StatusMark>
   )
 }
@@ -105,11 +105,11 @@ export function GoalsTab() {
     <Stack gap="md">
       <Group justify="space-between" align="center">
         <Text size="sm" fw={500}>
-          {t('shared.yourNoun', 'Your {{noun}}', { noun: entityName('goal', 2) })}
+          {t('common.noun', { noun: entityName('goal', 2) })}
         </Text>
         <Select
           size="xs"
-          aria-label={t('goals.sortGoals', 'Sort goals')}
+          aria-label={t('goals.sortGoals')}
           leftSection={<SortDescendingIcon size={14} />}
           data={goalOrderOptions}
           value={order}
@@ -121,10 +121,10 @@ export function GoalsTab() {
       {goals.length === 0 ? (
         <Stack gap={2}>
           <Text size="sm" c="dimmed">
-            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('goal', 0) })}
+            {t('common.noEntityYet', { entity: entityName('goal', 0) })}
           </Text>
           <Text size="sm" c="dimmed">
-            {t('goals.setGoalFromTrickPage', "Set one from a trick's page.")}
+            {t('goals.setTricksPage')}
           </Text>
         </Stack>
       ) : (

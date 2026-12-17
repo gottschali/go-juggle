@@ -11,19 +11,19 @@ import i18next from 'i18next'
 const builtInAccounts: Record<string, { name: string; logo?: boolean; icon?: string }> = {
   gojuggle: {
     get name() {
-      return i18next.t('shared.goJuggle', 'Go Juggle')
+      return i18next.t('common.goJuggle')
     },
     logo: true,
   },
   libraryofjuggling: {
     get name() {
-      return i18next.t('shared.libraryOfJuggling', 'Library of Juggling')
+      return i18next.t('account.libraryJuggling')
     },
     icon: libraryOfJugglingIcon,
   },
   jugglingrecords: {
     get name() {
-      return i18next.t('shared.jugglingRecords', 'Juggling Records')
+      return i18next.t('common.jugglingRecords')
     },
   },
 }

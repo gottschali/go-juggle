@@ -28,12 +28,7 @@ function describePattern(pattern: string): string {
   const throws = parseVanillaThrows(pattern)
   if (!throws?.length) return ''
   const balls = throws.reduce((a, b) => a + b, 0) / throws.length
-  return i18next.t('shared.countBallsPeriodLength', {
-    defaultValue_one: '{{count}} ball, period {{length}}',
-    defaultValue_other: '{{count}} balls, period {{length}}',
-    count: balls,
-    length: throws.length,
-  })
+  return i18next.t('lists.temporaryList.countBallsPeriod', { count: balls, length: throws.length })
 }
 
 /**
@@ -57,13 +52,11 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
           {list.source ? (
-            <Tooltip
-              label={t('list.backToLabel', 'Back to {{label}}', { label: list.source.label })}
-            >
+            <Tooltip label={t('lists.temporaryList.backLabel', { label: list.source.label })}>
               <ActionIcon
                 component={Link}
                 to={list.source.href}
-                aria-label={t('list.backToLabel', 'Back to {{label}}', {
+                aria-label={t('lists.temporaryList.backLabel', {
                   label: list.source.label,
                 })}
               >
@@ -75,12 +68,9 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
           <StatusMark
             icon={WarningIcon}
             color={warningColor}
-            tooltip={t(
-              'list.notSavedSaveItAsAListToKeepIt',
-              'Not saved: save it as a list to keep it',
-            )}
+            tooltip={t('lists.temporaryList.notSavedSave')}
           >
-            {t('list.unsaved', 'Unsaved')}
+            {t('lists.temporaryList.unsaved')}
           </StatusMark>
         </Group>
         <Group gap={4} wrap="nowrap">
@@ -90,7 +80,7 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
             leftSection={copied ? <DoneIcon size={14} /> : <CopyIcon size={14} />}
             onClick={() => void copy()}
           >
-            {copied ? t('shared.copied', 'Copied') : t('common:copy', 'Copy')}
+            {copied ? t('common.copied') : t('lists.copy')}
           </Button>
           {loggedIn ? (
             <Button
@@ -99,10 +89,10 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
               onClick={() => setSaving(true)}
               disabled={list.patterns.length === 0}
             >
-              {t('list.saveAsList', 'Save as list')}
+              {t('lists.temporaryList.saveList')}
             </Button>
           ) : (
-            <Tooltip label={t('list.logInToSaveItAsAList', 'Log in to save it as a list')}>
+            <Tooltip label={t('lists.temporaryList.logSaveList')}>
               <Button
                 size="xs"
                 component={Link}
@@ -110,7 +100,7 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
                 variant="light"
                 leftSection={<SaveToListIcon size={14} />}
               >
-                {t('list.saveAsList', 'Save as list')}
+                {t('lists.temporaryList.saveList')}
               </Button>
             </Tooltip>
           )}
@@ -123,13 +113,11 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
       ) : null}
       <Text size="xs" c="dimmed">
         {list.patterns.length}{' '}
-        {list.patterns.length === 1
-          ? t('shared.pattern', 'pattern')
-          : t('shared.patterns', 'patterns')}
+        {list.patterns.length === 1 ? t('common.pattern') : t('common.patterns2')}
         {list.source ? (
           <>
             {' '}
-            {lowercaseFirst(t('shared.from', 'from'))}{' '}
+            {lowercaseFirst(t('lists.temporaryList.from'))}{' '}
             <Anchor component={Link} to={list.source.href} inherit>
               {list.source.label}
             </Anchor>

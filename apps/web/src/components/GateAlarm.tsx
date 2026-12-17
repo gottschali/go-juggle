@@ -58,16 +58,16 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
 
   if (rang) {
     return (
-      <Tooltip label={t('timers.labelTheTimeIsUp', '{{label}}: the time is up', { label })}>
+      <Tooltip label={t('practice.gateAlarm.labelTime', { label })}>
         <Button
           size="compact-xs"
           variant="light"
           color={alarmColor}
           leftSection={<AlarmIcon size={11} />}
-          aria-label={t('timers.stopTheAlarmForLabel', 'Stop the alarm for {{label}}', { label })}
+          aria-label={t('practice.gateAlarm.stopAlarmLabel', { label })}
           onClick={stop}
         >
-          {t('shared.time', 'Time')}
+          {t('common.time')}
         </Button>
       </Tooltip>
     )
@@ -79,11 +79,11 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
         <StatusMark icon={AlarmIcon} color={alarmColor}>
           {formatClock(Math.max(0, (endsAt - now) / 1000))}
         </StatusMark>
-        <Tooltip label={t('timers.stopTheAlarm', 'Stop the alarm')}>
+        <Tooltip label={t('practice.gateAlarm.stopAlarm')}>
           <ActionIcon
             size="sm"
             color={neutralColor}
-            aria-label={t('timers.stopTheAlarmForLabel', 'Stop the alarm for {{label}}', { label })}
+            aria-label={t('practice.gateAlarm.stopAlarmLabel', { label })}
             onClick={stop}
           >
             <StopIcon size={12} />
@@ -94,13 +94,11 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   }
 
   return (
-    <Tooltip
-      label={t('timers.ringInSeconds', 'Ring in {{seconds}}', { seconds: formatDuration(seconds) })}
-    >
+    <Tooltip label={t('practice.gateAlarm.ringSeconds', { seconds: formatDuration(seconds) })}>
       <ActionIcon
         size="sm"
         color={alarmColor}
-        aria-label={t('timers.startTheAlarmForLabel', 'Start the alarm for {{label}}', { label })}
+        aria-label={t('practice.gateAlarm.startAlarmLabel', { label })}
         // Browsers only let audio start from a gesture, so the context is
         // resumed here rather than when the countdown runs out.
         onClick={() => {

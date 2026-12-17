@@ -35,9 +35,9 @@ interface GeneratorResultsTableProps {
 function YesNo({ value }: { value?: boolean }) {
   const { t } = useTranslation()
   return value ? (
-    <StatusMark color={yesColor}>{t('generator.yes', 'Yes')}</StatusMark>
+    <StatusMark color={yesColor}>{t('generator.results.yes')}</StatusMark>
   ) : (
-    <StatusMark>{t('generator.no', 'No')}</StatusMark>
+    <StatusMark>{t('generator.results.no')}</StatusMark>
   )
 }
 
@@ -45,22 +45,14 @@ function YesNo({ value }: { value?: boolean }) {
 function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
   const { t } = useTranslation()
   const facts = [
-    s.props != null
-      ? t('shared.countProps', {
-          defaultValue_one: '{{count}} prop',
-          defaultValue_other: '{{count}} props',
-          count: s.props,
-        })
-      : null,
-    s.period != null ? t('generator.period3', 'period {{period}}', { period: s.period }) : null,
-    s.max_height != null
-      ? t('generator.maxHeightMaxHeight', 'max height {{max_height}}', { max_height: s.max_height })
-      : null,
+    s.props != null ? t('common.countProps', { count: s.props }) : null,
+    s.period != null ? t('generator.results.period', { period: s.period }) : null,
+    s.max_height != null ? t('generator.results.maxHeight', { max_height: s.max_height }) : null,
     s.multiplex && s.multiplex > 1
-      ? t('generator.multiplex2', 'multiplex {{multiplex}}', { multiplex: s.multiplex })
+      ? t('generator.results.multiplex', { multiplex: s.multiplex })
       : null,
     looksLikePassing(s)
-      ? t('generator.passingInterface2', 'passing {{passing_interface}}', {
+      ? t('generator.results.passingInterface', {
           passing_interface: formatPassingInterface(s.passing_interface ?? ''),
         })
       : null,
@@ -76,7 +68,7 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
         <SiteswapLink pattern={s.notation} />
         {typeof s.difficulty === 'number' ? (
           <Text size="xs" c="dimmed">
-            {t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+            {t('common.difficultyNM', {
               n: s.difficulty.toFixed(2),
               m: MAX_DIFFICULTY,
             })}
@@ -151,7 +143,7 @@ export function GeneratorResultsTable({
       withTableBorder
       highlightOnHover
       minHeight={records.length === 0 ? 150 : undefined}
-      noRecordsText={t('shared.noMatchingSiteswaps', 'No matching siteswaps')}
+      noRecordsText={t('common.noMatchingSiteswaps')}
       storeColumnsKey={COLUMNS_KEY}
       columns={effectiveColumns}
     />
@@ -164,7 +156,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'notation',
     get title() {
-      return i18next.t('shared.notation', 'Notation')
+      return i18next.t('generator.results.notation')
     },
     sortable: true,
     render: (s) => (
@@ -181,7 +173,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'props',
     get title() {
-      return i18next.t('shared.props', 'Props')
+      return i18next.t('common.props')
     },
     sortable: true,
     textAlign: 'right',
@@ -190,7 +182,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'period',
     title: (
       <Term link={false} id="period">
-        <Trans i18nKey="shared.period">Period</Trans>
+        <Trans i18nKey="common.period" />
       </Term>
     ),
     sortable: true,
@@ -199,7 +191,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'max_height',
     get title() {
-      return i18next.t('shared.maxHeight', 'Max height')
+      return i18next.t('common.maxHeight')
     },
     sortable: true,
     textAlign: 'right',
@@ -207,7 +199,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'difficulty',
     get title() {
-      return i18next.t('shared.difficulty', 'Difficulty')
+      return i18next.t('common.difficulty')
     },
     sortable: true,
     textAlign: 'right',
@@ -217,7 +209,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'is_prime',
     title: (
       <Term link={false} id="prime">
-        <Trans i18nKey="shared.prime">Prime</Trans>
+        <Trans i18nKey="common.prime" />
       </Term>
     ),
     sortable: true,
@@ -227,7 +219,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'is_excited',
     title: (
       <Term link={false} id="excited">
-        <Trans i18nKey="shared.excited">Excited</Trans>
+        <Trans i18nKey="common.excited" />
       </Term>
     ),
     sortable: true,
@@ -237,7 +229,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'is_single_orbit',
     title: (
       <Term link={false} id="monorb">
-        <Trans i18nKey="generator.singleOrbit">Single orbit</Trans>
+        <Trans i18nKey="generator.singleOrbit" />
       </Term>
     ),
     sortable: true,
@@ -247,7 +239,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     accessor: 'multiplex',
     title: (
       <Term link={false} id="multiplex">
-        <Trans i18nKey="shared.multiplex">Multiplex</Trans>
+        <Trans i18nKey="common.multiplex" />
       </Term>
     ),
     sortable: true,
@@ -258,7 +250,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
     // asked for: most patterns aren't juggled four handed.
     accessor: 'passing_interface',
     get title() {
-      return i18next.t('shared.passingInterface', 'Passing Interface')
+      return i18next.t('common.passingInterface')
     },
     sortable: true,
     toggleable: true,

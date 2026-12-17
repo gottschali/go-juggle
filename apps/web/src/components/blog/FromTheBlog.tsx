@@ -26,11 +26,11 @@ export function FromTheBlog() {
             <BlogIcon size={24} />
           </ThemeIcon>
           <Title order={2} size="h3" id="from-the-blog">
-            {t('blog.fromTheBlog', 'From the blog')}
+            {t('blog.blog')}
           </Title>
         </Group>
         <Anchor component={Link} to={blogHref()}>
-          {t('blog.allPosts', 'All posts')}
+          {t('blog.allPosts')}
         </Anchor>
       </Group>
       <SimpleGrid cols={{ base: 1, md: Math.min(posts.length, SHOWN) }} spacing="md">

@@ -62,7 +62,7 @@ export function EditLogModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('shared.editNoun', 'Edit {{noun}}', { noun: entityName('log', 1) })}
+      title={t('common.editNoun', { noun: entityName('log', 1) })}
       size="sm"
     >
       <Stack gap="xs">
@@ -70,14 +70,14 @@ export function EditLogModal({
           <DurationInput
             value={value}
             onChange={setValue}
-            label={t('shared.duration', 'Duration')}
+            label={t('practice.duration')}
             size="xs"
           />
         ) : (
           <>
             <NumberInput
               size="xs"
-              label={t('shared.catchesLabel', 'Catches')}
+              label={t('common.catches')}
               min={0}
               value={value}
               onChange={(v) => setValue(v === '' ? '' : Number(v))}
@@ -85,11 +85,8 @@ export function EditLogModal({
             <DurationInput
               value={seconds}
               onChange={setSeconds}
-              label={t('shared.time', 'Time')}
-              description={t(
-                'logs.howLongTheRunTookIfYouTimedIt',
-                'How long the run took, if you timed it',
-              )}
+              label={t('common.time')}
+              description={t('practice.howLongRun')}
               size="xs"
             />
           </>
@@ -97,22 +94,19 @@ export function EditLogModal({
         <TextInput
           type="datetime-local"
           size="xs"
-          label={t('logs.practiced', 'Practiced')}
+          label={t('practice.practiced')}
           value={at}
           onChange={(e) => setAt(e.currentTarget.value)}
         />
         {log.sessionId ? (
           <Text size="xs" c="dimmed">
-            {t(
-              'logs.thisLogBelongsToASessionWhichKeepsItsOwn',
-              'This log belongs to a session, which keeps its own times.',
-            )}
+            {t('practice.logBelongsSession')}
           </Text>
         ) : null}
-        <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} compact />
+        <ErrorAlert error={save.error} title={t('common.saveFailed')} compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             size="xs"
@@ -120,7 +114,7 @@ export function EditLogModal({
             loading={save.isPending}
             disabled={value === '' || at === ''}
           >
-            {t('common:save', 'Save')}
+            {t('common.save')}
           </Button>
         </Group>
       </Stack>

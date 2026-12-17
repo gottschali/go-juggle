@@ -59,7 +59,7 @@ export const All: Story = {
     const { t } = useTranslation()
     return (
       <Stack gap="lg">
-        <Title order={4}>{t('shared.props', 'Props')}</Title>
+        <Title order={4}>{t('common.props')}</Title>
         <Group gap="lg">
           {props.map(([label, PropIcon]) => (
             <Stack key={label} gap={4} align="center">
@@ -68,9 +68,9 @@ export const All: Story = {
             </Stack>
           ))}
         </Group>
-        <Title order={4}>{t('shared.siteswapTools', 'Siteswap tools')}</Title>
+        <Title order={4}>{t('common.siteswapTools')}</Title>
         <SiteswapToolsIcon size={size} weight={weight} aria-hidden />
-        <Title order={4}>{t('propCount', 'Prop count')}</Title>
+        <Title order={4}>{t('common.propCount')}</Title>
         <Group gap="lg">
           {counts.map((count) => (
             <Stack key={count} gap={4} align="center">

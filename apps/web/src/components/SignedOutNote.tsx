@@ -17,10 +17,7 @@ export function SignedOutNote() {
   return (
     <Group gap="xs" justify="space-between">
       <Text size="sm" c="dimmed">
-        {t(
-          'ui.noAccountNeededWhatYouAddStaysInThis',
-          'No account needed: what you add stays in this browser until you add an email.',
-        )}
+        {t('app.noAccountNeeded')}
       </Text>
       <LoginButton variant="subtle" />
     </Group>

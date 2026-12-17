@@ -64,7 +64,7 @@ export function BallLayer({
     <button
       type="button"
       className={classes.clickLayer}
-      aria-label={t('video.clickOnABall', 'Click on a ball')}
+      aria-label={t('video.assist.clickBall')}
       onPointerDown={(event) => {
         const picture = video.current?.getBoundingClientRect()
         if (!video.current || !picture) return
@@ -110,32 +110,23 @@ export function BallPicker({
         onClick={() => onPicking(!picking)}
         aria-pressed={picking}
       >
-        {t('video.pickABall', 'Pick a ball')}
+        {t('video.assist.pickBall')}
       </Button>
       {color && (
         <Group gap={4}>
           <ColorSwatch
             color={hex(color)}
             size={20}
-            aria-label={t('video.theColourPickedForTheBalls', 'The colour picked for the balls')}
+            aria-label={t('video.assist.colourPickedBalls')}
           />
-          <ActionIcon
-            aria-label={t(
-              'video.letTheTrackerFindTheBallsColour',
-              "Let the tracker find the balls' colour",
-            )}
-            onClick={onClear}
-          >
+          <ActionIcon aria-label={t('video.assist.letTrackerFind')} onClick={onClear}>
             <RemoveIcon />
           </ActionIcon>
         </Group>
       )}
       {picking && (
         <Text size="sm" c="dimmed">
-          {t(
-            'video.pauseTheVideoWhereABallIsClearToSeeAnd',
-            'Pause the video where a ball is clear to see, and click on it.',
-          )}
+          {t('video.assist.pauseVideoWhere')}
         </Text>
       )}
     </Group>

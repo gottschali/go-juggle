@@ -77,19 +77,13 @@ export function TrickCard({
   const { t } = useTranslation()
   const facts = [
     passingInterface
-      ? t('trick.passingInterfacePassingInterface', 'Passing interface {{passingInterface}}', {
+      ? t('tricks.passingInterfacePassingInterface', {
           passingInterface: formatPassingInterface(passingInterface),
         })
       : null,
-    trick.props != null
-      ? t('shared.countProps', {
-          defaultValue_one: '{{count}} prop',
-          defaultValue_other: '{{count}} props',
-          count: trick.props,
-        })
-      : null,
+    trick.props != null ? t('common.countProps', { count: trick.props }) : null,
     trick.difficulty != null
-      ? t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+      ? t('common.difficultyNM', {
           n: trick.difficulty,
           m: MAX_DIFFICULTY,
         })
@@ -193,7 +187,7 @@ export function TrickTable({
   withoutLastPracticed,
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
-  noRecordsText = i18next.t('trick.noEntities', 'No {{entity}}', {
+  noRecordsText = i18next.t('tricks.noEntity', {
     entity: entityName('trick', 0),
   }),
   selection,
@@ -298,27 +292,20 @@ export function TrickTable({
         tags={tagsQuery.data ?? []}
         maxHeight={maxHeight}
       />
-      <ErrorAlert
-        error={matchesQuery.error}
-        title={t('trick.couldNotFilterTricksByPractice', 'Could not filter tricks by practice')}
-      />
+      <ErrorAlert error={matchesQuery.error} title={t('tricks.filterTricksFailed')} />
       {selection ? (
         // Always there, so selecting a trick does not push the table down.
         <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
           {selectedIds.size > 0 ? (
             <Group gap="xs" wrap="nowrap" data-testid="batch-actions">
               <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
-                {t('shared.countTricksSelected', {
-                  defaultValue_one: '{{count}} trick selected:',
-                  defaultValue_other: '{{count}} tricks selected:',
-                  count: selectedIds.size,
-                })}
+                {t('tricks.countTricksSelected', { count: selectedIds.size })}
               </Text>
               {selection.actions}
-              <Tooltip label={t('trick.clearSelection', 'Clear selection')}>
+              <Tooltip label={t('tricks.clearSelection')}>
                 <ActionIcon
                   color={neutralColor}
-                  aria-label={t('trick.clearSelection', 'Clear selection')}
+                  aria-label={t('tricks.clearSelection')}
                   onClick={() => selection.onChange([])}
                 >
                   <ClearIcon size={16} />
@@ -332,10 +319,10 @@ export function TrickTable({
                   onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}
                 >
                   {isFiltering(filter)
-                    ? t('trick.selectAllLengthMatching', 'Select all {{length}} matching', {
+                    ? t('tricks.selectLengthMatching', {
                         length: filtered.length,
                       })
-                    : t('trick.selectAllLength', 'Select all {{length}}', {
+                    : t('tricks.selectLength', {
                         length: filtered.length,
                       })}
                 </Button>
@@ -380,7 +367,7 @@ export function TrickTable({
           !matchesQuery.error && isFiltering(filter) ? (
             <Stack gap="xs" align="center" py="md">
               <Text size="sm" c="dimmed">
-                {t('trick.noTricksMatchTheseFilters', 'No tricks match these filters')}
+                {t('tricks.noTricksMatch')}
               </Text>
               <Button
                 variant="light"
@@ -389,7 +376,7 @@ export function TrickTable({
                   changeFilter({ ...emptyTrickFilter, practice: practiceFilters ? {} : undefined })
                 }
               >
-                {t('trick.clearFilters', 'Clear filters')}
+                {t('common.clearFilters')}
               </Button>
             </Stack>
           ) : undefined
@@ -399,7 +386,7 @@ export function TrickTable({
         columns={[
           {
             accessor: 'name',
-            title: t('common:name', 'Name'),
+            title: t('common.name'),
             sortable: true,
             render: ({ trick }) =>
               onPick ? (
@@ -414,7 +401,7 @@ export function TrickTable({
           },
           {
             accessor: 'siteswap',
-            title: t('shared.siteswap', 'Siteswap'),
+            title: t('common.siteswap'),
             sortable: true,
             render: ({ trick }) =>
               trick.siteswap ? (
@@ -425,32 +412,32 @@ export function TrickTable({
           },
           {
             accessor: 'props',
-            title: t('shared.props', 'Props'),
+            title: t('common.props'),
             sortable: true,
             textAlign: 'right',
             render: ({ trick }) => trick.props ?? '',
           },
           {
             accessor: 'difficulty',
-            title: t('shared.difficulty', 'Difficulty'),
+            title: t('common.difficulty'),
             sortable: true,
             textAlign: 'right',
             render: ({ trick }) => trick.difficulty ?? '',
           },
           {
             accessor: 'tags',
-            title: t('shared.tags', 'Tags'),
+            title: t('common.tags'),
             width: 170,
             render: ({ trick }) => <TagBadges tags={tagsOf(trick)} />,
           },
           {
             accessor: 'lastPracticedAt',
-            title: t('shared.lastPracticed', 'Last practiced'),
+            title: t('common.lastPracticed'),
             sortable: true,
             hidden: withoutLastPracticed,
             render: ({ lastPracticedAt }) => (
               <Text size="xs" c="dimmed">
-                {lastPracticedAt ? timeAgo(lastPracticedAt) : t('shared.never', 'never')}
+                {lastPracticedAt ? timeAgo(lastPracticedAt) : t('common.never')}
               </Text>
             ),
           },

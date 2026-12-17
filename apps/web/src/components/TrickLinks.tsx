@@ -45,7 +45,7 @@ function LinkItem({
     <ActionIcon
       size="sm"
       color={dangerColor}
-      aria-label={t('trick.removeLink', 'Remove link')}
+      aria-label={t('tricks.links.removeLink')}
       onClick={() => remove.mutate()}
       loading={remove.isPending}
     >
@@ -58,7 +58,7 @@ function LinkItem({
       <Stack gap={2}>
         <Image
           src={link.url}
-          alt={link.label ?? t('trick.animation', 'Animation')}
+          alt={link.label ?? t('tricks.links.animation')}
           fit="contain"
           mah={220}
           radius="sm"
@@ -90,10 +90,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
     mode: 'uncontrolled',
     initialValues: { kind: 'source' as LinkKind, url: '', label: '' },
     validate: {
-      url: matches(
-        /^\s*https?:\/\//,
-        t('trick.aLinkStartsWithHttpOrHttps', 'A link starts with http:// or https://'),
-      ),
+      url: matches(/^\s*https?:\/\//, t('tricks.links.linkStartsHttp')),
     },
   })
 
@@ -121,19 +118,19 @@ function AddLinkForm({ trickId }: { trickId: string }) {
           <Select
             size="xs"
             w={110}
-            aria-label={t('trick.linkKind', 'Link kind')}
+            aria-label={t('tricks.links.linkKind')}
             key={form.key('kind')}
             {...form.getInputProps('kind')}
             allowDeselect={false}
             data={[
-              { value: 'source', label: t('trick.source', 'Source') },
-              { value: 'media', label: t('shared.media', 'Media') },
+              { value: 'source', label: t('tricks.links.source') },
+              { value: 'media', label: t('tricks.links.media') },
             ]}
           />
           <TextInput
             size="xs"
             placeholder="https://..."
-            aria-label={t('shared.linkUrl', 'Link URL')}
+            aria-label={t('tricks.links.linkURL')}
             key={form.key('url')}
             {...form.getInputProps('url')}
             flex={2}
@@ -141,15 +138,15 @@ function AddLinkForm({ trickId }: { trickId: string }) {
           />
           <TextInput
             size="xs"
-            placeholder={t('trick.labelOptional', 'Label (optional)')}
-            aria-label={t('trick.linkLabel', 'Link label')}
+            placeholder={t('tricks.links.labelOptional')}
+            aria-label={t('tricks.links.linkLabel')}
             key={form.key('label')}
             {...form.getInputProps('label')}
             flex={1}
             miw={120}
           />
           <AddButton
-            label={t('trick.addLink', 'Add link')}
+            label={t('tricks.links.addLink')}
             size="xs"
             variant="light"
             loading={add.isPending}
@@ -188,15 +185,15 @@ export function TrickLinks({
     <Stack gap={4}>
       {trick.owned ? (
         <EditableSectionTitle
-          addLabel={t('trick.addALink', 'Add a link')}
+          addLabel={t('tricks.links.addA')}
           adding={adding}
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          {t('shared.links', 'Links')}
+          {t('common.links')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>{t('shared.links', 'Links')}</SectionTitle>
+        <SectionTitle>{t('common.links')}</SectionTitle>
       )}
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
@@ -210,7 +207,7 @@ export function TrickLinks({
       ))}
       {links.length === 0 && editable ? (
         <Text size="xs" c="dimmed">
-          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('link', 0) })}
+          {t('common.noEntityYet', { entity: entityName('link', 0) })}
         </Text>
       ) : null}
       {trick.owned && (editing || adding) ? <AddLinkForm trickId={trick.id} /> : null}

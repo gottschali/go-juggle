@@ -35,56 +35,56 @@ export function ProfileStats({
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
         <StatTile
-          label={t('profile.longestRun2', 'Longest run')}
+          label={t('profile.stats.longestRun')}
           value={stats.longestRun ? formatDuration(stats.longestRun.value) : '–'}
           to={recordHref(stats.longestRun)}
         />
         <StatTile
-          label={t('profile.longestLoggedPeriod', 'Longest logged period')}
+          label={t('profile.stats.longestLoggedPeriod')}
           value={stats.period ? number(stats.period.value) : '–'}
           to={recordHref(stats.period)}
         />
         <StatTile
-          label={t('profile.mostPropsQualified', 'Most props qualified')}
+          label={t('profile.stats.propsQualified')}
           value={stats.qualified ? number(stats.qualified.value) : '–'}
           to={recordHref(stats.qualified)}
         />
         <StatTile
-          label={t('profile.highestThrow', 'Highest throw')}
+          label={t('profile.stats.highestThrow')}
           value={stats.highestThrow ? number(stats.highestThrow.value) : '–'}
           to={recordHref(stats.highestThrow)}
         />
         <StatTile
-          label={t('profile.totalCatches', 'Total catches')}
+          label={t('profile.stats.totalCatches')}
           value={number(stats.catches)}
           to={own ? logs : undefined}
         />
         <StatTile
-          label={t('profile.timeJuggled', 'Time juggled')}
+          label={t('profile.stats.timeJuggled')}
           value={formatDuration(stats.seconds)}
           to={own ? logs : undefined}
         />
         <StatTile
-          label={t('shared.sessions', 'Sessions')}
+          label={t('common.sessions')}
           value={number(stats.sessions)}
           to={own ? '/apps/practice-log' : undefined}
         />
         <StatTile
-          label={t('profile.daysPractised', 'Days practised')}
+          label={t('profile.stats.daysPractised')}
           value={number(stats.days)}
           to={own ? logs : undefined}
         />
       </SimpleGrid>
       {stats.props.length > 0 && (
         <Paper p="sm">
-          <Title order={4}>{t('profile.practiceByProp', 'Practice by prop')}</Title>
+          <Title order={4}>{t('profile.stats.practiceProp')}</Title>
           {stats.props.map((prop) => (
             <Text key={prop.prop} size="sm" tt="capitalize">
-              {prop.prop === 'unknown' ? t('profile.unspecified', 'Unspecified') : prop.prop}:{' '}
-              {number(prop.attempts)} {lowercaseFirst(t('shared.attempts', 'attempts'))}
+              {prop.prop === 'unknown' ? t('profile.stats.unspecified') : prop.prop}:{' '}
+              {number(prop.attempts)} {lowercaseFirst(t('profile.stats.attempts'))}
               {prop.qualified > 0 &&
                 prop.prop !== 'unknown' &&
-                t('profile.qualified', '· qualified {{qualified}}', { qualified: prop.qualified })}
+                t('profile.stats.qualified', { qualified: prop.qualified })}
             </Text>
           ))}
         </Paper>
@@ -101,35 +101,22 @@ export function StatsTab() {
   const edgePins = useQuery(edgeQueries.map())
 
   if (stats.isError)
-    return (
-      <ErrorAlert
-        error={stats.error}
-        title={t('profile.couldNotLoadPracticeStats', 'Could not load practice stats')}
-      />
-    )
-  if (!stats.data)
-    return <Loader aria-label={t('profile.loadingPracticeStats', 'Loading practice stats')} />
+    return <ErrorAlert error={stats.error} title={t('profile.stats.loadPracticeFailed')} />
+  if (!stats.data) return <Loader aria-label={t('profile.stats.loadingPracticeStats')} />
   return (
     <Stack gap="md">
       <ProfileStats {...stats.data} own />
       {points.data &&
         (points.data.length > 0 || edgePins.data?.length ? (
-          <Suspense
-            fallback={
-              <Loader aria-label={t('profile.loadingPracticeMap', 'Loading practice map')} />
-            }
-          >
+          <Suspense fallback={<Loader aria-label={t('profile.loadingPracticeMap')} />}>
             <PracticeMap points={points.data} edgePins={edgePins.data} />
           </Suspense>
         ) : (
           <Paper p="sm">
             <Stack gap="xs" align="flex-start">
-              <Title order={4}>{t('shared.practiceMap', 'Practice map')}</Title>
+              <Title order={4}>{t('profile.practiceMap')}</Title>
               <Text size="sm" c="dimmed">
-                {t(
-                  'profile.seeWhereYouveJuggledSetAMapPinFromA',
-                  "See where you've juggled. Set a map pin from a session's menu, or add a past session with a pin.",
-                )}
+                {t('profile.stats.seeWhereYouve')}
               </Text>
               <AddPastSessionButton />
             </Stack>
@@ -137,10 +124,7 @@ export function StatsTab() {
         ))}
       <EdgeImport />
       {points.isError && (
-        <ErrorAlert
-          error={points.error}
-          title={t('profile.couldNotLoadPracticeLocations', 'Could not load practice locations')}
-        />
+        <ErrorAlert error={points.error} title={t('profile.stats.loadPracticeLocationsFailed')} />
       )}
     </Stack>
   )

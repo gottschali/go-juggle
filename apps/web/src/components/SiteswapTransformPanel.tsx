@@ -18,16 +18,10 @@ type Tool = 'retime' | 'slide'
 /** What each transformation does, said under its choice. */
 const TOOL_HELP: Record<Tool, string> = {
   get retime() {
-    return i18next.t(
-      'ui.eachHandsThrowsInOrderAndWithoutTheEmpty',
-      "Each hand's throws, in order and without the empty beats, move onto the rhythm's beats; the values are worked out afresh. Every way of lining the hands up that still lands each throw after it is made is listed.",
-    )
+    return i18next.t('siteswap.transform.handsThrowsOrder')
   },
   get slide() {
-    return i18next.t(
-      'ui.oneHandMovesABeatAnAsyncPatternBecomes',
-      'One hand moves a beat: an async pattern becomes sync, from either of its starts, and a sync pattern async, either hand moved.',
-    )
+    return i18next.t('siteswap.transform.handMovesBeat')
   },
 }
 
@@ -63,19 +57,19 @@ export default function SiteswapTransformPanel() {
       />
       <Group align="flex-end" gap="md" wrap="wrap">
         <SegmentedControl
-          aria-label={t('ui.transformation', 'Transformation')}
+          aria-label={t('siteswap.transform.transformation')}
           value={tool}
           onChange={(value) => void setTool(value as Tool)}
           data={[
-            { value: 'retime', label: t('ui.retime', 'Re-time') },
-            { value: 'slide', label: t('ui.slideAsyncsync', 'Slide async/sync') },
+            { value: 'retime', label: t('siteswap.transform.reTime') },
+            { value: 'slide', label: t('siteswap.transform.slideAsyncSync') },
           ]}
         />
         {tool === 'retime' ? (
           <Select
             label={
               <Term id="polyrhythm" link={false}>
-                {t('shared.rhythm2', 'Rhythm')}
+                {t('common.rhythm')}
               </Term>
             }
             data={RHYTHMS}
@@ -90,9 +84,9 @@ export default function SiteswapTransformPanel() {
         {TOOL_HELP[tool]}
       </Text>
 
-      {query.isFetching ? <JugglingLoader message={t('ui.transforming', 'Transforming…')} /> : null}
+      {query.isFetching ? <JugglingLoader message={t('siteswap.transform.transforming')} /> : null}
       {query.isError ? (
-        <Alert color={dangerColor} title={t('ui.noPatterns', 'No patterns')}>
+        <Alert color={dangerColor} title={t('siteswap.transform.noPatterns')}>
           {query.error.message}
         </Alert>
       ) : null}
@@ -100,11 +94,7 @@ export default function SiteswapTransformPanel() {
         <Paper p="sm">
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              {t('shared.countPatterns', {
-                defaultValue_one: '1 pattern',
-                defaultValue_other: '{{count}} patterns',
-                count: results.length,
-              })}
+              {t('siteswap.transform.countPatterns', { count: results.length })}
             </Text>
             {results.map((s) => (
               <SiteswapLink key={s.notation} pattern={s.notation} />

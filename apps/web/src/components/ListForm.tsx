@@ -62,11 +62,9 @@ export function ListForm({
       visibility: initial?.visibility ?? ('private' as ListFields['visibility']),
     },
     validate: {
-      name: isNotEmpty(t('list.giveTheListAName', 'Give the list a name')),
+      name: isNotEmpty(t('lists.giveListName')),
       emoji: (value) =>
-        value.trim() !== '' && !isSingleGrapheme(value.trim())
-          ? t('list.oneEmojiOrCharacter', 'One emoji or character')
-          : null,
+        value.trim() !== '' && !isSingleGrapheme(value.trim()) ? t('lists.emojiCharacter') : null,
     },
     validateInputOnChange: ['emoji'],
     transformValues: (values): ListFields => ({
@@ -83,14 +81,14 @@ export function ListForm({
     <form onSubmit={form.onSubmit(onSubmit)}>
       <Stack gap="xs">
         <TextInput
-          label={t('common:name', 'Name')}
+          label={t('common.name')}
           data-autofocus
           withAsterisk
           key={form.key('name')}
           {...form.getInputProps('name')}
         />
         <Textarea
-          label={t('common:description', 'Description')}
+          label={t('common.description')}
           autosize
           minRows={2}
           key={form.key('description')}
@@ -104,7 +102,7 @@ export function ListForm({
             flex={1}
           />
           <TextInput
-            label={t('list.orAnEmoji', 'Or an emoji')}
+            label={t('lists.emoji')}
             placeholder="🎯"
             key={form.key('emoji')}
             {...form.getInputProps('emoji')}
@@ -114,42 +112,33 @@ export function ListForm({
         </Group>
         <Stack gap={2}>
           <Text size="sm" fw={500}>
-            {t('shared.visibility', 'Visibility')}
+            {t('lists.visibility')}
           </Text>
           <SegmentedControl
             size="xs"
             key={form.key('visibility')}
             {...form.getInputProps('visibility', { withError: false })}
             data={[
-              { value: 'private', label: t('shared.private', 'Private') },
+              { value: 'private', label: t('common.private') },
               {
                 value: 'shared',
-                label: t('list.sharedByLink', 'Shared by link'),
+                label: t('lists.sharedLink'),
                 disabled: isGuest,
               },
-              { value: 'public', label: t('shared.public', 'Public'), disabled: isGuest },
+              { value: 'public', label: t('common.public'), disabled: isGuest },
             ]}
           />
           <Text size="xs" c="dimmed">
             {visibility === 'public'
-              ? t(
-                  'list.anyoneCanFindSaveOrCopyThisListYourGoals',
-                  'Anyone can find, save, or copy this list. Your goals are hidden.',
-                )
+              ? t('lists.anyoneFindSave')
               : visibility === 'shared'
-                ? t(
-                    'list.anyoneWithTheListsLinkCanSeeItAndHowFar',
-                    "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere.",
-                  )
+                ? t('lists.anyoneListsLink')
                 : isGuest
-                  ? t(
-                      'list.onlyYouCanSeeThisListAddAnEmailToYour',
-                      'Only you can see this list. Add an email to your account to share or publish lists.',
-                    )
-                  : t('list.onlyYouCanSeeThisList', 'Only you can see this list.')}
+                  ? t('lists.seeListAdd')
+                  : t('lists.seeList')}
           </Text>
         </Stack>
-        <ErrorAlert error={error} title={t('list.couldNotSaveList', 'Could not save list')} />
+        <ErrorAlert error={error} title={t('lists.saveListFailed')} />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}
@@ -179,7 +168,7 @@ export function NewListModal({
   onClose,
   onCreated,
   initial,
-  submitLabel = i18next.t('shared.createEntity', 'Create {{entity}}', {
+  submitLabel = i18next.t('common.createEntity', {
     entity: entityName('list', 1),
   }),
 }: NewListModalProps) {
@@ -202,7 +191,7 @@ export function NewListModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) })}
+      title={t('common.newEntity', { entity: entityName('list', 1) })}
     >
       <ListForm
         initial={initial}

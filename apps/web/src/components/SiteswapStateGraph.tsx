@@ -521,34 +521,24 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           }}
         >
           {exploreHref && (
-            <Tooltip label={t('stateGraph.openInTheGraphApp', 'Open in the graph app')}>
+            <Tooltip label={t('graph.stateGraph.openGraphApp')}>
               <ActionIcon
                 component={Link}
                 to={exploreHref}
                 color={neutralColor}
                 size="sm"
-                aria-label={t('stateGraph.openInTheGraphApp', 'Open in the graph app')}
+                aria-label={t('graph.stateGraph.openGraphApp')}
                 style={{ position: 'absolute', top: 6, right: 6, zIndex: 1 }}
               >
                 <StateGraphIcon size={14} />
               </ActionIcon>
             </Tooltip>
           )}
-          <Tooltip
-            label={
-              expanded
-                ? t('shared.exitFullScreen', 'Exit full screen')
-                : t('shared.fullScreen', 'Full screen')
-            }
-          >
+          <Tooltip label={expanded ? t('common.exitFullScreen') : t('common.fullScreen')}>
             <ActionIcon
               color={neutralColor}
               size="sm"
-              aria-label={
-                expanded
-                  ? t('shared.exitFullScreen', 'Exit full screen')
-                  : t('shared.fullScreen', 'Full screen')
-              }
+              aria-label={expanded ? t('common.exitFullScreen') : t('common.fullScreen')}
               onClick={toggleFullscreen}
               style={{ position: 'absolute', top: 6, right: exploreHref ? 34 : 6, zIndex: 1 }}
             >
@@ -560,11 +550,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
         {!hideStats && (
           <Text size="xs" c="dimmed">
-            {t(
-              'stateGraph.nodesStatesEdgesTransitions',
-              '{{nodes}} states · {{edges}} transitions',
-              { nodes: stats.nodes, edges: stats.edges },
-            )}
+            {t('graph.stateGraph.nodesStatesEdges', { nodes: stats.nodes, edges: stats.edges })}
           </Text>
         )}
 
@@ -573,10 +559,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           <>
             {!hasInteracted ? (
               <Text size="sm" c="dimmed">
-                {t(
-                  'stateGraph.clickEdgesToBuildASiteswapCycleDragNodes',
-                  'Click edges to build a siteswap cycle. Drag nodes to rearrange.',
-                )}
+                {t('graph.stateGraph.clickEdgesBuild')}
               </Text>
             ) : segments.length === 0 ? null : (
               <Stack gap="xs">
@@ -587,14 +570,14 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                       <Paper key={segIdx} p="xs" radius="sm">
                         <Group gap={4} align="center">
                           <Text size="xs" c="dimmed">
-                            {t('stateGraph.startingAt', 'starting at')}
+                            {t('graph.stateGraph.starting')}
                           </Text>
                           <Badge variant="outline" color={accentColor} radius="sm" tt="none" px={6}>
                             <Code fz="xs">{seg.startSource}</Code>
                           </Badge>
-                          <Tooltip label={t('common:remove', 'Remove')}>
+                          <Tooltip label={t('common.remove')}>
                             <ActionIcon
-                              aria-label={t('common:remove', 'Remove')}
+                              aria-label={t('common.remove')}
                               size="xs"
                               color={dangerColor}
                               onClick={() => removeSegment(segIdx)}
@@ -643,9 +626,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                                 {/* eslint-disable-next-line gojuggle/no-em-dash -- arrow glyph, not a written dash */}
                                 —{item.value}→
                               </Text>
-                              <Tooltip label={t('stateGraph.eraseThisStep', 'Erase this step')}>
+                              <Tooltip label={t('graph.stateGraph.eraseStep')}>
                                 <ActionIcon
-                                  aria-label={t('stateGraph.eraseThisStep', 'Erase this step')}
+                                  aria-label={t('graph.stateGraph.eraseStep')}
                                   size="xs"
                                   color={neutralColor}
                                   onClick={() => eraseStep(segIdx, item.keyIdx)}
@@ -656,9 +639,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                             </Group>
                           ),
                         )}
-                        <Tooltip label={t('stateGraph.removeThisPath', 'Remove this path')}>
+                        <Tooltip label={t('graph.stateGraph.removePath')}>
                           <ActionIcon
-                            aria-label={t('stateGraph.removeThisPath', 'Remove this path')}
+                            aria-label={t('graph.stateGraph.removePath')}
                             size="sm"
                             color={dangerColor}
                             onClick={() => removeSegment(segIdx)}
@@ -676,7 +659,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
             {derivedPattern ? (
               <Group gap="xs">
                 <Text size="sm" c="dimmed">
-                  {t('stateGraph.selectedPattern', 'Selected pattern:')}
+                  {t('graph.stateGraph.selectedPattern')}
                 </Text>
                 <SiteswapLink pattern={derivedPattern} />
               </Group>

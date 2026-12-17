@@ -48,7 +48,7 @@ export function CommunityCatalogPanel({
   const add = useMutation({
     mutationFn: addCommunityTrick,
     meta: {
-      errorTitle: t('shared.couldNotAddTheTrick', 'Could not add the trick'),
+      errorTitle: t('tricks.addTrickFailed'),
       startsGuest: true,
     },
     onSuccess: (_, id) => {
@@ -82,8 +82,8 @@ export function CommunityCatalogPanel({
       >
         <FilterSearch
           size="xs"
-          label={t('common:search', 'Search')}
-          placeholder={t('shared.nameOrSiteswap', 'Name or siteswap')}
+          label={t('common.search')}
+          placeholder={t('common.nameSiteswap')}
           value={filters.q}
           onChange={(q) => onChange({ q })}
           maxLength={100}
@@ -100,12 +100,12 @@ export function CommunityCatalogPanel({
       <FilterDialog
         opened={filtering}
         onClose={close}
-        title={t('shared.advancedFilters', 'Advanced filters')}
+        title={t('common.advancedFilters')}
         onReset={() => onChange({ difficulty: defaultCommunityFilters.difficulty })}
         canReset={difficultyActive}
       >
         <FilterRange
-          label={t('shared.difficulty', 'Difficulty')}
+          label={t('common.difficulty')}
           min={MIN_DIFFICULTY}
           max={MAX_DIFFICULTY}
           value={filters.difficulty}
@@ -113,34 +113,22 @@ export function CommunityCatalogPanel({
         />
       </FilterDialog>
       {catalog.isPending && <Loader />}
-      <ErrorAlert
-        error={catalog.error}
-        title={t('community.couldNotLoadCommunityTricks', 'Could not load community tricks')}
-      />
+      <ErrorAlert error={catalog.error} title={t('tricks.communityCatalog.loadCommunityFailed')} />
       {results?.length === 0 && (
         <Text size="sm" c="dimmed">
           {catalog.data?.tricks.length
-            ? t(
-                'community.noSelectableCommunityTricksOnThisPage',
-                'No selectable community tricks on this page.',
-              )
-            : t('community.noCommunityTricksFound', 'No community tricks found.')}
+            ? t('tricks.communityCatalog.noSelectableCommunity')
+            : t('tricks.communityCatalog.noCommunityTricks')}
         </Text>
       )}
       {results && results.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} aria-busy={catalog.isPlaceholderData}>
           {results.map(({ trick, inLibrary, archived }) => {
-            const label = archived
-              ? t('shared.restoreToLibrary', 'Restore to library')
-              : t('common:add', 'Add')
-            const actionLabel = t(
-              'community.valTrickLabelToLibrary',
-              '{{val}} {{trickLabel}} to library',
-              {
-                val: archived ? t('shared.restore', 'Restore') : t('common:add', 'Add'),
-                trickLabel: trickLabel(trick),
-              },
-            )
+            const label = archived ? t('tricks.restoreLibrary') : t('common.add')
+            const actionLabel = t('tricks.communityCatalog.valTrickLabelLibrary', {
+              val: archived ? t('tricks.restore') : t('common.add'),
+              trickLabel: trickLabel(trick),
+            })
             const unavailable = selection?.unavailable?.has(trick.id)
             const selectionLabel = unavailable ? 'Already added' : 'Select'
             return (
@@ -166,7 +154,7 @@ export function CommunityCatalogPanel({
                       // As tall as the button it replaces, so the card keeps its size.
                       <Group gap={4} h={30} wrap="nowrap" c="dimmed" style={{ flexShrink: 0 }}>
                         <DoneIcon size={14} aria-hidden />
-                        <Text size="xs">{t('community.inLibrary', 'In library')}</Text>
+                        <Text size="xs">{t('tricks.communityCatalog.library')}</Text>
                       </Group>
                     ) : (
                       <Button
@@ -196,14 +184,14 @@ export function CommunityCatalogPanel({
             disabled={filters.page <= 1 || catalog.isPlaceholderData}
             onClick={() => onChange({ page: filters.page - 1 })}
           >
-            {t('shared.previous', 'Previous')}
+            {t('tricks.communityCatalog.previous')}
           </Button>
           <Button
             variant="default"
             disabled={!catalog.data?.hasMore || catalog.isPlaceholderData}
             onClick={() => onChange({ page: filters.page + 1 })}
           >
-            {t('common:next', 'Next')}
+            {t('tricks.next')}
           </Button>
         </Group>
       )}

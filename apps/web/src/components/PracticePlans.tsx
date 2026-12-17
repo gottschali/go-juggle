@@ -25,7 +25,7 @@ function PlanSummary({ plan }: { plan: Plan }) {
   if (entries.length === 0) {
     return (
       <Text size="xs" c="dimmed">
-        {t('shared.empty2', 'empty')}
+        {t('common.empty')}
       </Text>
     )
   }
@@ -33,12 +33,8 @@ function PlanSummary({ plan }: { plan: Plan }) {
   return (
     <Text size="xs" c="dimmed">
       {met > 0
-        ? t('plans.metOfTotalDone', '{{met}} of {{total}} done', { met, total })
-        : t('shared.countEntries', {
-            defaultValue_one: '{{count}} entry',
-            defaultValue_other: '{{count}} entries',
-            count: total,
-          })}
+        ? t('plans.metTotalDone', { met, total })
+        : t('plans.countEntries', { count: total })}
     </Text>
   )
 }
@@ -84,7 +80,7 @@ function NewPlanButton() {
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Popover.Target>
         <Button size="xs" variant="light" leftSection={<ScheduleIcon size={14} />} onClick={toggle}>
-          {t('plans.planADay', 'Plan a day')}
+          {t('plans.day')}
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
@@ -92,7 +88,7 @@ function NewPlanButton() {
           <TextInput
             type="date"
             size="xs"
-            label={t('shared.practisingOn', 'Practising on')}
+            label={t('plans.practising')}
             value={day}
             onChange={(e) => setDay(e.currentTarget.value)}
             data-autofocus
@@ -105,7 +101,7 @@ function NewPlanButton() {
             loading={create.isPending}
             disabled={day === ''}
           >
-            {t('shared.createEntity', 'Create {{entity}}', { entity: entityName('plan', 1) })}
+            {t('common.createEntity', { entity: entityName('plan', 1) })}
           </Button>
         </Stack>
       </Popover.Dropdown>
@@ -129,7 +125,7 @@ export function PracticePlans() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {t('plans.plans', 'Plans')}
+            {t('plans.plans')}
           </Text>
           {plans.length > 0 ? (
             <Badge size="xs" color={plannedColor}>
@@ -141,7 +137,7 @@ export function PracticePlans() {
       </Group>
       {plans.length === 0 ? (
         <Text size="xs" c="dimmed">
-          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('plan', 0) })}
+          {t('common.noEntityYet', { entity: entityName('plan', 0) })}
         </Text>
       ) : (
         <Stack gap={6}>

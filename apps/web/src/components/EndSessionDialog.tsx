@@ -54,33 +54,25 @@ export function EndSessionDialog({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('logs.whenDidYourSessionEnd', 'When did your session end?')}
+      title={t('practice.endSession.whenSessionEnd')}
       centered
     >
       <Stack gap="sm">
         <Text size="sm">
           {session.location
-            ? t(
-                'logs.endedSessionWithLocation',
-                'Your session from {{started}} at {{location}} was never ended. When did you stop practicing?',
-                { started, location: session.location },
-              )
-            : t(
-                'logs.endedSessionWithoutLocation',
-                'Your session from {{started}} was never ended. When did you stop practicing?',
-                { started },
-              )}
+            ? t('practice.endSession.sessionStartedLocation', {
+                started,
+                location: session.location,
+              })
+            : t('practice.endSession.sessionStartedNever', { started })}
         </Text>
         <TextInput
           type="datetime-local"
-          label={t('logs.ended', 'Ended')}
+          label={t('practice.ended')}
           description={
             session.pausedAt
-              ? t('logs.suggestedWhenYouPausedIt', 'Suggested: when you paused it')
-              : t(
-                  'logs.suggestedHalfAnHourAfterYourLastLogOrThe',
-                  'Suggested: half an hour after your last log, or the start',
-                )
+              ? t('practice.endSession.suggestedWhenPaused')
+              : t('practice.endSession.suggestedHalfHour')
           }
           value={end}
           onChange={(e) => setEnd(e.currentTarget.value)}
@@ -91,14 +83,10 @@ export function EndSessionDialog({
             <Text size="xs">{problem}</Text>
           </Alert>
         ) : null}
-        <ErrorAlert
-          error={save.error}
-          title={t('logs.couldNotEndTheSession', 'Could not end the session')}
-          compact
-        />
+        <ErrorAlert error={save.error} title={t('practice.endSession.failed')} compact />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={() => save.mutate()}
