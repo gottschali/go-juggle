@@ -53,7 +53,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
-import { lowercaseFirst } from '../lib/translationText'
+import { lowercaseFirst, failedText } from '../lib/translationText'
 import { noun } from '../lib/noun'
 
 /** The results table's sort until one is chosen. */
@@ -376,9 +376,7 @@ export default function SiteswapGeneratorPanel() {
         {error ? (
           <Alert
             color={dangerColor}
-            title={t('common.generateNounFailed', {
-              noun: lowercaseFirst(noun('pattern', 2, 'title')),
-            })}
+            title={failedText('generate', lowercaseFirst(noun('pattern', 2, 'title')))}
           >
             {error.message}
           </Alert>

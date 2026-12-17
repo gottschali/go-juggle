@@ -81,7 +81,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import i18next from 'i18next'
-import { loadFailedText, withExample } from '../lib/translationText'
+import { withExample, failedText } from '../lib/translationText'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -157,7 +157,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
             onChange={(v) => form.setFieldValue('numProps', typeof v === 'number' ? v : '')}
           />
         </Group>
-        <ErrorAlert error={mutation.error} title={t('tricks.saveTrickFailed')} />
+        <ErrorAlert error={mutation.error} title={failedText('save', t('tricks.theTrick'))} />
         <Group gap="xs">
           <Button size="xs" type="submit" loading={mutation.isPending}>
             {t('common.save')}
@@ -407,7 +407,7 @@ function CopyTrickMenuItem({ trick, listId }: { trick: Trick; listId?: string })
   const copy = useMutation({
     meta: {
       tourEvent: 'trick-copied',
-      errorTitle: t('tricks.detail.copyTrickFailed'),
+      errorTitle: failedText('copy', t('tricks.theTrick')),
       startsGuest: true,
     },
     mutationFn: () => copyTrick(trick.id, uuidv7(), listId),
@@ -483,7 +483,7 @@ export function TrickDetail({
   }
   const saveToLibrary = useMutation({
     meta: {
-      errorTitle: t('tricks.saveTrickFailed'),
+      errorTitle: failedText('save', t('tricks.theTrick')),
       tourEvent: 'trick-saved',
       startsGuest: true,
     },
@@ -498,7 +498,7 @@ export function TrickDetail({
     onSuccess: ({ archived }) => updateLibrary({ archived }),
   })
   const archive = useMutation({
-    meta: { errorTitle: t('tricks.detail.archiveTrickFailed') },
+    meta: { errorTitle: failedText('archive', t('tricks.theTrick')) },
     mutationFn: () => setTrickLibraryArchived(trickId, true),
     onSuccess: updateLibrary,
   })
@@ -637,7 +637,7 @@ export function TrickDetail({
       deleteNote={() => t('tricks.detail.leavesLibrary')}
       renderError={(error) =>
         loggedIn ? (
-          <Alert color={dangerColor} title={loadFailedText(noun('trick', 1))}>
+          <Alert color={dangerColor} title={failedText('load', noun('trick', 1))}>
             {errorMessage(error)}
           </Alert>
         ) : (

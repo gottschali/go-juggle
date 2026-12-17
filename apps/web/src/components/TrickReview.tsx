@@ -1,4 +1,4 @@
-import { lowercaseFirst, loadFailedText } from '../lib/translationText'
+import { lowercaseFirst, failedText } from '../lib/translationText'
 import {
   Alert,
   Anchor,
@@ -390,7 +390,10 @@ export function TrickReview({ trick }: { trick: Trick }) {
           {reviewQuery.isLoading ? (
             <Loader />
           ) : reviewQuery.error ? (
-            <Alert color={dangerColor} title={loadFailedText(lowercaseFirst(t('common.review')))}>
+            <Alert
+              color={dangerColor}
+              title={failedText('load', lowercaseFirst(t('common.review')))}
+            >
               {errorMessage(reviewQuery.error)}
             </Alert>
           ) : review ? (

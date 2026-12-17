@@ -21,6 +21,7 @@ import { ListIconSelect } from './ListIconSelect'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import i18next from 'i18next'
+import { failedText } from '../lib/translationText'
 
 /** What a list form starts from: an existing list, or suggestions for a new one. */
 export interface ListFormInitial {
@@ -138,7 +139,7 @@ export function ListForm({
                   : t('lists.seeList')}
           </Text>
         </Stack>
-        <ErrorAlert error={error} title={t('lists.saveListFailed')} />
+        <ErrorAlert error={error} title={failedText('save', noun('list'))} />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}

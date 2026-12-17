@@ -29,6 +29,7 @@ import { LoginButton } from './LoginButton'
 import { StatusMark } from './StatusMark'
 import { useTranslation, Trans } from 'react-i18next'
 import { noun, type Noun } from '../lib/noun'
+import { failedText } from '../lib/translationText'
 
 /**
  * Creates the challenge list (unless it exists) and sets a custom goal
@@ -207,7 +208,7 @@ export function ChallengeBar({
         <ErrorAlert
           error={start.error}
           mt="xs"
-          title={t('plans.challenge.updateChallengeFailed')}
+          title={failedText('update', t('plans.challenge.theChallenge'))}
         />
       ) : null}
 
@@ -226,7 +227,10 @@ export function ChallengeBar({
             })}
           </Text>
           <Text size="sm">{t('plans.challenge.goalGoesTrick')}</Text>
-          <ErrorAlert error={start.error} title={t('plans.challenge.startChallengeFailed')} />
+          <ErrorAlert
+            error={start.error}
+            title={failedText('start', t('plans.challenge.theChallenge'))}
+          />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirming(false)}>
               {t('common.cancel')}

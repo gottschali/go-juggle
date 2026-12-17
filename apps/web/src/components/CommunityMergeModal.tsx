@@ -17,7 +17,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { Trans, useTranslation } from 'react-i18next'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import { noun } from '../lib/noun'
-import { loadingText } from '../lib/translationText'
+import { loadingText, failedText } from '../lib/translationText'
 
 function MergePreview({ preview }: { preview: CommunityMergePreview }) {
   const { t } = useTranslation()
@@ -150,7 +150,7 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
           ) : null}
           <ErrorAlert error={preview.error} title={t('tricks.communityMerge.previewMergeFailed')} />
           {preview.data ? <MergePreview preview={preview.data} /> : null}
-          <ErrorAlert error={merge.error} title={t('tricks.communityMerge.mergeTricksFailed')} />
+          <ErrorAlert error={merge.error} title={failedText('merge', t('tricks.theTricks'))} />
           <Group justify="space-between">
             <Button
               variant="default"

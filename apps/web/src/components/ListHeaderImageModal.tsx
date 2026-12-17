@@ -6,6 +6,7 @@ import { prepareWebP, uploadMedia } from '../api/media'
 import type { TrickList } from '../api/types'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 /** Lets a list owner preview, replace, or remove the image above their list. */
 export function ListHeaderImageModal({
@@ -62,7 +63,10 @@ export function ListHeaderImageModal({
             disabled={save.isPending}
           />
         ) : null}
-        <ErrorAlert error={save.error} title={t('lists.headerImage.saveListFailed')} />
+        <ErrorAlert
+          error={save.error}
+          title={failedText('save', t('lists.headerImage.theHeader'))}
+        />
         <Group justify="flex-end">
           {list.headerImageUrl ? (
             <Button variant="subtle" disabled={save.isPending} onClick={() => save.mutate(null)}>

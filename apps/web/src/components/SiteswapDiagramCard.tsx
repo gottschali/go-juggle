@@ -1,4 +1,4 @@
-import { capitalizeFirst } from '../lib/translationText'
+import { capitalizeFirst, failedText } from '../lib/translationText'
 import { Button, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -61,7 +61,7 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch (err) {
-      void notifyFailure(err, t('siteswap.diagram.copyDiagramFailed'))
+      void notifyFailure(err, failedText('copy', t('siteswap.diagram.theDiagram')))
     }
   }
 

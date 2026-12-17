@@ -15,7 +15,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 import { useTranslation, Trans } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadingText, loadFailedText, capitalizeFirst } from '../lib/translationText'
+import { loadingText, capitalizeFirst, failedText } from '../lib/translationText'
 
 const PracticeMap = lazy(() => import('./profile/PracticeMap'))
 
@@ -46,7 +46,7 @@ export default function PublicProfilePage() {
         ) : (
           <ErrorAlert
             error={profile.error}
-            title={loadFailedText(t('profile.publicProfile.profile'))}
+            title={failedText('load', t('profile.publicProfile.profile'))}
           />
         )
       ) : !data ? (

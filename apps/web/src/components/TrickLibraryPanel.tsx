@@ -56,7 +56,7 @@ import { useUrlState } from '../lib/urlState'
 import { dangerColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadingText, loadFailedText } from '../lib/translationText'
+import { loadingText, failedText } from '../lib/translationText'
 
 /**
  * The library table's view, kept in the URL: every field of TrickTableView
@@ -268,7 +268,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
           {t('tricks.library.savedPatternRotated', { pattern: samePattern.pattern })}
         </Text>
       ) : null}
-      <ErrorAlert error={createMutation.error} title={t('tricks.addTrickFailed')} />
+      <ErrorAlert error={createMutation.error} title={failedText('add', t('tricks.theTrick'))} />
 
       {tricksQuery.isLoading ? (
         <Group gap="xs">
@@ -277,7 +277,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
         </Group>
       ) : null}
       {tricksQuery.error instanceof Error ? (
-        <Alert color={dangerColor} title={loadFailedText(noun('trick', 2))}>
+        <Alert color={dangerColor} title={failedText('load', noun('trick', 2))}>
           {tricksQuery.error.message}
         </Alert>
       ) : null}

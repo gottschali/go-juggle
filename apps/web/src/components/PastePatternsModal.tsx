@@ -1,4 +1,4 @@
-import { capitalizeFirst, listParts } from '../lib/translationText'
+import { capitalizeFirst, listParts, failedText } from '../lib/translationText'
 import { noun, countOf } from '../lib/noun'
 import { Button, Group, Modal, ScrollArea, Stack, Text, Textarea } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -187,7 +187,10 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
               ))}
             </Stack>
           </ScrollArea.Autosize>
-          <ErrorAlert error={save.error} title={t('siteswap.pastePatterns.addPatternsFailed')} />
+          <ErrorAlert
+            error={save.error}
+            title={failedText('add', t('siteswap.pastePatterns.thePatterns'))}
+          />
           <Group justify="flex-end">
             {done ? (
               <Button onClick={close}>{t('common.done')}</Button>
@@ -240,7 +243,10 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
                 : undefined
             }
           />
-          <ErrorAlert error={check.error} title={t('siteswap.pastePatterns.checkPatternsFailed')} />
+          <ErrorAlert
+            error={check.error}
+            title={failedText('check', t('siteswap.pastePatterns.thePatterns'))}
+          />
           <Group justify="space-between">
             <Text size="sm" c="dimmed">
               {parsed.length > 0 ? countOf('pattern', parsed.length) : null}

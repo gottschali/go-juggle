@@ -44,9 +44,35 @@ export function loadingText(what: string): string {
   return i18n.t('common.loadingNoun', { noun: what })
 }
 
-/** "Could not load practice stats": `what` is a noun phrase, mid-sentence. */
-export function loadFailedText(what: string): string {
-  return i18n.t('common.loadNounFailed', { noun: what })
+/** The actions an error title can say failed, each its own sentence under `common.failed`. */
+export type FailedAction =
+  | 'add'
+  | 'archive'
+  | 'change'
+  | 'check'
+  | 'copy'
+  | 'delete'
+  | 'end'
+  | 'generate'
+  | 'get'
+  | 'import'
+  | 'load'
+  | 'merge'
+  | 'moveToUpNext'
+  | 'publish'
+  | 'remove'
+  | 'save'
+  | 'start'
+  | 'unpublish'
+  | 'update'
+
+/**
+ * "Could not save the trick", or "Could not save" without `what`. `what` is
+ * a noun phrase, mid-sentence; each action has its own sentence, so a
+ * language can place the object where its verb wants it.
+ */
+export function failedText(action: FailedAction, what = ''): string {
+  return i18n.t(`common.failed.${action}`, { what }).trim()
 }
 
 /** "e.g. 531": a placeholder showing what to type. */

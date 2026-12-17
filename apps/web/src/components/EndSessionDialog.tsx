@@ -8,6 +8,7 @@ import { invalidateSessionEnd } from '../lib/invalidate'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
 import { warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 interface EndSessionDialogProps {
   session: PracticeSession
@@ -83,7 +84,11 @@ export function EndSessionDialog({
             <Text size="xs">{problem}</Text>
           </Alert>
         ) : null}
-        <ErrorAlert error={save.error} title={t('practice.endSession.failed')} compact />
+        <ErrorAlert
+          error={save.error}
+          title={failedText('end', t('practice.theSession'))}
+          compact
+        />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose}>
             {t('common.cancel')}

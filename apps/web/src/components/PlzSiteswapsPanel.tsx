@@ -13,7 +13,7 @@ import { DEFAULT_PLZ_PAGE_SIZE, PlzTable, type PlzTableView, type PlzViewMode } 
 import { useUrlState } from '../lib/urlState'
 import { dangerColor } from '../colors'
 import { useTranslation, Trans } from 'react-i18next'
-import { loadingText, loadFailedText } from '../lib/translationText'
+import { loadingText, failedText } from '../lib/translationText'
 
 // leaflet is only needed here, keep it out of the main bundle
 const PlzMap = lazy(() => import('./PlzMap'))
@@ -49,7 +49,7 @@ export default function PlzSiteswapsPanel() {
 
   if (query.error instanceof Error) {
     return (
-      <Alert color={dangerColor} title={loadFailedText(t('plz.dataset'))}>
+      <Alert color={dangerColor} title={failedText('load', t('plz.dataset'))}>
         {query.error.message}
       </Alert>
     )

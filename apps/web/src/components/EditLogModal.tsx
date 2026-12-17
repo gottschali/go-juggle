@@ -9,6 +9,7 @@ import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { DurationInput } from './DurationInput'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
+import { failedText } from '../lib/translationText'
 
 /**
  * Corrects one log: the value and when it was practiced. For fixing a
@@ -103,7 +104,7 @@ export function EditLogModal({
             {t('practice.logBelongsSession')}
           </Text>
         ) : null}
-        <ErrorAlert error={save.error} title={t('common.saveFailed')} compact />
+        <ErrorAlert error={save.error} title={failedText('save')} compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
             {t('common.cancel')}

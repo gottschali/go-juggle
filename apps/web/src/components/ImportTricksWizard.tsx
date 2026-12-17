@@ -1,4 +1,4 @@
-import { capitalizeFirst, lowercaseFirst, listParts } from '../lib/translationText'
+import { capitalizeFirst, lowercaseFirst, listParts, failedText } from '../lib/translationText'
 import {
   Alert,
   Anchor,
@@ -291,7 +291,7 @@ function ReviewStep({
           </Table.Tbody>
         </Table>
       </ScrollArea.Autosize>
-      <ErrorAlert error={commit.error} title={t('common.importFailed')} />
+      <ErrorAlert error={commit.error} title={failedText('import')} />
       <Group justify="space-between">
         <Button variant="default" onClick={onBack}>
           {t('common.back')}

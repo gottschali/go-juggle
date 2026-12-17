@@ -33,6 +33,7 @@ import { errorMessage } from '../../api/auth'
 import { ProfileSettings } from './ProfileSettings'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../../lib/noun'
+import { failedText } from '../../lib/translationText'
 
 /** Settings, grouped by topic. */
 export function SettingsTab() {
@@ -122,7 +123,7 @@ export function SettingsTab() {
           {update.isError ? (
             <Text size="xs" c={dangerColor}>
               {t('common.label', {
-                label: t('common.saveFailed'),
+                label: failedText('save'),
               })}{' '}
               {errorMessage(update.error)}
             </Text>

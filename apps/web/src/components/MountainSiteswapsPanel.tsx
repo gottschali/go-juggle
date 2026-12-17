@@ -22,7 +22,7 @@ import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { PatternPreview } from './PatternPreview'
 import { useUrlState } from '../lib/urlState'
 import { Trans, useTranslation } from 'react-i18next'
-import { withColon, loadingText, loadFailedText } from '../lib/translationText'
+import { withColon, loadingText, failedText } from '../lib/translationText'
 import { noun } from '../lib/noun'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
@@ -62,7 +62,7 @@ export default function MountainSiteswapsPanel() {
 
   if (query.error instanceof Error) {
     return (
-      <Alert color={dangerColor} title={loadFailedText(noun('mountain', 2))}>
+      <Alert color={dangerColor} title={failedText('load', noun('mountain', 2))}>
         {query.error.message}
       </Alert>
     )

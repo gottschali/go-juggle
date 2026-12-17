@@ -1,4 +1,4 @@
-import { lowercaseFirst, loadingText, loadFailedText } from '../lib/translationText'
+import { lowercaseFirst, loadingText, failedText } from '../lib/translationText'
 import { noun } from '../lib/noun'
 import {
   Alert,
@@ -292,7 +292,7 @@ export default function SiteswapInfoPanel() {
       ) : null}
 
       {query.error instanceof Error ? (
-        <Alert color={dangerColor} title={loadFailedText(t('siteswap.info.info'))}>
+        <Alert color={dangerColor} title={failedText('load', t('siteswap.info.info'))}>
           {query.error.message}
         </Alert>
       ) : null}

@@ -9,6 +9,7 @@ import { ListIconSelect } from './ListIconSelect'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import i18next from 'i18next'
+import { failedText } from '../lib/translationText'
 
 /** Name, description, and icon: used to create a template and to edit one. */
 export function TemplateForm({
@@ -61,7 +62,7 @@ export function TemplateForm({
           {...form.getInputProps('description')}
         />
         <ListIconSelect key={form.key('icon')} {...form.getInputProps('icon')} />
-        <ErrorAlert error={error} title={t('plans.template.saveTemplateFailed')} />
+        <ErrorAlert error={error} title={failedText('save', t('plans.template.theTemplate'))} />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}

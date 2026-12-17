@@ -9,6 +9,7 @@ import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { failedText, withColon } from '../lib/translationText'
 
 const messages: Record<UpdateCheck, string> = {
   get available() {
@@ -60,7 +61,7 @@ export function AppVersionSettings() {
         ) : null}
         {check.isError ? (
           <Text size="xs" c={dangerColor}>
-            {t('settings.checkUpdatesFailed')} {errorMessage(check.error)}
+            {withColon(failedText('check', t('settings.forUpdates')))} {errorMessage(check.error)}
           </Text>
         ) : null}
         <Group gap="sm">

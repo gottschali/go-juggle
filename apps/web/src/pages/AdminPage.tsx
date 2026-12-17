@@ -53,7 +53,7 @@ import { useUrlState } from '../lib/urlState'
 import { StatusMark } from '../components/StatusMark'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
-import { loadFailedText } from '../lib/translationText'
+import { failedText } from '../lib/translationText'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -91,7 +91,7 @@ function Stats() {
   const stats = statsQuery.data
   if (statsQuery.error) {
     return (
-      <Alert color={dangerColor} title={loadFailedText(noun('statistic', 2))}>
+      <Alert color={dangerColor} title={failedText('load', noun('statistic', 2))}>
         {errorMessage(statsQuery.error)}
       </Alert>
     )
@@ -408,7 +408,7 @@ function Feedback() {
   const resolve = useMutation({
     mutationFn: ({ id, resolved }: { id: string; resolved: boolean }) =>
       setFeedbackResolved(id, resolved),
-    meta: { errorTitle: t('admin.changeMessageFailed') },
+    meta: { errorTitle: failedText('change', t('admin.theMessage')) },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: adminQueries.all() }),
   })
   const feedback = feedbackQuery.data ?? []

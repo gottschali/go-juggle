@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { ErrorAlert } from './ErrorAlert'
 import { dangerColor } from '../colors'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 type ConfirmVerb = 'delete' | 'remove' | 'unpublish'
 
@@ -41,17 +42,17 @@ export function DeleteConfirmModal({
   const text = {
     delete: {
       title: () => t('common.deleteWhat', { what }),
-      failed: () => t('common.deleteFailed'),
+      failed: () => failedText('delete'),
       button: () => t('common.delete'),
     },
     remove: {
       title: () => t('common.removeWhat', { what }),
-      failed: () => t('common.removeFailed'),
+      failed: () => failedText('remove'),
       button: () => t('common.remove'),
     },
     unpublish: {
       title: () => t('common.unpublishWhat', { what }),
-      failed: () => t('common.unpublishFailed'),
+      failed: () => failedText('unpublish'),
       button: () => t('common.unpublish'),
     },
   }[verb]

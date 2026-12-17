@@ -8,6 +8,7 @@ import { PropsHeightInputs } from './PropsHeightInputs'
 import { StateDiagramVisualizer } from './StateDiagramVisualizer'
 import { dangerColor } from '../colors'
 import { useTranslation } from 'react-i18next'
+import { failedText } from '../lib/translationText'
 
 export default function TransitionGridPanel() {
   const { t } = useTranslation()
@@ -79,12 +80,7 @@ export default function TransitionGridPanel() {
       {gridQuery.isLoading ? <JugglingLoader message={t('siteswap.generatingDiagram')} /> : null}
 
       {gridQuery.error instanceof Error ? (
-        <Alert
-          color={dangerColor}
-          title={t('common.generateNounFailed', {
-            noun: t('siteswap.diagramNoun'),
-          })}
-        >
+        <Alert color={dangerColor} title={failedText('generate', t('siteswap.diagramNoun'))}>
           {gridQuery.error.message}
         </Alert>
       ) : null}

@@ -14,7 +14,7 @@ import { profileQueries, setSessionCoordinates, type PracticeMapPoint } from '..
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { deviceLocation } from '../../lib/deviceLocation'
 import { useTranslation } from 'react-i18next'
-import { loadingText, loadFailedText } from '../../lib/translationText'
+import { loadingText, failedText } from '../../lib/translationText'
 
 const PracticeMap = lazy(() => import('./PracticeMap'))
 
@@ -97,10 +97,16 @@ function LocationForm({
         )}
       </Group>
       {locate.isError && (
-        <ErrorAlert error={locate.error} title={t('profile.sessionLocation.getDeviceFailed')} />
+        <ErrorAlert
+          error={locate.error}
+          title={failedText('get', t('profile.sessionLocation.deviceLocation'))}
+        />
       )}
       {save.isError && (
-        <ErrorAlert error={save.error} title={t('profile.sessionLocation.saveSessionFailed')} />
+        <ErrorAlert
+          error={save.error}
+          title={failedText('save', t('profile.sessionLocation.sessionLocation'))}
+        />
       )}
     </Stack>
   )
@@ -120,7 +126,7 @@ export function SessionLocationEditor({
       {points.isError ? (
         <ErrorAlert
           error={points.error}
-          title={loadFailedText(t('profile.sessionLocation.sessionLocation'))}
+          title={failedText('load', t('profile.sessionLocation.sessionLocation'))}
         />
       ) : points.data ? (
         <LocationForm

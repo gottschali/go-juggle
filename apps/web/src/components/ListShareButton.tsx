@@ -23,6 +23,7 @@ import { ShareButton } from './ShareButton'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
+import { failedText } from '../lib/translationText'
 
 type Visibility = ListFields['visibility']
 
@@ -157,7 +158,10 @@ export function ListShareButton({ list }: { list: TrickList }) {
               </Text>
             ) : null}
           </Stack>
-          <ErrorAlert error={setVisibility.error} title={t('lists.share.changeSeeFailed')} />
+          <ErrorAlert
+            error={setVisibility.error}
+            title={failedText('change', t('lists.share.whoCanSee'))}
+          />
         </Stack>
       </Modal>
     </>

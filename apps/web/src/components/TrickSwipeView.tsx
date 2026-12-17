@@ -36,6 +36,7 @@ import classes from './TrickSwipeView.module.css'
 import { useTranslation } from 'react-i18next'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import i18next from 'i18next'
+import { failedText } from '../lib/translationText'
 
 /** How long a card takes to fly off once swiped. */
 const LEAVE_MS = 220
@@ -70,7 +71,7 @@ function useSaveTrick(listId?: string) {
     // Signed out, the first save starts a guest account (lib/session.ts).
     meta: {
       startsGuest: true,
-      errorTitle: i18next.t('tricks.saveTrickFailed'),
+      errorTitle: failedText('save', i18next.t('tricks.theTrick')),
     },
   })
   const inLibrary = (trick: Trick) =>
