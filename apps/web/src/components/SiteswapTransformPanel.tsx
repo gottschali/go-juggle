@@ -125,6 +125,11 @@ export default function SiteswapTransformPanel() {
       ) : (
         <SiteswapPatternInput
           appId="transform"
+          toolLabel={
+            tool === 'slide'
+              ? t('siteswap.transform.slideAsyncSync')
+              : t('siteswap.transform.reTime')
+          }
           value={pattern}
           onChange={(v) => void setPattern(v)}
         />
