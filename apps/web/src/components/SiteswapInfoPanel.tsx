@@ -344,17 +344,6 @@ export default function SiteswapInfoPanel() {
             ) : null}
           </Group>
 
-          {typed?.as_siteswap ? (
-            <Text size="sm" c="dimmed">
-              {typed.as_siteswap.startsWith('<')
-                ? t('siteswap.info.prechacIsThis', { prechac: typed.notation })
-                : t('siteswap.info.prechacTakingTurns', {
-                    prechac: typed.notation,
-                    jugglers: typed.jugglers ?? 2,
-                  })}
-            </Text>
-          ) : null}
-
           {info.name ? (
             <Text size="sm" c="dimmed" fs="italic">
               {info.name}
@@ -384,6 +373,7 @@ export default function SiteswapInfoPanel() {
           <WithPatternPreview pattern={info.valid && drawable ? patternTrimmed : null}>
             <SiteswapInfoTable
               info={info}
+              typed={typed?.as_siteswap ? typed : undefined}
               details={info.valid}
               onStateClick={canShowGraph ? showStateInGraph : undefined}
               activeState={highlightState}

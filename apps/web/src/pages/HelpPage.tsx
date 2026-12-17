@@ -8,6 +8,7 @@ import index from '../content/help/index.md?raw'
 import lists from '../content/help/lists.md?raw'
 import plans from '../content/help/plans.md?raw'
 import practice from '../content/help/practice.md?raw'
+import prechac from '../content/help/prechac.md?raw'
 import tags from '../content/help/tags.md?raw'
 import tricks from '../content/help/tricks.md?raw'
 import { FeedbackSection } from '../components/FeedbackForm'
@@ -31,6 +32,7 @@ const articles = {
   lists,
   plans,
   practice,
+  prechac,
   tags,
   tricks,
 } as const

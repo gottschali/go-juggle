@@ -2285,10 +2285,8 @@
       "periodNaIze": "period {{na_ize}}",
       "polyrhythm": "Polyrhythm",
       "prechac": "Prechac",
-      "prechacIsThis": "{{prechac}} in Prechac notation is this pattern.",
       "prechacNoLadder": "Its jugglers throw a fraction of a beat apart, which only Prechac notation writes, so it has no ladder diagram yet.",
       "prechacOpen": "Open in Transformations",
-      "prechacTakingTurns": "{{prechac}} in Prechac notation: {{jugglers}} jugglers taking turns at this pattern.",
       "prechacWords": "Throws",
       "propsEach": "{{props}} ({{each}} each)",
       "propsPropSync": "A {{props}}-prop{{sync}} pattern with throws up to {{maxHeight}} has {{states}} states and {{transitions}} throws between them. Drawing them all can take a while and slow the page down.",
@@ -2298,7 +2296,10 @@
       "syncNotation": "In sync notation: {{sync_notation}}",
       "throwsLandTogether": "Throws that land together are red, and a beat nothing lands on is marked with a ?.",
       "tricks": "In your tricks",
-      "tricksLength": "In your tricks ({{length}})"
+      "tricksLength": "In your tricks ({{length}})",
+      "vanillaNotation": "Vanilla",
+      "writtenAs": "Written as {{notation}}",
+      "writtenIn": "Notation"
     },
     "matrix": {
       "cellsShowValues": "Cells show the values reduced modulo the period (Probert's validity check).",
@@ -2364,7 +2365,7 @@
       "handsThrowsOrder": "Each hand's throws, in order and without the empty beats, move onto the rhythm's beats; the values are worked out afresh. Every way of lining the hands up that still lands each throw after it is made is listed.",
       "noPatterns": "No patterns",
       "prechac": "Prechac",
-      "prechacHelp": "Jugglers who all throw the same, each a little after the one before, written as one juggler's throws in their own beats, p marking a pass: two jugglers taking turns at 966 juggle 4.5p 3 3. A Prechac pattern, also as PrechacThis writes it, turns back into a siteswap.",
+      "prechacHelp": "Jugglers who all throw the same, each a little after the one before, written as one juggler's throws in their own beats, p marking a pass: two jugglers taking turns at 966 juggle 4.5p 3 3.",
       "prechacNotation": "Prechac notation",
       "prechacOnly": "No siteswap writes it: its jugglers throw a fraction of a beat apart.",
       "prechacPattern": "Siteswap or Prechac pattern",

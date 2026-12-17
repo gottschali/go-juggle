@@ -13,6 +13,7 @@ import { Term } from './Term'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
+import { describeFeatures, featuresOf } from '../lib/patternFeatures'
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
@@ -31,8 +32,8 @@ interface InfoItem {
 // the one, two and three column layouts alike. A polyrhythm's period counts
 // cycles of its rhythm, which it shows with the same pattern in sync
 // notation on hover.
-const getInfoItems = (info: SiteswapInfo): InfoItem[] => {
-  const items = allInfoItems(info)
+const getInfoItems = (info: SiteswapInfo, typed?: SiteswapInfo): InfoItem[] => {
+  const items = [...allInfoItems(info), notationItem(info, typed)]
   // Jugglers a fraction of a beat apart, written only in Prechac notation,
   // have their counts but not yet the facts the pattern model gives
   // (ADR 0012).
@@ -43,10 +44,33 @@ const getInfoItems = (info: SiteswapInfo): InfoItem[] => {
       i18next.t('siteswap.info.jugglers'),
       i18next.t('common.maxHeight'),
       i18next.t('common.period'),
+      i18next.t('siteswap.info.writtenIn'),
     ]
     return items.filter((item) => counts.includes(item.label))
   }
   return items
+}
+
+/**
+ * The notations the pattern is written in (ADR 0012): vanilla, or the
+ * extensions it uses, "Passing and Prechac". A pattern typed in another
+ * notation than the one shown, a Prechac pattern as its siteswap, names
+ * the typed one, which the hint spells out.
+ */
+const notationItem = (info: SiteswapInfo, typed?: SiteswapInfo): InfoItem => {
+  const features = featuresOf(typed ?? info)
+  const named = describeFeatures(features)
+  return {
+    label: i18next.t('siteswap.info.writtenIn'),
+    value:
+      features.length > 0
+        ? named.charAt(0).toUpperCase() + named.slice(1)
+        : i18next.t('siteswap.info.vanillaNotation'),
+    hint:
+      typed && typed.notation !== info.notation
+        ? i18next.t('siteswap.info.writtenAs', { notation: typed.notation })
+        : undefined,
+  }
 }
 
 const allInfoItems = (info: SiteswapInfo): InfoItem[] => [
@@ -134,11 +158,14 @@ function Row({
  */
 export function SiteswapInfoTable({
   info,
+  typed,
   details = true,
   onStateClick,
   activeState,
 }: {
   info: SiteswapInfo
+  /** The pattern as typed, when it shows as another: a Prechac pattern as its siteswap. */
+  typed?: SiteswapInfo
   details?: boolean
   /** Makes the listed states clickable (the Info page points them out in its state graph). */
   onStateClick?: (state: string) => void
@@ -148,7 +175,7 @@ export function SiteswapInfoTable({
   return (
     <>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs">
-        {getInfoItems(info).map((item) => (
+        {getInfoItems(info, typed).map((item) => (
           <Group key={item.label} justify="space-between">
             <Label label={item.label} term={item.term} />
             {item.hint ? (
