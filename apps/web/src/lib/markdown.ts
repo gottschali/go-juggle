@@ -202,30 +202,18 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
           // info page, with its animation on hover (SiteswapMention).
           if (href.startsWith('siteswap:')) {
             const pattern = href.slice('siteswap:'.length)
-            return i18next.t(
-              'shared.spanDatasiteswapEscapeHtmlTextSpan',
-              '<span data-siteswap="{{escapeHtml}}">{{text}}</span>',
-              { escapeHtml: escapeHtml(pattern), text },
-            )
+            return `<span data-siteswap="${escapeHtml(pattern)}">${text}</span>`
           }
           const topic = helpTopicOf(href)
           if (!topic) return false
-          return i18next.t(
-            'shared.spanDatahelplinkEscapeHtmlTextSpan',
-            '<span data-help-link="{{escapeHtml}}">{{text}}</span>',
-            { escapeHtml: escapeHtml(href), text },
-          )
+          return `<span data-help-link="${escapeHtml(href)}">${text}</span>`
         },
         // An image loads as it nears the screen, from its built URL where
         // the document has one.
         image({ href, title, text }) {
           const src = options.images?.[href] ?? href
           const titled = title ? ` title="${escapeHtml(title)}"` : ''
-          return i18next.t(
-            'shared.imgSrcEscapeHtmlAltTextTitledLoadinglazy',
-            '<img src="{{escapeHtml}}" alt="{{text}}"{{titled}} loading="lazy">',
-            { escapeHtml: escapeHtml(src), text: escapeHtml(text), titled },
-          )
+          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${titled} loading="lazy">`
         },
         // A fence naming an embed is a placeholder MarkdownContent renders
         // the embed into; any other fence is code.
@@ -234,23 +222,14 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
           if (!kind) return false
           const options = fenceOptions(raw)
           const withOptions = options ? ` data-options="${escapeHtml(options)}"` : ''
-          return i18next.t(
-            'shared.divDataembedKindDatapatternEscapeHtml',
-            '<div data-embed="{{kind}}" data-pattern="{{escapeHtml}}"{{withOptions}}></div>',
-            { kind, escapeHtml: escapeHtml(text.trim()), withOptions },
-          )
+          return `<div data-embed="${kind}" data-pattern="${escapeHtml(text.trim())}"${withOptions}></div>\n`
         },
       },
       extensions: [
         ...(options.math ? (mathExtensions(options.math) ?? []) : []),
         {
           ...glossaryTerm,
-          renderer: (token) =>
-            i18next.t(
-              'shared.spanDatatermIdEscapeHtmlSpan',
-              '<span data-term="{{id}}">{{escapeHtml}}</span>',
-              { id: token.id, escapeHtml: escapeHtml(token.text) },
-            ),
+          renderer: (token) => `<span data-term="${token.id}">${escapeHtml(token.text)}</span>`,
         },
       ],
       hooks: {

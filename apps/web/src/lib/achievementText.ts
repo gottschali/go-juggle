@@ -39,7 +39,7 @@ export function achievementText(achievement: Achievement) {
     const value = (n: number) =>
       achievement.metric === 'duration'
         ? formatDuration(n)
-        : i18next.t('nCatches', {
+        : i18next.t('shared.nCatches', {
             defaultValue_one: '{{n}} catch',
             defaultValue_other: '{{n}} catches',
             count: n,
@@ -78,7 +78,7 @@ export function achievementShareText(achievement: Achievement) {
       ? ''
       : achievement.metric === 'duration'
         ? formatDuration(achievement.target)
-        : i18next.t('targetCatches', {
+        : i18next.t('shared.targetCatches', {
             defaultValue_one: '{{target}} catch',
             defaultValue_other: '{{target}} catches',
             count: achievement.target,

@@ -71,14 +71,14 @@ export const pageLabel = (path: string): string | undefined =>
  */
 export function legacyResourceHref(search: string): string | null {
   const params = new URLSearchParams(search)
-  const trick = params.get('shared.trick')
+  const trick = params.get('trick')
   if (trick) return trickHref(trick)
-  const list = params.get('shared.list')
+  const list = params.get('list')
   if (list) return listHref(list)
   // Projects became lists (#?), keeping their ids.
   const project = params.get('project')
   if (project) return listHref(project)
-  const session = params.get('shared.session')
+  const session = params.get('session')
   if (session) return sessionHref(session)
   return null
 }

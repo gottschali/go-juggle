@@ -153,8 +153,8 @@ function Stats() {
           <TimeBarChart
             data={signups}
             valueLabel="sign-ups"
-            formatTime={(t) =>
-              t('admin.weekOfFormat', 'Week of {{format}}', { format: weekFormat.format(t) })
+            formatTime={(time) =>
+              t('admin.weekOfFormat', 'Week of {{format}}', { format: weekFormat.format(time) })
             }
           />
         </Stack>

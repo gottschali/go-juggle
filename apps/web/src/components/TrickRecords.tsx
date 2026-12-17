@@ -149,7 +149,7 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
           {rate.runs != null ? (
             <Group gap={4} wrap="nowrap">
               <Text size="xs" c="dimmed">
-                {t('yourCountTimedRunsShowVal', {
+                {t('shared.yourCountTimedRunsShowVal', {
                   defaultValue_one: 'Your timed run shows {{val}}',
                   defaultValue_other: 'Your {{count}} timed runs show {{val}}',
                   count: rate.runsMeasured,

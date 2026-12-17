@@ -52,14 +52,14 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
   const plain = achieved.length - milestones
   const goals =
     (milestones > 0
-      ? i18next.t('countMilestonesReached', {
+      ? i18next.t('shared.countMilestonesReached', {
           defaultValue_one: ', {{count}} milestone reached',
           defaultValue_other: ', {{count}} milestones reached',
           count: milestones,
         })
       : '') +
     (plain > 0
-      ? i18next.t('countGoalsAchieved', {
+      ? i18next.t('shared.countGoalsAchieved', {
           defaultValue_one: ', {{count}} goal achieved',
           defaultValue_other: ', {{count}} goals achieved',
           count: plain,
@@ -73,7 +73,7 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
   const parts = []
   if (day.logs > 0)
     parts.push(
-      i18next.t('countLogs', {
+      i18next.t('shared.countLogs', {
         defaultValue_one: '{{count}} log',
         defaultValue_other: '{{count}} logs',
         count: day.logs,
@@ -81,7 +81,7 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
     )
   if (day.sessions > 0)
     parts.push(
-      i18next.t('countSessions', {
+      i18next.t('shared.countSessions', {
         defaultValue_one: '{{count}} session',
         defaultValue_other: '{{count}} sessions',
         count: day.sessions,

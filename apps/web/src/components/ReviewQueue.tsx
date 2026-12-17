@@ -59,7 +59,7 @@ function ScheduleNote({ due }: { due: DueTrick }) {
       {due.lapses > 0 ? (
         <StatusMark
           color={overdueColor}
-          tooltip={t('failedCountTimes', {
+          tooltip={t('shared.failedCountTimes', {
             defaultValue_one: 'Failed {{count}} time',
             defaultValue_other: 'Failed {{count}} times',
             count: due.lapses,

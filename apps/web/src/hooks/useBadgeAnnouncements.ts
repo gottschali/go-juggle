@@ -25,7 +25,7 @@ export function useBadgeAnnouncements(userId: string | undefined) {
       if (names.length === 0) return
       void queryClient.invalidateQueries({ queryKey: profileQueries.highlights().queryKey })
       toasts.notifications.show({
-        title: i18next.t('newBadgesEarned', {
+        title: i18next.t('shared.newBadgesEarned', {
           defaultValue_one: 'Badge earned!',
           defaultValue_other: 'New badges earned!',
           count: names.length,

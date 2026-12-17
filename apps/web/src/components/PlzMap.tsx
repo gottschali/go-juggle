@@ -99,8 +99,8 @@ export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: P
                       <Trans
                         i18nKey={
                           entry.siteswap !== entry.plz
-                            ? 'plzMapNormalizedPatternAndBalls'
-                            : 'plzMapPatternAndBalls'
+                            ? 'shared.plzMapNormalizedPatternAndBalls'
+                            : 'shared.plzMapPatternAndBalls'
                         }
                         values={{
                           pattern: entry.plz,

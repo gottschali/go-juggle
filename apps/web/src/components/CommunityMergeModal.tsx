@@ -49,7 +49,7 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
               {trick.props != null ? (
                 <>
                   {' '}
-                  {t('countProps', {
+                  {t('shared.countProps', {
                     defaultValue_one: '{{count}} prop',
                     defaultValue_other: '{{count}} props',
                     count: trick.props,
@@ -118,7 +118,7 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
       </Stack>
       {preview.combinedListEntries > 0 ? (
         <Text size="sm" c="dimmed">
-          {t('countListsAlreadyContainBothTricksThose', {
+          {t('shared.countListsAlreadyContainBothTricksThose', {
             defaultValue_one:
               '{{count}} list already contains both tricks. Those entries will be combined.',
             defaultValue_other:

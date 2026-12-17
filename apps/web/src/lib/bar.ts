@@ -188,7 +188,7 @@ export function barPresets(props: number | null | undefined): BarPreset[] {
   }
   presets.push({
     id: 'catches100',
-    label: i18next.t('countCatches', {
+    label: i18next.t('shared.countCatches', {
       defaultValue_one: '{{count}} catch',
       defaultValue_other: '{{count}} catches',
       count: hundredCatches,

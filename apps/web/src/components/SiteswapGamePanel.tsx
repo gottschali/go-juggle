@@ -1101,7 +1101,7 @@ function GameRun({
           {GAME_OVER_TEXT[state.reason]}.{' '}
           {hardcore && mode === 'levels'
             ? lives > 1
-              ? t('countLivesLeftTheLevelAgain', {
+              ? t('shared.countLivesLeftTheLevelAgain', {
                   defaultValue_one: '{{count}} life left: the level again.',
                   defaultValue_other: '{{count}} lives left: the level again.',
                   count: lives - 1,

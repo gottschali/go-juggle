@@ -186,7 +186,7 @@ function trickShareContent(trick: Trick, listId?: string) {
       ? i18next.t('shared.siteswap2', 'Siteswap {{siteswap}}', { siteswap: trick.siteswap })
       : null,
     trick.props != null
-      ? i18next.t('countProps', {
+      ? i18next.t('shared.countProps', {
           defaultValue_one: '{{count}} prop',
           defaultValue_other: '{{count}} props',
           count: trick.props,
@@ -273,7 +273,7 @@ function TrickHeader({
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip
-            label={t('countProps', {
+            label={t('shared.countProps', {
               defaultValue_one: '{{count}} prop',
               defaultValue_other: '{{count}} props',
               count: props,
@@ -284,7 +284,7 @@ function TrickHeader({
               wrap="nowrap"
               c="dimmed"
               role="img"
-              aria-label={t('countProps', {
+              aria-label={t('shared.countProps', {
                 defaultValue_one: '{{count}} prop',
                 defaultValue_other: '{{count}} props',
                 count: props,

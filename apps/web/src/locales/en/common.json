@@ -4,7 +4,12 @@
     "deleteTitle": "Delete {{what}}?",
     "removeTitle": "Remove {{what}}?",
     "undoWarning": "This can't be undone.",
-    "unpublishTitle": "Unpublish {{what}}?"
+    "unpublishTitle": "Unpublish {{what}}?",
+    "couldNot": {
+      "delete": "Could not delete",
+      "remove": "Could not remove",
+      "unpublish": "Could not unpublish"
+    }
   },
   "cancel": "Cancel",
   "save": "Save",
@@ -23,5 +28,6 @@
   "description": "Description",
   "actions": "Actions",
   "settings": "Settings",
-  "remove": "Remove"
+  "remove": "Remove",
+  "unpublish": "Unpublish"
 }

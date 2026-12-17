@@ -315,7 +315,9 @@
     "thisCardWalkDoesNotResolveToAValid": "This card walk does not resolve to a valid siteswap.",
     "throw3": ", throw",
     "typeASiteswapToSeeItAsACardSequenceEg": "Type a siteswap to see it as a card sequence, e.g.",
-    "visualize": "Visualize"
+    "visualize": "Visualize",
+    "cardSequencePatternCount_one": "{{count}} distinct juggling pattern of period {{period}} is possible with these cards.",
+    "cardSequencePatternCount_other": "{{count}} distinct juggling patterns of period {{period}} are possible with these cards."
   },
   "trick": {
     "importPracticeRecordsInstructions": "Bring in the records you keep on <records>juggling-records.com</records> or The Juggling Edge. Export them as a CSV file and pick it here. Each record becomes a practice log, and tricks you don’t have yet are added to your library, with their siteswap guessed from the name where possible.",
@@ -580,14 +582,16 @@
     "yourRate": "Your rate",
     "yourRecentDaysHaveLeftThisWindowsTrend": "Your recent days have left this window's trend behind; a shorter window predicts from them.",
     "yourRecordOfRecordValueHasStoodSinceOver": "Your record of {{recordValue}} has stood since {{since}}, over {{daysPractised}} days of practice. Time to change how you practise it: shorter runs at a higher bar, a variation, or a break.",
-    "noValue": "no {{value}}"
+    "noValue": "no {{value}}",
+    "archiveEmpty": "Your archive is empty.",
+    "suggestedBarSummary": "Based on {{count}} {{sessions}}: your best is {{best}}, typically {{typical}}."
   },
   "logs": {
     "endSessionConfirmation": "Your session has been running since {{started}}. Ending it now closes it and grades the tricks you practised; what you logged stays either way.",
     "endedSessionWithLocation": "Your session from {{started}} at {{location}} was never ended. When did you stop practicing?",
     "endedSessionWithoutLocation": "Your session from {{started}} was never ended. When did you stop practicing?",
     "trickSnoozedUntil": "{{trick}} snoozed until {{date}}.",
-    "practiceLogBelowBar": "This trick’s bar is {{bar}}, so this log won’t count towards it.",
+    "practiceLogBelowBar": "This trick's bar is {{bar}}, so this log won't count towards it.",
     "activity": "Activity",
     "addAllToThisSession": "Add all to this session",
     "addAPastLog": "Add a past log",
@@ -1127,7 +1131,9 @@
     "yourCollectionIsEmpty": "Your {{collection}} is empty",
     "yourNoun": "Your {{noun}}",
     "yourNounForPattern": "Your {{noun}} for this pattern",
-    "catchesLabel": "Catches"
+    "catchesLabel": "Catches",
+    "difficultyNOutOfM": "Difficulty {{n}} of {{m}}",
+    "addEntity": "Add {{entity}}"
   },
   "practiceTools": {
     "madeWithLoveBy": "Made with <love>love</love> by <author>@ali.g.juggles</author>",
@@ -1341,7 +1347,8 @@
     "upgradeYourGuestAccountToPublishYour": "Upgrade your guest account to publish your profile.",
     "viewPublicProfile": "View public profile",
     "visitorsSeeApproximateLocationsRoundedTo": "Visitors see approximate locations, rounded to a grid about 1 km high.",
-    "youAreUsingAGuestAccountYourPracticeIs": "You are using a guest account. Your practice is only in this browser and not backed up."
+    "youAreUsingAGuestAccountYourPracticeIs": "You are using a guest account. Your practice is only in this browser and not backed up.",
+    "acrossEntityCount": "Across {{count}} {{entity}}"
   },
   "errors": {
     "jugglingErrorWithStatus": "Something broke mid-juggle (error {{status}}). Trying again often helps; if it doesn’t, tell us what happened.",
@@ -1464,7 +1471,8 @@
     "targetPattern": "Target pattern",
     "theOrderOfTheSitesMattersIn42Swapping": "The order of the sites matters. In <2>42</2>, swapping site 0 to 1 gives <5>33</5>, while 1 to 0 gives <8>51</8>.",
     "times": "2 times",
-    "times2": "3 times"
+    "times2": "3 times",
+    "stepsFromRootToGoal": "{{steps}} from {{rootPattern}} to {{goal}}."
   },
   "generator": {
     "generatorShareSummary": "{{length}} {{rhythm}}siteswaps for {{props}} props (height {{height}}, period {{period}})",
@@ -1976,7 +1984,6 @@
     "openName": "Open {{name}}",
     "putThisGoalOnAList": "Put this goal on a list",
     "qualifyValC": "Qualify ({{val}} c.)",
-    "recordByAJuggler": "Record by a juggler",
     "sortGoals": "Sort goals",
     "strong": "Strong",
     "suggested": "Suggested:",
@@ -1985,7 +1992,10 @@
     "targetCatches2": "Target catches",
     "typical": "Typical",
     "unmarkAchieved": "Unmark achieved",
-    "fromLocation": "from {{location}}"
+    "recordBy": "Record by a juggler.",
+    "recordByFrom": "Record by a juggler from {{from}}.",
+    "recordByYear": "Record by a juggler, {{year}}.",
+    "recordByFromYear": "Record by a juggler from {{from}}, {{year}}."
   },
   "sharing": {
     "achievementUnavailable": "Achievement unavailable",
@@ -2189,7 +2199,7 @@
     "keepYourPractice": "Keep your practice",
     "keepYourPracticeAddAnEmail": "Keep your practice: add an email",
     "logInToYourAccountOnThisDevice": "Log in to your account on this device.",
-    "noConnectionToTheServerCheckYourNetwork": "No connection to the server. Check your network and try again.",
+    "noConnection": "No connection to the server. Check your network and try again.",
     "startWithoutAnAccountWhatYouMakeStaysIn": "Start without an account: what you make stays in this browser until you add an email",
     "whatYouPractisedAsAGuest": "What you practised as a guest",
     "yourPracticeIsOnlyInThisBrowserAndNot": "Your practice is only in this browser and not backed up. Clearing the site's data loses it, and a guest unused for 180 days is deleted."

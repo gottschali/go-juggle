@@ -102,7 +102,7 @@ function AnimatedSlideLadder({ model, pattern }: { model: Ladder; pattern: strin
         model={model}
         firstBeat={0}
         align="start"
-        label={t('slidingLadderDiagramOfPattern', {
+        label={t('shared.slidingLadderDiagramOfPattern', {
           defaultValue_zero: 'Original ladder diagram of {{pattern}}',
           defaultValue_other: 'Sliding ladder diagram of {{pattern}}',
           count: progress,
@@ -112,7 +112,7 @@ function AnimatedSlideLadder({ model, pattern }: { model: Ladder; pattern: strin
       />
       {blocked ? (
         <Text size="sm" role="status">
-          {t('theHighlighted1HasOnlyOneBeatToReachThe', {
+          {t('shared.theHighlighted1HasOnlyOneBeatToReachThe', {
             defaultValue_one:
               'The highlighted crossing is now 0x. It would have to land on the same beat it was thrown.',
             defaultValue_other:

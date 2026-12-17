@@ -237,14 +237,14 @@ export default function SiteswapExplorerPanel() {
     setSelection([])
     setAnim(null)
     const goal = steps.length ? steps[steps.length - 1].after : rootPattern
-    const count =
+    const stepCount =
       steps.length !== 1
         ? t('siteswapExplorer.lengthSteps', '{{length}} steps', { length: steps.length })
         : t('siteswapExplorer.lengthStep', '{{length}} step', { length: steps.length })
     setMessage(
       steps.length
-        ? t('countFromRootPatternToGoal', '{{count}} from {{rootPattern}} to {{goal}}.', {
-            count,
+        ? t('siteswapExplorer.stepsFromRootToGoal', '{{steps}} from {{rootPattern}} to {{goal}}.', {
+            steps: stepCount,
             rootPattern,
             goal,
           })
@@ -258,11 +258,15 @@ export default function SiteswapExplorerPanel() {
     }
     setResult({
       title: t('siteswapExplorer.derivationOfGoal', 'Derivation of {{goal}}', { goal }),
-      description: t('countFromRootPatternToGoal', '{{count}} from {{rootPattern}} to {{goal}}.', {
-        count,
-        rootPattern,
-        goal,
-      }),
+      description: t(
+        'siteswapExplorer.stepsFromRootToGoal',
+        '{{steps}} from {{rootPattern}} to {{goal}}.',
+        {
+          steps: stepCount,
+          rootPattern,
+          goal,
+        },
+      ),
       patterns: path,
     })
   }
@@ -377,7 +381,7 @@ export default function SiteswapExplorerPanel() {
     if (swapPossible) {
       return (
         <Text size="xs" component="span">
-          {t('swappingSiteFromWithSiteToCountBeats', {
+          {t('shared.swappingSiteFromWithSiteToCountBeats', {
             defaultValue_one:
               'Swapping site {{from}} with site {{to}} ({{count}} beat forward) gives',
             defaultValue_other:

@@ -95,33 +95,29 @@ const best = (metric: MetricStats['metric'], value: number | null): MetricStats 
 describe('bestRun', () => {
   it('picks the longer run at the rate, however it was measured', () => {
     // 160 catches a minute: 359 catches is about 2m 15s.
-    expect(bestRun([best('shared.catches', 359), best('shared.duration', 111)], rate())).toEqual({
+    expect(bestRun([best('catches', 359), best('duration', 111)], rate())).toEqual({
       metric: 'catches',
       value: 359,
     })
-    expect(bestRun([best('shared.catches', 359), best('shared.duration', 140)], rate())).toEqual({
+    expect(bestRun([best('catches', 359), best('duration', 140)], rate())).toEqual({
       metric: 'duration',
       value: 140,
     })
   })
 
   it('needs no rate for a single record', () => {
-    expect(bestRun([best('shared.duration', 30)], undefined)).toEqual({
+    expect(bestRun([best('duration', 30)], undefined)).toEqual({
       metric: 'duration',
       value: 30,
     })
-    expect(bestRun([best('shared.catches', 30), best('shared.duration', null)], undefined)).toEqual(
-      {
-        metric: 'catches',
-        value: 30,
-      },
-    )
+    expect(bestRun([best('catches', 30), best('duration', null)], undefined)).toEqual({
+      metric: 'catches',
+      value: 30,
+    })
   })
 
   it('cannot compare two records without a rate', () => {
-    expect(
-      bestRun([best('shared.catches', 359), best('shared.duration', 111)], undefined),
-    ).toBeNull()
+    expect(bestRun([best('catches', 359), best('duration', 111)], undefined)).toBeNull()
     expect(bestRun([], rate())).toBeNull()
   })
 })

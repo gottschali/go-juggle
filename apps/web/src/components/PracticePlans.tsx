@@ -34,7 +34,7 @@ function PlanSummary({ plan }: { plan: Plan }) {
     <Text size="xs" c="dimmed">
       {met > 0
         ? t('plans.metOfTotalDone', '{{met}} of {{total}} done', { met, total })
-        : t('countEntries', {
+        : t('shared.countEntries', {
             defaultValue_one: '{{count}} entry',
             defaultValue_other: '{{count}} entries',
             count: total,

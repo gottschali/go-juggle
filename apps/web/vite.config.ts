@@ -536,6 +536,7 @@ export default defineConfig(({ mode }) => {
             // zone, so they pass the same wherever they run.
             env: { TZ: 'UTC' },
             include: ['src/**/*.test.ts'],
+            setupFiles: ['src/i18n.ts'],
           },
         },
         // Every story as a test, rendered in headless Chromium

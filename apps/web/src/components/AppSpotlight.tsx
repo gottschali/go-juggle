@@ -266,7 +266,7 @@ export default function AppSpotlight({
             })}
             description={
               searchedSiteswap.name ||
-              t('countProps', {
+              t('shared.countProps', {
                 defaultValue_one: '{{count}} prop',
                 defaultValue_other: '{{count}} props',
                 count: searchedSiteswap.props,
@@ -288,7 +288,7 @@ export default function AppSpotlight({
               <Spotlight.Action
                 key={list.id}
                 label={list.name}
-                description={t('countTricks', {
+                description={t('shared.countTricks', {
                   defaultValue_one: '1 trick',
                   defaultValue_other: '{{count}} tricks',
                   count: list.itemCount,

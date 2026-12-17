@@ -132,7 +132,7 @@ export function PassingInterfaceInput({
               </ActionIcon>
             </Tooltip>
             <Tooltip
-              label={t('removeTwoBeats', {
+              label={t('shared.removeTwoBeats', {
                 defaultValue_one: 'Remove the interface',
                 defaultValue_other: 'Remove two beats',
                 count: value.length,
@@ -141,7 +141,7 @@ export function PassingInterfaceInput({
               <ActionIcon
                 variant="default"
                 size="lg"
-                aria-label={t('removeTwoBeats', {
+                aria-label={t('shared.removeTwoBeats', {
                   defaultValue_one: 'Remove the interface',
                   defaultValue_other: 'Remove two beats',
                   count: value.length,

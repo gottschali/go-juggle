@@ -160,7 +160,7 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
       ) : null}
       {device.status === 'on' && device.testSent !== null ? (
         <Text size="xs" c="dimmed" role="status">
-          {t('sentToCountBrowsersNothingArrivedCheck', {
+          {t('shared.sentToCountBrowsersNothingArrivedCheck', {
             defaultValue_one:
               'Sent to 1 browser. Nothing arrived? Check that the system lets this browser show notifications.',
             defaultValue_other:

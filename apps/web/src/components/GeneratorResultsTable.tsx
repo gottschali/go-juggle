@@ -46,7 +46,7 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
   const { t } = useTranslation()
   const facts = [
     s.props != null
-      ? t('countProps', {
+      ? t('shared.countProps', {
           defaultValue_one: '{{count}} prop',
           defaultValue_other: '{{count}} props',
           count: s.props,

@@ -252,7 +252,7 @@ export function LogPracticeForm({
         <Text size="xs" c="dimmed">
           {t(
             'logs.practiceLogBelowBar',
-            'This trick’s bar is {{bar}}, so this log won’t count towards it.',
+            "This trick's bar is {{bar}}, so this log won't count towards it.",
             {
               bar: barSummary(unread),
             },

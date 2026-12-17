@@ -172,7 +172,7 @@ export function TrickTags({
         opened={removing !== null}
         onClose={() => setRemoving(null)}
         what={t('trick.theTagVal', 'the tag "{{val}}"', { val: removing?.name ?? '' })}
-        verb="Remove"
+        verb="remove"
         reversible
         onConfirm={() => (removing ? removeMutation.mutateAsync(removing.id) : Promise.resolve())}
       >

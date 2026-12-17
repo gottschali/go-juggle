@@ -364,9 +364,16 @@ function RecordSource({ record }: { record: PatternRecord }) {
   const year = record.performedOn?.slice(0, 4)
   return (
     <Text size="xs" c="dimmed">
-      {t('goals.recordByAJuggler', 'Record by a juggler')}
-      {from ? t('goals.fromLocation', 'from {{location}}', { location: from }) : ''}
-      {year ? `, ${year}` : ''}.{' '}
+      {from
+        ? year
+          ? t('goals.recordByFromYear', 'Record by a juggler from {{from}}, {{year}}.', {
+              from,
+              year,
+            })
+          : t('goals.recordByFrom', 'Record by a juggler from {{from}}.', { from })
+        : year
+          ? t('goals.recordByYear', 'Record by a juggler, {{year}}.', { year })
+          : t('goals.recordBy', 'Record by a juggler.')}{' '}
       <Anchor href={record.url} target="_blank" rel="noopener noreferrer" size="xs">
         {t('shared.jugglingRecords', 'Juggling Records')}
       </Anchor>
@@ -526,7 +533,7 @@ export function CreateGoalForm({
         loading={mutation.isPending}
         disabled={!ready}
       >
-        {t('addEntity', 'Add {{entity}}', { entity: entityName('goal', 1) })}
+        {t('shared.addEntity', 'Add {{entity}}', { entity: entityName('goal', 1) })}
       </Button>
     </Group>
   )

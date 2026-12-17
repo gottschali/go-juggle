@@ -112,7 +112,7 @@ function CatchesInput({
       />
       {perRound ? (
         <Tooltip
-          label={t('countInRoundsOneRoundOfSiteswapIsCount', {
+          label={t('shared.countInRoundsOneRoundOfSiteswapIsCount', {
             defaultValue_one: 'Count in rounds: one round of {{siteswap}} is {{count}} catch',
             defaultValue_other: 'Count in rounds: one round of {{siteswap}} is {{count}} catches',
             count: perRound,

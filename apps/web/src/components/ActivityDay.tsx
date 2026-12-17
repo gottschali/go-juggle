@@ -64,7 +64,7 @@ export function ActivityDay({
                   })
                 : t('activity.noTimeRecorded', 'No time recorded')}
               {day && day.sessions > 0
-                ? t('countSessions2', {
+                ? t('shared.countSessions2', {
                     defaultValue_one: ', {{count}} session',
                     defaultValue_other: ', {{count}} sessions',
                     count: day.sessions,

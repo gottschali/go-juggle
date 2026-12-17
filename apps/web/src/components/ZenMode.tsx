@@ -147,7 +147,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
   const summary = [
     seconds !== null ? formatDuration(seconds) : null,
     catches !== ''
-      ? t('countCatches', {
+      ? t('shared.countCatches', {
           defaultValue_one: '{{count}} catch',
           defaultValue_other: '{{count}} catches',
           count: catches,

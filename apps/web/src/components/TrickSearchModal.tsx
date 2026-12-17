@@ -109,7 +109,7 @@ function TrickSearch({
       {multiple ? (
         <Group justify="space-between">
           <Text size="sm" c="dimmed" aria-live="polite">
-            {t('countAdded', {
+            {t('shared.countAdded', {
               defaultValue_zero: 'Select tricks to add them',
               defaultValue_other: '{{count}} added',
               count: picked.size,

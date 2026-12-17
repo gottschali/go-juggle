@@ -61,7 +61,7 @@ export function MilestoneHighlight({ milestone }: { milestone: Achievement }) {
       ? null
       : milestone.metric === 'duration'
         ? formatDuration(milestone.target)
-        : t('targetCatches', {
+        : t('shared.targetCatches', {
             defaultValue_one: '{{target}} catch',
             defaultValue_other: '{{target}} catches',
             count: milestone.target,

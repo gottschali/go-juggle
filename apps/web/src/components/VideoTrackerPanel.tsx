@@ -70,7 +70,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
 
 // ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
-const HANDS_ON = new URLSearchParams(window.location.search).get('shared.hands')
+const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
 const POSE_DELEGATE =
   HANDS_ON === 'gpu' ? ('GPU' as const) : HANDS_ON === 'cpu' ? ('CPU' as const) : undefined
 

@@ -28,7 +28,7 @@ describe('urlParams', () => {
     for (const [name, entry] of Object.entries(urlParams)) {
       byKey.set(entry.key, [...(byKey.get(entry.key) ?? []), name])
     }
-    expect(byKey.get('shared.pattern')).toEqual(['pattern'])
+    expect(byKey.get('pattern')).toEqual(['pattern'])
     expect(byKey.get('q')).toEqual(['search'])
     expect(byKey.get('page')).toEqual(['page'])
     expect(byKey.get('tab')).toEqual(['trickLibraryTab', 'profileTab'])

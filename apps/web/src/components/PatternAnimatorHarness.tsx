@@ -1099,7 +1099,7 @@ export default function PatternAnimatorHarness() {
                   </Text>
                   <Stack gap={8}>
                     {propInfos.map((info, i) => {
-                      const t = propTypeOf(info)
+                      const propType = propTypeOf(info)
                       const spin = propSpinOf(info)
                       return (
                         <Stack key={info.id} gap={4}>
@@ -1113,7 +1113,7 @@ export default function PatternAnimatorHarness() {
                               })}
                               size="xs"
                               w={80}
-                              value={t}
+                              value={propType}
                               onChange={(v) => v && setOverride(info.id, { type: v as PropType })}
                               allowDeselect={false}
                               data={PROP_TYPES.map((pt) => ({
@@ -1133,7 +1133,7 @@ export default function PatternAnimatorHarness() {
                               })}
                             />
                           </Group>
-                          {t !== 'ball' ? (
+                          {propType !== 'ball' ? (
                             <Group gap={6} wrap="nowrap" pl={54}>
                               <Select
                                 size="xs"
@@ -1144,7 +1144,7 @@ export default function PatternAnimatorHarness() {
                                   setOverride(info.id, { spin: { ...spin, axis: v as SpinAxis } })
                                 }
                                 allowDeselect={false}
-                                data={axisOptsFor(t)}
+                                data={axisOptsFor(propType)}
                                 aria-label={t(
                                   'patternAnimator.propISpinAxis',
                                   'Prop {{i}} spin axis',
