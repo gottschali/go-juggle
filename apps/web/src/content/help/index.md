@@ -17,6 +17,8 @@ the order you are likely to meet them.
   tricks that fit today, such as a low ceiling or an easy day.
 - [Tags](/help/tags): labelling tricks across lists.
 - [Why an account](/help/account): what signing in gets you.
+- [Prechac notation](/help/prechac): passing patterns written as one
+  juggler's throws, and where Go Juggle reads them.
 
 The siteswap tools (the generator, the state graph, the animator, ...)
 need no account and no explanation here: open one and play. The words

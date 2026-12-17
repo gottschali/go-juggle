@@ -200,9 +200,8 @@ function PrechacCard({ result }: { result: PrechacResult }) {
           <Text size="sm">
             <Term id="prechac">{t('siteswap.transform.prechacNotation')}</Term>
           </Text>
-          <Text ff="monospace" fw={600}>
-            {result.prechac}
-          </Text>
+          {/* to its own Siteswap Info page, which a siteswap's page is when one writes it */}
+          <SiteswapLink pattern={result.prechac} />
         </Group>
         {result.words && result.words.length > 0 ? (
           <Group justify="space-between" wrap="wrap" gap="xs">
