@@ -25,6 +25,7 @@ import { Term } from './Term'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { countOf } from '../lib/noun'
+import { propsPerJuggler } from '../lib/passingInterface'
 
 type Tool = 'retime' | 'slide' | 'prechac'
 
@@ -41,26 +42,28 @@ const TOOL_HELP: Record<Tool, string> = {
   },
 }
 
-/** The path of the Prechac tool, which reads PrechacThis's own parameters. */
-const PRECHAC_PATH = '/apps/transform/prechac'
+const TOOLS: Tool[] = ['retime', 'slide', 'prechac']
+const isTool = (value: string | undefined): value is Tool => TOOLS.includes(value as Tool)
 
 /**
  * The Siteswap Transformations page: a pattern turned into others, onto a
  * polyrhythm's beats (re-time), between async and sync (slide), or to and
  * from Prechac notation. Every result links to Siteswap Info. Sliding also
- * shows the ladders before and after the change in hand timing. The Prechac
- * tool has an address of its own, /apps/transform/prechac, taking
- * PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2, so its links carry over
- * with only the host changed.
+ * shows the ladders before and after the change in hand timing.
+ *
+ * Each tool has its own path, /apps/transform/slide; the page's own path
+ * re-times, or opens the tool an older link's ?tool= names. The Prechac
+ * tool takes PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2, so its links
+ * carry over with only the host and path changed.
  */
 export default function SiteswapTransformPanel() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const onPrechacPath = useMatch(PRECHAC_PATH) !== null
+  const toolInPath = useMatch('/apps/transform/:tool')?.params.tool
   // The address bar carries the settings, so a link, back or a reload keeps them.
-  const [urlTool, setUrlTool] = useUrlState('transformTool')
-  const tool: Tool = onPrechacPath ? 'prechac' : urlTool
+  const [urlTool] = useUrlState('transformTool')
+  const tool: Tool = isTool(toolInPath) ? toolInPath : urlTool
   const [pattern, setPattern] = useUrlState(
     'pattern',
     tool === 'prechac' ? '966' : '(6x,2x)(4,6x)(4x,0)(6,4)',
@@ -69,19 +72,13 @@ export default function SiteswapTransformPanel() {
   const [jugglers, setJugglers] = useUrlState('prechacJugglers')
   const [debounced] = useDebouncedValue(pattern.trim(), 350)
 
-  // The Prechac tool lives at its own path; the others are a parameter.
+  // Another tool is another path; the pattern goes along, and the jugglers
+  // only where they mean something.
   const chooseTool = (next: Tool) => {
     const search = new URLSearchParams(location.search)
     search.delete('tool')
-    if (next === 'prechac') {
-      void navigate({ pathname: PRECHAC_PATH, search: search.toString() }, { replace: true })
-    } else if (onPrechacPath) {
-      search.delete('persons')
-      if (next !== 'retime') search.set('tool', next)
-      void navigate({ pathname: '/apps/transform', search: search.toString() }, { replace: true })
-    } else {
-      void setUrlTool(next)
-    }
+    if (next !== 'prechac') search.delete('persons')
+    void navigate({ pathname: `/apps/transform/${next}`, search: search.toString() })
   }
 
   const transform = useQuery({
@@ -211,6 +208,7 @@ function PrechacCard({ result }: { result: PrechacResult }) {
         <Text size="sm" c="dimmed">
           {t('siteswap.transform.prechacProps', {
             props: countOf('prop', siteswap.props ?? 0),
+            each: propsPerJuggler(siteswap.props ?? 0, result.jugglers),
             jugglers: result.jugglers,
           })}
         </Text>

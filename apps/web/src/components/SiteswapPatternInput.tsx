@@ -43,7 +43,11 @@ export function SiteswapPatternInput({
   const unsupported = app?.pattern ? unsupportedFeatures(needed, app.pattern.supports) : []
 
   const rightSection = data ? (
-    <PatternValidityIcon valid={Boolean(data.valid)} error={data.error} />
+    <PatternValidityIcon
+      valid={Boolean(data.valid)}
+      error={data.error}
+      notations={describeFeatures(needed)}
+    />
   ) : null
 
   return (

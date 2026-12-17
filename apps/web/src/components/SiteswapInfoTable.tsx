@@ -5,6 +5,7 @@ import {
   compatiblePatternsHref,
   formatPassingInterface,
   looksLikePassing,
+  propsPerJuggler,
 } from '../lib/passingInterface'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
@@ -32,7 +33,17 @@ interface InfoItem {
 // notation on hover.
 const getInfoItems = (info: SiteswapInfo): InfoItem[] => [
   { label: i18next.t('common.valid'), term: 'valid', value: formatBoolean(info.valid) },
-  { label: noun('prop', 2, 'title'), value: na_ize(info.props) },
+  {
+    label: noun('prop', 2, 'title'),
+    // shared among jugglers, also what each has
+    value:
+      info.props !== undefined && (info.jugglers ?? 1) > 1
+        ? i18next.t('siteswap.info.propsEach', {
+            props: info.props,
+            each: propsPerJuggler(info.props, info.jugglers ?? 1),
+          })
+        : na_ize(info.props),
+  },
   { label: i18next.t('siteswap.info.jugglers'), value: na_ize(info.jugglers) },
   { label: i18next.t('common.maxHeight'), value: na_ize(info.max_height) },
   {

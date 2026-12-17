@@ -112,7 +112,8 @@ const appRoutes = [siteswapToolsOverview, ...apps, ...devApps].flatMap((app) => 
       <Page />
     </MiniAppPage>
   )
-  return [path, ...(app.subRoutes ?? []).map((sub) => `${path}/${sub}`)].map((p) => ({
+  const below = [...(app.subRoutes ?? []), ...(app.viewRoutes ?? [])]
+  return [path, ...below.map((sub) => `${path}/${sub}`)].map((p) => ({
     path: p,
     element,
   }))

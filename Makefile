@@ -37,7 +37,6 @@ fmt: $(GOLANGCI_LINT)
 # is formatted first.
 lint:
 	pnpm run format
-	golangci-lint run ./... --fix
 	$(GOLANGCI_LINT) run ./... --fix
 	pnpm run lint
 

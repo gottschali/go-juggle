@@ -61,6 +61,13 @@ export interface AppMeta {
    */
   subRoutes?: string[]
   /**
+   * Sub-routes that are views of the app's own page rather than pages below
+   * it, e.g. "slide" for one of its tools: the same page renders them and
+   * reads which from the path, and the header keeps the app's own title
+   * instead of naming the app as the way back.
+   */
+  viewRoutes?: string[]
+  /**
    * Set when the app opens a siteswap given as `?pattern=`: the kinds of
    * notation beyond plain async patterns it handles. The "Open in" menu lists
    * these apps, and a pattern input in one says when its notation is not
@@ -152,8 +159,8 @@ export const siteswapTools: AppMeta[] = [
     to: '/apps/transform',
     Icon: TransformIcon,
     pattern: { supports: ['sync'] },
-    // Prechac notation, at PrechacThis's address: ?pattern=[p(4.5,1,7),...]&persons=2
-    subRoutes: ['prechac'],
+    // A tool each; prechac takes PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2
+    viewRoutes: ['retime', 'slide', 'prechac'],
     load: () => import('./components/SiteswapTransformPanel'),
   }),
   translated({
