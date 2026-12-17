@@ -2387,6 +2387,22 @@
       "pictureImageCredit": "Picture: {{imageCredit}}",
       "theOriginal": "The original picture",
       "trivia": "Trivia"
+    },
+    "sheets": {
+      "beat": "Beat",
+      "catcher": "{{name}} {{hand}}",
+      "caughtBy": "Caught by",
+      "crossed": "crossed",
+      "hand": "Hand",
+      "juggler": "Juggler {{name}}",
+      "lands": "Lands",
+      "left": "L",
+      "pass": "{{catcher}}, {{way}}",
+      "right": "R",
+      "start": "Starts with {{right}} in the right hand, {{left}} in the left",
+      "straight": "straight",
+      "throw": "Throw",
+      "title": "Juggler by juggler"
     }
   },
   "tricks": {

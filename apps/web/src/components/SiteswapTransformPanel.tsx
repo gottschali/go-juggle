@@ -17,6 +17,7 @@ import type { PrechacResult } from '../api/types'
 import { dangerColor } from '../colors'
 import { RHYTHMS } from '../lib/polyrhythm'
 import { useUrlState } from '../lib/urlState'
+import { JugglerSheets } from './JugglerSheets'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -165,6 +166,12 @@ export default function SiteswapTransformPanel() {
         </Alert>
       ) : null}
       {tool === 'prechac' && prechac.isSuccess ? <PrechacCard result={prechac.data} /> : null}
+      {/* Jugglers throwing together are a passing siteswap, whose ladder
+          says who holds and throws what. Jugglers taking turns show as a
+          vanilla siteswap, whose ladder is a solo one (#505). */}
+      {tool === 'prechac' && prechac.data?.siteswap && (prechac.data.siteswap.jugglers ?? 1) > 1 ? (
+        <JugglerSheets pattern={prechac.data.siteswap.notation} />
+      ) : null}
       {tool !== 'prechac' && transform.isSuccess ? (
         <Paper p="sm">
           <Stack gap="xs">
