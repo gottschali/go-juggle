@@ -226,4 +226,5 @@ docker-run: docker-build
 
 # not really needed since the CI builds and pushes it
 docker-push:
+	docker tag go-juggle:latest ghcr.io/gottschali/go-juggle:latest
 	docker push ghcr.io/gottschali/go-juggle:latest
