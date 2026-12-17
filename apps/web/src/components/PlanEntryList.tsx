@@ -284,11 +284,7 @@ function EntryRow<E extends PlanListEntry>({
         <BarMark bar={entry.bar} fromOverride={entry.fromOverride} />
       ) : null}
       {entry.alarm && entry.ringsAt == null ? (
-        <StatusMark
-          icon={AlarmIcon}
-          color={alarmColor}
-          tooltip={t('plans.entryList.ringsWhenTime')}
-        >
+        <StatusMark icon={AlarmIcon} color={alarmColor} tooltip={t('common.ringWhenTimeUp')}>
           {t('plans.entryList.alarm')}
         </StatusMark>
       ) : null}

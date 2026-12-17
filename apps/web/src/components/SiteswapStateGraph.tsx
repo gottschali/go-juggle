@@ -18,6 +18,7 @@ import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceCon
 import { SiteswapLink } from './SiteswapLink'
 import { accentColor, dangerColor, neutralColor } from '../colors'
 import { useTranslation } from 'react-i18next'
+import { withColon } from '../lib/translationText'
 
 /**
  * The drawing's height for its width: landscape on a wide screen, square
@@ -659,7 +660,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
             {derivedPattern ? (
               <Group gap="xs">
                 <Text size="sm" c="dimmed">
-                  {t('graph.stateGraph.selectedPattern')}
+                  {withColon(t('graph.stateGraph.selectedPattern'))}
                 </Text>
                 <SiteswapLink pattern={derivedPattern} />
               </Group>

@@ -36,7 +36,7 @@ export function ReferenceList({ items }: ReferenceListProps) {
                 {' '}
                 (
                 <Anchor href={item.url} target="_blank" rel="noreferrer">
-                  {lowercaseFirst(t('lists.link'))}
+                  {lowercaseFirst(t('common.link'))}
                 </Anchor>
                 )
               </>

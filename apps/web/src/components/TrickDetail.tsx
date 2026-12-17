@@ -77,7 +77,7 @@ import { SamePatternTricks, TrickReferences } from './TrickReferences'
 import { TrickNoteSection } from './TrickNoteSection'
 import { PublishTrickModal } from './PublishTrickModal'
 import { UnpublishTrickModal } from './UnpublishTrickModal'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 import { entityName } from '../lib/entityName'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import i18next from 'i18next'
@@ -352,7 +352,6 @@ function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
  * one built in. Nothing on the viewer's own or a shared private trick.
  */
 function TrickOwnerCredit({ trick }: { trick: Trick }) {
-  const { t } = useTranslation()
   if (!trick.community) return null
   const username = trick.publishedBy ?? GO_JUGGLE_USERNAME
   const builtIn = !trick.publishedBy
@@ -366,26 +365,31 @@ function TrickOwnerCredit({ trick }: { trick: Trick }) {
         size={20}
       />
       <Text size="xs" c="dimmed">
-        {builtIn ? t('common.built') : t('tricks.detail.published')}
-        {builtIn || trick.publisherProfilePublic ? (
-          <Anchor component={Link} to={publicProfileHref(username)} size="xs">
-            {name}
-          </Anchor>
-        ) : (
-          name
-        )}
+        <Trans
+          i18nKey={builtIn ? 'common.builtInto' : 'common.publishedBy'}
+          values={{ name }}
+          components={{
+            owner:
+              builtIn || trick.publisherProfilePublic ? (
+                <Anchor component={Link} to={publicProfileHref(username)} size="xs">
+                  {name}
+                </Anchor>
+              ) : (
+                <span />
+              ),
+          }}
+        />
       </Text>
     </Group>
   )
 }
 
 function TrickTagsSection({ trick }: { trick: Trick }) {
-  const { t } = useTranslation()
   const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
   return (
     <Group gap="xs" align="center">
       <Text size="sm" fw={500}>
-        {t('common.tags')}
+        {entityName('tag', 2, 'title')}
       </Text>
       <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked />
     </Group>
@@ -634,7 +638,7 @@ export function TrickDetail({
         loggedIn ? (
           <Alert
             color={dangerColor}
-            title={t('common.unableLoadNoun', {
+            title={t('common.loadNounFailed', {
               noun: entityName('trick', 1),
             })}
           >

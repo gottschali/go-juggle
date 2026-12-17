@@ -108,7 +108,7 @@ export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: P
                           balls: entry.balls,
                         }}
                         components={{
-                          link: <SiteswapLink pattern={entry.plz} />,
+                          anchor: <SiteswapLink pattern={entry.plz} />,
                           normalizedLink: <SiteswapLink pattern={entry.siteswap} />,
                         }}
                       />

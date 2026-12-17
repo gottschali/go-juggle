@@ -1,4 +1,4 @@
-import { lowercaseFirst } from '../lib/translationText'
+import { lowercaseFirst, withEllipsis } from '../lib/translationText'
 import { useReadableTrickOptions } from '../hooks/useReadableTrickOptions'
 import { TrickSearchModal } from './TrickSearchModal'
 import {
@@ -98,6 +98,7 @@ import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { entityName } from '../lib/entityName'
 
 /** A list entry that is a trick, not a note. */
 type TrickEntry = ListEntry & { trick: NonNullable<ListEntry['trick']> }
@@ -115,7 +116,7 @@ function entryLabel(e: ListEntry) {
     ? i18next.t('lists.entries.noteVal', {
         val: note.length > 30 ? `${note.slice(0, 30)}...` : note,
       })
-    : lowercaseFirst(i18next.t('lists.entries.note'))
+    : lowercaseFirst(i18next.t('common.note'))
 }
 
 /** An icon button's size: finger sized on a phone, compact beside a mouse. */
@@ -327,8 +328,8 @@ function EntryActions({
           <Menu.Target>
             <ActionIcon
               size={size}
-              aria-label={t('lists.entries.actionsEntryLabel', {
-                entryLabel: entryLabel(entry),
+              aria-label={t('common.actionsLabel', {
+                label: entryLabel(entry),
               })}
             >
               <MoreIcon size={14} />
@@ -389,8 +390,7 @@ function EntryActions({
           onConfirm={() => removeGoal.mutateAsync(removing)}
         >
           <Text size="sm">
-            {goalSummary(removing)}
-            {t('lists.entries.goalStaysTrick')}
+            {t('lists.entries.goalStaysOnTrick', { goal: goalSummary(removing) })}
           </Text>
         </DeleteConfirmModal>
       )}
@@ -454,7 +454,7 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
       <Group gap="xs" wrap="nowrap" align="flex-start">
         <Box flex={1} miw={0}>
           <CreatableSelect
-            placeholder={t('lists.entries.addATrick')}
+            placeholder={withEllipsis(t('lists.entries.addTrick'))}
             aria-label={t('lists.entries.addTrick')}
             size="sm"
             data={options}
@@ -1188,7 +1188,7 @@ export function ListEntries({
               accessor: 'progress',
               hidden: !hasGoals || hiddenColumns.includes('progress'),
               sortable: true,
-              title: t('common.goals'),
+              title: entityName('goal', 2, 'title'),
               textAlign: 'right',
               render: (entry) => {
                 const progress = goalProgress(entry)

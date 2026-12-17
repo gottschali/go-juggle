@@ -16,6 +16,7 @@ import { AddToUpNextButton } from './AddToUpNextButton'
 import { LogTrickButton } from './LogTrickButton'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
+import { lowercaseFirst } from '../lib/translationText'
 
 /** Longer trick names are cut short so the rows line up, as in the staleness suggestions. */
 const NAME_LENGTH = 25
@@ -43,7 +44,7 @@ function ScheduleNote({ due }: { due: DueTrick }) {
       ) : (
         <Tooltip label={t('plans.reviewQueue.snoozedRatherGraded')}>
           <Text size="xs" c="dimmed">
-            {t('plans.reviewQueue.new')}
+            {lowercaseFirst(t('common.new'))}
           </Text>
         </Tooltip>
       )}

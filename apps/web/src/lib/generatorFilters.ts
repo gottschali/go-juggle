@@ -147,7 +147,7 @@ export function generatorFilterSummary(f: GeneratorFilters): string[] {
   if (f.rhythm) parts.push(i18next.t('generator.filters.rhythm', { rhythm: f.rhythm }))
   if (f.passing)
     parts.push(
-      i18next.t('generator.filters.passingInterface', {
+      i18next.t('common.passingInterfaceValue', {
         passing: formatPassingInterface(f.passing),
       }),
     )

@@ -162,7 +162,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           onChange={set('linkUrl')}
         />
         <TextInput
-          label={t('siteswap.trivia.picture')}
+          label={t('common.picture')}
           description={t('siteswap.trivia.fileAppServes')}
           value={fields.imagePath ?? ''}
           onChange={set('imagePath')}

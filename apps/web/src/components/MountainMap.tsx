@@ -8,6 +8,7 @@ import { imageCredit, type MountainEntry } from '../lib/mountainData'
 import { MountainThumbnail } from './MountainThumbnail'
 import { SiteswapLink } from './SiteswapLink'
 import { Trans, useTranslation } from 'react-i18next'
+import { withColon } from '../lib/translationText'
 
 const SWITZERLAND_CENTER: [number, number] = [46.8, 8.2]
 const SWITZERLAND_ZOOM = 8
@@ -78,7 +79,7 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                   </Text>
                   {imageCredit(entry) ? (
                     <Text size="xs" c="dimmed">
-                      {t('plz.picture')} {imageCredit(entry)}
+                      {withColon(t('common.picture'))} {imageCredit(entry)}
                     </Text>
                   ) : null}
                 </Stack>

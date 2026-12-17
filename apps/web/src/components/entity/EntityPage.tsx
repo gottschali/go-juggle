@@ -115,8 +115,8 @@ export function EntityPage<T extends { id: string }, F = never>({
         ? (renderError?.(query.error) ?? (
             <ErrorAlert
               error={query.error}
-              title={t('common.unableTo', {
-                noun: model.noun,
+              title={t('common.loadNounFailed', {
+                noun: t('common.thisNoun', { noun: model.noun }),
               })}
             />
           ))

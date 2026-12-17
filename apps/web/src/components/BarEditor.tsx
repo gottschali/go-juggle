@@ -19,6 +19,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { MetricValueInput } from './MetricValueInput'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
+import { listParts, withColon } from '../lib/translationText'
 
 /**
  * A bar as the bar icon and what it asks for, with the stored form in a
@@ -27,15 +28,14 @@ import { useTranslation } from 'react-i18next'
 export function BarMark({ bar, fromOverride = false }: { bar: Bar; fromOverride?: boolean }) {
   const { t } = useTranslation()
   const limit = isLimit(bar)
-  const own = fromOverride ? t('practice.bar.entrys') : ''
   return (
     <StatusMark
       icon={BarIcon}
       color={limit ? limitColor : fromOverride ? accentColor : undefined}
-      tooltip={t('practice.bar.barExact', {
-        barExact: barExact(bar),
-        own,
-      })}
+      tooltip={
+        withColon(t('practice.bar.bar')) +
+        ` ${listParts([barExact(bar), fromOverride && t('practice.bar.entryOwn')])}`
+      }
     >
       {barSummary(bar, { compact: true })}
     </StatusMark>
@@ -173,7 +173,7 @@ export function BarEditor({
 
       {withAlarm ? (
         <Tooltip
-          label={rings ? t('practice.bar.ringWhenTime') : t('practice.bar.alarmsAvailableTotal')}
+          label={rings ? t('common.ringWhenTimeUp') : t('practice.bar.alarmsAvailableTotal')}
         >
           <Checkbox
             size="xs"

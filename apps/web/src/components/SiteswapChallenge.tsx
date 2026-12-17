@@ -27,7 +27,7 @@ import { achievedColor, partialColor, partialTextColor } from '../colors'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { LoginButton } from './LoginButton'
 import { StatusMark } from './StatusMark'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 
 /**
  * Creates the challenge list (unless it exists) and sets a custom goal
@@ -137,20 +137,18 @@ export function ChallengeBar({
         {list ? (
           <Group gap="md">
             <Text size="sm" data-testid="challenge-completion">
-              <Text span fw={600} c={achievedColor}>
-                {stats.done} / {stats.total}
-              </Text>{' '}
-              {t('plans.challenge.donePercentDone', {
-                percentDone: stats.percentDone,
-              })}
+              <Trans
+                i18nKey="plans.challenge.done"
+                values={{ done: stats.done, total: stats.total, percent: stats.percentDone }}
+                components={{ count: <Text span fw={600} c={achievedColor} /> }}
+              />
             </Text>
             <Text size="sm" c="dimmed" data-testid="challenge-partial">
-              <Text span fw={600} c={partialTextColor}>
-                +{stats.partial}
-              </Text>{' '}
-              {t('plans.challenge.rotationPercentAny', {
-                percentAny: stats.percentAny,
-              })}
+              <Trans
+                i18nKey="plans.challenge.byRotation"
+                values={{ partial: stats.partial, percent: stats.percentAny }}
+                components={{ count: <Text span fw={600} c={partialTextColor} /> }}
+              />
             </Text>
             <Anchor component={Link} to={listHref(list.id)} size="sm">
               <Group gap={4} wrap="nowrap">

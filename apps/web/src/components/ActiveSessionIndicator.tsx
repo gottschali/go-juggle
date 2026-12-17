@@ -146,7 +146,7 @@ function DismissSession({ session }: { session: PracticeSession }) {
               loading={end.isPending}
               data-autofocus
             >
-              {t('practice.endSession2')}
+              {t('practice.endSessionButton')}
             </Button>
           </Group>
         </Stack>

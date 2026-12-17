@@ -33,6 +33,7 @@ import { errorMessage } from '../api/auth'
 import { dangerColor, plateauColor, warningTextColor } from '../colors'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
+import { withColon } from '../lib/translationText'
 
 /**
  * A trick's catches-per-minute rate: what a duration and a catch count
@@ -285,7 +286,7 @@ export function TrickRecordCard({
       )}
       <Tooltip label={t('tricks.records.middleLast10')}>
         <Text size="xs">
-          {t('tricks.records.recent')}{' '}
+          {withColon(t('tricks.records.recent'))}{' '}
           {perMetric(stats, (s) =>
             s.recentMedian != null ? recordValue(s.metric, s.recentMedian) : null,
           ) || 'n/a'}
@@ -302,7 +303,7 @@ export function TrickRecordCard({
       </Text>
       {stats.some((s) => s.longestRun != null) ? (
         <Text size="xs">
-          {t('tricks.records.longestRun')}{' '}
+          {withColon(t('common.longestRun'))}{' '}
           {perMetric(stats, (s) =>
             s.longestRun != null ? recordValue(s.metric, s.longestRun) : null,
           )}
@@ -311,12 +312,12 @@ export function TrickRecordCard({
       {pattern?.some((p) => p.best != null) && patternTrickCount ? (
         <Tooltip label={t('tricks.records.bestPatternTrickCountTricks', { patternTrickCount })}>
           <Text size="xs" c="dimmed">
-            {t('tricks.records.patternBest')} {bestLabel(pattern)}
+            {withColon(t('tricks.records.patternBest'))} {bestLabel(pattern)}
           </Text>
         </Tooltip>
       ) : null}
       <Text size="xs" c="dimmed">
-        {t('tricks.records.lastPracticed')}{' '}
+        {withColon(t('common.lastPracticed'))}{' '}
         {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : t('common.never')}
       </Text>
       <PlateauMark logs={logs} rate={rate} />

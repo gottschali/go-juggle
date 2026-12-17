@@ -41,7 +41,7 @@ export default function BlogAuthorPage() {
           <Title order={1}>{author.name}</Title>
         </Group>
         <Title order={2} size="h3">
-          {t('blog.posts')}
+          {entityName('post', 2, 'title')}
         </Title>
         {posts.map((post) => (
           <BlogPostCard key={post.slug} post={post} />

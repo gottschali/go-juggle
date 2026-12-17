@@ -94,7 +94,7 @@ export default function SiteswapTransformPanel() {
         <Paper p="sm">
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              {t('siteswap.transform.countPatterns', { count: results.length })}
+              {t('common.countPatterns', { count: results.length })}
             </Text>
             {results.map((s) => (
               <SiteswapLink key={s.notation} pattern={s.notation} />

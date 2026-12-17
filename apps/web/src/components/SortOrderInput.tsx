@@ -130,8 +130,8 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                   variant="default"
                   aria-label={t('filters.sortOrder.toggleDirectionCurrently', {
                     val: isAsc
-                      ? lowercaseFirst(t('filters.sortOrder.ascending2'))
-                      : lowercaseFirst(t('filters.sortOrder.descending2')),
+                      ? lowercaseFirst(t('filters.sortOrder.ascending'))
+                      : lowercaseFirst(t('filters.sortOrder.descending')),
                   })}
                   onClick={() =>
                     updateAt(index, { ...criterion, direction: isAsc ? 'desc' : 'asc' })

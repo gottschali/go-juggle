@@ -11,7 +11,7 @@ import {
 } from '../lib/animatorSettings'
 import { trickHref } from '../lib/routes'
 import { ErrorText } from './ErrorAlert'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 
 const same = (a: AnimatorSettings, b: AnimatorSettings) =>
   JSON.stringify(toTrickAnimation(a)) === JSON.stringify(toTrickAnimation(b))
@@ -46,15 +46,23 @@ export function TrickAnimationBar({
     <Paper radius="md" p="xs">
       <Group justify="space-between" gap="xs">
         <Text size="sm">
-          {t('practice.animationBar.animating')}{' '}
-          <Anchor component={Link} to={trickHref(trick.id)}>
-            {trickLabel(trick)}
-          </Anchor>
-          {trick.owned
-            ? saved
-              ? t('practice.animationBar.settings')
-              : t('practice.animationBar.saveSettingsPage')
-            : '.'}
+          <Trans
+            i18nKey={
+              !trick.owned
+                ? 'practice.animationBar.animating'
+                : saved
+                  ? 'practice.animationBar.animatingSaved'
+                  : 'practice.animationBar.animatingUnsaved'
+            }
+            values={{ trick: trickLabel(trick) }}
+            components={{
+              trick: (
+                <Anchor component={Link} to={trickHref(trick.id)}>
+                  {trickLabel(trick)}
+                </Anchor>
+              ),
+            }}
+          />
         </Text>
         {trick.owned ? (
           <Group gap="xs">

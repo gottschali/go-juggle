@@ -70,7 +70,7 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
   if (!mark) return null
   // The switches below are the account's: other browsers still get what
   // they turn on, so say so where this one does not.
-  const elsewhere = wanted ? t('settings.otherBrowsersNotifications') : ''
+  const elsewhere = wanted ? ` ${t('settings.otherBrowsersNotifications')}` : ''
   return (
     <Stack gap="xs">
       <Group gap="xs">
@@ -218,8 +218,10 @@ export function ReminderSettings({
             />
             {settings.pushReminders && settings.timeZone !== browserTimeZone() ? (
               <Text size="xs" c="dimmed">
-                {t('settings.notificationsComeTimeZone', { timeZone: settings.timeZone })}
-                {browserTimeZone()}).
+                {t('settings.notificationsComeTimeZone', {
+                  timeZone: settings.timeZone,
+                  browserTimeZone: browserTimeZone(),
+                })}
               </Text>
             ) : null}
           </>

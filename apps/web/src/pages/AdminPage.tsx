@@ -92,7 +92,7 @@ function Stats() {
     return (
       <Alert
         color={dangerColor}
-        title={t('common.unableLoadNoun', {
+        title={t('common.loadNounFailed', {
           noun: t('admin.statistics'),
         })}
       >
@@ -462,9 +462,7 @@ function Feedback() {
                 )}{' '}
                 · {timeAgo(f.createdAt)}
                 {f.resolvedAt
-                  ? t('admin.resolvedTimeAgo', {
-                      timeAgo: timeAgo(f.resolvedAt),
-                    })
+                  ? ` · ${t('admin.resolvedTimeAgo', { timeAgo: timeAgo(f.resolvedAt) })}`
                   : ''}
               </Text>
               <Button

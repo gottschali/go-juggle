@@ -81,8 +81,8 @@ export default function TransitionGridPanel() {
       {gridQuery.error instanceof Error ? (
         <Alert
           color={dangerColor}
-          title={t('common.unableGenerateNoun', {
-            noun: t('siteswap.diagram2'),
+          title={t('common.generateNounFailed', {
+            noun: t('siteswap.diagramNoun'),
           })}
         >
           {gridQuery.error.message}

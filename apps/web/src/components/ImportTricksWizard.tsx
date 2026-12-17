@@ -1,4 +1,4 @@
-import { capitalizeFirst, lowercaseFirst } from '../lib/translationText'
+import { capitalizeFirst, lowercaseFirst, listParts } from '../lib/translationText'
 import {
   Alert,
   Anchor,
@@ -246,7 +246,7 @@ function ReviewStep({
                           flex={1}
                         />
                         <StatusMark icon={AddIcon} color={achievedColor}>
-                          {capitalizeFirst(t('tricks.importTricks.new'))}
+                          {capitalizeFirst(t('common.new'))}
                         </StatusMark>
                       </Group>
                     )}
@@ -260,7 +260,7 @@ function ReviewStep({
                         aria-label={t('tricks.importTricks.siteswapName', {
                           name: row.name,
                         })}
-                        placeholder={lowercaseFirst(t('tricks.importTricks.none'))}
+                        placeholder={lowercaseFirst(t('tricks.batchActions.none'))}
                         value={row.siteswap}
                         onChange={(e) => update(i, { siteswap: e.currentTarget.value })}
                       />
@@ -268,24 +268,21 @@ function ReviewStep({
                   </Table.Td>
                   <Table.Td>
                     <Text size="xs">
-                      {pending}{' '}
-                      {pending === 1
-                        ? lowercaseFirst(t('tricks.importTricks.log'))
-                        : lowercaseFirst(t('common.logs'))}
-                      {pending < row.trick.logs.length
-                        ? t('tricks.importTricks.valAlreadyLogged', {
-                            val: row.trick.logs.length - pending,
-                          })
-                        : ''}
-                      {row.trick.videos.length > 0
-                        ? t('tricks.importTricks.countVideosVal', {
-                            count: row.trick.videos.length,
-                            val: row.trick.community ? t('tricks.importTricks.notes') : '',
-                          })
-                        : ''}
+                      {listParts([
+                        pending < row.trick.logs.length
+                          ? `${t('common.countLogs', { count: pending })} ${t('tricks.importTricks.alreadyLogged', { count: row.trick.logs.length - pending })}`
+                          : t('common.countLogs', { count: pending }),
+                        row.trick.videos.length > 0 &&
+                          t(
+                            row.trick.community
+                              ? 'tricks.importTricks.countVideosInNotes'
+                              : 'tricks.importTricks.countVideos',
+                            { count: row.trick.videos.length },
+                          ),
+                      ])}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      {lowercaseFirst(t('tricks.importTricks.best'))} {bestResults(row.trick)}
+                      {t('tricks.importTricks.bestResults', { results: bestResults(row.trick) })}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
@@ -379,20 +376,24 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           {result ? (
             <Stack gap="sm">
               <Text size="sm">
-                {t('tricks.importTricks.addedCountLogs', { count: result.logsAdded })}{' '}
-                {result.tricksCreated + result.tricksUpdated}{' '}
-                {result.tricksCreated + result.tricksUpdated === 1
-                  ? lowercaseFirst(t('tricks.importTricks.trick'))
-                  : lowercaseFirst(t('tricks.importTricks.tricks'))}
-                {result.tricksCreated > 0
-                  ? t('tricks.importTricks.createdNew', {
-                      tricksCreated: result.tricksCreated,
-                    })
-                  : ''}
-                {result.linksAdded > 0
-                  ? t('tricks.importTricks.countVideos', { count: result.linksAdded })
-                  : ''}
-                .
+                {t('common.sentence', {
+                  text: listParts([
+                    t(
+                      result.tricksCreated > 0
+                        ? 'tricks.importTricks.addedLogsOnNew'
+                        : 'tricks.importTricks.addedLogsOn',
+                      {
+                        count: result.logsAdded,
+                        tricks: t('common.countTricks', {
+                          count: result.tricksCreated + result.tricksUpdated,
+                        }),
+                        created: result.tricksCreated,
+                      },
+                    ),
+                    result.linksAdded > 0 &&
+                      t('tricks.importTricks.withCountVideos', { count: result.linksAdded }),
+                  ]),
+                })}
               </Text>
               <Group justify="flex-end">
                 <Button component={Link} to="/apps/practice-log" variant="default" onClick={close}>

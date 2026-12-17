@@ -137,7 +137,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
           {stopped && result === null ? (
             <Text size="xs" c={dangerColor} ta="center">
               {settings.minimumSeconds > 1
-                ? t('practice.durationTimer.shorterMinimumMinimumSeconds', {
+                ? t('practice.shorterThanMinimum', {
                     minimumSeconds: formatDuration(settings.minimumSeconds),
                   })
                 : t('practice.shortCount')}

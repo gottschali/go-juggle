@@ -316,7 +316,7 @@ export default function SiteswapGeneratorPanel() {
               passingInterface
                 ? t('generator.passingInterfaceTile')
                 : rhythm
-                  ? t('generator.cyclesRhythm3', { rhythm })
+                  ? t('generator.cyclesUpToThree', { rhythm })
                   : withSync
                     ? t('generator.syncPeriodsCount')
                     : t('generator.capped11While')
@@ -375,7 +375,7 @@ export default function SiteswapGeneratorPanel() {
         {error ? (
           <Alert
             color={dangerColor}
-            title={t('common.unableGenerateNoun', {
+            title={t('common.generateNounFailed', {
               noun: lowercaseFirst(t('common.patterns')),
             })}
           >
@@ -413,7 +413,7 @@ export default function SiteswapGeneratorPanel() {
                         )}
                       </ActionIcon>
                     </Tooltip>
-                    <Tooltip label={copied ? t('common.copied2') : t('generator.copyResults')}>
+                    <Tooltip label={copied ? t('common.copied') : t('generator.copyResults')}>
                       <ActionIcon
                         className={classes.printButton}
                         aria-label={t('generator.copyResults')}
@@ -433,7 +433,7 @@ export default function SiteswapGeneratorPanel() {
                     </Tooltip>
                     <ShareButton content={shareResults} className={classes.printButton} />
                     {meQuery.data ? (
-                      <Tooltip label={t('generator.saveList')}>
+                      <Tooltip label={t('common.saveToList')}>
                         <ActionIcon
                           className={classes.printButton}
                           aria-label={t('generator.saveResultsList')}

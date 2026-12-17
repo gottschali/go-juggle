@@ -41,6 +41,7 @@ import {
 import classes from './AppSpotlight.module.css'
 import { ListIcon } from './ListIcon'
 import { useTranslation } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
 const trickLibraryApp = apps.find((app) => app.to === '/apps/tricks')!
@@ -272,12 +273,12 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ))}
         {lists.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('common.lists')}>
+          <Spotlight.ActionsGroup label={entityName('list', 2, 'title')}>
             {lists.map((list) => (
               <Spotlight.Action
                 key={list.id}
                 label={list.name}
-                description={t('app.spotlight.countTricks', { count: list.itemCount })}
+                description={t('common.countTricks', { count: list.itemCount })}
                 leftSection={<ListIcon name={list.icon} size={20} />}
                 highlightQuery
                 onClick={() => void navigate(listHref(list.id))}
@@ -286,7 +287,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {tricks.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('app.spotlight.tricks')}>
+          <Spotlight.ActionsGroup label={entityName('trick', 2, 'title')}>
             {tricks.map((trick) => (
               <Spotlight.Action
                 key={trick.id}

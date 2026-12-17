@@ -250,8 +250,10 @@ export default function SiteswapInfoPanel() {
       t('siteswap.info.maxHeightNa', {
         na_ize: na_ize(info!.max_height),
       }),
-      info!.is_prime ? 'prime' : null,
-      info!.is_excited ? 'excited' : 'ground state',
+      info!.is_prime ? lowercaseFirst(t('common.prime')) : null,
+      info!.is_excited
+        ? lowercaseFirst(t('common.excited'))
+        : lowercaseFirst(t('common.groundState')),
     ].filter(Boolean)
     const url = new URL(window.location.href)
     url.search = `?pattern=${encodeURIComponent(info!.notation)}`
@@ -292,7 +294,7 @@ export default function SiteswapInfoPanel() {
       {query.error instanceof Error ? (
         <Alert
           color={dangerColor}
-          title={t('common.unableLoadNoun', {
+          title={t('common.loadNounFailed', {
             noun: t('siteswap.info.info'),
           })}
         >
@@ -319,7 +321,7 @@ export default function SiteswapInfoPanel() {
               {info.normalized && info.normalized !== info.notation ? (
                 <StatusMark>
                   {t('siteswap.info.not')}{' '}
-                  <Term id="normalized">{lowercaseFirst(t('siteswap.info.normalized'))}</Term>
+                  <Term id="normalized">{lowercaseFirst(t('common.normalized'))}</Term>
                 </StatusMark>
               ) : null}
             </Group>
@@ -457,11 +459,9 @@ export default function SiteswapInfoPanel() {
               <Stack gap="xs">
                 <Title order={5}>{t('common.stateGraph')}</Title>
                 <Text size="sm" c="dimmed">
-                  {t('siteswap.info.stateGraphNot')}{' '}
                   {isPolyrhythm
-                    ? t('siteswap.info.polyrhythms')
-                    : t('siteswap.info.multiplexPatterns')}
-                  .
+                    ? t('siteswap.info.noStateGraphPolyrhythm')
+                    : t('siteswap.info.noStateGraphMultiplex')}
                 </Text>
               </Stack>
             </>

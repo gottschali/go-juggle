@@ -59,6 +59,7 @@ import { achievedColor, openGoalColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
 import { entityName } from '../lib/entityName'
+import { withColon, withEllipsis } from '../lib/translationText'
 
 /**
  * Which list the goal belongs to: picking one puts the goal (and its
@@ -131,7 +132,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            {t('common.newEntity2', { entity: entityName('list', 1) })}
+            {withEllipsis(t('common.newEntity', { entity: entityName('list', 1) }))}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
@@ -223,9 +224,7 @@ export function GoalRow({ goal }: { goal: Goal }) {
           <Text size="sm" fw={goal.milestone ? 700 : undefined}>
             {goalSummary(goal)}
             {stat
-              ? current != null
-                ? t('common.nowCurrent', { current })
-                : t('goals.noDataYet')
+              ? ` ${current != null ? t('common.nowCurrent', { current }) : t('goals.noDataYet')}`
               : null}
           </Text>
           <GoalListLink goal={goal} />
@@ -293,7 +292,9 @@ export function GoalPresets({
     (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
   )
   if (presets.length === 0) return null
-  return <PresetButtons trickId={trickId} label={t('goals.suggested')} presets={presets} />
+  return (
+    <PresetButtons trickId={trickId} label={withColon(t('goals.suggested'))} presets={presets} />
+  )
 }
 
 /**

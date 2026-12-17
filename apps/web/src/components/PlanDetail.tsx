@@ -278,7 +278,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
       )}
       deleteNote={(p) => t('plans.detail.titleEverythingNothing', { planTitle: planTitle(p) })}
       renderError={(error) => (
-        <ErrorAlert error={error} title={t('plans.detail.unableLoadPlans')} />
+        <ErrorAlert error={error} title={t('plans.detail.loadPlansFailed')} />
       )}
       notFound={
         <Alert color={neutralColor} title={t('plans.detail.notWaiting')}>

@@ -55,7 +55,7 @@ export function ShareAchievement({
         loading={share.isPending}
         onClick={() => share.mutate()}
       >
-        {copied ? t('common.copied2') : label}
+        {copied ? t('common.copied') : label}
       </Button>
       {fallbackLink && (
         <Anchor href={fallbackLink} size="sm">

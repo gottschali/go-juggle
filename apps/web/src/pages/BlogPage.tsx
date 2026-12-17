@@ -45,7 +45,7 @@ export default function BlogPage() {
           />
         ) : null}
         {tags.length > 0 ? (
-          <Group gap="xs" role="group" aria-label={t('common.tags')}>
+          <Group gap="xs" role="group" aria-label={entityName('tag', 2, 'title')}>
             {tags.map((name) => (
               <Chip key={name} size="sm" checked={name === tag} onChange={() => chooseTag(name)}>
                 {name}

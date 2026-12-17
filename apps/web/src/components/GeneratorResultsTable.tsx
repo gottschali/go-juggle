@@ -19,6 +19,7 @@ import { StatusMark } from './StatusMark'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
+import { lowercaseFirst } from '../lib/translationText'
 
 interface GeneratorResultsTableProps {
   /** The whole (filtered) result set: the table sorts it, then shows one page. */
@@ -46,7 +47,7 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
   const { t } = useTranslation()
   const facts = [
     s.props != null ? t('common.countProps', { count: s.props }) : null,
-    s.period != null ? t('generator.results.period', { period: s.period }) : null,
+    s.period != null ? lowercaseFirst(t('common.periodValue', { period: s.period })) : null,
     s.max_height != null ? t('generator.results.maxHeight', { max_height: s.max_height }) : null,
     s.multiplex && s.multiplex > 1
       ? t('generator.results.multiplex', { multiplex: s.multiplex })

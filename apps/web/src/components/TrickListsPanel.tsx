@@ -145,7 +145,7 @@ function goalStats(list: TrickList): string {
  * list's own page, whose batch actions say how many there are).
  */
 function listStats(list: TrickList, withTricks = true): string {
-  const parts = withTricks ? [i18next.t('lists.countTricks', { count: list.itemCount })] : []
+  const parts = withTricks ? [i18next.t('common.countTricks', { count: list.itemCount })] : []
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
@@ -341,7 +341,7 @@ function PublicLists() {
       {query.isLoading ? <Loader /> : null}
       <ErrorAlert
         error={query.error}
-        title={t('common.unableLoadNoun', {
+        title={t('common.loadNounFailed', {
           noun: lowercaseFirst(t('lists.publicLists')),
         })}
       />
@@ -405,7 +405,7 @@ function ListsOverview() {
       {listsQuery.isLoading ? <Loader /> : null}
       <ErrorAlert
         error={listsQuery.error}
-        title={t('common.unableLoadNoun', {
+        title={t('common.loadNounFailed', {
           noun: entityName('list', 2),
         })}
       />
@@ -490,7 +490,6 @@ function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) 
  * name, the name linking to their profile when it is public.
  */
 function ListOwnerCredit({ list }: { list: TrickList }) {
-  const { t } = useTranslation()
   const name = accountName(list.owner, list.builtIn)
   return (
     <Group gap={6} wrap="nowrap">
@@ -502,18 +501,25 @@ function ListOwnerCredit({ list }: { list: TrickList }) {
       />
       <Text size="xs" c="dimmed">
         {/* A built-in list is Go Juggle's own, or from a site it credits. */}
-        {!list.builtIn
-          ? t('lists.shared')
-          : isGoJuggle(list.owner, true)
-            ? t('common.built')
-            : t('lists.fromThe')}
-        {list.ownerProfilePublic ? (
-          <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
-            {name}
-          </Anchor>
-        ) : (
-          name
-        )}
+        <Trans
+          i18nKey={
+            !list.builtIn
+              ? 'lists.sharedBy'
+              : isGoJuggle(list.owner, true)
+                ? 'common.builtInto'
+                : 'lists.fromThe'
+          }
+          values={{ name }}
+          components={{
+            owner: list.ownerProfilePublic ? (
+              <Anchor component={Link} to={publicProfileHref(list.owner)} size="xs">
+                {name}
+              </Anchor>
+            ) : (
+              <span />
+            ),
+          }}
+        />
       </Text>
     </Group>
   )
@@ -546,7 +552,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
                 </Menu.Item>
                 {canSetHeader || listQuery.data?.headerImageUrl ? (
                   <Menu.Item leftSection={<ListHeaderImageIcon size={14} />} onClick={openHeader}>
-                    {t('lists.headerImage2')}
+                    {t('lists.headerImage.title')}
                   </Menu.Item>
                 ) : null}
               </>
@@ -631,7 +637,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
         loggedIn ? (
           <Alert
             color={dangerColor}
-            title={t('common.unableLoadNoun', {
+            title={t('common.loadNounFailed', {
               noun: entityName('list', 1),
             })}
           >

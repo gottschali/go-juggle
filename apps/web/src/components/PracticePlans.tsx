@@ -125,7 +125,7 @@ export function PracticePlans() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {t('plans.plans')}
+            {entityName('plan', 2, 'title')}
           </Text>
           {plans.length > 0 ? (
             <Badge size="xs" color={plannedColor}>

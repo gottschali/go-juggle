@@ -1,4 +1,3 @@
-import i18next from 'i18next'
 /**
  * The app's breakpoints: the one place a screen width is named.
  *
@@ -33,12 +32,9 @@ export const breakpointCssVariables = Object.fromEntries(
  */
 export const media = {
   /** Narrower than the breakpoint, as Mantine's `hiddenFrom` and `smaller-than` draw it. */
-  below: (bp: Breakpoint) =>
-    i18next.t('app.maxWidthCalc', {
-      val: breakpoints[bp],
-    }),
+  below: (bp: Breakpoint) => `(max-width: calc(${breakpoints[bp]} - 0.1px))`,
   /** At least as wide as the breakpoint, as `visibleFrom` and `larger-than` draw it. */
-  from: (bp: Breakpoint) => i18next.t('app.minWidthVal', { val: breakpoints[bp] }),
+  from: (bp: Breakpoint) => `(min-width: ${breakpoints[bp]})`,
   /** A finger rather than a mouse is the main pointer. */
   coarsePointer: '(pointer: coarse)',
 }

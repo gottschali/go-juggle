@@ -130,14 +130,12 @@ export function SaveSiteswapsToListModal({
       ) : (
         <Stack gap="sm">
           <Text size="sm">
-            {batch.length} {batch.length === 1 ? t('common.pattern') : t('common.patterns2')}
             {notations.length > batch.length
-              ? t('lists.saveSiteswapsToList.firstMAXSAVED', {
-                  MAX_SAVED_SITESWAPS,
-                  length: notations.length,
+              ? t('lists.saveSiteswapsToList.willSaveFirst', {
+                  count: batch.length,
+                  total: notations.length,
                 })
-              : ''}{' '}
-            {t('lists.saveSiteswapsToList.savedTricksReorder')}
+              : t('lists.saveSiteswapsToList.willSave', { count: batch.length })}
           </Text>
           <SegmentedControl
             value={target}

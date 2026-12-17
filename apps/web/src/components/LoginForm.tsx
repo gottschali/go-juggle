@@ -47,7 +47,7 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
         !value
           ? t('account.enterPassword')
           : values.mode === 'register' && (value.length < 8 || value.length > 72)
-            ? t('account.use872')
+            ? t('account.passwordLength')
             : null,
     },
     validateInputOnBlur: ['username'],
@@ -111,7 +111,7 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
         <PasswordInput
           label={t('account.password')}
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          description={mode === 'register' ? t('account.872Characters') : undefined}
+          description={mode === 'register' ? t('account.passwordLength') : undefined}
           withAsterisk
           key={form.key('password')}
           {...form.getInputProps('password')}

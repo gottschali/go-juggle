@@ -91,12 +91,7 @@ function SiteswapGroupCard({
       <SiteswapLink pattern={row.siteswap} />
       <Text size="xs" c="dimmed">
         {t('plz.ballsCountPlaces', { count: row.places, balls: row.balls })}
-        {withChallenge
-          ? t('plz.donePlaces', {
-              done: row.done,
-              places: row.places,
-            })
-          : ''}
+        {withChallenge ? ` · ${t('plz.donePlaces', { done: row.done, places: row.places })}` : ''}
       </Text>
     </Stack>
   )

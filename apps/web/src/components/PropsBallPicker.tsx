@@ -1,10 +1,9 @@
-import { lowercaseFirst } from '../lib/translationText'
 import { NumberInput } from '@mantine/core'
 import { useState } from 'react'
 import { Group, Text, UnstyledButton } from '@mantine/core'
 import { accentColor } from '../colors'
 import { ballColors, themeVar } from '../colors'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 
 // Phosphor "Sphere" fill icon - inline SVG (viewBox 0 0 256 256)
 function SphereIcon({
@@ -123,11 +122,11 @@ function PickerBody({
           c="dimmed"
           style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none', whiteSpace: 'nowrap' }}
         >
-          <Text component="span" fw={700} size="md" c={accentColor}>
-            {value}
-          </Text>{' '}
-          {lowercaseFirst(t('animator.prop'))}
-          {value !== 1 ? 's' : ''}
+          <Trans
+            i18nKey="animator.countProps"
+            count={value}
+            components={{ count: <Text component="span" fw={700} size="md" c={accentColor} /> }}
+          />
         </Text>
       </Group>
     </div>

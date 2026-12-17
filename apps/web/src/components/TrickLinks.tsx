@@ -190,10 +190,10 @@ export function TrickLinks({
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          {t('common.links')}
+          {entityName('link', 2, 'title')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>{t('common.links')}</SectionTitle>
+        <SectionTitle>{entityName('link', 2, 'title')}</SectionTitle>
       )}
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">

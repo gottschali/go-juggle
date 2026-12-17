@@ -1,4 +1,3 @@
-import { lowercaseFirst } from '../../lib/translationText'
 import { Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -12,6 +11,7 @@ import { EdgeImport } from './EdgeImport'
 import { StatTile } from './OverviewTab'
 import { ProfileBadges } from './ProfileBadges'
 import { useTranslation } from 'react-i18next'
+import { entityName } from '../../lib/entityName'
 
 const PracticeMap = lazy(() => import('./PracticeMap'))
 const logs = '/profile?tab=logs'
@@ -35,7 +35,7 @@ export function ProfileStats({
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
         <StatTile
-          label={t('profile.stats.longestRun')}
+          label={t('common.longestRun')}
           value={stats.longestRun ? formatDuration(stats.longestRun.value) : '–'}
           to={recordHref(stats.longestRun)}
         />
@@ -65,7 +65,7 @@ export function ProfileStats({
           to={own ? logs : undefined}
         />
         <StatTile
-          label={t('common.sessions')}
+          label={entityName('session', 2, 'title')}
           value={number(stats.sessions)}
           to={own ? '/apps/practice-log' : undefined}
         />
@@ -80,11 +80,20 @@ export function ProfileStats({
           <Title order={4}>{t('profile.stats.practiceProp')}</Title>
           {stats.props.map((prop) => (
             <Text key={prop.prop} size="sm" tt="capitalize">
-              {prop.prop === 'unknown' ? t('profile.stats.unspecified') : prop.prop}:{' '}
-              {number(prop.attempts)} {lowercaseFirst(t('profile.stats.attempts'))}
-              {prop.qualified > 0 &&
-                prop.prop !== 'unknown' &&
-                t('profile.stats.qualified', { qualified: prop.qualified })}
+              {t('common.labelled', {
+                label: prop.prop === 'unknown' ? t('profile.stats.unspecified') : prop.prop,
+                value: [
+                  t('profile.stats.countAttempts', {
+                    count: prop.attempts,
+                    attempts: number(prop.attempts),
+                  }),
+                  prop.qualified > 0 &&
+                    prop.prop !== 'unknown' &&
+                    t('profile.stats.qualified', { qualified: prop.qualified }),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              })}
             </Text>
           ))}
         </Paper>

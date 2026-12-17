@@ -25,6 +25,7 @@ import { siteswapQueries } from '../api/siteswap'
 import { Term } from './Term'
 import { StatusMark } from './StatusMark'
 import { useTranslation, Trans } from 'react-i18next'
+import { lowercaseFirst } from '../lib/translationText'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -570,7 +571,7 @@ export function StateDiagramVisualizer({
       <Box className={styles.legend}>
         <span className={styles.legendItem}>
           <span className={styles.glyph}>↻</span>{' '}
-          <Term id="ground-state">{t('graph.stateDiagramVisualizer.groundState')}</Term>
+          <Term id="ground-state">{lowercaseFirst(t('common.groundState'))}</Term>
         </span>
         <span className={styles.legendItem}>
           <span className={styles.glyph}>·</span> <Term id="state">{t('graph.state')}</Term>

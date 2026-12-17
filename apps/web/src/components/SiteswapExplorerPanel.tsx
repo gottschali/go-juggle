@@ -1,4 +1,3 @@
-import { lowercaseFirst } from '../lib/translationText'
 import {
   ActionIcon,
   Button,
@@ -385,17 +384,15 @@ export default function SiteswapExplorerPanel() {
             <Group gap="sm">
               {info?.props !== undefined ? (
                 <Text size="xs" c="dimmed">
-                  {info.props}{' '}
-                  {info.props === 1 ? t('explorer.ball') : lowercaseFirst(t('explorer.balls'))}
+                  {t('common.countBalls', { count: info.props })}
                 </Text>
               ) : null}
               <Text size="xs" c="dimmed">
-                {t('explorer.period', { period })}
+                {t('common.periodValue', { period })}
               </Text>
               {info ? (
                 <Text size="xs" c="dimmed">
-                  {orbitCount}{' '}
-                  {orbitCount === 1 ? t('explorer.orbit') : lowercaseFirst(t('explorer.orbits'))}
+                  {t('explorer.countOrbits', { count: orbitCount })}
                 </Text>
               ) : null}
             </Group>
@@ -408,10 +405,10 @@ export default function SiteswapExplorerPanel() {
                   value: 'circle',
                   label: (
                     <>
-                      <Term id="permutation" link={false}>
-                        {t('explorer.permutation')}
-                      </Term>{' '}
-                      {t('explorer.circle')}
+                      <Trans
+                        i18nKey="explorer.permutationCircle"
+                        components={{ term: <Term id="permutation" link={false} /> }}
+                      />
                     </>
                   ),
                 },
@@ -614,7 +611,7 @@ export default function SiteswapExplorerPanel() {
               {t('explorer.repeat')}
             </Text>
             <Text size="xs" c="dimmed" ml="auto">
-              {patternCount} {patternCount === 1 ? t('common.pattern') : t('common.patterns2')}
+              {t('common.countPatterns', { count: patternCount })}
             </Text>
             <Tooltip
               label={result ? t('explorer.browseSavePatterns') : t('explorer.findStepsFill')}

@@ -12,6 +12,7 @@ import { HandSideLabel } from './HandSide'
 import { activityAchievementColor } from '../colors'
 import { MilestoneMark } from './MilestoneMark'
 import { useTranslation } from 'react-i18next'
+import { listParts } from '../lib/translationText'
 
 /** The most logs one day's details load. */
 const DAY_LIMIT = 500
@@ -58,14 +59,14 @@ export function ActivityDay({
               {title}
             </Text>
             <Text size="xs" c="dimmed">
-              {day && day.seconds > 0
-                ? t('practice.activityDay.juggledSeconds', {
-                    seconds: formatDuration(day.seconds),
-                  })
-                : t('practice.activityDay.noTimeRecorded')}
-              {day && day.sessions > 0
-                ? t('practice.activityDay.countSessions', { count: day.sessions })
-                : ''}
+              {listParts([
+                day && day.seconds > 0
+                  ? t('practice.activityDay.juggledSeconds', {
+                      seconds: formatDuration(day.seconds),
+                    })
+                  : t('practice.activityDay.noTimeRecorded'),
+                day && day.sessions > 0 && t('practice.countSessions', { count: day.sessions }),
+              ])}
             </Text>
           </div>
           <ActionIcon aria-label={t('practice.activityDay.closeDay')} onClick={onClose}>

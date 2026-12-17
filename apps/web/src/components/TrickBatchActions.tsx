@@ -26,7 +26,7 @@ import { listHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { MetricValueInput } from './MetricValueInput'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 import { entityName } from '../lib/entityName'
 
 /** Runs fn over items a few at a time, so a big batch doesn't open hundreds of requests at once. */
@@ -159,18 +159,25 @@ function BatchGoalModal({
       {done ? (
         <Stack gap="sm">
           <Text size="sm">
-            {t('tricks.batchActions.nowGoal')}{' '}
-            {goalSummary({ metric, stat, target: Number(target) })}
-            {done.listId ? (
-              <>
-                {t('tricks.batchActions.gathered')}{' '}
-                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click */}
-                <Anchor component={Link} to={listHref(done.listId)} onClick={close}>
-                  {done.listName}
-                </Anchor>
-              </>
-            ) : null}
-            .
+            <Trans
+              i18nKey={
+                done.listId ? 'tricks.batchActions.nowGoalOnList' : 'tricks.batchActions.nowGoal'
+              }
+              values={{
+                goal: goalSummary({ metric, stat, target: Number(target) }),
+                list: done.listName,
+              }}
+              components={{
+                list: done.listId ? (
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click
+                  <Anchor component={Link} to={listHref(done.listId)} onClick={close}>
+                    {done.listName}
+                  </Anchor>
+                ) : (
+                  <span />
+                ),
+              }}
+            />
           </Text>
           <Group justify="flex-end">
             <Button onClick={close}>{t('common.close')}</Button>

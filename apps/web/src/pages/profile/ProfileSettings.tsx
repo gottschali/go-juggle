@@ -27,6 +27,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { requestDeviceLocationAccess } from '../../lib/deviceLocation'
 import { publicProfileHref, trickHref } from '../../lib/routes'
 import { useTranslation } from 'react-i18next'
+import { entityName } from '../../lib/entityName'
 
 function signatureTrickID(link: string) {
   try {
@@ -219,7 +220,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
             onChange={(e) => update({ currentProjects: e.currentTarget.value })}
           />
           <Textarea
-            label={t('common.links')}
+            label={entityName('link', 2, 'title')}
             description={t('profile.settings.uRLPerLine')}
             value={links}
             onChange={(e) => setLinks(e.currentTarget.value)}

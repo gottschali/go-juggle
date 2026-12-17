@@ -8,11 +8,9 @@ import { UploadIcon } from '../../icons'
 import { EdgeCsvError, parseConnectionsCsv } from '../../lib/edgeCsv'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
+import { listParts } from '../../lib/translationText'
 
 const MY_DATA_URL = 'https://jugglingedge.com/mydata.php'
-
-const PENDING_TEXT =
-  'Events appear on the map once our event index has them and knows where they took place. That can take a few days.'
 
 const eventCount = (n: number) => i18next.t('profile.edgeImport.countJugglingEdge', { count: n })
 
@@ -29,19 +27,18 @@ function Summary({ result }: { result: EdgeImportResult }) {
       }
     >
       <Text size="sm">
-        {eventCount(result.total)}
-        {t('profile.edgeImport.placedMap', { placed: result.placed })}
-        {result.changed > 0 &&
-          t('profile.edgeImport.changedNew', {
-            changed: result.changed,
-          })}
-        {result.skippedHidden > 0 &&
-          t('profile.edgeImport.skippedHiddenHiddenEdge', {
-            skippedHidden: result.skippedHidden,
-          })}
-        {result.removed > 0 && t('profile.edgeImport.removed', { removed: result.removed })}.
+        {t('common.sentence', {
+          text: listParts([
+            eventCount(result.total),
+            t('profile.edgeImport.placedMap', { placed: result.placed }),
+            result.changed > 0 && t('profile.edgeImport.changedNew', { changed: result.changed }),
+            result.skippedHidden > 0 &&
+              t('profile.edgeImport.skippedHidden', { skippedHidden: result.skippedHidden }),
+            result.removed > 0 && t('profile.edgeImport.removed', { removed: result.removed }),
+          ]),
+        })}
       </Text>
-      {waiting > 0 && <Text size="sm">{PENDING_TEXT}</Text>}
+      {waiting > 0 && <Text size="sm">{t('profile.edgeImport.pending')}</Text>}
     </Alert>
   )
 }
@@ -62,7 +59,7 @@ function PendingNotice() {
         eventCount: eventCount(waiting),
       })}
     >
-      <Text size="sm">{PENDING_TEXT}</Text>
+      <Text size="sm">{t('profile.edgeImport.pending')}</Text>
     </Alert>
   )
 }
@@ -103,7 +100,7 @@ export function EdgeImport() {
               i18nKey="profile.edgeImport.downloadConnectionsData"
               components={{
                 b: <b />,
-                link: (
+                anchor: (
                   <Anchor href={MY_DATA_URL} target="_blank" rel="noreferrer">
                     {' '}
                   </Anchor>

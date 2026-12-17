@@ -221,8 +221,8 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
                 {trick ? trickLabel(trick) : ' '}
               </Text>
               <Text size="xs" c="dimmed">
-                {current + 1}{' '}
-                {t('practice.zenMode.lengthPlan', {
+                {t('practice.zenMode.positionInPlan', {
+                  position: current + 1,
                   length: trickEntries.length,
                 })}
               </Text>
@@ -292,7 +292,7 @@ function ZenPractice({ sessionId }: ZenPracticeProps) {
           {short ? (
             <Text size="sm" c={dangerColor} ta="center">
               {settings.minimumSeconds > 1
-                ? t('practice.zenMode.shorterMinimumMinimumSeconds', {
+                ? t('practice.shorterThanMinimum', {
                     minimumSeconds: formatDuration(settings.minimumSeconds),
                   })
                 : t('practice.shortCount')}

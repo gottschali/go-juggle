@@ -30,7 +30,7 @@ export function PracticeRoutines() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {t('plans.routines')}
+            {entityName('routine', 2, 'title')}
           </Text>
           <HelpLink topic="plans" label={t('plans.routinesBar')} />
           {templates.length > 0 ? (

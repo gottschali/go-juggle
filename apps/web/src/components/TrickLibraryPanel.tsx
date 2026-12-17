@@ -185,7 +185,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
               leftSection={<SettingsIcon size={14} />}
               onClick={() => setManageTagsOpened(true)}
             >
-              {t('tricks.manageTags2')}
+              {t('tricks.manageTags.title')}
             </Menu.Item>
             <Menu.Item
               leftSection={<ArchiveIcon size={14} />}
@@ -278,7 +278,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
       {tricksQuery.error instanceof Error ? (
         <Alert
           color={dangerColor}
-          title={t('common.unableLoadNoun', {
+          title={t('common.loadNounFailed', {
             noun: entityName('trick', 2),
           })}
         >

@@ -130,9 +130,7 @@ export function VideoPracticeTimeline({
         <div className={classes.playhead} style={{ left: pct(head) }} />
       </div>
       <div className={onVideo ? classes.trackLabels : classes.trackLabelsPlain}>
-        <span>
-          {span(duration)} {t('video.timeline.beforeStop')}
-        </span>
+        <span>{t('video.timeline.beforeStop', { span: span(duration) })}</span>
         <span>{t('common.stop')}</span>
       </div>
     </div>

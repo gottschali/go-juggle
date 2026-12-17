@@ -247,7 +247,7 @@ const defaultPropColor = (orbit: number) => animatorPropColors[orbit % animatorP
 const EDITOR_LEGEND: { label: string; color: string }[] = [
   {
     get label() {
-      return lowercaseFirst(i18next.t('animator.harness.throw'))
+      return lowercaseFirst(i18next.t('common.throw'))
     },
     color: animatorPalette.editor.thr,
   },
@@ -338,11 +338,11 @@ const KIND_LABELS: Record<ChoreoPointRef['kind'], string> = {
 }
 const HAND_LABELS = ['right hand', 'left hand']
 const pointLabel = (r: ChoreoPointRef) =>
-  i18next.t('animator.harness.valBeatVal2', {
-    val: HAND_LABELS[r.hand] ?? `hand ${r.hand}`,
-    val2: r.hand + 2 * r.slot,
-    KIND_LABELS: KIND_LABELS[r.kind],
-    val3: r.kind === 'carryVia' || r.kind === 'emptyVia' ? ` ${r.index + 1}` : '',
+  i18next.t('animator.harness.pointLabel', {
+    hand: HAND_LABELS[r.hand] ?? `hand ${r.hand}`,
+    beat: r.hand + 2 * r.slot,
+    kind: KIND_LABELS[r.kind],
+    index: r.kind === 'carryVia' || r.kind === 'emptyVia' ? ` ${r.index + 1}` : '',
   })
 
 const deriveEditDoc = (presetKey: string): EventChoreo =>

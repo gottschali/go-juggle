@@ -68,6 +68,7 @@ import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
+import { listParts } from '../lib/translationText'
 
 // ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
 const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
@@ -258,7 +259,7 @@ function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: num
           <Table.Tr>
             <Table.Th>{t('common.time')}</Table.Th>
             <Table.Th>{t('video.tracker.hand')}</Table.Th>
-            <Table.Th>{t('video.tracker.throw')}</Table.Th>
+            <Table.Th>{t('common.throw')}</Table.Th>
             <Table.Th>{t('common.height')}</Table.Th>
             <Table.Th>{t('video.tracker.vsTypical')}</Table.Th>
             <Table.Th>{t('common.dwell')}</Table.Th>
@@ -290,8 +291,10 @@ function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: num
                 <Table.Td>{thr.hand ?? thr.side}</Table.Td>
                 <Table.Td>{thr.value ?? ''}</Table.Td>
                 <Table.Td>
-                  {t('video.tracker.valCm', { val: Math.round(flight.heightM * 100) })}
-                  {flight.dropped ? t('video.tracker.dropped') : ''}
+                  {listParts([
+                    t('video.tracker.valCm', { val: Math.round(flight.heightM * 100) }),
+                    flight.dropped && t('video.tracker.dropped'),
+                  ])}
                 </Table.Td>
                 <Table.Td
                   c={off !== undefined && Math.abs(off) >= 0.2 ? warningTextColor : undefined}
@@ -520,12 +523,14 @@ export default function VideoTrackerPanel({
             <div style={{ flex: 1, minWidth: 0 }}>
               <Text fw={600}>{t('video.tracker.practiceClip')}</Text>
               <Text size="xs" c="dimmed">
-                {span(Math.round(clip.end - clip.start))}
-                {t('video.tracker.startSEnd', {
-                  start: clip.start.toFixed(1),
-                  end: clip.end.toFixed(1),
-                })}
-                {clip.crop ? t('video.tracker.cropped') : ''}
+                {listParts([
+                  span(Math.round(clip.end - clip.start)),
+                  t('video.tracker.startToEnd', {
+                    start: clip.start.toFixed(1),
+                    end: clip.end.toFixed(1),
+                  }),
+                  clip.crop && t('video.tracker.cropped'),
+                ])}
               </Text>
             </div>
             {onBackToReplay && (
@@ -732,16 +737,16 @@ export default function VideoTrackerPanel({
             </Alert>
           )}
           <Text>
-            {t('video.tracker.ballsLengthThrows', {
-              balls: analysis.balls,
-              length: analysis.throws.length,
-            })}
-            {analysis.beatSec
-              ? t('video.tracker.valBeatsSecond', {
-                  val: (1 / analysis.beatSec).toFixed(1),
-                })
-              : ''}
-            .{' '}
+            {t('common.sentence', {
+              text: listParts([
+                t('video.tracker.ballsLengthThrows', {
+                  balls: analysis.balls,
+                  length: analysis.throws.length,
+                }),
+                !!analysis.beatSec &&
+                  t('video.tracker.valBeatsSecond', { val: (1 / analysis.beatSec).toFixed(1) }),
+              ]),
+            })}{' '}
             <details>
               <summary>{t('video.tracker.analysisDetails')}</summary>
               <Text size="xs" c="dimmed">

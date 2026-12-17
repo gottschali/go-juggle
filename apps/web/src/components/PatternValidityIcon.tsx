@@ -21,11 +21,11 @@ export function PatternValidityIcon({ valid, error }: PatternValidityIconProps) 
     )
   }
   return (
-    <Tooltip label={error ?? t('siteswap.invalidSiteswap')} withArrow color={invalidColor}>
+    <Tooltip label={error ?? t('common.invalidSiteswap')} withArrow color={invalidColor}>
       <InvalidIcon
         size={20}
         color={themeVar(invalidColor)}
-        aria-label={t('siteswap.invalidSiteswap')}
+        aria-label={t('common.invalidSiteswap')}
         style={{ cursor: 'default' }}
       />
     </Tooltip>
