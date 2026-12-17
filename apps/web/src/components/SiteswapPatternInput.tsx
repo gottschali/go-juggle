@@ -20,6 +20,12 @@ interface Props {
    * kinds it does handle.
    */
   appId?: string
+  /**
+   * What takes the pattern, when that is one of the app's tools rather than
+   * the whole app: the error names it ("Slide async/sync does not handle
+   * passing"), not the app, whose other tools may handle the pattern.
+   */
+  toolLabel?: string
 }
 
 // TODO: add an option to jump to the sitewap info panel on click of the right section icon, if valid.
@@ -28,6 +34,7 @@ export function SiteswapPatternInput({
   onChange,
   label = i18next.t('common.siteswapPattern'),
   appId,
+  toolLabel,
 }: Props) {
   const { t } = useTranslation()
   const [debouncedValue] = useDebouncedValue(value, 350)
@@ -63,7 +70,7 @@ export function SiteswapPatternInput({
           <Stack gap={4}>
             <Text size="xs" c="inherit">
               {t('siteswap.labelNotHandle', {
-                label: app.label,
+                label: toolLabel ?? app.label,
                 unsupported: describeFeatures(unsupported),
                 supported: describeFeatures(app.pattern.supports),
               })}
