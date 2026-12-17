@@ -41,6 +41,14 @@ export interface SiteswapInfo {
   passing_interface?: string
   /** The same, two jugglers taking turns, in Prechac notation: 4.5p 3 3 for 966. */
   prechac?: string
+  /** What two jugglers taking turns call its throws, in Prechac order: double pass, self, self. */
+  prechac_words?: string[]
+  /**
+   * Typed in Prechac notation, the siteswap that writes it too: the vanilla
+   * one its jugglers take turns at (966 for 4.5p 3 3), or the passing one.
+   * None when the jugglers throw a fraction of a beat apart.
+   */
+  as_siteswap?: string
   slides?: Schemas['Siteswap']['slides']
   entry?: string
   exit?: string

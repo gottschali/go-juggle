@@ -27,8 +27,9 @@ import (
 // 8: every pattern has its beats, and an asterisk pattern's period and
 // catches per period count both halves.
 // 10: a passing pattern's canonical form is the same whichever juggler it
-// is written from (<34p|4p3> is <4p3|34p>), and an odd vanilla pattern has
-// its Prechac form.
+// is written from (<34p|4p3> is <4p3|34p>), an odd vanilla pattern has its
+// Prechac form and its throws' names, and a pattern written in Prechac
+// notation is read (ADR 0012).
 const SiteswapAnalysisVersion = 10
 
 // siteswapAnalysis is a siteswaps row's computed columns.

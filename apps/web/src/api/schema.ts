@@ -3923,6 +3923,7 @@ export interface components {
             Multiplex: boolean;
             Passing: boolean;
             Polyrhythm: boolean;
+            Prechac: boolean;
             Sync: boolean;
         };
         Flight: {
@@ -5103,12 +5104,27 @@ export interface components {
              */
             jugglers: number;
             /**
-             * @description The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on)
+             * @description The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on), after the number of jugglers unless that is two (3: ...)
              * @example 4.5p 3 3
              */
             prechac: string;
-            /** @description The same pattern as a siteswap: vanilla when the jugglers throw in turn, 966 for 4.5p 3 3, passing when they throw together */
-            siteswap: components["schemas"]["Siteswap"] | null;
+            /**
+             * Format: int64
+             * @description How many props all the jugglers juggle together
+             * @example 7
+             */
+            props: number;
+            /** @description The same pattern as a siteswap: vanilla when the jugglers take turns, 966 for 4.5p 3 3, passing when they throw together. Absent when they throw a fraction of a beat apart, which only Prechac notation writes */
+            siteswap?: components["schemas"]["Siteswap"];
+            /**
+             * @description What jugglers call its throws, for two jugglers taking turns: double pass, self, self for 4.5p 3 3
+             * @example [
+             *       "double pass",
+             *       "self",
+             *       "self"
+             *     ]
+             */
+            words?: string[] | null;
         };
         PreviewPracticeImportRequest: {
             /**
@@ -5650,6 +5666,11 @@ export interface components {
              * @example /api/v1/schemas/Siteswap.json
              */
             readonly $schema?: string;
+            /**
+             * @description For a pattern written in Prechac notation, the siteswap that writes it too: the vanilla one its jugglers take turns at (966 for 4.5p 3 3), or the passing one when they throw together (<4p3|34p> for 4p 3). None when they throw a fraction of a beat apart, which only Prechac notation writes
+             * @example 966
+             */
+            as_siteswap?: string;
             /** @description The pattern beat by beat, a row per juggler: each beat juggled, so a sync pair is followed by a rest beat and an asterisk is spelled out */
             beats?: (components["schemas"]["BeatToken"][] | null)[];
             /**
@@ -5789,6 +5810,15 @@ export interface components {
              * @example 4.5p 3 3
              */
             prechac?: string;
+            /**
+             * @description The names jugglers give the throws of a Prechac pattern of two jugglers taking turns, in its order: double pass, self, self for 4.5p 3 3. A throw with no name is its number
+             * @example [
+             *       "double pass",
+             *       "self",
+             *       "self"
+             *     ]
+             */
+            prechac_words?: string[] | null;
             /**
              * Format: int64
              * @description Number of props
@@ -10808,7 +10838,7 @@ export interface operations {
     "prechac-siteswap": {
         parameters: {
             query?: {
-                /** @description How many jugglers share the pattern */
+                /** @description How many jugglers share the pattern, unless it starts with its own number (3: ...) */
                 jugglers?: number;
             };
             header?: never;

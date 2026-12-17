@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { describeFeatures, featuresOf, unsupportedFeatures } from './patternFeatures'
 
 const flags = (on: Partial<Record<'Sync' | 'Multiplex' | 'Passing' | 'Polyrhythm', boolean>>) => ({
-  flags: { Sync: false, Multiplex: false, Passing: false, Polyrhythm: false, ...on },
+  flags: {
+    Sync: false,
+    Multiplex: false,
+    Passing: false,
+    Polyrhythm: false,
+    Prechac: false,
+    ...on,
+  },
 })
 
 describe('featuresOf', () => {
@@ -28,4 +35,8 @@ describe('describeFeatures', () => {
     expect(describeFeatures(['sync'])).toBe('sync')
     expect(describeFeatures(['sync', 'multiplex', 'passing'])).toBe('sync, multiplex and passing')
   })
+})
+
+it("keeps a name's capital in a sentence", () => {
+  expect(describeFeatures(['passing', 'prechac'])).toBe('passing and Prechac')
 })

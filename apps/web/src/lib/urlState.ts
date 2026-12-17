@@ -328,7 +328,7 @@ export const urlParams = {
     'retime',
   ),
   // PrechacThis's own name for it, so its links carry over (/apps/transform/prechac)
-  prechacJugglers: param('persons', parseAsWholeNumber(2, 9), 2),
+  prechacJugglers: param('persons', parseAsWholeNumber(2, 10), 2),
 
   // Tabs and modes
   profileTab: param('tab', parseAsStringLiteral(PROFILE_TABS), 'overview', TAB),

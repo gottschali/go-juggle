@@ -42,6 +42,8 @@ type Siteswap struct {
 	Inverse            string      `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
 	PassingInterface   string      `json:"passing_interface,omitempty" example:"pss" doc:"For a vanilla pattern of odd period, juggled four handed by two jugglers throwing in turn: whether each prop one juggler catches arrives as a pass (p) or a self (s), in its least rotation. Patterns sharing it are compatible"`
 	Prechac            string      `json:"prechac,omitempty" example:"4.5p 3 3" doc:"For a vanilla pattern of odd period, the same juggled four handed by two jugglers throwing in turn, in Prechac notation: one juggler's throws, halved, p marking a pass. 966 is 4.5p 3 3"`
+	PrechacWords       []string    `json:"prechac_words,omitempty" example:"[\"double pass\",\"self\",\"self\"]" doc:"The names jugglers give the throws of a Prechac pattern of two jugglers taking turns, in its order: double pass, self, self for 4.5p 3 3. A throw with no name is its number"`
+	AsSiteswap         string      `json:"as_siteswap,omitempty" example:"966" doc:"For a pattern written in Prechac notation, the siteswap that writes it too: the vanilla one its jugglers take turns at (966 for 4.5p 3 3), or the passing one when they throw together (<4p3|34p> for 4p 3). None when they throw a fraction of a beat apart, which only Prechac notation writes"`
 	Slides             []string    `json:"slides,omitempty" nullable:"false" example:"[\"3\",\"51\"]" doc:"Canonical patterns made by sliding one hand a beat, between sync and async"`
 	// Beats is the pattern beat by beat, for a metronome or an animation to
 	// step through: the beats juggled, so a sync pair is followed by a rest
@@ -78,6 +80,13 @@ func NewWithSlides(notation string) (*Siteswap, error) {
 }
 
 func newSiteswap(notation string, includeSlides bool) (*Siteswap, error) {
+	if looksLikePrechac(notation) {
+		p, err := readPrechac(notation)
+		if err != nil {
+			return nil, err
+		}
+		return p.dump(strings.Join(strings.Fields(notation), " "))
+	}
 	v, p, err := read(notation)
 	if err != nil {
 		return nil, err

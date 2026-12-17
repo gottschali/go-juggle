@@ -169,19 +169,21 @@ func (s *SiteswapService) Slide(pattern string) (*TransformResult, error) {
 // PrechacResult is a symmetric passing pattern in Prechac notation and as
 // a siteswap.
 type PrechacResult struct {
-	Prechac  string             `json:"prechac" example:"4.5p 3 3" doc:"The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on)"`
+	Prechac  string             `json:"prechac" example:"4.5p 3 3" doc:"The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on), after the number of jugglers unless that is two (3: ...)"`
 	Jugglers int                `json:"jugglers" example:"2" doc:"How many jugglers share it"`
-	Siteswap *siteswap.Siteswap `json:"siteswap" doc:"The same pattern as a siteswap: vanilla when the jugglers throw in turn, 966 for 4.5p 3 3, passing when they throw together"`
+	Props    int                `json:"props" example:"7" doc:"How many props all the jugglers juggle together"`
+	Words    []string           `json:"words,omitempty" example:"[\"double pass\",\"self\",\"self\"]" doc:"What jugglers call its throws, for two jugglers taking turns: double pass, self, self for 4.5p 3 3"`
+	Siteswap *siteswap.Siteswap `json:"siteswap,omitempty" doc:"The same pattern as a siteswap: vanilla when the jugglers take turns, 966 for 4.5p 3 3, passing when they throw together. Absent when they throw a fraction of a beat apart, which only Prechac notation writes"`
 }
 
 // maxPrechacJugglers bounds the jugglers a Prechac pattern is read for.
-const maxPrechacJugglers = 9
+const maxPrechacJugglers = 10
 
 // Prechac turns a pattern into Prechac notation, or Prechac notation into a
 // siteswap, for a number of jugglers: a vanilla siteswap, 966, juggled by
-// them throwing in turn is 4.5p 3 3, and a Prechac pattern, 4.5p 3 3 or
+// them taking turns is 4.5p 3 3, and a Prechac pattern, 4.5p 3 3 or
 // PrechacThis's [p(4.5,1,7),p(3,0,3),p(3,0,3)], is read as it is
-// (siteswap.ParsePrechac). Either way the result has both.
+// (siteswap.ParsePrechac), its own number of jugglers (3: ...) counting.
 func (s *SiteswapService) Prechac(pattern string, jugglers int) (*PrechacResult, error) {
 	if jugglers < 2 || jugglers > maxPrechacJugglers {
 		return nil, fmt.Errorf("jugglers must be between 2 and %d, not %d", maxPrechacJugglers, jugglers)
@@ -191,18 +193,18 @@ func (s *SiteswapService) Prechac(pattern string, jugglers int) (*PrechacResult,
 		if p, err = v.Prechac(jugglers); err != nil {
 			return nil, err
 		}
-	} else if strings.ContainsAny(pattern, "pP./[ ,") {
-		if p, err = siteswap.ParsePrechac(pattern, jugglers); err != nil {
-			return nil, err
-		}
-	} else {
-		return nil, fmt.Errorf("%q is neither a vanilla siteswap nor a Prechac pattern: %w", pattern, err)
+	} else if p, err = siteswap.ParsePrechac(pattern, jugglers); err != nil {
+		return nil, err
 	}
-	ss, err := p.Siteswap()
+	facts, err := siteswap.New(p.String())
 	if err != nil {
 		return nil, err
 	}
-	return &PrechacResult{Prechac: p.String(), Jugglers: jugglers, Siteswap: ss}, nil
+	res := &PrechacResult{Prechac: p.String(), Jugglers: p.Jugglers, Props: facts.Props, Words: p.Words()}
+	if res.Siteswap, err = p.Siteswap(); err != nil && !errors.Is(err, siteswap.ErrPrechacBetweenBeats) {
+		return nil, err
+	}
+	return res, nil
 }
 
 // MakeLadderText draws a pattern's ladder as text, to print or copy:

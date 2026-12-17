@@ -1,7 +1,6 @@
 import {
   Alert,
   Group,
-  NumberInput,
   Paper,
   SegmentedControl,
   Select,
@@ -12,6 +11,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
+import { JugglersIcon } from '../icons'
 import { siteswapQueries } from '../api/siteswap'
 import type { PrechacResult } from '../api/types'
 import { dangerColor } from '../colors'
@@ -43,6 +43,9 @@ const TOOL_HELP: Record<Tool, string> = {
 }
 
 const TOOLS: Tool[] = ['retime', 'slide', 'prechac']
+
+/** How many jugglers a Prechac pattern can be shared by. */
+const JUGGLER_COUNTS = ['2', '3', '4', '5', '6', '7', '8', '9', '10']
 const isTool = (value: string | undefined): value is Tool => TOOLS.includes(value as Tool)
 
 /**
@@ -99,12 +102,25 @@ export default function SiteswapTransformPanel() {
   return (
     <Stack gap="md">
       {tool === 'prechac' ? (
-        <TextInput
-          label={t('siteswap.transform.prechacPattern')}
-          placeholder="966, 4.5p 3 3"
-          value={pattern}
-          onChange={(e) => void setPattern(e.currentTarget.value)}
-        />
+        // The jugglers beside the pattern, so the notation needs no 3: prefix
+        <Group gap="xs" align="flex-end" wrap="nowrap">
+          <Select
+            label={t('siteswap.info.jugglers')}
+            leftSection={<JugglersIcon size={16} />}
+            data={JUGGLER_COUNTS}
+            value={String(jugglers)}
+            onChange={(value) => value && void setJugglers(Number(value))}
+            allowDeselect={false}
+            w={96}
+          />
+          <TextInput
+            label={t('siteswap.transform.prechacPattern')}
+            placeholder="966, 4.5p 3 3"
+            value={pattern}
+            onChange={(e) => void setPattern(e.currentTarget.value)}
+            style={{ flex: 1 }}
+          />
+        </Group>
       ) : (
         <SiteswapPatternInput
           appId="transform"
@@ -134,18 +150,6 @@ export default function SiteswapTransformPanel() {
             value={rhythm}
             onChange={(value) => value && void setRhythm(value)}
             allowDeselect={false}
-            w={120}
-          />
-        ) : null}
-        {tool === 'prechac' ? (
-          <NumberInput
-            label={t('siteswap.info.jugglers')}
-            value={jugglers}
-            onChange={(value) => typeof value === 'number' && void setJugglers(value)}
-            min={2}
-            max={9}
-            clampBehavior="strict"
-            allowDecimal={false}
             w={120}
           />
         ) : null}
@@ -189,7 +193,6 @@ export default function SiteswapTransformPanel() {
 function PrechacCard({ result }: { result: PrechacResult }) {
   const { t } = useTranslation()
   const siteswap = result.siteswap
-  if (!siteswap) return null
   return (
     <Paper p="sm">
       <Stack gap="xs">
@@ -201,14 +204,26 @@ function PrechacCard({ result }: { result: PrechacResult }) {
             {result.prechac}
           </Text>
         </Group>
-        <Group justify="space-between" wrap="wrap" gap="xs">
-          <Text size="sm">{t('siteswap.transform.asSiteswap')}</Text>
-          <SiteswapLink pattern={siteswap.notation} />
-        </Group>
+        {result.words && result.words.length > 0 ? (
+          <Group justify="space-between" wrap="wrap" gap="xs">
+            <Text size="sm">{t('siteswap.info.prechacWords')}</Text>
+            <Text size="sm">{result.words.join(', ')}</Text>
+          </Group>
+        ) : null}
+        {siteswap ? (
+          <Group justify="space-between" wrap="wrap" gap="xs">
+            <Text size="sm">{t('siteswap.transform.asSiteswap')}</Text>
+            <SiteswapLink pattern={siteswap.notation} />
+          </Group>
+        ) : (
+          <Text size="sm" c="dimmed">
+            {t('siteswap.transform.prechacOnly')}
+          </Text>
+        )}
         <Text size="sm" c="dimmed">
           {t('siteswap.transform.prechacProps', {
-            props: countOf('prop', siteswap.props ?? 0),
-            each: propsPerJuggler(siteswap.props ?? 0, result.jugglers),
+            props: countOf('prop', result.props),
+            each: propsPerJuggler(result.props, result.jugglers),
             jugglers: result.jugglers,
           })}
         </Text>

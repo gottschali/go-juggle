@@ -431,6 +431,9 @@
           "Polyrhythm": {
             "type": "boolean"
           },
+          "Prechac": {
+            "type": "boolean"
+          },
           "Sync": {
             "type": "boolean"
           }
@@ -439,7 +442,8 @@
           "Multiplex",
           "Sync",
           "Passing",
-          "Polyrhythm"
+          "Polyrhythm",
+          "Prechac"
         ],
         "type": "object"
       },
@@ -1390,28 +1394,46 @@
             "type": "integer"
           },
           "prechac": {
-            "description": "The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on)",
+            "description": "The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on), after the number of jugglers unless that is two (3: ...)",
             "examples": [
               "4.5p 3 3"
             ],
             "type": "string"
           },
-          "siteswap": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Siteswap"
-              },
-              {
-                "type": "null"
-              }
+          "props": {
+            "description": "How many props all the jugglers juggle together",
+            "examples": [
+              7
             ],
-            "description": "The same pattern as a siteswap: vanilla when the jugglers throw in turn, 966 for 4.5p 3 3, passing when they throw together"
+            "format": "int64",
+            "type": "integer"
+          },
+          "siteswap": {
+            "$ref": "#/components/schemas/Siteswap",
+            "description": "The same pattern as a siteswap: vanilla when the jugglers take turns, 966 for 4.5p 3 3, passing when they throw together. Absent when they throw a fraction of a beat apart, which only Prechac notation writes"
+          },
+          "words": {
+            "description": "What jugglers call its throws, for two jugglers taking turns: double pass, self, self for 4.5p 3 3",
+            "examples": [
+              [
+                "double pass",
+                "self",
+                "self"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
           "prechac",
           "jugglers",
-          "siteswap"
+          "props"
         ],
         "type": "object"
       },
@@ -1425,6 +1447,13 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "as_siteswap": {
+            "description": "For a pattern written in Prechac notation, the siteswap that writes it too: the vanilla one its jugglers take turns at (966 for 4.5p 3 3), or the passing one when they throw together (\u003c4p3|34p\u003e for 4p 3). None when they throw a fraction of a beat apart, which only Prechac notation writes",
+            "examples": [
+              "966"
+            ],
             "type": "string"
           },
           "beats": {
@@ -1645,6 +1674,23 @@
               "4.5p 3 3"
             ],
             "type": "string"
+          },
+          "prechac_words": {
+            "description": "The names jugglers give the throws of a Prechac pattern of two jugglers taking turns, in its order: double pass, self, self for 4.5p 3 3. A throw with no name is its number",
+            "examples": [
+              [
+                "double pass",
+                "self",
+                "self"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "props": {
             "description": "Number of props",
@@ -3147,18 +3193,18 @@
             }
           },
           {
-            "description": "How many jugglers share the pattern",
+            "description": "How many jugglers share the pattern, unless it starts with its own number (3: ...)",
             "explode": false,
             "in": "query",
             "name": "jugglers",
             "schema": {
               "default": 2,
-              "description": "How many jugglers share the pattern",
+              "description": "How many jugglers share the pattern, unless it starts with its own number (3: ...)",
               "examples": [
                 2
               ],
               "format": "int64",
-              "maximum": 9,
+              "maximum": 10,
               "minimum": 2,
               "type": "integer"
             }

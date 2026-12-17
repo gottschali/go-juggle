@@ -17,9 +17,9 @@ func TestPrechac(t *testing.T) {
 		{"4.5p 3 3", "4.5p 3 3", "966", 2},
 		{"[p(4.5,1,7),p(3,0,3),p(3,0,3)]", "4.5p 3 3", "966", 2},
 		{"4p 3", "4p 3", "<4p3|34p>", 2},
-		{"75", "7/3p₂ 5/3p₁", "75", 3},
+		{"75", "3: 2¹⁄₃p2 1²⁄₃p1", "75", 3},
 		// with spaces it is a Prechac pattern, selves of 9, 6 and 6, not 966
-		{"9 6 6", "9 6 6", "icc", 2},
+		{"9 6 6", "2: 9 6 6", "icc", 2},
 	} {
 		t.Run(tc.pattern, func(t *testing.T) {
 			res, err := s.Prechac(tc.pattern, tc.jugglers)
@@ -38,11 +38,10 @@ func TestPrechacInvalid(t *testing.T) {
 		jugglers int
 	}{
 		"one juggler":      {"966", 1},
-		"too many":         {"966", 10},
+		"too many":         {"966", 11},
 		"even period":      {"86", 2},
 		"not a pattern":    {"xyz", 2},
 		"invalid siteswap": {"965", 2},
-		"between beats":    {"1.5p1 1.5p1", 4},
 		"lands off a beat": {"4p 3 3", 2},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -50,4 +49,26 @@ func TestPrechacInvalid(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+}
+
+func TestPrechacBetweenBeats(t *testing.T) {
+	res, err := NewSiteswapService().Prechac("1.5p1 1.5p1", 4)
+	require.NoError(t, err)
+	assert.Equal(t, "4: 1.5p1 1.5p1", res.Prechac)
+	assert.Equal(t, 6, res.Props)
+	assert.Nil(t, res.Siteswap, "no siteswap writes it")
+}
+
+func TestPrechacWords(t *testing.T) {
+	res, err := NewSiteswapService().Prechac("966", 2)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"double pass", "self", "self"}, res.Words)
+}
+
+// A pattern's own number of jugglers counts over the one asked for.
+func TestPrechacOwnJugglers(t *testing.T) {
+	res, err := NewSiteswapService().Prechac("3: 7/3p2 5/3p1", 2)
+	require.NoError(t, err)
+	assert.Equal(t, 3, res.Jugglers)
+	assert.Equal(t, "75", res.Siteswap.Notation)
 }

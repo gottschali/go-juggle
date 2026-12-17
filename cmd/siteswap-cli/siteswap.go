@@ -441,7 +441,7 @@ pass. Or read a Prechac pattern, also as PrechacThis writes it, as a siteswap.
 
 Examples:
   prechac 966                        # 4.5p 3 3
-  prechac 75 --jugglers 3            # 7/3p₂ 5/3p₁
+  prechac 75 --jugglers 3            # 3: 2¹⁄₃p2 1²⁄₃p1
   prechac "4p 3"                     # <4p3|34p>
   prechac "[p(4.5,1,7),p(3,0,3),p(3,0,3)]"  # 966`,
 		Args:        cobra.ExactArgs(1),
@@ -456,9 +456,16 @@ Examples:
 			}
 			o := stdout(cmd)
 			o.Printf("%-10s %s\n", "Prechac:", res.Prechac)
-			o.Printf("%-10s %s\n", "Siteswap:", res.Siteswap.Notation)
+			if len(res.Words) > 0 {
+				o.Printf("%-10s %s\n", "Throws:", strings.Join(res.Words, ", "))
+			}
+			if res.Siteswap != nil {
+				o.Printf("%-10s %s\n", "Siteswap:", res.Siteswap.Notation)
+			} else {
+				o.Printf("%-10s %s\n", "Siteswap:", "none, its jugglers throw a fraction of a beat apart")
+			}
 			o.Printf("%-10s %d\n", "Jugglers:", res.Jugglers)
-			o.Printf("%-10s %d\n", "Props:", res.Siteswap.Props)
+			o.Printf("%-10s %d\n", "Props:", res.Props)
 			return o.err
 		},
 	}

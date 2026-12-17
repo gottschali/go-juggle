@@ -251,7 +251,7 @@ func registerSiteswapRoutes(api huma.API) {
 		Extensions:  mcpExposed,
 	}, func(_ context.Context, input *struct {
 		Pattern  string `path:"pattern" maxLength:"512" example:"966" doc:"A vanilla siteswap, or a pattern in Prechac notation"`
-		Jugglers int    `query:"jugglers" default:"2" minimum:"2" maximum:"9" example:"2" doc:"How many jugglers share the pattern"`
+		Jugglers int    `query:"jugglers" default:"2" minimum:"2" maximum:"10" example:"2" doc:"How many jugglers share the pattern, unless it starts with its own number (3: ...)"`
 	}) (*prechacOutput, error) {
 		res, err := sss.Prechac(input.Pattern, input.Jugglers)
 		if err != nil {
