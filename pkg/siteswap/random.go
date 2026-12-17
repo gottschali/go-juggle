@@ -152,10 +152,11 @@ func VanillaPeriodWeights(props int, maxHeight Height, maxPeriod int) []float64 
 	return walks
 }
 
-// binomial is n choose k, capped well above anything worth counting so that
-// it cannot overflow.
+// binomial is n choose k, capped at a value far above maxWeightStates: the
+// caller only compares it with that, and the cap keeps the product below
+// 2^31, so it cannot overflow the 32-bit int of the wasm build.
 func binomial(n, k int) int {
-	const limit = 1 << 40
+	const limit = 1 << 20
 	r := 1
 	for i := 1; i <= k; i++ {
 		r = r * (n - k + i) / i
