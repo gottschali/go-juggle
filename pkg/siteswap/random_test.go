@@ -61,5 +61,5 @@ func TestRandomVanillaReachesThePatterns(t *testing.T) {
 			seen[n] = true
 		}
 	}
-	assert.Equal(t, len(want), len(seen), "reached %d of %d patterns", len(seen), len(want))
+	assert.Len(t, seen, len(want), "reached %d of %d patterns", len(seen), len(want))
 }
