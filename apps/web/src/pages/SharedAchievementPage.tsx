@@ -18,15 +18,15 @@ export default function SharedAchievementPage() {
     <Container size="sm">
       {query.isError ? (
         query.error instanceof HTTPError && query.error.response.status === 404 ? (
-          <Title order={2}>{t('sharing.achievementUnavailable', 'Achievement unavailable')}</Title>
+          <Title order={2}>{t('goals.sharedAchievement.achievementUnavailable')}</Title>
         ) : (
           <ErrorAlert
             error={query.error}
-            title={t('sharing.couldNotLoadTheAchievement', 'Could not load the achievement')}
+            title={t('goals.sharedAchievement.loadAchievementFailed')}
           />
         )
       ) : !query.data ? (
-        <Loader aria-label={t('sharing.loadingAchievement', 'Loading achievement')} />
+        <Loader aria-label={t('goals.sharedAchievement.loadingAchievement')} />
       ) : (
         <Paper p="lg">
           <Stack align="flex-start">
@@ -40,7 +40,7 @@ export default function SharedAchievementPage() {
             )}
             {query.data.trickId && (
               <Anchor component={Link} to={trickHref(query.data.trickId)}>
-                {t('sharing.openTrick', 'Open trick')}
+                {t('goals.sharedAchievement.openTrick')}
               </Anchor>
             )}
           </Stack>

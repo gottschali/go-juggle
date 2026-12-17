@@ -59,20 +59,16 @@ export function ActivityDay({
             </Text>
             <Text size="xs" c="dimmed">
               {day && day.seconds > 0
-                ? t('activity.juggledSeconds', 'Juggled {{seconds}}', {
+                ? t('practice.activityDay.juggledSeconds', {
                     seconds: formatDuration(day.seconds),
                   })
-                : t('activity.noTimeRecorded', 'No time recorded')}
+                : t('practice.activityDay.noTimeRecorded')}
               {day && day.sessions > 0
-                ? t('shared.countSessions2', {
-                    defaultValue_one: ', {{count}} session',
-                    defaultValue_other: ', {{count}} sessions',
-                    count: day.sessions,
-                  })
+                ? t('practice.activityDay.countSessions', { count: day.sessions })
                 : ''}
             </Text>
           </div>
-          <ActionIcon aria-label={t('activity.closeTheDay', 'Close the day')} onClick={onClose}>
+          <ActionIcon aria-label={t('practice.activityDay.closeDay')} onClick={onClose}>
             <RemoveIcon size={14} />
           </ActionIcon>
         </Group>
@@ -91,7 +87,7 @@ export function ActivityDay({
                 )}
                 <Text size="sm" fw={goal.milestone ? 700 : undefined}>
                   <Anchor component={Link} to={trickHref(goal.trickId)}>
-                    {goal.trick.name ?? goal.trick.siteswap ?? t('shared.trick', 'Trick')}
+                    {goal.trick.name ?? goal.trick.siteswap ?? t('common.trick')}
                   </Anchor>
                   : {goalSummary(goal)}
                 </Text>
@@ -101,7 +97,7 @@ export function ActivityDay({
         ) : null}
         {!day || day.logs === 0 ? (
           <Text size="sm" c="dimmed">
-            {t('activity.noLogsThisDay', 'No logs this day.')}
+            {t('practice.activityDay.noLogsDay')}
           </Text>
         ) : logsQuery.isLoading ? (
           <Loader size="xs" />
@@ -123,7 +119,7 @@ export function ActivityDay({
                   </Table.Td>
                   <Table.Td>
                     <Anchor component={Link} to={trickHref(l.trickId)} size="sm">
-                      {trickNames.get(l.trickId) ?? t('shared.trick', 'Trick')}
+                      {trickNames.get(l.trickId) ?? t('common.trick')}
                     </Anchor>
                   </Table.Td>
                   <Table.Td>

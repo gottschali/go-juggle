@@ -32,12 +32,8 @@ function ScheduleNote({ due }: { due: DueTrick }) {
         <Tooltip
           label={
             due.ease !== null
-              ? t(
-                  'ui.theIntervalTheLastGradeProducedEase',
-                  'The interval the last grade produced, ease {{ease}}',
-                  { ease: due.ease.toFixed(2) },
-                )
-              : t('ui.theIntervalTheLastGradeProduced', 'The interval the last grade produced')
+              ? t('plans.reviewQueue.intervalLastGradeProduced', { ease: due.ease.toFixed(2) })
+              : t('plans.reviewQueue.intervalLastGrade')
           }
         >
           <Text size="xs" c="dimmed">
@@ -45,25 +41,16 @@ function ScheduleNote({ due }: { due: DueTrick }) {
           </Text>
         </Tooltip>
       ) : (
-        <Tooltip
-          label={t(
-            'ui.snoozedRatherThanGradedADueDateWithNo',
-            'Snoozed rather than graded: a due date with no interval behind it yet',
-          )}
-        >
+        <Tooltip label={t('plans.reviewQueue.snoozedRatherGraded')}>
           <Text size="xs" c="dimmed">
-            {t('shared.new', 'new')}
+            {t('plans.reviewQueue.new')}
           </Text>
         </Tooltip>
       )}
       {due.lapses > 0 ? (
         <StatusMark
           color={overdueColor}
-          tooltip={t('shared.failedCountTimes', {
-            defaultValue_one: 'Failed {{count}} time',
-            defaultValue_other: 'Failed {{count}} times',
-            count: due.lapses,
-          })}
+          tooltip={t('plans.reviewQueue.failedCountTimes', { count: due.lapses })}
         >
           {due.lapses}x
         </StatusMark>
@@ -76,14 +63,8 @@ function ScheduleNote({ due }: { due: DueTrick }) {
 export function ConstrainedNote() {
   const { t } = useTranslation()
   return (
-    <StatusMark
-      icon={FilterIcon}
-      tooltip={t(
-        'ui.onlyTricksThatKeepToThisSessions',
-        "Only tricks that keep to this session's constraints",
-      )}
-    >
-      {t('ui.constrained', 'Constrained')}
+    <StatusMark icon={FilterIcon} tooltip={t('plans.reviewQueue.tricksKeepSessions')}>
+      {t('plans.reviewQueue.constrained')}
     </StatusMark>
   )
 }
@@ -106,7 +87,7 @@ function DueRow({
     <Group gap="xs" wrap="nowrap" align="center">
       <Group gap={6} wrap="nowrap" flex={1} miw={0}>
         <Tooltip
-          label={t('ui.nameDueRelativeTime', '{{name}}: due {{relativeTime}}', {
+          label={t('plans.reviewQueue.nameDueRelativeTime', {
             name,
             relativeTime: relativeTime(due.dueAt),
           })}
@@ -121,10 +102,10 @@ function DueRow({
         <LogTrickButton size="md" trickName={name} onLog={() => onLog(due.trick.id)} />
       ) : null}
       <AddToUpNextButton trickId={due.trick.id} trickName={name} compact />
-      <Tooltip label={t('ui.snoozePushItsNextReviewOut', 'Snooze: push its next review out')}>
+      <Tooltip label={t('plans.reviewQueue.snoozePushNext')}>
         <ActionIcon
           color={neutralColor}
-          aria-label={t('shared.snoozeName', 'Snooze {{name}}', { name })}
+          aria-label={t('common.snoozeName', { name })}
           onClick={() => snooze.mutate()}
           loading={snooze.isPending}
         >
@@ -166,7 +147,7 @@ export function ReviewQueue({
     <Stack gap={4}>
       <Group gap={4}>
         <Text size="sm" fw={500}>
-          {t('ui.dueForReview', 'Due for review')}
+          {t('plans.reviewQueue.dueReview')}
         </Text>
         <Badge size="xs" color={dueColor}>
           {due.length}
@@ -186,8 +167,8 @@ export function ReviewQueue({
           w="fit-content"
         >
           {showAll
-            ? t('shared.showFewer', 'Show fewer')
-            : t('ui.showAllLength', 'Show all {{length}}', { length: due.length })}
+            ? t('common.showFewer')
+            : t('plans.reviewQueue.showLength', { length: due.length })}
         </Button>
       ) : null}
     </Stack>

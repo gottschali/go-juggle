@@ -53,34 +53,30 @@ function ForgottenSession({
   return (
     <Group gap={2} wrap="nowrap">
       <Tooltip
-        label={t(
-          'logs.sessionNeverEndedSetEndTime',
-          '{{session}} was never ended: set when it ended',
-          {
-            session: t('logs.yourSessionFromStarted', 'Your session from {{started}}', { started }),
-          },
-        )}
+        label={t('practice.activeSessionIndicator.sessionNeverEnded', {
+          session: t('practice.sessionStarted', { started }),
+        })}
       >
         <UnstyledButton
           component={Link}
           to={sessionHref(session.id)}
-          aria-label={t('logs.goToTheUnendedSession', 'Go to the unended session')}
+          aria-label={t('practice.activeSessionIndicator.goUnendedSession')}
         >
           <Group gap={6} wrap="nowrap">
             <span className={classes.forgottenDot} />
             <Text size="sm" fw={500} c={warningTextColor}>
-              {t('logs.unendedSession', 'Unended session')}
+              {t('practice.activeSessionIndicator.unendedSession')}
             </Text>
           </Group>
         </UnstyledButton>
       </Tooltip>
       {suggestedEnd ? (
         <>
-          <Tooltip label={t('logs.sayWhenItEnded', 'Say when it ended')}>
+          <Tooltip label={t('practice.activeSessionIndicator.sayWhenEnded')}>
             <ActionIcon
               size="xs"
               color={dangerColor}
-              aria-label={t('logs.endTheUnendedSession', 'End the unended session')}
+              aria-label={t('practice.activeSessionIndicator.endUnendedSession')}
               onClick={() => setAsking(true)}
             >
               <RemoveIcon size={12} />
@@ -118,11 +114,11 @@ function DismissSession({ session }: { session: PracticeSession }) {
   })
   return (
     <>
-      <Tooltip label={t('logs.endThisSession', 'End this session')}>
+      <Tooltip label={t('practice.activeSessionIndicator.endSession')}>
         <ActionIcon
           size="xs"
           color={dangerColor}
-          aria-label={t('logs.endThisSession', 'End this session')}
+          aria-label={t('practice.activeSessionIndicator.endSession')}
           onClick={() => setAsking(true)}
         >
           <RemoveIcon size={12} />
@@ -131,22 +127,18 @@ function DismissSession({ session }: { session: PracticeSession }) {
       <Modal
         opened={asking}
         onClose={() => setAsking(false)}
-        title={t('logs.endThisSession2', 'End this session?')}
+        title={t('practice.activeSessionIndicator.endThis')}
         centered
       >
         <Stack gap="sm">
           <Text size="sm">
-            {t(
-              'logs.endSessionConfirmation',
-              'Your session has been running since {{started}}. Ending it now closes it and grades the tricks you practised; what you logged stays either way.',
-              {
-                started: clockTime(session.startedAt),
-              },
-            )}
+            {t('practice.activeSessionIndicator.sessionRunningSince', {
+              started: clockTime(session.startedAt),
+            })}
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button variant="default" onClick={() => setAsking(false)}>
-              {t('logs.keepPractising', 'Keep practising')}
+              {t('practice.activeSessionIndicator.keepPractising')}
             </Button>
             <Button
               color={dangerColor}
@@ -154,7 +146,7 @@ function DismissSession({ session }: { session: PracticeSession }) {
               loading={end.isPending}
               data-autofocus
             >
-              {t('logs.endSession', 'End session')}
+              {t('practice.endSession2')}
             </Button>
           </Group>
         </Stack>
@@ -168,16 +160,12 @@ function RunningSession({ session }: { session: PracticeSession }) {
   const now = useNow()
   const paused = isPaused(session)
   const label = paused
-    ? t('logs.practiceSessionPausedSinceClockTime', 'Practice session paused since {{clockTime}}', {
+    ? t('practice.activeSessionIndicator.sessionPaused', {
         clockTime: clockTime(session.pausedAt!),
       })
-    : t(
-        'logs.practiceSessionRunningSinceClockTime',
-        'Practice session running since {{clockTime}}',
-        {
-          clockTime: clockTime(session.startedAt),
-        },
-      )
+    : t('practice.activeSessionIndicator.sessionRunning', {
+        clockTime: clockTime(session.startedAt),
+      })
   const clock = formatClock(practicedSeconds(session, now))
   return (
     <Group gap={2} wrap="nowrap">
@@ -186,11 +174,7 @@ function RunningSession({ session }: { session: PracticeSession }) {
           component={Link}
           to={sessionHref(session.id)}
           // The clock is the visible text, so the name carries it too.
-          aria-label={t(
-            'logs.goToTheRunningPracticeSessionClock',
-            'Go to the running practice session, {{clock}}',
-            { clock },
-          )}
+          aria-label={t('practice.activeSessionIndicator.goRunningPractice', { clock })}
         >
           <Group gap={6} wrap="nowrap">
             <span className={paused ? classes.pausedDot : classes.dot} />

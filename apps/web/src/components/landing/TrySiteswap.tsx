@@ -27,13 +27,13 @@ export function TrySiteswap() {
         <Group align="flex-end" gap="sm" wrap="nowrap" flex={1} miw={240}>
           <Box flex={1}>
             <SiteswapPatternInput
-              label={t('ui.tryASiteswap', 'Try a siteswap')}
+              label={t('landing.trySiteswap')}
               value={pattern}
               onChange={setPattern}
             />
           </Box>
           <Button type="submit" size="md" leftSection={<SiteswapInfoIcon />} mb={1}>
-            {t('shared.info', 'Info')}
+            {t('landing.info')}
           </Button>
         </Group>
         <Button
@@ -44,7 +44,7 @@ export function TrySiteswap() {
           leftSection={<PlayIcon />}
           mb={1}
         >
-          {t('shared.play', 'Play')}
+          {t('common.play')}
         </Button>
       </Group>
     </form>

@@ -20,10 +20,10 @@ export function LogTrickButton({
 }) {
   const { t } = useTranslation()
   return (
-    <Tooltip label={t('trick.logTrickNameBelow', 'Log {{trickName}} below', { trickName })}>
+    <Tooltip label={t('practice.logTrickNameBelow', { trickName })}>
       <ActionIcon
         size={size}
-        aria-label={t('trick.logTrickName', 'Log {{trickName}}', { trickName })}
+        aria-label={t('practice.logTrickName', { trickName })}
         onClick={onLog}
       >
         <CatchesIcon size={size === 'sm' ? 14 : 16} />

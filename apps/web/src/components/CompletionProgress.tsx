@@ -33,7 +33,7 @@ export function CompletionProgress({
     <div>
       <Progress.Root size={size}>
         <Tooltip
-          label={t('ui.pctOfNounAchieved', '{{pct}}% of {{noun}} achieved', {
+          label={t('practice.completionProgress.pctNounAchieved', {
             pct: pct(total),
             noun,
           })}
@@ -41,20 +41,16 @@ export function CompletionProgress({
           <Progress.Section
             value={total * 100}
             color={achievedColor}
-            aria-label={t('ui.nounAchieved', '{{noun}} achieved', { noun })}
+            aria-label={t('practice.completionProgress.nounAchieved', { noun })}
           />
         </Tooltip>
         <Tooltip
-          label={t(
-            'ui.pctOfTheWayCountingProgressOnOpenNoun',
-            '{{pct}}% of the way, counting progress on open {{noun}}',
-            { pct: pct(relative), noun },
-          )}
+          label={t('practice.completionProgress.pctWayCounting', { pct: pct(relative), noun })}
         >
           <Progress.Section
             value={extra * 100}
             color={partialColor}
-            aria-label={t('ui.progressOnOpenNoun', 'Progress on open {{noun}}', { noun })}
+            aria-label={t('practice.completionProgress.progressOpenNoun', { noun })}
           />
         </Tooltip>
       </Progress.Root>
@@ -64,13 +60,13 @@ export function CompletionProgress({
             <Text span fw={700} c={achievedColor}>
               {pct(total)}%
             </Text>{' '}
-            {t('ui.complete', 'complete')}
+            {t('practice.completionProgress.complete')}
           </Text>
           <Text size="xs" c="dimmed">
             <Text span fw={700} c={partialTextColor}>
               {pct(relative)}%
             </Text>{' '}
-            {t('ui.ofTheWay', 'of the way')}
+            {t('practice.completionProgress.way')}
           </Text>
           {note}
         </Group>

@@ -17,23 +17,15 @@ export function PatternValidityIcon({ valid, error }: PatternValidityIconProps) 
   const { t } = useTranslation()
   if (valid) {
     return (
-      <ValidIcon
-        size={20}
-        color={themeVar(validColor)}
-        aria-label={t('ui.validSiteswap', 'Valid siteswap')}
-      />
+      <ValidIcon size={20} color={themeVar(validColor)} aria-label={t('siteswap.validSiteswap')} />
     )
   }
   return (
-    <Tooltip
-      label={error ?? t('ui.invalidSiteswap2', 'Invalid siteswap')}
-      withArrow
-      color={invalidColor}
-    >
+    <Tooltip label={error ?? t('siteswap.invalidSiteswap')} withArrow color={invalidColor}>
       <InvalidIcon
         size={20}
         color={themeVar(invalidColor)}
-        aria-label={t('ui.invalidSiteswap2', 'Invalid siteswap')}
+        aria-label={t('siteswap.invalidSiteswap')}
         style={{ cursor: 'default' }}
       />
     </Tooltip>

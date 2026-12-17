@@ -41,10 +41,10 @@ const DAY_MS = 86_400_000
 /** How a goal's predicted day sits with its deadline. */
 const deadlineNote = (eta: Date, deadline: Date) =>
   eta.getTime() <= deadline.getTime()
-    ? i18next.t('trick.beforeItsFormatDeadline', ', before its {{format}} deadline', {
+    ? i18next.t('tricks.progressionChart.beforeFormatDeadline', {
         format: dateFormat.format(deadline),
       })
-    : i18next.t('trick.afterItsFormatDeadline', ', after its {{format}} deadline', {
+    : i18next.t('tricks.progressionChart.afterFormatDeadline', {
         format: dateFormat.format(deadline),
       })
 
@@ -131,7 +131,7 @@ export function TrickProgressionChart({
         <Group gap="xs">
           <SegmentedControl
             size="xs"
-            aria-label={t('trick.lookBackOver', 'Look back over')}
+            aria-label={t('tricks.progressionChart.lookBack')}
             value={windowValue}
             onChange={(v) => setWindowValue(v as ProgressionWindow)}
             data={progressionWindows.map(({ value, label }) => ({ value, label }))}
@@ -139,30 +139,30 @@ export function TrickProgressionChart({
           {canSwitch ? (
             <SegmentedControl
               size="xs"
-              aria-label={t('trick.readRunsAs', 'Read runs as')}
+              aria-label={t('tricks.progressionChart.readRuns')}
               value={metric}
               onChange={(v) => setMetric(v as Metric)}
               data={[
-                { value: 'catches', label: t('shared.catchesLabel', 'Catches') },
-                { value: 'duration', label: t('shared.time', 'Time') },
+                { value: 'catches', label: t('common.catches') },
+                { value: 'duration', label: t('common.time') },
               ]}
             />
           ) : null}
         </Group>
         <SegmentedControl
           size="xs"
-          aria-label={t('trick.showAs', 'Show as')}
+          aria-label={t('tricks.progressionChart.show')}
           value={view}
           onChange={(v) => setView(v as 'chart' | 'table')}
           data={[
-            { value: 'chart', label: t('shared.chart', 'Chart') },
-            { value: 'table', label: t('shared.table', 'Table') },
+            { value: 'chart', label: t('common.chart') },
+            { value: 'table', label: t('common.table') },
           ]}
         />
       </Group>
       {days.length === 0 ? (
         <Text size="xs" c="dimmed">
-          {t('trick.noRunsToChartYet', 'No {{entity}} to chart yet.', {
+          {t('tricks.progressionChart.noEntityChart', {
             entity: entityName('run', 0),
           })}
         </Text>
@@ -176,12 +176,12 @@ export function TrickProgressionChart({
           series={[
             {
               name: 'best',
-              label: t('trick.bestOfTheDay', 'Best of the day'),
+              label: t('tricks.progressionChart.bestDay'),
               color: progressionColors.day,
             },
             {
               name: 'record',
-              label: t('shared.record', 'Record'),
+              label: t('common.record'),
               color: progressionColors.record,
               curveType: 'stepAfter',
             },
@@ -201,8 +201,8 @@ export function TrickProgressionChart({
           referenceLines={lines.map((l) => ({
             y: l.target,
             label: l.met
-              ? t('trick.goalTargetMet', 'Goal {{target}}, met', { target: format(l.target) })
-              : t('trick.goalTarget', 'Goal {{target}}', { target: format(l.target) }),
+              ? t('tricks.progressionChart.goalTargetMet', { target: format(l.target) })
+              : t('tricks.progressionChart.goalTarget', { target: format(l.target) }),
             labelPosition: 'insideTopRight',
             color: progressionColors.goal,
             strokeDasharray: '2 3',
@@ -253,20 +253,20 @@ export function TrickProgressionChart({
                   </Text>
                   {best != null ? (
                     <Text size="sm" fw={600}>
-                      {t('shared.labelWithColon', '{{label}}:', {
-                        label: t('shared.best', 'Best'),
+                      {t('common.label', {
+                        label: t('common.best'),
                       })}{' '}
                       {format(best)}
                     </Text>
                   ) : null}
                   {record != null ? (
                     <Text size="xs">
-                      {t('trick.record2', 'Record:')} {format(record)}
+                      {t('tricks.progressionChart.record')} {format(record)}
                     </Text>
                   ) : null}
                   {best == null && ahead != null ? (
                     <Text size="xs">
-                      {t('trick.trendAbout', 'Trend: about')} {format(ahead)}
+                      {t('tricks.progressionChart.trend')} {format(ahead)}
                     </Text>
                   ) : null}
                 </Paper>
@@ -279,9 +279,9 @@ export function TrickProgressionChart({
           <Table striped>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>{t('trick.day', 'Day')}</Table.Th>
-                <Table.Th ta="right">{t('shared.best', 'Best')}</Table.Th>
-                <Table.Th ta="right">{t('shared.record', 'Record')}</Table.Th>
+                <Table.Th>{t('tricks.progressionChart.day')}</Table.Th>
+                <Table.Th ta="right">{t('common.best')}</Table.Th>
+                <Table.Th ta="right">{t('common.record')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -301,8 +301,8 @@ export function TrickProgressionChart({
           <Text key={l.goal.id} size="xs">
             {t(
               l.goal.deadline
-                ? 'shared.goalProgressEstimateWithDeadline'
-                : 'shared.goalProgressEstimate',
+                ? 'tricks.progressionChart.goalTargetFormatRate'
+                : 'tricks.progressionChart.goalTargetFormat',
               {
                 goal: entityName('goal', 1, 'title'),
                 target: format(l.target),
@@ -317,40 +317,25 @@ export function TrickProgressionChart({
       )}
       {truncated && windowDays > 90 ? (
         <Text size="xs" c="dimmed">
-          {t(
-            'trick.fromYourNewestLengthLogsOlderOnesAreLeft',
-            'From your newest {{length}} logs; older ones are left out.',
-            { length: logs.length },
-          )}
+          {t('tricks.progressionChart.newestLengthLogs', { length: logs.length })}
         </Text>
       ) : null}
       {prediction ? (
         <Text size="xs">
-          {t(
-            'trick.dailyBestPrediction',
-            'At this rate, a day’s best will be about {{best}} by {{date}}.',
-            {
-              best: format(prediction.value),
-              date: tickFormat.format(prediction.t),
-            },
-          )}
+          {t('tricks.progressionChart.rateDaysBest', {
+            best: format(prediction.value),
+            date: tickFormat.format(prediction.t),
+          })}
         </Text>
       ) : showTrend && !fit.fitsRecent ? (
         <Text size="xs" c="dimmed">
-          {t(
-            'trick.yourRecentDaysHaveLeftThisWindowsTrend',
-            "Your recent days have left this window's trend behind; a shorter window predicts from them.",
-          )}
+          {t('tricks.progressionChart.recentDaysLeft')}
         </Text>
       ) : days.length > 0 && !showTrend ? (
         <Text size="xs" c="dimmed">
           {fit == null
-            ? t(
-                'trick.aTrendShowsFromTrendMinDaysOfPractice',
-                'A trend shows from {{TREND_MIN_DAYS}} days of practice over two weeks.',
-                { TREND_MIN_DAYS },
-              )
-            : t('trick.noClearTrendInTheRecentDaysYet', 'No clear trend in the recent days yet.')}
+            ? t('tricks.progressionChart.trendShowsMIN', { TREND_MIN_DAYS })
+            : t('tricks.progressionChart.noClearTrend')}
         </Text>
       ) : null}
     </Stack>

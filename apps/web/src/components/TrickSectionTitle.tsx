@@ -34,7 +34,7 @@ export function EditableSectionTitle({
     <Group gap={4}>
       <SectionTitle>{children}</SectionTitle>
       {editing ? null : (
-        <Tooltip label={adding ? t('common:close', 'Close') : addLabel}>
+        <Tooltip label={adding ? t('common.close') : addLabel}>
           <ActionIcon size="sm" aria-label={addLabel} onClick={onToggle}>
             {adding ? <CloseAddFormIcon size={12} /> : <AddIcon size={12} />}
           </ActionIcon>

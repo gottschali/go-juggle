@@ -50,7 +50,7 @@ export function PropsBallPicker(props: PropsBallPickerProps) {
   const { max = 9 } = props
 
   if (props.mode === 'input') {
-    const { value, onChange, label = t('shared.props', 'Props'), min, w } = props
+    const { value, onChange, label = t('common.props'), min, w } = props
     return <NumberInput label={label} min={min} max={max} value={value} onChange={onChange} w={w} />
   }
 
@@ -76,7 +76,7 @@ function PickerBody({
   return (
     <div>
       <Text size="sm" fw={600} mb={7} lh={1.3}>
-        {t('shared.props', 'Props')}
+        {t('common.props')}
       </Text>
       <Group gap={12} align="center" wrap="nowrap">
         <Group
@@ -91,12 +91,8 @@ function PickerBody({
             return (
               <UnstyledButton
                 key={n}
-                aria-label={
-                  n > 1 ? t('ui.nProps', '{{n}} props', { n }) : t('ui.nProp', '{{n}} prop', { n })
-                }
-                title={
-                  n > 1 ? t('ui.nProps', '{{n}} props', { n }) : t('ui.nProp', '{{n}} prop', { n })
-                }
+                aria-label={n > 1 ? t('animator.nProps', { n }) : t('animator.nProp', { n })}
+                title={n > 1 ? t('animator.nProps', { n }) : t('animator.nProp', { n })}
                 onMouseEnter={() => setHover(n)}
                 onClick={() => onChange(n)}
                 style={{
@@ -130,7 +126,7 @@ function PickerBody({
           <Text component="span" fw={700} size="md" c={accentColor}>
             {value}
           </Text>{' '}
-          {lowercaseFirst(t('shared.prop', 'prop'))}
+          {lowercaseFirst(t('animator.prop'))}
           {value !== 1 ? 's' : ''}
         </Text>
       </Group>

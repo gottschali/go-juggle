@@ -27,17 +27,17 @@ export const PATTERN_SITES: PatternSite[] = [
     id: 'passist',
     name: 'passist',
     get description() {
-      return i18next.t('shared.animationMadeForPassing', 'Animation, made for passing')
+      return i18next.t('tricks.sites.animationMadePassing')
     },
     href: (p, jugglers) => `https://www.passist.org/siteswap/${enc(p)}?jugglers=${jugglers}`,
   },
   {
     id: 'jugglinglab',
     get name() {
-      return i18next.t('shared.jugglingLab', 'Juggling Lab')
+      return i18next.t('tricks.sites.jugglingLab')
     },
     get description() {
-      return i18next.t('shared.animationOfAnySiteswap', 'Animation of any siteswap')
+      return i18next.t('tricks.sites.animationSiteswap')
     },
     // Its own notation has no polyrhythms: documented at jugglinglab.org/html/animinfo.html.
     supports: ['sync', 'multiplex', 'passing'],
@@ -46,20 +46,20 @@ export const PATTERN_SITES: PatternSite[] = [
   {
     id: 'juggling-records',
     get name() {
-      return i18next.t('shared.jugglingRecords', 'Juggling Records')
+      return i18next.t('common.jugglingRecords')
     },
     get description() {
-      return i18next.t('shared.recordsForThePattern', 'Records for the pattern')
+      return i18next.t('tricks.sites.recordsPattern')
     },
     href: (p) => `https://www.juggling-records.com/search?keywords=${enc(p)}`,
   },
   {
     id: 'juggle-wiki',
     get name() {
-      return i18next.t('shared.juggleWiki', 'Juggle Wiki')
+      return i18next.t('tricks.sites.juggleWiki')
     },
     get description() {
-      return i18next.t('shared.wikiPagesNamingThePattern', 'Wiki pages naming the pattern')
+      return i18next.t('tricks.sites.wikiPagesNaming')
     },
     href: (p) => `https://juggle.fandom.com/wiki/Special:Search?query=${enc(p)}`,
   },

@@ -22,8 +22,8 @@ export function MergeGuestForm({ onDone }: { onDone?: () => void }) {
     mode: 'uncontrolled',
     initialValues: { email: '', password: '', keep: 'keep' },
     validate: {
-      email: isEmail(t('shared.enterAnEmailAddress', 'Enter an email address')),
-      password: (value) => (value ? null : t('shared.enterAPassword', 'Enter a password')),
+      email: isEmail(t('account.enterEmailAddress')),
+      password: (value) => (value ? null : t('account.enterPassword')),
     },
   })
   const mutation = useMutation({
@@ -48,11 +48,9 @@ export function MergeGuestForm({ onDone }: { onDone?: () => void }) {
   return (
     <form onSubmit={form.onSubmit((values) => mutation.mutate(values))}>
       <Stack gap="xs" maw={360}>
-        <Text size="sm">
-          {t('account.logInToYourAccountOnThisDevice', 'Log in to your account on this device.')}
-        </Text>
+        <Text size="sm">{t('account.logAccountDevice')}</Text>
         <TextInput
-          label={t('shared.email', 'Email')}
+          label={t('common.email')}
           type="email"
           autoComplete="email"
           withAsterisk
@@ -60,28 +58,28 @@ export function MergeGuestForm({ onDone }: { onDone?: () => void }) {
           {...form.getInputProps('email')}
         />
         <PasswordInput
-          label={t('shared.password', 'Password')}
+          label={t('account.password')}
           autoComplete="current-password"
           withAsterisk
           key={form.key('password')}
           {...form.getInputProps('password')}
         />
         <Radio.Group
-          label={t('account.whatYouPractisedAsAGuest', 'What you practised as a guest')}
+          label={t('account.whatPractisedGuest')}
           key={form.key('keep')}
           {...form.getInputProps('keep')}
         >
           <Stack gap={4} mt={4}>
-            <Radio value="keep" label={t('account.addItToThisAccount', 'Add it to this account')} />
-            <Radio value="drop" label={t('account.discardIt', 'Discard it')} />
+            <Radio value="keep" label={t('account.addAccount')} />
+            <Radio value="drop" label={t('account.discard')} />
           </Stack>
         </Radio.Group>
         <Group>
           <Button type="submit" loading={mutation.isPending}>
-            {t('shared.logIn', 'Log in')}
+            {t('common.logIn')}
           </Button>
         </Group>
-        <ErrorAlert error={mutation.error} title={t('shared.loginFailed', 'Login failed')} />
+        <ErrorAlert error={mutation.error} title={t('account.loginFailed')} />
       </Stack>
     </form>
   )

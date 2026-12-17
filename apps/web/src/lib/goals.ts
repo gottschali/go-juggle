@@ -78,14 +78,14 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   if (props && props > 0) {
     presets.push({
       id: 'flash',
-      label: i18next.t('goals.flashPropsC', 'Flash ({{props}} c.)', { props }),
+      label: i18next.t('goals.flashPropsC', { props }),
       metric: 'catches',
       target: props,
       ...best,
     })
     presets.push({
       id: 'qualify',
-      label: i18next.t('goals.qualifyValC', 'Qualify ({{val}} c.)', { val: 2 * props }),
+      label: i18next.t('goals.qualifyValC', { val: 2 * props }),
       metric: 'catches',
       target: 2 * props,
       ...best,
@@ -93,14 +93,14 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   }
   presets.push({
     id: 'catches100',
-    label: i18next.t('shared.c', '100 c.'),
+    label: i18next.t('goals.100C'),
     metric: 'catches',
     target: 100,
     ...best,
   })
   presets.push({
     id: 'minute',
-    label: i18next.t('shared.minute', '1 minute'),
+    label: i18next.t('common.1Minute'),
     metric: 'duration',
     target: 60,
     ...best,
@@ -118,9 +118,9 @@ export function recordPresets(
 ): GoalPreset[] {
   const metric: Metric = record.metric
   const steps = [
-    { name: i18next.t('goals.typical', 'Typical'), target: record.median },
-    { name: i18next.t('goals.strong', 'Strong'), target: record.p75 },
-    { name: i18next.t('shared.record', 'Record'), target: record.best },
+    { name: i18next.t('goals.typical'), target: record.median },
+    { name: i18next.t('goals.strong'), target: record.p75 },
+    { name: i18next.t('common.record'), target: record.best },
   ]
   return steps
     .filter((s, i) => steps[i + 1]?.target !== s.target)
@@ -185,31 +185,31 @@ export const goalOrderOptions: { value: GoalOrder; label: string }[] = [
   {
     value: 'progress',
     get label() {
-      return i18next.t('goals.inProgressFirst', 'In progress first')
+      return i18next.t('goals.progressFirst')
     },
   },
   {
     value: 'completion',
     get label() {
-      return i18next.t('goals.completion', 'Completion')
+      return i18next.t('goals.completion')
     },
   },
   {
     value: 'achieved',
     get label() {
-      return i18next.t('shared.achieved', 'Achieved')
+      return i18next.t('common.achieved')
     },
   },
   {
     value: 'name',
     get label() {
-      return i18next.t('shared.trick', 'Trick')
+      return i18next.t('common.trick')
     },
   },
   {
     value: 'added',
     get label() {
-      return i18next.t('shared.added', 'Added')
+      return i18next.t('common.added')
     },
   },
 ]

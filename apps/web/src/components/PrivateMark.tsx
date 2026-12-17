@@ -7,7 +7,7 @@ export function PrivateMark({ tooltip }: { tooltip?: string }) {
   const { t } = useTranslation()
   return (
     <StatusMark icon={PrivateIcon} tooltip={tooltip}>
-      {t('shared.private', 'Private')}
+      {t('common.private')}
     </StatusMark>
   )
 }

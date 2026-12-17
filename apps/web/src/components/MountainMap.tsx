@@ -57,7 +57,7 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                   <Text size="sm" component="div">
                     {entry.siteswap !== entry.height ? (
                       <Trans
-                        i18nKey="plz.mountainMapNormalizedPatternSummary"
+                        i18nKey="plz.heightMNormalized"
                         values={{
                           height: entry.height,
                           siteswap: entry.siteswap,
@@ -70,7 +70,7 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                       />
                     ) : (
                       <Trans
-                        i18nKey="plz.mountainMapPatternSummary"
+                        i18nKey="plz.heightMBalls"
                         values={{ height: entry.height, balls: entry.balls }}
                         components={{ height: <SiteswapLink pattern={entry.height} /> }}
                       />
@@ -78,7 +78,7 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                   </Text>
                   {imageCredit(entry) ? (
                     <Text size="xs" c="dimmed">
-                      {t('plz.picture2', 'Picture:')} {imageCredit(entry)}
+                      {t('plz.picture')} {imageCredit(entry)}
                     </Text>
                   ) : null}
                 </Stack>

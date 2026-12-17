@@ -7,13 +7,10 @@ import i18next from 'i18next'
 
 export const PLZ_CHALLENGE: ChallengeSpec = {
   get name() {
-    return i18next.t('plz.plzChallenge', 'PLZ Challenge')
+    return i18next.t('plz.challenge2')
   },
   get description() {
-    return i18next.t(
-      'plz.juggleEverySwissPostalCodeThatIsAValid',
-      'Juggle every Swiss postal code that is a valid siteswap, in its town. Tick each goal off by hand once you have.',
-    )
+    return i18next.t('plz.juggleSwissPostal')
   },
   goalPrefix: 'PLZ Challenge',
 }

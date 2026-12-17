@@ -13,14 +13,14 @@ const metrics: { value: Metric; label: string; Icon: typeof CatchesIcon }[] = [
   {
     value: 'catches',
     get label() {
-      return i18next.t('shared.catchesLabel', 'Catches')
+      return i18next.t('common.catches')
     },
     Icon: CatchesIcon,
   },
   {
     value: 'duration',
     get label() {
-      return i18next.t('shared.duration', 'Duration')
+      return i18next.t('practice.duration')
     },
     Icon: DurationIcon,
   },

@@ -25,7 +25,7 @@ export function ReferenceList({ items }: ReferenceListProps) {
   return (
     <div>
       <Text size="sm" fw={600} mb={4}>
-        {t('shared.references', 'References')}
+        {t('common.references')}
       </Text>
       <List size="sm" c="dimmed" spacing={4}>
         {items.map((item) => (
@@ -36,7 +36,7 @@ export function ReferenceList({ items }: ReferenceListProps) {
                 {' '}
                 (
                 <Anchor href={item.url} target="_blank" rel="noreferrer">
-                  {lowercaseFirst(t('shared.link', 'link'))}
+                  {lowercaseFirst(t('lists.link'))}
                 </Anchor>
                 )
               </>

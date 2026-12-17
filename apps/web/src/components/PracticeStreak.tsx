@@ -22,20 +22,16 @@ export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
               {streak.current}
             </Text>
             <Text size="lg" fw={600}>
-              {t('logs.dayStreak', 'day streak')}
+              {t('practice.streak.dayStreak')}
             </Text>
           </Group>
           <Text size="sm" c="dimmed">
             {streak.practicedToday
-              ? t('logs.practicedToday', 'Practiced today.')
+              ? t('practice.streak.practicedToday')
               : alive
-                ? t('logs.practiceTodayToKeepItGoing', 'Practice today to keep it going.')
-                : t('logs.logAPracticeToStartAStreak', 'Log a practice to start a streak.')}{' '}
-            {t('shared.longestCountDays', {
-              defaultValue_one: 'Longest: {{count}} day.',
-              defaultValue_other: 'Longest: {{count}} days.',
-              count: streak.longest,
-            })}
+                ? t('practice.streak.todayKeep')
+                : t('practice.streak.logPracticeStart')}{' '}
+            {t('practice.streak.longestCountDays', { count: streak.longest })}
           </Text>
         </Stack>
       </Group>

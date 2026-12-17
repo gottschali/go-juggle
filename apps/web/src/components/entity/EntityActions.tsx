@@ -84,7 +84,7 @@ export function EntityActions<T extends { id: string }, F>({
   const showDelete = canDelete(entity) && model.remove !== undefined
   const deleteBlocked = deleteBlockedReason?.(entity) ?? null
   const iconSize = compact ? 14 : 16
-  const editLabel = t('shared.editNoun', 'Edit {{noun}}', { noun: model.noun })
+  const editLabel = t('common.editNoun', { noun: model.noun })
 
   const closeEditor = () => {
     setEditing(false)
@@ -114,7 +114,7 @@ export function EntityActions<T extends { id: string }, F>({
               aria-label={editLabel}
               data-tour={`edit-${model.noun}`}
             >
-              {t('common:edit', 'Edit')}
+              {t('common.edit')}
             </Button>
           )
         ) : null}
@@ -145,7 +145,7 @@ export function EntityActions<T extends { id: string }, F>({
                     if (deleteBlocked === null) setConfirming(true)
                   }}
                 >
-                  {t('ui.deleteNoun', 'Delete {{noun}}', { noun: model.noun })}
+                  {t('common.deleteNoun', { noun: model.noun })}
                 </Menu.Item>
               </Tooltip>
             ) : null}
@@ -165,7 +165,7 @@ export function EntityActions<T extends { id: string }, F>({
         <DeleteConfirmModal
           opened={confirming}
           onClose={() => setConfirming(false)}
-          what={deleteWhat ?? t('ui.thisNoun', 'this {{noun}}', { noun: model.noun })}
+          what={deleteWhat ?? t('common.thisNoun', { noun: model.noun })}
           onConfirm={async () => {
             await remove.mutateAsync()
             onDeleted?.()

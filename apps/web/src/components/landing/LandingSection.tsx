@@ -100,12 +100,8 @@ export function LandingSection({
     <Grid>
       <Grid.Col span={{ base: 12, md: 6 }}>{card}</Grid.Col>
       <Grid.Col span={{ base: 12, md: 6 }}>
-        <NearScreen
-          placeholder={
-            <JugglingLoader message={t('landing.loadingPreview', 'Loading preview...')} />
-          }
-        >
-          <JugglingLoaderSuspense message={t('landing.loadingPreview', 'Loading preview...')}>
+        <NearScreen placeholder={<JugglingLoader message={t('landing.loadingPreview')} />}>
+          <JugglingLoaderSuspense message={t('landing.loadingPreview')}>
             {preview}
           </JugglingLoaderSuspense>
         </NearScreen>

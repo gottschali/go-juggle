@@ -15,16 +15,11 @@ const checkpointDate = new Intl.DateTimeFormat(undefined, {
 
 function elapsed(start: string, end: string) {
   const seconds = (Date.parse(end) - Date.parse(start)) / 1000
-  if (seconds < 0) return i18next.t('profile.reachedBeforeThisDate', 'Reached before this date')
-  if (seconds < 60) return i18next.t('profile.underAMinute', 'Under a minute')
+  if (seconds < 0) return i18next.t('goals.milestoneProgress.reachedBeforeDate')
+  if (seconds < 60) return i18next.t('goals.milestoneProgress.underMinute')
   const days = Math.floor(seconds / 86400)
   if (days > 0)
-    return i18next.t('shared.days2', {
-      defaultValue_one: '{{days}} day',
-      defaultValue_other: '{{days}} days',
-      count: days,
-      days: days.toLocaleString(),
-    })
+    return i18next.t('goals.milestoneProgress.days', { count: days, days: days.toLocaleString() })
   return formatDuration(Math.floor(seconds / 60) * 60)
 }
 
@@ -53,9 +48,7 @@ export function MilestoneProgress({
   const format = (value: number) =>
     milestone.metric === 'duration'
       ? formatDuration(value)
-      : t('shared.valueCatches', {
-          defaultValue_one: '{{value}} catch',
-          defaultValue_other: '{{value}} catches',
+      : t('goals.milestoneProgress.valueCatches', {
           count: value,
           value: value.toLocaleString(undefined, { maximumFractionDigits: 1 }),
         })
@@ -66,16 +59,16 @@ export function MilestoneProgress({
         <MilestoneDetail
           label={
             journey.milestoneSetAt
-              ? t('profile.milestoneSet', 'Milestone set')
-              : t('profile.goalAdded', 'Goal added')
+              ? t('goals.milestoneProgress.milestoneSet')
+              : t('goals.milestoneProgress.added')
           }
         >
           {date.format(new Date(start))}
         </MilestoneDetail>
-        <MilestoneDetail label={t('profile.reached', 'Reached')}>
+        <MilestoneDetail label={t('goals.milestoneProgress.reached')}>
           {date.format(new Date(journey.reachedAt))}
         </MilestoneDetail>
-        <MilestoneDetail label={t('profile.timeToReach', 'Time to reach')}>
+        <MilestoneDetail label={t('goals.milestoneProgress.timeReach')}>
           {elapsed(start, journey.reachedAt)}
         </MilestoneDetail>
       </SimpleGrid>
@@ -83,22 +76,18 @@ export function MilestoneProgress({
         <Stack gap={4}>
           <Group justify="space-between" gap="xs">
             <Title order={4} size="sm">
-              {t('profile.practiceAlongTheWay', 'Practice along the way')}
+              {t('goals.milestoneProgress.practiceAlongWay')}
             </Title>
             {count > 0 && (
               <Text size="xs" c="dimmed">
-                {t('shared.countLoggedAttempts', {
-                  defaultValue_one: '{{count}} logged attempt',
-                  defaultValue_other: '{{count}} logged attempts',
-                  count: count,
-                })}
+                {t('goals.milestoneProgress.countLoggedAttempts', { count: count })}
               </Text>
             )}
           </Group>
           {journey.before != null && (
             <Group justify="space-between" gap="xs">
               <Text size="xs" c="dimmed">
-                {t('profile.startingProgress', 'Starting progress')}
+                {t('goals.milestoneProgress.startingProgress')}
               </Text>
               <Text size="sm" fw={600}>
                 {format(journey.before)}

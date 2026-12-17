@@ -29,17 +29,11 @@ export function FilterSearch({ value, onChange, error, regex, size, ...props }: 
       // whether or not the input has a label or an error under it.
       rightSection={
         regex ? (
-          <Tooltip
-            label={
-              regex.on
-                ? t('ui.regexModeOn', 'Regex mode (on)')
-                : t('ui.regexModeOff', 'Regex mode (off)')
-            }
-          >
+          <Tooltip label={regex.on ? t('filters.regexMode') : t('filters.regexModeOff')}>
             <ActionIcon
               variant={regex.on ? 'filled' : 'subtle'}
               size={size === 'xs' ? 'sm' : 'md'}
-              aria-label={t('ui.toggleRegexMode', 'Toggle regex mode')}
+              aria-label={t('filters.toggleRegexMode')}
               aria-pressed={regex.on}
               onClick={regex.onToggle}
             >

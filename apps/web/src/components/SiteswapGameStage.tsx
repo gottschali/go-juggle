@@ -55,7 +55,7 @@ export function SiteswapGameStage({
     <svg
       viewBox={`${STAGE.xMin} ${-STAGE.zMax} ${STAGE.xMax - STAGE.xMin} ${STAGE.zMax - STAGE.zMin}`}
       role="img"
-      aria-label={t('siteswapGame.jugglerWithLengthBalls', 'Juggler with {{length}} balls', {
+      aria-label={t('game.jugglerLengthBalls', {
         length: state.flights.length,
       })}
       style={fill ? { width: '100%', height: '100%' } : { width: '100%', maxHeight: '60vh' }}

@@ -7,13 +7,13 @@ import { useTranslation } from 'react-i18next'
 export function MilestoneMark({ size = 14 }: { size?: number }) {
   const { t } = useTranslation()
   return (
-    <Tooltip label={t('shared.milestone', 'Milestone')}>
+    <Tooltip label={t('common.milestone')}>
       <MilestoneIcon
         size={size}
         weight="fill"
         color={milestoneColor}
         role="img"
-        aria-label={t('shared.milestone', 'Milestone')}
+        aria-label={t('common.milestone')}
         style={{ flexShrink: 0 }}
       />
     </Tooltip>

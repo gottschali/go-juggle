@@ -8,28 +8,28 @@ import i18next from 'i18next'
 
 const opLabels: Record<OutboxOp, string> = {
   get 'session.create'() {
-    return i18next.t('sync.startedASession', 'Started a session')
+    return i18next.t('app.syncStatus.startedSession')
   },
   get 'session.end'() {
-    return i18next.t('sync.endedASession', 'Ended a session')
+    return i18next.t('app.syncStatus.endedSession')
   },
   get 'session.pause'() {
-    return i18next.t('sync.pausedASession', 'Paused a session')
+    return i18next.t('app.syncStatus.pausedSession')
   },
   get 'session.resume'() {
-    return i18next.t('sync.resumedASession', 'Resumed a session')
+    return i18next.t('app.syncStatus.resumedSession')
   },
   get 'session.update'() {
-    return i18next.t('sync.changedASession', 'Changed a session')
+    return i18next.t('app.syncStatus.changedSession')
   },
   get 'log.create'() {
-    return i18next.t('sync.loggedARun', 'Logged a run')
+    return i18next.t('app.syncStatus.loggedRun')
   },
   get 'log.update'() {
-    return i18next.t('sync.correctedALog', 'Corrected a log')
+    return i18next.t('app.syncStatus.correctedLog')
   },
   get 'log.delete'() {
-    return i18next.t('sync.deletedALog', 'Deleted a log')
+    return i18next.t('app.syncStatus.deletedLog')
   },
 }
 
@@ -65,18 +65,14 @@ export function SyncStatus({
 
   const refused = parked.length > 0
   const label = refused
-    ? t('shared.countWritesWereRefused', {
-        defaultValue_one: '{{count}} write was refused',
-        defaultValue_other: '{{count}} writes were refused',
-        count: parked.length,
-      })
+    ? t('app.syncStatus.countWritesWere', { count: parked.length })
     : needsSignIn
-      ? t('sync.logInToSync', 'Log in to sync')
+      ? t('app.syncStatus.logSync')
       : online
-        ? t('sync.pendingToSync', '{{pending}} to sync', { pending })
+        ? t('app.syncStatus.pendingSync', { pending })
         : pending > 0
-          ? t('sync.offlinePendingToSync', 'Offline, {{pending}} to sync', { pending })
-          : t('sync.offline', 'Offline')
+          ? t('app.syncStatus.offlinePendingSync', { pending })
+          : t('app.syncStatus.offline')
   const Icon = refused ? SyncFailedIcon : online ? PendingSyncIcon : OfflineIcon
 
   return (
@@ -88,40 +84,26 @@ export function SyncStatus({
           color={refused ? warningColor : undefined}
           c={refused ? warningTextColor : undefined}
           leftSection={<Icon size={16} />}
-          aria-label={t('sync.syncLabel', 'Sync: {{label}}', { label })}
+          aria-label={t('app.syncStatus.syncLabel', { label })}
         >
           <Text component="span" size="xs" visibleFrom="sm">
             {label}
           </Text>
         </Button>
       </Popover.Target>
-      <Popover.Dropdown aria-label={t('sync.syncStatus', 'Sync status')}>
+      <Popover.Dropdown aria-label={t('app.syncStatus.syncStatus')}>
         <Stack gap="xs">
           {!online ? (
             <Text size="sm">
               {pending > 0
-                ? t(
-                    'sync.offlineWithPendingChanges',
-                    'You are offline. {{pending}} changes will sync when you are back. Your practice is kept on this device until then.',
-                    { pending },
-                  )
-                : t(
-                    'sync.offlineWithNoPendingChanges',
-                    'You are offline. Your practice is kept on this device until then.',
-                  )}
+                ? t('app.syncStatus.offlinePendingChanges', { pending })
+                : t('app.syncStatus.offlinePracticeKept')}
             </Text>
           ) : null}
-          {needsSignIn ? (
-            <Text size="sm">
-              {t(
-                'sync.signInExpiredLogInToSync',
-                'Your sign-in expired. Log in again to sync; nothing is lost in the meantime.',
-              )}
-            </Text>
-          ) : null}
+          {needsSignIn ? <Text size="sm">{t('app.syncStatus.signExpiredLog')}</Text> : null}
           {online && !needsSignIn && !refused ? (
             <Text size="sm">
-              {t('sync.pendingWritesSyncSoon', '{{pending}} to sync. They go out in a moment.', {
+              {t('app.syncStatus.pendingSyncThey', {
                 pending,
               })}
             </Text>
@@ -130,7 +112,7 @@ export function SyncStatus({
             <Stack key={entry.seq} gap={4}>
               <Group gap={6} wrap="nowrap" align="flex-start">
                 <StatusMark icon={SyncFailedIcon} color={warningColor}>
-                  {t('sync.notSynced', 'Not synced')}
+                  {t('app.syncStatus.notSynced')}
                 </StatusMark>
                 <Text size="sm">{describeEntry(entry)}</Text>
               </Group>
@@ -139,7 +121,7 @@ export function SyncStatus({
               </Text>
               <Group gap="xs">
                 <Button size="compact-xs" variant="light" onClick={() => onRetry(entry.seq)}>
-                  {t('shared.retry', 'Retry')}
+                  {t('common.retry')}
                 </Button>
                 <Button
                   size="compact-xs"
@@ -147,17 +129,14 @@ export function SyncStatus({
                   color={warningColor}
                   onClick={() => onDiscard(entry.seq)}
                 >
-                  {t('shared.discard', 'Discard')}
+                  {t('common.discard')}
                 </Button>
               </Group>
             </Stack>
           ))}
           {refused ? (
             <Text size="xs" c="dimmed">
-              {t(
-                'sync.discardSessionWritesWarning',
-                "Discarding drops this write and the rest of its session's waiting writes.",
-              )}
+              {t('app.syncStatus.discardingDropsWrite')}
             </Text>
           ) : null}
         </Stack>

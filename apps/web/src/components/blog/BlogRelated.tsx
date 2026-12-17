@@ -18,7 +18,7 @@ export function BlogRelated({ related }: { related: string[] }) {
   return (
     <Stack gap="xs" component="section" aria-labelledby="blog-related" mt="lg">
       <Title order={2} size="h3" id="blog-related">
-        {t('shared.related', 'Related')}
+        {t('common.related')}
       </Title>
       <List>
         {links.map(({ to, label }) => (

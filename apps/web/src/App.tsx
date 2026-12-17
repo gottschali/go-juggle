@@ -58,15 +58,12 @@ const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 const adminLink: AppMeta = {
   id: 'admin',
   get label() {
-    return i18next.t('shared.admin', 'Admin')
+    return i18next.t('common.admin')
   },
   to: '/admin',
   Icon: AdminIcon,
   get description() {
-    return i18next.t(
-      'ui.accountStatisticsAndAdministration',
-      'Account statistics and administration.',
-    )
+    return i18next.t('app.accountStatisticsAdministration')
   },
 }
 
@@ -188,7 +185,7 @@ function App() {
                 opened={drawer ? opened : desktopOpened}
                 onClick={drawer ? toggle : () => setDesktopOpened((o) => !o)}
                 size="sm"
-                aria-label={t('ui.toggleNavigation', 'Toggle navigation')}
+                aria-label={t('app.toggleNavigation')}
               />
               <Group gap="xs" wrap="nowrap" miw={0}>
                 <Anchor
@@ -196,7 +193,7 @@ function App() {
                   to="/"
                   c="inherit"
                   underline="never"
-                  aria-label={t('shared.goJuggle', 'Go Juggle')}
+                  aria-label={t('common.goJuggle')}
                 >
                   <Group gap="xs" wrap="nowrap">
                     {/* The link's own label names it, wherever the title is hidden. */}
@@ -204,7 +201,7 @@ function App() {
                     {/* On a phone, inside an app, the logo alone leads home: the bar
                         also holds the app's name and any session or sync marker. */}
                     <Title order={3} visibleFrom={currentApp ? 'sm' : undefined}>
-                      {t('shared.goJuggle', 'Go Juggle')}
+                      {t('common.goJuggle')}
                     </Title>
                   </Group>
                 </Anchor>
@@ -233,7 +230,7 @@ function App() {
 
             <Group gap="md" wrap="nowrap">
               <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
-                {t('ui.jugglingAlgorithmsAndMath', 'Juggling, Algorithms, and Math.')}
+                {t('app.jugglingAlgorithmsMath')}
               </Text>
               {/* Signed out too: a new version is news for everyone. */}
               <HeaderNotifications />
@@ -244,7 +241,7 @@ function App() {
                     to="/profile"
                     variant="transparent"
                     radius="xl"
-                    aria-label={t('ui.profileUsername', 'Profile: {{username}}', {
+                    aria-label={t('app.profileUsername', {
                       username: meQuery.data.username,
                     })}
                   >
@@ -254,7 +251,7 @@ function App() {
               ) : meQuery.isLoading ? null : (
                 // The same corner, signed out: the way in rather than a
                 // profile that is nobody's.
-                <LoginButton label={t('shared.logIn', 'Log in')} />
+                <LoginButton label={t('common.logIn')} />
               )}
             </Group>
           </Group>
@@ -302,7 +299,7 @@ function App() {
         <AppShell.Main>
           {/* Pages are imported on demand (see main.tsx), so the shell is up
               while the one being opened arrives. */}
-          <JugglingLoaderSuspense message={t('shared.loading', 'Loading...')}>
+          <JugglingLoaderSuspense message={t('common.loading')}>
             <Outlet />
           </JugglingLoaderSuspense>
           {meQuery.data ? <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} /> : null}

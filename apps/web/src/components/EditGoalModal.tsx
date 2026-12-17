@@ -55,21 +55,21 @@ export function EditGoalModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('shared.editNoun', 'Edit {{noun}}', { noun: entityName('goal', 1) })}
+      title={t('common.editNoun', { noun: entityName('goal', 1) })}
       size="sm"
     >
       <Stack gap="xs">
         {stat ? (
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <Select
-              label={t('shared.statistic', 'Statistic')}
+              label={t('common.statistic')}
               size="xs"
               value={goalStat}
               onChange={(v) => setGoalStat((v ?? 'best') as GoalStat)}
               data={[
-                { value: 'best', label: t('shared.best', 'Best') },
-                { value: 'mean', label: t('shared.mean', 'Mean') },
-                { value: 'total', label: t('shared.total', 'Total') },
+                { value: 'best', label: t('common.best') },
+                { value: 'mean', label: t('common.mean') },
+                { value: 'total', label: t('common.total') },
               ]}
               w={110}
             />
@@ -77,13 +77,13 @@ export function EditGoalModal({
               <DurationInput
                 value={target}
                 onChange={setTarget}
-                label={t('shared.target2', 'Target')}
+                label={t('common.target')}
                 size="xs"
               />
             ) : (
               <NumberInput
                 size="xs"
-                label={t('goals.targetCatches2', 'Target catches')}
+                label={t('goals.targetCatches')}
                 min={1}
                 value={target}
                 onChange={(v) => setTarget(v === '' ? '' : Number(v))}
@@ -94,7 +94,7 @@ export function EditGoalModal({
         ) : (
           <TextInput
             size="xs"
-            label={t('shared.goal', 'Goal')}
+            label={t('common.goal')}
             value={description}
             maxLength={MAX_GOAL_DESCRIPTION}
             onChange={(e) => setDescription(e.currentTarget.value)}
@@ -106,22 +106,18 @@ export function EditGoalModal({
           label={
             <Group gap={4} wrap="nowrap">
               <MilestoneIcon size={14} color={milestoneColor} aria-hidden />
-              {t('shared.milestone', 'Milestone')}
+              {t('common.milestone')}
             </Group>
           }
-          description={t(
-            'goals.aGoalThatMattersMuchMoreThanTheOthersYou',
-            "A goal that matters much more than the others. You can have {{MAX_OPEN_MILESTONES}} you haven't achieved yet.",
-            { MAX_OPEN_MILESTONES },
-          )}
+          description={t('goals.mattersMuch', { MAX_OPEN_MILESTONES })}
         />
-        <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} compact />
+        <ErrorAlert error={save.error} title={t('common.saveFailed')} compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button size="xs" onClick={submit} loading={save.isPending} disabled={!ready}>
-            {t('common:save', 'Save')}
+            {t('common.save')}
           </Button>
         </Group>
       </Stack>

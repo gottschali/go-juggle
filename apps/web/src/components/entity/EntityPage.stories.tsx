@@ -91,13 +91,13 @@ export const ManyActions: Story = {
         actions={() => (
           <>
             <Button size="xs" variant="light">
-              {t('shared.startSession', 'Start session')}
+              {t('common.startSession')}
             </Button>
             <Button size="xs" variant="light">
-              {t('stamp', 'Stamp')}
+              {t('common.stamp')}
             </Button>
             <Button size="xs" variant="light">
-              {t('common:share', 'Share')}
+              {t('common.share')}
             </Button>
           </>
         )}

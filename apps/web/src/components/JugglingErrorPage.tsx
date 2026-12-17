@@ -31,19 +31,12 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           <DroppedBalls />
           <Stack align="center" gap="xs">
             <Title order={1} size="h2" ta="center">
-              {t('errors.weDroppedTheBall', 'We dropped the ball.')}
+              {t('errors.droppedBall')}
             </Title>
             <Text c="dimmed" ta="center" maw={420}>
               {status
-                ? t(
-                    'errors.jugglingErrorWithStatus',
-                    'Something broke mid-juggle (error {{status}}). Trying again often helps; if it doesn’t, tell us what happened.',
-                    { status },
-                  )
-                : t(
-                    'errors.jugglingErrorWithoutStatus',
-                    'Something broke mid-juggle. Trying again often helps; if it doesn’t, tell us what happened.',
-                  )}
+                ? t('errors.somethingBrokeMidJuggle', { status })
+                : t('errors.somethingBrokeMid')}
             </Text>
           </Stack>
           <Group justify="center">
@@ -51,7 +44,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
               leftSection={<RetryIcon size={18} />}
               onClick={onRetry ?? (() => window.location.reload())}
             >
-              {t('errors.tryAgain', 'Try again')}
+              {t('errors.tryAgain')}
             </Button>
             {canGoBack ? (
               <Button
@@ -64,7 +57,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
                   onRetry?.()
                 }}
               >
-                {t('common:back', 'Back')}
+                {t('common.back')}
               </Button>
             ) : null}
             <Button
@@ -73,12 +66,12 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
               variant="default"
               leftSection={<DashboardIcon size={18} />}
             >
-              {t('shared.home', 'Home')}
+              {t('errors.home')}
             </Button>
           </Group>
           <Paper p="md" w="100%">
             <ErrorReport
-              subject={t('errors.goJuggleErrorSummary', 'Go Juggle error: {{summary}}', {
+              subject={t('errors.goJuggleError', {
                 summary,
               }).slice(0, 120)}
               details={details}

@@ -130,7 +130,7 @@ function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | unde
       <Group gap={4} wrap="nowrap" flex={1} miw={0}>
         <ReviewSlotIcon size={14} />
         <Text size="sm" c="dimmed">
-          {t('list.reviewSlot', 'Review slot')}
+          {t('plans.entryList.reviewSlot')}
         </Text>
       </Group>
     )
@@ -146,7 +146,7 @@ function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | unde
   if (!trick) {
     return (
       <Text size="sm" c="dimmed" flex={1}>
-        {t('shared.trick', 'Trick')}
+        {t('common.trick')}
       </Text>
     )
   }
@@ -188,30 +188,21 @@ function EntryBarModal<E extends PlanListEntry>({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={entry.bar ? t('list.changeTheBar', 'Change the bar') : t('list.setABar', 'Set a bar')}
+      title={entry.bar ? t('plans.entryList.changeBar') : t('plans.entryList.setBar')}
       size="sm"
     >
       <Stack gap="xs">
         <Text size="xs" c="dimmed">
           {entry.achieved != null
-            ? t('list.entryProgressSoFar', '{{entryProgress}} so far.', {
+            ? t('plans.entryList.entryProgressFar', {
                 entryProgress: entryProgress(entry),
               })
             : ''}
           {entry.fromOverride
-            ? t(
-                'list.thisEntrysOwnBarWhichDecidesWhenItIs',
-                "This entry's own bar, which decides when it is ticked off.",
-              )
+            ? t('plans.entryList.entrysBarWhich')
             : entry.bar
-              ? t(
-                  'list.theTricksOwnBarSavingHereGivesThisEntry',
-                  "The trick's own bar. Saving here gives this entry one of its own instead.",
-                )
-              : t(
-                  'list.whatCountsAsHavingPractisedItInThis',
-                  'What counts as having practised it in this session.',
-                )}
+              ? t('plans.entryList.tricksBarSaving')
+              : t('plans.entryList.whatCountsHaving')}
         </Text>
         <BarEditor
           value={entry.bar}
@@ -223,7 +214,7 @@ function EntryBarModal<E extends PlanListEntry>({
           error={save.error}
           onSave={(bar, alarm) => save.mutate({ bar, alarm })}
           onClear={entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined}
-          clearLabel={t('list.useTheTricksBar', "Use the trick's bar")}
+          clearLabel={t('plans.entryList.useTricksBar')}
         />
       </Stack>
     </Modal>
@@ -275,7 +266,7 @@ function EntryRow<E extends PlanListEntry>({
         <ActionIcon
           color={neutralColor}
           size="sm"
-          aria-label={t('shared.dragToReorder', 'Drag to reorder')}
+          aria-label={t('common.dragReorder')}
           // PointerSensor only sees a touch drag if the browser is told
           // not to scroll from the handle instead (dnd-kit's touch-action
           // requirement), which is why reordering did nothing on a phone.
@@ -296,22 +287,17 @@ function EntryRow<E extends PlanListEntry>({
         <StatusMark
           icon={AlarmIcon}
           color={alarmColor}
-          tooltip={t('list.ringsWhenTheTimeIsUp', 'Rings when the time is up')}
+          tooltip={t('plans.entryList.ringsWhenTime')}
         >
-          {t('list.alarm', 'Alarm')}
+          {t('plans.entryList.alarm')}
         </StatusMark>
       ) : null}
       {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
       {editable ? (
-        <MoreActionsMenu
-          label={trick ? trickLabel(trick) : t('list.thisEntry', 'this entry')}
-          compact
-        >
+        <MoreActionsMenu label={trick ? trickLabel(trick) : t('plans.entryList.entry')} compact>
           {entry.kind !== 'note' ? (
             <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
-              {entry.bar
-                ? t('list.changeTheBar', 'Change the bar')
-                : t('list.setABar', 'Set a bar')}
+              {entry.bar ? t('plans.entryList.changeBar') : t('plans.entryList.setBar')}
             </Menu.Item>
           ) : null}
           {menuItems?.(entry, onChanged)}
@@ -378,7 +364,7 @@ function AddEntry<E extends PlanListEntry>({
           leftSection={<AddIcon size={14} />}
           onClick={() => setAdding(adding === 'trick' ? null : 'trick')}
         >
-          {t('shared.trick', 'Trick')}
+          {t('common.trick')}
         </Button>
         <Button
           size="compact-sm"
@@ -386,14 +372,9 @@ function AddEntry<E extends PlanListEntry>({
           leftSection={<PlanNoteIcon size={14} />}
           onClick={() => setAdding(adding === 'note' ? null : 'note')}
         >
-          {t('shared.note', 'Note')}
+          {t('common.note')}
         </Button>
-        <Tooltip
-          label={t(
-            'list.aSpaceForTheSchedulerToFillFromTheReview',
-            'A space for the scheduler to fill from the review queue',
-          )}
-        >
+        <Tooltip label={t('plans.entryList.spaceSchedulerFill')}>
           <Button
             size="compact-sm"
             variant="subtle"
@@ -402,7 +383,7 @@ function AddEntry<E extends PlanListEntry>({
             onClick={() => add.mutate({ id: uuidv7(), kind: 'review_slot' })}
             loading={add.isPending && add.variables?.kind === 'review_slot'}
           >
-            {t('list.reviewSlot', 'Review slot')}
+            {t('plans.entryList.reviewSlot')}
           </Button>
         </Tooltip>
         {constraintsControl}
@@ -412,7 +393,7 @@ function AddEntry<E extends PlanListEntry>({
         <TrickPicker
           value=""
           onChange={(trickId) => add.mutate({ id: uuidv7(), kind: 'trick', trickId })}
-          placeholder={t('shared.whichTrick', 'Which trick?')}
+          placeholder={t('common.whichTrick')}
           exclude={entryTrickIds(entries)}
           constraints={constraints}
           multiple
@@ -426,8 +407,8 @@ function AddEntry<E extends PlanListEntry>({
         <Group gap="xs">
           <TextInput
             size="xs"
-            placeholder={t('list.stretch5Minutes', 'Stretch 5 minutes')}
-            aria-label={t('shared.note', 'Note')}
+            placeholder={t('plans.entryList.stretch5Minutes')}
+            aria-label={t('common.note')}
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
             w={240}
@@ -439,7 +420,7 @@ function AddEntry<E extends PlanListEntry>({
             disabled={note.trim() === ''}
             loading={add.isPending && add.variables?.kind === 'note'}
           >
-            {t('common:add', 'Add')}
+            {t('common.add')}
           </Button>
         </Group>
       ) : null}
@@ -460,9 +441,9 @@ export function PlanEntryList<E extends PlanListEntry>({
   api,
   trailing,
   entryMenuItems,
-  removeLabel = i18next.t('list.removeFromThePlan', 'Remove from the plan'),
+  removeLabel = i18next.t('plans.entryList.removePlan'),
   editable = true,
-  emptyText = i18next.t('list.nothingPlannedYet', 'Nothing planned yet.'),
+  emptyText = i18next.t('plans.entryList.nothingPlannedYet'),
   constraints,
   constraintsControl,
 }: PlanEntryListProps<E>) {

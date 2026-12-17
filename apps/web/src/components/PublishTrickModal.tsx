@@ -16,7 +16,7 @@ function matchLabel(trick: Trick, match: CommunityMatch) {
   const name = match.name ?? trick.siteswap ?? 'Community trick'
   return match.props == null
     ? name
-    : i18next.t('trick.nameProps', '{{name}} ({{props}} props)', { name, props: match.props })
+    : i18next.t('tricks.publishTrick.nameProps', { name, props: match.props })
 }
 
 /** Reviews catalog matches before publishing a trick or using its community version. */
@@ -68,23 +68,19 @@ export function PublishTrickModal({
       onClose={onClose}
       title={
         mode === 'publish' && !target
-          ? t('trick.publishToCommunity', 'Publish to community')
-          : t('trick.useCommunityVersion', 'Use community version')
+          ? t('tricks.publishCommunity')
+          : t('tricks.useCommunityVersion')
       }
     >
       {target ? (
         <Stack gap="sm">
           <Text size="sm">
-            {t(
-              'trick.replaceTrickWithCommunityVersion',
-              'Replace “{{trick}}” with “{{communityTrick}}”? Practice data, personal notes, tags, and list entries move to the community trick. Other tricks that refer to this one will link to the community version.',
-              { trick: trickLabel(trick), communityTrick: matchLabel(trick, target) },
-            )}
+            {t('tricks.publishTrick.replaceTrickCommunityTrick', {
+              trick: trickLabel(trick),
+              communityTrick: matchLabel(trick, target),
+            })}
           </Text>
-          <ErrorAlert
-            error={merge.error}
-            title={t('trick.couldNotUseTheCommunityVersion', 'Could not use the community version')}
-          />
+          <ErrorAlert error={merge.error} title={t('tricks.publishTrick.useCommunityFailed')} />
           <Group justify="flex-end">
             <Button
               variant="subtle"
@@ -94,10 +90,10 @@ export function PublishTrickModal({
                 merge.reset()
               }}
             >
-              {t('common:back', 'Back')}
+              {t('common.back')}
             </Button>
             <Button onClick={() => merge.mutate(target.id)} loading={merge.isPending}>
-              {t('trick.useCommunityVersion', 'Use community version')}
+              {t('tricks.useCommunityVersion')}
             </Button>
           </Group>
         </Stack>
@@ -109,25 +105,15 @@ export function PublishTrickModal({
           }}
         >
           <Stack gap="sm">
-            {mode === 'publish' && (
-              <Text size="sm">
-                {t(
-                  'trick.anyoneCanSeeTheTrickAfterYouPublishIt',
-                  'Anyone can see the trick after you publish it. Moderators can edit it, and you keep credit for publishing it. Your practice and personal notes stay private.',
-                )}
-              </Text>
-            )}
+            {mode === 'publish' && <Text size="sm">{t('tricks.publishTrick.anyoneSeeTrick')}</Text>}
             <ErrorAlert
               error={preview.error}
-              title={t(
-                'trick.couldNotCheckForCommunityMatches',
-                'Could not check for community matches',
-              )}
+              title={t('tricks.publishTrick.checkCommunityFailed')}
             />
             {matches.length > 0 && (
               <Stack gap={4}>
                 <Text size="sm" fw={600}>
-                  {t('trick.similarCommunityTricks', 'Similar community tricks')}
+                  {t('tricks.publishTrick.similarCommunityTricks')}
                 </Text>
                 <Stack component="ul" gap={4} my={0} ps="md">
                   {matches.map((match) => (
@@ -141,14 +127,12 @@ export function PublishTrickModal({
                             type="button"
                             size="xs"
                             variant="subtle"
-                            aria-label={t(
-                              'trick.useThisVersionOfMatchLabel',
-                              'Use this version of {{matchLabel}}',
-                              { matchLabel: matchLabel(trick, match) },
-                            )}
+                            aria-label={t('tricks.publishTrick.useVersionMatchLabel', {
+                              matchLabel: matchLabel(trick, match),
+                            })}
                             onClick={() => setTarget(match)}
                           >
-                            {t('trick.useThisVersion', 'Use this version')}
+                            {t('tricks.publishTrick.useVersion')}
                           </Button>
                         )}
                       </Group>
@@ -158,17 +142,12 @@ export function PublishTrickModal({
               </Stack>
             )}
             {mode === 'use' && preview.data && matches.length === 0 && (
-              <Text size="sm">
-                {t(
-                  'trick.theresNoMatchingCommunityVersionYet',
-                  'There’s no matching community version yet.',
-                )}
-              </Text>
+              <Text size="sm">{t('tricks.publishTrick.theresNoMatching')}</Text>
             )}
             {mode === 'publish' && (
               <>
                 <TextInput
-                  label={t('trick.publicName', 'Public name')}
+                  label={t('tricks.publishTrick.publicName')}
                   value={publicName}
                   onChange={(event) => setName(event.currentTarget.value)}
                   disabled={!preview.data}
@@ -176,25 +155,22 @@ export function PublishTrickModal({
                   maxLength={60}
                 />
                 <Textarea
-                  label={t('trick.publicDescription', 'Public description')}
+                  label={t('tricks.publishTrick.publicDescription')}
                   value={description}
                   onChange={(event) => setDescription(event.currentTarget.value)}
                   maxLength={500}
                   autosize
                 />
-                <ErrorAlert
-                  error={publish.error}
-                  title={t('trick.couldNotPublishTheTrick', 'Could not publish the trick')}
-                />
+                <ErrorAlert error={publish.error} title={t('tricks.publishTrick.failed')} />
               </>
             )}
             <Group justify="flex-end">
               <Button variant="subtle" onClick={onClose}>
-                {t('common:cancel', 'Cancel')}
+                {t('common.cancel')}
               </Button>
               {mode === 'publish' && (
                 <Button type="submit" disabled={!preview.data} loading={publish.isPending}>
-                  {t('trick.publishTrick', 'Publish trick')}
+                  {t('tricks.publishTrick.publishTrick')}
                 </Button>
               )}
             </Group>

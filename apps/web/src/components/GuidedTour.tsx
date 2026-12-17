@@ -150,7 +150,7 @@ export function GuidedTour({ userId }: { userId: string }) {
           {label}
         </Text>
       </Group>
-      <CloseButton size="sm" aria-label={t('help.endTheTour', 'End the tour')} onClick={end} />
+      <CloseButton size="sm" aria-label={t('help.endTour')} onClick={end} />
     </Group>
   )
 
@@ -173,31 +173,26 @@ export function GuidedTour({ userId }: { userId: string }) {
         p="md"
         radius="md"
         role="dialog"
-        aria-label={t('shared.guidedTour', 'Guided tour')}
+        aria-label={t('common.guidedTour')}
       >
         {progress.step === TOUR_WELCOME ? (
           <Stack gap="xs">
             {header('Guided tour')}
-            <Title order={4}>{t('help.welcomeToGoJuggle', 'Welcome to Go Juggle')}</Title>
-            <Text size="sm">
-              {t(
-                'help.aShortTourOfThePracticeSideCreateATrick',
-                'A short tour of the practice side: create a trick, add one from a list, find it, set a goal, put it on a list, and log your practice. You do each step; the tour moves on once you have. End it any time.',
-              )}
-            </Text>
+            <Title order={4}>{t('help.welcomeGoJuggle')}</Title>
+            <Text size="sm">{t('help.shortTourPractice')}</Text>
             <Group gap="xs" justify="flex-end">
               <Button size="xs" variant="subtle" onClick={end}>
-                {t('help.notNow', 'Not now')}
+                {t('help.notNow')}
               </Button>
               <Button size="xs" onClick={() => setProgress({ step: 0, ctx: {} })}>
-                {t('help.startTheTour', 'Start the tour')}
+                {t('help.startTour')}
               </Button>
             </Group>
           </Stack>
         ) : step ? (
           <Stack gap="xs">
             {header(
-              t('help.stepOfLength', 'Step {{step}} of {{length}}', {
+              t('help.stepLength', {
                 step: progress.step + 1,
                 length: tourSteps.length,
               }),
@@ -213,7 +208,7 @@ export function GuidedTour({ userId }: { userId: string }) {
                     <Group key={sub.text} component="li" gap={6} wrap="nowrap" align="flex-start">
                       <Text size="sm" c={i < at ? 'dimmed' : undefined} w={16} ta="right">
                         {i < at ? (
-                          <DoneIcon size={14} aria-label={t('common:done', 'Done')} />
+                          <DoneIcon size={14} aria-label={t('common.done')} />
                         ) : (
                           `${i + 1}.`
                         )}
@@ -237,7 +232,7 @@ export function GuidedTour({ userId }: { userId: string }) {
                 variant="subtle"
                 onClick={() => setProgress({ ...progress, step: progress.step + 1 })}
               >
-                {t('help.skipStep', 'Skip step')}
+                {t('help.skipStep')}
               </Button>
               {!target && pathname !== step.route(progress.ctx) ? (
                 <Button
@@ -245,7 +240,7 @@ export function GuidedTour({ userId }: { userId: string }) {
                   variant="light"
                   onClick={() => navigate(step.route(progress.ctx))}
                 >
-                  {t('help.takeMeThere', 'Take me there')}
+                  {t('help.take')}
                 </Button>
               ) : null}
             </Group>
@@ -254,16 +249,11 @@ export function GuidedTour({ userId }: { userId: string }) {
           <Stack gap="xs">
             {header('Guided tour')}
             <Progress value={100} size="xs" />
-            <Title order={5}>{t('help.thatsTheCoreOfIt', "That's the core of it")}</Title>
-            <Text size="sm">
-              {t(
-                'help.keepLoggingAndYourRecordsAndGoalsFillIn',
-                'Keep logging and your records and goals fill in as you go. The tour can be taken again from the settings on your profile.',
-              )}
-            </Text>
+            <Title order={5}>{t('help.thatsCore')}</Title>
+            <Text size="sm">{t('help.keepLoggingRecords')}</Text>
             <Group justify="flex-end">
               <Button size="xs" onClick={end}>
-                {t('common:done', 'Done')}
+                {t('common.done')}
               </Button>
             </Group>
           </Stack>

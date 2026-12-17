@@ -39,10 +39,10 @@ export function SiteswapSlidePreview({
         {model ? (
           <AnimatedSlideLadder model={model} pattern={pattern} />
         ) : query.isPending ? (
-          <JugglingLoader message={t('ui.drawingTheDiagram', 'Drawing the diagram')} />
+          <JugglingLoader message={t('siteswap.drawingDiagram')} />
         ) : (
           <Text size="sm" c="dimmed">
-            {t('ui.theOriginalDiagramCouldNotBeDrawn', 'The original diagram could not be drawn.')}
+            {t('siteswap.slidePreview.originalDiagramNot')}
           </Text>
         )}
         {results.map(({ notation }) => (
@@ -89,36 +89,25 @@ function AnimatedSlideLadder({ model, pattern }: { model: Ladder; pattern: strin
 
   return (
     <Stack gap="xs">
-      <Text size="sm">{t('ui.originalPattern', 'Original · {{pattern}}', { pattern })}</Text>
+      <Text size="sm">{t('siteswap.slidePreview.originalPattern', { pattern })}</Text>
       <Group gap="xs">
         <Button size="xs" onClick={() => play(1)}>
-          {t('ui.slideLeftHand', 'Slide left hand')}
+          {t('siteswap.slidePreview.slideLeftHand')}
         </Button>
         <Button size="xs" variant="default" onClick={() => play(0)}>
-          {t('ui.slideRightHand', 'Slide right hand')}
+          {t('siteswap.slidePreview.slideRightHand')}
         </Button>
       </Group>
       <SiteswapDiagram
         model={model}
         firstBeat={0}
         align="start"
-        label={t('shared.slidingLadderDiagramOfPattern', {
-          defaultValue_zero: 'Original ladder diagram of {{pattern}}',
-          defaultValue_other: 'Sliding ladder diagram of {{pattern}}',
-          count: progress,
-          pattern,
-        })}
+        label={t('siteswap.slidePreview.slidingLadderDiagram', { count: progress, pattern })}
         slide={{ hand, progress }}
       />
       {blocked ? (
         <Text size="sm" role="status">
-          {t('shared.theHighlighted1HasOnlyOneBeatToReachThe', {
-            defaultValue_one:
-              'The highlighted crossing is now 0x. It would have to land on the same beat it was thrown.',
-            defaultValue_other:
-              'The highlighted 1 has only one beat to reach the other hand. Watch what happens when that hand moves.',
-            count: progress,
-          })}
+          {t('siteswap.slidePreview.highlighted1Beat', { count: progress })}
         </Text>
       ) : null}
     </Stack>
@@ -131,22 +120,22 @@ function SlideLadder({ pattern, repeat }: { pattern: string; repeat: LadderRepea
 
   return (
     <Stack gap="xs">
-      <Text size="sm">{t('ui.slidPattern', 'Slid · {{pattern}}', { pattern })}</Text>
+      <Text size="sm">{t('siteswap.slidePreview.slidPattern', { pattern })}</Text>
       {query.data ? (
         <SiteswapDiagram
           model={query.data}
           firstBeat={0}
           align="start"
-          label={t('ui.slidLadderDiagramOfPattern', 'Slid ladder diagram of {{pattern}}', {
+          label={t('siteswap.slidePreview.slidLadderDiagram', {
             pattern,
           })}
         />
       ) : query.isError ? (
         <Text size="sm" c="dimmed">
-          {t('ui.theDiagramCouldNotBeDrawn', 'The diagram could not be drawn.')}
+          {t('siteswap.slidePreview.diagramNotDrawn')}
         </Text>
       ) : (
-        <JugglingLoader message={t('ui.drawingTheDiagram', 'Drawing the diagram')} />
+        <JugglingLoader message={t('siteswap.drawingDiagram')} />
       )}
     </Stack>
   )

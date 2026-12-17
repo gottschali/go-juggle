@@ -39,7 +39,7 @@ function TriviaLink({ url }: { url: string }) {
   if (isAppPath(url)) {
     return (
       <Anchor component={Link} to={url} size="xs">
-        {t('shared.more', 'More')}
+        {t('common.more')}
       </Anchor>
     )
   }
@@ -78,7 +78,7 @@ function TriviaBullet({ trivia }: { trivia: Trivia }) {
       href={trivia.imageSource}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      title={t('ui.theOriginalPicture', 'The original picture')}
+      title={t('siteswap.trivia.theOriginal')}
     >
       {img}
     </a>
@@ -133,17 +133,14 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
     >
       <Stack gap="sm">
         <TextInput
-          label={t('shared.siteswap', 'Siteswap')}
-          description={t(
-            'ui.thePatternAsTheFactHasItAnyRotationShows',
-            'The pattern as the fact has it; any rotation shows it too.',
-          )}
+          label={t('common.siteswap')}
+          description={t('siteswap.trivia.patternFactRotation')}
           required
           value={fields.notation}
           onChange={set('notation')}
         />
         <TextInput
-          label={t('shared.title', 'Title')}
+          label={t('common.title')}
           required
           maxLength={200}
           value={fields.title}
@@ -151,7 +148,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           data-autofocus
         />
         <Textarea
-          label={t('common:description', 'Description')}
+          label={t('common.description')}
           autosize
           minRows={2}
           maxLength={2000}
@@ -159,32 +156,26 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           onChange={set('description')}
         />
         <TextInput
-          label={t('shared.link', 'Link')}
-          description={t(
-            'ui.anHttpsAddressOrAPageOfTheAppLikeAppsplz',
-            'An https:// address, or a page of the app like /apps/plz.',
-          )}
+          label={t('common.link')}
+          description={t('siteswap.trivia.httpsAddressPage')}
           value={fields.linkUrl ?? ''}
           onChange={set('linkUrl')}
         />
         <TextInput
-          label={t('ui.picture', 'Picture')}
-          description={t(
-            'ui.aFileTheAppServesLikeFlagstowns1115png',
-            'A file the app serves, like flags/towns/1115.png.',
-          )}
+          label={t('siteswap.trivia.picture')}
+          description={t('siteswap.trivia.fileAppServes')}
           value={fields.imagePath ?? ''}
           onChange={set('imagePath')}
         />
         <Group grow wrap="wrap">
           <TextInput
-            label={t('ui.pictureCredit', 'Picture credit')}
+            label={t('siteswap.trivia.pictureCredit')}
             miw={180}
             value={fields.imageCredit ?? ''}
             onChange={set('imageCredit')}
           />
           <TextInput
-            label={t('ui.originalPicture', 'Original picture')}
+            label={t('siteswap.trivia.originalPicture')}
             miw={180}
             placeholder="https://"
             value={fields.imageSource ?? ''}
@@ -194,10 +185,10 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
         <ErrorAlert error={save.error} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button type="submit" loading={save.isPending}>
-            {editing ? t('common:save', 'Save') : t('common:add', 'Add')}
+            {editing ? t('common.save') : t('common.add')}
           </Button>
         </Group>
       </Stack>
@@ -233,7 +224,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
       <Divider />
       <Stack gap="xs">
         <Group justify="space-between" align="center">
-          <Title order={5}>{t('shared.trivia', 'Trivia')}</Title>
+          <Title order={5}>{t('siteswap.trivia.trivia')}</Title>
           {isAdmin ? (
             <Button
               size="xs"
@@ -241,13 +232,13 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
               leftSection={<AddIcon size={14} />}
               onClick={() => setForm(null)}
             >
-              {t('ui.addTrivia', 'Add trivia')}
+              {t('siteswap.trivia.addTrivia')}
             </Button>
           ) : null}
         </Group>
         {trivia.length === 0 ? (
           <Text size="sm" c="dimmed">
-            {t('ui.noTriviaAboutThisPatternYet', 'No trivia about this pattern yet.')}
+            {t('siteswap.trivia.noTriviaPattern')}
           </Text>
         ) : null}
         <Stack gap="sm" component="ul" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
@@ -268,7 +259,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
                     {item.linkUrl ? <TriviaLink url={item.linkUrl} /> : null}
                     {item.imageCredit ? (
                       <Text size="xs" c="dimmed">
-                        {t('ui.pictureImageCredit', 'Picture: {{imageCredit}}', {
+                        {t('siteswap.trivia.pictureImageCredit', {
                           imageCredit: item.imageCredit,
                         })}
                       </Text>
@@ -278,20 +269,20 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
               </Stack>
               {isAdmin && !item.builtin ? (
                 <Group gap={4} wrap="nowrap">
-                  <Tooltip label={t('common:edit', 'Edit')}>
+                  <Tooltip label={t('common.edit')}>
                     <ActionIcon
-                      aria-label={t('shared.editNoun', 'Edit {{noun}}', {
-                        noun: lowercaseFirst(t('shared.trivia', 'Trivia')),
+                      aria-label={t('common.editNoun', {
+                        noun: lowercaseFirst(t('siteswap.trivia.trivia')),
                       })}
                       onClick={() => setForm(item)}
                     >
                       <EditIcon size={16} />
                     </ActionIcon>
                   </Tooltip>
-                  <Tooltip label={t('common:delete', 'Delete')}>
+                  <Tooltip label={t('common.delete')}>
                     <ActionIcon
                       color={dangerColor}
-                      aria-label={t('ui.deleteTrivia', 'Delete trivia')}
+                      aria-label={t('siteswap.trivia.deleteTrivia')}
                       onClick={() => setDeleting(item)}
                     >
                       <DeleteIcon size={16} />
@@ -308,10 +299,10 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
           onClose={() => setForm(undefined)}
           title={
             form
-              ? t('shared.editNoun', 'Edit {{noun}}', {
-                  noun: lowercaseFirst(t('shared.trivia', 'Trivia')),
+              ? t('common.editNoun', {
+                  noun: lowercaseFirst(t('siteswap.trivia.trivia')),
                 })
-              : t('ui.addTrivia', 'Add trivia')
+              : t('siteswap.trivia.addTrivia')
           }
           // Seven fields: scrollable, and a full-height sheet on a phone.
           scrollAreaComponent={ScrollArea.Autosize}

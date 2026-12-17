@@ -102,7 +102,7 @@ export function mountSvgInteractive(
     .attr('markerHeight', 6)
     .attr('orient', 'auto-start-reverse')
     .append('path')
-    .attr('d', i18next.t('shared.m0L105L010Z', 'M 0 0 L 10 5 L 0 10 z'))
+    .attr('d', i18next.t('graph.m0L'))
     .attr('fill', 'context-stroke')
   const g = svg.append('g')
   const edgesGroup = g.append('g').attr('class', 'edges')

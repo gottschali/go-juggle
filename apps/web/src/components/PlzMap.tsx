@@ -82,7 +82,7 @@ export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: P
                 icon={icons[challenge.status(entry.plz)]}
               >
                 <Tooltip>
-                  {t('plz.plzTownCantonBalls', '{{plz}} {{town}} ({{canton}}), {{balls}} balls', {
+                  {t('plz.townCanton', {
                     plz: entry.plz,
                     town: entry.town,
                     canton: entry.canton,
@@ -99,8 +99,8 @@ export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: P
                       <Trans
                         i18nKey={
                           entry.siteswap !== entry.plz
-                            ? 'shared.plzMapNormalizedPatternAndBalls'
-                            : 'shared.plzMapPatternAndBalls'
+                            ? 'plz.siteswapPatternNormalized'
+                            : 'plz.siteswapPatternBalls'
                         }
                         values={{
                           pattern: entry.plz,

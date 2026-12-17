@@ -58,7 +58,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         onClick={() => pauseOrResume.mutate()}
         loading={pauseOrResume.isPending}
       >
-        {paused ? t('shared.resume', 'Resume') : t('shared.pause', 'Pause')}
+        {paused ? t('common.resume') : t('common.pause')}
       </Button>
       <Button
         size="xs"
@@ -68,7 +68,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         onClick={() => (forgotten ? setAsking(true) : end.mutate())}
         loading={end.isPending}
       >
-        {t('logs.endSession', 'End session')}
+        {t('practice.endSession2')}
       </Button>
       {forgotten ? (
         <EndSessionDialog

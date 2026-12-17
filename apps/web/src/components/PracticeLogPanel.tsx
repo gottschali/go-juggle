@@ -87,16 +87,12 @@ const SUGGESTION_NAME_LENGTH = 25
 
 /** "a month" for 30 days, "2 weeks" for 14, else "N days": how long a snooze lasts. */
 function snoozeLength(days: number): string {
-  if (days === 30) return i18next.t('logs.aMonth', 'a month')
+  if (days === 30) return i18next.t('practice.log.month')
   if (days % 7 === 0)
     return days === 7
-      ? i18next.t('logs.aWeek', 'a week')
-      : i18next.t('logs.valWeeks', '{{val}} weeks', { val: days / 7 })
-  return i18next.t('shared.countDays', {
-    defaultValue_one: 'a day',
-    defaultValue_other: '{{count}} days',
-    count: days,
-  })
+      ? i18next.t('practice.log.week')
+      : i18next.t('practice.log.valWeeks', { val: days / 7 })
+  return i18next.t('practice.log.countDays', { count: days })
 }
 
 /** How many stale tricks the suggestions panel offers at a time. */
@@ -141,7 +137,7 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
     <Stack gap={4}>
       <Group gap={4}>
         <Text size="sm" fw={500}>
-          {t('logs.haventPracticedInAWhile', "Haven't practiced in a while")}
+          {t('practice.log.haventPracticedWhile')}
         </Text>
         {constrainedBy ? <ConstrainedNote /> : null}
       </Group>
@@ -162,13 +158,13 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
               <LogTrickButton size="md" trickName={name} onLog={() => onLog(s.trick.id)} />
               <AddToUpNextButton trickId={s.trick.id} trickName={name} compact />
               <Tooltip
-                label={t('logs.snoozeHideItHereForLength', 'Snooze: hide it here for {{length}}', {
+                label={t('practice.log.snoozeHideLength', {
                   length,
                 })}
               >
                 <ActionIcon
                   color={neutralColor}
-                  aria-label={t('shared.snoozeName', 'Snooze {{name}}', { name })}
+                  aria-label={t('common.snoozeName', { name })}
                   onClick={() => snooze.mutate(s.trick)}
                   loading={snooze.isPending && snooze.variables?.id === s.trick.id}
                 >
@@ -182,7 +178,7 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
       {snoozed ? (
         <Group gap={6}>
           <Text size="xs" c="dimmed">
-            {t('logs.trickSnoozedUntil', '{{trick}} snoozed until {{date}}.', {
+            {t('practice.log.trickSnoozedUntil', {
               trick: trickLabel(snoozed.trick),
               date: new Date(snoozed.until).toLocaleDateString([], { dateStyle: 'medium' }),
             })}
@@ -193,7 +189,7 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
             onClick={() => undo.mutate(snoozed.trick)}
             loading={undo.isPending}
           >
-            {t('shared.undo', 'Undo')}
+            {t('common.undo')}
           </Button>
         </Group>
       ) : null}
@@ -206,7 +202,7 @@ function SessionLogCount({ sessionId }: { sessionId: string }) {
   const query = useSessionLogs(sessionId)
   return (
     <Text size="xs" c="dimmed">
-      {query.data?.length ?? 0} {lowercaseFirst(t('shared.logs', 'logs'))}
+      {query.data?.length ?? 0} {lowercaseFirst(t('common.logs'))}
     </Text>
   )
 }
@@ -277,21 +273,14 @@ function SessionList() {
       <SignedOutNote />
       {running.forgotten && running.session && running.suggestedEnd ? (
         <>
-          <Alert
-            color={warningColor}
-            title={t('logs.aSessionWasNeverEnded', 'A session was never ended')}
-          >
+          <Alert color={warningColor} title={t('practice.log.sessionNeverEnded')}>
             <Group justify="space-between" gap="xs">
               <Text size="sm">
-                {t(
-                  'logs.sessionStillRunningAfterStart',
-                  '{{session}} is still running. Starting a new one asks when it ended.',
-                  {
-                    session: t('logs.yourSessionFromStarted', 'Your session from {{started}}', {
-                      started: formatSessionDateTime(running.session.startedAt),
-                    }),
-                  },
-                )}
+                {t('practice.log.sessionStillRunning', {
+                  session: t('practice.sessionStarted', {
+                    started: formatSessionDateTime(running.session.startedAt),
+                  }),
+                })}
               </Text>
               <Button
                 size="xs"
@@ -299,7 +288,7 @@ function SessionList() {
                 color={warningColor}
                 onClick={() => setEndingForgotten('end')}
               >
-                {t('logs.setWhenItEnded', 'Set when it ended')}
+                {t('practice.log.setWhenEnded')}
               </Button>
             </Group>
           </Alert>
@@ -311,8 +300,8 @@ function SessionList() {
             onClose={() => setEndingForgotten(null)}
             confirmLabel={
               endingForgotten === 'start'
-                ? t('logs.endItAndStartANewOne', 'End it and start a new one')
-                : t('logs.endSession', 'End session')
+                ? t('practice.log.endStartNew')
+                : t('practice.endSession2')
             }
             onEnded={() => {
               if (endingForgotten === 'start') startMutation.mutate(uuidv7())
@@ -333,7 +322,7 @@ function SessionList() {
             onClick={start}
             loading={startMutation.isPending}
           >
-            {t('shared.startSession', 'Start session')}
+            {t('common.startSession')}
           </Button>
         )}
         <AddPastSessionButton />
@@ -346,7 +335,7 @@ function SessionList() {
       <Stack gap={4}>
         {/* Into the running session if there is one, else on its own. */}
         <Text size="sm" fw={500}>
-          {t('shared.log', 'Log')}
+          {t('common.log')}
         </Text>
         <LogPracticeForm sessionId={activeSession?.id} prefill={logRequest} />
       </Stack>
@@ -356,7 +345,7 @@ function SessionList() {
       <PracticeRoutines />
 
       <Text size="sm" fw={500}>
-        {t('shared.sessions', 'Sessions')}
+        {t('common.sessions')}
       </Text>
 
       {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
@@ -384,7 +373,7 @@ function SessionList() {
           columns={[
             {
               accessor: 'startedAt',
-              title: t('logs.started', 'Started'),
+              title: t('practice.started'),
               // A running session's state and an unsent one's mark sit beside
               // its time: most sessions have ended, so a column for them is empty.
               render: (session) => (
@@ -397,24 +386,24 @@ function SessionList() {
             },
             {
               accessor: 'location',
-              title: t('shared.location', 'Location'),
+              title: t('common.location'),
               render: (s) => sessionLocation(s) ?? '–',
             },
             {
               accessor: 'duration',
-              title: t('shared.duration', 'Duration'),
+              title: t('practice.duration'),
               render: sessionDuration,
             },
             {
               accessor: 'logs',
-              title: t('shared.logs', 'Logs'),
+              title: t('practice.log.logs'),
               render: (session) => <SessionLogCount sessionId={session.id} />,
             },
           ]}
         />
       ) : (
         <Text size="sm" c="dimmed">
-          {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('session', 0) })}
+          {t('common.noEntityYet', { entity: entityName('session', 0) })}
         </Text>
       )}
     </Stack>
@@ -451,10 +440,10 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         <EntityActions
           model={practiceLogModel}
           entity={log}
-          label={t('logs.theNameLog', 'the {{name}} log', { name })}
+          label={t('practice.nameLog', { name })}
           compact
           deleteNote={() =>
-            t('logs.nameLogValueLoggedAtVal', '{{name}}: {{logValue}}, logged at {{val}}.', {
+            t('practice.log.nameLogValueLogged', {
               name,
               logValue: logValue(log),
               val: new Date(log.performedAt).toLocaleTimeString(),
@@ -505,7 +494,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           <Title order={4}>
             {session
               ? formatSessionDateTime(session.startedAt)
-              : capitalizeFirst(t('shared.session', 'Session'))}
+              : capitalizeFirst(t('practice.log.session'))}
           </Title>
         </Group>
         {session ? (
@@ -514,18 +503,13 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
             <EntityActions
               model={sessionModel}
               entity={session}
-              label={t('logs.thisSession', 'this session')}
+              label={t('practice.log.thisSession')}
               // Corrects the start and end, in place on the page.
               onEdit={() => setEditingTimes(true)}
               editInMenu
               // Only an empty session can go, so no practice goes with it.
               deleteBlockedReason={() =>
-                (logsQuery.data?.length ?? 1) > 0
-                  ? t(
-                      'logs.onlyAnEmptySessionCanBeDeletedDeleteIts',
-                      'Only an empty session can be deleted: delete its logs first',
-                    )
-                  : null
+                (logsQuery.data?.length ?? 1) > 0 ? t('practice.log.emptySessionDeleted') : null
               }
               menuItems={() => (
                 <>
@@ -534,34 +518,28 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
                     onClick={() => setEditingLocation(true)}
                   >
                     {sessionPin
-                      ? t('shared.editNoun', 'Edit {{noun}}', {
-                          noun: lowercaseFirst(t('logs.mapPin', 'Map pin')),
+                      ? t('common.editNoun', {
+                          noun: lowercaseFirst(t('practice.log.mapPin')),
                         })
-                      : t('logs.setMapPin', 'Set map pin')}
+                      : t('practice.log.setMapPin')}
                   </Menu.Item>
                   <Menu.Item
                     leftSection={<TemplateIcon size={14} />}
                     onClick={() => setSavingTemplate(true)}
                   >
-                    {t('shared.saveAsRoutine', 'Save as routine')}
+                    {t('common.saveRoutine')}
                   </Menu.Item>
                 </>
               )}
               deleteNote={() =>
                 session.location
-                  ? t(
-                      'logs.theSessionStartedAtLocationItHasNoLogs',
-                      'The session started {{startedAt}} at {{location}}. It has no logs.',
-                      {
-                        startedAt: formatSessionDateTime(session.startedAt),
-                        location: session.location,
-                      },
-                    )
-                  : t(
-                      'logs.theSessionStartedAtItHasNoLogs',
-                      'The session started {{startedAt}}. It has no logs.',
-                      { startedAt: formatSessionDateTime(session.startedAt) },
-                    )
+                  ? t('practice.log.sessionStartedStartedAtLocation', {
+                      startedAt: formatSessionDateTime(session.startedAt),
+                      location: session.location,
+                    })
+                  : t('practice.log.sessionStartedStartedAt', {
+                      startedAt: formatSessionDateTime(session.startedAt),
+                    })
               }
               onDeleted={onDeleted}
             />
@@ -586,14 +564,14 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
                   leftSection={<PlzIcon size={14} />}
                   aria-label={
                     location
-                      ? t('logs.viewMapPinForLocation', 'View map pin for {{location}}', {
+                      ? t('practice.log.viewMapPin', {
                           location,
                         })
-                      : t('logs.viewSessionMapPin', 'View session map pin')
+                      : t('practice.log.viewSessionMap')
                   }
                   onClick={() => setEditingLocation(true)}
                 >
-                  {location || t('logs.mapPin', 'Map pin')}
+                  {location || t('practice.log.mapPin')}
                 </Button>
               ) : location ? (
                 <Text size="sm" c="dimmed">
@@ -614,7 +592,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           planned with, now reading their progress from the logs. */}
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          {t('logs.plan', 'Plan')}
+          {t('practice.log.plan')}
         </Text>
         <PlanEntries
           sessionId={sessionId}
@@ -642,26 +620,21 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
         opened={savingTemplate}
         onClose={() => setSavingTemplate(false)}
         fromSessionId={sessionId}
-        title={t('logs.saveThisSessionAsARoutine', 'Save this session as a routine')}
+        title={t('practice.log.saveSessionRoutine')}
       />
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          {t('shared.log', 'Log')}
+          {t('common.log')}
         </Text>
         {session && startedOverADayAgo(session) ? (
           <Alert color={warningColor} p="xs">
             <Text size="xs">
               {session.endedAt
-                ? t(
-                    'logs.newLogsAddedHereWillBeDatedEndedAtWhen',
-                    'New logs added here will be dated {{endedAt}}, when this session ended.',
-                    { endedAt: formatSessionDateTime(session.endedAt) },
-                  )
-                : t(
-                    'logs.thisSessionHasBeenOpenForOverADayNewLogs',
-                    'This session has been open for over a day. New logs added here will go into it.',
-                  )}
+                ? t('practice.log.newLogsAdded', {
+                    endedAt: formatSessionDateTime(session.endedAt),
+                  })
+                : t('practice.log.sessionOpenDay')}
             </Text>
           </Alert>
         ) : null}
@@ -674,8 +647,8 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
       </Stack>
 
       <Textarea
-        label={t('shared.notes', 'Notes')}
-        placeholder={t('logs.howDidItGo', 'How did it go?')}
+        label={t('common.notes')}
+        placeholder={t('practice.log.howGo')}
         autosize
         minRows={2}
         value={noteValue}
@@ -689,7 +662,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          {t('shared.logs', 'Logs')}
+          {t('practice.log.logs')}
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
           <Table verticalSpacing={4} highlightOnHover>
@@ -701,7 +674,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           </Table>
         ) : (
           <Text size="xs" c="dimmed">
-            {t('shared.noEntitiesYet', 'No {{entity}} yet.', { entity: entityName('log', 0) })}
+            {t('common.noEntityYet', { entity: entityName('log', 0) })}
           </Text>
         )}
       </Stack>

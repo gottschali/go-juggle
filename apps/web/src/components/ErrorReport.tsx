@@ -35,24 +35,14 @@ export function ErrorReport({ subject, details }: ErrorReportProps) {
       <div>
         <Group justify="space-between" mb={4}>
           <Text size="sm" fw={500}>
-            {t('errors.details', 'Details')}
+            {t('errors.details')}
           </Text>
           <CopyButton value={details}>
             {({ copied, copy }) => (
-              <Tooltip
-                label={
-                  copied
-                    ? t('shared.copied', 'Copied')
-                    : t('errors.copyTheDetails', 'Copy the details')
-                }
-              >
+              <Tooltip label={copied ? t('common.copied') : t('errors.copyDetails')}>
                 <ActionIcon
                   onClick={copy}
-                  aria-label={
-                    copied
-                      ? t('shared.copied', 'Copied')
-                      : t('errors.copyTheDetails', 'Copy the details')
-                  }
+                  aria-label={copied ? t('common.copied') : t('errors.copyDetails')}
                 >
                   {copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
                 </ActionIcon>
@@ -66,13 +56,9 @@ export function ErrorReport({ subject, details }: ErrorReportProps) {
         </Code>
       </div>
       <Textarea
-        label={t('errors.whatWereYouDoing', 'What were you doing?')}
-        description={t(
-          'errors.optionalGoesIntoTheEmailToReportAddress',
-          'Optional. Goes into the email to {{reportAddress}}, with the details above.',
-          { reportAddress },
-        )}
-        placeholder={t('errors.iFollowedALinkFrom', 'I followed a link from...')}
+        label={t('errors.whatWereDoing')}
+        description={t('errors.optionalGoesEmail', { reportAddress })}
+        placeholder={t('errors.followedLink')}
         autosize
         minRows={2}
         maxRows={6}
@@ -86,7 +72,7 @@ export function ErrorReport({ subject, details }: ErrorReportProps) {
           variant="light"
           leftSection={<ReportIcon size={18} />}
         >
-          {t('errors.emailTheReport', 'Email the report')}
+          {t('errors.emailReport')}
         </Button>
       </Group>
     </Stack>

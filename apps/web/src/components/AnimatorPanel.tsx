@@ -121,14 +121,14 @@ export default function AnimatorPanel() {
         onHeightChange={setHeightValue}
       />
       <SiteswapPatternInput
-        label={t('patternAnimator.patternToAnimate', 'Pattern to animate')}
+        label={t('animator.patternAnimate')}
         value={pattern}
         onChange={setPattern}
       />
 
       <Stack gap={2}>
         <Text size="xs" c="dimmed">
-          {t('patternAnimator.speedSecondsPerThrowSThrow', 'Speed: {{secondsPerThrow}}s / throw', {
+          {t('animator.speedSecondsPerThrowS', {
             secondsPerThrow: secondsPerThrow.toFixed(2),
           })}
         </Text>
@@ -143,14 +143,8 @@ export default function AnimatorPanel() {
       </Stack>
 
       {graphResult && !walk ? (
-        <Alert
-          color={warningColor}
-          title={t('patternAnimator.cannotWalkThisPattern', 'Cannot walk this pattern')}
-        >
-          {t(
-            'patternAnimator.enterAValidTraceableSiteswapForThe',
-            'Enter a valid, traceable siteswap for the current props/height.',
-          )}
+        <Alert color={warningColor} title={t('animator.cannotWalkPattern')}>
+          {t('animator.enterValidTraceable')}
         </Alert>
       ) : null}
 
@@ -176,7 +170,7 @@ export default function AnimatorPanel() {
           disabled={!walk || recording}
           loading={recording}
         >
-          {t('patternAnimator.downloadPngSequence', 'Download PNG sequence')}
+          {t('animator.downloadPNGSequence')}
         </Button>
         {recording ? <Progress value={progress} w={120} size="sm" /> : null}
       </Group>

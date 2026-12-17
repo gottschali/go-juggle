@@ -130,7 +130,7 @@ const OP_LABELS = Object.fromEntries(COMPARE_OPS.map((o) => [o.value, o.label]))
 const either = (items: (string | number)[]) =>
   items.length <= 1
     ? items.join('')
-    : i18next.t('trick.itemsOrVal', '{{items}} or {{val}}', {
+    : i18next.t('filters.constraints.itemsVal', {
         items: items.slice(0, -1).join(', '),
         val: items[items.length - 1],
       })
@@ -152,13 +152,13 @@ export function describeFilter(
   }
   const tags = f.tagIds.map(tagName).filter((t): t is string => !!t)
   if (tags.length > 0)
-    out.push(i18next.t('trick.taggedTags', 'tagged {{tags}}', { tags: tags.join(' and ') }))
+    out.push(i18next.t('filters.constraints.taggedTags', { tags: tags.join(' and ') }))
   const [lo, hi] = f.difficulty
   if (lo > emptyTrickFilter.difficulty[0] || hi < emptyTrickFilter.difficulty[1]) {
     out.push(
       lo === hi
-        ? i18next.t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', { n: lo, m: MAX_DIFFICULTY })
-        : i18next.t('trick.difficultyLoHi', 'difficulty {{lo}}-{{hi}}', { lo, hi }),
+        ? i18next.t('common.difficultyNM', { n: lo, m: MAX_DIFFICULTY })
+        : i18next.t('filters.constraints.difficultyLoHi', { lo, hi }),
     )
   }
   const p = f.pattern
@@ -177,21 +177,21 @@ export function describeFilter(
         : `${parityWord}period ${range[0]}-${top}`,
     )
   } else if (parity !== 'any') {
-    out.push(i18next.t('trick.parityPeriod', '{{parity}} period', { parity }))
+    out.push(i18next.t('filters.constraints.parityPeriod', { parity }))
   }
   const [lowest, highest] = p.heightRange
   if (heightRangeNarrows(p.heightRange)) {
     const top = highest >= MAX_RANGE_HEIGHT ? null : throwToChar(highest)
     out.push(
       lowest <= MIN_RANGE_HEIGHT
-        ? i18next.t('trick.throwsUpToTop', 'throws up to {{top}}', { top })
+        ? i18next.t('filters.constraints.throwsUp', { top })
         : top === null
-          ? i18next.t('trick.throwsThrowToChar', 'throws {{throwToChar}}+', {
+          ? i18next.t('filters.constraints.throwsThrowToChar', {
               throwToChar: throwToChar(lowest),
             })
           : lowest === highest
-            ? i18next.t('trick.throwsAllTop', 'throws all {{top}}', { top })
-            : i18next.t('trick.throwsThrowToCharTop', 'throws {{throwToChar}}-{{top}}', {
+            ? i18next.t('filters.constraints.throwsTop', { top })
+            : i18next.t('filters.constraints.throwsThrowToCharTop', {
                 throwToChar: throwToChar(lowest),
                 top,
               }),
@@ -203,21 +203,21 @@ export function describeFilter(
     .filter(([, s]) => s === HEIGHT_EXCLUDE)
     .map(([h]) => throwToChar(Number(h)))
   if (must.length > 0)
-    out.push(i18next.t('trick.usesMust', 'uses {{must}}', { must: must.join(', ') }))
+    out.push(i18next.t('filters.constraints.usesMust', { must: must.join(', ') }))
   if (excluded.length > 0)
-    out.push(i18next.t('trick.noValue', 'no {{value}}', { value: excluded.join(', ') }))
+    out.push(i18next.t('filters.constraints.noValue', { value: excluded.join(', ') }))
   for (const [key, m] of Object.entries(p.modes)) {
     if (!m || m === 'include') continue
     const label = patternField(key as PatternFieldKey).label
     out.push(
       m === 'only'
-        ? i18next.t('trick.labelOnly', '{{label}} only', { label: label.toLowerCase() })
-        : i18next.t('trick.noValue', 'no {{value}}', { value: label.toLowerCase() }),
+        ? i18next.t('filters.constraints.label', { label: label.toLowerCase() })
+        : i18next.t('filters.constraints.noValue', { value: label.toLowerCase() }),
     )
   }
   if (p.multiplex)
     out.push(
-      i18next.t('trick.multiplexValValue', 'multiplex {{val}} {{value}}', {
+      i18next.t('filters.constraints.multiplexValValue', {
         val: OP_LABELS[p.multiplex.op],
         value: p.multiplex.value,
       }),

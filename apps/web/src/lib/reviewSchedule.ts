@@ -37,9 +37,9 @@ export function dueLabel(iso: string, now = Date.now()): string {
   const days = daysUntil(iso, now)
   if (days === 0) return 'due today'
   if (days === 1) return 'due tomorrow'
-  if (days > 1) return i18next.t('shared.dueInDays', 'due in {{days}} days', { days })
-  if (days === -1) return i18next.t('shared.aDayOverdue', 'a day overdue')
-  return i18next.t('shared.valDaysOverdue', '{{val}} days overdue', { val: -days })
+  if (days > 1) return i18next.t('plans.reviewSchedule.dueDays', { days })
+  if (days === -1) return i18next.t('plans.reviewSchedule.dayOverdue')
+  return i18next.t('plans.reviewSchedule.valDaysOverdue', { val: -days })
 }
 
 /** Whether a schedule says the trick is due now. */
@@ -53,11 +53,6 @@ export function scheduleSummary(
 ): string {
   const due = dueLabel(row.dueAt, now)
   return row.intervalDays
-    ? i18next.t('shared.dueEveryCountDays', {
-        defaultValue_one: '{{due}}, every {{count}} day',
-        defaultValue_other: '{{due}}, every {{count}} days',
-        count: row.intervalDays,
-        due,
-      })
+    ? i18next.t('plans.reviewSchedule.dueCountDays', { count: row.intervalDays, due })
     : due
 }

@@ -23,8 +23,8 @@ export function LibraryOnboarding({
       <Paper p="lg" radius="md">
         <Stack gap="sm" align="center" ta="center">
           <Title order={5}>
-            {t('shared.yourCollectionIsEmpty', 'Your {{collection}} is empty', {
-              collection: lowercaseFirst(t('library.library', 'Library')),
+            {t('tricks.libraryOnboarding.collectionEmpty', {
+              collection: lowercaseFirst(t('tricks.libraryOnboarding.library')),
             })}
           </Title>
           <CommunityBasicsButton />
@@ -34,16 +34,16 @@ export function LibraryOnboarding({
             onClick={onImport}
             data-testid="onboarding-import"
           >
-            {t('library.importYourRecords', 'Import your records')}
+            {t('tricks.libraryOnboarding.importRecords')}
           </Button>
           <Button variant="subtle" onClick={onBrowse}>
-            {t('library.browseCommunity', 'Browse Community')}
+            {t('tricks.libraryOnboarding.browseCommunity')}
           </Button>
         </Stack>
       </Paper>
       {data && data.tricks.length > 0 && (
         <Stack gap="xs">
-          <Title order={5}>{t('library.tryACommunityTrick', 'Try a community trick')}</Title>
+          <Title order={5}>{t('tricks.libraryOnboarding.tryCommunityTrick')}</Title>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
             {data.tricks.map(({ trick }) => (
               <Paper key={trick.id} p="sm" className={stretched.card}>

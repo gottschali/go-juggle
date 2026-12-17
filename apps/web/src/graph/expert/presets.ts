@@ -11,7 +11,7 @@ export const FORCE_PRESETS: ForcePreset[] = [
   {
     id: 'tight',
     get label() {
-      return i18next.t('stateGraph.tight', 'Tight')
+      return i18next.t('graph.tight')
     },
     config: {
       linkDistance: 70,
@@ -26,14 +26,14 @@ export const FORCE_PRESETS: ForcePreset[] = [
   {
     id: 'readable',
     get label() {
-      return i18next.t('stateGraph.readable', 'Readable')
+      return i18next.t('graph.readable')
     },
     config: DEFAULT_FORCE_CONFIG,
   },
   {
     id: 'airy',
     get label() {
-      return i18next.t('stateGraph.airy', 'Airy')
+      return i18next.t('graph.airy')
     },
     config: {
       linkDistance: 180,

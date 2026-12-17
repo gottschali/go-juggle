@@ -41,7 +41,7 @@ export function FilterCompare({
     <Input.Wrapper label={label} description={description}>
       <Group gap="xs" wrap="nowrap" mt={description ? 4 : 0}>
         <Select
-          aria-label={t('ui.labelComparison', '{{label}}: comparison', { label })}
+          aria-label={t('filters.labelComparison', { label })}
           data={COMPARE_OPS}
           value={op}
           onChange={(next) => {
@@ -53,8 +53,8 @@ export function FilterCompare({
           w={80}
         />
         <NumberInput
-          aria-label={t('ui.labelValue', '{{label}}: value', { label })}
-          placeholder={t('shared.any', 'Any')}
+          aria-label={t('filters.labelValue', { label })}
+          placeholder={t('filters.any')}
           min={min}
           max={max}
           value={value?.value ?? ''}

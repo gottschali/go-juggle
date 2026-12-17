@@ -21,18 +21,12 @@ export function CameraChoice({
     <div>
       <FieldLabel
         fieldId="practice-camera"
-        label={t('video.camera', 'Camera')}
-        hintLabel={t('video.aboutTheCamera', 'About the camera')}
+        label={t('video.settings.camera')}
+        hintLabel={t('video.settings.aboutTheCamera')}
         hint={
           camera === 'front'
-            ? t(
-                'video.youCanSeeTheScreenWhileYouJuggle',
-                'You can see the screen while you juggle.',
-              )
-            : t(
-                'video.sharperButYouCannotSeeTheScreenUseItWith',
-                'Sharper, but you cannot see the screen. Use it with a long delay.',
-              )
+            ? t('video.settings.seeScreenWhile')
+            : t('video.settings.sharperCannotSee')
         }
       />
       <SegmentedControl
@@ -41,8 +35,8 @@ export function CameraChoice({
         value={camera}
         onChange={(value) => onChange(value as Camera)}
         data={[
-          { value: 'front', label: t('video.front', 'Front') },
-          { value: 'back', label: t('common:back', 'Back') },
+          { value: 'front', label: t('video.settings.front') },
+          { value: 'back', label: t('common.back') },
         ]}
       />
     </div>
@@ -56,16 +50,12 @@ export function BufferMeter({ buffered, keep }: { buffered: number; keep: number
   return (
     <div>
       <Group justify="space-between">
-        <Text fw={500}>{t('video.buffer', 'Buffer')}</Text>
+        <Text fw={500}>{t('video.settings.buffer')}</Text>
         <Text size="sm" style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {clockWhole(shown)} {t('video.of', 'of')} {span(keep)}
+          {clockWhole(shown)} {t('video.settings.of')} {span(keep)}
         </Text>
       </Group>
-      <Progress
-        size={8}
-        value={(shown / keep) * 100}
-        aria-label={t('video.bufferFill', 'Buffer fill')}
-      />
+      <Progress size={8} value={(shown / keep) * 100} aria-label={t('video.settings.bufferFill')} />
     </div>
   )
 }
@@ -84,12 +74,9 @@ export function VideoPracticeSettings({ practice, phone }: { practice: Practice;
         <Group justify="space-between">
           <FieldLabel
             fieldId="practice-delay"
-            label={t('video.delay', 'Delay')}
-            hintLabel={t('video.aboutTheDelay', 'About the delay')}
-            hint={t(
-              'video.longEnoughToWalkFromWhereYouJuggleToThe',
-              'Long enough to walk from where you juggle to the screen.',
-            )}
+            label={t('video.settings.delay')}
+            hintLabel={t('video.settings.aboutThe')}
+            hint={t('video.settings.longEnoughWalk')}
           />
           <Text size="sm" style={{ fontVariantNumeric: 'tabular-nums' }}>
             {practice.delay} s
@@ -103,14 +90,14 @@ export function VideoPracticeSettings({ practice, phone }: { practice: Practice;
           onChange={practice.setDelay}
           label={null}
           {...fieldHintProps('practice-delay')}
-          aria-label={t('video.delayInSeconds', 'Delay in seconds')}
+          aria-label={t('video.settings.delaySeconds')}
         />
       </div>
       <div>
         <FieldLabel
           fieldId="practice-keep"
-          label={t('video.keepTheLast', 'Keep the last')}
-          hintLabel={t('video.aboutTheBuffer', 'About the buffer')}
+          label={t('video.settings.keepLast')}
+          hintLabel={t('video.settings.aboutTheBuffer')}
           hint={keepHint(practice.keep, phone)}
         />
         <SegmentedControl
@@ -125,7 +112,7 @@ export function VideoPracticeSettings({ practice, phone }: { practice: Practice;
         <>
           <Divider />
           <Stack gap={6}>
-            <Text fw={500}>{t('video.keys', 'Keys')}</Text>
+            <Text fw={500}>{t('video.settings.keys')}</Text>
             {shortcutsFor(practice.phase).map(([what, keys]) => (
               <Group key={what} justify="space-between" wrap="nowrap" gap="sm">
                 <Text size="xs" c="dimmed">

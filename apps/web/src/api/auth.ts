@@ -72,11 +72,7 @@ export const errorMessage = (err: unknown): string => {
   }
   // Not ky's "Request failed due to a network error: GET <url>": offline is
   // the usual cause, and a write the outbox does not keep needs a connection.
-  if (isNetworkError(err))
-    return i18next.t(
-      'account.noConnection',
-      'No connection to the server. Check your network and try again.',
-    )
+  if (isNetworkError(err)) return i18next.t('account.noConnectionServer')
   return err instanceof Error ? err.message : String(err)
 }
 

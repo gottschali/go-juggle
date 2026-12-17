@@ -59,19 +59,19 @@ function LocationForm({
   const draft = valid ? { latitude, longitude } : null
   return (
     <Stack>
-      <Suspense fallback={<Loader aria-label={t('logs.loadingPinPicker', 'Loading pin picker')} />}>
+      <Suspense fallback={<Loader aria-label={t('common.loadingPinPicker')} />}>
         <PracticeMap points={draft ? [draft] : []} onPick={select} nearby={nearby} />
       </Suspense>
       <Group grow>
         <NumberInput
-          label={t('logs.latitude', 'Latitude')}
+          label={t('profile.sessionLocation.latitude')}
           value={latitude}
           onChange={setLatitude}
           min={-90}
           max={90}
         />
         <NumberInput
-          label={t('logs.longitude', 'Longitude')}
+          label={t('profile.sessionLocation.longitude')}
           value={longitude}
           onChange={setLongitude}
           min={-180}
@@ -80,15 +80,15 @@ function LocationForm({
       </Group>
       <Group>
         <Button variant="light" loading={locate.isPending} onClick={() => locate.mutate()}>
-          {t('logs.useDeviceLocation', 'Use device location')}
+          {t('profile.sessionLocation.useDeviceLocation')}
         </Button>
         <Button disabled={!draft} loading={save.isPending} onClick={() => save.mutate(draft)}>
-          {t('logs.savePin', 'Save pin')}
+          {t('profile.sessionLocation.savePin')}
         </Button>
         {point && (
-          <Tooltip label={t('logs.removePin', 'Remove pin')}>
+          <Tooltip label={t('common.removePin')}>
             <CloseButton
-              aria-label={t('logs.removePin', 'Remove pin')}
+              aria-label={t('common.removePin')}
               disabled={save.isPending}
               onClick={() => save.mutate(null)}
             />
@@ -96,16 +96,10 @@ function LocationForm({
         )}
       </Group>
       {locate.isError && (
-        <ErrorAlert
-          error={locate.error}
-          title={t('logs.couldNotGetDeviceLocation', 'Could not get device location')}
-        />
+        <ErrorAlert error={locate.error} title={t('profile.sessionLocation.getDeviceFailed')} />
       )}
       {save.isError && (
-        <ErrorAlert
-          error={save.error}
-          title={t('logs.couldNotSaveSessionLocation', 'Could not save session location')}
-        />
+        <ErrorAlert error={save.error} title={t('profile.sessionLocation.saveSessionFailed')} />
       )}
     </Stack>
   )
@@ -121,12 +115,9 @@ export function SessionLocationEditor({
   const { t } = useTranslation()
   const points = useQuery(profileQueries.map())
   return (
-    <Modal opened onClose={onClose} title={t('logs.sessionMapPin', 'Session map pin')} size="lg">
+    <Modal opened onClose={onClose} title={t('profile.sessionLocation.sessionMapPin')} size="lg">
       {points.isError ? (
-        <ErrorAlert
-          error={points.error}
-          title={t('logs.couldNotLoadSessionLocation', 'Could not load session location')}
-        />
+        <ErrorAlert error={points.error} title={t('profile.sessionLocation.loadSessionFailed')} />
       ) : points.data ? (
         <LocationForm
           sessionId={sessionId}
@@ -135,7 +126,7 @@ export function SessionLocationEditor({
           onClose={onClose}
         />
       ) : (
-        <Loader aria-label={t('logs.loadingSessionLocation', 'Loading session location')} />
+        <Loader aria-label={t('profile.sessionLocation.loadingSessionLocation')} />
       )}
     </Modal>
   )

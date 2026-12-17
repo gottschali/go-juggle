@@ -66,12 +66,8 @@ export function TrickFilterBar({
       >
         <FilterSearch
           size="xs"
-          label={t('common:search', 'Search')}
-          placeholder={
-            filter.regex
-              ? t('trick.regularExpression', 'Regular expression')
-              : t('shared.nameOrSiteswap', 'Name or siteswap')
-          }
+          label={t('common.search')}
+          placeholder={filter.regex ? t('filters.bar.regularExpression') : t('common.nameSiteswap')}
           value={filter.search}
           onChange={(search) => set({ search })}
           error={searchError}
@@ -87,8 +83,8 @@ export function TrickFilterBar({
         />
         <MultiSelect
           size="xs"
-          label={t('shared.tags', 'Tags')}
-          placeholder={filter.tagIds.length ? undefined : t('shared.any', 'Any')}
+          label={t('common.tags')}
+          placeholder={filter.tagIds.length ? undefined : t('filters.any')}
           data={tags.map((t) => ({ value: t.id, label: t.name }))}
           value={filter.tagIds}
           onChange={(tagIds) => set({ tagIds })}
@@ -123,8 +119,8 @@ export function TrickPropsFilter({
   return (
     <MultiSelect
       size="xs"
-      label={t('shared.props', 'Props')}
-      placeholder={value.length ? undefined : t('shared.any', 'Any')}
+      label={t('common.props')}
+      placeholder={value.length ? undefined : t('filters.any')}
       data={counts.map(String)}
       value={value.map(String)}
       onChange={(values) => onChange(values.map(Number))}
@@ -160,15 +156,11 @@ export function TrickFilterToolbar({
           onClick={onAdvanced}
         >
           {advancedCount > 0
-            ? t('trick.advancedCount', 'Advanced ({{advancedCount}})', { advancedCount })
-            : t('shared.advanced', 'Advanced')}
+            ? t('filters.bar.advancedAdvancedCount', { advancedCount })
+            : t('common.advanced')}
         </Button>
-        <Tooltip label={t('trick.clearFilters', 'Clear filters')}>
-          <ActionIcon
-            aria-label={t('trick.clearFilters', 'Clear filters')}
-            onClick={onClear}
-            disabled={!canClear}
-          >
+        <Tooltip label={t('common.clearFilters')}>
+          <ActionIcon aria-label={t('common.clearFilters')} onClick={onClear} disabled={!canClear}>
             <ResetIcon size={16} />
           </ActionIcon>
         </Tooltip>
@@ -196,7 +188,7 @@ function TrickAdvancedFilters({
     <FilterDialog
       opened={opened}
       onClose={onClose}
-      title={t('shared.advancedFilters', 'Advanced filters')}
+      title={t('common.advancedFilters')}
       onReset={() =>
         onChange({
           ...filter,
@@ -212,17 +204,14 @@ function TrickAdvancedFilters({
     >
       <Stack gap="xs">
         <FilterRange
-          label={t('shared.difficulty', 'Difficulty')}
+          label={t('common.difficulty')}
           min={MIN_DIFFICULTY}
           max={MAX_DIFFICULTY}
           value={filter.difficulty}
           onChange={(difficulty) => onChange({ ...filter, difficulty })}
         />
         <Text size="xs" c="dimmed">
-          {t(
-            'trick.aTrickWithoutADifficultyDropsOutWhile',
-            'A trick without a difficulty drops out while this is narrowed.',
-          )}
+          {t('filters.bar.trickWithoutDifficulty')}
         </Text>
       </Stack>
       {filter.practice ? (
@@ -237,10 +226,7 @@ function TrickAdvancedFilters({
         maxHeight={maxHeight}
       />
       <Text size="xs" c="dimmed">
-        {t(
-          'trick.thePatternFiltersReadTheFactsOfATricks',
-          "The pattern filters read the facts of a trick's siteswap, so a trick without one drops out while any is set. The filter bar still applies.",
-        )}
+        {t('filters.bar.patternFiltersRead')}
       </Text>
     </FilterDialog>
   )

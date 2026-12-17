@@ -27,10 +27,10 @@ function ClosestGoals() {
         <Group justify="space-between">
           <Group gap={6}>
             <GoalIcon size={16} />
-            <Text fw={500}>{t('logs.closestGoals', 'Closest goals')}</Text>
+            <Text fw={500}>{t('practice.closestGoals')}</Text>
           </Group>
           <Anchor component={Link} to="/profile?tab=goals" size="xs">
-            {t('logs.allGoals', 'All goals')}
+            {t('practice.goals')}
           </Anchor>
         </Group>
         {open.map((g) => (
@@ -40,7 +40,7 @@ function ClosestGoals() {
                 {g.milestone ? <MilestoneMark /> : null}
                 <Text size="sm" fw={g.milestone ? 700 : undefined} truncate>
                   <Anchor component={Link} to={trickHref(g.trickId)} inherit>
-                    {g.trick.name ?? g.trick.siteswap ?? t('shared.trick', 'Trick')}
+                    {g.trick.name ?? g.trick.siteswap ?? t('common.trick')}
                   </Anchor>{' '}
                   <Text span c="dimmed" inherit>
                     {goalSummary(g)}
@@ -69,7 +69,7 @@ export function YourPractice() {
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Title order={3}>{t('logs.yourPractice', 'Your practice')}</Title>
+        <Title order={3}>{t('practice.practice')}</Title>
         <Group gap="xs">
           <Button
             component={Link}
@@ -77,7 +77,7 @@ export function YourPractice() {
             size="xs"
             leftSection={<PracticeLogIcon size={14} />}
           >
-            {t('shared.logPractice', 'Log practice')}
+            {t('common.logPractice')}
           </Button>
           <Button
             component={Link}
@@ -86,7 +86,7 @@ export function YourPractice() {
             variant="light"
             leftSection={<TrickListsIcon size={14} />}
           >
-            {t('shared.trickLists', 'Trick lists')}
+            {t('common.trickLists')}
           </Button>
         </Group>
       </Group>

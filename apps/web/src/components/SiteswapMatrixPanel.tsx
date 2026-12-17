@@ -39,10 +39,7 @@ const cellDataState = (selectable: boolean, state: ReturnType<typeof cellStateAt
 const modeHelp: Record<MatrixMode, string> = {
   pattern: 'Cells show throw heights. Pick one per row and column to build a siteswap.',
   get permutation() {
-    return i18next.t(
-      'ui.cellsShowTheValuesReducedModuloThePeriod',
-      "Cells show the values reduced modulo the period (Probert's validity check).",
-    )
+    return i18next.t('siteswap.matrix.cellsShowValues')
   },
 }
 
@@ -95,7 +92,7 @@ export default function SiteswapMatrixPanel() {
       <Group align="flex-end" gap="sm">
         <PropsBallPicker
           mode="input"
-          label={t('shared.balls', 'Balls')}
+          label={t('common.balls')}
           min={0}
           max={35}
           value={balls}
@@ -103,7 +100,7 @@ export default function SiteswapMatrixPanel() {
           w={100}
         />
         <NumberInput
-          label={t('shared.period', 'Period')}
+          label={t('common.period')}
           min={1}
           max={12}
           value={period}
@@ -114,8 +111,8 @@ export default function SiteswapMatrixPanel() {
           value={mode}
           onChange={(value) => void setMode(value as MatrixMode)}
           data={[
-            { label: t('ui.heights', 'Heights'), value: 'pattern' },
-            { label: t('ui.permutationTest', 'Permutation test'), value: 'permutation' },
+            { label: t('siteswap.matrix.heights'), value: 'pattern' },
+            { label: t('siteswap.matrix.permutationTest'), value: 'permutation' },
           ]}
         />
         <Button
@@ -123,7 +120,7 @@ export default function SiteswapMatrixPanel() {
           leftSection={<DeleteIcon size={16} />}
           onClick={() => setSelection(createSelection(safePeriod))}
         >
-          {t('common:clear', 'Clear')}
+          {t('common.clear')}
         </Button>
       </Group>
 
@@ -134,7 +131,7 @@ export default function SiteswapMatrixPanel() {
       <div
         className={classes.matrix}
         role="group"
-        aria-label={t('ui.siteswapMatrix', 'Siteswap matrix')}
+        aria-label={t('siteswap.matrix.matrix')}
         style={{
           gridTemplateColumns: `repeat(${patternMatrix.length}, 2.5rem)`,
         }}
@@ -152,11 +149,11 @@ export default function SiteswapMatrixPanel() {
                 data-state={cellDataState(selectable, state)}
                 disabled={!selectable || state === BLOCKED}
                 aria-pressed={state === SELECTED}
-                aria-label={t(
-                  'ui.rowColumnColValueShown',
-                  'Row {{row}}, column {{col}}, value {{shown}}',
-                  { row: row + 1, col: col + 1, shown },
-                )}
+                aria-label={t('siteswap.matrix.rowColumnCol', {
+                  row: row + 1,
+                  col: col + 1,
+                  shown,
+                })}
                 onClick={() => setSelection((current) => toggleCell(current, row, col))}
               >
                 {selectable ? throwToChar(shown) : shown}
@@ -169,7 +166,7 @@ export default function SiteswapMatrixPanel() {
       {siteswap && (
         <Group gap="xs">
           <Text size="sm" c="dimmed">
-            {t('ui.selectedSiteswap', 'Selected siteswap:')}
+            {t('siteswap.matrix.selectedSiteswap')}
           </Text>
           <SiteswapLink pattern={siteswap}>
             <Text span fw={700}>

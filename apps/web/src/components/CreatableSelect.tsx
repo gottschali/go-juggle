@@ -125,7 +125,7 @@ export function CreatableSelect({
             ) : onAdvancedSearch ? (
               <Group gap={2} wrap="nowrap">
                 {mobile ? (
-                  <Tooltip label={t('ui.advancedSearch', 'Advanced search')}>
+                  <Tooltip label={t('common.advancedSearch')}>
                     <ActionIcon size="sm" {...advanced}>
                       <SearchIcon size={14} />
                     </ActionIcon>
@@ -137,7 +137,7 @@ export function CreatableSelect({
                     leftSection={<SearchIcon size={12} />}
                     {...advanced}
                   >
-                    {t('shared.advanced', 'Advanced')}
+                    {t('common.advanced')}
                   </Button>
                 )}
                 <Combobox.Chevron onClick={() => combobox.openDropdown()} />
@@ -159,27 +159,21 @@ export function CreatableSelect({
             </Combobox.Option>
           ))}
           {!exactMatch && onCommunitySearch ? (
-            <Combobox.Option value={COMMUNITY_VALUE}>
-              {t('ui.searchCommunity', 'Search community')}
-            </Combobox.Option>
+            <Combobox.Option value={COMMUNITY_VALUE}>{t('common.searchCommunity')}</Combobox.Option>
           ) : null}
           {trimmed && !exactMatch && onCreate ? (
             <Combobox.Option value={CREATE_VALUE}>
-              {t('shared.createTrimmed', '+ Create "{{trimmed}}"', { trimmed })}
+              {t('common.createTrimmed', { trimmed })}
             </Combobox.Option>
           ) : null}
           {filtered.length === 0 && !onCommunitySearch && (!trimmed || exactMatch || !onCreate) ? (
-            <Combobox.Empty>{t('shared.nothingFound', 'Nothing found')}</Combobox.Empty>
+            <Combobox.Empty>{t('common.nothingFound')}</Combobox.Empty>
           ) : null}
         </Combobox.Options>
         {limited ? (
           <Combobox.Footer>
             <Text size="xs" c="dimmed">
-              {t(
-                'ui.initialLimitOfLengthTypeToSearchAll',
-                '{{initialLimit}} of {{length}}, type to search all',
-                { initialLimit, length: matching.length },
-              )}
+              {t('common.initialLimitLengthType', { initialLimit, length: matching.length })}
             </Text>
           </Combobox.Footer>
         ) : null}

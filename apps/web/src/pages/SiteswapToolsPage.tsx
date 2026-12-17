@@ -16,7 +16,7 @@ export default function SiteswapToolsPage() {
       <Stack gap="xs" maw={720}>
         <Text>
           <Trans
-            i18nKey="pages.exampleSiteswap531"
+            i18nKey="landing.siteswapWritesJuggling"
             components={{
               pattern3: (
                 <Anchor component={Link} to={siteswapInfoHref('3')}>
@@ -32,7 +32,10 @@ export default function SiteswapToolsPage() {
           />
         </Text>
         <Text size="sm" c="dimmed">
-          <Trans i18nKey="pages.newToSiteswaps" components={{ siteswap: <Term id="siteswap" /> }} />
+          <Trans
+            i18nKey="landing.newSiteswapsStart"
+            components={{ siteswap: <Term id="siteswap" /> }}
+          />
         </Text>
       </Stack>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">

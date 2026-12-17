@@ -22,15 +22,11 @@ export function MoreActionsMenu({
   const { t } = useTranslation()
   return (
     <Menu position="bottom-end" withinPortal>
-      <Tooltip label={t('shared.moreActions', 'More actions')}>
+      <Tooltip label={t('common.moreActions')}>
         <Menu.Target>
           <ActionIcon
             size={compact ? 'sm' : undefined}
-            aria-label={
-              label
-                ? t('ui.moreActionsForLabel', 'More actions for {{label}}', { label })
-                : t('shared.moreActions', 'More actions')
-            }
+            aria-label={label ? t('common.actionsLabel', { label }) : t('common.moreActions')}
           >
             <MoreIcon size={compact ? 14 : 16} />
           </ActionIcon>

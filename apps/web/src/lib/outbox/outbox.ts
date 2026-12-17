@@ -23,7 +23,7 @@ export class RefusedError extends Error {
   readonly status: number
   constructor(status: number, detail: string) {
     super(detail)
-    this.name = i18next.t('ui.refusederror', 'RefusedError')
+    this.name = i18next.t('app.refusedError')
     this.status = status
   }
 }

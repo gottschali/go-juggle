@@ -81,7 +81,7 @@ export default function BlogPostPage() {
         <BlogByline post={post} withUpdated />
         <Group gap="sm" align="center">
           <Anchor component={Link} to={blogHref()} size="sm">
-            {t('shared.blog', 'Blog')}
+            {t('common.blog')}
           </Anchor>
           <BlogPostStatus post={post} />
           <BlogTags tags={post.tags} />
@@ -104,14 +104,8 @@ export default function BlogPostPage() {
             pt="md"
             style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
           >
-            <Text fw={500}>
-              {t('blog.enjoyedReadingThisSpreadTheWord', 'Enjoyed reading this? Spread the word.')}
-            </Text>
-            <ShareButton
-              label={t('common:share', 'Share')}
-              size={16}
-              content={() => shareContent(post)}
-            />
+            <Text fw={500}>{t('blog.enjoyedReadingSpread')}</Text>
+            <ShareButton label={t('common.share')} size={16} content={() => shareContent(post)} />
           </Group>
         ) : null}
         <BlogRelated related={post.related} />

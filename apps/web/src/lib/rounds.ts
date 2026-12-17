@@ -31,10 +31,7 @@ export function parseCatches(text: string, catchesPerRound?: number | null): Par
     if (!catchesPerRound)
       return {
         value: '',
-        error: i18next.t(
-          'shared.roundsNeedATrickWithASiteswap',
-          'Rounds need a trick with a siteswap',
-        ),
+        error: i18next.t('practice.roundsNeedTrick'),
       }
     const n = Number(rounds[1])
     return { value: n * catchesPerRound, rounds: n }
@@ -43,8 +40,6 @@ export function parseCatches(text: string, catchesPerRound?: number | null): Par
   if (time) return { value: '', seconds: Number(time[1] ?? 0) * 60 + Number(time[2]) }
   return {
     value: '',
-    error: catchesPerRound
-      ? i18next.t('shared.aNumberOrRoundsLike12r', 'A number, or rounds like 12r')
-      : i18next.t('shared.aNumber', 'A number'),
+    error: catchesPerRound ? i18next.t('practice.numberRoundsLike') : i18next.t('practice.number'),
   }
 }

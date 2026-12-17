@@ -70,10 +70,7 @@ export function compilePatternQuery({ text, regex }: PatternQuery): CompiledPatt
     try {
       re = new RegExp(search, 'i')
     } catch (err) {
-      const error =
-        err instanceof Error
-          ? err.message
-          : i18next.t('shared.invalidRegularExpression', 'Invalid regular expression')
+      const error = err instanceof Error ? err.message : i18next.t('app.invalidRegularExpression')
       return { error, matches: () => false }
     }
     return {

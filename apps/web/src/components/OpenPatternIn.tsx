@@ -44,7 +44,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
   // when the analysis arrives would drop the focus and close the menu.
   const items = (
     <Menu.Dropdown>
-      <Menu.Label>{t('ui.openPatternIn', 'Open {{pattern}} in', { pattern })}</Menu.Label>
+      <Menu.Label>{t('siteswap.openPatternIn.openPattern', { pattern })}</Menu.Label>
       {patternApps
         .filter((app) => app.id !== without)
         .map((app) => {
@@ -64,7 +64,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
           )
         })}
       <Menu.Divider />
-      <Menu.Label>{t('ui.elsewhere', 'Elsewhere')}</Menu.Label>
+      <Menu.Label>{t('siteswap.openPatternIn.elsewhere')}</Menu.Label>
       {PATTERN_SITES.map((site) => (
         <Entry
           key={site.id}
@@ -113,7 +113,7 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
     <Menu position="bottom-end">
       <Menu.Target>
         <Button variant="default" size="xs" rightSection={<DropdownIcon size={12} />}>
-          {t('ui.openIn', 'Open in')}
+          {t('siteswap.openPatternIn.open')}
         </Button>
       </Menu.Target>
       {items}
@@ -148,7 +148,7 @@ function Entry({
   const { t } = useTranslation()
   const disabled = blocked.length > 0
   const note = disabled
-    ? t('ui.noDescribeFeaturesPatterns', 'No {{describeFeatures}} patterns', {
+    ? t('siteswap.openPatternIn.noDescribeFeaturesPatterns', {
         describeFeatures: describeFeatures(blocked),
       })
     : description

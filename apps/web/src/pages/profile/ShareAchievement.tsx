@@ -11,7 +11,7 @@ import i18next from 'i18next'
 
 export function ShareAchievement({
   candidate,
-  label = i18next.t('common:share', 'Share'),
+  label = i18next.t('common.share'),
 }: {
   candidate: AchievementCandidate
   label?: string
@@ -55,18 +55,15 @@ export function ShareAchievement({
         loading={share.isPending}
         onClick={() => share.mutate()}
       >
-        {copied ? t('shared.copied2', 'Copied!') : label}
+        {copied ? t('common.copied2') : label}
       </Button>
       {fallbackLink && (
         <Anchor href={fallbackLink} size="sm">
-          {t('profile.openSharedAchievement', 'Open shared achievement')}
+          {t('goals.openSharedAchievement')}
         </Anchor>
       )}
       {share.isError && (
-        <ErrorAlert
-          error={share.error}
-          title={t('profile.couldNotShareAchievement', 'Could not share achievement')}
-        />
+        <ErrorAlert error={share.error} title={t('goals.shareAchievementFailed')} />
       )}
     </Stack>
   )

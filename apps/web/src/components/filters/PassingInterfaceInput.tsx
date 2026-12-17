@@ -12,19 +12,19 @@ const BEATS: { beat: InterfaceBeat; label: string }[] = [
   {
     beat: 'p',
     get label() {
-      return i18next.t('ui.pass', 'Pass')
+      return i18next.t('filters.passingInterface.pass')
     },
   },
   {
     beat: 's',
     get label() {
-      return i18next.t('ui.self', 'Self')
+      return i18next.t('filters.passingInterface.self')
     },
   },
   {
     beat: '?',
     get label() {
-      return i18next.t('ui.either', 'Either')
+      return i18next.t('filters.passingInterface.either')
     },
   },
 ]
@@ -60,12 +60,9 @@ export function PassingInterfaceInput({
     <Stack gap={6}>
       <FieldLabel
         fieldId={FIELD_ID}
-        label={t('shared.passingInterface', 'Passing Interface')}
-        hintLabel={t('ui.aboutThePassingInterface', 'About the passing interface')}
-        hint={t(
-          'ui.forTwoJugglersThrowingInTurnFourHanded',
-          'For two jugglers throwing in turn, four handed: whether each prop one juggler catches arrives as a pass or a self. Patterns with the same interface fit together, so each juggler can switch between them. It sets the period.',
-        )}
+        label={t('common.passingInterface')}
+        hintLabel={t('filters.passingInterface.passingInterface')}
+        hint={t('filters.passingInterface.twoJugglersThrowing')}
       />
       <Group
         id={FIELD_ID}
@@ -85,7 +82,7 @@ export function PassingInterfaceInput({
                 p={0}
                 ff="monospace"
                 fz="lg"
-                aria-label={t('ui.beatIBeatName', 'Beat {{i}}: {{beatName}}', {
+                aria-label={t('filters.passingInterface.beatBeatName', {
                   i: i + 1,
                   beatName: beatName(beat),
                 })}
@@ -116,36 +113,26 @@ export function PassingInterfaceInput({
             leftSection={<AddIcon size={16} />}
             onClick={() => onChange('pss')}
           >
-            {t('ui.setAPassingInterface', 'Set a passing interface')}
+            {t('filters.passingInterface.setPassingInterface')}
           </Button>
         ) : (
           <Group gap={4}>
-            <Tooltip label={t('ui.addTwoBeats', 'Add two beats')}>
+            <Tooltip label={t('filters.passingInterface.addTwoBeats')}>
               <ActionIcon
                 variant="default"
                 size="lg"
-                aria-label={t('ui.addTwoBeats', 'Add two beats')}
+                aria-label={t('filters.passingInterface.addTwoBeats')}
                 onClick={grow}
                 disabled={value.length + 2 > maxLength}
               >
                 <AddIcon size={16} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip
-              label={t('shared.removeTwoBeats', {
-                defaultValue_one: 'Remove the interface',
-                defaultValue_other: 'Remove two beats',
-                count: value.length,
-              })}
-            >
+            <Tooltip label={t('filters.passingInterface.removeTwoBeats', { count: value.length })}>
               <ActionIcon
                 variant="default"
                 size="lg"
-                aria-label={t('shared.removeTwoBeats', {
-                  defaultValue_one: 'Remove the interface',
-                  defaultValue_other: 'Remove two beats',
-                  count: value.length,
-                })}
+                aria-label={t('filters.passingInterface.removeTwoBeats', { count: value.length })}
                 onClick={shrink}
               >
                 <ShortenIcon size={16} />

@@ -36,24 +36,24 @@ export function OrganizeSection({ withPreview }: SectionProps) {
   return (
     <LandingSection
       icon={TrickLibraryIcon}
-      title={t('landing.organize', 'Organize')}
+      title={t('landing.sections.organize')}
       to="/apps/tricks"
       preview={withPreview ? <OrganizePreview /> : null}
     >
       <List.Item>
-        <Trans i18nKey="landing.explorePublicListsSuchAsTheLibraryOf">
+        <Trans i18nKey="landing.sections.explorePublicLists">
           Explore public <SectionLink to="/apps/lists">lists</SectionLink>, such as the Library of
           Juggling, or create your own
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.createCopyAndShareTricks">
+        <Trans i18nKey="landing.sections.createCopyShare">
           Create, <SectionLink to={helpHref('tricks', 'copying-a-trick')}>copy</SectionLink> and
           share <SectionLink to="/apps/tricks">tricks</SectionLink>
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.filterSearchAndTagYourLibrary">
+        <Trans i18nKey="landing.sections.filterSearchTag">
           <SectionLink to={helpHref('tricks', 'searching-and-filtering')}>
             Filter, search
           </SectionLink>{' '}
@@ -70,37 +70,35 @@ export function PracticeSection({ withPreview }: SectionProps) {
   return (
     <LandingSection
       icon={PracticeLogIcon}
-      title={t('shared.practice', 'Practice')}
+      title={t('common.practice')}
       to="/apps/practice-log"
       preview={withPreview ? <PracticePreview /> : null}
     >
       <List.Item>
-        <Trans i18nKey="landing.logYourPracticeSessions">
+        <Trans i18nKey="landing.sections.logPracticeSessions">
           <SectionLink to={helpHref('practice')}>Log</SectionLink> your practice sessions
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.createTrainingPlansAndRoutinesForYour">
+        <Trans i18nKey="landing.sections.createTrainingPlans">
           Create <SectionLink to={helpHref('plans')}>training plans and routines</SectionLink> for
           your sessions
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.workTowardsYourGoals">
+        <Trans i18nKey="landing.sections.workTowardsGoals">
           Work towards your <SectionLink to={helpHref('goals')}>goals</SectionLink>
         </Trans>
       </List.Item>
+      <List.Item>{t('landing.sections.seeProgressYear')}</List.Item>
       <List.Item>
-        {t('landing.seeYourProgressOverTheYear', 'See your progress over the year')}
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.playTheSiteswapGameJuggleSiteswapsWith">
+        <Trans i18nKey="landing.sections.playSiteswapGame">
           <SectionLink to="/apps/game">Play the Siteswap Game</SectionLink>: juggle siteswaps with
           your keyboard or fingers, no balls needed
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.spacedRepetitionKeepsYourWholeTrick">
+        <Trans i18nKey="landing.sections.spacedRepetitionKeeps">
           <SectionLink to={helpHref('plans', 'spaced-repetition')}>Spaced repetition</SectionLink>{' '}
           keeps your whole trick inventory in shape
         </Trans>
@@ -115,29 +113,29 @@ export function LearnSection({ withPreview }: SectionProps) {
   return (
     <LandingSection
       icon={SiteswapToolsIcon}
-      title={t('landing.learn', 'Learn')}
+      title={t('landing.sections.learn')}
       to="/apps/siteswap"
-      onward={{ label: t('landing.allSiteswapTools', 'All siteswap tools'), to: '/apps/siteswap' }}
+      onward={{ label: t('landing.sections.siteswapTools'), to: '/apps/siteswap' }}
       preview={withPreview ? <LearnPreview /> : null}
     >
       <List.Item>
-        <Trans i18nKey="landing.seeWhatAPatternIsMadeOfWithSiteswapInfo">
+        <Trans i18nKey="landing.sections.seeWhatPattern">
           See what a pattern is made of with{' '}
           <SectionLink to="/apps/info">Siteswap Info</SectionLink>
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.generatePatternsFromAFewConstraints">
+        <Trans i18nKey="landing.sections.generatePatternsFew">
           <SectionLink to="/apps/generator">Generate</SectionLink> patterns from a few constraints
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.animateAnyPattern">
+        <Trans i18nKey="landing.sections.animatePattern">
           <SectionLink to={siteswapInfoHref('531')}>Animate</SectionLink> any pattern
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.walkItsStateGraphOrTransitionGridOrLayIt">
+        <Trans i18nKey="landing.sections.walkStateGraph">
           Walk its <SectionLink to="/apps/graph">state graph</SectionLink> or{' '}
           <SectionLink to="/apps/transition-grid">transition grid</SectionLink>, or lay it out as{' '}
           <SectionLink to="/apps/cards">juggling cards</SectionLink>
@@ -151,27 +149,25 @@ export function LearnSection({ withPreview }: SectionProps) {
 export function PhilosophySection() {
   const { t } = useTranslation()
   return (
-    <LandingSection icon={PhilosophyIcon} title={t('landing.philosophy', 'Philosophy')} to="/about">
+    <LandingSection icon={PhilosophyIcon} title={t('landing.sections.philosophy')} to="/about">
       <List.Item>
-        <Trans i18nKey="landing.builtByAJugglerForOtherJugglers">
+        <Trans i18nKey="landing.sections.builtJugglerOther">
           Built <SectionLink to="/about">by a juggler</SectionLink> for other jugglers
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.respectsYourPrivacy">
+        <Trans i18nKey="landing.sections.respectsPrivacy">
           Respects your <SectionLink to="/privacy">privacy</SectionLink>
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.activelyDevelopedWithManyNewFeatures">
+        <Trans i18nKey="landing.sections.activelyDevelopedMany">
           <SectionLink to="/changelog">Actively developed</SectionLink>, with many new features
           planned
         </Trans>
       </List.Item>
-      <List.Item>{t('landing.freeToUse', 'Free to use')}</List.Item>
-      <List.Item>
-        {t('landing.aCleanAndFriendlyInterface', 'A clean and friendly interface')}
-      </List.Item>
+      <List.Item>{t('landing.sections.freeUse')}</List.Item>
+      <List.Item>{t('landing.sections.cleanFriendlyInterface')}</List.Item>
     </LandingSection>
   )
 }
@@ -184,7 +180,7 @@ function Planned({ children }: { children: ReactNode }) {
     <>
       {' '}
       <Anchor component="button" type="button" size="xs" onClick={toggle} aria-expanded={opened}>
-        {opened ? t('shared.less', 'Less') : t('landing.whatsPlanned', "What's planned")}
+        {opened ? t('common.less') : t('landing.sections.whatsPlanned')}
       </Anchor>
       <Collapse expanded={opened}>
         <Text size="xs" c="dimmed" mt={2}>
@@ -201,60 +197,47 @@ export function ElsewhereSection() {
   return (
     <LandingSection
       icon={ElsewhereIcon}
-      title={t('landing.whatItsNot', "What it's not")}
-      intro={t(
-        'landing.goJuggleDoesAFewThingsAndPointsYouToThe',
-        'Go Juggle does a few things, and points you to the sites that do the rest.',
-      )}
+      title={t('landing.sections.whatNot')}
+      intro={t('landing.sections.goJuggleFew')}
     >
       <List.Item>
-        <Trans i18nKey="landing.aForumTryTheJugglingEdgeForumOrRjuggling">
+        <Trans i18nKey="landing.sections.forumTryJuggling">
           <b>A forum</b>: try the{' '}
           <SectionLink to="https://jugglingedge.com/forum.php">Juggling Edge forum</SectionLink> or{' '}
           <SectionLink to="https://www.reddit.com/r/juggling">r/juggling</SectionLink>
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.videoSharingInstagramYoutubeAndRjuggling">
+        <Trans i18nKey="landing.sections.videoSharingInstagram">
           <b>Video sharing</b>: Instagram, YouTube and{' '}
           <SectionLink to="https://www.reddit.com/r/juggling">r/juggling</SectionLink> are where
           juggling videos live
         </Trans>
-        <Planned>
-          {t(
-            'landing.someSocialFeaturesAreOnTheWayFollowing',
-            'Some social features are on the way: following friends, sharing your progress, and challenging each other.',
-          )}
-        </Planned>
+        <Planned>{t('landing.sections.socialFeaturesWay')}</Planned>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.aRecordsDatabaseThatIsJugglingRecords">
+        <Trans i18nKey="landing.sections.recordsDatabaseJuggling">
           <b>A records database</b>: that is{' '}
           <SectionLink to="https://www.juggling-records.com">Juggling Records</SectionLink>
         </Trans>
-        <Planned>
-          {t(
-            'landing.goJuggleKeepsTrackingAndLoggingSimple',
-            'Go Juggle keeps tracking and logging simple instead, and imports your records from Juggling Records. Syncing with it may follow.',
-          )}
-        </Planned>
+        <Planned>{t('landing.sections.goJuggleKeeps')}</Planned>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.aConventionCalendarSee">
+        <Trans i18nKey="landing.sections.conventionCalendarSee">
           <b>A convention calendar</b>: see{' '}
           <SectionLink to="https://juggling-convention.com">juggling-convention.com</SectionLink> or{' '}
           <SectionLink to="https://jugglingedge.com">Juggling Edge</SectionLink>
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.aClubDirectorySeeJugglingMapOrJuggling">
+        <Trans i18nKey="landing.sections.clubDirectorySee">
           <b>A club directory</b>: see{' '}
           <SectionLink to="https://jugglingmap.org">Juggling Map</SectionLink> or{' '}
           <SectionLink to="https://jugglingedge.com">Juggling Edge</SectionLink>
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.focusedOnPassingForThatSeeThePassingZone">
+        <Trans i18nKey="landing.sections.focusedPassingSee">
           <b>Focused on passing</b>: for that, see{' '}
           <SectionLink to="https://passing.zone">The Passing Zone</SectionLink> or{' '}
           <SectionLink to="https://passist.org">Passist</SectionLink>

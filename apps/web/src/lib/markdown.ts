@@ -171,10 +171,10 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
     // its `[^label]: ...` note, listed under a Notes heading at the end
     // with a link back. A post cites its sources this way.
     markedFootnote({
-      description: i18next.t('shared.notes', 'Notes'),
+      description: i18next.t('common.notes'),
       headingClass: '',
       sectionClass: 'footnotes',
-      backRefLabel: i18next.t('shared.backToTheText', 'Back to the text'),
+      backRefLabel: i18next.t('help.backText'),
     }),
     {
       renderer: {

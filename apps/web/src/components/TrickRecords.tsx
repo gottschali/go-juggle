@@ -73,15 +73,11 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
     <Popover opened={editing} onChange={setEditing} position="bottom-start" trapFocus>
       <Popover.Target>
         <Tooltip
-          label={
-            rate.manual != null
-              ? t('trick.changeYourRate', 'Change your rate')
-              : t('trick.setYourOwnRate', 'Set your own rate')
-          }
+          label={rate.manual != null ? t('tricks.records.changeRate') : t('tricks.records.setRate')}
         >
           <ActionIcon
             size="sm"
-            aria-label={t('trick.setYourCatchesPerMinuteRate', 'Set your catches per minute rate')}
+            aria-label={t('tricks.records.setCatchesPer')}
             onClick={() => {
               setDraft(rate.catchesPerMinute != null ? toDraft(rate.catchesPerMinute) : '')
               setEditing((open) => !open)
@@ -95,27 +91,20 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
         <Stack gap="xs" w={300}>
           <Text size="xs" c="dimmed">
             {rate.catchesPerMinute != null
-              ? t(
-                  'trick.catchesPerMinuteFromRateSourceLabelA',
-                  '{{catchesPerMinute}}, from {{rateSourceLabel}}. A minute of this trick is about {{catchesPerMinute2}} catches ({{catchesPerMinute3}}). Runs under {{minSeconds}}s are too short to convert.',
-                  {
-                    catchesPerMinute: formatRate(rate.catchesPerMinute),
-                    rateSourceLabel: rateSourceLabel(rate),
-                    catchesPerMinute2: Math.round(rate.catchesPerMinute),
-                    catchesPerMinute3: formatPerSecondRate(rate.catchesPerMinute),
-                    minSeconds: rate.minSeconds,
-                  },
-                )
-              : t(
-                  'trick.noRateToConvertCatchesAndTimeWithYet',
-                  'No rate to convert catches and time with yet',
-                )}
+              ? t('tricks.records.catchesPerMinuteFrom', {
+                  catchesPerMinute: formatRate(rate.catchesPerMinute),
+                  rateSourceLabel: rateSourceLabel(rate),
+                  catchesPerMinute2: Math.round(rate.catchesPerMinute),
+                  catchesPerMinute3: formatPerSecondRate(rate.catchesPerMinute),
+                  minSeconds: rate.minSeconds,
+                })
+              : t('tricks.records.noRateConvert')}
           </Text>
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <NumberInput
               size="xs"
-              label={t('trick.yourRate', 'Your rate')}
-              description={t('trick.yourOwnTempoForThisTrick', 'Your own tempo for this trick')}
+              label={t('tricks.records.rate')}
+              description={t('tricks.records.tempoTrick')}
               value={draft}
               onChange={(v) => setDraft(typeof v === 'number' ? v : '')}
               min={unit === 'min' ? 10 : 0.17}
@@ -125,7 +114,7 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
             />
             <SegmentedControl
               size="xs"
-              aria-label={t('trick.catchesPer', 'Catches per')}
+              aria-label={t('tricks.records.catchesPer')}
               value={unit}
               onChange={(u) => {
                 const next = u as 'min' | 's'
@@ -149,9 +138,7 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
           {rate.runs != null ? (
             <Group gap={4} wrap="nowrap">
               <Text size="xs" c="dimmed">
-                {t('shared.yourCountTimedRunsShowVal', {
-                  defaultValue_one: 'Your timed run shows {{val}}',
-                  defaultValue_other: 'Your {{count}} timed runs show {{val}}',
+                {t('tricks.records.countTimedRuns', {
                   count: rate.runsMeasured,
                   val: unit === 'min' ? formatRate(rate.runs) : formatPerSecondRate(rate.runs),
                 })}
@@ -161,7 +148,7 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
                 variant="subtle"
                 onClick={() => setDraft(toDraft(rate.runs!))}
               >
-                {t('trick.useIt', 'Use it')}
+                {t('tricks.records.use')}
               </Button>
             </Group>
           ) : null}
@@ -172,16 +159,10 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
               loading={save.isPending}
               disabled={draftPerMinute == null}
             >
-              {t('common:save', 'Save')}
+              {t('common.save')}
             </Button>
             {rate.manual != null && fallback != null ? (
-              <Tooltip
-                label={t(
-                  'trick.dropYourOwnRateAndGoBackToTheOneFrom',
-                  'Drop your own rate and go back to the one {{from}} gives',
-                  { from: fallback.from },
-                )}
-              >
+              <Tooltip label={t('tricks.records.dropRateGo', { from: fallback.from })}>
                 <Button
                   size="compact-xs"
                   variant="subtle"
@@ -191,7 +172,7 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
                   }}
                   loading={reset.isPending}
                 >
-                  {t('trick.useTheDefaultVal', 'Use the default ({{val}})', {
+                  {t('tricks.records.useDefaultVal', {
                     val:
                       unit === 'min'
                         ? formatRate(fallback.perMinute)
@@ -209,7 +190,7 @@ export function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickR
                 }}
                 loading={reset.isPending}
               >
-                {t('trick.clearNoRateThen', 'Clear (no rate then)')}
+                {t('tricks.records.clearNoRate')}
               </Button>
             ) : null}
           </Group>
@@ -288,72 +269,55 @@ export function TrickRecordCard({
     >
       {hasRate(rate) && bestRun(stats, rate) != null && stats.length > 1 ? (
         <Tooltip
-          label={t(
-            'trick.theLongerOfYourBestCountAndBestTime',
-            'The longer of your best count and best time, compared at {{catchesPerMinute}}, {{rateSourceLabel}}',
-            {
-              catchesPerMinute: formatRate(rate.catchesPerMinute),
-              rateSourceLabel: rateSourceLabel(rate),
-            },
-          )}
+          label={t('tricks.records.longerBestCount', {
+            catchesPerMinute: formatRate(rate.catchesPerMinute),
+            rateSourceLabel: rateSourceLabel(rate),
+          })}
         >
           <Text size="xs">
-            {t('shared.labelWithColon', '{{label}}:', { label: t('shared.best', 'Best') })}{' '}
-            {bestLabel(stats)}
+            {t('common.label', { label: t('common.best') })} {bestLabel(stats)}
           </Text>
         </Tooltip>
       ) : (
         <Text size="xs">
-          {t('shared.labelWithColon', '{{label}}:', { label: t('shared.best', 'Best') })}{' '}
-          {bestLabel(stats) || 'n/a'}
+          {t('common.label', { label: t('common.best') })} {bestLabel(stats) || 'n/a'}
         </Text>
       )}
-      <Tooltip
-        label={t(
-          'trick.theMiddleOfYourLast10LogsWhereYouAreNow',
-          'The middle of your last 10 logs: where you are now, which one fluke or dropped start barely moves',
-        )}
-      >
+      <Tooltip label={t('tricks.records.middleLast10')}>
         <Text size="xs">
-          {t('trick.recent', 'Recent:')}{' '}
+          {t('tricks.records.recent')}{' '}
           {perMetric(stats, (s) =>
             s.recentMedian != null ? recordValue(s.metric, s.recentMedian) : null,
           ) || 'n/a'}
         </Text>
       </Tooltip>
       <Text size="xs">
-        {t('shared.labelWithColon', '{{label}}:', { label: t('shared.total', 'Total') })}{' '}
+        {t('common.label', { label: t('common.total') })}{' '}
         {perMetric(stats, (s) =>
           s.totalValue != null ? recordValue(s.metric, s.totalValue) : null,
         ) ||
-          t('trick.reduceLogs', '{{reduce}} logs', {
+          t('tricks.records.reduceLogs', {
             reduce: stats.reduce((n, s) => n + s.totalAttempts, 0),
           })}
       </Text>
       {stats.some((s) => s.longestRun != null) ? (
         <Text size="xs">
-          {t('trick.longestRun', 'Longest run:')}{' '}
+          {t('tricks.records.longestRun')}{' '}
           {perMetric(stats, (s) =>
             s.longestRun != null ? recordValue(s.metric, s.longestRun) : null,
           )}
         </Text>
       ) : null}
       {pattern?.some((p) => p.best != null) && patternTrickCount ? (
-        <Tooltip
-          label={t(
-            'trick.bestOverAllPatternTrickCountOfYourTricks',
-            'Best over all {{patternTrickCount}} of your tricks for this pattern',
-            { patternTrickCount },
-          )}
-        >
+        <Tooltip label={t('tricks.records.bestPatternTrickCountTricks', { patternTrickCount })}>
           <Text size="xs" c="dimmed">
-            {t('trick.patternBest', 'Pattern best:')} {bestLabel(pattern)}
+            {t('tricks.records.patternBest')} {bestLabel(pattern)}
           </Text>
         </Tooltip>
       ) : null}
       <Text size="xs" c="dimmed">
-        {t('trick.lastPracticed2', 'Last practiced:')}{' '}
-        {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : t('shared.never', 'never')}
+        {t('tricks.records.lastPracticed')}{' '}
+        {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : t('common.never')}
       </Text>
       <PlateauMark logs={logs} rate={rate} />
     </Stack>
@@ -374,17 +338,13 @@ function PlateauMark({ logs, rate }: { logs: PracticeLog[]; rate?: TrickRate }) 
       <StatusMark
         icon={PlateauIcon}
         color={plateauColor}
-        tooltip={t(
-          'trick.yourRecordOfRecordValueHasStoodSinceOver',
-          'Your record of {{recordValue}} has stood since {{since}}, over {{daysPractised}} days of practice. Time to change how you practise it: shorter runs at a higher bar, a variation, or a break.',
-          {
-            recordValue: recordValue(metric, flat.record),
-            since: flat.since.toLocaleDateString(),
-            daysPractised: flat.daysPractised,
-          },
-        )}
+        tooltip={t('tricks.records.recordRecordValueStood', {
+          recordValue: recordValue(metric, flat.record),
+          since: flat.since.toLocaleDateString(),
+          daysPractised: flat.daysPractised,
+        })}
       >
-        {t('trick.plateau', 'Plateau')}
+        {t('tricks.records.plateau')}
       </StatusMark>
     </Box>
   )

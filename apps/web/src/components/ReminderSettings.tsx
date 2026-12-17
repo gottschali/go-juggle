@@ -29,31 +29,31 @@ const hours = Array.from({ length: 24 }, (_, h) => ({
 const statusMarks: Partial<Record<PushStatus, { label: string; color: MantineColor }>> = {
   on: {
     get label() {
-      return i18next.t('settings.on', 'On')
+      return i18next.t('settings.on')
     },
     color: achievedColor,
   },
   off: {
     get label() {
-      return i18next.t('settings.off', 'Off')
+      return i18next.t('settings.off')
     },
     color: neutralColor,
   },
   blocked: {
     get label() {
-      return i18next.t('settings.blocked', 'Blocked')
+      return i18next.t('settings.blocked')
     },
     color: warningColor,
   },
   'install-first': {
     get label() {
-      return i18next.t('settings.needsTheHomeScreenApp', 'Needs the Home Screen app')
+      return i18next.t('settings.needsHomeScreen')
     },
     color: infoColor,
   },
   unsupported: {
     get label() {
-      return i18next.t('shared.notSupported', 'Not supported')
+      return i18next.t('common.notSupported')
     },
     color: neutralColor,
   },
@@ -70,17 +70,12 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
   if (!mark) return null
   // The switches below are the account's: other browsers still get what
   // they turn on, so say so where this one does not.
-  const elsewhere = wanted
-    ? t(
-        'settings.yourOtherBrowsersWithNotificationsOn',
-        ' Your other browsers with notifications on still get them.',
-      )
-    : ''
+  const elsewhere = wanted ? t('settings.otherBrowsersNotifications') : ''
   return (
     <Stack gap="xs">
       <Group gap="xs">
         <Text size="sm" fw={500}>
-          {t('settings.thisBrowser', 'This browser')}
+          {t('settings.browser')}
         </Text>
         <StatusMark color={mark.color}>{mark.label}</StatusMark>
         {device.status === 'on' ? (
@@ -91,7 +86,7 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
               onClick={device.sendTest}
               disabled={device.pending}
             >
-              {t('settings.sendATest', 'Send a test')}
+              {t('settings.sendTest')}
             </Button>
             <Button
               size="compact-xs"
@@ -99,7 +94,7 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
               onClick={device.turnOff}
               disabled={device.pending}
             >
-              {t('settings.turnOff', 'Turn off')}
+              {t('settings.turnOff')}
             </Button>
           </>
         ) : null}
@@ -108,26 +103,17 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
         <Alert
           color={infoColor}
           icon={<NoticeIcon />}
-          title={t(
-            'settings.notificationsAreOffInThisBrowser',
-            'Notifications are off in this browser',
-          )}
+          title={t('settings.notificationsOffBrowser')}
         >
           <Stack gap="xs" align="flex-start">
-            <Text size="sm">
-              {t(
-                'settings.turnThemOnToGetTheNotificationsBelowIn',
-                'Turn them on to get the notifications below in this browser.{{elsewhere}} Your browser asks for permission first.',
-                { elsewhere },
-              )}
-            </Text>
+            <Text size="sm">{t('settings.turnThemGet', { elsewhere })}</Text>
             <Button
               size="xs"
               leftSection={<NotificationsIcon size={14} />}
               onClick={device.turnOn}
               loading={device.pending}
             >
-              {t('settings.turnOnInThisBrowser', 'Turn on in this browser')}
+              {t('settings.turnBrowser')}
             </Button>
           </Stack>
         </Alert>
@@ -136,37 +122,19 @@ function ThisBrowser({ device, wanted }: { device: PushDevice; wanted: boolean }
         <Alert
           color={warningColor}
           icon={<WarningIcon />}
-          title={t('settings.notificationsAreBlocked', 'Notifications are blocked')}
+          title={t('settings.notificationsBlocked')}
         >
-          {t(
-            'settings.notificationsAreBlockedForGoJuggleInThis',
-            "Notifications are blocked for Go Juggle in this browser. Allow them in the browser's site settings, then reload this page.{{elsewhere}}",
-            { elsewhere },
-          )}
+          {t('settings.notificationsBlockedGo', { elsewhere })}
         </Alert>
       ) : null}
       {device.status === 'install-first' ? (
-        <Alert
-          color={infoColor}
-          icon={<NoticeIcon />}
-          title={t('settings.addGoJuggleToYourHomeScreen', 'Add Go Juggle to your Home Screen')}
-        >
-          {t(
-            'settings.onAnIphoneOrIpadOnlyTheAppOnTheHome',
-            'On an iPhone or iPad, only the app on the Home Screen gets notifications: tap Share, then Add to Home Screen, open it from there and turn notifications on on this page.{{elsewhere}}',
-            { elsewhere },
-          )}
+        <Alert color={infoColor} icon={<NoticeIcon />} title={t('settings.addGoJuggle')}>
+          {t('settings.iPhoneIPadApp', { elsewhere })}
         </Alert>
       ) : null}
       {device.status === 'on' && device.testSent !== null ? (
         <Text size="xs" c="dimmed" role="status">
-          {t('shared.sentToCountBrowsersNothingArrivedCheck', {
-            defaultValue_one:
-              'Sent to 1 browser. Nothing arrived? Check that the system lets this browser show notifications.',
-            defaultValue_other:
-              'Sent to {{count}} browsers. Nothing arrived? Check that the system lets this browser show notifications.',
-            count: device.testSent,
-          })}
+          {t('settings.sentCountBrowsers', { count: device.testSent })}
         </Text>
       ) : null}
     </Stack>
@@ -201,16 +169,11 @@ export function ReminderSettings({
     <Paper p="md" radius="md">
       <Stack gap="sm">
         <Title order={5}>
-          {push
-            ? t('settings.remindersAndNotifications', 'Reminders and notifications')
-            : t('settings.reminders', 'Reminders')}
+          {push ? t('settings.remindersNotifications') : t('settings.reminders')}
         </Title>
         <Switch
-          label={t('settings.practiceReminders', 'Practice reminders')}
-          description={t(
-            'settings.onDaysYouHaventPracticedYetAReminderIn',
-            "On days you haven't practiced yet, a reminder in the app and a badge on the installed app's icon, so your streak doesn't slip.",
-          )}
+          label={t('settings.practiceReminders')}
+          description={t('settings.daysHaventPracticed')}
           checked={settings.practiceReminders}
           disabled={saving}
           onChange={(e) => onChange({ practiceReminders: e.currentTarget.checked })}
@@ -219,10 +182,7 @@ export function ReminderSettings({
           <>
             <Divider />
             <Text size="sm" c="dimmed">
-              {t(
-                'settings.notificationsReachYouEvenWhileGoJuggleIs',
-                'Notifications reach you even while Go Juggle is closed, in each browser you turn them on in.',
-              )}
+              {t('settings.notificationsReachEven')}
             </Text>
             <ThisBrowser
               device={device}
@@ -230,18 +190,15 @@ export function ReminderSettings({
             />
             <Group align="flex-end" gap="md">
               <Switch
-                label={t('settings.dailyNotification', 'Daily notification')}
-                description={t(
-                  'settings.whenTricksFallDueForReviewOrWithPractice',
-                  "When tricks fall due for review, or, with practice reminders on, on a day you haven't practiced yet. At most once a day.",
-                )}
+                label={t('settings.dailyNotification')}
+                description={t('settings.whenTricksFall')}
                 checked={settings.pushReminders}
                 disabled={saving}
                 onChange={(e) => changePush({ pushReminders: e.currentTarget.checked })}
                 style={{ flex: '1 1 260px' }}
               />
               <Select
-                label={t('settings.at', 'At')}
+                label={t('settings.at')}
                 data={hours}
                 value={String(settings.reminderHour)}
                 onChange={(value) => {
@@ -253,22 +210,15 @@ export function ReminderSettings({
               />
             </Group>
             <Switch
-              label={t('shared.announcements', 'Announcements')}
-              description={t(
-                'settings.newsAboutGoJuggleLikeANewFeatureOr',
-                'News about Go Juggle, like a new feature or planned downtime.',
-              )}
+              label={t('common.announcements')}
+              description={t('settings.newsGoJuggle')}
               checked={settings.pushAnnouncements}
               disabled={saving}
               onChange={(e) => changePush({ pushAnnouncements: e.currentTarget.checked })}
             />
             {settings.pushReminders && settings.timeZone !== browserTimeZone() ? (
               <Text size="xs" c="dimmed">
-                {t(
-                  'settings.notificationsComeByTimeZoneTimeChangeA',
-                  "Notifications come by {{timeZone}} time. Change a setting here to use this browser's time zone (",
-                  { timeZone: settings.timeZone },
-                )}
+                {t('settings.notificationsComeTimeZone', { timeZone: settings.timeZone })}
                 {browserTimeZone()}).
               </Text>
             ) : null}

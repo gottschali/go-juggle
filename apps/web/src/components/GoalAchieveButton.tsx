@@ -22,8 +22,8 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
   const [opened, { close, open }] = useDisclosure(false)
   return (
     <>
-      <Tooltip label={t('shared.markAchieved', 'Mark achieved')}>
-        <ActionIcon size="sm" aria-label={t('shared.markAchieved', 'Mark achieved')} onClick={open}>
+      <Tooltip label={t('common.markAchieved')}>
+        <ActionIcon size="sm" aria-label={t('common.markAchieved')} onClick={open}>
           <AchievedIcon size={14} />
         </ActionIcon>
       </Tooltip>
@@ -48,27 +48,24 @@ export function GoalAchieveModal({ goal, onClose }: { goal: Goal; onClose: () =>
     },
   })
   return (
-    <Modal opened onClose={onClose} title={t('shared.markAchieved', 'Mark achieved')}>
+    <Modal opened onClose={onClose} title={t('common.markAchieved')}>
       <Stack gap="xs">
         {isStatGoal(goal) ? (
           <Text size="xs" c="dimmed">
-            {t(
-              'goals.noLogHasMetThisGoalYetMarkItAchieved',
-              'No log has met this goal yet. Mark it achieved anyway?',
-            )}
+            {t('goals.noLogMet')}
           </Text>
         ) : null}
         <TextInput
           type="date"
           size="xs"
-          label={t('goals.achievedOn', 'Achieved on')}
+          label={t('goals.achieved')}
           value={date}
           max={today()}
           onChange={(e) => setDate(e.currentTarget.value)}
         />
         <Group justify="flex-end" gap={4}>
           <Button size="xs" variant="subtle" onClick={onClose}>
-            {t('common:cancel', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             size="xs"
@@ -77,7 +74,7 @@ export function GoalAchieveModal({ goal, onClose }: { goal: Goal; onClose: () =>
             loading={mutation.isPending}
             disabled={!date}
           >
-            {t('shared.markAchieved', 'Mark achieved')}
+            {t('common.markAchieved')}
           </Button>
         </Group>
       </Stack>

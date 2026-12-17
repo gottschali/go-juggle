@@ -28,7 +28,7 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
 
   return (
     <Stack gap="xs" id="badges">
-      <Title order={4}>{t('profile.badges', 'Badges')}</Title>
+      <Title order={4}>{t('profile.badges.badges')}</Title>
       {earned.length > 0 && (
         <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="xs">
           {practiceBadges.map(([id, name, description], index) => {
@@ -37,14 +37,10 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
             return (
               <Tooltip
                 key={id}
-                label={t(
-                  'profile.holdersOfPopulationJugglers',
-                  '{{holders}} of {{population}} jugglers',
-                  {
-                    holders: badge.holders.toLocaleString(),
-                    population: badge.population.toLocaleString(),
-                  },
-                )}
+                label={t('profile.badges.holdersPopulationJugglers', {
+                  holders: badge.holders.toLocaleString(),
+                  population: badge.population.toLocaleString(),
+                })}
                 events={{ hover: true, focus: true, touch: true }}
               >
                 <Paper p="xs" radius="md" tabIndex={0}>
@@ -65,7 +61,7 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
         <Accordion>
           <Accordion.Item value="available">
             <Accordion.Control>
-              {t('profile.availableBadgesLength', 'Available badges ({{length}})', {
+              {t('profile.badges.availableBadgesLength', {
                 length: available.length,
               })}
             </Accordion.Control>
@@ -86,14 +82,14 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
                           <Text size="xs">{description}</Text>
                           {progress.closed ? (
                             <Text size="xs" c="dimmed">
-                              {t('profile.badgeCutoffPassed', 'Badge cutoff passed')}
+                              {t('profile.badges.badgeCutoffPassed')}
                             </Text>
                           ) : (
                             <>
                               <Progress
                                 size="xs"
                                 value={(value / progress.target) * 100}
-                                aria-label={t('profile.nameProgress', '{{name}} progress', {
+                                aria-label={t('profile.badges.nameProgress', {
                                   name,
                                 })}
                               />

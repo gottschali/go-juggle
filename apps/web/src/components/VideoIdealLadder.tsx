@@ -30,14 +30,11 @@ export function VideoIdealLadder({ analysis }: { analysis: Pick<Analysis, 'throw
   if (!model) return null
   return (
     <Stack gap="xs">
-      <Text fw={500}>{t('video.throwsOnAnEvenBeat', 'Throws on an even beat')}</Text>
+      <Text fw={500}>{t('video.idealLadder.throwsEvenBeat')}</Text>
       <SiteswapDiagram
         model={model}
         firstBeat={first + start}
-        label={t(
-          'video.theThrowsTheTrackerSawOnAnEvenBeatAsA',
-          'The throws the tracker saw, on an even beat, as a ladder diagram',
-        )}
+        label={t('video.idealLadder.throwsTrackerSaw')}
       />
       {values.length > WINDOW && (
         <Slider
@@ -45,15 +42,12 @@ export function VideoIdealLadder({ analysis }: { analysis: Pick<Analysis, 'throw
           max={values.length - WINDOW}
           value={start}
           onChange={setFrom}
-          label={(v) => t('video.fromBeatVal', 'from beat {{val}}', { val: first + v })}
-          aria-label={t('video.firstBeatShown', 'First beat shown')}
+          label={(v) => t('video.idealLadder.beatVal', { val: first + v })}
+          aria-label={t('video.idealLadder.firstBeatShown')}
         />
       )}
       <Text size="xs" c="dimmed">
-        {t(
-          'video.theTrackersValuesPlacedOnAnEvenBeatWith',
-          "The tracker's values placed on an even beat, with the hands alternating. A beat with no throw seen is empty, so a 2 or a held ball shows as a gap.",
-        )}
+        {t('video.idealLadder.trackersValuesPlaced')}
       </Text>
     </Stack>
   )

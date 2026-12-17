@@ -17,10 +17,10 @@ export function MultiplexInput({ value, onChange, max = 10 }: MultiplexInputProp
         label={
           // A form label: the click is the input's, so the word only explains itself.
           <Term id="multiplex" link={false}>
-            {t('shared.multiplex', 'Multiplex')}
+            {t('common.multiplex')}
           </Term>
         }
-        description={t('ui.maxBallsThrownAtOnce', 'Max balls thrown at once')}
+        description={t('siteswap.maxBallsThrown')}
         min={1}
         max={max}
         value={value}

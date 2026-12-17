@@ -18,17 +18,15 @@ export default function LexiconPanel() {
   return (
     <Stack gap="md">
       <TextInput
-        placeholder={t('ui.searchTerms', 'Search terms')}
-        aria-label={t('ui.searchTerms', 'Search terms')}
+        placeholder={t('help.searchTerms')}
+        aria-label={t('help.searchTerms')}
         leftSection={<SearchIcon size={16} />}
         value={search}
         onChange={(event) => setSearch(event.currentTarget.value)}
         maw={360}
       />
       {terms.length === 0 ? (
-        <Text c="dimmed">
-          {t('ui.noTermMatchesSearch', 'No term matches “{{search}}”.', { search: search.trim() })}
-        </Text>
+        <Text c="dimmed">{t('help.noTermMatches', { search: search.trim() })}</Text>
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
           {terms.map((term) => (
@@ -43,7 +41,7 @@ export default function LexiconPanel() {
                 <Text size="sm">{term.short}</Text>
                 {term.hasMore ? (
                   <Text size="xs" c="dimmed">
-                    {t('ui.moreOnItsPage', 'More on its page')}
+                    {t('help.page')}
                   </Text>
                 ) : null}
               </Stack>

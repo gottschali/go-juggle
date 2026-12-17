@@ -13,16 +13,11 @@ const SPH_URL = 'https://sph.ethz.ch'
  */
 export function SupportedBy() {
   const { t } = useTranslation()
-  const alt = t('ui.ethStudentProjectHouse', 'ETH Student Project House')
+  const alt = t('app.eTHStudentProject')
   return (
     <Stack gap="xs" mt="xl">
-      <Title order={2}>{t('ui.supportedBy', 'Supported by')}</Title>
-      <Text>
-        {t(
-          'ui.goJuggleIsSupportedByTheEthStudent',
-          'Go Juggle is supported by the ETH Student Project House, which helps ETH students build their own projects.',
-        )}
-      </Text>
+      <Title order={2}>{t('app.supported')}</Title>
+      <Text>{t('app.goJuggleSupported')}</Text>
       <Anchor
         href={SPH_URL}
         target="_blank"

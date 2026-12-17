@@ -25,11 +25,7 @@ export default function MilestoneCelebration({
       </Portal>
       <Modal
         opened
-        title={
-          <VisuallyHidden>
-            {t('profile.practiceAchievement', 'Practice achievement')}
-          </VisuallyHidden>
-        }
+        title={<VisuallyHidden>{t('goals.practiceAchievement')}</VisuallyHidden>}
         centered
         zIndex={450}
         onClose={onClose}
@@ -41,12 +37,9 @@ export default function MilestoneCelebration({
           )}
           <Flex direction={{ base: 'column-reverse', xs: 'row' }} gap="xs">
             <Button variant="default" onClick={onClose}>
-              {t('profile.keepJuggling', 'Keep juggling')}
+              {t('goals.keepJuggling')}
             </Button>
-            <ShareAchievement
-              candidate={milestone}
-              label={t('profile.shareMilestone', 'Share milestone')}
-            />
+            <ShareAchievement candidate={milestone} label={t('goals.shareMilestone')} />
           </Flex>
         </Stack>
       </Modal>
@@ -61,9 +54,7 @@ export function MilestoneHighlight({ milestone }: { milestone: Achievement }) {
       ? null
       : milestone.metric === 'duration'
         ? formatDuration(milestone.target)
-        : t('shared.targetCatches', {
-            defaultValue_one: '{{target}} catch',
-            defaultValue_other: '{{target}} catches',
+        : t('goals.targetCatches2', {
             count: milestone.target,
             target: milestone.target.toLocaleString(),
           })
@@ -81,7 +72,7 @@ export function MilestoneHighlight({ milestone }: { milestone: Achievement }) {
     >
       <img className={classes.trophy} src={milestoneArt} alt="" width={96} height={96} />
       <Title className={classes.result} order={2} ta="center">
-        {t('shared.milestoneReached', 'Milestone reached!')}
+        {t('goals.milestoneReached')}
       </Title>
       <Text className={classes.result} size="xl" fw={700} ta="center">
         {milestone.trick}

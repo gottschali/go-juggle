@@ -85,48 +85,28 @@ export function SaveSiteswapsToListModal({
     save.reset()
     onClose()
   }
-  const saveLabel = t('shared.saveCountPatterns', {
-    defaultValue_one: 'Save {{count}} pattern',
-    defaultValue_other: 'Save {{count}} patterns',
-    count: batch.length,
-  })
+  const saveLabel = t('lists.saveSiteswapsToList.saveCountPatterns', { count: batch.length })
 
   return (
-    <Modal
-      opened={opened}
-      onClose={close}
-      title={t('list.savePatternsToAList', 'Save patterns to a list')}
-    >
+    <Modal opened={opened} onClose={close} title={t('lists.saveSiteswapsToList.savePatternsList')}>
       {saved ? (
         <Stack gap="sm">
           <Text size="sm">
-            {t('shared.addedCountPatternsTo', {
-              defaultValue_one: 'Added {{count}} pattern to',
-              defaultValue_other: 'Added {{count}} patterns to',
-              count: saved.added,
-            })}{' '}
+            {t('lists.saveSiteswapsToList.addedCountPatterns', { count: saved.added })}{' '}
             <Anchor component={Link} to={listHref(saved.listId)}>
               {saved.listName}
             </Anchor>
             {saved.added < batch.length
-              ? t('list.valWereAlreadyOnIt', '({{val}} were already on it)', {
+              ? t('lists.saveSiteswapsToList.valWereAlready', {
                   val: batch.length - saved.added,
                 })
               : ''}
             .
           </Text>
           {saved.reused.length > 0 ? (
-            <Alert
-              color={infoColor}
-              title={t('list.savedAsTricksYouAlreadyHad', 'Saved as tricks you already had')}
-            >
+            <Alert color={infoColor} title={t('lists.saveSiteswapsToList.savedTricksAlready')}>
               <Stack gap={4}>
-                <Text size="sm">
-                  {t(
-                    'list.thesePatternsWentInAsYourExistingTrick',
-                    "These patterns went in as your existing trick for that siteswap, under its name. If one isn't the same trick, open it and change its siteswap, or copy it.",
-                  )}
-                </Text>
+                <Text size="sm">{t('lists.saveSiteswapsToList.patternsWentExisting')}</Text>
                 {saved.reused.map((r) => (
                   <Text size="sm" key={r.trickId}>
                     {r.siteswap}:{' '}
@@ -140,29 +120,24 @@ export function SaveSiteswapsToListModal({
           ) : null}
           <Group justify="flex-end">
             <Button variant="subtle" onClick={close}>
-              {t('common:close', 'Close')}
+              {t('common.close')}
             </Button>
             <Button component={Link} to={listHref(saved.listId)}>
-              {t('list.openList', 'Open list')}
+              {t('lists.saveSiteswapsToList.openList')}
             </Button>
           </Group>
         </Stack>
       ) : (
         <Stack gap="sm">
           <Text size="sm">
-            {batch.length}{' '}
-            {batch.length === 1 ? t('shared.pattern', 'pattern') : t('shared.patterns', 'patterns')}
+            {batch.length} {batch.length === 1 ? t('common.pattern') : t('common.patterns2')}
             {notations.length > batch.length
-              ? t(
-                  'list.theFirstMaxSavedSiteswapsOfLength',
-                  '(the first {{MAX_SAVED_SITESWAPS}} of {{length}})',
-                  { MAX_SAVED_SITESWAPS, length: notations.length },
-                )
+              ? t('lists.saveSiteswapsToList.firstMAXSAVED', {
+                  MAX_SAVED_SITESWAPS,
+                  length: notations.length,
+                })
               : ''}{' '}
-            {t(
-              'list.willBeSavedAsTricksYouCanReorderAndEdit',
-              'will be saved as tricks you can reorder and edit in the list afterwards.',
-            )}
+            {t('lists.saveSiteswapsToList.savedTricksReorder')}
           </Text>
           <SegmentedControl
             value={target}
@@ -170,11 +145,11 @@ export function SaveSiteswapsToListModal({
             data={[
               {
                 value: 'new',
-                label: t('shared.newEntity', 'New {{entity}}', { entity: entityName('list', 1) }),
+                label: t('common.newEntity', { entity: entityName('list', 1) }),
               },
               {
                 value: 'existing',
-                label: t('list.existingList', 'Existing list'),
+                label: t('lists.saveSiteswapsToList.existingList'),
                 disabled: own.length === 0,
               },
             ]}
@@ -190,8 +165,8 @@ export function SaveSiteswapsToListModal({
           ) : (
             <>
               <Select
-                label={t('shared.list', 'List')}
-                placeholder={t('list.pickOneOfYourLists', 'Pick one of your lists')}
+                label={t('common.list')}
+                placeholder={t('lists.saveSiteswapsToList.pickLists')}
                 data={own.map((l) => ({ value: l.id, label: l.name }))}
                 value={listId}
                 onChange={setListId}
@@ -204,7 +179,7 @@ export function SaveSiteswapsToListModal({
                   </Group>
                 )}
               />
-              <ErrorAlert error={save.error} title={t('shared.couldNotSave', 'Could not save')} />
+              <ErrorAlert error={save.error} title={t('common.saveFailed')} />
               <Group justify="flex-end">
                 <Button
                   onClick={() => save.mutate(undefined)}

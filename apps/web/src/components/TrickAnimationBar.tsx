@@ -46,17 +46,14 @@ export function TrickAnimationBar({
     <Paper radius="md" p="xs">
       <Group justify="space-between" gap="xs">
         <Text size="sm">
-          {t('trick.animating', 'Animating')}{' '}
+          {t('practice.animationBar.animating')}{' '}
           <Anchor component={Link} to={trickHref(trick.id)}>
             {trickLabel(trick)}
           </Anchor>
           {trick.owned
             ? saved
-              ? t('trick.theseAreItsSettings', ': these are its settings.')
-              : t(
-                  'trick.saveTheseSettingsSoItsPageAnimatesItThis',
-                  ': save these settings so its page animates it this way.',
-                )
+              ? t('practice.animationBar.settings')
+              : t('practice.animationBar.saveSettingsPage')
             : '.'}
         </Text>
         {trick.owned ? (
@@ -69,7 +66,7 @@ export function TrickAnimationBar({
                 loading={save.isPending && save.variables}
                 onClick={() => save.mutate(true)}
               >
-                {t('trick.useTheDefaults', 'Use the defaults')}
+                {t('practice.animationBar.useDefaults')}
               </Button>
             ) : null}
             <Button
@@ -79,7 +76,7 @@ export function TrickAnimationBar({
               loading={save.isPending && !save.variables}
               onClick={() => save.mutate(false)}
             >
-              {t('trick.saveToThisTrick', 'Save to this trick')}
+              {t('practice.animationBar.saveTrick')}
             </Button>
           </Group>
         ) : null}

@@ -23,22 +23,12 @@ export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
     },
   })
   return (
-    <Modal opened onClose={onClose} title={t('trick.archivedTricks', 'Archived tricks')}>
+    <Modal opened onClose={onClose} title={t('tricks.archive.archivedTricks')}>
       <Stack gap="sm">
-        <ErrorAlert
-          error={archive.error}
-          title={t('trick.couldNotLoadTheArchive', 'Could not load the archive')}
-        />
-        <ErrorAlert
-          error={restore.error}
-          title={t('trick.couldNotRestoreTrick', 'Could not restore trick')}
-        />
-        {archive.isPending && (
-          <Text size="sm">{t('trick.loadingArchivedTricks', 'Loading archived tricks...')}</Text>
-        )}
-        {archive.data?.length === 0 && (
-          <Text size="sm">{t('trick.archiveEmpty', 'Your archive is empty.')}</Text>
-        )}
+        <ErrorAlert error={archive.error} title={t('tricks.archive.loadArchiveFailed')} />
+        <ErrorAlert error={restore.error} title={t('tricks.archive.restoreTrickFailed')} />
+        {archive.isPending && <Text size="sm">{t('tricks.archive.loadingArchivedTricks')}</Text>}
+        {archive.data?.length === 0 && <Text size="sm">{t('tricks.archive.empty')}</Text>}
         {archive.data?.map((trick) => (
           <Group key={trick.id} justify="space-between">
             <Anchor component={Link} to={trickHref(trick.id)} style={{ overflowWrap: 'anywhere' }}>
@@ -47,14 +37,14 @@ export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
             <Button
               variant="default"
               size="xs"
-              aria-label={t('trick.restoreTrickLabel', 'Restore {{trickLabel}}', {
+              aria-label={t('tricks.archive.restoreTrickLabel', {
                 trickLabel: trickLabel(trick),
               })}
               loading={restore.isPending && restore.variables === trick.id}
               disabled={restore.isPending}
               onClick={() => restore.mutate(trick.id)}
             >
-              {t('shared.restore', 'Restore')}
+              {t('tricks.restore')}
             </Button>
           </Group>
         ))}

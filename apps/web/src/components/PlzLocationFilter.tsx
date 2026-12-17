@@ -49,8 +49,8 @@ export function PlzLocationFilter({
   return (
     <Group gap="xs" wrap="nowrap">
       <Autocomplete
-        placeholder={t('plz.nearAPlaceEgBern', 'Near a place, e.g. Bern')}
-        aria-label={t('plz.filterByLocation', 'Filter by location')}
+        placeholder={t('plz.nearPlaceE')}
+        aria-label={t('plz.filterLocation')}
         value={value ? value.label : input}
         data={options}
         onChange={(next) => {
@@ -61,7 +61,7 @@ export function PlzLocationFilter({
         w={220}
       />
       <NumberInput
-        aria-label={t('plz.radiusInKm', 'Radius in km')}
+        aria-label={t('plz.radiusKm')}
         value={radiusKm}
         onChange={(next) => {
           if (typeof next === 'number' && next > 0) onRadiusChange(next)
@@ -75,7 +75,7 @@ export function PlzLocationFilter({
       {value ? (
         <ActionIcon
           color={neutralColor}
-          aria-label={t('plz.clearLocationFilter', 'Clear location filter')}
+          aria-label={t('plz.clearLocationFilter')}
           onClick={() => {
             setInput('')
             onChange(null)

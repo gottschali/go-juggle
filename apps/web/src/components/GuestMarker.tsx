@@ -39,14 +39,7 @@ export function GuestMarker({ user }: { user: User }) {
               variant="light"
               size="compact-sm"
               leftSection={<GuestIcon size={16} />}
-              aria-label={
-                due
-                  ? t(
-                      'account.guestOnlyInThisBrowserAddAnEmailToKeep',
-                      'Guest: only in this browser. Add an email to keep your practice',
-                    )
-                  : t('account.guestOnlyInThisBrowser', 'Guest: only in this browser')
-              }
+              aria-label={due ? t('account.guestBrowserAdd') : t('account.guestBrowser')}
               onClick={() => {
                 setDismissedAt(Date.now())
                 // A controlled popover's target does not toggle it by itself.
@@ -54,18 +47,13 @@ export function GuestMarker({ user }: { user: User }) {
               }}
             >
               <Text component="span" size="xs" visibleFrom="sm">
-                {t('shared.guest', 'Guest')}
+                {t('account.guest')}
               </Text>
             </Button>
           </Popover.Target>
-          <Popover.Dropdown aria-label={t('account.guestAccount', 'Guest account')}>
+          <Popover.Dropdown aria-label={t('account.guestAccount')}>
             <Stack gap="xs">
-              <Text size="sm">
-                {t(
-                  'account.yourPracticeIsOnlyInThisBrowserAndNot',
-                  "Your practice is only in this browser and not backed up. Clearing the site's data loses it, and a guest unused for 180 days is deleted.",
-                )}
-              </Text>
+              <Text size="sm">{t('account.practiceBrowserNot')}</Text>
               <Button
                 size="xs"
                 onClick={() => {
@@ -73,7 +61,7 @@ export function GuestMarker({ user }: { user: User }) {
                   open()
                 }}
               >
-                {t('account.keepYourPracticeAddAnEmail', 'Keep your practice: add an email')}
+                {t('account.keepPracticeAdd')}
               </Button>
               <Button
                 size="xs"
@@ -83,20 +71,16 @@ export function GuestMarker({ user }: { user: User }) {
                   openLogin()
                 }}
               >
-                {t('account.iAlreadyHaveAnAccount', 'I already have an account')}
+                {t('account.alreadyAccount')}
               </Button>
             </Stack>
           </Popover.Dropdown>
         </Popover>
       </Indicator>
-      <Modal
-        opened={opened}
-        onClose={close}
-        title={t('account.keepYourPractice', 'Keep your practice')}
-      >
+      <Modal opened={opened} onClose={close} title={t('account.keepYour')}>
         <UpgradeForm onDone={close} />
       </Modal>
-      <Modal opened={loggingIn} onClose={closeLogin} title={t('shared.logIn', 'Log in')}>
+      <Modal opened={loggingIn} onClose={closeLogin} title={t('common.logIn')}>
         <MergeGuestForm onDone={closeLogin} />
       </Modal>
     </>

@@ -14,9 +14,7 @@ export function UnsyncedMark({ id }: { id: string }) {
   const unsynced = useUnsynced()
   if (!unsynced.has(id)) return null
   const failed = unsynced.failed(id)
-  const label = failed
-    ? t('ui.refusedByTheServerSeeTheSyncStatus', 'Refused by the server, see the sync status')
-    : t('ui.notSyncedYet', 'Not synced yet')
+  const label = failed ? t('app.refusedServerSee') : t('app.notSyncedYet')
   const Icon = failed ? SyncFailedIcon : PendingSyncIcon
   return (
     <Tooltip label={label}>

@@ -46,16 +46,13 @@ export function sessionTimesProblem(
   now = new Date(),
 ): string | null {
   if (Number.isNaN(startedAt.getTime()) || (endedAt && Number.isNaN(endedAt.getTime())))
-    return i18next.t('logs.enterADateAndTime', 'Enter a date and time.')
-  if (startedAt > now)
-    return i18next.t('logs.aSessionCantStartInTheFuture', "A session can't start in the future.")
+    return i18next.t('practice.session.enterDateTime')
+  if (startedAt > now) return i18next.t('practice.session.cantStart')
   if (!endedAt) return null
-  if (endedAt > now)
-    return i18next.t('logs.aSessionCantEndInTheFuture', "A session can't end in the future.")
-  if (endedAt <= startedAt)
-    return i18next.t('logs.aSessionHasToEndAfterItStarts', 'A session has to end after it starts.')
+  if (endedAt > now) return i18next.t('practice.session.cantEnd')
+  if (endedAt <= startedAt) return i18next.t('practice.session.endAfter')
   if (endedAt.getTime() - startedAt.getTime() > MAX_SESSION_MS)
-    return i18next.t('logs.aSessionCanLastAtMostADay', 'A session can last at most a day.')
+    return i18next.t('practice.session.lastDay')
   return null
 }
 

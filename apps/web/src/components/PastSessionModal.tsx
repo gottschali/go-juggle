@@ -74,12 +74,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
   })
 
   return (
-    <Modal
-      opened
-      onClose={onClose}
-      title={t('logs.addAPastSession', 'Add a past session')}
-      size="lg"
-    >
+    <Modal opened onClose={onClose} title={t('practice.pastSession.addPastSession')} size="lg">
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -90,7 +85,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
           <Group grow align="flex-start">
             <TextInput
               type="datetime-local"
-              label={t('logs.started', 'Started')}
+              label={t('practice.started')}
               required
               max={latest}
               value={start}
@@ -98,7 +93,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
             />
             <TextInput
               type="datetime-local"
-              label={t('logs.ended', 'Ended')}
+              label={t('practice.ended')}
               required
               max={latest}
               value={end}
@@ -107,37 +102,31 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
             />
           </Group>
           <TextInput
-            label={t('shared.location', 'Location')}
+            label={t('common.location')}
             value={location}
             onChange={(e) => setLocation(e.currentTarget.value)}
           />
           <Textarea
-            label={t('shared.notes', 'Notes')}
+            label={t('common.notes')}
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
             autosize
             minRows={2}
           />
           <TextInput
-            label={t('logs.mapTag', 'Map tag')}
-            placeholder={t('logs.conventions', 'Conventions')}
+            label={t('practice.mapTag')}
+            placeholder={t('practice.pastSession.conventions')}
             maxLength={80}
             value={mapTag}
             onChange={(e) => setMapTag(e.currentTarget.value)}
           />
           {showMap ? (
             <Stack gap="xs">
-              <Text size="sm">
-                {t('logs.selectWhereTheSessionTookPlace', 'Select where the session took place.')}
-              </Text>
+              <Text size="sm">{t('practice.pastSession.selectWhereSession')}</Text>
               {locations.isLoading ? (
-                <Loader aria-label={t('logs.loadingPinPicker', 'Loading pin picker')} />
+                <Loader aria-label={t('common.loadingPinPicker')} />
               ) : (
-                <Suspense
-                  fallback={
-                    <Loader aria-label={t('logs.loadingPinPicker', 'Loading pin picker')} />
-                  }
-                >
+                <Suspense fallback={<Loader aria-label={t('common.loadingPinPicker')} />}>
                   <PracticeMap
                     points={pin ? [pin] : []}
                     onPick={setPin}
@@ -150,9 +139,9 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
                   <Text size="sm">
                     {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)}
                   </Text>
-                  <Tooltip label={t('logs.removePin', 'Remove pin')}>
+                  <Tooltip label={t('common.removePin')}>
                     <CloseButton
-                      aria-label={t('logs.removePin', 'Remove pin')}
+                      aria-label={t('common.removePin')}
                       onClick={() => setPin(undefined)}
                     />
                   </Tooltip>
@@ -166,23 +155,20 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
               onClick={() => setShowMap(true)}
               w="fit-content"
             >
-              {t('logs.addMapPin', 'Add map pin')}
+              {t('practice.pastSession.addMapPin')}
             </Button>
           )}
-          <ErrorAlert
-            error={save.error}
-            title={t('logs.couldNotSaveTheSession', 'Could not save the session')}
-          />
+          <ErrorAlert error={save.error} title={t('practice.pastSession.saveSessionFailed')} />
           <Group justify="flex-end">
             <Button variant="subtle" onClick={onClose}>
-              {t('common:cancel', 'Cancel')}
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
               loading={save.isPending}
               disabled={!start || !end || Boolean(problem)}
             >
-              {t('logs.saveSession', 'Save session')}
+              {t('practice.pastSession.saveSession')}
             </Button>
           </Group>
         </Stack>
@@ -202,7 +188,7 @@ export function AddPastSessionButton() {
         leftSection={<AddIcon size={14} />}
         onClick={() => setOpened(true)}
       >
-        {t('logs.addAPastSession', 'Add a past session')}
+        {t('practice.pastSession.addPastSession')}
       </Button>
       {opened && <PastSessionModal onClose={() => setOpened(false)} />}
     </>

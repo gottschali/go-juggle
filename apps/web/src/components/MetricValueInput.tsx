@@ -85,12 +85,8 @@ function CatchesInput({
       <TextInput
         size="xs"
         variant="unstyled"
-        placeholder={
-          perRound
-            ? t('practiceTools.catchesOr5r', 'Catches or 5r')
-            : t('shared.catchesLabel', 'Catches')
-        }
-        aria-label={t('shared.catchesLabel', 'Catches')}
+        placeholder={perRound ? t('practice.metricValue.catches5r') : t('common.catches')}
+        aria-label={t('common.catches')}
         inputMode="numeric"
         value={text}
         onChange={(e) => change(e.currentTarget.value)}
@@ -111,16 +107,9 @@ function CatchesInput({
         }
       />
       {perRound ? (
-        <Tooltip
-          label={t('shared.countInRoundsOneRoundOfSiteswapIsCount', {
-            defaultValue_one: 'Count in rounds: one round of {{siteswap}} is {{count}} catch',
-            defaultValue_other: 'Count in rounds: one round of {{siteswap}} is {{count}} catches',
-            count: perRound,
-            siteswap,
-          })}
-        >
+        <Tooltip label={t('practice.metricValue.countRoundsRound', { count: perRound, siteswap })}>
           <UnstyledButton
-            aria-label={t('practiceTools.countInRounds', 'Count in rounds')}
+            aria-label={t('practice.metricValue.countRounds')}
             aria-pressed={inRounds}
             onClick={() => change(inRounds ? text.replace(/\s*r\s*$/i, '') : `${text.trim()}r`)}
             fz="xs"
@@ -156,8 +145,8 @@ function ValueField({
         <NumberInput
           size="xs"
           variant="unstyled"
-          placeholder={t('shared.attempts', 'Attempts')}
-          aria-label={t('shared.attempts', 'Attempts')}
+          placeholder={t('practice.attempts')}
+          aria-label={t('practice.attempts')}
           value={value}
           onChange={(v) => onValueChange(typeof v === 'number' ? v : '')}
           min={0}
@@ -172,7 +161,7 @@ function ValueField({
             variant="unstyled"
             value={value}
             onChange={onValueChange}
-            aria-label={t('shared.duration', 'Duration')}
+            aria-label={t('practice.duration')}
           />
           <DurationTimer onUse={onValueChange} />
         </>
@@ -246,7 +235,7 @@ export function SecondReadingInput({
   return (
     <div className={classes.box}>
       <Tooltip
-        label={t('practiceTools.theSameRunAsLabel', 'The same run as {{label}}', {
+        label={t('practice.metricValue.runLabel', {
           label: label.toLowerCase(),
         })}
       >
@@ -257,11 +246,11 @@ export function SecondReadingInput({
       </Tooltip>
       <span className={classes.divider} />
       <ValueField metric={metric} value={value} onValueChange={onValueChange} siteswap={siteswap} />
-      <Tooltip label={t('practiceTools.measureThisRunOneWayOnly', 'Measure this run one way only')}>
+      <Tooltip label={t('practice.metricValue.measureRunWay')}>
         <ActionIcon
           size="xs"
           c="dimmed"
-          aria-label={t('practiceTools.dropTheSecondReading', 'Drop the second reading')}
+          aria-label={t('practice.metricValue.dropSecondReading')}
           onClick={onRemove}
         >
           <RemoveIcon size={12} />

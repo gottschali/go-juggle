@@ -40,7 +40,7 @@ function MountainName({ entry }: { entry: MountainEntry }) {
       )}
       {imageCredit(entry) ? (
         <Text size="xs" c="dimmed">
-          {t('plz.picture2', 'Picture:')} {imageCredit(entry)}
+          {t('plz.picture')} {imageCredit(entry)}
         </Text>
       ) : null}
     </div>
@@ -62,8 +62,8 @@ export default function MountainSiteswapsPanel() {
     return (
       <Alert
         color={dangerColor}
-        title={t('shared.unableToLoadNoun', 'Unable to load {{noun}}', {
-          noun: t('plz.mountains', 'mountains'),
+        title={t('common.unableLoadNoun', {
+          noun: t('plz.mountains'),
         })}
       >
         {query.error.message}
@@ -77,14 +77,11 @@ export default function MountainSiteswapsPanel() {
         challenge={challenge}
         noun="mountains"
         where="on its summit"
-        pitch={t(
-          'plz.climbThemAllTheMountainChallengeTracks',
-          'Climb them all: the Mountain Challenge tracks which heights you have juggled on the summit.',
-        )}
+        pitch={t('plz.climbThemMountain')}
         summary={
           <>
             <Trans
-              i18nKey="plz.mountainsValidSiteswapsSummary"
+              i18nKey="plz.lengthMountainsWikipedias"
               values={{ length: entries.length }}
               components={{
                 link: (
@@ -100,11 +97,8 @@ export default function MountainSiteswapsPanel() {
 
       <Group gap="sm" justify="space-between">
         <TextInput
-          placeholder={t(
-            'plz.searchNameHeightSiteswapRegion',
-            'Search name, height, siteswap, region',
-          )}
-          aria-label={t('common:search', 'Search')}
+          placeholder={t('plz.searchNameHeight')}
+          aria-label={t('common.search')}
           leftSection={<SearchIcon size={16} />}
           value={search}
           onChange={(event) => void setSearch(event.currentTarget.value)}
@@ -117,12 +111,12 @@ export default function MountainSiteswapsPanel() {
             disabled={visible.length === 0}
             onClick={() => setSaving(true)}
           >
-            {t('plz.saveToList', 'Save to list')}
+            {t('plz.saveList')}
           </Button>
         ) : null}
       </Group>
 
-      <JugglingLoaderSuspense message={t('plz.loadingMap', 'Loading map...')}>
+      <JugglingLoaderSuspense message={t('plz.loadingMap')}>
         <MountainMap entries={visible} />
       </JugglingLoaderSuspense>
 
@@ -145,7 +139,7 @@ export default function MountainSiteswapsPanel() {
               <Group gap={6}>
                 <SiteswapLink pattern={entry.height} />
                 <Text size="xs" c="dimmed">
-                  {t('plz.mBallsNormalized', 'm · {{balls}} balls · normalized', {
+                  {t('plz.mBallsNormalized', {
                     balls: entry.balls,
                   })}
                 </Text>
@@ -166,30 +160,30 @@ export default function MountainSiteswapsPanel() {
           },
           {
             accessor: 'name',
-            title: t('plz.mountain', 'Mountain'),
+            title: t('plz.mountain'),
             render: (entry) => <MountainName entry={entry} />,
           },
           {
             accessor: 'height',
-            title: t('plz.heightM', 'Height (m)'),
+            title: t('plz.heightM'),
             render: (entry) => <SiteswapLink pattern={entry.height} />,
           },
           {
             accessor: 'siteswap',
-            title: t('shared.normalized', 'Normalized'),
+            title: t('common.normalized'),
             render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
           },
-          { accessor: 'balls', title: t('shared.balls', 'Balls') },
+          { accessor: 'balls', title: t('common.balls') },
           {
             accessor: 'region',
-            title: t('plz.region', 'Region'),
+            title: t('plz.region'),
             render: (entry) => [entry.region, entry.massif].filter(Boolean).join(', '),
           },
           ...(challenge.list
             ? [
                 {
                   accessor: 'challenge',
-                  title: t('plz.challenge', 'Challenge'),
+                  title: t('plz.challenge'),
                   render: (entry: MountainEntry) => (
                     <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
                   ),
@@ -204,11 +198,8 @@ export default function MountainSiteswapsPanel() {
           opened
           onClose={() => setSaving(false)}
           notations={visible.map((e) => e.height)}
-          defaultName={t('plz.swissMountainSiteswaps', 'Swiss mountain siteswaps')}
-          defaultDescription={t(
-            'plz.swissMountainsWhoseHeightInMetresIsA',
-            'Swiss mountains whose height in metres is a valid siteswap.',
-          )}
+          defaultName={t('plz.swissMountainSiteswaps')}
+          defaultDescription={t('plz.swissMountainsWhose')}
         />
       ) : null}
     </Stack>

@@ -25,7 +25,7 @@ interface Props {
 export function SiteswapPatternInput({
   value,
   onChange,
-  label = i18next.t('shared.siteswapPattern', 'Siteswap pattern'),
+  label = i18next.t('common.siteswapPattern'),
   appId,
 }: Props) {
   const { t } = useTranslation()
@@ -48,7 +48,7 @@ export function SiteswapPatternInput({
   return (
     <TextInput
       label={label}
-      placeholder={t('ui.eg53197531', 'e.g. 531, 97531')}
+      placeholder={t('siteswap.eG531')}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
       rightSection={rightSection}
@@ -57,15 +57,11 @@ export function SiteswapPatternInput({
         app?.pattern && unsupported.length > 0 ? (
           <Stack gap={4}>
             <Text size="xs" c="inherit">
-              {t(
-                'ui.unsupportedPatternNotationForApp',
-                '{{label}} does not handle {{unsupported}} patterns. It supports {{supported}}.',
-                {
-                  label: app.label,
-                  unsupported: describeFeatures(unsupported),
-                  supported: describeFeatures(app.pattern.supports),
-                },
-              )}
+              {t('siteswap.labelNotHandle', {
+                label: app.label,
+                unsupported: describeFeatures(unsupported),
+                supported: describeFeatures(app.pattern.supports),
+              })}
             </Text>
             <PatternSupportMatrix supports={app.pattern.supports} needed={needed} />
           </Stack>

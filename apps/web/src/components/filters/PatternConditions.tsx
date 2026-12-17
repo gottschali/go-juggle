@@ -21,13 +21,13 @@ const FLAG_OPS = [
   {
     value: '=',
     get label() {
-      return i18next.t('ui.is', 'is')
+      return i18next.t('filters.conditions.is')
     },
   },
   {
     value: '!=',
     get label() {
-      return i18next.t('ui.isNot', 'is not')
+      return i18next.t('filters.conditions.not')
     },
   },
 ]
@@ -49,7 +49,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
   return (
     <div>
       <Text size="sm" fw={600} mb={4} lh={1.3}>
-        {t('ui.conditions', 'Conditions')}
+        {t('filters.conditions.conditions')}
       </Text>
       <Stack gap="xs">
         {value.map((condition, i) => {
@@ -59,7 +59,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
             <div key={i}>
               <Group gap="xs">
                 <Select
-                  aria-label={t('ui.conditionNField', 'Condition {{n}}: field', { n })}
+                  aria-label={t('filters.conditions.conditionNField', { n })}
                   data={FIELD_OPTIONS}
                   value={condition.field}
                   onChange={(key) => key && setField(i, key as PatternFieldKey)}
@@ -69,7 +69,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                 />
                 {field.kind === 'flag' ? (
                   <Select
-                    aria-label={t('ui.conditionNIsOrIsNot', 'Condition {{n}}: is or is not', { n })}
+                    aria-label={t('filters.conditions.conditionNNot', { n })}
                     data={FLAG_OPS}
                     value={condition.op === '!=' ? '!=' : '='}
                     onChange={(op) => op && update(i, { op: op as CompareOp, value: 1 })}
@@ -79,7 +79,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                 ) : (
                   <>
                     <Select
-                      aria-label={t('ui.conditionNComparison', 'Condition {{n}}: comparison', {
+                      aria-label={t('filters.conditions.conditionNComparison', {
                         n,
                       })}
                       data={COMPARE_OPS}
@@ -89,7 +89,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                       w={70}
                     />
                     <NumberInput
-                      aria-label={t('ui.conditionNValue', 'Condition {{n}}: value', { n })}
+                      aria-label={t('filters.conditions.conditionNValue', { n })}
                       value={condition.value}
                       onChange={(v) => update(i, { value: typeof v === 'number' ? v : 0 })}
                       allowDecimal={!field.integer}
@@ -99,7 +99,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                 )}
                 <ActionIcon
                   ml="auto"
-                  aria-label={t('ui.removeConditionN', 'Remove condition {{n}}', { n })}
+                  aria-label={t('filters.conditions.removeConditionN', { n })}
                   onClick={() => onChange(value.filter((_, j) => j !== i))}
                 >
                   <RemoveIcon size={16} />
@@ -120,7 +120,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
             leftSection={<AddIcon size={14} />}
             onClick={() => onChange([...value, { field: 'orbits', op: '=', value: 1 }])}
           >
-            {t('ui.addCondition', 'Add condition')}
+            {t('filters.conditions.addCondition')}
           </Button>
         </Group>
       </Stack>

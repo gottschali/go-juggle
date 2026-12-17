@@ -30,7 +30,7 @@ interface FilterDialogProps {
 export function FilterDialog({
   opened,
   onClose,
-  title = i18next.t('shared.filters', 'Filters'),
+  title = i18next.t('common.filters'),
   onReset,
   canReset = true,
   onDone,
@@ -58,11 +58,11 @@ export function FilterDialog({
               onClick={onReset}
               disabled={!canReset}
             >
-              {t('shared.reset', 'Reset')}
+              {t('common.reset')}
             </Button>
           ) : null}
           <Button onClick={onDone ?? onClose} loading={doneLoading}>
-            {t('common:done', 'Done')}
+            {t('common.done')}
           </Button>
         </Group>
       </Stack>

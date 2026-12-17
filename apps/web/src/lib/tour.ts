@@ -101,13 +101,10 @@ export const tourSteps: TourStep[] = [
   {
     id: 'create-trick',
     get title() {
-      return i18next.t('help.createATrick', 'Create a trick')
+      return i18next.t('help.createTrick')
     },
     get body() {
-      return i18next.t(
-        'help.yourLibraryHoldsTheTricksYouPracticeType',
-        'Your library holds the tricks you practice. Type a name (or a siteswap, like 531) and add it.',
-      )
+      return i18next.t('help.libraryHoldsTricks')
     },
     route: () => '/apps/tricks',
     targets: () => [tour('new-trick')],
@@ -117,40 +114,31 @@ export const tourSteps: TourStep[] = [
   {
     id: 'copy-trick',
     get title() {
-      return i18next.t('help.addATrickFromAList', 'Add a trick from a list')
+      return i18next.t('help.addTrickList')
     },
     get body() {
-      return i18next.t(
-        'help.listsAreFullOfTricksOthersHaveDescribed',
-        'Lists are full of tricks others have described. Add one to your library to practice it.',
-      )
+      return i18next.t('help.listsFullTricks')
     },
     route: () => '/apps/lists',
     targets: () => [tour('copy-trick'), tour('builtin-lists')],
     substeps: [
       {
         get text() {
-          return i18next.t(
-            'help.openABuiltinListLikeJugglingBasics',
-            'Open a built-in list, like Juggling basics.',
-          )
+          return i18next.t('help.openBuiltList')
         },
         at: (pathname) => pathname === '/apps/lists',
         targets: [tour('builtin-lists')],
       },
       {
         get text() {
-          return i18next.t('help.openATrickOnIt', 'Open a trick on it.')
+          return i18next.t('help.openTrick')
         },
         at: (pathname) => /^\/apps\/lists\/[^/]+$/.test(pathname),
         targets: [tour('list-entries', ' [data-card]'), tour('list-entries', ' tbody tr')],
       },
       {
         get text() {
-          return i18next.t(
-            'help.pressAddToPutItInYourLibrary',
-            'Press Add to put it in your library.',
-          )
+          return i18next.t('help.pressAddPut')
         },
         at: (pathname) => /^\/apps\/tricks\/[^/]+$/.test(pathname),
         targets: [tour('copy-trick')],
@@ -164,13 +152,10 @@ export const tourSteps: TourStep[] = [
   {
     id: 'edit-trick',
     get title() {
-      return i18next.t('help.fixAMistake', 'Fix a mistake')
+      return i18next.t('help.fixMistake')
     },
     get body() {
-      return i18next.t(
-        'help.yourCopyIsYoursToChangeRenameItOrAddA',
-        'Your copy is yours to change. Rename it, or add a description or difficulty, and save.',
-      )
+      return i18next.t('help.copyChangeRename')
     },
     route: trickRoute,
     targets: () => [tour('trick-edit-form'), tour('edit-trick')],
@@ -180,13 +165,10 @@ export const tourSteps: TourStep[] = [
   {
     id: 'search',
     get title() {
-      return i18next.t('help.findItAgain', 'Find it again')
+      return i18next.t('help.findAgain')
     },
     get body() {
-      return i18next.t(
-        'help.asYourLibraryGrowsTheSearchFindsATrickBy',
-        'As your library grows, the search finds a trick by name or siteswap. Search for the one you just edited.',
-      )
+      return i18next.t('help.libraryGrowsSearch')
     },
     route: () => '/apps/tricks',
     targets: () => [tour('trick-search')],
@@ -203,13 +185,10 @@ export const tourSteps: TourStep[] = [
   {
     id: 'create-goal',
     get title() {
-      return i18next.t('help.setAGoal', 'Set a goal')
+      return i18next.t('help.setGoal')
     },
     get body() {
-      return i18next.t(
-        'help.aGoalIsSomethingToAimForLike100CatchesOr',
-        'A goal is something to aim for, like 100 catches or a minute of juggling. Pick a suggestion or set your own.',
-      )
+      return i18next.t('help.goalSomethingAim')
     },
     route: trickRoute,
     targets: () => [tour('goals')],
@@ -225,13 +204,10 @@ export const tourSteps: TourStep[] = [
   {
     id: 'add-to-list',
     get title() {
-      return i18next.t('help.putItOnAList', 'Put it on a list')
+      return i18next.t('help.putList')
     },
     get body() {
-      return i18next.t(
-        'help.aListGroupsTheTricksAndGoalsYouWorkOn',
-        'A list groups the tricks and goals you work on together. Put your goal on one of your own lists.',
-      )
+      return i18next.t('help.listGroupsTricks')
     },
     route: trickRoute,
     targets: (ctx) => [
@@ -245,13 +221,10 @@ export const tourSteps: TourStep[] = [
   {
     id: 'log-practice',
     get title() {
-      return i18next.t('help.logAPractice', 'Log a practice')
+      return i18next.t('help.logPractice')
     },
     get body() {
-      return i18next.t(
-        'help.juggledItLogHowItWentTheCatchesYouMadeOr',
-        'Juggled it? Log how it went: the catches you made, or how long you kept it going (the timer can time it).',
-      )
+      return i18next.t('help.juggledLogHow')
     },
     route: trickRoute,
     targets: () => [tour('log-practice')],

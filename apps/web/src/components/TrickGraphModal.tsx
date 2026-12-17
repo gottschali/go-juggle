@@ -235,12 +235,7 @@ export function TrickGraphModal({
   )
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={t('trick.howYourTricksConnect', 'How your tricks connect')}
-      size={1000}
-    >
+    <Modal opened={opened} onClose={onClose} title={t('graph.howTricksConnect')} size={1000}>
       <Stack gap="sm">
         <Group justify="space-between" gap="sm">
           <SegmentedControl
@@ -248,8 +243,8 @@ export function TrickGraphModal({
             value={scope}
             onChange={(v) => setScope(v as 'owned' | 'readable')}
             data={[
-              { value: 'owned', label: t('trick.myTricks', 'My tricks') },
-              { value: 'readable', label: t('trick.withBuiltinLists', 'With built-in lists') },
+              { value: 'owned', label: t('graph.tricks') },
+              { value: 'readable', label: t('graph.builtLists') },
             ]}
           />
           <Chip.Group multiple value={kinds} onChange={setKinds}>
@@ -274,31 +269,20 @@ export function TrickGraphModal({
           </Chip.Group>
         </Group>
         <Text size="xs" c="dimmed">
-          {t(
-            'trick.arrowsPointOnwardsFromAPrerequisiteToThe',
-            'Arrows point onwards: from a prerequisite to the trick it leads to, from a trick to its variations. Drag to rearrange, scroll to zoom, click a trick to open it.',
-          )}
+          {t('graph.arrowsPointOnwards')}
         </Text>
         {graphQuery.isLoading ? <Loader /> : null}
-        <ErrorAlert
-          error={graphQuery.error}
-          title={t('trick.couldNotLoadTheGraph', 'Could not load the graph')}
-        />
+        <ErrorAlert error={graphQuery.error} title={t('graph.loadGraphFailed')} />
         {drawn && drawn.nodes.length === 0 ? (
           <Stack gap={2}>
             <Text size="sm" c="dimmed">
-              {t('shared.noEntitiesYet', 'No {{entity}} yet.', {
+              {t('common.noEntityYet', {
                 entity: entityName('relation', 0),
               })}
             </Text>
             <Text size="sm" c="dimmed">
-              {t(
-                'trick.addRelationsFromTrickPage',
-                "Add prerequisites, variations, or related tricks on a trick's page.",
-              )}
-              {scope === 'owned'
-                ? ` ${t('trick.includeBuiltinLists', 'Include the built-in lists.')}`
-                : ''}
+              {t('graph.addPrerequisitesVariations')}
+              {scope === 'owned' ? ` ${t('graph.includeBuiltLists')}` : ''}
             </Text>
           </Stack>
         ) : null}

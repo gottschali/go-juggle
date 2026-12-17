@@ -55,30 +55,21 @@ export function usePushDevice(): PushDevice {
   const turnOn = useMutation({
     mutationFn: () => subscribe(keyQuery.data!),
     meta: {
-      errorTitle: i18next.t(
-        'notifications.couldNotTurnOnNotifications',
-        'Could not turn on notifications',
-      ),
+      errorTitle: i18next.t('settings.turnNotificationsFailed'),
     },
     onSuccess: setSubscription,
   })
   const turnOff = useMutation({
     mutationFn: () => unsubscribe(subscription!),
     meta: {
-      errorTitle: i18next.t(
-        'notifications.couldNotTurnOffNotifications',
-        'Could not turn off notifications',
-      ),
+      errorTitle: i18next.t('settings.turnOffFailed'),
     },
     onSuccess: () => setSubscription(null),
   })
   const test = useMutation({
     mutationFn: sendTestPush,
     meta: {
-      errorTitle: i18next.t(
-        'notifications.couldNotSendATestNotification',
-        'Could not send a test notification',
-      ),
+      errorTitle: i18next.t('settings.sendTestFailed'),
     },
   })
 

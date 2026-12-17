@@ -25,10 +25,7 @@ export default function StaticPage({ name }: { name: StaticPageName }) {
       <MarkdownContent markdown={staticPages[name]} />
       {name === 'about' ? (
         <>
-          <InstagramEmbed
-            postId="Dbk8tuHool_"
-            title={t('pages.jugglingOnInstagram', 'Juggling on Instagram')}
-          />
+          <InstagramEmbed postId="Dbk8tuHool_" title={t('help.jugglingInstagram')} />
           <SupportedBy />
           <FeedbackSection />
         </>

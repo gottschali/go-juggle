@@ -21,7 +21,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'linkDistance',
     get label() {
-      return i18next.t('stateGraph.linkDistance', 'Link distance')
+      return i18next.t('graph.forceExpert.linkDistance')
     },
     min: 40,
     max: 240,
@@ -30,7 +30,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'linkStrength',
     get label() {
-      return i18next.t('stateGraph.linkStrength', 'Link strength')
+      return i18next.t('graph.forceExpert.linkStrength')
     },
     min: 0,
     max: 2,
@@ -39,7 +39,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'chargeStrength',
     get label() {
-      return i18next.t('stateGraph.charge', 'Charge')
+      return i18next.t('graph.forceExpert.charge')
     },
     min: -1500,
     max: -100,
@@ -48,7 +48,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'collisionRadius',
     get label() {
-      return i18next.t('stateGraph.collisionRadius', 'Collision radius')
+      return i18next.t('graph.forceExpert.collisionRadius')
     },
     min: 20,
     max: 100,
@@ -57,7 +57,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'centerStrength',
     get label() {
-      return i18next.t('stateGraph.centerPull', 'Center pull')
+      return i18next.t('graph.forceExpert.centerPull')
     },
     min: 0,
     max: 0.2,
@@ -66,7 +66,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'alphaDecay',
     get label() {
-      return i18next.t('stateGraph.coolingRate', 'Cooling rate')
+      return i18next.t('graph.forceExpert.coolingRate')
     },
     min: 0.005,
     max: 0.1,
@@ -75,7 +75,7 @@ const SLIDER_FIELDS: SliderField[] = [
   {
     key: 'velocityDecay',
     get label() {
-      return i18next.t('stateGraph.friction', 'Friction')
+      return i18next.t('graph.forceExpert.friction')
     },
     min: 0.1,
     max: 0.9,
@@ -92,7 +92,7 @@ export function ForceExpertPanel({ value, onChange }: ForceExpertPanelProps) {
   return (
     <Stack gap={6}>
       <Text size="xs" fw={600}>
-        {t('stateGraph.forcePhysics', 'Force physics')}
+        {t('graph.forceExpert.forcePhysics')}
       </Text>
       <SegmentedControl
         size="xs"

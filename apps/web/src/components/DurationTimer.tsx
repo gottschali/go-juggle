@@ -53,22 +53,11 @@ export function TimerSettingsFields({
   )
   return (
     <Stack gap="xs">
-      {durationSetting(
-        'subtractSeconds',
-        'Subtract',
-        t(
-          'timers.takenOffEveryRunForStartingAndStopping',
-          'Taken off every run, for starting and stopping the timer',
-        ),
-      )}
-      {durationSetting(
-        'minimumSeconds',
-        'Minimum',
-        t('timers.shorterRunsDoNotCount', 'Shorter runs do not count'),
-      )}
+      {durationSetting('subtractSeconds', 'Subtract', t('practice.durationTimer.takenOffRun'))}
+      {durationSetting('minimumSeconds', 'Minimum', t('practice.durationTimer.shorterRunsNot'))}
       <Switch
         size={size}
-        label={t('timers.tickWhileTiming', 'Tick while timing')}
+        label={t('practice.durationTimer.tickWhileTiming')}
         checked={settings.ticks}
         onChange={(e) => setSetting('ticks', e.currentTarget.checked)}
       />
@@ -107,7 +96,9 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Tooltip
-        label={running ? t('timers.timerRunning', 'Timer running') : t('timers.timeIt', 'Time it')}
+        label={
+          running ? t('practice.durationTimer.timerRunning') : t('practice.durationTimer.time')
+        }
         disabled={opened}
       >
         <Popover.Target>
@@ -116,7 +107,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             variant={running ? 'light' : 'subtle'}
             color={running ? recordingColor : accentColor}
             onClick={toggle}
-            aria-label={t('timers.timer', 'Timer')}
+            aria-label={t('practice.durationTimer.timer')}
           >
             <TimerIcon size={16} weight={running ? 'fill' : 'regular'} />
           </ActionIcon>
@@ -137,7 +128,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
 
           {running && settings.minimumSeconds > 0 && !meetsMinimum(counted, settings) ? (
             <Text size="xs" c="dimmed" ta="center">
-              {t('timers.countsFromMinimumSeconds', 'Counts from {{minimumSeconds}}', {
+              {t('practice.durationTimer.countsMinimumSeconds', {
                 minimumSeconds: formatDuration(settings.minimumSeconds),
               })}
             </Text>
@@ -146,12 +137,10 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
           {stopped && result === null ? (
             <Text size="xs" c={dangerColor} ta="center">
               {settings.minimumSeconds > 1
-                ? t(
-                    'timers.shorterThanTheMinimumOfMinimumSecondsSo2',
-                    "Shorter than the minimum of {{minimumSeconds}}, so it doesn't count.",
-                    { minimumSeconds: formatDuration(settings.minimumSeconds) },
-                  )
-                : t('shared.tooShortToCount', 'Too short to count.')}
+                ? t('practice.durationTimer.shorterMinimumMinimumSeconds', {
+                    minimumSeconds: formatDuration(settings.minimumSeconds),
+                  })
+                : t('practice.shortCount')}
             </Text>
           ) : null}
 
@@ -159,8 +148,8 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             <Group gap="xs" grow>
               <Button size="sm" onClick={use} disabled={result === null}>
                 {result === null
-                  ? t('timers.use', 'Use')
-                  : t('timers.useResult', 'Use {{result}}', { result: formatDuration(result) })}
+                  ? t('practice.durationTimer.use')
+                  : t('practice.durationTimer.useResult', { result: formatDuration(result) })}
               </Button>
               <Button
                 size="sm"
@@ -168,7 +157,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
                 leftSection={<RemoveIcon size={14} />}
                 onClick={reset}
               >
-                {t('shared.discard', 'Discard')}
+                {t('common.discard')}
               </Button>
             </Group>
           ) : (
@@ -185,7 +174,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
               }
               onClick={running ? stop : start}
             >
-              {running ? t('shared.stop', 'Stop') : t('shared.start', 'Start')}
+              {running ? t('common.stop') : t('common.start')}
             </Button>
           )}
 
@@ -197,7 +186,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             onClick={() => setShowSettings((s) => !s)}
             aria-expanded={showSettings}
           >
-            {t('shared.timerSettings', 'Timer settings')}
+            {t('practice.timerSettings')}
           </Button>
           <Collapse expanded={showSettings}>
             <TimerSettingsFields settings={settings} setSetting={setSetting} />

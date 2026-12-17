@@ -27,16 +27,13 @@ export function InstagramEmbed({ postId, title }: { postId: string; title: strin
         <Stack gap="xs" align="flex-start">
           <Text fw={500}>{title}</Text>
           <Text size="sm" c="dimmed">
-            {t(
-              'ui.theVideoIsOnInstagramWhichMaySetCookies',
-              'The video is on Instagram, which may set cookies once it loads.',
-            )}
+            {t('help.videoInstagramWhich')}
           </Text>
           <Button size="xs" leftSection={<PlayIcon size={14} />} onClick={() => setLoaded(true)}>
-            {t('ui.loadTheVideoFromInstagram', 'Load the video from Instagram')}
+            {t('help.loadVideoInstagram')}
           </Button>
           <Anchor href={postUrl} target="_blank" rel="noreferrer" size="sm">
-            {t('ui.orOpenItOnInstagram', 'Or open it on Instagram')}
+            {t('help.openInstagram')}
           </Anchor>
         </Stack>
       )}

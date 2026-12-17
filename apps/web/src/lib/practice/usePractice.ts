@@ -148,18 +148,11 @@ export function usePractice(phone: boolean): Practice {
         height: cameraHeight(phone),
       })
       rec.onEnded = () => {
-        setError(
-          i18next.t(
-            'logs.theCameraStoppedStartItAgainToGoOn',
-            'The camera stopped. Start it again to go on.',
-          ),
-        )
+        setError(i18next.t('practice.cameraStoppedStart'))
         turnOff()
       }
       rec.onError = (message) => {
-        setError(
-          i18next.t('logs.recordingFailedMessage', 'Recording failed: {{message}}', { message }),
-        )
+        setError(i18next.t('practice.recordingFailedMessage', { message }))
         turnOff()
       }
       recorder.current = rec
@@ -170,10 +163,7 @@ export function usePractice(phone: boolean): Practice {
     } catch (failure) {
       setError(
         failure instanceof DOMException && failure.name === 'NotAllowedError'
-          ? i18next.t(
-              'logs.theCameraIsBlockedAllowItForThisSiteIn',
-              'The camera is blocked. Allow it for this site in the browser, then try again.',
-            )
+          ? i18next.t('practice.cameraBlockedAllow')
           : failure instanceof Error
             ? failure.message
             : String(failure),

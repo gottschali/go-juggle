@@ -19,7 +19,7 @@ function InfoLink({ pattern }: { pattern: string }) {
   const { t } = useTranslation()
   return (
     <Anchor component={Link} to={siteswapInfoHref(pattern)} size="sm">
-      {t('ui.openPatternInSiteswapInfo', 'Open {{pattern}} in Siteswap Info', { pattern })}
+      {t('help.openPatternSiteswap', { pattern })}
     </Anchor>
   )
 }
@@ -63,7 +63,7 @@ function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
       {info?.valid ? <SiteswapInfoTable info={info} details={false} /> : null}
       {info && !info.valid ? (
         <Text size="sm" c="dimmed">
-          {info.error || t('shared.notAValidSiteswap', 'Not a valid siteswap.')}
+          {info.error || t('common.notValidSiteswap')}
         </Text>
       ) : null}
       {debounced ? <InfoLink pattern={debounced} /> : null}

@@ -12,7 +12,7 @@ import i18next from 'i18next'
  * creating an account, for an invitation to sign up rather than back in.
  */
 export function LoginButton({
-  label = i18next.t('shared.logIn', 'Log in'),
+  label = i18next.t('common.logIn'),
   mode = 'login',
   ...props
 }: { label?: string; mode?: LoginMode } & ButtonProps) {
@@ -27,11 +27,7 @@ export function LoginButton({
       <Modal
         opened={opened && !me.data}
         onClose={close}
-        title={
-          mode === 'register'
-            ? t('logs.joinGoJuggle', 'Join Go Juggle')
-            : t('shared.logIn', 'Log in')
-        }
+        title={mode === 'register' ? t('account.joinGoJuggle') : t('common.logIn')}
       >
         <LoginForm initialMode={mode} />
       </Modal>

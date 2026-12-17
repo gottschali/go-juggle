@@ -11,14 +11,14 @@ export function CommunityBasicsButton() {
   const add = useMutation({
     mutationFn: addCommunityBasics,
     meta: {
-      errorTitle: t('community.couldNotAddTheBasics', 'Could not add the basics'),
+      errorTitle: t('tricks.addBasicsFailed'),
       startsGuest: true,
     },
     onSuccess: () => invalidateTrickLibrary(queryClient),
   })
   return (
     <Button loading={add.isPending} onClick={() => add.mutate()}>
-      {t('community.startWithTheBasics', 'Start with the basics')}
+      {t('tricks.startBasics')}
     </Button>
   )
 }

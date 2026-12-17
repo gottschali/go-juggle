@@ -34,12 +34,11 @@ export const breakpointCssVariables = Object.fromEntries(
 export const media = {
   /** Narrower than the breakpoint, as Mantine's `hiddenFrom` and `smaller-than` draw it. */
   below: (bp: Breakpoint) =>
-    i18next.t('ui.maxwidthCalcVal01px', '(max-width: calc({{val}} - 0.1px))', {
+    i18next.t('app.maxWidthCalc', {
       val: breakpoints[bp],
     }),
   /** At least as wide as the breakpoint, as `visibleFrom` and `larger-than` draw it. */
-  from: (bp: Breakpoint) =>
-    i18next.t('ui.minwidthVal', '(min-width: {{val}})', { val: breakpoints[bp] }),
+  from: (bp: Breakpoint) => i18next.t('app.minWidthVal', { val: breakpoints[bp] }),
   /** A finger rather than a mouse is the main pointer. */
   coarsePointer: '(pointer: coarse)',
 }

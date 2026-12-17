@@ -51,33 +51,25 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
     >
       <Stack gap={4}>
         <Group gap="xs" justify="space-between">
-          <SectionTitle>{t('trick.myNotes', 'My notes')}</SectionTitle>
+          <SectionTitle>{t('tricks.note.notes')}</SectionTitle>
           <Group gap="xs">
             {status !== 'idle' && (
               <Text size="xs" c={status === 'error' ? dangerColor : 'dimmed'}>
                 {status === 'saving'
-                  ? t('trick.saving', 'Saving...')
+                  ? t('tricks.note.saving')
                   : status === 'saved'
-                    ? t('shared.saved2', 'Saved')
-                    : t('shared.couldNotSave', 'Could not save')}
+                    ? t('common.saved')
+                    : t('common.saveFailed')}
               </Text>
             )}
-            <PrivateMark
-              tooltip={t(
-                'trick.yourNotesAndDifficultyRatingAreYours',
-                'Your notes and difficulty rating are yours alone, even on a shared trick',
-              )}
-            />
+            <PrivateMark tooltip={t('tricks.note.notesDifficultyRating')} />
           </Group>
         </Group>
         {/* The rating drops below the note on a phone, rather than squeezing it. */}
         <Group align="flex-start">
           <Textarea
-            aria-label={t('shared.note', 'Note')}
-            placeholder={t(
-              'trick.cuesWhatToWorkOnHowItFelt',
-              'Cues, what to work on, how it felt...',
-            )}
+            aria-label={t('common.note')}
+            placeholder={t('tricks.note.cuesWhatWork')}
             autosize
             minRows={2}
             value={note}
@@ -90,7 +82,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
             miw={220}
           />
           <DifficultyPicker
-            label={t('trick.myDifficulty', 'My difficulty')}
+            label={t('tricks.note.difficulty')}
             height={18}
             value={difficulty}
             onChange={(value) => {

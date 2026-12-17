@@ -248,29 +248,18 @@ export default function AppSpotlight({
       classNames={{ action: classes.action }}
     >
       <Spotlight.Search
-        aria-label={t(
-          'navigation.searchPagesSiteswapsAndTerms',
-          'Search pages, siteswaps and terms',
-        )}
-        placeholder={t(
-          'navigation.searchPagesSiteswapsAndTerms',
-          'Search pages, siteswaps and terms',
-        )}
+        aria-label={t('app.spotlight.searchPagesSiteswaps')}
+        placeholder={t('app.spotlight.searchPagesSiteswaps')}
         leftSection={<SearchIcon size={20} />}
       />
       <Spotlight.ActionsList id={actionsListId}>
         {searchedSiteswap ? (
           <Spotlight.Action
-            label={t('navigation.siteswapInfoQuery', 'Siteswap Info: {{query}}', {
+            label={t('app.spotlight.siteswapInfoQuery', {
               query: query.trim(),
             })}
             description={
-              searchedSiteswap.name ||
-              t('shared.countProps', {
-                defaultValue_one: '{{count}} prop',
-                defaultValue_other: '{{count}} props',
-                count: searchedSiteswap.props,
-              })
+              searchedSiteswap.name || t('common.countProps', { count: searchedSiteswap.props })
             }
             leftSection={<siteswapInfoApp.Icon size={20} />}
             onClick={() => void navigate(siteswapInfoHref(query.trim()))}
@@ -283,16 +272,12 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ))}
         {lists.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('shared.lists', 'Lists')}>
+          <Spotlight.ActionsGroup label={t('common.lists')}>
             {lists.map((list) => (
               <Spotlight.Action
                 key={list.id}
                 label={list.name}
-                description={t('shared.countTricks', {
-                  defaultValue_one: '1 trick',
-                  defaultValue_other: '{{count}} tricks',
-                  count: list.itemCount,
-                })}
+                description={t('app.spotlight.countTricks', { count: list.itemCount })}
                 leftSection={<ListIcon name={list.icon} size={20} />}
                 highlightQuery
                 onClick={() => void navigate(listHref(list.id))}
@@ -301,7 +286,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {tricks.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('shared.tricks', 'Tricks')}>
+          <Spotlight.ActionsGroup label={t('app.spotlight.tricks')}>
             {tricks.map((trick) => (
               <Spotlight.Action
                 key={trick.id}
@@ -315,7 +300,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {articles.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('shared.help', 'Help')}>
+          <Spotlight.ActionsGroup label={t('common.help')}>
             {articles.map((article) => (
               <Spotlight.Action
                 key={article.topic}
@@ -329,7 +314,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {staticMatches.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('navigation.aboutGoJuggle', 'About Go Juggle')}>
+          <Spotlight.ActionsGroup label={t('app.spotlight.goJuggle')}>
             {staticMatches.map((page) => (
               <Spotlight.Action
                 key={page.to}
@@ -343,7 +328,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {posts.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('shared.blog', 'Blog')}>
+          <Spotlight.ActionsGroup label={t('common.blog')}>
             {posts.map((post) => (
               <Spotlight.Action
                 key={post.slug}
@@ -357,7 +342,7 @@ export default function AppSpotlight({
           </Spotlight.ActionsGroup>
         ) : null}
         {terms.length > 0 ? (
-          <Spotlight.ActionsGroup label={t('navigation.glossary', 'Glossary')}>
+          <Spotlight.ActionsGroup label={t('app.spotlight.glossary')}>
             {terms.map((term) => (
               <Spotlight.Action
                 key={term.id}
@@ -370,9 +355,7 @@ export default function AppSpotlight({
             ))}
           </Spotlight.ActionsGroup>
         ) : null}
-        {empty ? (
-          <Spotlight.Empty>{t('shared.nothingFound', 'Nothing found')}</Spotlight.Empty>
-        ) : null}
+        {empty ? <Spotlight.Empty>{t('common.nothingFound')}</Spotlight.Empty> : null}
       </Spotlight.ActionsList>
     </Spotlight.Root>
   )

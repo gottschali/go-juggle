@@ -234,12 +234,10 @@ function layoutCards(
 }
 
 const describe = (card: JugglingCard) =>
-  i18next.t('jugglingCards.arrivalToDepartureVal', '{{arrival}} to {{departure}}{{val}}', {
-    arrival: card.arrival.join(',') || i18next.t('shared.empty2', 'empty'),
-    departure: card.departure.join(',') || i18next.t('shared.empty2', 'empty'),
-    val: card.isThrow
-      ? i18next.t('jugglingCards.throw3', ', throw')
-      : i18next.t('jugglingCards.noThrow', ', no throw'),
+  i18next.t('cards.arrivalDepartureVal', {
+    arrival: card.arrival.join(',') || i18next.t('common.empty'),
+    departure: card.departure.join(',') || i18next.t('common.empty'),
+    val: card.isThrow ? i18next.t('cards.throw') : i18next.t('cards.noThrow'),
   })
 
 export interface JugglingCardsDiagramProps {
@@ -354,7 +352,7 @@ export function JugglingCardsDiagram({
           role="img"
           aria-label={
             label ??
-            t('jugglingCards.jugglingCards2', 'Juggling cards: {{cards}}', {
+            t('cards.jugglingCards', {
               cards: cards.map((card, i) => `${i + 1}, ${describe(card)}`).join('; '),
             })
           }
@@ -505,7 +503,7 @@ export function JugglingCardsDiagram({
                 data-handle={i}
                 size={28}
                 color={neutralColor}
-                aria-label={t('jugglingCards.moveCardI', 'Move card {{i}}', { i: i + 1 })}
+                aria-label={t('cards.moveCard', { i: i + 1 })}
                 style={{
                   position: 'absolute',
                   left: `${((stub + i * COL + COL / 2 + 9) / width) * 100}%`,
@@ -563,9 +561,6 @@ export function JugglingCardDiagram({ card }: JugglingCardDiagramProps) {
   const { t } = useTranslation()
   const cards = useMemo(() => [card], [card])
   return (
-    <JugglingCardsDiagram
-      cards={cards}
-      label={t('jugglingCards.cardDescribe', 'Card: {{describe}}', { describe: describe(card) })}
-    />
+    <JugglingCardsDiagram cards={cards} label={t('cards.describe', { describe: describe(card) })} />
   )
 }

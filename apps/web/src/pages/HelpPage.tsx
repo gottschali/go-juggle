@@ -51,7 +51,7 @@ export default function HelpPage() {
         {known ? (
           <Breadcrumbs>
             <Anchor component={Link} to="/help" size="sm">
-              {t('shared.help', 'Help')}
+              {t('common.help')}
             </Anchor>
           </Breadcrumbs>
         ) : null}

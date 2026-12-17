@@ -39,7 +39,7 @@ export const DEFAULT_LIMIT = '10000'
 
 export const formatLimit = (limit: string) =>
   limit === '0'
-    ? i18next.t('generator.noLimit', 'No limit')
+    ? i18next.t('generator.filters.noLimit')
     : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
 
 /**
@@ -130,26 +130,24 @@ export function generatorFilterSummary(f: GeneratorFilters): string[] {
   const throws = (list: string) => list.split(',').map(Number).map(throwToChar).join(', ')
   if (excludeHeights)
     parts.push(
-      i18next.t('generator.withoutThrows', 'Without {{throws}}', {
+      i18next.t('generator.filters.withoutThrows', {
         throws: throws(excludeHeights),
       }),
     )
   if (mustHeights)
-    parts.push(
-      i18next.t('generator.withThrows', 'With {{throws}}', { throws: throws(mustHeights) }),
-    )
+    parts.push(i18next.t('generator.filters.throws', { throws: throws(mustHeights) }))
   if (Number(f.multiplex) > 1)
     parts.push(
-      i18next.t('generator.multiplexUpToMultiplex', 'Multiplex up to {{multiplex}}', {
+      i18next.t('generator.filters.multiplex', {
         multiplex: f.multiplex,
       }),
     )
   if (f.limit !== DEFAULT_LIMIT)
-    parts.push(i18next.t('shared.limit', 'Limit {{limit}}', { limit: formatLimit(f.limit) }))
-  if (f.rhythm) parts.push(i18next.t('generator.rhythm', 'Rhythm {{rhythm}}', { rhythm: f.rhythm }))
+    parts.push(i18next.t('generator.filters.limit', { limit: formatLimit(f.limit) }))
+  if (f.rhythm) parts.push(i18next.t('generator.filters.rhythm', { rhythm: f.rhythm }))
   if (f.passing)
     parts.push(
-      i18next.t('generator.passingInterfacePassing', 'Passing interface {{passing}}', {
+      i18next.t('generator.filters.passingInterface', {
         passing: formatPassingInterface(f.passing),
       }),
     )
