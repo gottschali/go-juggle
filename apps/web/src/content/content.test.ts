@@ -41,3 +41,12 @@ describe('blog posts', () => {
       if (!link.startsWith('/blog/')) expect(relatedLink(link)?.label, link).not.toBe(link)
   })
 })
+
+describe('app links', () => {
+  it('lead to an app, a view of it, or nowhere', () => {
+    expect(appHref('app:transform')).toBe('/apps/transform')
+    expect(appHref('app:transform/prechac?pattern=966')).toBe('/apps/transform/prechac?pattern=966')
+    expect(appHref('app:transform/nothing')).toBeUndefined()
+    expect(appHref('app:info/prechac')).toBeUndefined()
+  })
+})

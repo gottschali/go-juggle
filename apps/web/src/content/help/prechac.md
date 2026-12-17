@@ -14,7 +14,7 @@ Go Juggle reads Prechac notation wherever it takes a pattern.
   juggler further on carries a number, p2.
 - **Heights between beats** can be typed as 4.5, 7/3 or 2¹⁄₃. Go Juggle
   writes 4.5 where one decimal digit is exact, and 2¹⁄₃ otherwise.
-- **[Transformations](app:transform)** turns a siteswap into Prechac
+- **[Transformations](app:transform/prechac)** turns a siteswap into Prechac
   notation for any number of jugglers, and back. Links from PrechacThis
   open there too.
 - **Jugglers a fraction of a beat apart**, as four with 1.5p1 1.5p1, have
