@@ -112,3 +112,19 @@ func TestPrechacBetweenBeats(t *testing.T) {
 	_, err = must.OK(ParsePrechac("3p2 3 3", 3))(t).Siteswap()
 	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
 }
+
+// A passing pattern written from either juggler is one pattern: its
+// canonical form is the same, higher throws and then passes first.
+func TestPassingNormalizedFromEitherJuggler(t *testing.T) {
+	for _, tc := range []struct{ notation, normalized string }{
+		{"<4p3|34p>", "<4p3|34p>"},
+		{"<34p|4p3>", "<4p3|34p>"},
+		{"<3p3|3p3>", "<3p3|3p3>"},
+		{"<33p|33p>", "<3p3|3p3>"},
+		{"<3p|3p>", "<3p|3p>"},
+	} {
+		t.Run(tc.notation, func(t *testing.T) {
+			assert.Equal(t, tc.normalized, must.OK(New(tc.notation))(t).Normalized)
+		})
+	}
+}

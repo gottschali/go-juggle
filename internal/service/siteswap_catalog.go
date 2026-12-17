@@ -26,7 +26,10 @@ import (
 // 7: sync, multiplex and passing patterns have a canonical form too.
 // 8: every pattern has its beats, and an asterisk pattern's period and
 // catches per period count both halves.
-const SiteswapAnalysisVersion = 9
+// 10: a passing pattern's canonical form is the same whichever juggler it
+// is written from (<34p|4p3> is <4p3|34p>), and an odd vanilla pattern has
+// its Prechac form.
+const SiteswapAnalysisVersion = 10
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {
