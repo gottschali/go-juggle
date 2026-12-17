@@ -7,6 +7,7 @@ import type {
   GenerateResult,
   GenerateSummary,
   Ladder,
+  PrechacResult,
   SiteswapInfo,
   TransformResult,
 } from './types'
@@ -47,6 +48,13 @@ export const fetchRetime = async (pattern: string, rhythm: string): Promise<Tran
 /** The pattern with one hand moved a beat, between async and sync. */
 export const fetchSlide = async (pattern: string): Promise<TransformResult> =>
   callGo((api) => api.slide(pattern))
+
+/**
+ * A vanilla siteswap in Prechac notation for some jugglers throwing in turn,
+ * or a Prechac pattern as a siteswap.
+ */
+export const fetchPrechac = async (pattern: string, jugglers: number): Promise<PrechacResult> =>
+  callGo((api) => api.prechac(pattern, String(jugglers)))
 
 /** Every throw of a pattern's props over some beats, for the ladder diagrams. */
 export const fetchLadder = async (pattern: string, repeat: LadderRepeat): Promise<Ladder> =>
@@ -320,6 +328,12 @@ export const siteswapQueries = {
     queryOptions({
       queryKey: [...key, 'slide', pattern],
       queryFn: () => fetchSlide(pattern),
+    }),
+  /** A pattern to or from Prechac notation, for some jugglers. */
+  prechac: (pattern: string, jugglers: number) =>
+    queryOptions({
+      queryKey: [...key, 'prechac', pattern, jugglers],
+      queryFn: () => fetchPrechac(pattern, jugglers),
     }),
   /** The ladder as plain text. */
   ladderText: (pattern: string, repeat: LadderRepeat, options: LadderTextOptions) =>

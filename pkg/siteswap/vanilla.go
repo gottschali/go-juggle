@@ -69,6 +69,7 @@ func (s *VanillaSiteswap) dump(pat *pattern, valid bool) *Siteswap {
 		Multiplex:        1,
 		Inverse:          s.Inverse().Normalize().String(),
 		PassingInterface: s.normalizedPassingInterface(),
+		Prechac:          s.fourHandedPrechac(),
 		Beats:            pat.beats(),
 
 		CatchesPerPeriod: s.CatchesPerPeriod(),

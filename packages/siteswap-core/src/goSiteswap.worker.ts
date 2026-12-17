@@ -48,6 +48,7 @@ interface GoSiteswapApi {
   ): RawResult
   retime(pattern: string, rhythm: string): RawResult
   slide(pattern: string): RawResult
+  prechac(pattern: string, jugglers: string): RawResult
   derive(target: string, root: string): RawResult
   swapSites(pattern: string, from: number, to: number): RawResult
   repeatPattern(pattern: string, k: number): RawResult

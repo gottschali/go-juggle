@@ -32,6 +32,8 @@ var Functions = map[string]string{
 	// beats, and one hand moved a beat between async and sync.
 	"retime": "Retime",
 	"slide":  "Slide",
+	// prechac is a vanilla siteswap in Prechac notation, or the reverse.
+	"prechac": "Prechac",
 	// derive is the repeat and swap steps from one pattern to another, the
 	// Siteswap Explorer's derivation.
 	"derive": "DeriveSteps",

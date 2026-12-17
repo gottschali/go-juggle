@@ -166,6 +166,45 @@ func (s *SiteswapService) Slide(pattern string) (*TransformResult, error) {
 	return &TransformResult{Siteswaps: res}, nil
 }
 
+// PrechacResult is a symmetric passing pattern in Prechac notation and as
+// a siteswap.
+type PrechacResult struct {
+	Prechac  string             `json:"prechac" example:"4.5p 3 3" doc:"The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on)"`
+	Jugglers int                `json:"jugglers" example:"2" doc:"How many jugglers share it"`
+	Siteswap *siteswap.Siteswap `json:"siteswap" doc:"The same pattern as a siteswap: vanilla when the jugglers throw in turn, 966 for 4.5p 3 3, passing when they throw together"`
+}
+
+// maxPrechacJugglers bounds the jugglers a Prechac pattern is read for.
+const maxPrechacJugglers = 9
+
+// Prechac turns a pattern into Prechac notation, or Prechac notation into a
+// siteswap, for a number of jugglers: a vanilla siteswap, 966, juggled by
+// them throwing in turn is 4.5p 3 3, and a Prechac pattern, 4.5p 3 3 or
+// PrechacThis's [p(4.5,1,7),p(3,0,3),p(3,0,3)], is read as it is
+// (siteswap.ParsePrechac). Either way the result has both.
+func (s *SiteswapService) Prechac(pattern string, jugglers int) (*PrechacResult, error) {
+	if jugglers < 2 || jugglers > maxPrechacJugglers {
+		return nil, fmt.Errorf("jugglers must be between 2 and %d, not %d", maxPrechacJugglers, jugglers)
+	}
+	var p *siteswap.Prechac
+	if v, err := siteswap.NewVanilla(pattern); err == nil {
+		if p, err = v.Prechac(jugglers); err != nil {
+			return nil, err
+		}
+	} else if strings.ContainsAny(pattern, "pP./[ ,") {
+		if p, err = siteswap.ParsePrechac(pattern, jugglers); err != nil {
+			return nil, err
+		}
+	} else {
+		return nil, fmt.Errorf("%q is neither a vanilla siteswap nor a Prechac pattern: %w", pattern, err)
+	}
+	ss, err := p.Siteswap()
+	if err != nil {
+		return nil, err
+	}
+	return &PrechacResult{Prechac: p.String(), Jugglers: jugglers, Siteswap: ss}, nil
+}
+
 // MakeLadderText draws a pattern's ladder as text, to print or copy:
 // hands is the rows per juggler (1 or 2, 0 for 2) and color what the throws
 // are coloured by with ANSI escapes (orbit, prop, height; empty for none).

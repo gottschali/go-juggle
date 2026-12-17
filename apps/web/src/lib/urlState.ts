@@ -321,7 +321,13 @@ export const urlParams = {
   graphAlgorithm: param('algorithm', parseAsGraphAlgorithm, null),
 
   // Transformations
-  transformTool: param('tool', parseAsStringLiteral(['retime', 'slide'] as const), 'retime'),
+  transformTool: param(
+    'tool',
+    parseAsStringLiteral(['retime', 'slide', 'prechac'] as const),
+    'retime',
+  ),
+  // PrechacThis's own name for it, so its links carry over (/apps/transform/prechac)
+  prechacJugglers: param('persons', parseAsWholeNumber(2, 9), 2),
 
   // Tabs and modes
   profileTab: param('tab', parseAsStringLiteral(PROFILE_TABS), 'overview', TAB),

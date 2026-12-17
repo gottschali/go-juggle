@@ -39,6 +39,8 @@ export interface SiteswapInfo {
   inverse?: string
   /** Juggled four handed, an odd-period pattern's passes and selves: pss for 966. */
   passing_interface?: string
+  /** The same, two jugglers taking turns, in Prechac notation: 4.5p 3 3 for 966. */
+  prechac?: string
   slides?: Schemas['Siteswap']['slides']
   entry?: string
   exit?: string
@@ -153,6 +155,9 @@ export type LadderThrow = Schemas['Flight']
 
 /** The patterns a transformation (re-time, slide) makes of one. */
 export type TransformResult = Omit<Schemas['TransformResult'], '$schema'>
+
+/** A symmetric passing pattern in Prechac notation and as a siteswap. */
+export type PrechacResult = Omit<Schemas['PrechacResult'], '$schema'>
 
 /** One beat of a pattern, as the reel, the metronome and the card builder read it. */
 export type BeatToken = Schemas['BeatToken']

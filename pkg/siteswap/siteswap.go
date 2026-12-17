@@ -41,6 +41,7 @@ type Siteswap struct {
 	Multiplex          int         `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
 	Inverse            string      `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
 	PassingInterface   string      `json:"passing_interface,omitempty" example:"pss" doc:"For a vanilla pattern of odd period, juggled four handed by two jugglers throwing in turn: whether each prop one juggler catches arrives as a pass (p) or a self (s), in its least rotation. Patterns sharing it are compatible"`
+	Prechac            string      `json:"prechac,omitempty" example:"4.5p 3 3" doc:"For a vanilla pattern of odd period, the same juggled four handed by two jugglers throwing in turn, in Prechac notation: one juggler's throws, halved, p marking a pass. 966 is 4.5p 3 3"`
 	Slides             []string    `json:"slides,omitempty" nullable:"false" example:"[\"3\",\"51\"]" doc:"Canonical patterns made by sliding one hand a beat, between sync and async"`
 	// Beats is the pattern beat by beat, for a metronome or an animation to
 	// step through: the beats juggled, so a sync pair is followed by a rest
