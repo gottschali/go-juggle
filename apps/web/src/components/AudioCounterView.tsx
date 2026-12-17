@@ -252,7 +252,7 @@ export function AudioCounterView({
                       <Table.Td>{run.pattern || '-'}</Table.Td>
                       <Table.Td>{formatDuration(run.durationSec)}</Table.Td>
                       <Table.Td>
-                        {count == null ? '-' : t('aboutCount', 'about {{count}}', { count })}
+                        {count == null ? '-' : t('shared.aboutCount', 'about {{count}}', { count })}
                       </Table.Td>
                       <Table.Td>{run.endedAt.toLocaleTimeString()}</Table.Td>
                       {loggedIn ? (

@@ -139,7 +139,7 @@ function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string 
   const { trick } = entry
   const facts = [
     trick.props != null
-      ? t('countProps', {
+      ? t('shared.countProps', {
           defaultValue_one: '{{count}} prop',
           defaultValue_other: '{{count}} props',
           count: trick.props,
@@ -203,7 +203,7 @@ function EndOfList({
       <Text fw={500}>
         {count === 0
           ? t('shared.thisListIsEmpty', 'This list is empty.')
-          : t('thatsAllCountTricks', {
+          : t('shared.thatsAllCountTricks', {
               defaultValue_one: "That's all {{count}} trick.",
               defaultValue_other: "That's all {{count}} tricks.",
               count: count,
@@ -447,7 +447,7 @@ export function TrickSwipeView({
               variant="default"
               aria-label={t('shared.previousTrick', 'Previous trick')}
               disabled={!entry || at === 0}
-              onClick={() => act('shared.previous')}
+              onClick={() => act('previous')}
             >
               <PreviousIcon size={22} />
             </ActionIcon>
@@ -473,7 +473,7 @@ export function TrickSwipeView({
               }
               aria-pressed={saved}
               disabled={!entry}
-              onClick={() => act('common:save')}
+              onClick={() => act('save')}
             >
               <SaveTrickIcon size={30} weight={saved ? 'fill' : 'regular'} />
             </ActionIcon>
@@ -485,7 +485,7 @@ export function TrickSwipeView({
               variant="default"
               aria-label={t('shared.nextTrick', 'Next trick')}
               disabled={!entry}
-              onClick={() => act('common:next')}
+              onClick={() => act('next')}
             >
               <NextIcon size={22} />
             </ActionIcon>

@@ -55,7 +55,7 @@ export function JugglingCardsPalette({
         <div>
           <UnstyledButton onClick={() => setShowOtherStates((v) => !v)} className={classes.toggle}>
             {showOtherStates ? t('jugglingCards.hide', 'Hide') : t('shared.show', 'Show')}{' '}
-            {t('countOtherStartingStatesStartANewPattern', {
+            {t('shared.countOtherStartingStatesStartANewPattern', {
               defaultValue_one: '{{count}} other starting state (start a new pattern)',
               defaultValue_other: '{{count}} other starting states (start a new pattern)',
               count: others.length,

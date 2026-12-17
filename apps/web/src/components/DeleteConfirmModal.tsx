@@ -4,14 +4,16 @@ import { ErrorAlert } from './ErrorAlert'
 import { dangerColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 
+type ConfirmVerb = 'delete' | 'remove' | 'unpublish'
+
 interface DeleteConfirmModalProps {
   opened: boolean
   onClose: () => void
   /** What's being deleted, as it reads in "Delete <what>?", e.g. "this log". */
   what: string
   title?: string
-  /** For taking something off rather than destroying it ("Remove"): the title and the button. */
-  verb?: string
+  /** For taking something off rather than destroying it ("remove"): the title and the button. */
+  verb?: ConfirmVerb
   /** Leaves out "This can't be undone", for a change that is easy to take back. */
   reversible?: boolean
   /** Deletes it; the modal closes once this resolves and shows the error if it rejects. */
@@ -30,7 +32,7 @@ export function DeleteConfirmModal({
   onClose,
   what,
   title,
-  verb = 'Delete',
+  verb = 'delete',
   reversible = false,
   onConfirm,
   children,
@@ -60,13 +62,7 @@ export function DeleteConfirmModal({
     <Modal
       opened={opened}
       onClose={close}
-      title={
-        title ??
-        t(
-          `confirm.${verb === 'Remove' ? 'remove' : verb === 'Unpublish' ? 'unpublish' : 'delete'}Title`,
-          { what },
-        )
-      }
+      title={title ?? t(`confirm.${verb}Title`, { what })}
       centered
     >
       <Stack gap="sm">
@@ -76,13 +72,13 @@ export function DeleteConfirmModal({
             {t('confirm.undoWarning')}
           </Text>
         )}
-        <ErrorAlert error={error} title={t(`confirm.couldNot${verb}`)} />
+        <ErrorAlert error={error} title={t(`confirm.couldNot.${verb}`)} />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={close}>
             {t('confirm.cancel')}
           </Button>
           <Button color={dangerColor} onClick={confirm} loading={pending} data-autofocus>
-            {t(`confirm.${verb.toLowerCase()}`)}
+            {t(verb)}
           </Button>
         </Group>
       </Stack>

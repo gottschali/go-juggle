@@ -390,7 +390,7 @@ function EntryActions({
           opened
           onClose={() => setRemoving(null)}
           what="this goal from the list"
-          verb="Remove"
+          verb="remove"
           reversible
           onConfirm={() => removeGoal.mutateAsync(removing)}
         >
@@ -909,7 +909,7 @@ export function ListEntries({
       {loggedIn && tricks.length > 0 ? (
         <Group gap="xs" data-testid="list-batch-actions">
           <Text size="sm" c="dimmed">
-            {t('allCountTricks', {
+            {t('shared.allCountTricks', {
               defaultValue_one: 'All {{count}} trick:',
               defaultValue_other: 'All {{count}} tricks:',
               count: tricks.length,

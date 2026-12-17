@@ -68,7 +68,7 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
       <Popover.Dropdown p="xs">
         <Stack gap={4}>
           <Text size="xs" c="dimmed">
-            {t('tagCountTricksWith', {
+            {t('shared.tagCountTricksWith', {
               defaultValue_one: 'Tag {{count}} trick with',
               defaultValue_other: 'Tag {{count}} tricks with',
               count: trickIds.length,
@@ -158,7 +158,7 @@ function BatchGoalModal({
     <Modal
       opened={opened}
       onClose={close}
-      title={t('setAGoalForCountTricks', {
+      title={t('shared.setAGoalForCountTricks', {
         defaultValue_one: 'Set a goal for {{count}} trick',
         defaultValue_other: 'Set a goal for {{count}} tricks',
         count: trickIds.length,
@@ -276,7 +276,7 @@ function BatchGoalModal({
               loading={save.isPending}
               disabled={target === '' || listMissing}
             >
-              {t('setCountGoals', {
+              {t('shared.setCountGoals', {
                 defaultValue_one: 'Set {{count}} goal',
                 defaultValue_other: 'Set {{count}} goals',
                 count: trickIds.length,

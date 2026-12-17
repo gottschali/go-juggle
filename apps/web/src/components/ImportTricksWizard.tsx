@@ -51,7 +51,7 @@ function bestResults(trick: ImportTrick): string {
       ? formatMetricValue(metric, Math.max(...values)) + (metric === 'catches' ? ' catches' : '')
       : null
   }
-  return [best('shared.catches'), best('shared.duration')].filter(Boolean).join(', ')
+  return [best('catches'), best('duration')].filter(Boolean).join(', ')
 }
 
 const toRows = (plan: ImportPlan): ReviewRow[] =>
@@ -195,7 +195,7 @@ function ReviewStep({
       {plan.skipped.length > 0 ? (
         <Alert
           color={warningColor}
-          title={t('countRowsCantBeImported', {
+          title={t('shared.countRowsCantBeImported', {
             defaultValue_one: "{{count}} row can't be imported",
             defaultValue_other: "{{count}} rows can't be imported",
             count: plan.skipped.length,
@@ -297,7 +297,7 @@ function ReviewStep({
                           })
                         : ''}
                       {row.trick.videos.length > 0
-                        ? t('countVideosVal', {
+                        ? t('shared.countVideosVal', {
                             defaultValue_one: ', {{count}} video{{val}}',
                             defaultValue_other: ', {{count}} videos{{val}}',
                             count: row.trick.videos.length,
@@ -325,7 +325,7 @@ function ReviewStep({
           loading={commit.isPending}
           disabled={chosen.length === 0}
         >
-          {t('importCountTricks', {
+          {t('shared.importCountTricks', {
             defaultValue_one: 'Import {{count}} trick',
             defaultValue_other: 'Import {{count}} tricks',
             count: chosen.length,
@@ -409,7 +409,7 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           {result ? (
             <Stack gap="sm">
               <Text size="sm">
-                {t('addedCountLogsOn', {
+                {t('shared.addedCountLogsOn', {
                   defaultValue_one: 'Added {{count}} log on',
                   defaultValue_other: 'Added {{count}} logs on',
                   count: result.logsAdded,
@@ -424,7 +424,7 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
                     })
                   : ''}
                 {result.linksAdded > 0
-                  ? t('withCountVideos', {
+                  ? t('shared.withCountVideos', {
                       defaultValue_one: ', with {{count}} video',
                       defaultValue_other: ', with {{count}} videos',
                       count: result.linksAdded,

@@ -109,7 +109,7 @@ export default function JugglingCardsPanel() {
       </Group>
 
       <Text size="sm" c="dimmed">
-        {t('countCardsForTheseParameters', {
+        {t('shared.countCardsForTheseParameters', {
           defaultValue_one: '{{count}} card for these parameters.',
           defaultValue_other: '{{count}} cards for these parameters.',
           count: cards.length,

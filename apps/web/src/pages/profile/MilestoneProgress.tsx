@@ -19,7 +19,7 @@ function elapsed(start: string, end: string) {
   if (seconds < 60) return i18next.t('profile.underAMinute', 'Under a minute')
   const days = Math.floor(seconds / 86400)
   if (days > 0)
-    return i18next.t('days2', {
+    return i18next.t('shared.days2', {
       defaultValue_one: '{{days}} day',
       defaultValue_other: '{{days}} days',
       count: days,
@@ -53,7 +53,7 @@ export function MilestoneProgress({
   const format = (value: number) =>
     milestone.metric === 'duration'
       ? formatDuration(value)
-      : t('valueCatches', {
+      : t('shared.valueCatches', {
           defaultValue_one: '{{value}} catch',
           defaultValue_other: '{{value}} catches',
           count: value,
@@ -87,7 +87,7 @@ export function MilestoneProgress({
             </Title>
             {count > 0 && (
               <Text size="xs" c="dimmed">
-                {t('countLoggedAttempts', {
+                {t('shared.countLoggedAttempts', {
                   defaultValue_one: '{{count}} logged attempt',
                   defaultValue_other: '{{count}} logged attempts',
                   count: count,

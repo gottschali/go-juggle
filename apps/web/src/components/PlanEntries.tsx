@@ -242,7 +242,7 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
           onClick={() => fill.mutate()}
           loading={fill.isPending}
         >
-          {t('fillCountReviewSlots', {
+          {t('shared.fillCountReviewSlots', {
             defaultValue_one: 'Fill {{count}} review slot',
             defaultValue_other: 'Fill {{count}} review slots',
             count: slots,
@@ -251,7 +251,7 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
       </Tooltip>
       {filled !== null ? (
         <Text size="xs" c="dimmed">
-          {t('filledCount', {
+          {t('shared.filledCount', {
             defaultValue_zero: 'Nothing is due and nothing is queued: the slots are still open.',
             defaultValue_other: 'Filled {{count}}.',
             count: filled,

@@ -92,7 +92,7 @@ function snoozeLength(days: number): string {
     return days === 7
       ? i18next.t('logs.aWeek', 'a week')
       : i18next.t('logs.valWeeks', '{{val}} weeks', { val: days / 7 })
-  return i18next.t('countDays', {
+  return i18next.t('shared.countDays', {
     defaultValue_one: 'a day',
     defaultValue_other: '{{count}} days',
     count: days,

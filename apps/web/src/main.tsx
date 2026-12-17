@@ -1,6 +1,8 @@
 // The layered builds: Mantine's styles sit in a cascade layer, so the app's
 // own CSS (index.css, CSS modules, the theme's classNames) overrides them
 // without !important or out-specifying Mantine's selectors.
+// First, so module-level i18next.t() calls in what follows see the resources.
+import './i18n'
 import '@mantine/core/styles.layer.css'
 import '@mantine/notifications/styles.layer.css'
 import '@mantine/spotlight/styles.layer.css'
@@ -51,7 +53,6 @@ import {
   queryPersister,
 } from './lib/persistedQueries'
 import { startPracticeOutbox } from './lib/outbox/setup'
-import './i18n'
 import { ensureSession } from './lib/session'
 
 const queryClient = new QueryClient({

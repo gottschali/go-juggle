@@ -65,7 +65,7 @@ export function SyncStatus({
 
   const refused = parked.length > 0
   const label = refused
-    ? t('countWritesWereRefused', {
+    ? t('shared.countWritesWereRefused', {
         defaultValue_one: '{{count}} write was refused',
         defaultValue_other: '{{count}} writes were refused',
         count: parked.length,

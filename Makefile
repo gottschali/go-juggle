@@ -18,7 +18,7 @@ SQLC := bin/sqlc
 all: grammar lint build test e2e
 
 grammar: pkg/siteswap/grammar.peg
-	go grammar ./pkg/siteswap
+	go generate ./pkg/siteswap
 
 go-tools: $(GOLANGCI_LINT) $(SQLC)
 

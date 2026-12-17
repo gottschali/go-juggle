@@ -156,7 +156,7 @@ const doneMark = (
 function goalStats(list: TrickList): string {
   if (list.goals.length === 0) return ''
   const achieved = list.goals.filter((g) => g.achieved).length
-  return i18next.t('achievedCountGoalsAchieved', {
+  return i18next.t('shared.achievedCountGoalsAchieved', {
     defaultValue_one: '{{achieved}}/{{count}} goal achieved',
     defaultValue_other: '{{achieved}}/{{count}} goals achieved',
     count: list.goals.length,
@@ -172,7 +172,7 @@ function goalStats(list: TrickList): string {
 function listStats(list: TrickList, withTricks = true): string {
   const parts = withTricks
     ? [
-        i18next.t('countTricks', {
+        i18next.t('shared.countTricks', {
           defaultValue_one: '{{count}} trick',
           defaultValue_other: '{{count}} tricks',
           count: list.itemCount,
@@ -183,7 +183,7 @@ function listStats(list: TrickList, withTricks = true): string {
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
     parts.push(
-      i18next.t('savedCountTimes', {
+      i18next.t('shared.savedCountTimes', {
         defaultValue_one: 'saved once',
         defaultValue_other: 'saved {{count}} times',
         count: list.followerCount,
@@ -191,7 +191,7 @@ function listStats(list: TrickList, withTricks = true): string {
     )
   if (list.forkCount > 0)
     parts.push(
-      i18next.t('countCopies', {
+      i18next.t('shared.countCopies', {
         defaultValue_one: '{{count}} copy',
         defaultValue_other: '{{count}} copies',
         count: list.forkCount,

@@ -244,7 +244,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
           flex={1}
         />
         <AddButton
-          label={t('addEntity', 'Add {{entity}}', { entity: entityName('trick', 1) })}
+          label={t('shared.addEntity', 'Add {{entity}}', { entity: entityName('trick', 1) })}
           disabled={!newTrickName.trim()}
           loading={createMutation.isPending}
         />

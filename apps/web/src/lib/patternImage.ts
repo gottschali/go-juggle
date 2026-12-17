@@ -6,7 +6,6 @@ import {
   sampleFrame,
   type PreviewModel,
 } from './patternPreview'
-import i18next from 'i18next'
 
 // A still of a pattern, for a share to attach (#103): the card preview's
 // model (patternPreview), frozen where its balls are furthest apart, over its orbits drawn
@@ -91,34 +90,22 @@ export function patternImageSvg(model: PreviewModel, text: PatternImageText = {}
   sampleFrame(model, stillSeconds(model), frame)
 
   const firstOfOrbit = [...new Set(orbits)]
-  const paths = orbitPaths(model).map((pts, k) =>
-    i18next.t('shared.pathDmPtsStrokePropColor', '<path d="M{{pts}}" stroke="{{propColor}}"/>', {
-      pts: pts.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join('L'),
-      propColor: propColor(firstOfOrbit[k]),
-    }),
+  const paths = orbitPaths(model).map(
+    (pts, k) =>
+      `<path d="M${pts.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join('L')}" stroke="${propColor(
+        firstOfOrbit[k],
+      )}"/>`,
   )
   // A hand is a short bar under the ball it holds, as in PatternPreview.
   const w = ballR * HAND_HALF_WIDTH
   const hands = [0, 1].map((h) => {
     const x = frame[2 * (orbits.length + h)]
     const y = fmt(frame[2 * (orbits.length + h) + 1] + ballR * 1.1)
-    return i18next.t(
-      'shared.lineX1ValX2Val2Y1YY2Y',
-      '<line x1="{{val}}" x2="{{val2}}" y1="{{y}}" y2="{{y}}"/>',
-      { val: fmt(x - w), val2: fmt(x + w), y },
-    )
+    return `<line x1="${fmt(x - w)}" x2="${fmt(x + w)}" y1="${y}" y2="${y}"/>`
   })
-  const balls = orbits.map((orbit, i) =>
-    i18next.t(
-      'shared.circleCxValCyVal2RBallRFillPropColor',
-      '<circle cx="{{val}}" cy="{{val2}}" r="{{ballR}}" fill="{{propColor}}"/>',
-      {
-        val: fmt(frame[2 * i]),
-        val2: fmt(frame[2 * i + 1]),
-        ballR: fmt(ballR),
-        propColor: propColor(orbit),
-      },
-    ),
+  const balls = orbits.map(
+    (orbit, i) =>
+      `<circle cx="${fmt(frame[2 * i])}" cy="${fmt(frame[2 * i + 1])}" r="${fmt(ballR)}" fill="${propColor(orbit)}"/>`,
   )
 
   const square = width - 2 * PAD
@@ -127,69 +114,25 @@ export function patternImageSvg(model: PreviewModel, text: PatternImageText = {}
   if (text.label) {
     y += LABEL_GAP + LABEL_PX
     lines.push(
-      i18next.t(
-        'shared.textXValYFontsizeLabelPxFontweight700',
-        '<text x="{{val}}" y="{{y}}" font-size="{{LABEL_PX}}" font-weight="700" fill="{{text}}">{{escapeXml}}</text>',
-        {
-          val: width / 2,
-          y,
-          LABEL_PX,
-          text: patternImageColors.text,
-          escapeXml: escapeXml(text.label),
-        },
-      ),
+      `<text x="${width / 2}" y="${y}" font-size="${LABEL_PX}" font-weight="700" fill="${patternImageColors.text}">${escapeXml(text.label)}</text>`,
     )
   }
   if (text.sublabel) {
     y += SUBLABEL_LINE
     lines.push(
-      i18next.t(
-        'shared.textXValYFontsizeSublabelPxFillDimmed',
-        '<text x="{{val}}" y="{{y}}" font-size="{{SUBLABEL_PX}}" fill="{{dimmed}}">{{escapeXml}}</text>',
-        {
-          val: width / 2,
-          y,
-          SUBLABEL_PX,
-          dimmed: patternImageColors.dimmed,
-          escapeXml: escapeXml(text.sublabel),
-        },
-      ),
+      `<text x="${width / 2}" y="${y}" font-size="${SUBLABEL_PX}" fill="${patternImageColors.dimmed}">${escapeXml(text.sublabel)}</text>`,
     )
   }
 
   return [
-    i18next.t(
-      'shared.svgXmlnshttpwwww3org2000svgWidthHeight',
-      '<svg xmlns="http://www.w3.org/2000/svg" width="{{width}}" height="{{height}}" viewBox="0 0 {{width}} {{height}}">',
-      { width, height },
-    ),
-    i18next.t(
-      'shared.rectWidthHeightFillBackground',
-      '<rect width="{{width}}" height="{{height}}" fill="{{background}}"/>',
-      { width, height, background: patternImageColors.background },
-    ),
-    i18next.t(
-      'shared.svgXPadYPadWidthSquareHeightSquare',
-      '<svg x="{{PAD}}" y="{{PAD}}" width="{{square}}" height="{{square}}" viewBox="{{x}} {{y}} {{size}} {{size}}">',
-      { PAD, square, x: fmt(view.x), y: fmt(view.y), size: fmt(view.size) },
-    ),
-    i18next.t(
-      'shared.gFillnoneStrokewidthValStrokeopacity',
-      '<g fill="none" stroke-width="{{val}}" stroke-opacity="{{ORBIT_OPACITY}}" stroke-linejoin="round">{{paths}}</g>',
-      { val: fmt(ballR * ORBIT_WIDTH), ORBIT_OPACITY, paths: paths.join('') },
-    ),
-    i18next.t(
-      'shared.gStrokeHandStrokewidthVal',
-      '<g stroke="{{hand}}" stroke-width="{{val}}" stroke-linecap="round">{{hands}}</g>',
-      { hand: patternImageColors.hand, val: fmt(ballR * 0.6), hands: hands.join('') },
-    ),
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `<rect width="${width}" height="${height}" fill="${patternImageColors.background}"/>`,
+    `<svg x="${PAD}" y="${PAD}" width="${square}" height="${square}" viewBox="${fmt(view.x)} ${fmt(view.y)} ${fmt(view.size)} ${fmt(view.size)}">`,
+    `<g fill="none" stroke-width="${fmt(ballR * ORBIT_WIDTH)}" stroke-opacity="${ORBIT_OPACITY}" stroke-linejoin="round">${paths.join('')}</g>`,
+    `<g stroke="${patternImageColors.hand}" stroke-width="${fmt(ballR * 0.6)}" stroke-linecap="round">${hands.join('')}</g>`,
     ...balls,
     '</svg>',
-    i18next.t(
-      'shared.gFontfamilyFontTextanchormiddleLinesG',
-      '<g font-family="{{FONT}}" text-anchor="middle">{{lines}}</g>',
-      { FONT, lines: lines.join('') },
-    ),
+    `<g font-family="${FONT}" text-anchor="middle">${lines.join('')}</g>`,
     '</svg>',
   ].join('')
 }

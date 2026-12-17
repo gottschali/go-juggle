@@ -140,14 +140,14 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           )}
           required
           value={fields.notation}
-          onChange={set('shared.notation')}
+          onChange={set('notation')}
         />
         <TextInput
           label={t('shared.title', 'Title')}
           required
           maxLength={200}
           value={fields.title}
-          onChange={set('shared.title')}
+          onChange={set('title')}
           data-autofocus
         />
         <Textarea
@@ -156,7 +156,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           minRows={2}
           maxLength={2000}
           value={fields.description ?? ''}
-          onChange={set('common:description')}
+          onChange={set('description')}
         />
         <TextInput
           label={t('shared.link', 'Link')}
@@ -165,7 +165,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
             'An https:// address, or a page of the app like /apps/plz.',
           )}
           value={fields.linkUrl ?? ''}
-          onChange={set('shared.linkUrl')}
+          onChange={set('linkUrl')}
         />
         <TextInput
           label={t('ui.picture', 'Picture')}
@@ -181,7 +181,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
             label={t('ui.pictureCredit', 'Picture credit')}
             miw={180}
             value={fields.imageCredit ?? ''}
-            onChange={set('shared.imageCredit')}
+            onChange={set('imageCredit')}
           />
           <TextInput
             label={t('ui.originalPicture', 'Original picture')}
@@ -251,39 +251,39 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
           </Text>
         ) : null}
         <Stack gap="sm" component="ul" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-          {trivia.map((t) => (
-            <Group key={t.id} component="li" gap="sm" wrap="nowrap" align="flex-start">
-              <TriviaBullet trivia={t} />
+          {trivia.map((item) => (
+            <Group key={item.id} component="li" gap="sm" wrap="nowrap" align="flex-start">
+              <TriviaBullet trivia={item} />
               <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
                 <Text size="sm" fw={500}>
-                  {t.title}
+                  {item.title}
                 </Text>
-                {t.description ? (
+                {item.description ? (
                   <Text size="sm" c="dimmed" style={{ whiteSpace: 'pre-line' }}>
-                    {t.description}
+                    {item.description}
                   </Text>
                 ) : null}
-                {t.linkUrl || t.imageCredit ? (
+                {item.linkUrl || item.imageCredit ? (
                   <Group gap="xs">
-                    {t.linkUrl ? <TriviaLink url={t.linkUrl} /> : null}
-                    {t.imageCredit ? (
+                    {item.linkUrl ? <TriviaLink url={item.linkUrl} /> : null}
+                    {item.imageCredit ? (
                       <Text size="xs" c="dimmed">
                         {t('ui.pictureImageCredit', 'Picture: {{imageCredit}}', {
-                          imageCredit: t.imageCredit,
+                          imageCredit: item.imageCredit,
                         })}
                       </Text>
                     ) : null}
                   </Group>
                 ) : null}
               </Stack>
-              {isAdmin && !t.builtin ? (
+              {isAdmin && !item.builtin ? (
                 <Group gap={4} wrap="nowrap">
                   <Tooltip label={t('common:edit', 'Edit')}>
                     <ActionIcon
                       aria-label={t('shared.editNoun', 'Edit {{noun}}', {
                         noun: lowercaseFirst(t('shared.trivia', 'Trivia')),
                       })}
-                      onClick={() => setForm(t)}
+                      onClick={() => setForm(item)}
                     >
                       <EditIcon size={16} />
                     </ActionIcon>
@@ -292,7 +292,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
                     <ActionIcon
                       color={dangerColor}
                       aria-label={t('ui.deleteTrivia', 'Delete trivia')}
-                      onClick={() => setDeleting(t)}
+                      onClick={() => setDeleting(item)}
                     >
                       <DeleteIcon size={16} />
                     </ActionIcon>

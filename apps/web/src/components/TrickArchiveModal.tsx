@@ -6,7 +6,6 @@ import { invalidateTrickLibrary } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
-import { lowercaseFirst } from '../lib/translationText'
 
 /** Opens archived tricks from the library and restores them to the active list. */
 export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
@@ -38,11 +37,7 @@ export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
           <Text size="sm">{t('trick.loadingArchivedTricks', 'Loading archived tricks...')}</Text>
         )}
         {archive.data?.length === 0 && (
-          <Text size="sm">
-            {t('shared.yourCollectionIsEmpty', 'Your {{collection}} is empty', {
-              collection: lowercaseFirst(t('trick.archive', 'Archive')),
-            })}
-          </Text>
+          <Text size="sm">{t('trick.archiveEmpty', 'Your archive is empty.')}</Text>
         )}
         {archive.data?.map((trick) => (
           <Group key={trick.id} justify="space-between">

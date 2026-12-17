@@ -174,7 +174,7 @@ function CatchTimeline({
         <Text size="sm" c="dimmed">
           {close === 0 && far === 0
             ? t('video.theMarksAreEvenlySpaced', 'The marks are evenly spaced.')
-            : t('closeVeryCloseToTheOneBeforeCountLong', {
+            : t('shared.closeVeryCloseToTheOneBeforeCountLong', {
                 defaultValue_one:
                   '{{close}} very close to the one before, {{count}} long gap: click a mark to go there.',
                 defaultValue_other:

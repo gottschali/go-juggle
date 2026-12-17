@@ -121,4 +121,3 @@ const preview: Preview = {
 }
 
 export default preview
-import '../src/i18n'

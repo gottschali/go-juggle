@@ -14,7 +14,7 @@ export function UnpublishTrickModal({ trick, onClose }: { trick: Trick; onClose:
   return (
     <DeleteConfirmModal
       opened
-      verb="Unpublish"
+      verb="unpublish"
       reversible
       what={`“${trickLabel(trick)}”`}
       onClose={onClose}

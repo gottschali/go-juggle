@@ -100,7 +100,7 @@ export default function SiteswapTransformPanel() {
         <Paper p="sm">
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              {t('countPatterns', {
+              {t('shared.countPatterns', {
                 defaultValue_one: '1 pattern',
                 defaultValue_other: '{{count}} patterns',
                 count: results.length,

@@ -186,7 +186,7 @@ export function ChallengeBar({
           ) : missing > 0 ? (
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                {t('countOfTheNounHaveNoGoalInYourChallenge', {
+                {t('shared.countOfTheNounHaveNoGoalInYourChallenge', {
                   defaultValue_one: '{{count}} of the {{noun}} has no goal in your challenge yet.',
                   defaultValue_other:
                     '{{count}} of the {{noun}} have no goal in your challenge yet.',
@@ -195,7 +195,7 @@ export function ChallengeBar({
                 })}
               </Text>
               <Button size="compact-xs" variant="light" onClick={run} loading={start.isPending}>
-                {t('addThem', {
+                {t('shared.addThem', {
                   defaultValue_one: 'Add it',
                   defaultValue_other: 'Add them',
                   count: missing,

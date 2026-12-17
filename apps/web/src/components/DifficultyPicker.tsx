@@ -59,7 +59,7 @@ export function DifficultyPicker({
                 <UnstyledButton
                   role="radio"
                   aria-checked={value === n}
-                  aria-label={t('shared.difficultyNOfM', 'Difficulty {{n}}/{{m}}', {
+                  aria-label={t('shared.difficultyNOutOfM', 'Difficulty {{n}} of {{m}}', {
                     n,
                     m: MAX_DIFFICULTY,
                   })}

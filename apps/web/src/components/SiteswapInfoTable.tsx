@@ -38,7 +38,7 @@ const getInfoItems = (info: SiteswapInfo): InfoItem[] => [
     label: i18next.t('shared.period', 'Period'),
     term: 'period',
     value: info.polyrhythm
-      ? i18next.t('countCycles', {
+      ? i18next.t('shared.countCycles', {
           defaultValue_one: '{{count}} cycle',
           defaultValue_other: '{{count}} cycles',
           count: info.period,

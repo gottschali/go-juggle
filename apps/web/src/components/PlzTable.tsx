@@ -90,7 +90,7 @@ function SiteswapGroupCard({
     <Stack gap={4}>
       <SiteswapLink pattern={row.siteswap} />
       <Text size="xs" c="dimmed">
-        {t('ballsCountPlaces', {
+        {t('shared.ballsCountPlaces', {
           defaultValue_one: '{{balls}} balls · {{count}} place',
           defaultValue_other: '{{balls}} balls · {{count}} places',
           count: row.places,

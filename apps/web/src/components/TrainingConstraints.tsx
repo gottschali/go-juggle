@@ -66,7 +66,7 @@ export function TrainingConstraints({
           // The word is left out on a phone, so the row of plan actions fits one line.
           aria-label={
             count > 0
-              ? t('constraintsCount', 'Constraints ({{count}})', { count })
+              ? t('shared.constraintsCount', 'Constraints ({{count}})', { count })
               : t('ui.constraints', 'Constraints')
           }
           onClick={() => setOpened(true)}

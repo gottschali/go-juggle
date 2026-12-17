@@ -85,7 +85,7 @@ export function SaveSiteswapsToListModal({
     save.reset()
     onClose()
   }
-  const saveLabel = t('saveCountPatterns', {
+  const saveLabel = t('shared.saveCountPatterns', {
     defaultValue_one: 'Save {{count}} pattern',
     defaultValue_other: 'Save {{count}} patterns',
     count: batch.length,
@@ -100,7 +100,7 @@ export function SaveSiteswapsToListModal({
       {saved ? (
         <Stack gap="sm">
           <Text size="sm">
-            {t('addedCountPatternsTo', {
+            {t('shared.addedCountPatternsTo', {
               defaultValue_one: 'Added {{count}} pattern to',
               defaultValue_other: 'Added {{count}} patterns to',
               count: saved.added,

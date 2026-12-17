@@ -32,12 +32,12 @@ const paramNumber = (raw: string | null, range: { min: number; max: number }, fa
 /** The settings in a URL's query, each missing or invalid one at its default. */
 export function readAnimatorSettings(params: URLSearchParams): AnimatorSettings {
   const preset = params.get('preset')
-  const prop = params.get('shared.prop')
+  const prop = params.get('prop')
   const d = ANIMATOR_DEFAULTS
   return {
     preset: preset !== null && preset in PRESETS ? preset : d.preset,
-    dwellPct: paramNumber(params.get('shared.dwell'), ANIMATOR_RANGES.dwellPct, d.dwellPct),
-    tempo: paramNumber(params.get('patternAnimator.tempo'), ANIMATOR_RANGES.tempo, d.tempo),
+    dwellPct: paramNumber(params.get('dwell'), ANIMATOR_RANGES.dwellPct, d.dwellPct),
+    tempo: paramNumber(params.get('tempo'), ANIMATOR_RANGES.tempo, d.tempo),
     speed: paramNumber(params.get('speed'), ANIMATOR_RANGES.speed, d.speed),
     prop: isPropType(prop) ? prop : d.prop,
   }
@@ -68,7 +68,7 @@ export function writeAnimatorSettings(params: URLSearchParams, s: AnimatorSettin
 export function patternAnimatorHref(pattern: string, s: AnimatorSettings, trick?: string): string {
   const params = new URLSearchParams({ ss: pattern })
   writeAnimatorSettings(params, s)
-  if (trick) params.set('shared.trick', trick)
+  if (trick) params.set('trick', trick)
   return `/apps/pattern-animator?${params.toString()}`
 }
 

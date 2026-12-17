@@ -53,7 +53,7 @@ export function scheduleSummary(
 ): string {
   const due = dueLabel(row.dueAt, now)
   return row.intervalDays
-    ? i18next.t('dueEveryCountDays', {
+    ? i18next.t('shared.dueEveryCountDays', {
         defaultValue_one: '{{due}}, every {{count}} day',
         defaultValue_other: '{{due}}, every {{count}} days',
         count: row.intervalDays,

@@ -28,7 +28,7 @@ function describePattern(pattern: string): string {
   const throws = parseVanillaThrows(pattern)
   if (!throws?.length) return ''
   const balls = throws.reduce((a, b) => a + b, 0) / throws.length
-  return i18next.t('countBallsPeriodLength', {
+  return i18next.t('shared.countBallsPeriodLength', {
     defaultValue_one: '{{count}} ball, period {{length}}',
     defaultValue_other: '{{count}} balls, period {{length}}',
     count: balls,

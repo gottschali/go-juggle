@@ -82,7 +82,7 @@ export function TrickCard({
         })
       : null,
     trick.props != null
-      ? t('countProps', {
+      ? t('shared.countProps', {
           defaultValue_one: '{{count}} prop',
           defaultValue_other: '{{count}} props',
           count: trick.props,
@@ -308,7 +308,7 @@ export function TrickTable({
           {selectedIds.size > 0 ? (
             <Group gap="xs" wrap="nowrap" data-testid="batch-actions">
               <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
-                {t('countTricksSelected', {
+                {t('shared.countTricksSelected', {
                   defaultValue_one: '{{count}} trick selected:',
                   defaultValue_other: '{{count}} tricks selected:',
                   count: selectedIds.size,

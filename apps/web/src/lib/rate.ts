@@ -85,7 +85,7 @@ export function defaultRate(rate: TrickRate): { perMinute: number; from: string 
   if (rate.runs != null) {
     return {
       perMinute: rate.runs,
-      from: i18next.t('yourCountTimedRuns', {
+      from: i18next.t('shared.yourCountTimedRuns', {
         defaultValue_one: 'your timed run',
         defaultValue_other: 'your {{count}} timed runs',
         count: rate.runsMeasured,
@@ -136,7 +136,7 @@ export function rateSourceLabel(rate: TrickRate): string {
     case 'manual':
       return i18next.t('shared.yourOwnSetting', 'your own setting')
     case 'runs':
-      return i18next.t('countRunsOfYoursTimedAndCounted', {
+      return i18next.t('shared.countRunsOfYoursTimedAndCounted', {
         defaultValue_one: 'one run of yours timed and counted',
         defaultValue_other: '{{count}} runs of yours timed and counted',
         count: rate.runsMeasured,

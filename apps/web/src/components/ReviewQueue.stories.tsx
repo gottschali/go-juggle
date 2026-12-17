@@ -24,7 +24,7 @@ export const Due: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await expect(await canvas.findByText('Due for review')).toBeVisible()
     await expect(canvas.getByText('6d')).toBeVisible()
-    await expect(canvas.getByText('shared.new')).toBeVisible()
+    await expect(canvas.getByText('new')).toBeVisible()
     await userEvent.click(canvas.getAllByRole('button', { name: /^Log / })[0])
     await expect(args.onLog).toHaveBeenCalledTimes(1)
   },

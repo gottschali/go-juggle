@@ -112,7 +112,7 @@ export function MergeTricksModal({
         {conflicts.length > 0 ? (
           <Stack gap={6}>
             <Text size="sm" fw={500}>
-              {t('theTricksDisagreeOnCountFieldsPickThe', {
+              {t('shared.theTricksDisagreeOnCountFieldsPickThe', {
                 defaultValue_one: "The tricks disagree on one field: pick the merged trick's",
                 defaultValue_other:
                   "The tricks disagree on {{count}} fields: pick the merged trick's",

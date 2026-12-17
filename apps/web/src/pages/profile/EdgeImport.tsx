@@ -15,7 +15,7 @@ const PENDING_TEXT =
   'Events appear on the map once our event index has them and knows where they took place. That can take a few days.'
 
 const eventCount = (n: number) =>
-  i18next.t('countJugglingEdgeEvents', {
+  i18next.t('shared.countJugglingEdgeEvents', {
     defaultValue_one: '{{count}} Juggling Edge event',
     defaultValue_other: '{{count}} Juggling Edge events',
     count: n,

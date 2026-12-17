@@ -33,12 +33,12 @@ function WalkSummary({ walk }: { walk: GraphWalk }) {
     .filter((p) => p.kind === 'transition')
     .reduce((sum, p) => sum + (p.end - p.start), 0)
   const shape = walk.closed
-    ? t('aSiteswapOfCountThrows', {
+    ? t('shared.aSiteswapOfCountThrows', {
         defaultValue_one: 'A siteswap of {{count}} throw',
         defaultValue_other: 'A siteswap of {{count}} throws',
         count: throws,
       })
-    : t('aWalkOfCountThrowsFromValToWalk', {
+    : t('shared.aWalkOfCountThrowsFromValToWalk', {
         defaultValue_one: 'A walk of {{count}} throw, from {{val}} to {{walk}}',
         defaultValue_other: 'A walk of {{count}} throws, from {{val}} to {{walk}}',
         count: throws,
@@ -49,7 +49,7 @@ function WalkSummary({ walk }: { walk: GraphWalk }) {
     <Text size="sm">
       {shape}
       {walk.repeated > 0
-        ? t('repeatingCountTransitions', {
+        ? t('shared.repeatingCountTransitions', {
             defaultValue_one: ', repeating {{count}} transition.',
             defaultValue_other: ', repeating {{count}} transitions.',
             count: walk.repeated,

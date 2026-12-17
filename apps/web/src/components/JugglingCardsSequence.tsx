@@ -130,7 +130,7 @@ export function JugglingCardsSequence({
           {t(
             'jugglingCards.cardSequencePatternCount',
             '{{count}} distinct juggling patterns of period {{period}} are possible with these cards.',
-            { count: patternCount.toString(), period: selected.length },
+            { count: Number(patternCount), period: selected.length },
           )}
         </Text>
       )}

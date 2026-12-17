@@ -227,7 +227,7 @@ export default function SiteswapGraphPanel() {
     : centreReach !== undefined && Number(distance) > centreReach
       ? centreReach === 0
         ? t('stateGraph.noThrowLeadsToOrFromThisState', 'No throw leads to or from this state.')
-        : t('everyStateConnectedToItIsWithinCount', {
+        : t('shared.everyStateConnectedToItIsWithinCount', {
             defaultValue_one:
               'Every state connected to it is within {{count}} throw: a larger distance shows nothing more.',
             defaultValue_other:

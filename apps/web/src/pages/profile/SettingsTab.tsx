@@ -249,7 +249,7 @@ function AccountSettings() {
             </Text>
           ) : (
             <Text size="sm">
-              {t('countWritesAreOnThisDeviceAndNotOnThe', {
+              {t('shared.countWritesAreOnThisDeviceAndNotOnThe', {
                 defaultValue_one:
                   '{{count}} write is on this device and not on the server yet. Keep them and they go out when you log in again, or discard them.',
                 defaultValue_other:

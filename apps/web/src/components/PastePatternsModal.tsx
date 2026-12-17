@@ -93,14 +93,14 @@ function summary(lines: PatternLineResult[], committed: boolean): string {
   const added = lines.filter(adds).length
   const renamedOnList = lines.filter((l) => l.outcome === 'renamedOnList').length
   const skipped = lines.length - added - renamedOnList
-  const what = i18next.t('addedOfCountPatterns', {
+  const what = i18next.t('shared.addedOfCountPatterns', {
     defaultValue_one: '{{added}} of {{count}} pattern',
     defaultValue_other: '{{added}} of {{count}} patterns',
     count: lines.length,
     added,
   })
   const additions = `${committed ? 'Added' : 'Will add'} ${what}`
-  const names = i18next.t('valCountTricksInPlace', {
+  const names = i18next.t('shared.valCountTricksInPlace', {
     defaultValue_one: '{{val}} {{count}} trick in place',
     defaultValue_other: '{{val}} {{count}} tricks in place',
     count: renamedOnList,
@@ -226,7 +226,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
                 >
                   {hasNamesToSave
                     ? t('ui.applyChanges', 'Apply changes')
-                    : t('addCountPatterns', {
+                    : t('shared.addCountPatterns', {
                         defaultValue_one: 'Add {{count}} pattern',
                         defaultValue_other: 'Add {{count}} patterns',
                         count: toAdd,
@@ -272,7 +272,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
           <Group justify="space-between">
             <Text size="sm" c="dimmed">
               {parsed.length > 0
-                ? t('countPatterns', {
+                ? t('shared.countPatterns', {
                     defaultValue_one: '{{count}} pattern',
                     defaultValue_other: '{{count}} patterns',
                     count: parsed.length,

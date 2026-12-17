@@ -19,7 +19,7 @@ export const Empty: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
       http.get('/tricks/community', ({ request, response }) => {
-        expect(new URL(request.url).searchParams.get('shared.limit')).toBe('4')
+        expect(new URL(request.url).searchParams.get('limit')).toBe('4')
         return response(200).json({ tricks: communityTrickExamples, hasMore: true })
       }),
     )

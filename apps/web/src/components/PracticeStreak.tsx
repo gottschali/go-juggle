@@ -31,7 +31,7 @@ export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
               : alive
                 ? t('logs.practiceTodayToKeepItGoing', 'Practice today to keep it going.')
                 : t('logs.logAPracticeToStartAStreak', 'Log a practice to start a streak.')}{' '}
-            {t('longestCountDays', {
+            {t('shared.longestCountDays', {
               defaultValue_one: 'Longest: {{count}} day.',
               defaultValue_other: 'Longest: {{count}} days.',
               count: streak.longest,

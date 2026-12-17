@@ -85,7 +85,7 @@ export function SaveSharedTrickModal({
                   <Text size="sm">
                     {name}
                     {match.props
-                      ? t('countProps', {
+                      ? t('shared.countProps', {
                           defaultValue_one: '{{count}} prop',
                           defaultValue_other: '{{count}} props',
                           count: match.props,
