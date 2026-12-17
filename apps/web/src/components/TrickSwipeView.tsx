@@ -448,7 +448,7 @@ export function TrickSwipeView({
               variant={saved ? 'filled' : 'light'}
               aria-label={
                 entry?.trick.community
-                  ? t('tricks.swipe.addNameLibrary', { name })
+                  ? t('tricks.addNameToLibrary', { name })
                   : t('tricks.swipe.copyNameLibrary', { name })
               }
               aria-pressed={saved}

@@ -136,7 +136,7 @@ export function ListForm({
                 ? t('lists.anyoneListsLink')
                 : isGuest
                   ? t('lists.seeListAdd')
-                  : t('lists.seeList')}
+                  : t('common.onlyYouCanSee', { noun: noun('list') })}
           </Text>
         </Stack>
         <ErrorAlert error={error} title={failedText('save', noun('list'))} />

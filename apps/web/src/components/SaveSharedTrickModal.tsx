@@ -47,7 +47,7 @@ export function SaveSharedTrickModal({
   const options = matches.data ?? []
   const label = trickLabel(trick)
   return (
-    <Modal opened title={t('tricks.saveSharedTrick.addLabelLibrary', { label })} onClose={onClose}>
+    <Modal opened title={t('tricks.addNameToLibrary', { name: label })} onClose={onClose}>
       <Stack gap="sm">
         {matches.isPending ? (
           <Loader aria-label={t('tricks.saveSharedTrick.findingCommunityMatches')} />

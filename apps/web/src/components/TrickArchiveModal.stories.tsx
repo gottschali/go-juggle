@@ -42,6 +42,6 @@ export const RestoreTrick: Story = {
       }),
     )
     await userEvent.click(await dialog.findByRole('button', { name: 'Restore Cascade' }))
-    await expect(await dialog.findByText('Your archive is empty.')).toBeVisible()
+    await expect(await dialog.findByText('Your archive is empty')).toBeVisible()
   },
 }

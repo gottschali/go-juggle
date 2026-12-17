@@ -29,7 +29,7 @@ type Visibility = ListFields['visibility']
 
 const visibilityNotes: Record<Visibility, string> = {
   get private() {
-    return i18next.t('lists.seeList')
+    return i18next.t('common.onlyYouCanSee', { noun: noun('list') })
   },
   get shared() {
     return i18next.t('lists.anyoneListsLink')

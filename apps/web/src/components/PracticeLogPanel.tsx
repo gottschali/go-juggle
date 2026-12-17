@@ -619,7 +619,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
         opened={savingTemplate}
         onClose={() => setSavingTemplate(false)}
         fromSessionId={sessionId}
-        title={t('practice.log.saveSessionRoutine')}
+        title={t('plans.saveAsRoutine', { noun: noun('session') })}
       />
 
       <Stack gap={4}>

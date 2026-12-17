@@ -489,6 +489,7 @@
     "noun": "Your {{noun}}",
     "nowCurrent": "(now {{current}})",
     "nowNewFeatures": "Now and then, about new features. Your address is never shared with third parties.",
+    "onlyYouCanSee": "Only you can see this {{noun}}.",
     "order": "Order",
     "passingInterface": "Passing interface",
     "passingInterfaceValue": "Passing interface {{passing}}",
@@ -1297,7 +1298,6 @@
     "savedCountTimes_other": "saved {{count}} times",
     "searchName": "Search by name",
     "searchPublicLists": "Search public lists",
-    "seeList": "Only you can see this list.",
     "seeListAdd": "Only you can see this list. Add an email to your account to share or publish lists.",
     "sharedBy": "Shared by <owner>{{name}}</owner>",
     "sharedLink": "Shared by link",
@@ -1402,8 +1402,7 @@
   "nav": {
     "animator": {
       "description": "Preview and export a state-graph walk animation.",
-      "label": "Graph Animator",
-      "pageDescription": "Preview and export a state-graph walk animation for a siteswap pattern."
+      "label": "Graph Animator"
     },
     "audio": {
       "description": "Time your juggling runs from the microphone.",
@@ -1485,8 +1484,7 @@
     },
     "plz": {
       "description": "Swiss postal codes that are valid siteswaps.",
-      "label": "PLZ Siteswaps",
-      "pageDescription": "Swiss postal codes that are valid siteswaps. Collect them all!"
+      "label": "PLZ Siteswaps"
     },
     "practiceLog": {
       "description": "Plan sessions, log practice attempts, and see your progress.",
@@ -1603,6 +1601,7 @@
     "plan": "Plan it",
     "practising": "Practising on",
     "routinesBar": "Plans, routines, the bar and spaced repetition: how the app decides what to practise",
+    "saveAsRoutine": "Save this {{noun}} as a routine",
     "challenge": {
       "addThem_one": "Add it",
       "addThem_other": "Add them",
@@ -1633,7 +1632,6 @@
       "overdue": "Overdue",
       "planned": "Planned for",
       "routine": "From the routine",
-      "savePlanRoutine": "Save this plan as a routine",
       "startPlanTitle": "Start {{planTitle}}",
       "startPractisingPlan": "Start practising this plan now",
       "thePlan": "the plan",
@@ -1769,7 +1767,6 @@
     "juggleSwissPostal": "Juggle every Swiss postal code that is a valid siteswap, in its town. Tick each goal off by hand once you have.",
     "lengthMountainsWikipedias": "{{length}} of the mountains in <anchor>Wikipedia’s list of Swiss mountains</anchor> have a height in metres that is a valid siteswap.",
     "lengthShown": "({{length}} shown)",
-    "mBallsNormalized": "m · {{balls}} balls · normalized",
     "map": "map",
     "mountainChallenge": "Mountain Challenge",
     "nameFullPicture": "{{name}}: the full picture on Wikimedia Commons",
@@ -1825,7 +1822,6 @@
     "recordingFailedMessage": "Recording failed: {{message}}",
     "roundsNeedTrick": "Rounds need a trick with a siteswap",
     "secondsS": "{{seconds}}s",
-    "seeLink": "Only you can see this link.",
     "sessionStarted": "Your session from {{started}}",
     "shortCount": "Too short to count.",
     "shorterThanMinimum": "Shorter than the minimum of {{minimumSeconds}}, so it doesn't count.",
@@ -1955,7 +1951,6 @@
       "plan": "Plan",
       "practiceLogs": "practice logs",
       "practiceTricks": "Log practice on a trick's page or in the <practiceLog>Practice Log</practiceLog>.",
-      "saveSessionRoutine": "Save this session as a routine",
       "sessionNeverEnded": "A session was never ended",
       "sessionOpenDay": "This session has been open for over a day. New logs added here will go into it.",
       "sessionStartedStartedAt": "The session started {{startedAt}}. It has no logs.",
@@ -2379,7 +2374,9 @@
     }
   },
   "tricks": {
+    "addNameToLibrary": "Add {{name}} to library",
     "clearSelection": "Clear selection",
+    "collectionEmpty": "Your {{collection}} is empty",
     "community": "Community",
     "copyLibrary": "Copy to my library",
     "countAdded_other": "{{count}} added",
@@ -2427,7 +2424,6 @@
     },
     "archive": {
       "archivedTricks": "archived tricks",
-      "empty": "Your archive is empty.",
       "restoreTrickFailed": "Could not restore trick",
       "restoreTrickLabel": "Restore {{trickLabel}}"
     },
@@ -2539,7 +2535,6 @@
     },
     "libraryOnboarding": {
       "browseCommunity": "Browse Community",
-      "collectionEmpty": "Your {{collection}} is empty",
       "importRecords": "Import your records",
       "library": "Library",
       "tryCommunityTrick": "Try a community trick"
@@ -2667,7 +2662,6 @@
       "variationOf": "Variation of"
     },
     "saveSharedTrick": {
-      "addLabelLibrary": "Add {{label}} to your library",
       "addLibrary": "Add to library",
       "addLibraryName": "Add to library: {{name}}",
       "findCommunityFailed": "Could not find community matches",
@@ -2686,7 +2680,6 @@
     },
     "swipe": {
       "addLibrarySwipe": "Add to library (or swipe up)",
-      "addNameLibrary": "Add {{name}} to library",
       "backList": "Back to the list",
       "card": "trick card",
       "copyLibrarySwipe": "Copy to my library (or swipe up)",
