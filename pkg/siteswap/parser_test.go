@@ -143,7 +143,8 @@ func TestLongHeights(t *testing.T) {
 		{"70,1,1", 24, "70,1,1"},
 		{"[26,2]", 28, "[26,2]"},
 		{"(26x,0)(0,26x)(2x,0)*", 9, "(26x,0)(0,2x)(26x,0)*"},
-		{"<26,2,2|2,2,26>", 20, "<26,2,2|2,2,26>"},
+		// the same seen from the second juggler, two beats on: higher throws first
+		{"<26,2,2|2,2,26>", 20, "<26,2,2|2,26,2>"},
 	} {
 		t.Run(tt.notation, func(t *testing.T) {
 			ss := must.OK(New(tt.notation))(t)

@@ -426,6 +426,28 @@ func (p *pattern) mirror() *pattern {
 	return q
 }
 
+// renumbered returns the pattern with every juggler k places on: juggler
+// j juggles what j-k did, passes still going to the next juggler. It is
+// the same pattern, written from another juggler.
+func (p *pattern) renumbered(k int) *pattern {
+	q := p.part(p.throwingBeats())
+	shift := k * q.handsPer % q.hands
+	if shift == 0 {
+		return q
+	}
+	for t, beat := range q.throws {
+		moved := make([][]patternThrow, q.hands)
+		for hand, throws := range beat {
+			for i := range throws {
+				throws[i].to = (throws[i].to + shift) % q.hands
+			}
+			moved[(hand+shift)%q.hands] = throws
+		}
+		q.throws[t] = moved
+	}
+	return q
+}
+
 // starredHalf returns the first half of a sync pattern whose second half
 // mirrors it, which is the pattern written with an asterisk. A half that
 // mirrors itself, like (4,4), is a plain repeat and has no asterisk.
@@ -468,6 +490,11 @@ func (p *pattern) canonical() *pattern {
 // rotations compete too. A state ties with its mirror (compareStates), so
 // between a pattern and its mirror the throws decide, the left hand's
 // first: (6x,4)* rather than (4,6x)*, the way they are usually written.
+// Likewise a passing pattern with its jugglers numbered from another one
+// is the same pattern, so those compete too, a state tying with its own
+// renumbered: there the higher throws, and then passes before selves,
+// decide, <4p3|34p> rather than <34p|4p3>, and <3p3|3p3> rather than
+// <33p|33p>.
 //
 // A rotation's states are the pattern's own, rotated, so rotations compare
 // as their sequences of rotationKeys do, which leastRotationIndex orders
@@ -476,6 +503,11 @@ func (p *pattern) canonicalRotation() *pattern {
 	variants := []*pattern{p}
 	if p.handsPer == 2 {
 		variants = append(variants, p.mirror())
+	}
+	for _, v := range slices.Clone(variants) {
+		for k := 1; k < p.jugglers(); k++ {
+			variants = append(variants, v.renumbered(k))
+		}
 	}
 	compare := compareRotationKeys(p.handsPer)
 	var best *pattern
@@ -530,7 +562,7 @@ func compareRotationKeys(handsPer int) func(a, b rotationKey) int {
 				if c := cmp.Compare(len(tb), len(ta)); c != 0 {
 					return c
 				}
-				if c := slices.CompareFunc(ta, tb, compareThrow); c != 0 {
+				if c := slices.CompareFunc(ta, tb, compareThrowFrom(hand, handsPer)); c != 0 {
 					return c
 				}
 			}
@@ -541,9 +573,12 @@ func compareRotationKeys(handsPer int) func(a, b rotationKey) int {
 
 // compareStates orders states as the vanilla state's number does: hand by
 // hand, each from its furthest beat down. A juggler's hands count as a
-// pair in either order, so a state and its mirror tie.
+// pair in either order, so a state and its mirror tie, and the jugglers
+// count from whichever comes out least, so a state ties with itself
+// renumbered.
 func compareStates(a, b patternState, handsPer int) int {
-	ka, kb := pairedHands(a, handsPer), pairedHands(b, handsPer)
+	ka := leastJugglerFirst(pairedHands(a, handsPer), handsPer)
+	kb := leastJugglerFirst(pairedHands(b, handsPer), handsPer)
 	for hand := range ka {
 		if c := compareCounts(ka[hand], kb[hand]); c != 0 {
 			return c
@@ -565,6 +600,19 @@ func pairedHands(st patternState, handsPer int) patternState {
 	return paired
 }
 
+// leastJugglerFirst renumbers the jugglers of a state, their order kept, so
+// that it compares least.
+func leastJugglerFirst(st patternState, handsPer int) patternState {
+	best := st
+	for k := handsPer; k < len(st); k += handsPer {
+		rot := append(slices.Clone(st[k:]), st[:k]...)
+		if slices.CompareFunc(rot, best, compareCounts) < 0 {
+			best = rot
+		}
+	}
+	return best
+}
+
 // compareCounts orders one hand's counts from its furthest beat down.
 func compareCounts(a, b []int) int {
 	for i, v := range slices.Backward(a) {
@@ -573,6 +621,24 @@ func compareCounts(a, b []int) int {
 		}
 	}
 	return 0
+}
+
+// compareThrowFrom orders throws from one hand: the higher first, then a
+// pass before a self, then the one to the lower hand.
+func compareThrowFrom(hand, handsPer int) func(a, b patternThrow) int {
+	passed := func(t patternThrow) bool { return t.to/handsPer != hand/handsPer }
+	return func(a, b patternThrow) int {
+		if c := cmp.Compare(b.height, a.height); c != 0 {
+			return c
+		}
+		if pa, pb := passed(a), passed(b); pa != pb {
+			if pa {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(a.to, b.to)
+	}
 }
 
 // compareThrow puts the higher throw first, then the one to the lower hand.
