@@ -23,7 +23,7 @@ export function LibraryOnboarding({
       <Paper p="lg" radius="md">
         <Stack gap="sm" align="center" ta="center">
           <Title order={5}>
-            {t('tricks.libraryOnboarding.collectionEmpty', {
+            {t('tricks.collectionEmpty', {
               collection: lowercaseFirst(t('tricks.libraryOnboarding.library')),
             })}
           </Title>

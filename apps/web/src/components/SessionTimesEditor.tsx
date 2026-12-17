@@ -17,6 +17,7 @@ import {
 import { warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { failedText } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () => void }) {
   const { t } = useTranslation()
@@ -80,7 +81,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
       />
       <TextInput
         label={t('practice.photoVideoLink')}
-        description={t('practice.seeLink')}
+        description={t('common.onlyYouCanSee', { noun: noun('link') })}
         type="url"
         maxLength={2048}
         value={linkUrl}

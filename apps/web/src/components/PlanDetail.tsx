@@ -316,7 +316,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
             opened={saving}
             onClose={() => setSaving(false)}
             fromSessionId={p.id}
-            title={t('plans.detail.savePlanRoutine')}
+            title={t('plans.saveAsRoutine', { noun: noun('plan') })}
           />
         </>
       )}

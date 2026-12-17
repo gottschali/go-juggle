@@ -24,6 +24,7 @@ import { useUrlState } from '../lib/urlState'
 import { Trans, useTranslation } from 'react-i18next'
 import { withColon, loadingText, failedText } from '../lib/translationText'
 import { noun } from '../lib/noun'
+import { MountainFacts } from './MountainFacts'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
@@ -133,15 +134,9 @@ export default function MountainSiteswapsPanel() {
                   <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
                 ) : null}
               </Group>
-              <Group gap={6}>
-                <SiteswapLink pattern={entry.height} />
-                <Text size="xs" c="dimmed">
-                  {t('plz.mBallsNormalized', {
-                    balls: entry.balls,
-                  })}
-                </Text>
-                <SiteswapLink pattern={entry.siteswap} />
-              </Group>
+              <Text size="xs" c="dimmed" component="div">
+                <MountainFacts entry={entry} />
+              </Text>
               <Text size="xs" c="dimmed">
                 {[entry.region, entry.massif].filter(Boolean).join(', ')}
               </Text>

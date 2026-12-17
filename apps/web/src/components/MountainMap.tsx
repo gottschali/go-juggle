@@ -6,9 +6,9 @@ import L from 'leaflet'
 import { MapContainer, Marker, Popup, TileLayer, Tooltip } from 'react-leaflet'
 import { imageCredit, type MountainEntry } from '../lib/mountainData'
 import { MountainThumbnail } from './MountainThumbnail'
-import { SiteswapLink } from './SiteswapLink'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { withColon } from '../lib/translationText'
+import { MountainFacts } from './MountainFacts'
 
 const SWITZERLAND_CENTER: [number, number] = [46.8, 8.2]
 const SWITZERLAND_ZOOM = 8
@@ -56,26 +56,7 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                     )}
                   </Text>
                   <Text size="sm" component="div">
-                    {entry.siteswap !== entry.height ? (
-                      <Trans
-                        i18nKey="plz.heightMNormalized"
-                        values={{
-                          height: entry.height,
-                          siteswap: entry.siteswap,
-                          balls: entry.balls,
-                        }}
-                        components={{
-                          height: <SiteswapLink pattern={entry.height} />,
-                          normalized: <SiteswapLink pattern={entry.siteswap} />,
-                        }}
-                      />
-                    ) : (
-                      <Trans
-                        i18nKey="plz.heightMBalls"
-                        values={{ height: entry.height, balls: entry.balls }}
-                        components={{ height: <SiteswapLink pattern={entry.height} /> }}
-                      />
-                    )}
+                    <MountainFacts entry={entry} />
                   </Text>
                   {imageCredit(entry) ? (
                     <Text size="xs" c="dimmed">
