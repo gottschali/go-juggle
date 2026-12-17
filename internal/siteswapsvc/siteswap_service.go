@@ -937,7 +937,8 @@ const randomDraws = 2000
 // sampleVanilla draws random vanilla patterns (siteswap.RandomVanilla)
 // until one passes everything the collector and the height constraints ask
 // of it, and puts it into out. It reports whether one did. The period is
-// drawn evenly from the range, and each draw costs time linear in it.
+// drawn in proportion to how many patterns it has, and each draw costs time
+// linear in it.
 func sampleVanilla(
 	out *collector, props, minPeriod, maxPeriod int, maxHeight siteswap.Height,
 	allowed, mustHeights []siteswap.Height,
@@ -945,11 +946,24 @@ func sampleVanilla(
 	fits := func(ss *siteswap.Siteswap) bool {
 		return allowedHeightsFunc(allowed)(ss) && mustHeightsFunc(mustHeights)(ss)
 	}
+	// The period is drawn in proportion to how many patterns it has, or the
+	// few of period 1 would be picked as often as the many of period 7.
+	weights := siteswap.VanillaPeriodWeights(props, maxHeight, maxPeriod)
+	total := 0.0
+	for p := minPeriod; p <= maxPeriod && weights != nil; p++ {
+		total += weights[p]
+	}
+	if total <= 0 {
+		weights = nil
+	}
 	for range randomDraws {
 		if out.halted() {
 			return false
 		}
 		period := minPeriod + rand.Intn(maxPeriod-minPeriod+1)
+		if weights != nil {
+			period = drawWeighted(weights, minPeriod, total)
+		}
 		v, ok := siteswap.RandomVanilla(props, period, maxHeight, rand.Intn)
 		if !ok {
 			continue
@@ -961,6 +975,19 @@ func sampleVanilla(
 		}
 	}
 	return false
+}
+
+// drawWeighted picks a period in [lo, len(weights)) with probability
+// proportional to its weight; total is the sum of those weights.
+func drawWeighted(weights []float64, lo int, total float64) int {
+	u := rand.Float64() * total
+	for p := lo; p < len(weights); p++ {
+		if u < weights[p] {
+			return p
+		}
+		u -= weights[p]
+	}
+	return len(weights) - 1
 }
 
 // finishRandom packages the pick the collector holds. A stream gets it as

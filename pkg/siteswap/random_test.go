@@ -63,3 +63,17 @@ func TestRandomVanillaReachesThePatterns(t *testing.T) {
 	}
 	assert.Len(t, seen, len(want), "reached %d of %d patterns", len(seen), len(want))
 }
+
+func TestVanillaPeriodWeights(t *testing.T) {
+	// The numbers of 5 ball patterns up to throw 9 by period, counted by the
+	// generator. The weights count a repeat of a shorter pattern as a fraction,
+	// which is why short periods are a little off and long ones exact.
+	got := VanillaPeriodWeights(5, 9, 7)
+	want := []float64{0, 1, 5, 17, 63, 212, 817, 2999}
+	require.Len(t, got, len(want))
+	for p := 1; p < len(want); p++ {
+		assert.InEpsilon(t, want[p], got[p], 0.12, "period %d", p)
+	}
+	assert.Nil(t, VanillaPeriodWeights(5, 70, 7), "heights beyond a word are not counted")
+	assert.Nil(t, VanillaPeriodWeights(5, 4, 7), "no room for the props")
+}

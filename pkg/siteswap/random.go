@@ -1,5 +1,7 @@
 package siteswap
 
+import "math/bits"
+
 // RandomVanilla builds one random vanilla siteswap of the given period and
 // props in O(period), without searching for it. It reports false when this
 // draw does not fit (callers draw again): a pattern needs a landing
@@ -73,4 +75,93 @@ func RandomVanilla(props, period int, maxHeight Height, intn func(n int) int) (*
 		}
 	}
 	return Vanilla(heights...).normalizeRotation(), true
+}
+
+// maxWeightStates is the largest state graph VanillaPeriodWeights counts
+// exactly. Counting costs about states² · maxPeriod, so past this it settles
+// for the walks from the ground state alone.
+const maxWeightStates = 600
+
+// VanillaPeriodWeights says how many vanilla siteswaps of each period there
+// are, so that a random period can be drawn in proportion to them: drawing it
+// evenly would pick the lone pattern of period 1 as often as the thousands of
+// period 7. The result is indexed by period (index 0 is unused), and it is
+// nil when the heights are too large to count (the caller then draws evenly).
+//
+// A pattern of period p is a closed walk of p throws in the state graph, once
+// for each of its p rotations, so the number of patterns is the number of
+// closed walks over all states, trace(A^p), divided by p. (A pattern that
+// repeats a shorter one counts for a fraction, which is negligible.) For a
+// graph too big to do that, the walks from the ground state alone are
+// counted: cheaper, and close enough at the longer periods, where nearly all
+// the patterns are.
+func VanillaPeriodWeights(props int, maxHeight Height, maxPeriod int) []float64 {
+	h := int(maxHeight)
+	if props < 1 || h < props || h > 62 || maxPeriod < 1 {
+		return nil
+	}
+	ground := uint64(1)<<props - 1
+	next := func(s uint64) []uint64 {
+		if s&1 == 0 {
+			return []uint64{s >> 1}
+		}
+		n := s >> 1
+		out := make([]uint64, 0, h)
+		for k := range h {
+			if n&(1<<k) == 0 {
+				out = append(out, n|1<<k)
+			}
+		}
+		return out
+	}
+	// walks[p] is the closed walks of p throws from the given starts.
+	count := func(starts []uint64) []float64 {
+		walks := make([]float64, maxPeriod+1)
+		for _, start := range starts {
+			vec := map[uint64]float64{start: 1}
+			for p := 1; p <= maxPeriod; p++ {
+				nv := make(map[uint64]float64, len(vec))
+				for s, c := range vec {
+					for _, n := range next(s) {
+						nv[n] += c
+					}
+				}
+				vec = nv
+				walks[p] += vec[start]
+			}
+		}
+		return walks
+	}
+
+	states := binomial(h, props)
+	var walks []float64
+	if states <= maxWeightStates {
+		all := make([]uint64, 0, states)
+		for s := uint64(0); s < 1<<h; s++ {
+			if bits.OnesCount64(s) == props {
+				all = append(all, s)
+			}
+		}
+		walks = count(all)
+		for p := 1; p <= maxPeriod; p++ {
+			walks[p] /= float64(p)
+		}
+	} else {
+		walks = count([]uint64{ground})
+	}
+	return walks
+}
+
+// binomial is n choose k, capped well above anything worth counting so that
+// it cannot overflow.
+func binomial(n, k int) int {
+	const limit = 1 << 40
+	r := 1
+	for i := 1; i <= k; i++ {
+		r = r * (n - k + i) / i
+		if r > limit {
+			return limit
+		}
+	}
+	return r
 }
