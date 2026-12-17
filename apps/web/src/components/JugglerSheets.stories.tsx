@@ -15,7 +15,11 @@ export const TwoJugglers: Story = {
   args: { pattern: '<4p3|34p>' },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('Juggler A', {}, { timeout: 10_000 })).toBeVisible()
-    await expect(canvas.getByText('Starts with 2 in the right hand, 2 in the left')).toBeVisible()
-    await expect(canvas.getByText('Starts with 2 in the right hand, 1 in the left')).toBeVisible()
+    await expect(
+      canvas.getByRole('img', { name: 'Starts with 2 in the right hand, 2 in the left' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('img', { name: 'Starts with 2 in the right hand, 1 in the left' }),
+    ).toBeVisible()
   },
 }
