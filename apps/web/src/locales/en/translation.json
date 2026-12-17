@@ -963,10 +963,20 @@
       "stopSearchOnce": "Stop the search once it has found this many patterns"
     },
     "filters": {
+      "compositeOnly": "Composite only",
+      "excitedOnly": "Excited only",
+      "groundOnly": "Ground only",
       "limit": "Limit {{limit}}",
       "multiplex": "Multiplex up to {{multiplex}}",
       "noLimit": "No limit",
+      "noRepeats": "No repeats",
+      "noSingleOrbit": "No single orbit",
+      "noSync": "No sync",
+      "primeOnly": "Prime only",
+      "repeatsOnly": "Repeats only",
       "rhythm": "Rhythm {{rhythm}}",
+      "singleOrbitOnly": "Single orbit only",
+      "syncOnly": "Sync only",
       "throws": "With {{throws}}",
       "withoutThrows": "Without {{throws}}"
     },
@@ -1444,6 +1454,129 @@
       "notSavedSave": "Not saved: save it as a list to keep it",
       "saveList": "Save as list",
       "unsaved": "Unsaved"
+    }
+  },
+  "nav": {
+    "animator": {
+      "description": "Preview and export a state-graph walk animation.",
+      "label": "Graph Animator",
+      "pageDescription": "Preview and export a state-graph walk animation for a siteswap pattern."
+    },
+    "audio": {
+      "description": "Time your juggling runs from the microphone.",
+      "label": "Audio Counter",
+      "pageDescription": "Times your juggling runs from the microphone. Grant mic access and start juggling: each run is timed from start to stop, with an estimate of its catches."
+    },
+    "cards": {
+      "description": "Create juggling patterns using cards.",
+      "label": "Juggling Cards",
+      "pageDescription": "Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards."
+    },
+    "explorer": {
+      "description": "Build new patterns by swapping landing sites.",
+      "label": "Siteswap Explorer",
+      "navLabel": "Explorer",
+      "pageDescription": "Swap landing sites to see how one siteswap becomes another."
+    },
+    "game": {
+      "description": "Key in a siteswap throw by throw, against the clock.",
+      "label": "Siteswap Game",
+      "navLabel": "Game",
+      "pageDescription": ""
+    },
+    "generator": {
+      "description": "Generate siteswap patterns from constraints.",
+      "label": "Siteswap Generator",
+      "navLabel": "Generator",
+      "pageDescription": "Generate siteswap patterns from constraints, computed locally in your browser."
+    },
+    "graph": {
+      "description": "Render a state graph for a props/height configuration.",
+      "label": "Siteswap Graph",
+      "navLabel": "Graph",
+      "pageDescription": "Render the full state graph for a props/height configuration."
+    },
+    "home": {
+      "description": "What Go Juggle offers, and your practice once signed in.",
+      "label": "Home"
+    },
+    "info": {
+      "description": "Inspect siteswap properties and validation details.",
+      "label": "Siteswap Info",
+      "navLabel": "Info",
+      "pageDescription": "Analyze siteswap patterns, computed locally in your browser."
+    },
+    "lexicon": {
+      "description": "The words of siteswap theory, each in one line.",
+      "label": "Lexicon",
+      "pageDescription": "The words of siteswap theory, from prime to state graph, each defined in one line. Wherever one appears in the app, resting on it shows its definition."
+    },
+    "lists": {
+      "description": "Collect tricks into ordered lists, set goals on them, and browse built-in ones.",
+      "label": "Trick Lists",
+      "pageDescription": "Collect tricks into ordered lists you can keep private, share by link or publish, set goals on the tricks you put on them, and browse the built-in lists such as the Library of Juggling."
+    },
+    "matrix": {
+      "description": "Pick a pattern from a matrix.",
+      "label": "Siteswap Matrix",
+      "navLabel": "Matrix",
+      "pageDescription": "Pick a pattern by highlighting one cell per column (Probert's matrix)."
+    },
+    "mountains": {
+      "description": "Swiss mountains whose height is a valid siteswap.",
+      "label": "Mountain Siteswaps",
+      "pageDescription": "Swiss mountains whose height in metres is a valid siteswap."
+    },
+    "pages": {
+      "about": "About",
+      "blog": "Blog",
+      "changelog": "Changelog",
+      "help": "Help",
+      "privacy": "Privacy"
+    },
+    "patternAnimator": {
+      "description": "3D juggler animation engine prototype -- dev harness, not production.",
+      "label": "Pattern Animator (proto)",
+      "navLabel": "Pattern Animator",
+      "pageDescription": "3D juggler animation engine prototype: the development harness for the animator packages."
+    },
+    "plz": {
+      "description": "Swiss postal codes that are valid siteswaps.",
+      "label": "PLZ Siteswaps",
+      "pageDescription": "Swiss postal codes that are valid siteswaps. Collect them all!"
+    },
+    "practiceLog": {
+      "description": "Plan sessions, log practice attempts, and see your progress.",
+      "label": "Practice Log",
+      "pageDescription": "Plan what to practise and keep routines you run again, log practice sessions and attempts, and let spaced repetition say which tricks are due."
+    },
+    "siteswap": {
+      "description": "Every siteswap tool, and what each is for.",
+      "label": "Siteswap Tools",
+      "navLabel": "Overview",
+      "pageDescription": "Analyse, generate and visualize siteswap patterns."
+    },
+    "transform": {
+      "description": "Turn a pattern into others: onto a polyrhythm, or between async and sync.",
+      "label": "Siteswap Transformations",
+      "navLabel": "Transformations",
+      "pageDescription": "Turn a pattern into others: move its throws onto a polyrhythm's beats, or slide one hand a beat between async and sync."
+    },
+    "transitionGrid": {
+      "description": "Generate transition tables.",
+      "label": "Transition Grid",
+      "navLabel": "Grid",
+      "pageDescription": "Explore the state-transition diagram: highlight a siteswap's path or walk the corridors to discover patterns."
+    },
+    "tricks": {
+      "description": "Create and organize your tricks.",
+      "label": "Trick Library",
+      "pageDescription": "Keep track of your trick inventory and the tricks you are learning."
+    },
+    "video": {
+      "description": "Watch yourself juggle a few seconds late, loop back over a drop, and measure every throw.",
+      "label": "Video",
+      "pageDescription": "Watch yourself juggle a few seconds late, loop back over a drop, and measure every throw. The video never leaves your device."
     }
   },
   "plans": {

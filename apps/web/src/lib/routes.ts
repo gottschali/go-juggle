@@ -41,12 +41,19 @@ export const blogPostHref = (slug: string) => `/blog/${slug}`
 export const blogAuthorHref = (id: string) => `/blog/authors/${id}`
 
 /** The static pages, linked from the sidebar's footer and the settings. */
+const staticPage = (to: string, key: 'help' | 'blog' | 'about' | 'privacy' | 'changelog') => ({
+  to,
+  get label() {
+    return i18next.t(`nav.pages.${key}`)
+  },
+})
+
 export const staticPages = [
-  { to: '/help', label: 'Help' },
-  { to: '/blog', label: 'Blog' },
-  { to: '/about', label: 'About' },
-  { to: '/privacy', label: 'Privacy' },
-  { to: '/changelog', label: 'Changelog' },
+  staticPage('/help', 'help'),
+  staticPage('/blog', 'blog'),
+  staticPage('/about', 'about'),
+  staticPage('/privacy', 'privacy'),
+  staticPage('/changelog', 'changelog'),
 ]
 
 /** The pages that are neither apps nor help: the static ones, and the JIF format's page. */

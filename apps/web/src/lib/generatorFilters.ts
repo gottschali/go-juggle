@@ -104,15 +104,24 @@ export function generatorFilterCount(f: GeneratorFilters): number {
   ].filter(Boolean).length
 }
 
-const MODE_SUMMARIES: Record<
-  'prime' | 'excited' | 'orbit' | 'repeated' | 'sync',
-  [string, string]
-> = {
-  prime: ['Prime only', 'Composite only'],
-  excited: ['Excited only', 'Ground only'],
-  orbit: ['Single orbit only', 'No single orbit'],
-  repeated: ['Repeats only', 'No repeats'],
-  sync: ['Sync only', 'No sync'],
+const MODE_SUMMARIES = {
+  prime: () => [
+    i18next.t('generator.filters.primeOnly'),
+    i18next.t('generator.filters.compositeOnly'),
+  ],
+  excited: () => [
+    i18next.t('generator.filters.excitedOnly'),
+    i18next.t('generator.filters.groundOnly'),
+  ],
+  orbit: () => [
+    i18next.t('generator.filters.singleOrbitOnly'),
+    i18next.t('generator.filters.noSingleOrbit'),
+  ],
+  repeated: () => [
+    i18next.t('generator.filters.repeatsOnly'),
+    i18next.t('generator.filters.noRepeats'),
+  ],
+  sync: () => [i18next.t('generator.filters.syncOnly'), i18next.t('generator.filters.noSync')],
 }
 
 /**
@@ -122,7 +131,7 @@ const MODE_SUMMARIES: Record<
 export function generatorFilterSummary(f: GeneratorFilters): string[] {
   const parts: string[] = []
   for (const key of ['prime', 'excited', 'orbit', 'repeated', 'sync'] as const) {
-    const [only, exclude] = MODE_SUMMARIES[key]
+    const [only, exclude] = MODE_SUMMARIES[key]()
     if (f[key] === 'only') parts.push(only)
     if (f[key] === 'exclude') parts.push(exclude)
   }
