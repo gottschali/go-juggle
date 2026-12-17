@@ -264,7 +264,7 @@ export function GraphAlgorithmPanel({
                   components={{ term: <Term id="state" /> }}
                 />
               }
-              description={HINT}
+              description={t('graph.algorithm.hint')}
               placeholder={capitalizeFirst(t('common.groundState'))}
               searchable
               clearable
@@ -346,7 +346,9 @@ export function GraphAlgorithmPanel({
         {options.algorithm ? (
           <Group>
             <Button size="xs" onClick={onRun} loading={running} disabled={!canRun(options)}>
-              {options.algorithm === 'random-walk' && walk ? t('graph.algorithm.runAgain') : t('common.run')}
+              {options.algorithm === 'random-walk' && walk
+                ? t('graph.algorithm.runAgain')
+                : t('common.run')}
             </Button>
           </Group>
         ) : null}
