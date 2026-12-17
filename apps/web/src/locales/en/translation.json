@@ -1498,10 +1498,10 @@
       "pageDescription": "Analyse, generate and visualize siteswap patterns."
     },
     "transform": {
-      "description": "Turn a pattern into others: onto a polyrhythm, or between async and sync.",
+      "description": "Turn a pattern into others: onto a polyrhythm, between async and sync, or to passing in Prechac notation.",
       "label": "Siteswap Transformations",
       "navLabel": "Transformations",
-      "pageDescription": "Turn a pattern into others: move its throws onto a polyrhythm's beats, or slide one hand a beat between async and sync."
+      "pageDescription": "Turn a pattern into others: move its throws onto a polyrhythm's beats, slide one hand a beat between async and sync, or share it among jugglers in Prechac notation."
     },
     "transitionGrid": {
       "description": "Generate transition tables.",
@@ -2283,6 +2283,8 @@
       "parsingError": "Parsing error",
       "periodNaIze": "period {{na_ize}}",
       "polyrhythm": "Polyrhythm",
+      "prechac": "Prechac",
+      "prechacOpen": "Open in Transformations",
       "propsPropSync": "A {{props}}-prop{{sync}} pattern with throws up to {{maxHeight}} has {{states}} states and {{transitions}} throws between them. Drawing them all can take a while and slow the page down.",
       "showFullGraph": "Show the full graph anyway",
       "slideAsync": "Slide to async",
@@ -2351,9 +2353,15 @@
       "slidingLadderDiagram_zero": "Original ladder diagram of {{pattern}}"
     },
     "transform": {
+      "asSiteswap": "As a siteswap",
       "handMovesBeat": "One hand moves a beat: an async pattern becomes sync, from either of its starts, and a sync pattern async, either hand moved.",
       "handsThrowsOrder": "Each hand's throws, in order and without the empty beats, move onto the rhythm's beats; the values are worked out afresh. Every way of lining the hands up that still lands each throw after it is made is listed.",
       "noPatterns": "No patterns",
+      "prechac": "Prechac",
+      "prechacHelp": "Jugglers who all throw the same, each a little after the one before, written as one juggler's throws in their own beats, p marking a pass: two jugglers taking turns at 966 juggle 4.5p 3 3. A Prechac pattern, also as PrechacThis writes it, turns back into a siteswap.",
+      "prechacNotation": "Prechac notation",
+      "prechacPattern": "Siteswap or Prechac pattern",
+      "prechacProps": "{{props}}, shared by {{jugglers}} jugglers",
       "reTime": "Re-time",
       "slideAsyncSync": "Slide async/sync",
       "transformation": "Transformation",

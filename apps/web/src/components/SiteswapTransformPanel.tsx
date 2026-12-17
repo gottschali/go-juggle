@@ -1,7 +1,19 @@
-import { Alert, Group, Paper, SegmentedControl, Select, Stack, Text } from '@mantine/core'
+import {
+  Alert,
+  Group,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { siteswapQueries } from '../api/siteswap'
+import type { PrechacResult } from '../api/types'
 import { dangerColor } from '../colors'
 import { RHYTHMS } from '../lib/polyrhythm'
 import { useUrlState } from '../lib/urlState'
@@ -14,7 +26,7 @@ import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { countOf } from '../lib/noun'
 
-type Tool = 'retime' | 'slide'
+type Tool = 'retime' | 'slide' | 'prechac'
 
 /** What each transformation does, said under its choice. */
 const TOOL_HELP: Record<Tool, string> = {
@@ -24,46 +36,94 @@ const TOOL_HELP: Record<Tool, string> = {
   get slide() {
     return i18next.t('siteswap.transform.handMovesBeat')
   },
+  get prechac() {
+    return i18next.t('siteswap.transform.prechacHelp')
+  },
 }
+
+/** The path of the Prechac tool, which reads PrechacThis's own parameters. */
+const PRECHAC_PATH = '/apps/transform/prechac'
 
 /**
  * The Siteswap Transformations page: a pattern turned into others, onto a
- * polyrhythm's beats (re-time) or between async and sync (slide). Every
- * result links to Siteswap Info. Sliding also shows the ladders before and
- * after the change in hand timing.
+ * polyrhythm's beats (re-time), between async and sync (slide), or to and
+ * from Prechac notation. Every result links to Siteswap Info. Sliding also
+ * shows the ladders before and after the change in hand timing. The Prechac
+ * tool has an address of its own, /apps/transform/prechac, taking
+ * PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2, so its links carry over
+ * with only the host changed.
  */
 export default function SiteswapTransformPanel() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const onPrechacPath = useMatch(PRECHAC_PATH) !== null
   // The address bar carries the settings, so a link, back or a reload keeps them.
-  const [pattern, setPattern] = useUrlState('pattern', '(6x,2x)(4,6x)(4x,0)(6,4)')
-  const [tool, setTool] = useUrlState('transformTool')
+  const [urlTool, setUrlTool] = useUrlState('transformTool')
+  const tool: Tool = onPrechacPath ? 'prechac' : urlTool
+  const [pattern, setPattern] = useUrlState(
+    'pattern',
+    tool === 'prechac' ? '966' : '(6x,2x)(4,6x)(4x,0)(6,4)',
+  )
   const [rhythm, setRhythm] = useUrlState('rhythm', '4:3')
+  const [jugglers, setJugglers] = useUrlState('prechacJugglers')
   const [debounced] = useDebouncedValue(pattern.trim(), 350)
 
-  const query = useQuery({
+  // The Prechac tool lives at its own path; the others are a parameter.
+  const chooseTool = (next: Tool) => {
+    const search = new URLSearchParams(location.search)
+    search.delete('tool')
+    if (next === 'prechac') {
+      void navigate({ pathname: PRECHAC_PATH, search: search.toString() }, { replace: true })
+    } else if (onPrechacPath) {
+      search.delete('persons')
+      if (next !== 'retime') search.set('tool', next)
+      void navigate({ pathname: '/apps/transform', search: search.toString() }, { replace: true })
+    } else {
+      void setUrlTool(next)
+    }
+  }
+
+  const transform = useQuery({
     ...(tool === 'retime'
       ? siteswapQueries.retime(debounced, rhythm)
       : siteswapQueries.slide(debounced)),
-    enabled: debounced.length > 0,
+    enabled: tool !== 'prechac' && debounced.length > 0,
     retry: false,
   })
-  const results = query.data?.siteswaps ?? []
+  const prechac = useQuery({
+    ...siteswapQueries.prechac(debounced, jugglers),
+    enabled: tool === 'prechac' && debounced.length > 0,
+    retry: false,
+  })
+  const query = tool === 'prechac' ? prechac : transform
+  const results = transform.data?.siteswaps ?? []
 
   return (
     <Stack gap="md">
-      <SiteswapPatternInput
-        appId="transform"
-        value={pattern}
-        onChange={(v) => void setPattern(v)}
-      />
+      {tool === 'prechac' ? (
+        <TextInput
+          label={t('siteswap.transform.prechacPattern')}
+          placeholder="966, 4.5p 3 3"
+          value={pattern}
+          onChange={(e) => void setPattern(e.currentTarget.value)}
+        />
+      ) : (
+        <SiteswapPatternInput
+          appId="transform"
+          value={pattern}
+          onChange={(v) => void setPattern(v)}
+        />
+      )}
       <Group align="flex-end" gap="md" wrap="wrap">
         <SegmentedControl
           aria-label={t('siteswap.transform.transformation')}
           value={tool}
-          onChange={(value) => void setTool(value as Tool)}
+          onChange={(value) => chooseTool(value as Tool)}
           data={[
             { value: 'retime', label: t('siteswap.transform.reTime') },
             { value: 'slide', label: t('siteswap.transform.slideAsyncSync') },
+            { value: 'prechac', label: t('siteswap.transform.prechac') },
           ]}
         />
         {tool === 'retime' ? (
@@ -80,6 +140,18 @@ export default function SiteswapTransformPanel() {
             w={120}
           />
         ) : null}
+        {tool === 'prechac' ? (
+          <NumberInput
+            label={t('siteswap.info.jugglers')}
+            value={jugglers}
+            onChange={(value) => typeof value === 'number' && void setJugglers(value)}
+            min={2}
+            max={9}
+            clampBehavior="strict"
+            allowDecimal={false}
+            w={120}
+          />
+        ) : null}
       </Group>
       <Text size="sm" c="dimmed">
         {TOOL_HELP[tool]}
@@ -91,7 +163,8 @@ export default function SiteswapTransformPanel() {
           {query.error.message}
         </Alert>
       ) : null}
-      {query.isSuccess ? (
+      {tool === 'prechac' && prechac.isSuccess ? <PrechacCard result={prechac.data} /> : null}
+      {tool !== 'prechac' && transform.isSuccess ? (
         <Paper p="sm">
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
@@ -103,14 +176,45 @@ export default function SiteswapTransformPanel() {
           </Stack>
         </Paper>
       ) : null}
-      {tool === 'slide' && (query.isSuccess || query.isError) ? (
+      {tool === 'slide' && (transform.isSuccess || transform.isError) ? (
         <SiteswapSlidePreview
           key={debounced}
           pattern={debounced}
-          failed={query.isError}
+          failed={transform.isError}
           results={results}
         />
       ) : null}
     </Stack>
+  )
+}
+
+/** A pattern in Prechac notation beside the same as a siteswap. */
+function PrechacCard({ result }: { result: PrechacResult }) {
+  const { t } = useTranslation()
+  const siteswap = result.siteswap
+  if (!siteswap) return null
+  return (
+    <Paper p="sm">
+      <Stack gap="xs">
+        <Group justify="space-between" wrap="wrap" gap="xs">
+          <Text size="sm">
+            <Term id="prechac">{t('siteswap.transform.prechacNotation')}</Term>
+          </Text>
+          <Text ff="monospace" fw={600}>
+            {result.prechac}
+          </Text>
+        </Group>
+        <Group justify="space-between" wrap="wrap" gap="xs">
+          <Text size="sm">{t('siteswap.transform.asSiteswap')}</Text>
+          <SiteswapLink pattern={siteswap.notation} />
+        </Group>
+        <Text size="sm" c="dimmed">
+          {t('siteswap.transform.prechacProps', {
+            props: countOf('prop', siteswap.props ?? 0),
+            jugglers: result.jugglers,
+          })}
+        </Text>
+      </Stack>
+    </Paper>
   )
 }

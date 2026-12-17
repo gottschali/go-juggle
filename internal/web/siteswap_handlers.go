@@ -70,6 +70,10 @@ type transformOutput struct {
 	Body siteswapsvc.TransformResult
 }
 
+type prechacOutput struct {
+	Body siteswapsvc.PrechacResult
+}
+
 type infoOutput struct {
 	Body siteswap.Siteswap
 }
@@ -236,6 +240,24 @@ func registerSiteswapRoutes(api huma.API) {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		return &transformOutput{Body: *res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "prechac-siteswap",
+		Method:      http.MethodGet,
+		Path:        "/prechac/{pattern}",
+		Summary:     "Convert between a siteswap and Prechac notation",
+		Description: "Writes a vanilla siteswap juggled by several jugglers throwing in turn in Prechac notation (966 for two is 4.5p 3 3), or reads a Prechac pattern (4.5p 3 3, or PrechacThis's [p(4.5,1,7),p(3,0,3),p(3,0,3)]) as a siteswap.",
+		Extensions:  mcpExposed,
+	}, func(_ context.Context, input *struct {
+		Pattern  string `path:"pattern" maxLength:"512" example:"966" doc:"A vanilla siteswap, or a pattern in Prechac notation"`
+		Jugglers int    `query:"jugglers" default:"2" minimum:"2" maximum:"9" example:"2" doc:"How many jugglers share the pattern"`
+	}) (*prechacOutput, error) {
+		res, err := sss.Prechac(input.Pattern, input.Jugglers)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &prechacOutput{Body: *res}, nil
 	})
 
 	// The same ladder drawn as text, for printing or pasting.

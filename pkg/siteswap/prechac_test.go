@@ -1,0 +1,114 @@
+package siteswap
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
+)
+
+func TestVanillaPrechac(t *testing.T) {
+	for _, tc := range []struct {
+		pattern  string
+		jugglers int
+		want     string
+	}{
+		{"966", 2, "4.5p 3 3"},             // 3-count
+		{"975", 2, "4.5p 2.5p 3.5p"},       // Holy Grail
+		{"7", 2, "3.5p"},                   // ultimates
+		{"96677", 2, "4.5p 3 3.5p 3 3.5p"}, // PrechacThis's own example
+		{"75", 3, "7/3p₂ 5/3p₁"},           // three jugglers
+		{"a", 3, "10/3p₁"},
+		{"9", 3, "3"},
+	} {
+		t.Run(tc.pattern, func(t *testing.T) {
+			s := must.OK(NewVanilla(tc.pattern))(t)
+			p := must.OK(s.Prechac(tc.jugglers))(t)
+			assert.Equal(t, tc.want, p.String())
+			back := must.OK(p.Siteswap())(t)
+			assert.Equal(t, tc.pattern, back.Notation, "back to the siteswap")
+		})
+	}
+}
+
+func TestVanillaPrechacSharedFactor(t *testing.T) {
+	_, err := must.OK(NewVanilla("86"))(t).Prechac(2)
+	require.Error(t, err)
+	_, err = must.OK(NewVanilla("3"))(t).Prechac(1)
+	require.Error(t, err)
+}
+
+func TestInfoPrechac(t *testing.T) {
+	assert.Equal(t, "4.5p 3 3", must.OK(New("966"))(t).Prechac)
+	assert.Equal(t, "3 3 4.5p", must.OK(New("696"))(t).Prechac, "as written, not rotated")
+	assert.Empty(t, must.OK(New("86"))(t).Prechac, "an even period has none")
+	assert.Empty(t, must.OK(New("(4,2x)(2x,4)"))(t).Prechac, "nor a sync pattern")
+}
+
+func TestParsePrechac(t *testing.T) {
+	for _, tc := range []struct {
+		input    string
+		jugglers int
+		want     string // the pattern written back
+		siteswap string
+	}{
+		{"4.5p 3 3", 2, "4.5p 3 3", "966"},
+		{"4.5P,3,3", 2, "4.5p 3 3", "966"},
+		{"[p(4.5,1,7),p(3,0,3),p(3.5,1,6),p(3,0,3),p(3.5,1,6)]", 2, "4.5p 3 3.5p 3 3.5p", "96677"},
+		{"[ p(4.5, 1, 7), p(3, 0, 3), p(3, 0, 3) ]", 2, "4.5p 3 3", "966"},
+		{"7/3p2 5/3p1", 3, "7/3p₂ 5/3p₁", "75"},
+		{"7/3p₂ 5/3p₁", 3, "7/3p₂ 5/3p₁", "75"},
+		{"2.3p2 1.6p1", 3, "7/3p₂ 5/3p₁", "75"}, // cut short, as PrechacThis prints
+		{"2.33p2 1.67p1", 3, "7/3p₂ 5/3p₁", "75"},
+		// the jugglers throw together, the second a beat behind
+		{"4p 3", 2, "4p 3", "<4p3|34p>"},
+		// two beats behind, which repeating every two is no delay at all
+		{"3p 3 3p 3", 2, "3p 3 3p 3", "<3p33p3|3p33p3>"},
+	} {
+		t.Run(tc.input, func(t *testing.T) {
+			p := must.OK(ParsePrechac(tc.input, tc.jugglers))(t)
+			assert.Equal(t, tc.want, p.String())
+			s := must.OK(p.Siteswap())(t)
+			assert.Equal(t, tc.siteswap, s.Notation)
+		})
+	}
+}
+
+func TestParsePrechacInvalid(t *testing.T) {
+	for name, tc := range map[string]struct {
+		input    string
+		jugglers int
+	}{
+		"empty":                 {"", 2},
+		"one juggler":           {"3", 1},
+		"not a throw":           {"3 x", 2},
+		"pass lands off a beat": {"4p 3 3", 2},
+		"self lands off a beat": {"4.5 3 3", 2},
+		"not a multiple":        {"4.4p 3 3", 2},
+		"index too big":         {"3p3 3", 3},
+		"bad PrechacThis throw": {"[p(4.5,1)]", 2},
+		"zero denominator":      {"3/0", 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := ParsePrechac(tc.input, tc.jugglers)
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestPrechacSiteswapInvalid(t *testing.T) {
+	// lands where it should, but two props land together: 5.5p 3 3 is b66
+	_, err := must.OK(ParsePrechac("5.5p 3 3", 2))(t).Siteswap()
+	require.Error(t, err)
+}
+
+func TestPrechacBetweenBeats(t *testing.T) {
+	// four jugglers, period 2: two pairs, half a beat apart
+	_, err := must.OK(ParsePrechac("1.5p1 1.5p1", 4))(t).Siteswap()
+	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
+	// three jugglers throwing together, a pass two jugglers on
+	_, err = must.OK(ParsePrechac("3p2 3 3", 3))(t).Siteswap()
+	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
+}

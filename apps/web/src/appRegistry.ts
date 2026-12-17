@@ -152,6 +152,8 @@ export const siteswapTools: AppMeta[] = [
     to: '/apps/transform',
     Icon: TransformIcon,
     pattern: { supports: ['sync'] },
+    // Prechac notation, at PrechacThis's address: ?pattern=[p(4.5,1,7),...]&persons=2
+    subRoutes: ['prechac'],
     load: () => import('./components/SiteswapTransformPanel'),
   }),
   translated({

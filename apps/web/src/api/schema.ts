@@ -1740,6 +1740,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prechac/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Convert between a siteswap and Prechac notation
+         * @description Writes a vanilla siteswap juggled by several jugglers throwing in turn in Prechac notation (966 for two is 4.5p 3 3), or reads a Prechac pattern (4.5p 3 3, or PrechacThis's [p(4.5,1,7),p(3,0,3),p(3,0,3)]) as a siteswap.
+         */
+        get: operations["prechac-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile": {
         parameters: {
             query?: never;
@@ -5069,6 +5089,27 @@ export interface components {
              */
             until?: string;
         };
+        PrechacResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PrechacResult.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many jugglers share it
+             * @example 2
+             */
+            jugglers: number;
+            /**
+             * @description The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on)
+             * @example 4.5p 3 3
+             */
+            prechac: string;
+            /** @description The same pattern as a siteswap: vanilla when the jugglers throw in turn, 966 for 4.5p 3 3, passing when they throw together */
+            siteswap: components["schemas"]["Siteswap"] | null;
+        };
         PreviewPracticeImportRequest: {
             /**
              * Format: uri
@@ -5743,6 +5784,11 @@ export interface components {
              * @example ({4,4,4},{6,6})
              */
             polyrhythm_notation?: string;
+            /**
+             * @description For a vanilla pattern of odd period, the same juggled four handed by two jugglers throwing in turn, in Prechac notation: one juggler's throws, halved, p marking a pass. 966 is 4.5p 3 3
+             * @example 4.5p 3 3
+             */
+            prechac?: string;
             /**
              * Format: int64
              * @description Number of props
@@ -10746,6 +10792,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "prechac-siteswap": {
+        parameters: {
+            query?: {
+                /** @description How many jugglers share the pattern */
+                jugglers?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A vanilla siteswap, or a pattern in Prechac notation */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrechacResult"];
                 };
             };
             /** @description Error */

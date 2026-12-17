@@ -1369,6 +1369,52 @@
         ],
         "type": "object"
       },
+      "PrechacResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "/api/v1/schemas/PrechacResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "jugglers": {
+            "description": "How many jugglers share it",
+            "examples": [
+              2
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "prechac": {
+            "description": "The pattern in Prechac notation: what each juggler throws, heights in their own beats, p marking a pass (p2 one two jugglers on)",
+            "examples": [
+              "4.5p 3 3"
+            ],
+            "type": "string"
+          },
+          "siteswap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Siteswap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same pattern as a siteswap: vanilla when the jugglers throw in turn, 966 for 4.5p 3 3, passing when they throw together"
+          }
+        },
+        "required": [
+          "prechac",
+          "jugglers",
+          "siteswap"
+        ],
+        "type": "object"
+      },
       "Siteswap": {
         "additionalProperties": false,
         "properties": {
@@ -1590,6 +1636,13 @@
             "description": "A sync pattern that is a polyrhythm, written as one: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) is ({4,4,4},{6,6})",
             "examples": [
               "({4,4,4},{6,6})"
+            ],
+            "type": "string"
+          },
+          "prechac": {
+            "description": "For a vanilla pattern of odd period, the same juggled four handed by two jugglers throwing in turn, in Prechac notation: one juggler's throws, halved, p marking a pass. 966 is 4.5p 3 3",
+            "examples": [
+              "4.5p 3 3"
             ],
             "type": "string"
           },
@@ -3070,6 +3123,72 @@
         "summary": "List a list's items in order",
         "tags": [
           "Lists"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/prechac/{pattern}": {
+      "get": {
+        "description": "Writes a vanilla siteswap juggled by several jugglers throwing in turn in Prechac notation (966 for two is 4.5p 3 3), or reads a Prechac pattern (4.5p 3 3, or PrechacThis's [p(4.5,1,7),p(3,0,3),p(3,0,3)]) as a siteswap.",
+        "operationId": "prechac-siteswap",
+        "parameters": [
+          {
+            "description": "A vanilla siteswap, or a pattern in Prechac notation",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "A vanilla siteswap, or a pattern in Prechac notation",
+              "examples": [
+                "966"
+              ],
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many jugglers share the pattern",
+            "explode": false,
+            "in": "query",
+            "name": "jugglers",
+            "schema": {
+              "default": 2,
+              "description": "How many jugglers share the pattern",
+              "examples": [
+                2
+              ],
+              "format": "int64",
+              "maximum": 9,
+              "minimum": 2,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrechacResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Convert between a siteswap and Prechac notation",
+        "tags": [
+          "Siteswap"
         ],
         "x-mcp": true
       }

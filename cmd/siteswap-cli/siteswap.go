@@ -22,7 +22,7 @@ func siteswapCommands() []*cobra.Command {
 	states.AddCommand(newGraphCmd())
 	return []*cobra.Command{
 		newDiagramCmd(), newInfoCmd(), newLadderCmd(), newGenerateCmd(), newTransitionCmd(),
-		states, newRetimeCmd(), newSlideCmd(), newEdgeCoverCmd(),
+		states, newRetimeCmd(), newSlideCmd(), newPrechacCmd(), newEdgeCoverCmd(),
 	}
 }
 
@@ -425,6 +425,44 @@ Examples:
 			return printTransformed(cmd, res, err, asJSON)
 		},
 	}
+	addJSONFlag(cmd, &asJSON)
+	return cmd
+}
+
+func newPrechacCmd() *cobra.Command {
+	var asJSON bool
+	var jugglers int
+	cmd := &cobra.Command{
+		Use:   "prechac pattern",
+		Short: "Convert between a siteswap and Prechac notation.",
+		Long: `Write a vanilla siteswap, juggled by several jugglers throwing in turn,
+in Prechac notation: one juggler's throws, in their own beats, p marking a
+pass. Or read a Prechac pattern, also as PrechacThis writes it, as a siteswap.
+
+Examples:
+  prechac 966                        # 4.5p 3 3
+  prechac 75 --jugglers 3            # 7/3p₂ 5/3p₁
+  prechac "4p 3"                     # <4p3|34p>
+  prechac "[p(4.5,1,7),p(3,0,3),p(3,0,3)]"  # 966`,
+		Args:        cobra.ExactArgs(1),
+		Annotations: mirrors("", "prechac-siteswap"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			res, err := sss.Prechac(args[0], jugglers)
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				return printJSON(cmd.OutOrStdout(), res)
+			}
+			o := stdout(cmd)
+			o.Printf("%-10s %s\n", "Prechac:", res.Prechac)
+			o.Printf("%-10s %s\n", "Siteswap:", res.Siteswap.Notation)
+			o.Printf("%-10s %d\n", "Jugglers:", res.Jugglers)
+			o.Printf("%-10s %d\n", "Props:", res.Siteswap.Props)
+			return o.err
+		},
+	}
+	cmd.Flags().IntVarP(&jugglers, "jugglers", "j", 2, "How many jugglers share the pattern")
 	addJSONFlag(cmd, &asJSON)
 	return cmd
 }

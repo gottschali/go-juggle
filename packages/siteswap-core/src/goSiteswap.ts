@@ -57,6 +57,8 @@ export interface GoSiteswapApi {
   retime(pattern: string, rhythm: string): RawResult | Promise<RawResult>
   /** The pattern with one hand moved a beat, between async and sync. */
   slide(pattern: string): RawResult | Promise<RawResult>
+  /** A vanilla siteswap in Prechac notation for some jugglers, or a Prechac pattern as a siteswap. */
+  prechac(pattern: string, jugglers: string): RawResult | Promise<RawResult>
   /** The repeat and swap steps that lead from the root pattern to the target. */
   derive(target: string, root: string): RawResult | Promise<RawResult>
   /** Swaps the landing sites of the throws at two beats, or fails with why not. */
@@ -96,6 +98,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   ladderText: true,
   retime: true,
   slide: true,
+  prechac: true,
   derive: true,
   swapSites: true,
   repeatPattern: true,

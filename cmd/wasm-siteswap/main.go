@@ -159,6 +159,17 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// prechac(pattern, jugglers) is a vanilla siteswap in Prechac notation,
+	// or a Prechac pattern as a siteswap.
+	"prechac": func(args []js.Value) any {
+		jugglers, err := strconv.Atoi(args[1].String())
+		if err != nil {
+			return result(nil, fmt.Errorf("invalid jugglers: %s", args[1].String()))
+		}
+		res, err := svc.Prechac(args[0].String(), jugglers)
+		return result(res, err)
+	},
+
 	// derive(target, root) is the repeat and swap steps from root to target.
 	"derive": func(args []js.Value) any {
 		res, err := svc.DeriveSteps(args[0].String(), args[1].String())

@@ -220,6 +220,19 @@ var generatedTools = []toolSpec{
 		},
 	},
 	{
+		Name:        "prechac_siteswap",
+		Title:       "Convert between a siteswap and Prechac notation",
+		Description: "Writes a vanilla siteswap juggled by several jugglers throwing in turn in Prechac notation (966 for two is 4.5p 3 3), or reads a Prechac pattern (4.5p 3 3, or PrechacThis's [p(4.5,1,7),p(3,0,3),p(3,0,3)]) as a siteswap.",
+		Method:      "GET",
+		Path:        "/prechac/{pattern}",
+		ReadOnly:    true,
+		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"jugglers\":{\"default\":2,\"description\":\"How many jugglers share the pattern\",\"examples\":[2],\"format\":\"int64\",\"maximum\":9,\"minimum\":2,\"type\":\"integer\"},\"pattern\":{\"description\":\"A vanilla siteswap, or a pattern in Prechac notation\",\"examples\":[\"966\"],\"maxLength\":512,\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}"),
+		Params: []paramSpec{
+			{Name: "pattern", In: "path", Required: true, IsArray: false, Explode: true},
+			{Name: "jugglers", In: "query", Required: false, IsArray: false, Explode: false},
+		},
+	},
+	{
 		Name:        "retime_siteswap",
 		Title:       "Re-time a pattern onto the beats of a rhythm",
 		Description: "Converts a solo pattern onto the beats of a polyrhythm (e.g. 4:3 or 3:2) and returns the transformed siteswap.",

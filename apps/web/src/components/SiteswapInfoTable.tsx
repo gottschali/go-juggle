@@ -236,6 +236,21 @@ export function SiteswapInfoTable({
               </Tooltip>
             </Row>
           ) : null}
+          {/* The same, two jugglers taking turns, as one juggler's throws. */}
+          {info.prechac && looksLikePassing(info) ? (
+            <Row label={t('siteswap.info.prechac')} term="prechac">
+              <Tooltip label={t('siteswap.info.prechacOpen')}>
+                <Anchor
+                  component={Link}
+                  to={`/apps/transform/prechac?pattern=${encodeURIComponent(info.notation)}`}
+                  size="sm"
+                  ff="monospace"
+                >
+                  {info.prechac}
+                </Anchor>
+              </Tooltip>
+            </Row>
+          ) : null}
         </>
       ) : null}
     </>

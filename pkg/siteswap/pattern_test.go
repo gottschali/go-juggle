@@ -65,7 +65,7 @@ func eachVanilla(fn func(*VanillaSiteswap)) {
 }
 
 // vanillaOnly are the Siteswap fields only VanillaSiteswap fills in.
-var vanillaOnly = []string{"Name", "Difficulty", "Inverse", "Entry", "Exit", "IsScramblable", "PassingInterface"}
+var vanillaOnly = []string{"Name", "Difficulty", "Inverse", "Entry", "Exit", "IsScramblable", "PassingInterface", "Prechac"}
 
 // TestPatternMatchesVanilla is the one check that the general pattern
 // model agrees with VanillaSiteswap's own code, on every throw sequence of

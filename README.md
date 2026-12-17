@@ -274,5 +274,7 @@ In no particular oder:
 
 - [siteswap.js](https://github.com/neunato/siteswap.js) by _neunato_, inspiration for the siteswap api and states generation
 
+- _Christophe Prechac_, whose idea Prechac notation is, and [PrechacThis](https://github.com/prechac/prechacthis) by _Jochen Pfeiffer_ and _flowma_ with its rewrite [prechac_this](https://github.com/jjochen/prechac_this) (MIT) by _Jochen Pfeiffer_: the notation and link format the Prechac conversion follows. [passist](https://github.com/helbling/passist) by _Christian Helbling_ showed the link from a four-handed siteswap to it.
+
 - _everyone_ else I forgot to mention here
 
