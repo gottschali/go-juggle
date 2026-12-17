@@ -300,10 +300,9 @@ export function TrickProgressionChart({
         l.eta ? (
           <Text key={l.goal.id} size="xs">
             {t(
-              l.goal.deadline ? 'goalProgressEstimateWithDeadline' : 'goalProgressEstimate',
               l.goal.deadline
-                ? '{{goal}} {{target}}: about {{format}} at this rate{{deadline}}.'
-                : '{{goal}} {{target}}: about {{format}} at this rate.',
+                ? 'shared.goalProgressEstimateWithDeadline'
+                : 'shared.goalProgressEstimate',
               {
                 goal: entityName('goal', 1, 'title'),
                 target: format(l.target),
