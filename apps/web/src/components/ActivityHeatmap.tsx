@@ -7,6 +7,7 @@ import { activityAchievementColor, activityPalette, milestoneColor } from '../co
 import { ActivityDay } from './ActivityDay'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { listParts } from '../lib/translationText'
 
 const CELL = 12
 const GAP = 3
@@ -50,22 +51,16 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
   const when = dayFormat.format(date)
   const milestones = achieved.filter((a) => a.goal.milestone).length
   const plain = achieved.length - milestones
-  const goals =
-    (milestones > 0
-      ? i18next.t('practice.activityHeatmap.countMilestonesReached', { count: milestones })
-      : '') +
-    (plain > 0 ? i18next.t('practice.activityHeatmap.countGoalsAchieved', { count: plain }) : '')
-  if (!day)
-    return i18next.t('practice.activityHeatmap.whenNoPractice', {
-      when,
-      goals,
-    })
-  const parts = []
-  if (day.logs > 0) parts.push(i18next.t('practice.activityHeatmap.countLogs', { count: day.logs }))
-  if (day.sessions > 0)
-    parts.push(i18next.t('practice.activityHeatmap.countSessions', { count: day.sessions }))
-  if (day.seconds > 0) parts.push(formatDuration(day.seconds))
-  return `${when}: ${parts.join(', ')}${goals}`
+  const summary = listParts([
+    !day && i18next.t('practice.activityHeatmap.noPractice'),
+    day && day.logs > 0 && i18next.t('common.countLogs', { count: day.logs }),
+    day && day.sessions > 0 && i18next.t('practice.countSessions', { count: day.sessions }),
+    day && day.seconds > 0 && formatDuration(day.seconds),
+    milestones > 0 &&
+      i18next.t('practice.activityHeatmap.countMilestonesReached', { count: milestones }),
+    plain > 0 && i18next.t('practice.activityHeatmap.countGoalsAchieved', { count: plain }),
+  ])
+  return i18next.t('common.labelled', { label: when, value: summary })
 }
 
 /**

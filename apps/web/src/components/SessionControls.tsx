@@ -68,7 +68,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         onClick={() => (forgotten ? setAsking(true) : end.mutate())}
         loading={end.isPending}
       >
-        {t('practice.endSession2')}
+        {t('practice.endSessionButton')}
       </Button>
       {forgotten ? (
         <EndSessionDialog

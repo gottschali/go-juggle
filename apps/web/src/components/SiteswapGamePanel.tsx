@@ -106,6 +106,7 @@ import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapReel } from './SiteswapReel'
 import { StatusMark } from './StatusMark'
 import { Trans, useTranslation } from 'react-i18next'
+import { withColon } from '../lib/translationText'
 
 // The graph view pulls in the force layout, so it loads only when asked for.
 const SiteswapStateGraph = lazy(() =>
@@ -1039,8 +1040,8 @@ function GameRun({
           {GAME_OVER_TEXT[state.reason]}.{' '}
           {hardcore && mode === 'levels'
             ? lives > 1
-              ? t('game.countLivesLeft', { count: lives - 1 })
-              : t('game.noLivesLeft')
+              ? `${t('game.countLivesLeft', { count: lives - 1 })} `
+              : `${t('game.noLivesLeft')} `
             : ''}
           {touch ? t('game.tapStageTry') : t('game.pressEnterClick')}
         </StageBanner>
@@ -1051,7 +1052,7 @@ function GameRun({
             ? level.number < LEVELS.length
               ? t('game.levelNumberCompleteNext', { number: level.number })
               : t('game.finishedGame')
-            : t('game.playedWholePattern')}
+            : t('game.playedWholePattern')}{' '}
           {touch ? t('game.tapStagePlay') : t('game.pressEnterClickPlay')}
         </StageBanner>
       )}
@@ -1505,10 +1506,10 @@ function ExpectedSwipe({
         fontSize={16}
         fill={color}
       >
-        {t('game.expected')} {throwToChar(height)}
+        {withColon(t('game.expected'))} {throwToChar(height)}
         {detected !== null && (
           <tspan x={`${endX}%`} dy={20} fill={themeVar(dangerColor)}>
-            {t('game.detected')} {throwToChar(detected)}
+            {withColon(t('game.detected'))} {throwToChar(detected)}
           </tspan>
         )}
       </text>

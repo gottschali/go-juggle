@@ -68,7 +68,7 @@ export const All: Story = {
             </Stack>
           ))}
         </Group>
-        <Title order={4}>{t('common.siteswapTools')}</Title>
+        <Title order={4}>{t('app.siteswapTools')}</Title>
         <SiteswapToolsIcon size={size} weight={weight} aria-hidden />
         <Title order={4}>{t('common.propCount')}</Title>
         <Group gap="lg">

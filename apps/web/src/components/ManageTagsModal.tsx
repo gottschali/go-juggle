@@ -153,7 +153,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           <DeleteConfirmModal
             opened={confirmingDelete}
             onClose={() => setConfirmingDelete(false)}
-            what={t('tricks.manageTags.tagName', { name: tag.name })}
+            what={t('common.theTag', { name: tag.name })}
             onConfirm={async () => {
               await deleteTag(tag.id)
               invalidate()
@@ -232,7 +232,7 @@ export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose:
   const tags = tagsQuery.data ?? []
 
   return (
-    <Modal opened={opened} onClose={onClose} title={t('tricks.manageTags2')}>
+    <Modal opened={opened} onClose={onClose} title={t('tricks.manageTags.title')}>
       <Stack gap="xs">
         <Group gap={4}>
           <Text size="xs" c="dimmed">

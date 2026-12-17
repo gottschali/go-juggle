@@ -4,7 +4,7 @@ import { groupByArrival, type JugglingCard } from '../lib/jugglingCards'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsPalette.module.css'
 import { validTextColor } from '../colors'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 
 interface JugglingCardsPaletteProps {
   cards: JugglingCard[]
@@ -93,15 +93,15 @@ function CardGroup({
   showLabel: boolean
   disabled?: boolean
 }) {
-  const { t } = useTranslation()
   return (
     <div>
       {showLabel && (
         <Text size="xs" c="dimmed" mb={4}>
-          {t('cards.state')}{' '}
-          <Text component="span" fw={600}>
-            {compositionLabel(arrival)}
-          </Text>
+          <Trans
+            i18nKey="cards.fromState"
+            values={{ state: compositionLabel(arrival) }}
+            components={{ state: <Text component="span" fw={600} /> }}
+          />
         </Text>
       )}
       <SimpleGrid cols={{ base: 3, sm: 5, md: 7, lg: 9 }} spacing="xs">

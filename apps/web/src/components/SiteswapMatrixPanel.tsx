@@ -28,6 +28,7 @@ import { useNumberDraft } from '../hooks/useNumberDraft'
 import { useUrlState } from '../lib/urlState'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { withColon } from '../lib/translationText'
 
 const cellDataState = (selectable: boolean, state: ReturnType<typeof cellStateAt>) => {
   if (!selectable) return 'invalid'
@@ -166,7 +167,7 @@ export default function SiteswapMatrixPanel() {
       {siteswap && (
         <Group gap="xs">
           <Text size="sm" c="dimmed">
-            {t('siteswap.matrix.selectedSiteswap')}
+            {withColon(t('siteswap.matrix.selectedSiteswap'))}
           </Text>
           <SiteswapLink pattern={siteswap}>
             <Text span fw={700}>

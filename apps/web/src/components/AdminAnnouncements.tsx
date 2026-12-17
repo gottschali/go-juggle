@@ -166,8 +166,10 @@ function AnnouncementRow({
           relativeTime: relativeTime(a.publishAt),
         })
   const ends = a.expiresAt
-    ? ` · ${status === 'expired' ? 'expired' : 'expires'} ${relativeTime(a.expiresAt)}`
-    : ''
+    ? status === 'expired'
+      ? t('admin.announcements.expiredWhen', { relativeTime: relativeTime(a.expiresAt) })
+      : t('admin.announcements.expiresWhen', { relativeTime: relativeTime(a.expiresAt) })
+    : null
   return (
     <Paper p="sm" radius="md">
       <Stack gap={6}>
@@ -194,9 +196,15 @@ function AnnouncementRow({
           </Text>
         ) : null}
         <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-          {a.author ?? t('admin.announcements.formerAdmin')}{' '}
-          {t('admin.announcements.showsEndsDismissed', { shows, ends, dismissals: a.dismissals })}
-          {a.link ? t('admin.announcements.linksLink', { link: a.link }) : ''}
+          {[
+            a.author ?? t('admin.announcements.formerAdmin'),
+            shows,
+            ends,
+            t('admin.announcements.dismissedBy', { dismissals: a.dismissals }),
+            a.link && t('admin.announcements.linksTo', { link: a.link }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       </Stack>
     </Paper>

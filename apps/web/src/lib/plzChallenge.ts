@@ -7,7 +7,7 @@ import i18next from 'i18next'
 
 export const PLZ_CHALLENGE: ChallengeSpec = {
   get name() {
-    return i18next.t('plz.challenge2')
+    return i18next.t('plz.challengeName')
   },
   get description() {
     return i18next.t('plz.juggleSwissPostal')

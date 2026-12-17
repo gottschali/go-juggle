@@ -195,7 +195,7 @@ function GeneratePreview() {
   return (
     <Stack gap="xs">
       <Text size="sm" c="dimmed">
-        {t('landing.previews.fewPatterns3')}
+        {t('landing.previews.fewPatternsExample')}
       </Text>
       {exampleGenerated.map(({ notation, entry, exit }) => (
         <Group key={notation} gap="xs">
@@ -240,7 +240,7 @@ function GraphPreview() {
   const { t } = useTranslation()
   const graphUrl = (scheme: 'light' | 'dark') =>
     `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}landing/state-graph-531-${scheme}.webp`
-  const alt = t('landing.previews.stateGraph3')
+  const alt = t('landing.previews.stateGraphExample')
   return (
     <Stack gap="xs" align="center">
       {/* The screenshots' own size, so the space is held while they load. */}

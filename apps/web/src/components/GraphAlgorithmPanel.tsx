@@ -22,9 +22,7 @@ import {
 } from '../lib/graphAlgorithms'
 import { SiteswapLink } from './SiteswapLink'
 import { Term } from './Term'
-import { useTranslation } from 'react-i18next'
-
-const HINT = 'Click a state in the graph, or choose here.'
+import { useTranslation, Trans } from 'react-i18next'
 
 function WalkSummary({ walk }: { walk: GraphWalk }) {
   const { t } = useTranslation()
@@ -41,10 +39,9 @@ function WalkSummary({ walk }: { walk: GraphWalk }) {
       })
   return (
     <Text size="sm">
-      {shape}
       {walk.repeated > 0
-        ? t('graph.algorithm.repeatingCountTransitions', { count: walk.repeated })
-        : '.'}
+        ? t('graph.algorithm.shapeRepeating', { shape, count: walk.repeated })
+        : t('common.sentence', { text: shape })}
       {walk.parts
         ? t('graph.algorithm.betweenThemPatterns', {
             between,
@@ -165,8 +162,8 @@ export function GraphAlgorithmPanel({
                     {t('common.start')} <Term id="state">{t('graph.state')}</Term>
                   </>
                 }
-                description={HINT}
-                placeholder={capitalizeFirst(t('graph.algorithm.groundState'))}
+                description={t('graph.algorithm.hint')}
+                placeholder={capitalizeFirst(t('common.groundState'))}
                 searchable
                 clearable
                 limit={12}
@@ -212,10 +209,15 @@ export function GraphAlgorithmPanel({
               <MultiSelect
                 label={
                   <>
-                    <Term id="state">{t('common.states')}</Term> {t('graph.algorithm.passThrough')}
+                    <Trans
+                      i18nKey="graph.algorithm.statesToPass"
+                      components={{ term: <Term id="state" /> }}
+                    />
                   </>
                 }
-                description={options.open ? t('graph.algorithm.hINTStartsFirst', { HINT }) : HINT}
+                description={
+                  options.open ? t('graph.algorithm.hintOpenWalk') : t('graph.algorithm.hint')
+                }
                 placeholder={options.states.length > 0 ? undefined : '111'}
                 searchable
                 limit={12}

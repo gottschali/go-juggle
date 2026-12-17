@@ -12,7 +12,7 @@ import { ChallengeBar } from './SiteswapChallenge'
 import { DEFAULT_PLZ_PAGE_SIZE, PlzTable, type PlzTableView, type PlzViewMode } from './PlzTable'
 import { useUrlState } from '../lib/urlState'
 import { dangerColor } from '../colors'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 
 // leaflet is only needed here, keep it out of the main bundle
 const PlzMap = lazy(() => import('./PlzMap'))
@@ -50,7 +50,7 @@ export default function PlzSiteswapsPanel() {
     return (
       <Alert
         color={dangerColor}
-        title={t('common.unableLoadNoun', {
+        title={t('common.loadNounFailed', {
           noun: t('plz.dataset'),
         })}
       >
@@ -68,10 +68,11 @@ export default function PlzSiteswapsPanel() {
         pitch={t('plz.collectThemPLZ')}
         summary={
           <>
-            <Text span fw={600}>
-              {entries.length}
-            </Text>{' '}
-            {t('plz.postalCodesValid')}
+            <Trans
+              i18nKey="plz.postalCodesValid"
+              count={entries.length}
+              components={{ count: <Text span fw={600} /> }}
+            />
             {visibleEntries.length !== entries.length ? (
               <Text span c="dimmed">
                 {' '}

@@ -19,7 +19,7 @@ import {
 } from '../../lib/progression'
 import { useTranslation } from 'react-i18next'
 import { entityName } from '../../lib/entityName'
-import i18next from 'i18next'
+import { withColon } from '../../lib/translationText'
 
 interface TrickProgressionChartProps {
   /** The trick's logs, any order; the chart groups them by day. */
@@ -38,15 +38,13 @@ const GOAL_ETA_CHART_DAYS = 90
 
 const DAY_MS = 86_400_000
 
-/** How a goal's predicted day sits with its deadline. */
-const deadlineNote = (eta: Date, deadline: Date) =>
-  eta.getTime() <= deadline.getTime()
-    ? i18next.t('tricks.progressionChart.beforeFormatDeadline', {
-        format: dateFormat.format(deadline),
-      })
-    : i18next.t('tricks.progressionChart.afterFormatDeadline', {
-        format: dateFormat.format(deadline),
-      })
+/** The estimate's key: how the predicted day sits with the goal's deadline. */
+const estimateKey = (eta: Date, deadline: string | null | undefined) =>
+  !deadline
+    ? 'tricks.progressionChart.estimate'
+    : eta.getTime() <= new Date(deadline).getTime()
+      ? 'tricks.progressionChart.estimateBeforeDeadline'
+      : 'tricks.progressionChart.estimateAfterDeadline'
 
 /** "359 catches" or "1m 51s". */
 const valueLabel = (metric: Metric, value: number) =>
@@ -261,7 +259,7 @@ export function TrickProgressionChart({
                   ) : null}
                   {record != null ? (
                     <Text size="xs">
-                      {t('tricks.progressionChart.record')} {format(record)}
+                      {withColon(t('common.record'))} {format(record)}
                     </Text>
                   ) : null}
                   {best == null && ahead != null ? (
@@ -299,19 +297,12 @@ export function TrickProgressionChart({
       {lines.map((l) =>
         l.eta ? (
           <Text key={l.goal.id} size="xs">
-            {t(
-              l.goal.deadline
-                ? 'tricks.progressionChart.goalTargetFormatRate'
-                : 'tricks.progressionChart.goalTargetFormat',
-              {
-                goal: entityName('goal', 1, 'title'),
-                target: format(l.target),
-                format: dateFormat.format(l.eta),
-                deadline: l.goal.deadline
-                  ? deadlineNote(l.eta, new Date(l.goal.deadline))
-                  : undefined,
-              },
-            )}
+            {t(estimateKey(l.eta, l.goal.deadline), {
+              goal: entityName('goal', 1, 'title'),
+              target: format(l.target),
+              eta: dateFormat.format(l.eta),
+              deadline: l.goal.deadline ? dateFormat.format(new Date(l.goal.deadline)) : '',
+            })}
           </Text>
         ) : null,
       )}

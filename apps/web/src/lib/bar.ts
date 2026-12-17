@@ -2,6 +2,7 @@ import type { Bar, CriterionStat, PlanEntry } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 import i18next from 'i18next'
+import { listParts } from './translationText'
 
 /**
  * A bar is what counts as having practiced a trick: a metric, a statistic
@@ -94,9 +95,13 @@ function quantity(bar: Bar, compact: boolean): string {
  * total".
  */
 export function barSummary(bar: Bar, { compact = false }: { compact?: boolean } = {}): string {
-  const side = bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : ''
-  const limit = isLimit(bar) ? (compact ? '\u2264' : i18next.t('practice.bar.atMost')) : ''
-  return `${limit}${quantity(bar, compact)}${side}`
+  const amount = quantity(bar, compact)
+  const text = !isLimit(bar)
+    ? amount
+    : compact
+      ? `\u2264${amount}`
+      : i18next.t('practice.bar.atMost', { amount })
+  return listParts([text, bar.side && sideLabel(bar.side).toLowerCase()])
 }
 
 /**

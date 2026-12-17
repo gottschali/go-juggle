@@ -54,7 +54,7 @@ export function MilestoneHighlight({ milestone }: { milestone: Achievement }) {
       ? null
       : milestone.metric === 'duration'
         ? formatDuration(milestone.target)
-        : t('goals.targetCatches2', {
+        : t('goals.targetInCatches', {
             count: milestone.target,
             target: milestone.target.toLocaleString(),
           })

@@ -103,7 +103,7 @@ export function BlogByline({
       <Text size="sm" c="dimmed">
         {t('blog.published', { published: formatDay(post.published) })}
         {withUpdated && post.updated
-          ? t('blog.updated', { updated: formatDay(post.updated) })
+          ? ` · ${t('blog.updated', { updated: formatDay(post.updated) })}`
           : null}
       </Text>
       <Group gap={4} wrap="nowrap">

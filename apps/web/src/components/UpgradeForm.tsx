@@ -19,7 +19,8 @@ export function UpgradeForm({ onDone }: { onDone?: () => void }) {
     validate: {
       email: isEmail(t('account.enterEmailAddress')),
       username: (value) => (USERNAME_PATTERN.test(value) ? null : t('account.notValidUsername')),
-      password: (value) => (value.length < 8 || value.length > 72 ? t('account.use872') : null),
+      password: (value) =>
+        value.length < 8 || value.length > 72 ? t('account.passwordLength') : null,
     },
     validateInputOnBlur: ['username'],
   })
@@ -54,7 +55,7 @@ export function UpgradeForm({ onDone }: { onDone?: () => void }) {
         />
         <PasswordInput
           label={t('account.password')}
-          description={t('account.872Characters')}
+          description={t('account.passwordLength')}
           autoComplete="new-password"
           withAsterisk
           key={form.key('password')}

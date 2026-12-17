@@ -5,14 +5,14 @@ import i18next from 'i18next'
 export function shortcutsFor(phase: Practice['phase']): [what: string, keys: string][] {
   if (phase === 'stopped') {
     return [
-      [i18next.t('practice.shortcuts.playPause'), i18next.t('practice.shortcuts.spaceK')],
+      [i18next.t('common.playPause'), i18next.t('practice.shortcuts.spaceK')],
       [i18next.t('practice.shortcuts.stepFrame'), '← →'],
       [i18next.t('practice.shortcuts.jump1S'), i18next.t('practice.shortcuts.shift')],
       [i18next.t('practice.shortcuts.jump5S'), 'J  L'],
       [i18next.t('practice.shortcuts.clipStartEnd'), '[  ]'],
       [i18next.t('practice.shortcuts.backClipStart'), 'Home'],
       [i18next.t('common.backLive'), 'Enter'],
-      [i18next.t('practice.shortcuts.drawPicture'), 'D'],
+      [i18next.t('common.drawPicture'), 'D'],
       [i18next.t('practice.shortcuts.mirrorCropFull'), i18next.t('practice.shortcuts.mCF')],
     ]
   }

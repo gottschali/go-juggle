@@ -77,8 +77,8 @@ export function TrickCard({
   const { t } = useTranslation()
   const facts = [
     passingInterface
-      ? t('tricks.passingInterfacePassingInterface', {
-          passingInterface: formatPassingInterface(passingInterface),
+      ? t('common.passingInterfaceValue', {
+          passing: formatPassingInterface(passingInterface),
         })
       : null,
     trick.props != null ? t('common.countProps', { count: trick.props }) : null,
@@ -426,7 +426,7 @@ export function TrickTable({
           },
           {
             accessor: 'tags',
-            title: t('common.tags'),
+            title: entityName('tag', 2, 'title'),
             width: 170,
             render: ({ trick }) => <TagBadges tags={tagsOf(trick)} />,
           },

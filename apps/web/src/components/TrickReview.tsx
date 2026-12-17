@@ -203,13 +203,12 @@ function ScheduleSummary({ review }: { review: Review }) {
       ) : null}
       {schedule.lapses > 0 ? (
         <StatusMark color={overdueColor}>
-          {schedule.lapses}{' '}
-          {schedule.lapses === 1 ? t('plans.review.lapse') : t('plans.review.lapses')}
+          {t('plans.review.countLapses', { count: schedule.lapses })}
         </StatusMark>
       ) : null}
       {schedule.lastReviewedAt ? (
         <Text size="xs" c="dimmed">
-          {t('plans.review.lastGraded')} {relativeTime(schedule.lastReviewedAt)}
+          {t('plans.review.lastGraded', { when: relativeTime(schedule.lastReviewedAt) })}
         </Text>
       ) : null}
     </Group>
@@ -260,7 +259,7 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
       <Table.Td>
         {event.sessionId ? (
           <Anchor component={Link} to={sessionHref(event.sessionId)} size="xs">
-            {t('plans.review.session')}
+            {lowercaseFirst(t('common.session'))}
           </Anchor>
         ) : null}
       </Table.Td>
@@ -380,7 +379,7 @@ export function TrickReview({ trick }: { trick: Trick }) {
           {criterion ? <BarMark bar={criterion.bar} /> : null}
           {review?.schedule ? (
             <StatusMark icon={DueIcon} color={dueColor}>
-              {lowercaseFirst(t('plans.review.due2'))} {relativeTime(review.schedule.dueAt)}
+              {t('plans.review.dueWhen', { when: relativeTime(review.schedule.dueAt) })}
             </StatusMark>
           ) : null}
           {opened ? <MoveUpIcon size={14} /> : <MoveDownIcon size={14} />}
@@ -393,7 +392,7 @@ export function TrickReview({ trick }: { trick: Trick }) {
           ) : reviewQuery.error ? (
             <Alert
               color={dangerColor}
-              title={t('common.unableLoadNoun', {
+              title={t('common.loadNounFailed', {
                 noun: lowercaseFirst(t('common.review')),
               })}
             >

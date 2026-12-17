@@ -18,6 +18,7 @@ import type { PracticeMapPoint } from '../../api/profile'
 import type { EdgePin } from '../../api/edge'
 import { sessionHref } from '../../lib/routes'
 import { useTranslation } from 'react-i18next'
+import { listParts } from '../../lib/translationText'
 
 type Point = PracticeMapPoint & {
   sessionId?: string
@@ -142,8 +143,10 @@ function EdgePins({ pins }: { pins: EdgePin[] }) {
           </Anchor>
           {pin.startDate && <Text size="sm">{pin.startDate}</Text>}
           <Text size="sm" c="dimmed">
-            {t('profile.map.jugglingEdgeRole', { role: pin.role })}
-            {pin.approximate && t('profile.map.approximatePlace')}
+            {listParts([
+              t('profile.map.jugglingEdgeRole', { role: pin.role }),
+              pin.approximate && t('profile.map.approximatePlace'),
+            ])}
           </Text>
         </Stack>
       </Popup>

@@ -11,6 +11,7 @@ import { ListIcon } from './ListIcon'
 import { NewListModal } from './ListForm'
 import { useTranslation } from 'react-i18next'
 import { entityName } from '../lib/entityName'
+import { withEllipsis } from '../lib/translationText'
 
 interface ListMembershipMenuProps {
   /** Ids of the user's lists that already hold the item. */
@@ -116,7 +117,7 @@ function ListMembershipMenu({
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            {t('common.newEntity2', { entity: entityName('list', 1) })}
+            {withEllipsis(t('common.newEntity', { entity: entityName('list', 1) }))}
           </Menu.Item>
           {onAddToRoutine ? <RoutineMenuItems onAdd={onAddToRoutine} /> : null}
         </Menu.Dropdown>

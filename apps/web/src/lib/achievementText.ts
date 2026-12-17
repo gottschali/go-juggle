@@ -65,7 +65,7 @@ export function achievementShareText(achievement: Achievement) {
       ? ''
       : achievement.metric === 'duration'
         ? formatDuration(achievement.target)
-        : i18next.t('goals.targetCatches2', {
+        : i18next.t('goals.targetInCatches', {
             count: achievement.target,
             target: achievement.target.toLocaleString(),
           })

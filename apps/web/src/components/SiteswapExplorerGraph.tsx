@@ -161,7 +161,7 @@ export function SiteswapExplorerGraph({
             fill={DIMMED}
             fontWeight="700"
           >
-            {t('explorer.period', { period })}
+            {t('common.periodValue', { period })}
           </text>
         ))}
         {edges.map((edge) => {

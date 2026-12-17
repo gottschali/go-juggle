@@ -14,6 +14,7 @@ import { accountName } from '../lib/accounts'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 import { useTranslation, Trans } from 'react-i18next'
+import { entityName } from '../lib/entityName'
 
 const PracticeMap = lazy(() => import('./profile/PracticeMap'))
 
@@ -104,7 +105,7 @@ export default function PublicProfilePage() {
             </Stack>
           )}
           {lists.data && lists.data.lists.length > 0 ? (
-            <ListGroup title={t('common.lists')} lists={lists.data.lists} />
+            <ListGroup title={entityName('list', 2, 'title')} lists={lists.data.lists} />
           ) : null}
           {/* The app's own accounts practise nothing: no stats or map. */}
           {data.builtIn ? null : <ProfileStats stats={data.stats} badges={data.badges} />}

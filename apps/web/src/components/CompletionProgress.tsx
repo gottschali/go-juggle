@@ -1,7 +1,7 @@
 import { Group, Progress, Text, Tooltip } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { achievedColor, partialColor, partialTextColor } from '../colors'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 
 const pct = (f: number) => Math.round(f * 100)
 
@@ -63,10 +63,11 @@ export function CompletionProgress({
             {t('practice.completionProgress.complete')}
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={700} c={partialTextColor}>
-              {pct(relative)}%
-            </Text>{' '}
-            {t('practice.completionProgress.way')}
+            <Trans
+              i18nKey="practice.completionProgress.ofTheWay"
+              values={{ pct: pct(relative) }}
+              components={{ pct: <Text span fw={700} c={partialTextColor} /> }}
+            />
           </Text>
           {note}
         </Group>

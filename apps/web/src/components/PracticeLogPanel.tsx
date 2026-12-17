@@ -202,7 +202,7 @@ function SessionLogCount({ sessionId }: { sessionId: string }) {
   const query = useSessionLogs(sessionId)
   return (
     <Text size="xs" c="dimmed">
-      {query.data?.length ?? 0} {lowercaseFirst(t('common.logs'))}
+      {t('common.countLogs', { count: query.data?.length ?? 0 })}
     </Text>
   )
 }
@@ -301,7 +301,7 @@ function SessionList() {
             confirmLabel={
               endingForgotten === 'start'
                 ? t('practice.log.endStartNew')
-                : t('practice.endSession2')
+                : t('practice.endSessionButton')
             }
             onEnded={() => {
               if (endingForgotten === 'start') startMutation.mutate(uuidv7())
@@ -345,7 +345,7 @@ function SessionList() {
       <PracticeRoutines />
 
       <Text size="sm" fw={500}>
-        {t('common.sessions')}
+        {entityName('session', 2, 'title')}
       </Text>
 
       {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
@@ -396,7 +396,7 @@ function SessionList() {
             },
             {
               accessor: 'logs',
-              title: t('practice.log.logs'),
+              title: entityName('log', 2, 'title'),
               render: (session) => <SessionLogCount sessionId={session.id} />,
             },
           ]}
@@ -494,7 +494,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           <Title order={4}>
             {session
               ? formatSessionDateTime(session.startedAt)
-              : capitalizeFirst(t('practice.log.session'))}
+              : capitalizeFirst(t('common.session'))}
           </Title>
         </Group>
         {session ? (
@@ -662,7 +662,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          {t('practice.log.logs')}
+          {entityName('log', 2, 'title')}
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
           <Table verticalSpacing={4} highlightOnHover>

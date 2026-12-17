@@ -22,6 +22,7 @@ import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { PatternPreview } from './PatternPreview'
 import { useUrlState } from '../lib/urlState'
 import { Trans, useTranslation } from 'react-i18next'
+import { withColon } from '../lib/translationText'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
@@ -40,7 +41,7 @@ function MountainName({ entry }: { entry: MountainEntry }) {
       )}
       {imageCredit(entry) ? (
         <Text size="xs" c="dimmed">
-          {t('plz.picture')} {imageCredit(entry)}
+          {withColon(t('common.picture'))} {imageCredit(entry)}
         </Text>
       ) : null}
     </div>
@@ -62,7 +63,7 @@ export default function MountainSiteswapsPanel() {
     return (
       <Alert
         color={dangerColor}
-        title={t('common.unableLoadNoun', {
+        title={t('common.loadNounFailed', {
           noun: t('plz.mountains'),
         })}
       >
@@ -84,7 +85,7 @@ export default function MountainSiteswapsPanel() {
               i18nKey="plz.lengthMountainsWikipedias"
               values={{ length: entries.length }}
               components={{
-                link: (
+                anchor: (
                   <Anchor href={query.data?.source} target="_blank" rel="noopener noreferrer">
                     {' '}
                   </Anchor>
@@ -111,7 +112,7 @@ export default function MountainSiteswapsPanel() {
             disabled={visible.length === 0}
             onClick={() => setSaving(true)}
           >
-            {t('plz.saveList')}
+            {t('common.saveToList')}
           </Button>
         ) : null}
       </Group>

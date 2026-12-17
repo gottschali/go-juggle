@@ -234,10 +234,9 @@ function layoutCards(
 }
 
 const describe = (card: JugglingCard) =>
-  i18next.t('cards.arrivalDepartureVal', {
+  i18next.t(card.isThrow ? 'cards.withThrow' : 'cards.withoutThrow', {
     arrival: card.arrival.join(',') || i18next.t('common.empty'),
     departure: card.departure.join(',') || i18next.t('common.empty'),
-    val: card.isThrow ? i18next.t('cards.throw') : i18next.t('cards.noThrow'),
   })
 
 export interface JugglingCardsDiagramProps {

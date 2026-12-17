@@ -199,7 +199,9 @@ export function ListPathwayGraph({
           {picked
             ? t('graph.pathwayGraph.chooseWhatComes', { label: label(picked) })
             : t('graph.pathwayGraph.chooseItemComes')}
-          {suggestions.length > 0 && !picked && t('graph.pathwayGraph.dashedLinesPrerequisites')}
+          {suggestions.length > 0 &&
+            !picked &&
+            ` ${t('graph.pathwayGraph.dashedLinesPrerequisites')}`}
         </Text>
       ) : null}
       {center !== null ? (

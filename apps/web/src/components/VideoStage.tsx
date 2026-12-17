@@ -32,6 +32,7 @@ import type { Replay } from '../lib/practice/useReplay'
 import { VideoPracticeTimeline } from './VideoPracticeTimeline'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
+import { withShortcut } from '../lib/translationText'
 
 const pct = (value: number) => `${value * 100}%`
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
@@ -288,7 +289,11 @@ export function VideoStage({
       {kind !== 'idle' && (
         <>
           <StageButton
-            label={cropEditing ? t('video.stage.finishCroppingC') : t('video.stage.cropC')}
+            label={
+              cropEditing
+                ? withShortcut(t('video.stage.finishCropping'), 'C')
+                : withShortcut(t('video.stage.crop'), 'C')
+            }
             active={cropEditing}
             onVideo={onVideo}
             onClick={() => onCropEditing(!cropEditing)}
@@ -297,7 +302,11 @@ export function VideoStage({
           </StageButton>
           {kind === 'replay' && (
             <StageButton
-              label={paint.on ? t('video.stage.stopDrawingD') : t('video.stage.drawPictureD')}
+              label={
+                paint.on
+                  ? withShortcut(t('video.stage.stopDrawing'), 'D')
+                  : withShortcut(t('common.drawPicture'), 'D')
+              }
               active={paint.on}
               onVideo={onVideo}
               onClick={() => paint.setOn(!paint.on)}
@@ -307,7 +316,7 @@ export function VideoStage({
           )}
           {onMirror && (
             <StageButton
-              label={t('video.stage.mirrorM')}
+              label={withShortcut(t('video.stage.mirror'), 'M')}
               active={mirror}
               onVideo={onVideo}
               onClick={onMirror}
@@ -321,7 +330,11 @@ export function VideoStage({
             </StageButton>
           )}
           <Tooltip
-            label={fullscreen ? t('video.stage.exitFullScreen') : t('video.stage.fullScreenF')}
+            label={
+              fullscreen
+                ? withShortcut(t('common.exitFullScreen'), 'F')
+                : withShortcut(t('common.fullScreen'), 'F')
+            }
             withinPortal={false}
           >
             <Button
@@ -432,13 +445,13 @@ export function VideoStage({
       />
       <div className={classes.transport}>
         <StageButton
-          label={t('video.stage.previousFrame')}
+          label={withShortcut(t('video.stage.previousFrame'), '←')}
           onVideo={onVideo}
           onClick={() => player.step(-1 / 30)}
         >
           <FrameBackIcon size={16} />
         </StageButton>
-        <Tooltip label={t('video.stage.playPauseSpace')} withinPortal={false}>
+        <Tooltip label={withShortcut(t('common.playPause'), 'Space')} withinPortal={false}>
           <ActionIcon
             size={34}
             w={42}
@@ -454,7 +467,7 @@ export function VideoStage({
           </ActionIcon>
         </Tooltip>
         <StageButton
-          label={t('video.stage.nextFrame')}
+          label={withShortcut(t('video.stage.nextFrame'), '→')}
           onVideo={onVideo}
           onClick={() => player.step(1 / 30)}
         >

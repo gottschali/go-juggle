@@ -150,7 +150,7 @@ export function TrickProgress({
       <Stack gap={4} data-tour="goals">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {t('common.goals')}
+            {entityName('goal', 2, 'title')}
           </Text>
           <HelpLink topic="goals" label={t('tricks.progress.goalsReadLogs')} />
         </Group>

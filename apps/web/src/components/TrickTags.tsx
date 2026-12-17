@@ -169,7 +169,7 @@ export function TrickTags({
       <DeleteConfirmModal
         opened={removing !== null}
         onClose={() => setRemoving(null)}
-        what={t('tricks.tags.tagVal', { val: removing?.name ?? '' })}
+        what={t('common.theTag', { name: removing?.name ?? '' })}
         verb="remove"
         reversible
         onConfirm={() => (removing ? removeMutation.mutateAsync(removing.id) : Promise.resolve())}

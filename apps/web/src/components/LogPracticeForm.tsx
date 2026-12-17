@@ -214,7 +214,7 @@ export function LogPracticeForm({
               >
                 +{' '}
                 {otherMetric === 'duration'
-                  ? lowercaseFirst(t('practice.logPractice.time'))
+                  ? lowercaseFirst(t('common.time'))
                   : lowercaseFirst(t('common.catches'))}
               </UnstyledButton>
             </Tooltip>

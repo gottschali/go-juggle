@@ -196,14 +196,14 @@ function Chip({
       onClick={() => onSetState(next)}
       // Three states, so not aria-pressed: the label says which one,
       // and what a click changes it to.
-      aria-label={t('filters.heightFilter.nameValClickVal2', {
+      aria-label={t('filters.heightFilter.stateToggleLabel', {
         name,
-        val: STATE_LABELS[state].toLowerCase(),
-        val2: STATE_LABELS[next].toLowerCase(),
+        state: STATE_LABELS[state].toLowerCase(),
+        next: STATE_LABELS[next].toLowerCase(),
       })}
-      title={t('filters.heightFilter.nameValClick', {
+      title={t('filters.heightFilter.stateToggleTitle', {
         name,
-        val: STATE_LABELS[state].toLowerCase(),
+        state: STATE_LABELS[state].toLowerCase(),
       })}
       style={{
         ...CHIP_STYLES[state],

@@ -1,4 +1,3 @@
-import { lowercaseFirst } from '../lib/translationText'
 import {
   ActionIcon,
   Anchor,
@@ -20,7 +19,7 @@ import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { SiteswapLink } from './SiteswapLink'
 import { warningColor } from '../colors'
 import { StatusMark } from './StatusMark'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
 
 /** "3 balls, period 5" for a vanilla pattern, '' for anything else. */
@@ -112,17 +111,22 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
         </Text>
       ) : null}
       <Text size="xs" c="dimmed">
-        {list.patterns.length}{' '}
-        {list.patterns.length === 1 ? t('common.pattern') : t('common.patterns2')}
         {list.source ? (
-          <>
-            {' '}
-            {lowercaseFirst(t('lists.temporaryList.from'))}{' '}
-            <Anchor component={Link} to={list.source.href} inherit>
-              {list.source.label}
-            </Anchor>
-          </>
-        ) : null}
+          <Trans
+            i18nKey="lists.temporaryList.countPatternsFrom"
+            count={list.patterns.length}
+            values={{ source: list.source.label }}
+            components={{
+              anchor: (
+                <Anchor component={Link} to={list.source.href} inherit>
+                  {list.source.label}
+                </Anchor>
+              ),
+            }}
+          />
+        ) : (
+          t('common.countPatterns', { count: list.patterns.length })
+        )}
       </Text>
       <Table verticalSpacing={4} highlightOnHover>
         <Table.Tbody>

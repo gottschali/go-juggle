@@ -1,4 +1,4 @@
-import { capitalizeFirst } from '../lib/translationText'
+import { capitalizeFirst, listParts } from '../lib/translationText'
 import { entityName } from '../lib/entityName'
 import { Button, Group, Modal, ScrollArea, Stack, Text, Textarea } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -79,19 +79,21 @@ function summary(lines: PatternLineResult[], committed: boolean): string {
   const added = lines.filter(adds).length
   const renamedOnList = lines.filter((l) => l.outcome === 'renamedOnList').length
   const skipped = lines.length - added - renamedOnList
-  const what = i18next.t('siteswap.pastePatterns.addedCountPatterns', {
-    count: lines.length,
-    added,
-  })
-  const additions = `${committed ? 'Added' : 'Will add'} ${what}`
-  const names = i18next.t('siteswap.pastePatterns.valCountTricks', {
-    count: renamedOnList,
-    val: committed
-      ? i18next.t('siteswap.pastePatterns.named')
-      : i18next.t('siteswap.pastePatterns.name'),
-  })
+  const additions = i18next.t(
+    committed ? 'siteswap.pastePatterns.addedOf' : 'siteswap.pastePatterns.willAddOf',
+    { count: lines.length, added },
+  )
+  const names = i18next.t(
+    committed ? 'siteswap.pastePatterns.namedInPlace' : 'siteswap.pastePatterns.willNameInPlace',
+    { count: renamedOnList },
+  )
   const changes = renamedOnList === 0 ? additions : added === 0 ? names : `${additions}. ${names}`
-  return `${changes}${skipped > 0 ? i18next.t('siteswap.pastePatterns.skippingSkipped', { skipped }) : ''}.`
+  return i18next.t('common.sentence', {
+    text: listParts([
+      changes,
+      skipped > 0 && i18next.t('siteswap.pastePatterns.skipping', { skipped }),
+    ]),
+  })
 }
 
 interface PastePatternsModalProps {
@@ -241,9 +243,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
           <ErrorAlert error={check.error} title={t('siteswap.pastePatterns.checkPatternsFailed')} />
           <Group justify="space-between">
             <Text size="sm" c="dimmed">
-              {parsed.length > 0
-                ? t('siteswap.pastePatterns.countPatterns', { count: parsed.length })
-                : null}
+              {parsed.length > 0 ? t('common.countPatterns', { count: parsed.length }) : null}
             </Text>
             <Group gap="xs">
               <Button variant="subtle" onClick={close}>
