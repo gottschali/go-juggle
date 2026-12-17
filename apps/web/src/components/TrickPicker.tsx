@@ -18,6 +18,7 @@ import { CreatableSelect } from './CreatableSelect'
 import { TrickSearchModal } from './TrickSearchModal'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 /** The user's tricks, most recently practiced first, then the never practiced by name. */
 function byRecency(tricks: SuggestedTrick[]): SuggestedTrick[] {
@@ -161,7 +162,7 @@ export function TrickPicker({
       <CreatableSelect
         size={size}
         placeholder={placeholder}
-        aria-label={t('common.trick')}
+        aria-label={noun('trick', 1, 'title')}
         data={tricks.map((s) => ({ value: s.trick.id, label: label(s) }))}
         value={value || null}
         selectedLabel={selectedTrick ? trickLabel(selectedTrick) : undefined}

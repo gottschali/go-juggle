@@ -25,7 +25,8 @@ import { siteswapQueries } from '../api/siteswap'
 import { Term } from './Term'
 import { StatusMark } from './StatusMark'
 import { useTranslation, Trans } from 'react-i18next'
-import { lowercaseFirst } from '../lib/translationText'
+import { lowercaseFirst, withExample } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -535,7 +536,7 @@ export function StateDiagramVisualizer({
       <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
         <TextInput
           label={t('graph.stateDiagramVisualizer.highlightSiteswap')}
-          placeholder={t('common.eG531')}
+          placeholder={withExample('531')}
           value={pattern}
           onChange={(event) => onPatternChange(event.currentTarget.value)}
           w={{ base: '100%', xs: 220 }}
@@ -574,7 +575,7 @@ export function StateDiagramVisualizer({
           <Term id="ground-state">{lowercaseFirst(t('common.groundState'))}</Term>
         </span>
         <span className={styles.legendItem}>
-          <span className={styles.glyph}>·</span> <Term id="state">{t('graph.state')}</Term>
+          <span className={styles.glyph}>·</span> <Term id="state">{noun('state', 1)}</Term>
         </span>
         <span className={styles.legendItem}>
           <Trans i18nKey="graph.stateDiagramVisualizer.corridor">

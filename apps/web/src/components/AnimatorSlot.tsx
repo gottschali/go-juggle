@@ -35,6 +35,7 @@ import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 // The embed shows the whole scene; layers and the camera are the full
 // animator's to change.
@@ -44,7 +45,7 @@ const STAGE_HEIGHT = 340
 const PROP_OPTIONS: { label: string; value: PropType }[] = [
   {
     get label() {
-      return i18next.t('common.balls')
+      return noun('ball', 2, 'title')
     },
     value: 'ball',
   },
@@ -212,7 +213,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
           <Group gap="xs">
             <SegmentedControl
               size="xs"
-              aria-label={t('common.props')}
+              aria-label={noun('prop', 2, 'title')}
               value={settings.prop}
               onChange={(v) => setSettings((s) => ({ ...s, prop: v as PropType }))}
               data={PROP_OPTIONS}

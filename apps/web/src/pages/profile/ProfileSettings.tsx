@@ -27,7 +27,8 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { requestDeviceLocationAccess } from '../../lib/deviceLocation'
 import { publicProfileHref, trickHref } from '../../lib/routes'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../../lib/entityName'
+import { noun } from '../../lib/noun'
+import { loadingText, loadFailedText } from '../../lib/translationText'
 
 function signatureTrickID(link: string) {
   try {
@@ -220,7 +221,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
             onChange={(e) => update({ currentProjects: e.currentTarget.value })}
           />
           <Textarea
-            label={entityName('link', 2, 'title')}
+            label={noun('link', 2, 'title')}
             description={t('profile.settings.uRLPerLine')}
             value={links}
             onChange={(e) => setLinks(e.currentTarget.value)}
@@ -276,7 +277,13 @@ export function ProfileSettings() {
   const { t } = useTranslation()
   const profile = useQuery(profileQueries.settings())
   if (profile.isError)
-    return <ErrorAlert error={profile.error} title={t('profile.settings.loadProfileFailed')} />
-  if (!profile.data) return <Loader aria-label={t('profile.settings.loadingProfileSettings')} />
+    return (
+      <ErrorAlert
+        error={profile.error}
+        title={loadFailedText(t('profile.settings.profileSettings'))}
+      />
+    )
+  if (!profile.data)
+    return <Loader aria-label={loadingText(t('profile.settings.profileSettings'))} />
   return <ProfileForm settings={profile.data} />
 }

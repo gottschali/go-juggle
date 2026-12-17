@@ -1,4 +1,4 @@
-import { capitalizeFirst } from '../lib/translationText'
+import { capitalizeFirst, withExample } from '../lib/translationText'
 import {
   Alert,
   ActionIcon,
@@ -41,6 +41,7 @@ import { dangerColor, neutralColor, warningColor } from '../colors'
 import { LoginButton } from './LoginButton'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 /** What the counter is doing right now, in a sentence. */
 function statusText(counter: AudioCounterState): string {
@@ -112,8 +113,8 @@ export function AudioCounterView({
         <AudioPracticeMode practice={practice} onTrick={(label) => counter.setPattern(label)} />
       ) : (
         <TextInput
-          label={capitalizeFirst(t('audio.pattern'))}
-          placeholder={t('audio.eG5')}
+          label={capitalizeFirst(noun('pattern', 1, 'title'))}
+          placeholder={withExample(t('audio.fiveBallCascade'))}
           value={counter.pattern}
           onChange={(e) => counter.setPattern(e.currentTarget.value)}
           maw={320}
@@ -211,8 +212,8 @@ export function AudioCounterView({
             <Table withTableBorder withColumnBorders striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>{t('common.run')}</Table.Th>
-                  <Table.Th>{capitalizeFirst(t('audio.pattern'))}</Table.Th>
+                  <Table.Th>{noun('run', 1, 'title')}</Table.Th>
+                  <Table.Th>{capitalizeFirst(noun('pattern', 1, 'title'))}</Table.Th>
                   <Table.Th>{t('common.time')}</Table.Th>
                   <Table.Th>{t('common.catches')}</Table.Th>
                   <Table.Th>{t('audio.finished')}</Table.Th>

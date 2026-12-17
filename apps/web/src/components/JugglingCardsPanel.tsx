@@ -10,20 +10,14 @@ import { PropsBallPicker } from './PropsBallPicker'
 import { ReferenceList, type Reference } from './ReferenceList'
 import { useUrlState } from '../lib/urlState'
 import { useTranslation, Trans } from 'react-i18next'
-import i18next from 'i18next'
 
 const REFERENCES: Reference[] = [
   {
     id: 'bcks19',
-    get authors() {
-      return i18next.t('cards.sButlerJ')
-    },
-    get title() {
-      return i18next.t('cards.enumeratingMultiplexJuggling')
-    },
-    get venue() {
-      return i18next.t('cards.jIntegerSeq')
-    },
+    // A citation: the paper's own title, authors and journal, not UI text.
+    authors: 'S. Butler, J. Choi, K. Kim, K. Seo',
+    title: 'Enumerating Multiplex Juggling Patterns',
+    venue: 'J. Integer Seq. 22 (2019), Article 19.1.7',
     url: 'https://cs.uwaterloo.ca/journals/JIS/VOL22/Butler/butler12.html',
   },
 ]

@@ -14,6 +14,7 @@ import { profileQueries, setSessionCoordinates, type PracticeMapPoint } from '..
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { deviceLocation } from '../../lib/deviceLocation'
 import { useTranslation } from 'react-i18next'
+import { loadingText, loadFailedText } from '../../lib/translationText'
 
 const PracticeMap = lazy(() => import('./PracticeMap'))
 
@@ -59,7 +60,7 @@ function LocationForm({
   const draft = valid ? { latitude, longitude } : null
   return (
     <Stack>
-      <Suspense fallback={<Loader aria-label={t('common.loadingPinPicker')} />}>
+      <Suspense fallback={<Loader aria-label={loadingText(t('practice.pinPicker'))} />}>
         <PracticeMap points={draft ? [draft] : []} onPick={select} nearby={nearby} />
       </Suspense>
       <Group grow>
@@ -117,7 +118,10 @@ export function SessionLocationEditor({
   return (
     <Modal opened onClose={onClose} title={t('profile.sessionLocation.sessionMapPin')} size="lg">
       {points.isError ? (
-        <ErrorAlert error={points.error} title={t('profile.sessionLocation.loadSessionFailed')} />
+        <ErrorAlert
+          error={points.error}
+          title={loadFailedText(t('profile.sessionLocation.sessionLocation'))}
+        />
       ) : points.data ? (
         <LocationForm
           sessionId={sessionId}
@@ -126,7 +130,7 @@ export function SessionLocationEditor({
           onClose={onClose}
         />
       ) : (
-        <Loader aria-label={t('profile.sessionLocation.loadingSessionLocation')} />
+        <Loader aria-label={loadingText(t('profile.sessionLocation.sessionLocation'))} />
       )}
     </Modal>
   )

@@ -20,6 +20,7 @@ import { difficultyNarrows, MAX_DIFFICULTY, MIN_DIFFICULTY } from '../lib/trickF
 import { TrickFilterToolbar, TrickPropsFilter } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
 import { useTranslation } from 'react-i18next'
+import { loadFailedText } from '../lib/translationText'
 
 /** A page of shared tricks that visitors and guests can use without making copies. */
 export function CommunityCatalogPanel({
@@ -113,7 +114,10 @@ export function CommunityCatalogPanel({
         />
       </FilterDialog>
       {catalog.isPending && <Loader />}
-      <ErrorAlert error={catalog.error} title={t('tricks.communityCatalog.loadCommunityFailed')} />
+      <ErrorAlert
+        error={catalog.error}
+        title={loadFailedText(t('tricks.communityCatalog.communityTricks'))}
+      />
       {results?.length === 0 && (
         <Text size="sm" c="dimmed">
           {catalog.data?.tricks.length

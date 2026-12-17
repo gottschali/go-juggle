@@ -55,7 +55,8 @@ import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './Tric
 import { useUrlState } from '../lib/urlState'
 import { dangerColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadingText, loadFailedText } from '../lib/translationText'
 
 /**
  * The library table's view, kept in the URL: every field of TrickTableView
@@ -154,7 +155,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
     <Stack gap="sm">
       <Group justify="space-between">
         <Group gap={4}>
-          <Title order={4}>{t('common.noun', { noun: entityName('trick', 2) })}</Title>
+          <Title order={4}>{t('common.noun', { noun: noun('trick', 2) })}</Title>
           <HelpLink topic="tricks" label={t('tricks.library.whatTrickCarries')} />
         </Group>
         <Menu position="bottom-end" withinPortal>
@@ -233,7 +234,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
           flex={1}
         />
         <AddButton
-          label={t('common.addEntity', { entity: entityName('trick', 1) })}
+          label={t('common.addEntity', { entity: noun('trick', 1) })}
           disabled={!newTrickName.trim()}
           loading={createMutation.isPending}
         />
@@ -272,16 +273,11 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
       {tricksQuery.isLoading ? (
         <Group gap="xs">
           <Loader />
-          <Text size="sm">{t('tricks.library.loadingTricks')}</Text>
+          <Text size="sm">{loadingText(noun('trick', 2))}</Text>
         </Group>
       ) : null}
       {tricksQuery.error instanceof Error ? (
-        <Alert
-          color={dangerColor}
-          title={t('common.loadNounFailed', {
-            noun: entityName('trick', 2),
-          })}
-        >
+        <Alert color={dangerColor} title={loadFailedText(noun('trick', 2))}>
           {tricksQuery.error.message}
         </Alert>
       ) : null}

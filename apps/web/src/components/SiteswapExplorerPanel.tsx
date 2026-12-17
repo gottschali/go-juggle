@@ -33,6 +33,7 @@ import { dangerColor, invalidColor, primeColor, recordingColor } from '../colors
 import { Term } from './Term'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
+import { countOf } from '../lib/noun'
 
 type ViewMode = 'circle' | 'arc'
 
@@ -230,10 +231,7 @@ export default function SiteswapExplorerPanel() {
     setSelection([])
     setAnim(null)
     const goal = steps.length ? steps[steps.length - 1].after : rootPattern
-    const stepCount =
-      steps.length !== 1
-        ? t('explorer.lengthSteps', { length: steps.length })
-        : t('explorer.lengthStep', { length: steps.length })
+    const stepCount = countOf('step', steps.length)
     setMessage(
       steps.length
         ? t('explorer.stepsRootPatternGoal', {
@@ -384,7 +382,7 @@ export default function SiteswapExplorerPanel() {
             <Group gap="sm">
               {info?.props !== undefined ? (
                 <Text size="xs" c="dimmed">
-                  {t('common.countBalls', { count: info.props })}
+                  {countOf('ball', info.props)}
                 </Text>
               ) : null}
               <Text size="xs" c="dimmed">
@@ -392,7 +390,7 @@ export default function SiteswapExplorerPanel() {
               </Text>
               {info ? (
                 <Text size="xs" c="dimmed">
-                  {t('explorer.countOrbits', { count: orbitCount })}
+                  {countOf('orbit', orbitCount)}
                 </Text>
               ) : null}
             </Group>
@@ -611,7 +609,7 @@ export default function SiteswapExplorerPanel() {
               {t('explorer.repeat')}
             </Text>
             <Text size="xs" c="dimmed" ml="auto">
-              {t('common.countPatterns', { count: patternCount })}
+              {countOf('pattern', patternCount)}
             </Text>
             <Tooltip
               label={result ? t('explorer.browseSavePatterns') : t('explorer.findStepsFill')}

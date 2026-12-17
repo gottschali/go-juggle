@@ -3,6 +3,7 @@
 
 import type { Trick, TrickInput } from '../api/types'
 import i18next from 'i18next'
+import { noun } from './noun'
 
 /** The fields a merge picks, one value each. */
 export type MergeField = 'name' | 'siteswap' | 'description' | 'difficulty' | 'numProps'
@@ -35,7 +36,7 @@ export const mergeFields: { field: MergeField; label: string }[] = [
   {
     field: 'numProps',
     get label() {
-      return i18next.t('common.props')
+      return noun('prop', 2, 'title')
     },
   },
 ]

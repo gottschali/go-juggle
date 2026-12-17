@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Group, Text, UnstyledButton } from '@mantine/core'
 import { accentColor } from '../colors'
 import { ballColors, themeVar } from '../colors'
-import { useTranslation, Trans } from 'react-i18next'
+import { Trans } from 'react-i18next'
+import { noun, countOf } from '../lib/noun'
 
 // Phosphor "Sphere" fill icon - inline SVG (viewBox 0 0 256 256)
 function SphereIcon({
@@ -45,11 +46,10 @@ type InputMode = {
 type PropsBallPickerProps = (PickerMode | InputMode) & { max?: number }
 
 export function PropsBallPicker(props: PropsBallPickerProps) {
-  const { t } = useTranslation()
   const { max = 9 } = props
 
   if (props.mode === 'input') {
-    const { value, onChange, label = t('common.props'), min, w } = props
+    const { value, onChange, label = noun('prop', 2, 'title'), min, w } = props
     return <NumberInput label={label} min={min} max={max} value={value} onChange={onChange} w={w} />
   }
 
@@ -68,14 +68,13 @@ function PickerBody({
   max: number
   ballSize: number
 }) {
-  const { t } = useTranslation()
   const [hover, setHover] = useState(0)
   const active = hover || value
 
   return (
     <div>
       <Text size="sm" fw={600} mb={7} lh={1.3}>
-        {t('common.props')}
+        {noun('prop', 2, 'title')}
       </Text>
       <Group gap={12} align="center" wrap="nowrap">
         <Group
@@ -90,8 +89,8 @@ function PickerBody({
             return (
               <UnstyledButton
                 key={n}
-                aria-label={n > 1 ? t('animator.nProps', { n }) : t('animator.nProp', { n })}
-                title={n > 1 ? t('animator.nProps', { n }) : t('animator.nProp', { n })}
+                aria-label={countOf('prop', n)}
+                title={countOf('prop', n)}
                 onMouseEnter={() => setHover(n)}
                 onClick={() => onChange(n)}
                 style={{

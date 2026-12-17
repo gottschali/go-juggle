@@ -79,7 +79,7 @@ import { TrainingConstraints, TrainingConstraintsSummary } from './TrainingConst
 import { trickHref, sessionHref } from '../lib/routes'
 import { neutralColor, recordingColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun, countOf } from '../lib/noun'
 import i18next from 'i18next'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
@@ -198,11 +198,10 @@ function Suggestions({ onLog }: { onLog: (trickId: string) => void }) {
 }
 
 function SessionLogCount({ sessionId }: { sessionId: string }) {
-  const { t } = useTranslation()
   const query = useSessionLogs(sessionId)
   return (
     <Text size="xs" c="dimmed">
-      {t('common.countLogs', { count: query.data?.length ?? 0 })}
+      {countOf('log', query.data?.length ?? 0)}
     </Text>
   )
 }
@@ -345,7 +344,7 @@ function SessionList() {
       <PracticeRoutines />
 
       <Text size="sm" fw={500}>
-        {entityName('session', 2, 'title')}
+        {noun('session', 2, 'title')}
       </Text>
 
       {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
@@ -396,14 +395,14 @@ function SessionList() {
             },
             {
               accessor: 'logs',
-              title: entityName('log', 2, 'title'),
+              title: noun('log', 2, 'title'),
               render: (session) => <SessionLogCount sessionId={session.id} />,
             },
           ]}
         />
       ) : (
         <Text size="sm" c="dimmed">
-          {t('common.noEntityYet', { entity: entityName('session', 0) })}
+          {t('common.noEntityYet', { entity: noun('session', 0) })}
         </Text>
       )}
     </Stack>
@@ -494,7 +493,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           <Title order={4}>
             {session
               ? formatSessionDateTime(session.startedAt)
-              : capitalizeFirst(t('common.session'))}
+              : capitalizeFirst(noun('session', 1, 'title'))}
           </Title>
         </Group>
         {session ? (
@@ -647,7 +646,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
       </Stack>
 
       <Textarea
-        label={t('common.notes')}
+        label={noun('note', 2, 'title')}
         placeholder={t('practice.log.howGo')}
         autosize
         minRows={2}
@@ -662,7 +661,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          {entityName('log', 2, 'title')}
+          {noun('log', 2, 'title')}
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
           <Table verticalSpacing={4} highlightOnHover>
@@ -674,7 +673,7 @@ function SessionDetail({ sessionId, onDeleted }: { sessionId: string; onDeleted:
           </Table>
         ) : (
           <Text size="xs" c="dimmed">
-            {t('common.noEntityYet', { entity: entityName('log', 0) })}
+            {t('common.noEntityYet', { entity: noun('log', 0) })}
           </Text>
         )}
       </Stack>

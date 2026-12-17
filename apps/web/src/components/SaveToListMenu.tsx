@@ -10,7 +10,7 @@ import { uuidv7 } from '../lib/uuid'
 import { ListIcon } from './ListIcon'
 import { NewListModal } from './ListForm'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 import { withEllipsis } from '../lib/translationText'
 
 interface ListMembershipMenuProps {
@@ -117,7 +117,7 @@ function ListMembershipMenu({
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            {withEllipsis(t('common.newEntity', { entity: entityName('list', 1) }))}
+            {withEllipsis(t('common.newEntity', { entity: noun('list', 1) }))}
           </Menu.Item>
           {onAddToRoutine ? <RoutineMenuItems onAdd={onAddToRoutine} /> : null}
         </Menu.Dropdown>

@@ -19,7 +19,7 @@ import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 import i18next from 'i18next'
 
 /** What a list form starts from: an existing list, or suggestions for a new one. */
@@ -169,7 +169,7 @@ export function NewListModal({
   onCreated,
   initial,
   submitLabel = i18next.t('common.createEntity', {
-    entity: entityName('list', 1),
+    entity: noun('list', 1),
   }),
 }: NewListModalProps) {
   const { t } = useTranslation()
@@ -191,7 +191,7 @@ export function NewListModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('common.newEntity', { entity: entityName('list', 1) })}
+      title={t('common.newEntity', { entity: noun('list', 1) })}
     >
       <ListForm
         initial={initial}

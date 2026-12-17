@@ -22,7 +22,7 @@ import { ListIcon } from './ListIcon'
 import { listHref, trickHref } from '../lib/routes'
 import { infoColor } from '../colors'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -143,7 +143,7 @@ export function SaveSiteswapsToListModal({
             data={[
               {
                 value: 'new',
-                label: t('common.newEntity', { entity: entityName('list', 1) }),
+                label: t('common.newEntity', { entity: noun('list', 1) }),
               },
               {
                 value: 'existing',
@@ -163,7 +163,7 @@ export function SaveSiteswapsToListModal({
           ) : (
             <>
               <Select
-                label={t('common.list')}
+                label={noun('list', 1, 'title')}
                 placeholder={t('lists.saveSiteswapsToList.pickLists')}
                 data={own.map((l) => ({ value: l.id, label: l.name }))}
                 value={listId}

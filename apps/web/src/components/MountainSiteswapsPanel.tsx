@@ -22,7 +22,8 @@ import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { PatternPreview } from './PatternPreview'
 import { useUrlState } from '../lib/urlState'
 import { Trans, useTranslation } from 'react-i18next'
-import { withColon } from '../lib/translationText'
+import { withColon, loadingText, loadFailedText } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
@@ -61,12 +62,7 @@ export default function MountainSiteswapsPanel() {
 
   if (query.error instanceof Error) {
     return (
-      <Alert
-        color={dangerColor}
-        title={t('common.loadNounFailed', {
-          noun: t('plz.mountains'),
-        })}
-      >
+      <Alert color={dangerColor} title={loadFailedText(noun('mountain', 2))}>
         {query.error.message}
       </Alert>
     )
@@ -76,8 +72,8 @@ export default function MountainSiteswapsPanel() {
     <Stack gap="sm">
       <ChallengeBar
         challenge={challenge}
-        noun="mountains"
-        where="on its summit"
+        counting="mountain"
+        where={t('plz.onItsSummit')}
         pitch={t('plz.climbThemMountain')}
         summary={
           <>
@@ -117,7 +113,7 @@ export default function MountainSiteswapsPanel() {
         ) : null}
       </Group>
 
-      <JugglingLoaderSuspense message={t('plz.loadingMap')}>
+      <JugglingLoaderSuspense message={loadingText(t('plz.map'))}>
         <MountainMap entries={visible} />
       </JugglingLoaderSuspense>
 
@@ -161,7 +157,7 @@ export default function MountainSiteswapsPanel() {
           },
           {
             accessor: 'name',
-            title: t('plz.mountain'),
+            title: noun('mountain', 1, 'title'),
             render: (entry) => <MountainName entry={entry} />,
           },
           {
@@ -174,7 +170,7 @@ export default function MountainSiteswapsPanel() {
             title: t('common.normalized'),
             render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
           },
-          { accessor: 'balls', title: t('common.balls') },
+          { accessor: 'balls', title: noun('ball', 2, 'title') },
           {
             accessor: 'region',
             title: t('plz.region'),

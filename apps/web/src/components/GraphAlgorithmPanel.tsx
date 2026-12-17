@@ -23,6 +23,7 @@ import {
 import { SiteswapLink } from './SiteswapLink'
 import { Term } from './Term'
 import { useTranslation, Trans } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 function WalkSummary({ walk }: { walk: GraphWalk }) {
   const { t } = useTranslation()
@@ -159,7 +160,7 @@ export function GraphAlgorithmPanel({
               <Select
                 label={
                   <>
-                    {t('common.start')} <Term id="state">{t('graph.state')}</Term>
+                    {t('common.start')} <Term id="state">{noun('state', 1)}</Term>
                   </>
                 }
                 description={t('graph.algorithm.hint')}

@@ -33,6 +33,8 @@ import { PlanEntries } from './PlanEntries'
 import { NewTemplateModal } from './TemplateForm'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
+import { loadFailedText } from '../lib/translationText'
 
 /**
  * The day a plan is for, or none for the "Up next" queue, which has no date,
@@ -114,7 +116,7 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
       />
       <Textarea
         size="xs"
-        label={t('common.note')}
+        label={noun('note', 1, 'title')}
         placeholder={t('plans.detail.whatSession')}
         autosize
         minRows={2}
@@ -278,7 +280,7 @@ export function PlanDetail({ planId, onDeleted }: { planId: string; onDeleted: (
       )}
       deleteNote={(p) => t('plans.detail.titleEverythingNothing', { planTitle: planTitle(p) })}
       renderError={(error) => (
-        <ErrorAlert error={error} title={t('plans.detail.loadPlansFailed')} />
+        <ErrorAlert error={error} title={loadFailedText(t('plans.detail.yourPlans'))} />
       )}
       notFound={
         <Alert color={neutralColor} title={t('plans.detail.notWaiting')}>

@@ -27,6 +27,7 @@ import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { useTranslation } from 'react-i18next'
 import { lowercaseFirst } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 /** A path within the app (/apps/plz) rather than a link out. */
 const isAppPath = (url: string) => url.startsWith('/') && !url.startsWith('//')
@@ -156,7 +157,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           onChange={set('description')}
         />
         <TextInput
-          label={t('common.link')}
+          label={noun('link', 1, 'title')}
           description={t('siteswap.trivia.httpsAddressPage')}
           value={fields.linkUrl ?? ''}
           onChange={set('linkUrl')}

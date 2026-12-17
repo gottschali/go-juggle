@@ -23,7 +23,7 @@ import { dangerColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
 import { isImageUrl, isOnWhite } from '../lib/media'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 function LinkItem({
   trickId,
@@ -190,10 +190,10 @@ export function TrickLinks({
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          {entityName('link', 2, 'title')}
+          {noun('link', 2, 'title')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>{entityName('link', 2, 'title')}</SectionTitle>
+        <SectionTitle>{noun('link', 2, 'title')}</SectionTitle>
       )}
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
@@ -207,7 +207,7 @@ export function TrickLinks({
       ))}
       {links.length === 0 && editable ? (
         <Text size="xs" c="dimmed">
-          {t('common.noEntityYet', { entity: entityName('link', 0) })}
+          {t('common.noEntityYet', { entity: noun('link', 0) })}
         </Text>
       ) : null}
       {trick.owned && (editing || adding) ? <AddLinkForm trickId={trick.id} /> : null}

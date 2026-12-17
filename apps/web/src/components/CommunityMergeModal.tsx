@@ -16,7 +16,8 @@ import { CommunityCatalogPanel } from './CommunityCatalogPanel'
 import { ErrorAlert } from './ErrorAlert'
 import { Trans, useTranslation } from 'react-i18next'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadingText } from '../lib/translationText'
 
 function MergePreview({ preview }: { preview: CommunityMergePreview }) {
   const { t } = useTranslation()
@@ -25,7 +26,7 @@ function MergePreview({ preview }: { preview: CommunityMergePreview }) {
   const losesAnimation =
     source.animation && JSON.stringify(source.animation) !== JSON.stringify(target.animation)
   const affected = [
-    { count: preview.links, label: entityName('link', 2, 'title') },
+    { count: preview.links, label: noun('link', 2, 'title') },
     { count: preview.references, label: t('common.references') },
     { count: preview.listEntries, label: t('tricks.communityMerge.listEntries') },
     { count: preview.practiceRecords, label: t('tricks.communityMerge.practiceRecords') },
@@ -145,7 +146,7 @@ export function CommunityMergeModal({ trick, onClose }: { trick: Trick; onClose:
       {target ? (
         <Stack gap="sm">
           {preview.isPending ? (
-            <Loader aria-label={t('tricks.communityMerge.loadingMergePreview')} />
+            <Loader aria-label={loadingText(t('tricks.communityMerge.mergePreview'))} />
           ) : null}
           <ErrorAlert error={preview.error} title={t('tricks.communityMerge.previewMergeFailed')} />
           {preview.data ? <MergePreview preview={preview.data} /> : null}

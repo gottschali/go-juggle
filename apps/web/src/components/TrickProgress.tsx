@@ -14,7 +14,8 @@ import { accentColor, themeVar } from '../colors'
 import { CreateGoalForm, GoalPresets, GoalRow, RecordGoals } from './TrickGoals'
 import { TrickRateLine, TrickRecordCard } from './TrickRecords'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadingText, lowercaseFirst } from '../lib/translationText'
 
 // recharts is big, so the chart loads when it is first opened.
 const TrickProgressionChart = lazy(() =>
@@ -103,7 +104,7 @@ export function TrickProgress({
       <Stack gap={4}>
         <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
           <Text size="sm" fw={500}>
-            {t('tricks.progress.records')}
+            {noun('record', 2, 'title')}
           </Text>
           {logs.length > 0 ? (
             <Group gap={2} wrap="nowrap">
@@ -122,7 +123,7 @@ export function TrickProgress({
         </Group>
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
-            {t('common.noEntityYet', { entity: entityName('log', 0) })}
+            {t('common.noEntityYet', { entity: noun('log', 0) })}
           </Text>
         ) : (
           <TrickRecordCard
@@ -135,7 +136,7 @@ export function TrickProgress({
         )}
         <Collapse expanded={chartOpen}>
           {chartOpen ? (
-            <JugglingLoaderSuspense message={t('tricks.progress.loadingChart')}>
+            <JugglingLoaderSuspense message={loadingText(lowercaseFirst(t('common.chart')))}>
               <TrickProgressionChart
                 logs={logs}
                 rate={rateQuery.data}
@@ -150,7 +151,7 @@ export function TrickProgress({
       <Stack gap={4} data-tour="goals">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {entityName('goal', 2, 'title')}
+            {noun('goal', 2, 'title')}
           </Text>
           <HelpLink topic="goals" label={t('tricks.progress.goalsReadLogs')} />
         </Group>

@@ -12,6 +12,7 @@ import { SiteswapSlidePreview } from './SiteswapSlidePreview'
 import { Term } from './Term'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { countOf } from '../lib/noun'
 
 type Tool = 'retime' | 'slide'
 
@@ -94,7 +95,7 @@ export default function SiteswapTransformPanel() {
         <Paper p="sm">
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              {t('common.countPatterns', { count: results.length })}
+              {countOf('pattern', results.length)}
             </Text>
             {results.map((s) => (
               <SiteswapLink key={s.notation} pattern={s.notation} />

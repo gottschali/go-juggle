@@ -21,7 +21,7 @@ import { GoalsTab } from './profile/GoalsTab'
 import { SettingsTab } from './profile/SettingsTab'
 import { StatsTab } from './profile/StatsTab'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /**
  * What the user has planned, beside their tricks and lists: the plans
@@ -74,16 +74,16 @@ function Profile() {
             {t('profile.overview')}
           </Tabs.Tab>
           <Tabs.Tab value="logs" leftSection={<PracticeLogIcon size={14} />}>
-            {entityName('log', 2, 'title')}
+            {noun('log', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="tricks" leftSection={<TrickLibraryIcon size={14} />}>
-            {entityName('trick', 2, 'title')}
+            {noun('trick', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="lists" leftSection={<TrickListsIcon size={14} />}>
-            {entityName('list', 2, 'title')}
+            {noun('list', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="goals" leftSection={<GoalIcon size={14} />}>
-            {entityName('goal', 2, 'title')}
+            {noun('goal', 2, 'title')}
           </Tabs.Tab>
           <Tabs.Tab value="practice" leftSection={<PracticeIcon size={14} />}>
             {t('common.practice')}

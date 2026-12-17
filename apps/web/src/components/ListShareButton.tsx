@@ -22,6 +22,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { ShareButton } from './ShareButton'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 type Visibility = ListFields['visibility']
 
@@ -121,7 +122,7 @@ export function ListShareButton({ list }: { list: TrickList }) {
           <Stack gap={2}>
             <Group gap="xs" wrap="nowrap" align="flex-end">
               <TextInput
-                label={t('common.link')}
+                label={noun('link', 1, 'title')}
                 aria-label={t('lists.share.linkList')}
                 value={url}
                 readOnly

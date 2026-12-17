@@ -28,6 +28,7 @@ import { GoalAchieveButton } from './GoalAchieveButton'
 import { LoginButton } from './LoginButton'
 import { StatusMark } from './StatusMark'
 import { useTranslation, Trans } from 'react-i18next'
+import { noun, type Noun } from '../lib/noun'
 
 /**
  * Creates the challenge list (unless it exists) and sets a custom goal
@@ -78,14 +79,14 @@ function useStartChallenge(challenge: SiteswapChallenge) {
 }
 
 /** Done in solid, partly done (a rotation is) in a lighter shade on top. */
-function ChallengeProgress({ stats, noun }: { stats: ChallengeStats; noun: string }) {
+function ChallengeProgress({ stats, counting }: { stats: ChallengeStats; counting: Noun }) {
   const { t } = useTranslation()
   return (
     <Progress.Root size="md" radius="xl">
       <Tooltip
         label={t('plans.challenge.percentDoneNounDone', {
           percentDone: stats.percentDone,
-          noun,
+          noun: noun(counting, 2),
         })}
       >
         <Progress.Section value={stats.percentDone} color={achievedColor} />
@@ -105,7 +106,7 @@ export function ChallengeBar({
   summary,
   pitch,
   where,
-  noun,
+  counting,
 }: {
   challenge: SiteswapChallenge
   /** The first line, about the dataset. */
@@ -114,8 +115,8 @@ export function ChallengeBar({
   pitch: string
   /** Where each one is to be juggled, e.g. "in its town". */
   where: string
-  /** What the entries are, in the plural: "postal codes". */
-  noun: string
+  /** What the entries are: "postalCode". */
+  counting: Noun
 }) {
   const { t } = useTranslation()
   const { spec, entries, stats, list, loggedIn, legacyGoals } = challenge
@@ -153,7 +154,7 @@ export function ChallengeBar({
             <Anchor component={Link} to={listHref(list.id)} size="sm">
               <Group gap={4} wrap="nowrap">
                 <TrickListsIcon size={14} />
-                {t('common.list')}
+                {noun('list', 1, 'title')}
               </Group>
             </Anchor>
           </Group>
@@ -161,7 +162,7 @@ export function ChallengeBar({
       </Group>
       {list ? (
         <Stack gap="xs">
-          <ChallengeProgress stats={stats} noun={noun} />
+          <ChallengeProgress stats={stats} counting={counting} />
           {legacy > 0 ? (
             <Alert color={partialColor} p="xs">
               <Group gap="xs" justify="space-between" wrap="wrap">
@@ -176,7 +177,7 @@ export function ChallengeBar({
           ) : missing > 0 ? (
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                {t('plans.challenge.countNounNo', { count: missing, noun })}
+                {t('plans.challenge.countNounNo', { count: missing, noun: noun(counting, 2) })}
               </Text>
               <Button size="compact-xs" variant="light" onClick={run} loading={start.isPending}>
                 {t('plans.challenge.addThem', { count: missing })}
@@ -220,7 +221,7 @@ export function ChallengeBar({
             {t('plans.challenge.addsTrickList', {
               name: spec.name,
               length: entries.length,
-              noun,
+              noun: noun(counting, 2),
               where,
             })}
           </Text>
@@ -270,7 +271,7 @@ export function ChallengeStatusCell({
         <>
           <GoalAchieveButton goal={goal} />
           <Anchor component={Link} to={trickHref(goal.trickId)} size="xs">
-            {t('common.trick')}
+            {noun('trick', 1, 'title')}
           </Anchor>
         </>
       ) : null}

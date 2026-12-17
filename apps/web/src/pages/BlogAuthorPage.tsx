@@ -8,7 +8,8 @@ import { findAuthor, listedPosts } from '../lib/blog'
 import { blogHref, publicProfileHref } from '../lib/routes'
 import NotFoundPage from './NotFoundPage'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadingText } from '../lib/translationText'
 
 /** Resolves a blog credit to a public profile or renders the author’s posts. */
 export default function BlogAuthorPage() {
@@ -22,7 +23,7 @@ export default function BlogAuthorPage() {
   })
   if (!author) return <NotFoundPage />
   if (profileUsername && profile.isPending && profile.fetchStatus !== 'paused')
-    return <Loader aria-label={t('blog.loadingAuthorProfile')} />
+    return <Loader aria-label={loadingText(t('blog.authorProfile'))} />
   if (profileUsername && profile.data && !profile.isError)
     return <Navigate to={publicProfileHref(profile.data.username)} replace />
 
@@ -41,13 +42,13 @@ export default function BlogAuthorPage() {
           <Title order={1}>{author.name}</Title>
         </Group>
         <Title order={2} size="h3">
-          {entityName('post', 2, 'title')}
+          {noun('post', 2, 'title')}
         </Title>
         {posts.map((post) => (
           <BlogPostCard key={post.slug} post={post} />
         ))}
         {posts.length === 0 ? (
-          <Text c="dimmed">{t('common.noEntityYet', { entity: entityName('post', 0) })}</Text>
+          <Text c="dimmed">{t('common.noEntityYet', { entity: noun('post', 0) })}</Text>
         ) : null}
       </Stack>
     </Container>

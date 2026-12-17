@@ -1,5 +1,5 @@
-import { lowercaseFirst } from '../lib/translationText'
-import { entityName } from '../lib/entityName'
+import { lowercaseFirst, loadingText, loadFailedText } from '../lib/translationText'
+import { noun } from '../lib/noun'
 import {
   Alert,
   Anchor,
@@ -127,7 +127,7 @@ function TrickLibraryButton({ notation }: { notation: string }) {
       <Menu.Dropdown>
         <Menu.Label>
           {t('siteswap.nounPattern', {
-            noun: entityName('trick', 2),
+            noun: noun('trick', 2),
           })}
         </Menu.Label>
         {tricks.map((t) => (
@@ -287,17 +287,12 @@ export default function SiteswapInfoPanel() {
       {query.isLoading ? (
         <Group gap="xs">
           <Loader />
-          <Text size="sm">{t('siteswap.info.loadingSiteswapInfo')}</Text>
+          <Text size="sm">{loadingText(t('siteswap.info.info'))}</Text>
         </Group>
       ) : null}
 
       {query.error instanceof Error ? (
-        <Alert
-          color={dangerColor}
-          title={t('common.loadNounFailed', {
-            noun: t('siteswap.info.info'),
-          })}
-        >
+        <Alert color={dangerColor} title={loadFailedText(t('siteswap.info.info'))}>
           {query.error.message}
         </Alert>
       ) : null}
@@ -428,7 +423,9 @@ export default function SiteswapInfoPanel() {
                     </Stack>
                   </Alert>
                 ) : graphQuery.data ? (
-                  <JugglingLoaderSuspense message={t('siteswap.info.loadingStateGraph')}>
+                  <JugglingLoaderSuspense
+                    message={loadingText(lowercaseFirst(t('common.stateGraph')))}
+                  >
                     <SiteswapStateGraph
                       data={graphQuery.data}
                       patternView={patternTrimmed}

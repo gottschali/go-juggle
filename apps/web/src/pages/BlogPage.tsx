@@ -5,7 +5,7 @@ import { BlogIcon, SearchIcon } from '../icons'
 import { blogIndexPosts, matchesQuery, tagsOf } from '../lib/blog'
 import { useUrlState } from '../lib/urlState'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /**
  * The blog's index: every listed post, pinned first, then the newest,
@@ -45,7 +45,7 @@ export default function BlogPage() {
           />
         ) : null}
         {tags.length > 0 ? (
-          <Group gap="xs" role="group" aria-label={entityName('tag', 2, 'title')}>
+          <Group gap="xs" role="group" aria-label={noun('tag', 2, 'title')}>
             {tags.map((name) => (
               <Chip key={name} size="sm" checked={name === tag} onChange={() => chooseTag(name)}>
                 {name}
@@ -59,9 +59,9 @@ export default function BlogPage() {
         {shown.length === 0 ? (
           <Text c="dimmed">
             {listed.length === 0
-              ? t('common.noEntityYet', { entity: entityName('post', 0) })
+              ? t('common.noEntityYet', { entity: noun('post', 0) })
               : t('blog.noEntityMatch', {
-                  entity: entityName('post', 2),
+                  entity: noun('post', 2),
                 })}
           </Text>
         ) : null}

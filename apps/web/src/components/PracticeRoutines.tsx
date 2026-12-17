@@ -11,7 +11,7 @@ import { ListIcon } from './ListIcon'
 import { StampTemplateButton } from './StampTemplateButton'
 import { NewTemplateModal } from './TemplateForm'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /**
  * The user's practice routines. A routine is a `practice_template`: the
@@ -30,7 +30,7 @@ export function PracticeRoutines() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {entityName('routine', 2, 'title')}
+            {noun('routine', 2, 'title')}
           </Text>
           <HelpLink topic="plans" label={t('plans.routinesBar')} />
           {templates.length > 0 ? (
@@ -45,12 +45,12 @@ export function PracticeRoutines() {
           leftSection={<AddIcon size={14} />}
           onClick={() => setCreating(true)}
         >
-          {t('common.newEntity', { entity: entityName('routine', 1) })}
+          {t('common.newEntity', { entity: noun('routine', 1) })}
         </Button>
       </Group>
       {templates.length === 0 ? (
         <Text size="xs" c="dimmed">
-          {t('common.noEntityYet', { entity: entityName('routine', 0) })}
+          {t('common.noEntityYet', { entity: noun('routine', 0) })}
         </Text>
       ) : (
         <Stack gap={6}>

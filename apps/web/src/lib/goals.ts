@@ -3,6 +3,7 @@ import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 import { estimatedCatches, estimatedSeconds } from './rate'
 import i18next from 'i18next'
+import { noun } from './noun'
 
 /** How long a custom goal's text may be, as the server checks. */
 export const MAX_GOAL_DESCRIPTION = 200
@@ -120,7 +121,7 @@ export function recordPresets(
   const steps = [
     { name: i18next.t('goals.typical'), target: record.median },
     { name: i18next.t('goals.strong'), target: record.p75 },
-    { name: i18next.t('common.record'), target: record.best },
+    { name: noun('record', 1, 'title'), target: record.best },
   ]
   return steps
     .filter((s, i) => steps[i + 1]?.target !== s.target)
@@ -203,7 +204,7 @@ export const goalOrderOptions: { value: GoalOrder; label: string }[] = [
   {
     value: 'name',
     get label() {
-      return i18next.t('common.trick')
+      return noun('trick', 1, 'title')
     },
   },
   {

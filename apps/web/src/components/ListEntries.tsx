@@ -98,7 +98,7 @@ import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /** A list entry that is a trick, not a note. */
 type TrickEntry = ListEntry & { trick: NonNullable<ListEntry['trick']> }
@@ -116,7 +116,7 @@ function entryLabel(e: ListEntry) {
     ? i18next.t('lists.entries.noteVal', {
         val: note.length > 30 ? `${note.slice(0, 30)}...` : note,
       })
-    : lowercaseFirst(i18next.t('common.note'))
+    : lowercaseFirst(noun('note', 1, 'title'))
 }
 
 /** An icon button's size: finger sized on a phone, compact beside a mouse. */
@@ -267,7 +267,7 @@ function NoteModal({
     <Modal opened={opened} onClose={onClose} title={title}>
       <Stack gap="sm">
         <Textarea
-          label={t('common.note')}
+          label={noun('note', 1, 'title')}
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
           autosize
@@ -340,7 +340,7 @@ function EntryActions({
           <Menu.Item leftSection={<EditIcon size={14} />} onClick={edit}>
             {isNote || entry.note
               ? t('common.editNoun', {
-                  noun: lowercaseFirst(t('common.note')),
+                  noun: lowercaseFirst(noun('note', 1, 'title')),
                 })
               : t('lists.entries.addA')}
           </Menu.Item>
@@ -401,7 +401,7 @@ function EntryActions({
           title={
             isNote
               ? t('common.editNoun', {
-                  noun: lowercaseFirst(t('common.note')),
+                  noun: lowercaseFirst(noun('note', 1, 'title')),
                 })
               : t('lists.entries.noteEntryLabel', {
                   entryLabel: entryLabel(entry),
@@ -472,7 +472,7 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
             leftSection={<ListNoteIcon size={14} />}
             onClick={toggleNote}
           >
-            {t('common.note')}
+            {noun('note', 1, 'title')}
           </Button>
         </Tooltip>
       </Group>
@@ -1172,7 +1172,7 @@ export function ListEntries({
               accessor: 'props',
               hidden: hiddenColumns.includes('props'),
               sortable: true,
-              title: t('common.props'),
+              title: noun('prop', 2, 'title'),
               textAlign: 'right',
               render: ({ trick }) => trick?.props ?? '',
             },
@@ -1188,7 +1188,7 @@ export function ListEntries({
               accessor: 'progress',
               hidden: !hasGoals || hiddenColumns.includes('progress'),
               sortable: true,
-              title: entityName('goal', 2, 'title'),
+              title: noun('goal', 2, 'title'),
               textAlign: 'right',
               render: (entry) => {
                 const progress = goalProgress(entry)

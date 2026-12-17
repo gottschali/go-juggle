@@ -18,7 +18,7 @@ import type { PracticeMapPoint } from '../../api/profile'
 import type { EdgePin } from '../../api/edge'
 import { sessionHref } from '../../lib/routes'
 import { useTranslation } from 'react-i18next'
-import { listParts } from '../../lib/translationText'
+import { listParts, capitalizeFirst } from '../../lib/translationText'
 
 type Point = PracticeMapPoint & {
   sessionId?: string
@@ -176,7 +176,9 @@ export default function PracticeMap({
   )
   return (
     <Stack gap="xs">
-      <Title order={4}>{onPick ? t('profile.map.placePin') : t('profile.practiceMap')}</Title>
+      <Title order={4}>
+        {onPick ? t('profile.map.placePin') : capitalizeFirst(t('profile.practiceMap'))}
+      </Title>
       <div className="plz-map-wrapper">
         <MapContainer
           bounds={initialBounds}

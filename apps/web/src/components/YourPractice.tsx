@@ -9,6 +9,7 @@ import { trickHref } from '../lib/routes'
 import { MilestoneMark } from './MilestoneMark'
 import { PracticeActivity } from './PracticeActivity'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 /** How many open goals the home page shows, closest to done first. */
 const CLOSEST_GOALS = 3
@@ -40,7 +41,7 @@ function ClosestGoals() {
                 {g.milestone ? <MilestoneMark /> : null}
                 <Text size="sm" fw={g.milestone ? 700 : undefined} truncate>
                   <Anchor component={Link} to={trickHref(g.trickId)} inherit>
-                    {g.trick.name ?? g.trick.siteswap ?? t('common.trick')}
+                    {g.trick.name ?? g.trick.siteswap ?? noun('trick', 1, 'title')}
                   </Anchor>{' '}
                   <Text span c="dimmed" inherit>
                     {goalSummary(g)}

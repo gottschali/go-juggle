@@ -11,7 +11,8 @@ import { EdgeImport } from './EdgeImport'
 import { StatTile } from './OverviewTab'
 import { ProfileBadges } from './ProfileBadges'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../../lib/entityName'
+import { noun } from '../../lib/noun'
+import { loadingText, loadFailedText, capitalizeFirst } from '../../lib/translationText'
 
 const PracticeMap = lazy(() => import('./PracticeMap'))
 const logs = '/profile?tab=logs'
@@ -65,7 +66,7 @@ export function ProfileStats({
           to={own ? logs : undefined}
         />
         <StatTile
-          label={entityName('session', 2, 'title')}
+          label={noun('session', 2, 'title')}
           value={number(stats.sessions)}
           to={own ? '/apps/practice-log' : undefined}
         />
@@ -110,20 +111,22 @@ export function StatsTab() {
   const edgePins = useQuery(edgeQueries.map())
 
   if (stats.isError)
-    return <ErrorAlert error={stats.error} title={t('profile.stats.loadPracticeFailed')} />
-  if (!stats.data) return <Loader aria-label={t('profile.stats.loadingPracticeStats')} />
+    return (
+      <ErrorAlert error={stats.error} title={loadFailedText(t('profile.stats.practiceStats'))} />
+    )
+  if (!stats.data) return <Loader aria-label={loadingText(t('profile.stats.practiceStats'))} />
   return (
     <Stack gap="md">
       <ProfileStats {...stats.data} own />
       {points.data &&
         (points.data.length > 0 || edgePins.data?.length ? (
-          <Suspense fallback={<Loader aria-label={t('profile.loadingPracticeMap')} />}>
+          <Suspense fallback={<Loader aria-label={loadingText(t('profile.practiceMap'))} />}>
             <PracticeMap points={points.data} edgePins={edgePins.data} />
           </Suspense>
         ) : (
           <Paper p="sm">
             <Stack gap="xs" align="flex-start">
-              <Title order={4}>{t('profile.practiceMap')}</Title>
+              <Title order={4}>{capitalizeFirst(t('profile.practiceMap'))}</Title>
               <Text size="sm" c="dimmed">
                 {t('profile.stats.seeWhereYouve')}
               </Text>
@@ -133,7 +136,10 @@ export function StatsTab() {
         ))}
       <EdgeImport />
       {points.isError && (
-        <ErrorAlert error={points.error} title={t('profile.stats.loadPracticeLocationsFailed')} />
+        <ErrorAlert
+          error={points.error}
+          title={loadFailedText(t('profile.stats.practiceLocations'))}
+        />
       )}
     </Stack>
   )

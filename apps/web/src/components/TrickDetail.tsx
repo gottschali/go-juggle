@@ -78,9 +78,10 @@ import { TrickNoteSection } from './TrickNoteSection'
 import { PublishTrickModal } from './PublishTrickModal'
 import { UnpublishTrickModal } from './UnpublishTrickModal'
 import { useTranslation, Trans } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import i18next from 'i18next'
+import { loadFailedText, withExample } from '../lib/translationText'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -132,7 +133,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
           <TextInput label={t('common.name')} {...form.getInputProps('name')} />
           <TextInput
             label={t('common.siteswap')}
-            placeholder={t('common.eG531')}
+            placeholder={withExample('531')}
             {...form.getInputProps('siteswap')}
           />
         </Group>
@@ -148,7 +149,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
             onChange={(v) => form.setFieldValue('difficulty', v)}
           />
           <NumberInput
-            label={t('common.props')}
+            label={noun('prop', 2, 'title')}
             min={1}
             disabled={Boolean(trick.community && form.values.siteswap.trim())}
             w={100}
@@ -389,7 +390,7 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
   return (
     <Group gap="xs" align="center">
       <Text size="sm" fw={500}>
-        {entityName('tag', 2, 'title')}
+        {noun('tag', 2, 'title')}
       </Text>
       <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked />
     </Group>
@@ -636,12 +637,7 @@ export function TrickDetail({
       deleteNote={() => t('tricks.detail.leavesLibrary')}
       renderError={(error) =>
         loggedIn ? (
-          <Alert
-            color={dangerColor}
-            title={t('common.loadNounFailed', {
-              noun: entityName('trick', 1),
-            })}
-          >
+          <Alert color={dangerColor} title={loadFailedText(noun('trick', 1))}>
             {errorMessage(error)}
           </Alert>
         ) : (

@@ -23,7 +23,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { HelpLink } from './HelpLink'
 import { dangerColor, tagPalette, themeVar } from '../colors'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /**
  * Picks a tag's color from the palette, or clears it back to the one
@@ -243,7 +243,7 @@ export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose:
         <AddTagForm existing={tags} />
         {tags.length === 0 ? (
           <Text size="sm" c="dimmed">
-            {t('common.noEntityYet', { entity: entityName('tag', 0) })}
+            {t('common.noEntityYet', { entity: noun('tag', 0) })}
           </Text>
         ) : (
           tags.map((tag) => <TagManageRow key={tag.id} tag={tag} />)

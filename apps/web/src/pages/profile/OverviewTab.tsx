@@ -9,7 +9,7 @@ import { goalQueries } from '../../api/goals'
 import { PracticeActivity } from '../../components/PracticeActivity'
 import classes from '../ProfilePage.module.css'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../../lib/entityName'
+import { noun } from '../../lib/noun'
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
 export function StatTile({
@@ -69,25 +69,25 @@ export function Overview() {
       <PracticeActivity />
       <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
         <StatTile
-          label={entityName('trick', 2, 'title')}
+          label={noun('trick', 2, 'title')}
           value={count(tricksQuery.data?.length)}
           to="/apps/tricks"
         />
         <StatTile
-          label={entityName('list', 2, 'title')}
+          label={noun('list', 2, 'title')}
           value={count(listsQuery.data?.filter((l) => l.owned).length)}
           to="/apps/lists"
         />
         <StatTile
           label={t('profile.entityAchieved', {
-            entity: entityName('goal', 2, 'title'),
+            entity: noun('goal', 2, 'title'),
           })}
           value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />}
           to="/profile?tab=goals"
         />
         <StatTile
           label={t('profile.practiceEntity', {
-            entity: entityName('log', 2, 'title'),
+            entity: noun('log', 2, 'title'),
           })}
           value={count(summary?.totalLogs)}
           detail={
@@ -96,7 +96,7 @@ export function Overview() {
             ) : (
               t('profile.acrossCountEntity', {
                 count: summary.tricksPracticed,
-                entity: entityName('trick', summary.tricksPracticed),
+                entity: noun('trick', summary.tricksPracticed),
               })
             )
           }

@@ -8,6 +8,7 @@ import { ActivityDay } from './ActivityDay'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { listParts } from '../lib/translationText'
+import { countOf } from '../lib/noun'
 
 const CELL = 12
 const GAP = 3
@@ -53,8 +54,8 @@ function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGo
   const plain = achieved.length - milestones
   const summary = listParts([
     !day && i18next.t('practice.activityHeatmap.noPractice'),
-    day && day.logs > 0 && i18next.t('common.countLogs', { count: day.logs }),
-    day && day.sessions > 0 && i18next.t('practice.countSessions', { count: day.sessions }),
+    day && day.logs > 0 && countOf('log', day.logs),
+    day && day.sessions > 0 && countOf('session', day.sessions),
     day && day.seconds > 0 && formatDuration(day.seconds),
     milestones > 0 &&
       i18next.t('practice.activityHeatmap.countMilestonesReached', { count: milestones }),

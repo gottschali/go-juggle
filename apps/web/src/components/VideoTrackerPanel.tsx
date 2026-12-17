@@ -67,8 +67,8 @@ import classes from './VideoTrackerPanel.module.css'
 import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 import { useTranslation, Trans } from 'react-i18next'
-import i18next from 'i18next'
 import { listParts } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 // ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
 const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
@@ -91,12 +91,10 @@ const POSE = {
 const REFERENCES: Reference[] = [
   {
     id: 'cg24',
-    get authors() {
-      return i18next.t('video.tracker.jMCozens')
-    },
-    get title() {
-      return i18next.t('video.tracker.bimodalMultiObject')
-    },
+    // A citation: the paper's own title and authors, not UI text.
+    authors: 'J. M. Cozens, S. J. Godsill',
+    title:
+      'Bimodal Multi-Object Localisation, Siteswap Inference, and Analysis for Competitive Juggling',
     venue: 'FUSION 2024',
   },
 ]
@@ -258,9 +256,9 @@ function ThrowTable({ result, onSeek }: { result: VideoAnalysis; onSeek: (t: num
         <Table.Thead>
           <Table.Tr>
             <Table.Th>{t('common.time')}</Table.Th>
-            <Table.Th>{t('video.tracker.hand')}</Table.Th>
+            <Table.Th>{noun('hand', 1, 'title')}</Table.Th>
             <Table.Th>{t('common.throw')}</Table.Th>
-            <Table.Th>{t('common.height')}</Table.Th>
+            <Table.Th>{noun('height', 1, 'title')}</Table.Th>
             <Table.Th>{t('video.tracker.vsTypical')}</Table.Th>
             <Table.Th>{t('common.dwell')}</Table.Th>
           </Table.Tr>
@@ -800,7 +798,7 @@ export default function VideoTrackerPanel({
                             </Chip>
                             {result.pose && (
                               <Chip value="hands" size="xs">
-                                {t('common.hands')}
+                                {noun('hand', 2, 'title')}
                               </Chip>
                             )}
                             <Chip value="peaks" size="xs">

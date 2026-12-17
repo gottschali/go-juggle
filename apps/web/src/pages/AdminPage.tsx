@@ -52,7 +52,8 @@ import { errorMessage } from '../api/auth'
 import { useUrlState } from '../lib/urlState'
 import { StatusMark } from '../components/StatusMark'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadFailedText } from '../lib/translationText'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -90,12 +91,7 @@ function Stats() {
   const stats = statsQuery.data
   if (statsQuery.error) {
     return (
-      <Alert
-        color={dangerColor}
-        title={t('common.loadNounFailed', {
-          noun: t('admin.statistics'),
-        })}
-      >
+      <Alert color={dangerColor} title={loadFailedText(noun('statistic', 2))}>
         {errorMessage(statsQuery.error)}
       </Alert>
     )
@@ -104,9 +100,9 @@ function Stats() {
   return (
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-        <StatTile label={t('admin.accounts')} value={stats.users} />
+        <StatTile label={noun('account', 2, 'title')} value={stats.users} />
         <StatTile
-          label={t('admin.guests')}
+          label={noun('guest', 2, 'title')}
           value={stats.guests}
           hint="no email yet, counted in Accounts"
         />
@@ -276,7 +272,7 @@ function Users({ selfId }: { selfId: string }) {
     <Stack gap="xs">
       <Group justify="space-between">
         <Title order={3} size="h4">
-          {t('admin.accounts')}
+          {noun('account', 2, 'title')}
         </Title>
         <TextInput
           size="xs"
@@ -314,9 +310,9 @@ function Users({ selfId }: { selfId: string }) {
                 joined: new Date(u.createdAt).toLocaleDateString(),
                 lastSeen: u.lastSeenAt ? timeAgo(u.lastSeenAt) : t('common.never'),
                 tricks: u.tricks,
-                trickName: entityName('trick', u.tricks),
+                trickName: noun('trick', u.tricks),
                 logs: u.logs,
-                logName: entityName('log', u.logs),
+                logName: noun('log', u.logs),
               })}
             </Text>
           </Stack>

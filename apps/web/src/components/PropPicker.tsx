@@ -13,6 +13,7 @@ import { usePropUsage } from '../hooks/usePropUsage'
 import { MoreIcon, propIcons } from '../icons'
 import { propLabels, rankProps, shownProps, type PropKind } from '../lib/props'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 /** How many props are offered up front; the rest are behind the overflow menu. */
 const SLOTS = 2
@@ -54,7 +55,7 @@ export function PropPicker({
     <Group gap="xs" wrap="nowrap">
       <SegmentedControl
         size={size}
-        aria-label={t('common.prop')}
+        aria-label={noun('prop', 1, 'title')}
         value={value ?? ''}
         onChange={(kind) => pick(kind as PropKind)}
         data={visible.map((kind) => {

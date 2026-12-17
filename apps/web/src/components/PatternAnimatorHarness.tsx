@@ -106,6 +106,7 @@ import { dangerColor, neutralColor, recordingColor, warningColor } from '../colo
 import { animatorPalette, animatorPropColors } from '../colors'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
@@ -940,10 +941,10 @@ export default function PatternAnimatorHarness() {
                     <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
                       <Group gap={6}>
                         <Chip value="props" size="xs">
-                          {t('common.props')}
+                          {noun('prop', 2, 'title')}
                         </Chip>
                         <Chip value="hands" size="xs">
-                          {t('common.hands')}
+                          {noun('hand', 2, 'title')}
                         </Chip>
                         <Chip value="traces" size="xs">
                           {t('animator.harness.traces')}
@@ -1003,7 +1004,7 @@ export default function PatternAnimatorHarness() {
               <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap={8}>
                   <Group justify="space-between" align="center">
-                    <Title order={5}>{t('common.props')}</Title>
+                    <Title order={5}>{noun('prop', 2, 'title')}</Title>
                     {Object.keys(propOverrides).length > 0 ? (
                       <Button
                         size="compact-xs"
@@ -1081,7 +1082,7 @@ export default function PatternAnimatorHarness() {
                         <Stack key={info.id} gap={4}>
                           <Group gap={6} wrap="nowrap">
                             <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
-                              {t('common.prop')} {i + 1}
+                              {noun('prop', 1, 'title')} {i + 1}
                             </Text>
                             <Select
                               aria-label={t('animator.harness.propType', {

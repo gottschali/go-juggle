@@ -31,6 +31,7 @@ import { AddIcon, UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
 import { achievedColor, warningColor } from '../colors'
 import { Trans, useTranslation } from 'react-i18next'
+import { noun, countOf } from '../lib/noun'
 
 /** One trick of the plan as the user reviews it: whether to import it, and its name and siteswap as edited. */
 interface ReviewRow {
@@ -210,7 +211,7 @@ function ReviewStep({
               <Table.Th w={30}>
                 <VisuallyHidden>{t('common.include')}</VisuallyHidden>
               </Table.Th>
-              <Table.Th>{t('common.trick')}</Table.Th>
+              <Table.Th>{noun('trick', 1, 'title')}</Table.Th>
               <Table.Th w={{ base: 72, sm: 140 }}>{t('common.siteswap')}</Table.Th>
               <Table.Th>{t('tricks.importTricks.results')}</Table.Th>
             </Table.Tr>
@@ -270,15 +271,14 @@ function ReviewStep({
                     <Text size="xs">
                       {listParts([
                         pending < row.trick.logs.length
-                          ? `${t('common.countLogs', { count: pending })} ${t('tricks.importTricks.alreadyLogged', { count: row.trick.logs.length - pending })}`
-                          : t('common.countLogs', { count: pending }),
+                          ? `${countOf('log', pending)} ${t('tricks.importTricks.alreadyLogged', { count: row.trick.logs.length - pending })}`
+                          : countOf('log', pending),
                         row.trick.videos.length > 0 &&
-                          t(
-                            row.trick.community
-                              ? 'tricks.importTricks.countVideosInNotes'
-                              : 'tricks.importTricks.countVideos',
-                            { count: row.trick.videos.length },
-                          ),
+                          (row.trick.community
+                            ? t('tricks.importTricks.inMyNotes', {
+                                videos: countOf('video', row.trick.videos.length),
+                              })
+                            : countOf('video', row.trick.videos.length)),
                       ])}
                     </Text>
                     <Text size="xs" c="dimmed">
@@ -384,9 +384,7 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
                         : 'tricks.importTricks.addedLogsOn',
                       {
                         count: result.logsAdded,
-                        tricks: t('common.countTricks', {
-                          count: result.tricksCreated + result.tricksUpdated,
-                        }),
+                        tricks: countOf('trick', result.tricksCreated + result.tricksUpdated),
                         created: result.tricksCreated,
                       },
                     ),

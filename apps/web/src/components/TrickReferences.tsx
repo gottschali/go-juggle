@@ -16,7 +16,7 @@ import { neutralColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /**
  * How a trick's references are grouped on its page. A reference shows on
@@ -26,7 +26,7 @@ import { entityName } from '../lib/entityName'
 const referenceGroups: { label: string; matches: (r: TrickReference) => boolean }[] = [
   {
     get label() {
-      return i18next.t('tricks.references.prerequisites')
+      return noun('prerequisite', 2, 'title')
     },
     matches: (r) => r.kind === 'prerequisite' && r.direction === 'outgoing',
   },
@@ -38,7 +38,7 @@ const referenceGroups: { label: string; matches: (r: TrickReference) => boolean 
   },
   {
     get label() {
-      return i18next.t('tricks.references.variations')
+      return noun('variation', 2, 'title')
     },
     matches: (r) => r.kind === 'variation' && r.direction === 'outgoing',
   },
@@ -66,7 +66,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'prerequisite',
     get label() {
-      return i18next.t('tricks.references.prerequisite')
+      return noun('prerequisite', 1, 'title')
     },
     kind: 'prerequisite',
     inverse: false,
@@ -82,7 +82,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
   {
     value: 'variation',
     get label() {
-      return i18next.t('tricks.references.variation')
+      return noun('variation', 1, 'title')
     },
     kind: 'variation',
     inverse: false,
@@ -133,7 +133,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         <Select
           size="xs"
           w={130}
-          aria-label={t('tricks.references.relation')}
+          aria-label={noun('relation', 1, 'title')}
           value={relation.value}
           onChange={(v) => {
             const next = relationOptions.find((o) => o.value === v) ?? relationOptions[0]
@@ -146,7 +146,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         />
         <div style={{ flex: 1, minWidth: 110 }}>
           <CreatableSelect
-            aria-label={t('tricks.references.relatedTrick')}
+            aria-label={noun('relatedTrick', 1, 'title')}
             size="xs"
             placeholder={t('tricks.references.pickTrick')}
             data={options}
@@ -219,10 +219,10 @@ export function TrickReferences({
           editing={editing}
           onToggle={() => setAdding((a) => !a)}
         >
-          {t('tricks.references.relatedTricks')}
+          {noun('relatedTrick', 2, 'title')}
         </EditableSectionTitle>
       ) : (
-        <SectionTitle>{t('tricks.references.relatedTricks')}</SectionTitle>
+        <SectionTitle>{noun('relatedTrick', 2, 'title')}</SectionTitle>
       )}
       {referenceGroups.map(({ label, matches }) => {
         // A related pair stored both ways shows once.
@@ -271,7 +271,7 @@ export function TrickReferences({
       })}
       {refs.length === 0 && editing ? (
         <Text size="xs" c="dimmed">
-          {t('common.noEntityYet', { entity: entityName('link', 0) })}
+          {t('common.noEntityYet', { entity: noun('link', 0) })}
         </Text>
       ) : null}
       {trick.owned && (editing || adding) ? <AddReferenceForm trickId={trick.id} /> : null}

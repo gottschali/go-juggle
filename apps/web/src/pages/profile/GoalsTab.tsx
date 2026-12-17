@@ -20,10 +20,9 @@ import { listHref, trickHref } from '../../lib/routes'
 import { accentColor, achievedColor } from '../../colors'
 import { StatusMark } from '../../components/StatusMark'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../../lib/entityName'
+import { noun } from '../../lib/noun'
 
 function GoalTrick({ goal }: { goal: Goal }) {
-  const { t } = useTranslation()
   return (
     <Group gap={4} wrap="nowrap" miw={0}>
       {goal.milestone ? <MilestoneMark /> : null}
@@ -34,7 +33,7 @@ function GoalTrick({ goal }: { goal: Goal }) {
         fw={goal.milestone ? 700 : undefined}
         truncate
       >
-        {goal.trick.name ?? goal.trick.siteswap ?? t('common.trick')}
+        {goal.trick.name ?? goal.trick.siteswap ?? noun('trick', 1, 'title')}
       </Anchor>
     </Group>
   )
@@ -105,7 +104,7 @@ export function GoalsTab() {
     <Stack gap="md">
       <Group justify="space-between" align="center">
         <Text size="sm" fw={500}>
-          {t('common.noun', { noun: entityName('goal', 2) })}
+          {t('common.noun', { noun: noun('goal', 2) })}
         </Text>
         <Select
           size="xs"
@@ -121,7 +120,7 @@ export function GoalsTab() {
       {goals.length === 0 ? (
         <Stack gap={2}>
           <Text size="sm" c="dimmed">
-            {t('common.noEntityYet', { entity: entityName('goal', 0) })}
+            {t('common.noEntityYet', { entity: noun('goal', 0) })}
           </Text>
           <Text size="sm" c="dimmed">
             {t('goals.setTricksPage')}

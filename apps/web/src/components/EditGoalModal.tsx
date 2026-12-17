@@ -10,7 +10,7 @@ import { DurationInput } from './DurationInput'
 import { useEntityActions } from './entity/model'
 import { goalModel } from './entity/models'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /** How many milestones not yet achieved the server allows at once. */
 export const MAX_OPEN_MILESTONES = 5
@@ -55,14 +55,14 @@ export function EditGoalModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('common.editNoun', { noun: entityName('goal', 1) })}
+      title={t('common.editNoun', { noun: noun('goal', 1) })}
       size="sm"
     >
       <Stack gap="xs">
         {stat ? (
           <Group gap="xs" align="flex-end" wrap="nowrap">
             <Select
-              label={t('common.statistic')}
+              label={noun('statistic', 1, 'title')}
               size="xs"
               value={goalStat}
               onChange={(v) => setGoalStat((v ?? 'best') as GoalStat)}
@@ -94,7 +94,7 @@ export function EditGoalModal({
         ) : (
           <TextInput
             size="xs"
-            label={t('common.goal')}
+            label={noun('goal', 1, 'title')}
             value={description}
             maxLength={MAX_GOAL_DESCRIPTION}
             onChange={(e) => setDescription(e.currentTarget.value)}

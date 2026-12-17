@@ -9,6 +9,7 @@ import { PrivateMark } from './PrivateMark'
 import { dangerColor, neutralColor, themeVar } from '../colors'
 import { SectionTitle } from './TrickSectionTitle'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 /**
  * The user's private note and difficulty rating, saved a moment after they
@@ -68,7 +69,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
         {/* The rating drops below the note on a phone, rather than squeezing it. */}
         <Group align="flex-start">
           <Textarea
-            aria-label={t('common.note')}
+            aria-label={noun('note', 1, 'title')}
             placeholder={t('tricks.note.cuesWhatWork')}
             autosize
             minRows={2}

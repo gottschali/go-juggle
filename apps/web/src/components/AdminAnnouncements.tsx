@@ -17,6 +17,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 type Status = 'scheduled' | 'live' | 'expired'
 
@@ -108,7 +109,7 @@ function NewAnnouncementForm() {
             onChange={(e) => setBody(e.currentTarget.value)}
           />
           <TextInput
-            label={t('common.link')}
+            label={noun('link', 1, 'title')}
             description={t('admin.announcements.whereReadGoes')}
             maxLength={500}
             value={link}

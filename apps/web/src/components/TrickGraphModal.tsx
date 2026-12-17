@@ -23,7 +23,8 @@ import { layoutTrickGraph, type TrickGraphLink, type TrickGraphNode } from '../l
 import { referenceColors, sharedTrickColor, themeVar } from '../colors'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadFailedText } from '../lib/translationText'
 
 /**
  * The drawing's height for a given width: landscape on a wide screen, and
@@ -272,12 +273,12 @@ export function TrickGraphModal({
           {t('graph.arrowsPointOnwards')}
         </Text>
         {graphQuery.isLoading ? <Loader /> : null}
-        <ErrorAlert error={graphQuery.error} title={t('graph.loadGraphFailed')} />
+        <ErrorAlert error={graphQuery.error} title={loadFailedText(t('graph.theGraph'))} />
         {drawn && drawn.nodes.length === 0 ? (
           <Stack gap={2}>
             <Text size="sm" c="dimmed">
               {t('common.noEntityYet', {
-                entity: entityName('relation', 0),
+                entity: noun('relation', 0),
               })}
             </Text>
             <Text size="sm" c="dimmed">
