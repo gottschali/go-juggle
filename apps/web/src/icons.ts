@@ -257,6 +257,8 @@ export { StackSimpleIcon as MultiplexIcon } from '@phosphor-icons/react/dist/ico
 export { HandsClappingIcon as SyncIcon } from '@phosphor-icons/react/dist/icons/HandsClapping'
 export { ArrowsDownUpIcon as AsyncIcon } from '@phosphor-icons/react/dist/icons/ArrowsDownUp'
 export { PlanetIcon as OrbitIcon } from '@phosphor-icons/react/dist/icons/Planet'
+/** How many jugglers share a pattern. */
+export { UsersIcon as JugglersIcon } from '@phosphor-icons/react/dist/icons/Users'
 export { UsersThreeIcon as PassingIcon } from '@phosphor-icons/react/dist/icons/UsersThree'
 // Siteswap trivia
 export { LightbulbIcon as TriviaIcon } from '@phosphor-icons/react/dist/icons/Lightbulb'

@@ -7,14 +7,21 @@
 import type { SiteswapInfo } from '../api/types'
 import i18next from 'i18next'
 
-export type PatternFeature = 'sync' | 'multiplex' | 'passing' | 'polyrhythm'
+export type PatternFeature = 'sync' | 'multiplex' | 'passing' | 'polyrhythm' | 'prechac'
 
 /** Every feature, in the order the support matrix shows them. */
-export const PATTERN_FEATURES: { id: PatternFeature; label: string; example: string }[] = [
+export const PATTERN_FEATURES: {
+  id: PatternFeature
+  label: string
+  example: string
+  /** A name, which keeps its capital in a sentence. */
+  properNoun?: boolean
+}[] = [
   { id: 'sync', label: 'Sync', example: '(4,2x)' },
   { id: 'multiplex', label: 'Multiplex', example: '[43]14' },
   { id: 'passing', label: 'Passing', example: '<3p|3p>' },
   { id: 'polyrhythm', label: 'Polyrhythm', example: '({4,4,4},{6,6})' },
+  { id: 'prechac', label: 'Prechac', example: '4.5p 3 3', properNoun: true },
 ]
 
 /** Every feature's id, for a site that takes them all. */
@@ -34,6 +41,8 @@ export function featuresOf(info: Pick<SiteswapInfo, 'flags'>): PatternFeature[] 
         return flags.Passing
       case 'polyrhythm':
         return flags.Polyrhythm
+      case 'prechac':
+        return flags.Prechac
     }
   }).map(({ id }) => id)
 }
@@ -48,9 +57,11 @@ export function unsupportedFeatures(
 
 /** "sync and multiplex": the labels of features, lowercase, joined for a sentence. */
 export function describeFeatures(features: readonly PatternFeature[]): string {
-  const names = features.map(
-    (feature) => PATTERN_FEATURES.find((f) => f.id === feature)?.label.toLowerCase() ?? feature,
-  )
+  const names = features.map((feature) => {
+    const f = PATTERN_FEATURES.find((candidate) => candidate.id === feature)
+    if (!f) return feature
+    return f.properNoun ? f.label : f.label.toLowerCase()
+  })
   if (names.length <= 1) return names.join('')
   return i18next.t('siteswap.namesVal', {
     names: names.slice(0, -1).join(', '),

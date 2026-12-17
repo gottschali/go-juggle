@@ -47,3 +47,13 @@ export const PrechacThisLink: Story = {
     await expect(await canvas.findByText('966')).toBeVisible()
   },
 }
+
+/** Four jugglers half a beat apart: only Prechac notation writes them, so there is no siteswap to open. */
+export const PrechacBetweenBeats: Story = {
+  parameters: { route: '/apps/transform/prechac?pattern=1.5p1+1.5p1&persons=4' },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/No siteswap writes it/, {}, { timeout: 10_000 }),
+    ).toBeVisible()
+  },
+}

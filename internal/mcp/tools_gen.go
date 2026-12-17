@@ -226,7 +226,7 @@ var generatedTools = []toolSpec{
 		Method:      "GET",
 		Path:        "/prechac/{pattern}",
 		ReadOnly:    true,
-		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"jugglers\":{\"default\":2,\"description\":\"How many jugglers share the pattern\",\"examples\":[2],\"format\":\"int64\",\"maximum\":9,\"minimum\":2,\"type\":\"integer\"},\"pattern\":{\"description\":\"A vanilla siteswap, or a pattern in Prechac notation\",\"examples\":[\"966\"],\"maxLength\":512,\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}"),
+		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"jugglers\":{\"default\":2,\"description\":\"How many jugglers share the pattern, unless it starts with its own number (3: ...)\",\"examples\":[2],\"format\":\"int64\",\"maximum\":10,\"minimum\":2,\"type\":\"integer\"},\"pattern\":{\"description\":\"A vanilla siteswap, or a pattern in Prechac notation\",\"examples\":[\"966\"],\"maxLength\":512,\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}"),
 		Params: []paramSpec{
 			{Name: "pattern", In: "path", Required: true, IsArray: false, Explode: true},
 			{Name: "jugglers", In: "query", Required: false, IsArray: false, Explode: false},

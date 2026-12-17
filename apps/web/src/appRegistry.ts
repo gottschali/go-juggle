@@ -120,7 +120,7 @@ export const siteswapTools: AppMeta[] = [
     id: 'info',
     to: '/apps/info',
     Icon: SiteswapInfoIcon,
-    pattern: { supports: ['sync', 'multiplex', 'passing', 'polyrhythm'] },
+    pattern: { supports: ['sync', 'multiplex', 'passing', 'polyrhythm', 'prechac'] },
     load: () => import('./components/SiteswapInfoPanel'),
   }),
   translated({

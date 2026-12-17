@@ -19,9 +19,9 @@ func TestVanillaPrechac(t *testing.T) {
 		{"975", 2, "4.5p 2.5p 3.5p"},       // Holy Grail
 		{"7", 2, "3.5p"},                   // ultimates
 		{"96677", 2, "4.5p 3 3.5p 3 3.5p"}, // PrechacThis's own example
-		{"75", 3, "7/3p₂ 5/3p₁"},           // three jugglers
-		{"a", 3, "10/3p₁"},
-		{"9", 3, "3"},
+		{"75", 3, "3: 2¹⁄₃p2 1²⁄₃p1"},      // three jugglers
+		{"a", 3, "3: 3¹⁄₃p1"},
+		{"9", 3, "3: 3"},
 	} {
 		t.Run(tc.pattern, func(t *testing.T) {
 			s := must.OK(NewVanilla(tc.pattern))(t)
@@ -58,10 +58,12 @@ func TestParsePrechac(t *testing.T) {
 		{"4.5P,3,3", 2, "4.5p 3 3", "966"},
 		{"[p(4.5,1,7),p(3,0,3),p(3.5,1,6),p(3,0,3),p(3.5,1,6)]", 2, "4.5p 3 3.5p 3 3.5p", "96677"},
 		{"[ p(4.5, 1, 7), p(3, 0, 3), p(3, 0, 3) ]", 2, "4.5p 3 3", "966"},
-		{"7/3p2 5/3p1", 3, "7/3p₂ 5/3p₁", "75"},
-		{"7/3p₂ 5/3p₁", 3, "7/3p₂ 5/3p₁", "75"},
-		{"2.3p2 1.6p1", 3, "7/3p₂ 5/3p₁", "75"}, // cut short, as PrechacThis prints
-		{"2.33p2 1.67p1", 3, "7/3p₂ 5/3p₁", "75"},
+		{"7/3p2 5/3p1", 3, "3: 2¹⁄₃p2 1²⁄₃p1", "75"},
+		{"2¹⁄₃p₂ 1²⁄₃p₁", 3, "3: 2¹⁄₃p2 1²⁄₃p1", "75"},
+		{"3: 7/3p2 5/3p1", 2, "3: 2¹⁄₃p2 1²⁄₃p1", "75"}, // the prefix counts
+		{"4¹⁄₂p 3 3", 2, "4.5p 3 3", "966"},
+		{"2.3p2 1.7p1", 3, "3: 2¹⁄₃p2 1²⁄₃p1", "75"}, // rounded
+		{"2.33p2 1.67p1", 3, "3: 2¹⁄₃p2 1²⁄₃p1", "75"},
 		// the jugglers throw together, the second a beat behind
 		{"4p 3", 2, "4p 3", "<4p3|34p>"},
 		// two beats behind, which repeating every two is no delay at all
@@ -87,6 +89,9 @@ func TestParsePrechacInvalid(t *testing.T) {
 		"pass lands off a beat": {"4p 3 3", 2},
 		"self lands off a beat": {"4.5 3 3", 2},
 		"not a multiple":        {"4.4p 3 3", 2},
+		"cut short":             {"2.3p2 1.6p1", 3},
+		"too many jugglers":     {"11: 3", 2},
+		"two land together":     {"5.5p 3 3", 2},
 		"index too big":         {"3p3 3", 3},
 		"bad PrechacThis throw": {"[p(4.5,1)]", 2},
 		"zero denominator":      {"3/0", 2},
@@ -98,18 +103,12 @@ func TestParsePrechacInvalid(t *testing.T) {
 	}
 }
 
-func TestPrechacSiteswapInvalid(t *testing.T) {
-	// lands where it should, but two props land together: 5.5p 3 3 is b66
-	_, err := must.OK(ParsePrechac("5.5p 3 3", 2))(t).Siteswap()
-	require.Error(t, err)
-}
-
 func TestPrechacBetweenBeats(t *testing.T) {
 	// four jugglers, period 2: two pairs, half a beat apart
 	_, err := must.OK(ParsePrechac("1.5p1 1.5p1", 4))(t).Siteswap()
 	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
 	// three jugglers throwing together, a pass two jugglers on
-	_, err = must.OK(ParsePrechac("3p2 3 3", 3))(t).Siteswap()
+	_, err = must.OK(ParsePrechac("3p2 2 3", 3))(t).Siteswap()
 	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
 }
 
@@ -127,4 +126,43 @@ func TestPassingNormalizedFromEitherJuggler(t *testing.T) {
 			assert.Equal(t, tc.normalized, must.OK(New(tc.notation))(t).Normalized)
 		})
 	}
+}
+
+// New reads Prechac notation like any other (ADR 0012).
+func TestNewPrechac(t *testing.T) {
+	for _, tc := range []struct {
+		notation, normalized, asSiteswap string
+		jugglers, props                  int
+	}{
+		{"4.5p 3 3", "4.5p 3 3", "966", 2, 7},
+		{"3 4.5p 3", "4.5p 3 3", "966", 2, 7}, // another rotation
+		{"[p(4.5,1,7),p(3,0,3),p(3,0,3)]", "4.5p 3 3", "966", 2, 7},
+		{"2: 4.5p 3 3", "4.5p 3 3", "966", 2, 7},
+		{"4p 3", "<4p3|34p>", "<4p3|34p>", 2, 7}, // throwing together
+		{"4: 1.5p1 1.5p1", "4: 1.5p1 1.5p1", "", 4, 6},
+	} {
+		t.Run(tc.notation, func(t *testing.T) {
+			s := must.OK(New(tc.notation))(t)
+			assert.True(t, s.Valid)
+			assert.True(t, s.Flags.Prechac)
+			assert.True(t, s.Flags.Passing)
+			assert.Equal(t, tc.normalized, s.Normalized)
+			assert.Equal(t, tc.asSiteswap, s.AsSiteswap)
+			assert.Equal(t, tc.jugglers, s.Jugglers)
+			assert.Equal(t, tc.props, s.Props)
+		})
+	}
+	assert.Equal(t, []string{"double pass", "self", "self"}, must.OK(New("4.5p 3 3"))(t).PrechacWords)
+	assert.Equal(t, []string{"double pass", "self", "self"}, must.OK(New("966"))(t).PrechacWords)
+	assert.Empty(t, must.OK(New("4: 1.5p1 1.5p1"))(t).PrechacWords)
+}
+
+func TestNewPrechacNotGuessed(t *testing.T) {
+	for _, notation := range []string{"5 3 1", "4.4p 3 3", "3p"} {
+		_, err := New(notation)
+		require.Error(t, err, notation)
+	}
+	assert.False(t, must.OK(New("531"))(t).Flags.Prechac)
+	assert.False(t, must.OK(New("<3p|3p>"))(t).Flags.Prechac)
+	assert.False(t, must.OK(New("[43]14"))(t).Flags.Prechac)
 }

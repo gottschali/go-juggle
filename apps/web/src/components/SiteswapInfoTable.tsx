@@ -31,7 +31,25 @@ interface InfoItem {
 // the one, two and three column layouts alike. A polyrhythm's period counts
 // cycles of its rhythm, which it shows with the same pattern in sync
 // notation on hover.
-const getInfoItems = (info: SiteswapInfo): InfoItem[] => [
+const getInfoItems = (info: SiteswapInfo): InfoItem[] => {
+  const items = allInfoItems(info)
+  // Jugglers a fraction of a beat apart, written only in Prechac notation,
+  // have their counts but not yet the facts the pattern model gives
+  // (ADR 0012).
+  if (info.flags?.Prechac && !info.as_siteswap) {
+    const counts = [
+      i18next.t('common.valid'),
+      noun('prop', 2, 'title'),
+      i18next.t('siteswap.info.jugglers'),
+      i18next.t('common.maxHeight'),
+      i18next.t('common.period'),
+    ]
+    return items.filter((item) => counts.includes(item.label))
+  }
+  return items
+}
+
+const allInfoItems = (info: SiteswapInfo): InfoItem[] => [
   { label: i18next.t('common.valid'), term: 'valid', value: formatBoolean(info.valid) },
   {
     label: noun('prop', 2, 'title'),
@@ -260,6 +278,14 @@ export function SiteswapInfoTable({
                   {info.prechac}
                 </Anchor>
               </Tooltip>
+            </Row>
+          ) : null}
+          {/* What jugglers call those throws: double pass, self, self. */}
+          {info.prechac_words && info.prechac_words.length > 0 && looksLikePassing(info) ? (
+            <Row label={t('siteswap.info.prechacWords')}>
+              <Text size="sm" ta="right">
+                {info.prechac_words.join(', ')}
+              </Text>
             </Row>
           ) : null}
         </>

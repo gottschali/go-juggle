@@ -161,13 +161,24 @@ export default function SiteswapInfoPanel() {
   }
   const graphSectionRef = useRef<HTMLDivElement>(null)
 
-  const query = useQuery({
-    ...siteswapQueries.info(debouncedPattern.trim()),
-    enabled: debouncedPattern.trim().length > 0,
+  // A pattern typed in Prechac notation that a siteswap writes too shows as
+  // that siteswap, whose page has the passing details; the typed pattern
+  // stays what is added to the trick library (ADR 0012).
+  const typedPattern = debouncedPattern.trim()
+  const typedQuery = useQuery({
+    ...siteswapQueries.info(typedPattern),
+    enabled: typedPattern.length > 0,
   })
-
-  const patternTrimmed = debouncedPattern.trim()
+  const typed = typedQuery.data
+  const patternTrimmed = typed?.as_siteswap || typedPattern
+  const query = useQuery({
+    ...siteswapQueries.info(patternTrimmed),
+    enabled: patternTrimmed.length > 0,
+  })
   const info = query.data
+  // Jugglers a fraction of a beat apart: only Prechac notation writes them,
+  // so they have their facts but nothing drawn over time yet.
+  const drawable = !(info?.flags?.Prechac && !info.as_siteswap)
   // Permutation circle is client-side and vanilla-only. Validity comes from
   // the WASM info result; this only extracts the numeric throws for drawing.
   const vanillaThrows = useMemo(() => parseVanillaThrows(patternTrimmed), [patternTrimmed])
@@ -238,7 +249,7 @@ export default function SiteswapInfoPanel() {
   // A still of the pattern for the share to attach, built ahead of the click.
   const shareImageQuery = useQuery({
     ...previewQueries.image(patternTrimmed, info?.notation, info?.name ?? undefined),
-    enabled: !!info?.valid,
+    enabled: !!info?.valid && drawable,
   })
 
   // Concise textual preview plus a link back to this pattern's info page,
@@ -276,7 +287,7 @@ export default function SiteswapInfoPanel() {
   // patterns, which cardsFromSiteswap reports as an error.
   const cardsQuery = useQuery({
     ...cardQueries.fromSiteswap(patternTrimmed),
-    enabled: Boolean(info?.valid),
+    enabled: Boolean(info?.valid) && drawable,
   })
   const cardsResult = cardsQuery.data ?? null
 
@@ -323,11 +334,26 @@ export default function SiteswapInfoPanel() {
             {info.valid ? (
               <Group gap="xs" wrap="nowrap">
                 <OpenPatternIn pattern={info.notation} without="info" />
-                {meQuery.data ? <TrickLibraryButton notation={info.notation} /> : null}
+                {meQuery.data ? (
+                  <TrickLibraryButton
+                    notation={typed?.as_siteswap ? typed.notation : info.notation}
+                  />
+                ) : null}
                 <ShareButton content={shareContent} size={22} />
               </Group>
             ) : null}
           </Group>
+
+          {typed?.as_siteswap ? (
+            <Text size="sm" c="dimmed">
+              {typed.as_siteswap.startsWith('<')
+                ? t('siteswap.info.prechacIsThis', { prechac: typed.notation })
+                : t('siteswap.info.prechacTakingTurns', {
+                    prechac: typed.notation,
+                    jugglers: typed.jugglers ?? 2,
+                  })}
+            </Text>
+          ) : null}
 
           {info.name ? (
             <Text size="sm" c="dimmed" fs="italic">
@@ -355,7 +381,7 @@ export default function SiteswapInfoPanel() {
             </Stack>
           ) : null}
 
-          <WithPatternPreview pattern={info.valid ? patternTrimmed : null}>
+          <WithPatternPreview pattern={info.valid && drawable ? patternTrimmed : null}>
             <SiteswapInfoTable
               info={info}
               details={info.valid}
@@ -371,7 +397,13 @@ export default function SiteswapInfoPanel() {
               <Divider />
               <Stack gap="xs">
                 <Title order={5}>{t('siteswap.info.ladderDiagram')}</Title>
-                <SiteswapDiagramCard pattern={patternTrimmed} />
+                {drawable ? (
+                  <SiteswapDiagramCard pattern={patternTrimmed} />
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    {t('siteswap.info.prechacNoLadder')}
+                  </Text>
+                )}
               </Stack>
             </>
           ) : null}

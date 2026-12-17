@@ -233,5 +233,7 @@ type Flags struct {
 	Sync       bool
 	Passing    bool
 	Polyrhythm bool
-	asterisk   bool
+	// Prechac is a pattern written in Prechac notation, 4.5p 3 3 (ADR 0012).
+	Prechac  bool
+	asterisk bool
 }
