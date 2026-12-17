@@ -321,6 +321,7 @@ export const urlParams = {
   graphAlgorithm: param('algorithm', parseAsGraphAlgorithm, null),
 
   // Transformations
+  // Older links' way to pick a tool; each now has its path, /apps/transform/slide.
   transformTool: param(
     'tool',
     parseAsStringLiteral(['retime', 'slide', 'prechac'] as const),

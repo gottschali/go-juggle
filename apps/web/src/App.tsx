@@ -137,7 +137,12 @@ function App() {
   // On a sub-page of a mini app (a list, a trick, a session) the header names the
   // app after its own name, as the way back; the app's own page has its title.
   const path = location.pathname.replace(/\/$/, '')
-  const currentApp = apps.find((app) => path.startsWith(`${app.to}/`))
+  // A view of an app's page (one of its tools) is the page itself.
+  const currentApp = apps.find(
+    (app) =>
+      path.startsWith(`${app.to}/`) &&
+      !(app.viewRoutes ?? []).some((view) => path === `${app.to}/${view}`),
+  )
   const meQuery = useCurrentUser()
   const [searchRequests, setSearchRequests] = useState(0)
   // Signed in, this browser's push subscription (if any) is sent again,

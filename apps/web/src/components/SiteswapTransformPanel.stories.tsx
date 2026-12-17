@@ -12,7 +12,7 @@ type Story = StoryObj<typeof meta>
 
 /** Compare a synchronous pattern with the two ways to stagger its hands. */
 export const SyncToAsync: Story = {
-  parameters: { route: '/apps/transform?tool=slide&pattern=%284x%2C2x%29' },
+  parameters: { route: '/apps/transform/slide?pattern=%284x%2C2x%29' },
   play: async ({ canvas }) => {
     for (const name of [
       'Original ladder diagram of (4x,2x)',
@@ -27,12 +27,23 @@ export const SyncToAsync: Story = {
 
 /** Follow the crossing 1 as sliding a hand reduces its flight time to zero. */
 export const BlockedSlide: Story = {
-  parameters: { route: '/apps/transform?tool=slide&pattern=441' },
+  parameters: { route: '/apps/transform/slide?pattern=441' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Slide left hand' }, { timeout: 10_000 }),
     )
     await expect(await canvas.findByText(/would have to land on the same beat/)).toBeVisible()
     await expect(canvas.getAllByText('0x', { exact: true })).toHaveLength(2)
+  },
+}
+
+/** From a PrechacThis link, only its host and path changed: the pattern read back as a siteswap. */
+export const PrechacThisLink: Story = {
+  parameters: {
+    route: '/apps/transform/prechac?pattern=[p(4.5,1,7),p(3,0,3),p(3,0,3)]&persons=2',
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('4.5p 3 3', {}, { timeout: 10_000 })).toBeVisible()
+    await expect(await canvas.findByText('966')).toBeVisible()
   },
 }

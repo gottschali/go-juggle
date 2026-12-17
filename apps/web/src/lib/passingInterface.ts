@@ -34,6 +34,13 @@ export function looksLikePassing(info: { passing_interface?: string; props?: num
 }
 
 /**
+ * How many props each juggler has on average, which a passing pattern can
+ * make a fraction: 3.5 for 7 between two, 2.33 for 7 among three.
+ */
+export const propsPerJuggler = (props: number, jugglers: number) =>
+  String(Math.round((props / jugglers) * 100) / 100)
+
+/**
  * The generator, searching the patterns compatible with an interface, up to
  * the API's default top height, twice the props less one (13 for 7 clubs):
  * the generator page's own default, 8, would leave out the 9 in 966.
