@@ -8,6 +8,7 @@ import { PatternSupportMatrix } from './PatternSupportMatrix'
 import { PatternValidityIcon } from './PatternValidityIcon'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { withExample } from '../lib/translationText'
 
 interface Props {
   value: string
@@ -48,7 +49,7 @@ export function SiteswapPatternInput({
   return (
     <TextInput
       label={label}
-      placeholder={t('siteswap.eG531')}
+      placeholder={withExample('531, 97531')}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
       rightSection={rightSection}

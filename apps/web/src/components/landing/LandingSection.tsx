@@ -6,6 +6,7 @@ import { helpTopicOf } from '../../lib/help'
 import { HelpPreview } from '../HelpPreview'
 import { JugglingLoader, JugglingLoaderSuspense } from '../JugglingLoader'
 import { useTranslation } from 'react-i18next'
+import { loadingText } from '../../lib/translationText'
 
 /**
  * A link inside a section's text: in-app through the router, anything else
@@ -100,8 +101,8 @@ export function LandingSection({
     <Grid>
       <Grid.Col span={{ base: 12, md: 6 }}>{card}</Grid.Col>
       <Grid.Col span={{ base: 12, md: 6 }}>
-        <NearScreen placeholder={<JugglingLoader message={t('landing.loadingPreview')} />}>
-          <JugglingLoaderSuspense message={t('landing.loadingPreview')}>
+        <NearScreen placeholder={<JugglingLoader message={loadingText(t('landing.preview'))} />}>
+          <JugglingLoaderSuspense message={loadingText(t('landing.preview'))}>
             {preview}
           </JugglingLoaderSuspense>
         </NearScreen>

@@ -32,6 +32,7 @@ import { dangerColor } from '../../colors'
 import { errorMessage } from '../../api/auth'
 import { ProfileSettings } from './ProfileSettings'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../../lib/noun'
 
 /** Settings, grouped by topic. */
 export function SettingsTab() {
@@ -98,7 +99,7 @@ export function SettingsTab() {
             description={t('profile.settings.snoozingTrickHavent')}
             rightSection={
               <Text size="xs" c="dimmed" pr="xs">
-                {t('profile.settings.days')}
+                {noun('day', 2)}
               </Text>
             }
             rightSectionWidth={44}
@@ -188,7 +189,7 @@ function AccountSettings() {
   return (
     <Paper p="md" radius="md">
       <Stack gap="sm">
-        <Title order={5}>{t('profile.settings.account')}</Title>
+        <Title order={5}>{noun('account', 1, 'title')}</Title>
         {me?.isGuest ? (
           <Stack gap="xs">
             <Text size="sm">{t('profile.settings.usingGuestAccount')}</Text>

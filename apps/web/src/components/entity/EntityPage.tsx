@@ -4,6 +4,7 @@ import { ErrorAlert } from '../ErrorAlert'
 import { EntityActions, type EntityActionsProps } from './EntityActions'
 import type { EntityModel } from './model'
 import { useTranslation } from 'react-i18next'
+import { loadFailedText } from '../../lib/translationText'
 
 /** The part of a query result a page reads: pass the `useQuery` result as it is. */
 interface EntityQuery<T> {
@@ -115,9 +116,7 @@ export function EntityPage<T extends { id: string }, F = never>({
         ? (renderError?.(query.error) ?? (
             <ErrorAlert
               error={query.error}
-              title={t('common.loadNounFailed', {
-                noun: t('common.thisNoun', { noun: model.noun }),
-              })}
+              title={loadFailedText(t('common.thisNoun', { noun: model.noun }))}
             />
           ))
         : entity

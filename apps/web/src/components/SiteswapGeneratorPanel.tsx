@@ -54,6 +54,7 @@ import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { lowercaseFirst } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 /** The results table's sort until one is chosen. */
 const RESULTS_SORT = { columnAccessor: 'notation', direction: 'asc' } as const
@@ -376,7 +377,7 @@ export default function SiteswapGeneratorPanel() {
           <Alert
             color={dangerColor}
             title={t('common.generateNounFailed', {
-              noun: lowercaseFirst(t('common.patterns')),
+              noun: lowercaseFirst(noun('pattern', 2, 'title')),
             })}
           >
             {error.message}

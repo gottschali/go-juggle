@@ -6,6 +6,7 @@ import { invalidateTrickLibrary } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
+import { loadingText, loadFailedText, capitalizeFirst } from '../lib/translationText'
 
 /** Opens archived tricks from the library and restores them to the active list. */
 export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
@@ -23,11 +24,16 @@ export function TrickArchiveModal({ onClose }: { onClose: () => void }) {
     },
   })
   return (
-    <Modal opened onClose={onClose} title={t('tricks.archive.archivedTricks')}>
+    <Modal opened onClose={onClose} title={capitalizeFirst(t('tricks.archive.archivedTricks'))}>
       <Stack gap="sm">
-        <ErrorAlert error={archive.error} title={t('tricks.archive.loadArchiveFailed')} />
+        <ErrorAlert
+          error={archive.error}
+          title={loadFailedText(t('tricks.archive.archivedTricks'))}
+        />
         <ErrorAlert error={restore.error} title={t('tricks.archive.restoreTrickFailed')} />
-        {archive.isPending && <Text size="sm">{t('tricks.archive.loadingArchivedTricks')}</Text>}
+        {archive.isPending && (
+          <Text size="sm">{loadingText(t('tricks.archive.archivedTricks'))}</Text>
+        )}
         {archive.data?.length === 0 && <Text size="sm">{t('tricks.archive.empty')}</Text>}
         {archive.data?.map((trick) => (
           <Group key={trick.id} justify="space-between">

@@ -11,6 +11,7 @@ import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapDiagram, type DiagramColorBy, type DiagramShape } from './SiteswapDiagram'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 type Length = 'period' | 'twice' | 'full' | 'endless'
 
@@ -118,9 +119,9 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
                 value={colorBy}
                 onChange={(v) => setColorBy(v as DiagramColorBy)}
                 data={[
-                  { value: 'orbit', label: capitalizeFirst(t('siteswap.diagram.orbit')) },
-                  { value: 'prop', label: t('common.prop') },
-                  { value: 'height', label: t('common.height') },
+                  { value: 'orbit', label: capitalizeFirst(noun('orbit', 1, 'title')) },
+                  { value: 'prop', label: noun('prop', 1, 'title') },
+                  { value: 'height', label: noun('height', 1, 'title') },
                 ]}
                 size="xs"
               />

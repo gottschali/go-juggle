@@ -8,7 +8,7 @@ import { invalidatePracticeData } from '../lib/invalidate'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { DurationInput } from './DurationInput'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /**
  * Corrects one log: the value and when it was practiced. For fixing a
@@ -62,7 +62,7 @@ export function EditLogModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('common.editNoun', { noun: entityName('log', 1) })}
+      title={t('common.editNoun', { noun: noun('log', 1) })}
       size="sm"
     >
       <Stack gap="xs">

@@ -11,6 +11,7 @@ import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
@@ -31,7 +32,7 @@ interface InfoItem {
 // notation on hover.
 const getInfoItems = (info: SiteswapInfo): InfoItem[] => [
   { label: i18next.t('common.valid'), term: 'valid', value: formatBoolean(info.valid) },
-  { label: i18next.t('common.props'), value: na_ize(info.props) },
+  { label: noun('prop', 2, 'title'), value: na_ize(info.props) },
   { label: i18next.t('siteswap.info.jugglers'), value: na_ize(info.jugglers) },
   { label: i18next.t('common.maxHeight'), value: na_ize(info.max_height) },
   {
@@ -179,7 +180,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.states && info.states.length > 0 ? (
-            <Row label={t('common.states')} term="state">
+            <Row label={noun('state', 2, 'title')} term="state">
               <SiteswapStatesSequence
                 states={info.states}
                 onStateClick={onStateClick}
@@ -199,7 +200,7 @@ export function SiteswapInfoTable({
           {/* An orbit of a vanilla pattern is a pattern of its own, 51 of 531;
               a polyrhythm's is a list of values, which is not. */}
           {info.site_orbits && info.site_orbits.length > 0 ? (
-            <Row label={t('siteswap.info.orbits')} term="orbit">
+            <Row label={noun('orbit', 2, 'title')} term="orbit">
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.site_orbits.map((p, i) =>
                   info.polyrhythm ? (

@@ -273,7 +273,7 @@ export function PlanScore({ entries }: { entries: PlanEntry[] }) {
           relative={relative}
           size="sm"
           withLabel={false}
-          noun="entries"
+          counting="entry"
         />
       </div>
       <Text size="xs" c="dimmed">

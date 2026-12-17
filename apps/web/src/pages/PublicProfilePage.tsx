@@ -14,7 +14,8 @@ import { accountName } from '../lib/accounts'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 import { useTranslation, Trans } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadingText, loadFailedText, capitalizeFirst } from '../lib/translationText'
 
 const PracticeMap = lazy(() => import('./profile/PracticeMap'))
 
@@ -43,10 +44,13 @@ export default function PublicProfilePage() {
         profile.error instanceof HTTPError && profile.error.response.status === 404 ? (
           <Title order={2}>{t('profile.publicProfile.unavailable')}</Title>
         ) : (
-          <ErrorAlert error={profile.error} title={t('profile.publicProfile.loadProfileFailed')} />
+          <ErrorAlert
+            error={profile.error}
+            title={loadFailedText(t('profile.publicProfile.profile'))}
+          />
         )
       ) : !data ? (
-        <Loader aria-label={t('profile.publicProfile.loadingJugglerProfile')} />
+        <Loader aria-label={loadingText(t('profile.publicProfile.profile'))} />
       ) : (
         <Stack gap="lg">
           <Group wrap="nowrap">
@@ -105,18 +109,18 @@ export default function PublicProfilePage() {
             </Stack>
           )}
           {lists.data && lists.data.lists.length > 0 ? (
-            <ListGroup title={entityName('list', 2, 'title')} lists={lists.data.lists} />
+            <ListGroup title={noun('list', 2, 'title')} lists={lists.data.lists} />
           ) : null}
           {/* The app's own accounts practise nothing: no stats or map. */}
           {data.builtIn ? null : <ProfileStats stats={data.stats} badges={data.badges} />}
           {data.builtIn ? null : data.map.length > 0 ? (
-            <Suspense fallback={<Loader aria-label={t('profile.loadingPracticeMap')} />}>
+            <Suspense fallback={<Loader aria-label={loadingText(t('profile.practiceMap'))} />}>
               <PracticeMap points={data.map} />
             </Suspense>
           ) : showMapSharingNote ? (
             <Paper p="sm">
               <Stack gap="xs" align="flex-start">
-                <Title order={4}>{t('profile.practiceMap')}</Title>
+                <Title order={4}>{capitalizeFirst(t('profile.practiceMap'))}</Title>
                 <Text size="sm" c="dimmed">
                   <Trans i18nKey="profile.publicProfile.seeNoteTurn">
                     Only you can see this note. Turn on{' '}

@@ -1,4 +1,4 @@
-import { lowercaseFirst } from '../lib/translationText'
+import { lowercaseFirst, loadFailedText } from '../lib/translationText'
 import {
   Alert,
   Anchor,
@@ -45,7 +45,7 @@ import { BarMark, BarEditor } from './BarEditor'
 import { HelpLink } from './HelpLink'
 import { errorMessage } from '../api/auth'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 const grades: ReviewGrade[] = ['fail', 'hard', 'good', 'easy']
 
@@ -117,7 +117,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
             <Text size="xs">
               {t('plans.review.basedCountSessions', {
                 count: suggestion.sessions,
-                sessions: entityName('session', suggestion.sessions),
+                sessions: noun('session', suggestion.sessions),
                 best:
                   suggestion.best !== null
                     ? formatMetricValue(suggested.metric, suggestion.best)
@@ -166,7 +166,7 @@ function ScheduleSummary({ review }: { review: Review }) {
     return (
       <Stack gap={2}>
         <Text size="xs" c="dimmed">
-          {t('common.noEntityYet', { entity: entityName('schedule', 0) })}
+          {t('common.noEntityYet', { entity: noun('schedule', 0) })}
         </Text>
         <Text size="xs" c="dimmed">
           {t('plans.review.trickComesBack')}
@@ -259,7 +259,7 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
       <Table.Td>
         {event.sessionId ? (
           <Anchor component={Link} to={sessionHref(event.sessionId)} size="xs">
-            {lowercaseFirst(t('common.session'))}
+            {lowercaseFirst(noun('session', 1, 'title'))}
           </Anchor>
         ) : null}
       </Table.Td>
@@ -390,12 +390,7 @@ export function TrickReview({ trick }: { trick: Trick }) {
           {reviewQuery.isLoading ? (
             <Loader />
           ) : reviewQuery.error ? (
-            <Alert
-              color={dangerColor}
-              title={t('common.loadNounFailed', {
-                noun: lowercaseFirst(t('common.review')),
-              })}
-            >
+            <Alert color={dangerColor} title={loadFailedText(lowercaseFirst(t('common.review')))}>
               {errorMessage(reviewQuery.error)}
             </Alert>
           ) : review ? (

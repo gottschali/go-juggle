@@ -15,6 +15,7 @@ import {
 } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 const props = [
   ['Balls', BallPropIcon],
@@ -59,7 +60,7 @@ export const All: Story = {
     const { t } = useTranslation()
     return (
       <Stack gap="lg">
-        <Title order={4}>{t('common.props')}</Title>
+        <Title order={4}>{noun('prop', 2, 'title')}</Title>
         <Group gap="lg">
           {props.map(([label, PropIcon]) => (
             <Stack key={label} gap={4} align="center">

@@ -21,6 +21,7 @@ import { warningColor } from '../colors'
 import { StatusMark } from './StatusMark'
 import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
+import { countOf } from '../lib/noun'
 
 /** "3 balls, period 5" for a vanilla pattern, '' for anything else. */
 function describePattern(pattern: string): string {
@@ -125,7 +126,7 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
             }}
           />
         ) : (
-          t('common.countPatterns', { count: list.patterns.length })
+          countOf('pattern', list.patterns.length)
         )}
       </Text>
       <Table verticalSpacing={4} highlightOnHover>

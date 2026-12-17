@@ -29,6 +29,7 @@ import { useUrlState } from '../lib/urlState'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { withColon } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 const cellDataState = (selectable: boolean, state: ReturnType<typeof cellStateAt>) => {
   if (!selectable) return 'invalid'
@@ -93,7 +94,7 @@ export default function SiteswapMatrixPanel() {
       <Group align="flex-end" gap="sm">
         <PropsBallPicker
           mode="input"
-          label={t('common.balls')}
+          label={noun('ball', 2, 'title')}
           min={0}
           max={35}
           value={balls}
@@ -112,7 +113,7 @@ export default function SiteswapMatrixPanel() {
           value={mode}
           onChange={(value) => void setMode(value as MatrixMode)}
           data={[
-            { label: t('siteswap.matrix.heights'), value: 'pattern' },
+            { label: noun('height', 2, 'title'), value: 'pattern' },
             { label: t('siteswap.matrix.permutationTest'), value: 'permutation' },
           ]}
         />

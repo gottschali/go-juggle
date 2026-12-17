@@ -5,6 +5,7 @@ import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
 import { helpTopicOf } from './help'
 import i18next from 'i18next'
+import { noun } from './noun'
 
 /**
  * A heading's anchor: its text in lower case, words joined by hyphens
@@ -171,7 +172,7 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
     // its `[^label]: ...` note, listed under a Notes heading at the end
     // with a link back. A post cites its sources this way.
     markedFootnote({
-      description: i18next.t('common.notes'),
+      description: noun('note', 2, 'title'),
       headingClass: '',
       sectionClass: 'footnotes',
       backRefLabel: i18next.t('help.backText'),

@@ -20,7 +20,7 @@ import { HelpLink } from './HelpLink'
 import { PatternFilterFields } from './filters/PatternFilterFields'
 import { ErrorText } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /** The prop counts a constraint offers: a solo juggler's range. */
 const PROP_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1))
@@ -167,7 +167,7 @@ function TrainingConstraintsDialog({
       </Group>
       <Group gap="md" align="flex-end" wrap="wrap">
         <MultiSelect
-          label={t('common.props')}
+          label={noun('prop', 2, 'title')}
           placeholder={draft.props.length ? undefined : t('filters.any')}
           data={PROP_OPTIONS}
           value={draft.props.map(String)}
@@ -176,7 +176,7 @@ function TrainingConstraintsDialog({
           clearable
         />
         <MultiSelect
-          label={entityName('tag', 2, 'title')}
+          label={noun('tag', 2, 'title')}
           placeholder={draft.tagIds.length ? undefined : t('filters.any')}
           data={(tagsQuery.data ?? []).map((t) => ({ value: t.id, label: t.name }))}
           value={draft.tagIds}

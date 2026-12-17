@@ -13,6 +13,7 @@ import { activityAchievementColor } from '../colors'
 import { MilestoneMark } from './MilestoneMark'
 import { useTranslation } from 'react-i18next'
 import { listParts } from '../lib/translationText'
+import { noun, countOf } from '../lib/noun'
 
 /** The most logs one day's details load. */
 const DAY_LIMIT = 500
@@ -65,7 +66,7 @@ export function ActivityDay({
                       seconds: formatDuration(day.seconds),
                     })
                   : t('practice.activityDay.noTimeRecorded'),
-                day && day.sessions > 0 && t('practice.countSessions', { count: day.sessions }),
+                day && day.sessions > 0 && countOf('session', day.sessions),
               ])}
             </Text>
           </div>
@@ -88,7 +89,7 @@ export function ActivityDay({
                 )}
                 <Text size="sm" fw={goal.milestone ? 700 : undefined}>
                   <Anchor component={Link} to={trickHref(goal.trickId)}>
-                    {goal.trick.name ?? goal.trick.siteswap ?? t('common.trick')}
+                    {goal.trick.name ?? goal.trick.siteswap ?? noun('trick', 1, 'title')}
                   </Anchor>
                   : {goalSummary(goal)}
                 </Text>
@@ -120,7 +121,7 @@ export function ActivityDay({
                   </Table.Td>
                   <Table.Td>
                     <Anchor component={Link} to={trickHref(l.trickId)} size="sm">
-                      {trickNames.get(l.trickId) ?? t('common.trick')}
+                      {trickNames.get(l.trickId) ?? noun('trick', 1, 'title')}
                     </Anchor>
                   </Table.Td>
                   <Table.Td>

@@ -58,7 +58,7 @@ import { NewListModal } from './ListForm'
 import { achievedColor, openGoalColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 import { withColon, withEllipsis } from '../lib/translationText'
 
 /**
@@ -90,7 +90,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
             <ActionIcon
               size="sm"
               variant={on ? 'light' : 'subtle'}
-              aria-label={t('common.list')}
+              aria-label={noun('list', 1, 'title')}
               data-tour="goal-lists"
               data-tour-goal={goal.id}
             >
@@ -132,7 +132,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
             closeMenuOnClick
             onClick={() => setCreating(true)}
           >
-            {withEllipsis(t('common.newEntity', { entity: entityName('list', 1) }))}
+            {withEllipsis(t('common.newEntity', { entity: noun('list', 1) }))}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
@@ -140,7 +140,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
         opened={creating}
         onClose={() => setCreating(false)}
         submitLabel={t('common.createEntity', {
-          entity: entityName('list', 1),
+          entity: noun('list', 1),
         })}
         onCreated={(list) =>
           addGoalToList(list.id, goal.id).then(() => invalidateGoals(queryClient))
@@ -465,7 +465,7 @@ export function CreateGoalForm({
         <TextInput
           size="xs"
           placeholder={t('goals.eGJuggle')}
-          aria-label={t('common.goal')}
+          aria-label={noun('goal', 1, 'title')}
           value={description}
           maxLength={MAX_GOAL_DESCRIPTION}
           onChange={(e) => setDescription(e.currentTarget.value)}
@@ -477,7 +477,7 @@ export function CreateGoalForm({
       ) : (
         <>
           <Select
-            aria-label={t('common.statistic')}
+            aria-label={noun('statistic', 1, 'title')}
             size="xs"
             value={stat}
             onChange={(v) => setStat((v ?? 'best') as GoalStat)}
@@ -510,7 +510,7 @@ export function CreateGoalForm({
         loading={mutation.isPending}
         disabled={!ready}
       >
-        {t('common.addEntity', { entity: entityName('goal', 1) })}
+        {t('common.addEntity', { entity: noun('goal', 1) })}
       </Button>
     </Group>
   )

@@ -7,7 +7,7 @@ import type { PracticeTemplate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 import i18next from 'i18next'
 
 /** Name, description, and icon: used to create a template and to edit one. */
@@ -94,7 +94,7 @@ export function NewTemplateModal({
   fromSessionId,
   fromListId,
   onCreated,
-  title = i18next.t('common.newEntity', { entity: entityName('routine', 1) }),
+  title = i18next.t('common.newEntity', { entity: noun('routine', 1) }),
 }: NewTemplateModalProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -119,7 +119,7 @@ export function NewTemplateModal({
         ) : null}
         <TemplateForm
           submitLabel={t('common.createEntity', {
-            entity: entityName('routine', 1),
+            entity: noun('routine', 1),
           })}
           pending={create.isPending}
           error={create.error}

@@ -18,7 +18,7 @@ import {
   type ProgressionWindow,
 } from '../../lib/progression'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../../lib/entityName'
+import { noun } from '../../lib/noun'
 import { withColon } from '../../lib/translationText'
 
 interface TrickProgressionChartProps {
@@ -161,7 +161,7 @@ export function TrickProgressionChart({
       {days.length === 0 ? (
         <Text size="xs" c="dimmed">
           {t('tricks.progressionChart.noEntityChart', {
-            entity: entityName('run', 0),
+            entity: noun('run', 0),
           })}
         </Text>
       ) : view === 'chart' ? (
@@ -179,7 +179,7 @@ export function TrickProgressionChart({
             },
             {
               name: 'record',
-              label: t('common.record'),
+              label: noun('record', 1, 'title'),
               color: progressionColors.record,
               curveType: 'stepAfter',
             },
@@ -259,7 +259,7 @@ export function TrickProgressionChart({
                   ) : null}
                   {record != null ? (
                     <Text size="xs">
-                      {withColon(t('common.record'))} {format(record)}
+                      {withColon(noun('record', 1, 'title'))} {format(record)}
                     </Text>
                   ) : null}
                   {best == null && ahead != null ? (
@@ -277,9 +277,9 @@ export function TrickProgressionChart({
           <Table striped>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>{t('tricks.progressionChart.day')}</Table.Th>
+                <Table.Th>{noun('day', 1, 'title')}</Table.Th>
                 <Table.Th ta="right">{t('common.best')}</Table.Th>
-                <Table.Th ta="right">{t('common.record')}</Table.Th>
+                <Table.Th ta="right">{noun('record', 1, 'title')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -298,7 +298,7 @@ export function TrickProgressionChart({
         l.eta ? (
           <Text key={l.goal.id} size="xs">
             {t(estimateKey(l.eta, l.goal.deadline), {
-              goal: entityName('goal', 1, 'title'),
+              goal: noun('goal', 1, 'title'),
               target: format(l.target),
               eta: dateFormat.format(l.eta),
               deadline: l.goal.deadline ? dateFormat.format(new Date(l.goal.deadline)) : '',

@@ -27,7 +27,7 @@ import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { MetricValueInput } from './MetricValueInput'
 import { useTranslation, Trans } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /** Runs fn over items a few at a time, so a big batch doesn't open hundreds of requests at once. */
 async function inChunks<T>(items: T[], fn: (item: T) => Promise<unknown>, size = 8) {
@@ -226,7 +226,7 @@ function BatchGoalModal({
                 { value: 'none', label: t('tricks.batchActions.none') },
                 {
                   value: 'new',
-                  label: t('common.newEntity', { entity: entityName('list', 1) }),
+                  label: t('common.newEntity', { entity: noun('list', 1) }),
                 },
                 {
                   value: 'existing',
@@ -246,7 +246,7 @@ function BatchGoalModal({
             ) : null}
             {listChoice === 'existing' ? (
               <Select
-                aria-label={t('common.list')}
+                aria-label={noun('list', 1, 'title')}
                 size="xs"
                 placeholder={t('tricks.batchActions.pickList')}
                 data={ownLists.map((l) => ({ value: l.id, label: l.name }))}
@@ -283,7 +283,6 @@ function BatchGoalModal({
  * the same goal (optionally gathered on a list).
  */
 export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; listId?: string }) {
-  const { t } = useTranslation()
   const [settingGoal, setSettingGoal] = useState(false)
   return (
     <Group gap="xs" wrap="nowrap">
@@ -294,7 +293,7 @@ export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; li
         leftSection={<GoalIcon size={14} />}
         onClick={() => setSettingGoal(true)}
       >
-        {t('common.goal')}
+        {noun('goal', 1, 'title')}
       </Button>
       <BatchGoalModal
         trickIds={trickIds}

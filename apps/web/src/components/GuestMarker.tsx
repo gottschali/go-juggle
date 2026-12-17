@@ -9,6 +9,7 @@ import { reminderDue } from '../lib/guestReminder'
 import { MergeGuestForm } from './MergeGuestForm'
 import { UpgradeForm } from './UpgradeForm'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 /**
  * A guest's quiet marker in the header: their practice is only in this
@@ -47,7 +48,7 @@ export function GuestMarker({ user }: { user: User }) {
               }}
             >
               <Text component="span" size="xs" visibleFrom="sm">
-                {t('account.guest')}
+                {noun('guest', 1, 'title')}
               </Text>
             </Button>
           </Popover.Target>

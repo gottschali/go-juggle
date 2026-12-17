@@ -2,6 +2,7 @@ import { Group, Progress, Text, Tooltip } from '@mantine/core'
 import type { ReactNode } from 'react'
 import { achievedColor, partialColor, partialTextColor } from '../colors'
 import { useTranslation, Trans } from 'react-i18next'
+import { noun, type Noun } from '../lib/noun'
 
 const pct = (f: number) => Math.round(f * 100)
 
@@ -16,7 +17,7 @@ export function CompletionProgress({
   size = 'md',
   withLabel = true,
   note,
-  noun = 'goals',
+  counting = 'goal',
 }: {
   total: number
   relative: number
@@ -25,9 +26,10 @@ export function CompletionProgress({
   /** More to say on the labels' line, such as how many goals are achieved. */
   note?: ReactNode
   /** What is counted, in the tooltips and for a screen reader: goals for a list, entries for a plan. */
-  noun?: string
+  counting?: Noun
 }) {
   const { t } = useTranslation()
+  const nouns = noun(counting, 2)
   const extra = Math.max(0, relative - total)
   return (
     <div>
@@ -35,22 +37,25 @@ export function CompletionProgress({
         <Tooltip
           label={t('practice.completionProgress.pctNounAchieved', {
             pct: pct(total),
-            noun,
+            noun: nouns,
           })}
         >
           <Progress.Section
             value={total * 100}
             color={achievedColor}
-            aria-label={t('practice.completionProgress.nounAchieved', { noun })}
+            aria-label={t('practice.completionProgress.nounAchieved', { noun: nouns })}
           />
         </Tooltip>
         <Tooltip
-          label={t('practice.completionProgress.pctWayCounting', { pct: pct(relative), noun })}
+          label={t('practice.completionProgress.pctWayCounting', {
+            pct: pct(relative),
+            noun: nouns,
+          })}
         >
           <Progress.Section
             value={extra * 100}
             color={partialColor}
-            aria-label={t('practice.completionProgress.progressOpenNoun', { noun })}
+            aria-label={t('practice.completionProgress.progressOpenNoun', { noun: nouns })}
           />
         </Tooltip>
       </Progress.Root>

@@ -54,8 +54,9 @@ export function JugglingCardsPalette({
       {inProgress && others.length > 0 && (
         <div>
           <UnstyledButton onClick={() => setShowOtherStates((v) => !v)} className={classes.toggle}>
-            {showOtherStates ? t('cards.hide') : t('common.show')}{' '}
-            {t('cards.countOtherStarting', { count: others.length })}
+            {showOtherStates
+              ? t('cards.hideOtherStates', { count: others.length })
+              : t('cards.showOtherStates', { count: others.length })}
           </UnstyledButton>
           {showOtherStates && (
             <Stack gap="lg" mt="sm" opacity={0.5}>

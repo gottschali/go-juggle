@@ -1,5 +1,5 @@
 import { capitalizeFirst, listParts } from '../lib/translationText'
-import { entityName } from '../lib/entityName'
+import { noun, countOf } from '../lib/noun'
 import { Button, Group, Modal, ScrollArea, Stack, Text, Textarea } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -31,7 +31,7 @@ function detail(l: PatternLineResult, line: number): string {
             trickName: l.trickName,
           })
         : i18next.t('siteswap.nounPattern', {
-            noun: entityName('trick', 1),
+            noun: noun('trick', 1),
           })
     case 'renamed':
       return i18next.t('siteswap.pastePatterns.unnamedTrickPattern')
@@ -218,7 +218,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
       ) : (
         <Stack gap="sm">
           <Textarea
-            label={capitalizeFirst(t('common.patterns'))}
+            label={capitalizeFirst(noun('pattern', 2, 'title'))}
             description={t('siteswap.pastePatterns.perLineSiteswap')}
             placeholder={t('siteswap.pastePatterns.441Shower531')}
             value={text}
@@ -243,7 +243,7 @@ export function PastePatternsModal({ listId, opened, onClose }: PastePatternsMod
           <ErrorAlert error={check.error} title={t('siteswap.pastePatterns.checkPatternsFailed')} />
           <Group justify="space-between">
             <Text size="sm" c="dimmed">
-              {parsed.length > 0 ? t('common.countPatterns', { count: parsed.length }) : null}
+              {parsed.length > 0 ? countOf('pattern', parsed.length) : null}
             </Text>
             <Group gap="xs">
               <Button variant="subtle" onClick={close}>

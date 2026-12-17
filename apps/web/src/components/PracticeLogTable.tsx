@@ -39,7 +39,8 @@ import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { Trans, useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
+import { loadFailedText } from '../lib/translationText'
 
 const PAGE_SIZE = 100
 
@@ -192,7 +193,7 @@ export function LogsTable({
       ? [
           {
             accessor: 'trickId',
-            title: t('common.trick'),
+            title: noun('trick', 1, 'title'),
             render: (log: PracticeLog) => (
               <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
                 {trickName(log)}
@@ -313,13 +314,13 @@ export function PracticeLogTable() {
           <AddPastLogButton />
         </Group>
       </Group>
-      <ErrorAlert error={logsQuery.error} title={t('practice.log.loadPracticeFailed')} />
+      <ErrorAlert error={logsQuery.error} title={loadFailedText(t('practice.log.practiceLogs'))} />
       {logs.length > 0 ? (
         <LogsTable logs={logs} trickName={nameOf} />
       ) : !logsQuery.isError ? (
         <Stack gap={2}>
           <Text size="sm" c="dimmed">
-            {t('common.noEntityYet', { entity: entityName('log', 0) })}
+            {t('common.noEntityYet', { entity: noun('log', 0) })}
           </Text>
           <Text size="sm" c="dimmed">
             <Trans

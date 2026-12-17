@@ -68,8 +68,8 @@ import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-ar
 import fourHandedSiteswapsPhoto from '../assets/lists/four-handed-siteswaps.webp'
 import { useTranslation, Trans } from 'react-i18next'
 import type { ReactNode } from 'react'
-import { entityName } from '../lib/entityName'
-import { lowercaseFirst } from '../lib/translationText'
+import { noun, countOf } from '../lib/noun'
+import { lowercaseFirst, loadFailedText } from '../lib/translationText'
 import i18next from 'i18next'
 
 /** The images above built-in lists, by list name, with the credit their licence asks for. */
@@ -93,16 +93,13 @@ const builtInHeaders: Record<
   },
   'Named four-handed siteswaps': {
     src: fourHandedSiteswapsPhoto,
-    get title() {
-      return i18next.t('lists.jugglingClubsManuel')
-    },
+    // The picture's own title and licence on Wikimedia Commons, not UI text.
+    title: 'Juggling Clubs Manuel and Christoph Mitasch 11 club passing',
     get alt() {
       return i18next.t('lists.twoJugglersStage')
     },
     credit: 'Cmitasch, cropped',
-    get license() {
-      return i18next.t('lists.cCSA3')
-    },
+    license: 'CC BY-SA 3.0',
     source:
       'https://commons.wikimedia.org/wiki/File:Juggling_Clubs_Manuel_and_Christoph_Mitasch_11_club_passing.jpg',
   },
@@ -145,7 +142,7 @@ function goalStats(list: TrickList): string {
  * list's own page, whose batch actions say how many there are).
  */
 function listStats(list: TrickList, withTricks = true): string {
-  const parts = withTricks ? [i18next.t('common.countTricks', { count: list.itemCount })] : []
+  const parts = withTricks ? [countOf('trick', list.itemCount)] : []
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (list.followerCount > 0)
@@ -341,9 +338,7 @@ function PublicLists() {
       {query.isLoading ? <Loader /> : null}
       <ErrorAlert
         error={query.error}
-        title={t('common.loadNounFailed', {
-          noun: lowercaseFirst(t('lists.publicLists')),
-        })}
+        title={loadFailedText(lowercaseFirst(t('lists.publicLists')))}
       />
       {query.data && query.data.lists.length === 0 ? (
         <Text size="sm" c="dimmed">
@@ -390,11 +385,11 @@ function ListsOverview() {
         </Group>
         {loggedIn ? (
           <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
-            {t('common.newEntity', { entity: entityName('list', 1) })}
+            {t('common.newEntity', { entity: noun('list', 1) })}
           </Button>
         ) : (
           <StartGuestButton
-            label={t('common.newEntity', { entity: entityName('list', 1) })}
+            label={t('common.newEntity', { entity: noun('list', 1) })}
             leftSection={<AddIcon size={14} />}
             onStarted={() => setCreating(true)}
           />
@@ -403,23 +398,18 @@ function ListsOverview() {
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
 
       {listsQuery.isLoading ? <Loader /> : null}
-      <ErrorAlert
-        error={listsQuery.error}
-        title={t('common.loadNounFailed', {
-          noun: entityName('list', 2),
-        })}
-      />
+      <ErrorAlert error={listsQuery.error} title={loadFailedText(noun('list', 2))} />
       {listsQuery.data ? (
         <>
           {loggedIn ? (
             <ListGroup
-              title={t('common.noun', { noun: entityName('list', 2) })}
+              title={t('common.noun', { noun: noun('list', 2) })}
               lists={lists.filter((l) => l.owned)}
               empty={
                 <Stack gap={2}>
                   <Text size="sm" c="dimmed">
                     {t('common.noEntityYet', {
-                      entity: entityName('list', 0),
+                      entity: noun('list', 0),
                     })}
                   </Text>
                   <Text size="sm" c="dimmed">
@@ -635,12 +625,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
       )}
       renderError={(error) =>
         loggedIn ? (
-          <Alert
-            color={dangerColor}
-            title={t('common.loadNounFailed', {
-              noun: entityName('list', 1),
-            })}
-          >
+          <Alert color={dangerColor} title={loadFailedText(noun('list', 1))}>
             {errorMessage(error)}
           </Alert>
         ) : (

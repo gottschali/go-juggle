@@ -14,7 +14,7 @@ import { trickHref } from '../../lib/routes'
 import type { ListOrder } from '../../lib/listSort'
 import { useUrlState } from '../../lib/urlState'
 import { Trans, useTranslation } from 'react-i18next'
-import { entityName } from '../../lib/entityName'
+import { noun } from '../../lib/noun'
 
 const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
   name: (r) => trickLabel(r.trick).toLowerCase(),
@@ -35,7 +35,7 @@ export function TricksTab() {
       <Text size="sm" c="dimmed">
         <Trans
           i18nKey="profile.noEntityYet"
-          values={{ entity: entityName('trick', 0) }}
+          values={{ entity: noun('trick', 0) }}
           components={{
             library: (
               <Anchor component={Link} to="/apps/tricks">
@@ -74,7 +74,7 @@ export function TricksTab() {
       columns={[
         {
           accessor: 'name',
-          title: t('common.trick'),
+          title: noun('trick', 1, 'title'),
           sortable: true,
           render: ({ trick }) => (
             <Anchor component={Link} to={trickHref(trick.id)} size="sm">
@@ -90,7 +90,7 @@ export function TricksTab() {
         },
         {
           accessor: 'props',
-          title: t('common.props'),
+          title: noun('prop', 2, 'title'),
           sortable: true,
           textAlign: 'right',
           render: ({ trick }) => trick.props ?? '',
@@ -116,12 +116,12 @@ export function ListsTab() {
   return (
     <Stack gap="md">
       <ListGroup
-        title={t('common.noun', { noun: entityName('list', 2) })}
+        title={t('common.noun', { noun: noun('list', 2) })}
         lists={lists.filter((l) => l.owned)}
         empty={
           <Stack gap={2}>
             <Text size="sm" c="dimmed">
-              {t('common.noEntityYet', { entity: entityName('list', 0) })}
+              {t('common.noEntityYet', { entity: noun('list', 0) })}
             </Text>
             <Text size="sm" c="dimmed">
               {t('profile.makeTrickLists')}

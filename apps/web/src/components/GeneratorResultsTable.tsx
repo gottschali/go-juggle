@@ -20,6 +20,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import i18next from 'i18next'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import { lowercaseFirst } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 interface GeneratorResultsTableProps {
   /** The whole (filtered) result set: the table sorts it, then shows one page. */
@@ -174,7 +175,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'props',
     get title() {
-      return i18next.t('common.props')
+      return noun('prop', 2, 'title')
     },
     sortable: true,
     textAlign: 'right',

@@ -14,7 +14,7 @@ import { plannedColor } from '../colors'
 import { ErrorText } from './ErrorAlert'
 import { OverdueMark, StartPlanButton } from './PlanDetail'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 /** How a plan's entries stand, without opening it. */
 function PlanSummary({ plan }: { plan: Plan }) {
@@ -101,7 +101,7 @@ function NewPlanButton() {
             loading={create.isPending}
             disabled={day === ''}
           >
-            {t('common.createEntity', { entity: entityName('plan', 1) })}
+            {t('common.createEntity', { entity: noun('plan', 1) })}
           </Button>
         </Stack>
       </Popover.Dropdown>
@@ -125,7 +125,7 @@ export function PracticePlans() {
       <Group justify="space-between" align="flex-end">
         <Group gap={4}>
           <Text size="sm" fw={500}>
-            {entityName('plan', 2, 'title')}
+            {noun('plan', 2, 'title')}
           </Text>
           {plans.length > 0 ? (
             <Badge size="xs" color={plannedColor}>
@@ -137,7 +137,7 @@ export function PracticePlans() {
       </Group>
       {plans.length === 0 ? (
         <Text size="xs" c="dimmed">
-          {t('common.noEntityYet', { entity: entityName('plan', 0) })}
+          {t('common.noEntityYet', { entity: noun('plan', 0) })}
         </Text>
       ) : (
         <Stack gap={6}>

@@ -4,6 +4,7 @@ import type { JugglingCard } from '../lib/jugglingCards'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { dangerColor } from '../colors'
 import { useTranslation } from 'react-i18next'
+import { withExample } from '../lib/translationText'
 
 interface JugglingCardsImportProps {
   onImport: (result: { balls: number; multiplex: number; cards: JugglingCard[] }) => void
@@ -42,7 +43,7 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
       <Group>
         <TextInput
           aria-label={t('cards.siteswapPatternImport')}
-          placeholder={t('cards.eG522')}
+          placeholder={withExample('522')}
           value={text}
           onChange={(event) => {
             setText(event.currentTarget.value)
@@ -53,7 +54,7 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
           }}
           flex={1}
         />
-        <Button onClick={handleVisualize}>{t('cards.visualize')}</Button>
+        <Button onClick={handleVisualize}>{t('common.import')}</Button>
       </Group>
       {error && <Alert color={dangerColor}>{error}</Alert>}
     </Stack>

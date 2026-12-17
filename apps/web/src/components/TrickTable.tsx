@@ -29,7 +29,7 @@ import { ResponsiveDataTable } from './ResponsiveDataTable'
 import stretched from './StretchedLink.module.css'
 import { TrickFilterBar } from './TrickFilterBar'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 import i18next from 'i18next'
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
@@ -188,7 +188,7 @@ export function TrickTable({
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
   noRecordsText = i18next.t('tricks.noEntity', {
-    entity: entityName('trick', 0),
+    entity: noun('trick', 0),
   }),
   selection,
   onSearch,
@@ -412,7 +412,7 @@ export function TrickTable({
           },
           {
             accessor: 'props',
-            title: t('common.props'),
+            title: noun('prop', 2, 'title'),
             sortable: true,
             textAlign: 'right',
             render: ({ trick }) => trick.props ?? '',
@@ -426,7 +426,7 @@ export function TrickTable({
           },
           {
             accessor: 'tags',
-            title: entityName('tag', 2, 'title'),
+            title: noun('tag', 2, 'title'),
             width: 170,
             render: ({ trick }) => <TagBadges tags={tagsOf(trick)} />,
           },

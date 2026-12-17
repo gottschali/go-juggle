@@ -18,7 +18,7 @@ import { FilterSearch } from './filters/FilterSearch'
 import { PatternFilterFields } from './filters/PatternFilterFields'
 import { PracticeFilterFields } from './filters/PracticeFilterFields'
 import { useTranslation } from 'react-i18next'
-import { entityName } from '../lib/entityName'
+import { noun } from '../lib/noun'
 
 interface TrickFilterBarProps {
   filter: TrickFilter
@@ -84,7 +84,7 @@ export function TrickFilterBar({
         />
         <MultiSelect
           size="xs"
-          label={entityName('tag', 2, 'title')}
+          label={noun('tag', 2, 'title')}
           placeholder={filter.tagIds.length ? undefined : t('filters.any')}
           data={tags.map((t) => ({ value: t.id, label: t.name }))}
           value={filter.tagIds}
@@ -120,7 +120,7 @@ export function TrickPropsFilter({
   return (
     <MultiSelect
       size="xs"
-      label={t('common.props')}
+      label={noun('prop', 2, 'title')}
       placeholder={value.length ? undefined : t('filters.any')}
       data={counts.map(String)}
       value={value.map(String)}

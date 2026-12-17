@@ -59,6 +59,8 @@ import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { Trans, useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
+import { loadingText, loadFailedText } from '../lib/translationText'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -326,7 +328,7 @@ export default function SiteswapGraphPanel() {
               fieldId={stateFieldId}
               label={
                 <>
-                  {t('graph.around')} <Term id="state">{t('graph.state')}</Term>
+                  {t('graph.around')} <Term id="state">{noun('state', 1)}</Term>
                 </>
               }
               hintLabel={t('graph.aroundState')}
@@ -368,7 +370,7 @@ export default function SiteswapGraphPanel() {
       <Stack gap="sm">
         {intro}
         {mode === 'interactive' ? (
-          <JugglingLoaderSuspense message={t('graph.loadingInteractiveGraph')}>
+          <JugglingLoaderSuspense message={loadingText(t('graph.interactiveGraph'))}>
             {wantsGraph ? (
               shownGraph ? (
                 <SiteswapStateGraph
@@ -411,7 +413,7 @@ export default function SiteswapGraphPanel() {
             ) : null}
 
             {loadState === 'error' ? (
-              <Alert color={dangerColor} title={t('graph.loadGraphServerFailed')}>
+              <Alert color={dangerColor} title={loadFailedText(t('graph.graphFromServer'))}>
                 {t('graph.makeSureBackend')} <Code>{graphUrl}</Code>
               </Alert>
             ) : null}

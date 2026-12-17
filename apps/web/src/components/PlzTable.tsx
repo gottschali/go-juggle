@@ -12,6 +12,7 @@ import { SiteswapLink } from './SiteswapLink'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 export type { PlzViewMode } from '../lib/plzData'
 
@@ -186,7 +187,7 @@ function PlzEntriesTable({
         },
         {
           accessor: 'balls',
-          title: t('common.balls'),
+          title: noun('ball', 2, 'title'),
           sortable: true,
           textAlign: 'right',
         },
@@ -283,7 +284,7 @@ function SiteswapGroupsTable({
         },
         {
           accessor: 'balls',
-          title: t('common.balls'),
+          title: noun('ball', 2, 'title'),
           sortable: true,
           textAlign: 'right',
         },

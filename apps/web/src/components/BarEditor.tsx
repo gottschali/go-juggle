@@ -20,6 +20,7 @@ import { MetricValueInput } from './MetricValueInput'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
 import { listParts, withColon } from '../lib/translationText'
+import { noun } from '../lib/noun'
 
 /**
  * A bar as the bar icon and what it asks for, with the stored form in a
@@ -139,7 +140,7 @@ export function BarEditor({
       <Stack gap={2}>
         <SegmentedControl
           size="xs"
-          aria-label={t('common.statistic')}
+          aria-label={noun('statistic', 1, 'title')}
           value={stat}
           onChange={(v) => setStat(v as CriterionStat)}
           data={statOptions.map((o) => ({ value: o.value, label: o.label }))}

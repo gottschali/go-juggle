@@ -38,3 +38,18 @@ export function withEllipsis(text: string): string {
 export function withShortcut(label: string, key: string): string {
   return i18n.t('common.shortcut', { label, key })
 }
+
+/** "Loading practice stats...": `what` is a noun phrase, mid-sentence. */
+export function loadingText(what: string): string {
+  return i18n.t('common.loadingNoun', { noun: what })
+}
+
+/** "Could not load practice stats": `what` is a noun phrase, mid-sentence. */
+export function loadFailedText(what: string): string {
+  return i18n.t('common.loadNounFailed', { noun: what })
+}
+
+/** "e.g. 531": a placeholder showing what to type. */
+export function withExample(example: string): string {
+  return i18n.t('common.example', { example })
+}

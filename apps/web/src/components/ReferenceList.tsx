@@ -1,6 +1,7 @@
 import { lowercaseFirst } from '../lib/translationText'
 import { Anchor, List, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
 
 export interface Reference {
   id: string
@@ -36,7 +37,7 @@ export function ReferenceList({ items }: ReferenceListProps) {
                 {' '}
                 (
                 <Anchor href={item.url} target="_blank" rel="noreferrer">
-                  {lowercaseFirst(t('common.link'))}
+                  {lowercaseFirst(noun('link', 1, 'title'))}
                 </Anchor>
                 )
               </>

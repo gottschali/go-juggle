@@ -53,6 +53,7 @@ import { TrickPicker } from './TrickPicker'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { noun } from '../lib/noun'
 
 /**
  * One ordered entry of a plan or a template: a trick to practise, a note
@@ -146,7 +147,7 @@ function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | unde
   if (!trick) {
     return (
       <Text size="sm" c="dimmed" flex={1}>
-        {t('common.trick')}
+        {noun('trick', 1, 'title')}
       </Text>
     )
   }
@@ -360,7 +361,7 @@ function AddEntry<E extends PlanListEntry>({
           leftSection={<AddIcon size={14} />}
           onClick={() => setAdding(adding === 'trick' ? null : 'trick')}
         >
-          {t('common.trick')}
+          {noun('trick', 1, 'title')}
         </Button>
         <Button
           size="compact-sm"
@@ -368,7 +369,7 @@ function AddEntry<E extends PlanListEntry>({
           leftSection={<PlanNoteIcon size={14} />}
           onClick={() => setAdding(adding === 'note' ? null : 'note')}
         >
-          {t('common.note')}
+          {noun('note', 1, 'title')}
         </Button>
         <Tooltip label={t('plans.entryList.spaceSchedulerFill')}>
           <Button
@@ -404,7 +405,7 @@ function AddEntry<E extends PlanListEntry>({
           <TextInput
             size="xs"
             placeholder={t('plans.entryList.stretch5Minutes')}
-            aria-label={t('common.note')}
+            aria-label={noun('note', 1, 'title')}
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
             w={240}

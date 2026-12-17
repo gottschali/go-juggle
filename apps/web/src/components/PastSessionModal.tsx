@@ -22,6 +22,8 @@ import { sessionHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
+import { noun } from '../lib/noun'
+import { loadingText } from '../lib/translationText'
 
 const PracticeMap = lazy(() => import('../pages/profile/PracticeMap'))
 
@@ -107,7 +109,7 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setLocation(e.currentTarget.value)}
           />
           <Textarea
-            label={t('common.notes')}
+            label={noun('note', 2, 'title')}
             value={note}
             onChange={(e) => setNote(e.currentTarget.value)}
             autosize
@@ -124,9 +126,9 @@ export function PastSessionModal({ onClose }: { onClose: () => void }) {
             <Stack gap="xs">
               <Text size="sm">{t('practice.pastSession.selectWhereSession')}</Text>
               {locations.isLoading ? (
-                <Loader aria-label={t('common.loadingPinPicker')} />
+                <Loader aria-label={loadingText(t('practice.pinPicker'))} />
               ) : (
-                <Suspense fallback={<Loader aria-label={t('common.loadingPinPicker')} />}>
+                <Suspense fallback={<Loader aria-label={loadingText(t('practice.pinPicker'))} />}>
                   <PracticeMap
                     points={pin ? [pin] : []}
                     onPick={setPin}
