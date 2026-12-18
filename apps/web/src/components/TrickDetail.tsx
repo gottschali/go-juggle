@@ -1,4 +1,4 @@
-import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { TrickNotationInput } from './TrickNotationInput'
 import {
   ActionIcon,
   Alert,
@@ -82,7 +82,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import i18next from 'i18next'
-import { withExample, failedText } from '../lib/translationText'
+import { failedText } from '../lib/translationText'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -132,14 +132,10 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
       <Stack gap="xs" maw={520} data-tour="trick-edit-form">
         <Group grow align="flex-start">
           <TextInput label={t('common.name')} {...form.getInputProps('name')} />
-          <SiteswapPatternInput
-            label={t('common.siteswap')}
+          <TrickNotationInput
             value={form.values.siteswap}
             onChange={(value) => form.setFieldValue('siteswap', value)}
-            inputProps={{
-              placeholder: withExample('531'),
-              error: form.errors.siteswap,
-            }}
+            error={form.errors.siteswap}
           />
         </Group>
         <Textarea
