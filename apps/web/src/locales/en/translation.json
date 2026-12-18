@@ -2359,6 +2359,7 @@
       "prechacOpen": "Open in Transformations",
       "prechacWords": "Throws",
       "propsEach": "{{props}} ({{each}} each)",
+      "propsPerJuggler": "Props per juggler",
       "propsPropSync": "A {{props}}-prop{{sync}} pattern with throws up to {{maxHeight}} has {{states}} states and {{transitions}} throws between them. Drawing them all can take a while and slow the page down.",
       "showFullGraph": "Show the full graph anyway",
       "slideAsync": "Slide to async",

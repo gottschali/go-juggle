@@ -4,6 +4,7 @@ import type { SiteswapInfo } from '../api/types'
 import {
   compatiblePatternsHref,
   formatPassingInterface,
+  isPassingNotation,
   looksLikePassing,
   propsPerJuggler,
 } from '../lib/passingInterface'
@@ -80,16 +81,19 @@ const allInfoItems = (info: SiteswapInfo): InfoItem[] => [
   { label: i18next.t('common.valid'), term: 'valid', value: formatBoolean(info.valid) },
   {
     label: noun('prop', 2, 'title'),
-    // shared among jugglers, also what each has
+    // shared among jugglers, also what each has, but for a pattern written
+    // for several, whose Passing section says that and how many they are
     value:
-      info.props !== undefined && (info.jugglers ?? 1) > 1
+      info.props !== undefined && (info.jugglers ?? 1) > 1 && !isPassingNotation(info)
         ? i18next.t('siteswap.info.propsEach', {
             props: info.props,
             each: propsPerJuggler(info.props, info.jugglers ?? 1),
           })
         : na_ize(info.props),
   },
-  { label: i18next.t('siteswap.info.jugglers'), value: na_ize(info.jugglers) },
+  ...(isPassingNotation(info)
+    ? []
+    : [{ label: i18next.t('siteswap.info.jugglers'), value: na_ize(info.jugglers) }]),
   { label: i18next.t('common.maxHeight'), value: na_ize(info.max_height) },
   {
     label: i18next.t('common.period'),
@@ -288,10 +292,6 @@ export function SiteswapInfoTable({
   )
 }
 
-/** Whether a pattern is written for several jugglers, not one that may be solo too, like 966. */
-export const isPassingNotation = (info: SiteswapInfo) =>
-  Boolean(info.flags?.Passing || info.flags?.Prechac)
-
 /**
  * What a pattern says to passers: its juggler rows and pass table (ADR
  * 0013), and, juggled four handed by two jugglers in turn, its passing
@@ -304,13 +304,32 @@ export function PassingInfo({ info, heading = true }: { info: SiteswapInfo; head
   const { t } = useTranslation()
   const rows = info.rows && info.rows.length > 0 ? info.rows : null
   const fourHanded = looksLikePassing(info)
-  if (!rows && !(fourHanded && (info.passing_interface || info.prechac))) return null
+  const passing = isPassingNotation(info)
+  if (!passing && !rows && !(fourHanded && (info.passing_interface || info.prechac))) return null
   return (
     <>
-      {heading && isPassingNotation(info) ? (
+      {heading && passing ? (
         <Box mt="sm">
           <SectionTitle>{t('siteswap.info.passing')}</SectionTitle>
         </Box>
+      ) : null}
+      {passing && info.jugglers !== undefined ? (
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+          <Group justify="space-between">
+            <Label label={t('siteswap.info.jugglers')} />
+            <Text size="sm" fw={500}>
+              {info.jugglers}
+            </Text>
+          </Group>
+          {info.props !== undefined ? (
+            <Group justify="space-between">
+              <Label label={t('siteswap.info.propsPerJuggler')} />
+              <Text size="sm" fw={500}>
+                {propsPerJuggler(info.props, info.jugglers)}
+              </Text>
+            </Group>
+          ) : null}
+        </SimpleGrid>
       ) : null}
       {/* An async passing pattern as passers write it, a row per juggler,
           3B 3 3 over 3A 3 3 for <3p33|3p33>, and each throw as a self (S)
