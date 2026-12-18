@@ -133,3 +133,18 @@ export function matchesRotation(notation: string, search: string): boolean {
   if (!/^[0-9a-z]+$/.test(haystack) || !/^[0-9a-z]+$/.test(needle)) return false
   return (haystack + haystack).includes(needle)
 }
+
+/**
+ * Pasted juggler rows on one line: a text field drops line breaks, which
+ * would join the rows, so they become `|`, which separates them too
+ * (ADR 0013). `3B 3 3\n3A 3 3` is `3B 3 3 | 3A 3 3`; text of one line is
+ * returned as it is.
+ */
+export function rowsOnOneLine(text: string): string {
+  if (!/[\r\n]/.test(text)) return text
+  return text
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(' | ')
+}

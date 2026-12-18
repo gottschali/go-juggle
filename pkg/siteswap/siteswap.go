@@ -14,6 +14,7 @@ type Siteswap struct {
 	Flags              Flags       `json:"flags" doc:"Flags indicating the type of siteswap (multiplex, sync, passing, etc.)"`
 	Notation           string      `json:"notation" example:"3" doc:"Siteswap notation"`
 	Name               string      `json:"name" example:"5 ball half shower" doc:"Name of the siteswap pattern"`
+	Rows               [][]string  `json:"rows,omitempty" example:"[[\"3B\",\"3\",\"3\"],[\"3A\",\"3\",\"3\"]]" doc:"For an async passing pattern, its juggler rows as passers write them: a row per juggler, A first, a throw per beat, a pass followed by the letter of the juggler who catches it. <3p33|3p33> is 3B 3 3 over 3A 3 3"`
 	Valid              bool        `json:"valid" example:"true" doc:"Is the pattern valid"`
 	Error              string      `json:"error,omitempty" example:"" doc:"Error message if invalid"`
 	Props              int         `json:"props,omitempty" example:"3" doc:"Number of props"`
@@ -80,6 +81,16 @@ func NewWithSlides(notation string) (*Siteswap, error) {
 }
 
 func newSiteswap(notation string, includeSlides bool) (*Siteswap, error) {
+	// Juggler rows are read as the passing pattern they write, and written
+	// as one (ADR 0013).
+	rows := looksLikeRows(notation)
+	if rows {
+		passing, err := passingFromRows(notation)
+		if err != nil {
+			return nil, err
+		}
+		notation = passing
+	}
 	if looksLikePrechac(notation) {
 		p, err := readPrechac(notation)
 		if err != nil {
@@ -93,6 +104,9 @@ func newSiteswap(notation string, includeSlides bool) (*Siteswap, error) {
 	}
 	var s *Siteswap
 	if v == nil {
+		if rows {
+			p.notation = ""
+		}
 		s = p.dump()
 	} else {
 		p = v.pattern()
