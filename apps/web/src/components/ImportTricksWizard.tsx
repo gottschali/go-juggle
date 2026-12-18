@@ -213,7 +213,7 @@ function ReviewStep({
                 <VisuallyHidden>{t('common.include')}</VisuallyHidden>
               </Table.Th>
               <Table.Th>{noun('trick', 1, 'title')}</Table.Th>
-              <Table.Th w={{ base: 72, sm: 140 }}>{t('common.siteswap')}</Table.Th>
+              <Table.Th w={{ base: 72, sm: 140 }}>{t('common.notation')}</Table.Th>
               <Table.Th>{t('tricks.importTricks.results')}</Table.Th>
             </Table.Tr>
           </Table.Thead>

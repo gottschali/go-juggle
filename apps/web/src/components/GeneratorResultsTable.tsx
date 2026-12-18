@@ -158,7 +158,7 @@ const COLUMNS: DataTableColumn<GeneratedSiteswap>[] = [
   {
     accessor: 'notation',
     get title() {
-      return i18next.t('generator.results.notation')
+      return i18next.t('common.notation')
     },
     sortable: true,
     render: (s) => (

@@ -485,6 +485,7 @@
     "normalized": "Normalized",
     "notSupported": "Not supported",
     "notValidSiteswap": "Not a valid siteswap.",
+    "notation": "Notation",
     "nothingFound": "Nothing found",
     "noun": "Your {{noun}}",
     "nowCurrent": "(now {{current}})",
@@ -927,7 +928,6 @@
       "maxHeight": "max height {{max_height}}",
       "multiplex": "multiplex {{multiplex}}",
       "no": "No",
-      "notation": "Notation",
       "passingInterface": "passing {{passing_interface}}",
       "yes": "Yes"
     },
@@ -2463,6 +2463,13 @@
       "pictureImageCredit": "Picture: {{imageCredit}}",
       "theOriginal": "The original picture",
       "trivia": "Trivia"
+    },
+    "rowsInput": {
+      "addJuggler": "Add juggler",
+      "editAsRows": "Edit as juggler rows",
+      "editAsText": "Edit as text",
+      "juggler": "Juggler {{juggler}}",
+      "removeJuggler": "Remove juggler {{juggler}}"
     },
     "sheets": {
       "beat": "Beat",
