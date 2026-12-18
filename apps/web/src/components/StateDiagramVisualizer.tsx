@@ -10,12 +10,13 @@ import {
   Stack,
   Table,
   Text,
-  TextInput,
 } from '@mantine/core'
 import { useDisclosure, useHotkeys } from '@mantine/hooks'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { SiteswapConstraints } from '../lib/siteswapCompletions'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
 import type { CellRef, DiagramCell, DiagramGrid, DiagramPath, SiteswapInfo } from '../api/types'
 import { SiteswapLink } from './SiteswapLink'
 import styles from './StateDiagramVisualizer.module.css'
@@ -512,20 +513,17 @@ export function StateDiagramVisualizer({
 
   const propsMatch = patternInfo?.valid && patternInfo.props === grid.props
   const heightFits = (patternInfo?.max_height ?? 0) <= grid.height
-  let highlightNote: string | null = null
-  if (pattern.trim().length > 0 && patternInfo) {
-    if (!patternInfo.valid) highlightNote = t('common.notValidSiteswap')
-    else if (patternInfo.props !== grid.props)
-      highlightNote = t('graph.stateDiagramVisualizer.patternUsesProps', {
-        props: patternInfo.props,
-        grid: grid.props,
-      })
-    else if (!heightFits)
-      highlightNote = t('graph.stateDiagramVisualizer.increaseMaxHeight', {
-        max_height: patternInfo.max_height,
-      })
-    else if (pathError) highlightNote = t('graph.stateDiagramVisualizer.mapPatternFailed')
-  }
+  // A pattern the grid doesn't hold (props, height) the field itself warns of.
+  const highlightNote =
+    pattern.trim() && propsMatch && heightFits && pathError
+      ? t('graph.stateDiagramVisualizer.mapPatternFailed')
+      : undefined
+
+  // The grid holds every plain pattern of its props up to its height.
+  const patternConstraints = useMemo(
+    (): SiteswapConstraints => ({ supports: [], props: grid.props, height: `-${grid.height}` }),
+    [grid.props, grid.height],
+  )
 
   const tooLarge = grid.states.length > MAX_INTERACTIVE_STATES
 
@@ -534,13 +532,16 @@ export function StateDiagramVisualizer({
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
-        <TextInput
+        <SiteswapPatternInput
           label={t('graph.stateDiagramVisualizer.highlightSiteswap')}
-          placeholder={withExample('531')}
           value={pattern}
-          onChange={(event) => onPatternChange(event.currentTarget.value)}
-          w={{ base: '100%', xs: 220 }}
-          error={highlightNote ?? undefined}
+          onChange={onPatternChange}
+          constraints={patternConstraints}
+          inputProps={{
+            placeholder: withExample('531'),
+            w: { base: '100%', xs: 220 },
+            error: highlightNote,
+          }}
         />
         {isMobile ? (
           <>

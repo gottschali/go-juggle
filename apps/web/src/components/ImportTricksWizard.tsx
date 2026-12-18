@@ -1,4 +1,5 @@
 import { capitalizeFirst, lowercaseFirst, listParts, failedText } from '../lib/translationText'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
 import {
   Alert,
   Anchor,
@@ -256,14 +257,17 @@ function ReviewStep({
                     {existing ? (
                       <Text size="sm">{row.siteswap}</Text>
                     ) : (
-                      <TextInput
-                        size="xs"
-                        aria-label={t('tricks.importTricks.siteswapName', {
-                          name: row.name,
-                        })}
-                        placeholder={lowercaseFirst(t('tricks.batchActions.none'))}
+                      <SiteswapPatternInput
                         value={row.siteswap}
-                        onChange={(e) => update(i, { siteswap: e.currentTarget.value })}
+                        onChange={(siteswap) => update(i, { siteswap })}
+                        // A row of a table: the check, without the keypad.
+                        assistance={false}
+                        inputProps={{
+                          size: 'xs',
+                          label: undefined,
+                          'aria-label': t('tricks.importTricks.siteswapName', { name: row.name }),
+                          placeholder: lowercaseFirst(t('tricks.batchActions.none')),
+                        }}
                       />
                     )}
                   </Table.Td>

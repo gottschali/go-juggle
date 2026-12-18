@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Text, TextInput } from '@mantine/core'
+import { Text } from '@mantine/core'
 import type { Analysis } from '@gojuggle/video-tracker-core'
 import { allThrows, beatValues } from '../lib/beatValues'
 import { checkPattern } from '../lib/patternCheck'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
 import { useTranslation } from 'react-i18next'
+import type { SiteswapConstraints } from '../lib/siteswapCompletions'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
+
+// Vanilla, one character a throw; the clip's prop count is feedback, not a filter.
+const videoConstraints: SiteswapConstraints = { supports: [], height: '-24' }
 
 /**
  * Asks which pattern was juggled and says how far the clip agrees with it:
@@ -22,13 +27,16 @@ export function VideoPatternCheck({ analysis }: { analysis: Analysis }) {
   )
   return (
     <div>
-      <TextInput
+      <SiteswapPatternInput
         label={t('video.check.patternJuggled')}
-        description={t('video.check.siteswap531441')}
         value={text}
-        onChange={(event) => setText(event.currentTarget.value)}
-        error={text.trim() && !pattern ? t('common.invalidSiteswap') : undefined}
-        w={260}
+        onChange={setText}
+        constraints={videoConstraints}
+        inputProps={{
+          description: t('video.check.siteswap531441'),
+          w: 260,
+          error: text.trim() && !pattern ? t('common.invalidSiteswap') : undefined,
+        }}
       />
       {check && (
         <Text size="sm" mt="xs">

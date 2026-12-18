@@ -57,6 +57,7 @@ import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { inStateGraph, type SiteswapConstraints } from '../lib/siteswapCompletions'
 import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { Trans, useTranslation } from 'react-i18next'
@@ -160,6 +161,10 @@ export default function SiteswapGraphPanel() {
 
   function handlePatternChange(v: string) {
     void setPatternValue(v)
+    // A sync pattern walks the sync graph, any other the async one: typing
+    // one opens its graph. Sync notation opens with its first pair.
+    const typedSync = v.trim().startsWith('(')
+    if (v.trim() && typedSync !== sync) void setSyncChoice(typedSync)
   }
 
   const propsNumber = Number(propsValue)
@@ -261,6 +266,15 @@ export default function SiteswapGraphPanel() {
     () => shownGraph && withoutHeights(shownGraph, excludeHeights, hideDeadEnds, excludeThrows),
     [shownGraph, excludeHeights, hideDeadEnds, excludeThrows],
   )
+  // The pattern field takes the app's notation, sync and multiplex, and
+  // suggests what the graph as drawn has a walk for.
+  const patternConstraints = useMemo(
+    (): SiteswapConstraints => ({
+      ...inStateGraph(Number(debouncedProps), Number(debouncedHeight), drawnGraph),
+      multiplex: syncGraph ? 1 : multiplexNumber,
+    }),
+    [debouncedProps, debouncedHeight, drawnGraph, syncGraph, multiplexNumber],
+  )
   const algorithmOptions = useMemo(
     () => keepStatesIn(chosenAlgorithm, drawnGraph),
     [chosenAlgorithm, drawnGraph],
@@ -324,6 +338,7 @@ export default function SiteswapGraphPanel() {
           label={t('graph.highlightPattern')}
           value={patternValue}
           onChange={handlePatternChange}
+          constraints={patternConstraints}
         />
       ) : null}
 

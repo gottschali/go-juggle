@@ -24,6 +24,9 @@ export const PATTERN_FEATURES: {
   { id: 'prechac', label: 'Prechac', example: '4.5p 3 3', properNoun: true },
 ]
 
+/** Plain async notation, which every app takes: first in the support matrix, always checked. */
+export const PLAIN_ASYNC = { label: 'Async', example: '531' }
+
 /** Every feature's id, for a site that takes them all. */
 export const ALL_FEATURES: PatternFeature[] = PATTERN_FEATURES.map(({ id }) => id)
 

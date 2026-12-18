@@ -1,19 +1,11 @@
-import {
-  Alert,
-  Group,
-  Paper,
-  SegmentedControl,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import { Alert, Group, Paper, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { JugglersIcon } from '../icons'
 import { siteswapQueries } from '../api/siteswap'
-import type { PrechacResult } from '../api/types'
+import type { PrechacResult, TransformResult } from '../api/types'
 import { dangerColor } from '../colors'
 import { RHYTHMS } from '../lib/polyrhythm'
 import { useUrlState } from '../lib/urlState'
@@ -21,6 +13,7 @@ import { JugglerSheets } from './JugglerSheets'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 import { SiteswapSlidePreview } from './SiteswapSlidePreview'
 import { Term } from './Term'
 import { useTranslation } from 'react-i18next'
@@ -98,6 +91,48 @@ export default function SiteswapTransformPanel() {
     retry: false,
   })
   const query = tool === 'prechac' ? prechac : transform
+
+  // A plain pattern goes into Prechac notation when its period and the
+  // jugglers have no factor in common: 966 for two, not 86.
+  const prechacConstraints = useMemo(
+    (): SiteswapConstraints => ({
+      supports: ['passing', 'prechac'],
+      periodCoprimeWith: jugglers,
+      jugglers,
+    }),
+    [jugglers],
+  )
+
+  // Suggest what the tool takes, worked out the way it will be: re-timing
+  // solo async or sync onto the rhythm, sliding a hand with multiplexes too.
+  const queryClient = useQueryClient()
+  const patternConstraints = useMemo((): SiteswapConstraints => {
+    const someResult = (result: Promise<TransformResult>) =>
+      result.then(
+        ({ siteswaps }) => (siteswaps?.length ?? 0) > 0,
+        () => false,
+      )
+    return tool === 'retime'
+      ? {
+          supports: ['sync'],
+          limit: 16,
+          accepts: (candidate) =>
+            someResult(
+              queryClient.fetchQuery({
+                ...siteswapQueries.retime(candidate, rhythm),
+                retry: false,
+              }),
+            ),
+        }
+      : {
+          supports: ['sync', 'multiplex'],
+          limit: 16,
+          accepts: (candidate) =>
+            someResult(
+              queryClient.fetchQuery({ ...siteswapQueries.slide(candidate), retry: false }),
+            ),
+        }
+  }, [tool, rhythm, queryClient])
   const results = transform.data?.siteswaps ?? []
 
   return (
@@ -114,24 +149,26 @@ export default function SiteswapTransformPanel() {
             allowDeselect={false}
             w={96}
           />
-          <TextInput
+          <SiteswapPatternInput
             label={t('siteswap.transform.prechacPattern')}
-            placeholder="966, 4.5p 3 3"
             value={pattern}
-            onChange={(e) => void setPattern(e.currentTarget.value)}
-            style={{ flex: 1 }}
+            onChange={(v) => void setPattern(v)}
+            constraints={prechacConstraints}
+            inputProps={{
+              placeholder: '966, 4.5p 3 3',
+              style: { flex: 1 },
+              // The conversion below says whether it works for these jugglers;
+              // the field's own check would read the pattern for two.
+              rightSection: null,
+            }}
           />
         </Group>
       ) : (
         <SiteswapPatternInput
           appId="transform"
-          toolLabel={
-            tool === 'slide'
-              ? t('siteswap.transform.slideAsyncSync')
-              : t('siteswap.transform.reTime')
-          }
           value={pattern}
           onChange={(v) => void setPattern(v)}
+          constraints={patternConstraints}
         />
       )}
       <Group align="flex-end" gap="md" wrap="wrap">

@@ -13,6 +13,7 @@ import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceCon
 import type { Positions } from '../graph/layouts/types'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { inStateGraph, type SiteswapConstraints } from '../lib/siteswapCompletions'
 import { warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 
@@ -52,6 +53,14 @@ export default function AnimatorPanel() {
   })
   const graphResult = graphQuery.data ?? null
 
+  // Suggest the plain patterns the graph has a walk for.
+  const patternConstraints = useMemo(
+    (): SiteswapConstraints => ({
+      ...inStateGraph(propsNumber, heightNumber, graphResult),
+      supports: [],
+    }),
+    [propsNumber, heightNumber, graphResult],
+  )
   const walk = useMemo<PatternWalk | null>(() => {
     if (!graphResult || !pattern.trim()) return null
     return walkPattern(pattern.trim(), graphResult)
@@ -124,6 +133,7 @@ export default function AnimatorPanel() {
         label={t('animator.patternAnimate')}
         value={pattern}
         onChange={setPattern}
+        constraints={patternConstraints}
       />
 
       <Stack gap={2}>

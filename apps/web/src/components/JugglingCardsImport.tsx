@@ -1,18 +1,22 @@
-import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { JugglingCard } from '../lib/jugglingCards'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { dangerColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { withExample } from '../lib/translationText'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
 
 interface JugglingCardsImportProps {
+  /** The balls and the most a hand catches at once, as picked: what the field suggests keeps to them. */
+  balls: number
+  multiplex: number
   onImport: (result: { balls: number; multiplex: number; cards: JugglingCard[] }) => void
 }
 
 const EXAMPLES = ['522', '441', '[43]23']
 
-export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
+export function JugglingCardsImport({ balls, multiplex, onImport }: JugglingCardsImportProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -41,18 +45,23 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
         ))}
       </Group>
       <Group>
-        <TextInput
-          aria-label={t('cards.siteswapPatternImport')}
-          placeholder={withExample('522')}
+        <SiteswapPatternInput
+          appId="cards"
+          constraints={{ props: balls, multiplex }}
           value={text}
-          onChange={(event) => {
-            setText(event.currentTarget.value)
+          onChange={(value) => {
+            setText(value)
             setError('')
           }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') handleVisualize()
+          inputProps={{
+            label: undefined,
+            'aria-label': t('cards.siteswapPatternImport'),
+            placeholder: withExample('522'),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') void handleVisualize()
+            },
+            flex: 1,
           }}
-          flex={1}
         />
         <Button onClick={handleVisualize}>{t('common.import')}</Button>
       </Group>

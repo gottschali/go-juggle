@@ -50,6 +50,51 @@ export const fetchSlide = async (pattern: string): Promise<TransformResult> =>
   callGo((api) => api.slide(pattern))
 
 /**
+ * What a typed prefix may complete to, in the generator's terms (a range
+ * of period or height as `3-5`), with what only a pattern field asks for. A
+ * missing field is free.
+ */
+export type CompleteParams = Partial<
+  Pick<
+    GenerateParams,
+    'props' | 'height' | 'period' | 'excludeHeights' | 'filter' | 'multiplex' | 'limit'
+  >
+> & {
+  /** Periods a multiple of this, as a pattern derived by repeats and swaps. */
+  periodMultipleOf?: number
+  /** Periods with no factor in common with this, as Prechac for so many jugglers. */
+  periodCoprimeWith?: number
+  /** How many jugglers a passing pattern has. */
+  jugglers?: number
+}
+
+/**
+ * Valid patterns that begin with what was typed, best first, and whether
+ * what was typed is a pattern already.
+ */
+export const fetchCompletions = async (
+  prefix: string,
+  params: CompleteParams,
+): Promise<{ patterns: string[]; complete: boolean }> =>
+  callGo((api) =>
+    api.complete(
+      JSON.stringify({
+        prefix,
+        props: params.props?.toString() ?? '',
+        height: params.height ?? '',
+        period: params.period ?? '',
+        exclude_heights: params.excludeHeights ?? '',
+        filters: params.filter ?? '',
+        multiplex: params.multiplex?.toString() ?? '',
+        limit: params.limit ?? 0,
+        period_multiple_of: params.periodMultipleOf ?? 0,
+        period_coprime_with: params.periodCoprimeWith ?? 0,
+        jugglers: params.jugglers ?? 0,
+      }),
+    ),
+  )
+
+/**
  * A vanilla siteswap in Prechac notation for some jugglers throwing in turn,
  * or a Prechac pattern as a siteswap.
  */

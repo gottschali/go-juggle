@@ -100,7 +100,7 @@ export default function JugglingCardsPanel() {
         {t('cards.countCardsParameters', { count: cards.length })}
       </Text>
 
-      <JugglingCardsImport onImport={handleImport} />
+      <JugglingCardsImport balls={balls} multiplex={multiplex} onImport={handleImport} />
 
       <JugglingCardsPalette
         cards={cards}
