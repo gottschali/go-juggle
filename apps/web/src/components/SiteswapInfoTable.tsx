@@ -245,7 +245,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.composition && info.composition.length > 0 ? (
-            <Row label={t('siteswap.info.decomposition')} term="decomposition">
+            <Row label={t('siteswap.info.decomposition')} term="composite">
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.composition.map((p, i) => (
                   <SiteswapLink key={i} pattern={p} />
