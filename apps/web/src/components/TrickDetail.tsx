@@ -60,7 +60,7 @@ import { SaveToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { TrickTags } from './TrickTags'
 import { WithPatternPreview } from './PatternPreview'
-import { SiteswapInfoTable } from './SiteswapInfoTable'
+import { isPassingNotation, PassingInfo, SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
@@ -337,12 +337,30 @@ function TrickSiteswap({ trick, listId }: { trick: Trick; listId?: string }) {
         <OpenPatternIn pattern={trick.siteswap} recordsUrl={recordsUrl} />
       </Group>
       {info.valid ? (
-        <SiteswapInfoTable info={info} />
+        <SiteswapInfoTable info={info} passing={!isPassingNotation(info)} />
       ) : (
         <Text size="xs" c="dimmed">
           {info.error ?? t('common.notValidSiteswap')}
         </Text>
       )}
+    </Stack>
+  )
+}
+
+/**
+ * A passing trick's juggler rows and pass table, up with what the trick is
+ * rather than at the end of its siteswap's analysis, which then leaves them
+ * out. Only for a pattern written for several jugglers: 966, which may be
+ * solo too, keeps them in its analysis.
+ */
+function TrickPassing({ trick }: { trick: Trick }) {
+  const { t } = useTranslation()
+  const info = useTrickSiteswapInfo(trick).data
+  if (!info?.valid || !isPassingNotation(info)) return null
+  return (
+    <Stack gap={4}>
+      <SectionTitle>{t('siteswap.info.passing')}</SectionTitle>
+      <PassingInfo info={info} heading={false} />
     </Stack>
   )
 }
@@ -669,6 +687,7 @@ export function TrickDetail({
           {loggedIn && editing && trick.owned ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} editing={editing} listId={listId} />
           <TrickReferences trick={trick} editing={editing} listId={listId} />
+          <TrickPassing trick={trick} />
           {canPractice ? <SamePatternTricks trick={trick} /> : null}
           {showPersonal ? (
             <>

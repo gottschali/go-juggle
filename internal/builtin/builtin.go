@@ -207,10 +207,11 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
 	}
-	if err := s.fourHanded(ctx, system.ID); err != nil {
+	fourHanded, err := s.fourHanded(ctx, system.ID)
+	if err != nil {
 		return fmt.Errorf("builtin: four-handed siteswaps: %w", err)
 	}
-	if err := s.passing(ctx, system.ID); err != nil {
+	if err := s.passing(ctx, system.ID, fourHanded); err != nil {
 		return fmt.Errorf("builtin: passing patterns: %w", err)
 	}
 	// Before the generated siteswaps, so those skip what is already named here.

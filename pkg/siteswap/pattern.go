@@ -478,23 +478,29 @@ func (p *pattern) renamed(perm []int) *pattern {
 const maxRenamedJugglers = 6
 
 // namings returns the orders the jugglers can be named in, as perm for
-// renamed: every one for up to maxRenamedJugglers, else each juggler
-// first with the others following round the circle.
+// renamed: every one for up to maxRenamedJugglers, else those round the
+// circle (circleNamings).
 func (p *pattern) namings() [][]int {
 	n := p.jugglers()
-	var perms [][]int
-	if n <= maxRenamedJugglers {
-		for perm := range permuteN(n, true) {
-			perms = append(perms, perm)
-		}
-		return perms
+	if n > maxRenamedJugglers {
+		return circleNamings(n)
 	}
-	for k := range n {
-		perm := make([]int, n)
-		for j := range perm {
-			perm[j] = (j + k) % n
-		}
+	var perms [][]int
+	for perm := range permuteN(n, true) {
 		perms = append(perms, perm)
+	}
+	return perms
+}
+
+// circleNamings returns the orders that keep n jugglers round the circle:
+// each juggler first, the others following.
+func circleNamings(n int) [][]int {
+	perms := make([][]int, n)
+	for k := range perms {
+		perms[k] = make([]int, n)
+		for j := range n {
+			perms[k][j] = (j + k) % n
+		}
 	}
 	return perms
 }
@@ -560,7 +566,8 @@ func (p *pattern) canonical() *pattern {
 // Likewise a passing pattern with its jugglers named in another order is
 // the same pattern, so those compete too (ADR 0013): first the ones that
 // name the fewest catchers, so a pass goes to the next juggler where it
-// can, then, a state tying with its jugglers named round the circle from
+// can, and when one names none, only that one named round the circle;
+// then, a state tying with its jugglers named round the circle from
 // another one, the higher throws, and then passes before selves, decide:
 // <4p3|34p> rather than <34p|4p3>, and <3p3|3p3> rather than <33p|33p>.
 //
@@ -572,16 +579,37 @@ func (p *pattern) canonicalRotation() *pattern {
 	if p.handsPer == 2 {
 		variants = append(variants, p.mirror())
 	}
-	if p.jugglers() > 1 {
-		mirrors := variants
-		variants = nil
-		for _, v := range mirrors {
+	if n := p.jugglers(); n > 1 {
+		var named []*pattern
+		for _, v := range variants {
 			for _, perm := range p.namings() {
-				variants = append(variants, v.renamed(perm))
+				named = append(named, v.renamed(perm))
 			}
 		}
-		fewest := slices.Min(prelude.Map(variants, (*pattern).namedPasses))
-		variants = slices.DeleteFunc(variants, func(v *pattern) bool { return v.namedPasses() > fewest })
+		counts := prelude.Map(named, (*pattern).namedPasses)
+		fewest := slices.Min(counts)
+		variants = nil
+		if fewest == 0 {
+			// Written with every pass to the next juggler: named round the
+			// circle only, as before catchers could be named, so such a
+			// pattern keeps the form it had.
+			plain := named[slices.Index(counts, 0)]
+			bases := []*pattern{plain}
+			if p.handsPer == 2 {
+				bases = append(bases, plain.mirror())
+			}
+			for _, v := range bases {
+				for _, perm := range circleNamings(n) {
+					variants = append(variants, v.renamed(perm))
+				}
+			}
+		} else {
+			for i, v := range named {
+				if counts[i] == fewest {
+					variants = append(variants, v)
+				}
+			}
+		}
 	}
 	compare := compareRotationKeys(p.handsPer)
 	var best *pattern

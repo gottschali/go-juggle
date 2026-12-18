@@ -143,6 +143,9 @@ describe('rowsOnOneLine', () => {
   it('joins pasted rows with |', () => {
     expect(rowsOnOneLine('3B 3  3\r\n3A 3  3\n')).toBe('3B 3  3 | 3A 3  3')
   })
+  it('leaves another notation wrapped over lines to the field', () => {
+    expect(rowsOnOneLine('<3p33|\n3p33>')).toBe('<3p33|\n3p33>')
+  })
   it('leaves one line alone', () => {
     expect(rowsOnOneLine(' 531 ')).toBe(' 531 ')
   })

@@ -137,11 +137,12 @@ export function matchesRotation(notation: string, search: string): boolean {
 /**
  * Pasted juggler rows on one line: a text field drops line breaks, which
  * would join the rows, so they become `|`, which separates them too
- * (ADR 0013). `3B 3 3\n3A 3 3` is `3B 3 3 | 3A 3 3`; text of one line is
- * returned as it is.
+ * (ADR 0013). `3B 3 3\n3A 3 3` is `3B 3 3 | 3A 3 3`. Text of one line,
+ * and text in another notation's brackets, wrapped as `<3p33|\n3p33>`, is
+ * returned as it is, for the field to join as it does.
  */
 export function rowsOnOneLine(text: string): string {
-  if (!/[\r\n]/.test(text)) return text
+  if (!/[\r\n]/.test(text) || /[<({[]/.test(text)) return text
   return text
     .split(/\r\n|\r|\n/)
     .map((line) => line.trim())

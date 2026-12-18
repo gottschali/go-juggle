@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { siteswapQueries } from '../api/siteswap'
-import { AddIcon, RemoveIcon } from '../icons'
+import { AddIcon, JugglerRowsIcon, PlainTextIcon, RemoveIcon } from '../icons'
 import { jugglerLetter } from '../lib/passTable'
 import { describeFeatures, featuresOf } from '../lib/patternFeatures'
 import { withExample } from '../lib/translationText'
@@ -23,7 +23,7 @@ const isRowsText = (value: string) =>
  * jugglers throw together, an input per juggler holding their row (3B 3 3),
  * which the field can't show side by side. Both write the same text, rows
  * joined by `|`; which one shows is chosen when the form opens and by the
- * switch below it, never while typing.
+ * switch beside the field's icons, never while typing.
  */
 export function TrickNotationInput({
   value,
@@ -55,21 +55,27 @@ export function TrickNotationInput({
   if (mode === null && shown !== null) setMode(shown)
 
   const label = t('common.notation')
+  /** The switch between the field and the rows, an icon beside the field's own. */
+  const toggle = (to: 'rows' | 'text') => {
+    const name =
+      to === 'rows' ? t('siteswap.rowsInput.editAsRows') : t('siteswap.rowsInput.editAsText')
+    return (
+      <Tooltip key="toggle" label={name}>
+        <ActionIcon size="lg" variant="subtle" aria-label={name} onClick={() => setMode(to)}>
+          {to === 'rows' ? <JugglerRowsIcon size={16} /> : <PlainTextIcon size={16} />}
+        </ActionIcon>
+      </Tooltip>
+    )
+  }
   if (shown !== 'rows' || !rowsText) {
     return (
-      <Stack gap={2}>
-        <SiteswapPatternInput
-          label={label}
-          value={value}
-          onChange={onChange}
-          inputProps={{ placeholder: withExample('531'), error }}
-        />
-        {rowsText && !isRowsText(value) ? (
-          <Anchor component="button" type="button" size="xs" onClick={() => setMode('rows')}>
-            {t('siteswap.rowsInput.editAsRows')}
-          </Anchor>
-        ) : null}
-      </Stack>
+      <SiteswapPatternInput
+        label={label}
+        value={value}
+        onChange={onChange}
+        inputProps={{ placeholder: withExample('531'), error }}
+        actions={rowsText ? [toggle('rows')] : []}
+      />
     )
   }
 
@@ -94,13 +100,20 @@ export function TrickNotationInput({
               onChange={(event) =>
                 write(rows.map((r, i) => (i === j ? event.currentTarget.value : r)))
               }
+              rightSectionWidth={j === 0 ? 64 : undefined}
+              rightSectionPointerEvents="all"
               rightSection={
-                j === 0 && info && debounced === value.trim() ? (
-                  <PatternValidityIcon
-                    valid={Boolean(info.valid)}
-                    error={info.error}
-                    notations={describeFeatures(info.valid ? featuresOf(info) : [])}
-                  />
+                j === 0 ? (
+                  <Group gap={0} wrap="nowrap">
+                    {info && debounced === value.trim() ? (
+                      <PatternValidityIcon
+                        valid={Boolean(info.valid)}
+                        error={info.error}
+                        notations={describeFeatures(info.valid ? featuresOf(info) : [])}
+                      />
+                    ) : null}
+                    {toggle('text')}
+                  </Group>
                 ) : null
               }
             />
@@ -119,27 +132,14 @@ export function TrickNotationInput({
             ) : null}
           </Group>
         ))}
-        <Group gap="md">
-          {rows.length < 10 ? (
-            <Anchor component="button" type="button" size="xs" onClick={() => write([...rows, ''])}>
-              <Group gap={4} wrap="nowrap">
-                <AddIcon size={12} />
-                {t('siteswap.rowsInput.addJuggler')}
-              </Group>
-            </Anchor>
-          ) : null}
-          <Anchor
-            component="button"
-            type="button"
-            size="xs"
-            onClick={() => {
-              write(rows)
-              setMode('text')
-            }}
-          >
-            {t('siteswap.rowsInput.editAsText')}
+        {rows.length < 10 ? (
+          <Anchor component="button" type="button" size="xs" onClick={() => write([...rows, ''])}>
+            <Group gap={4} wrap="nowrap">
+              <AddIcon size={12} />
+              {t('siteswap.rowsInput.addJuggler')}
+            </Group>
           </Anchor>
-        </Group>
+        ) : null}
       </Stack>
     </Input.Wrapper>
   )

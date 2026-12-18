@@ -13,7 +13,7 @@ export function JugglerRows({ rows }: { rows: readonly (readonly string[])[] }) 
   return (
     <Box
       ff="monospace"
-      fz="sm"
+      fz="md"
       style={{
         display: 'grid',
         gridTemplateColumns: `auto repeat(${beats}, auto)`,

@@ -21,6 +21,8 @@ func TestRows(t *testing.T) {
 		{"one line, no pass", "3 3|3 3", "<33|33>", "<3|3>"},
 		{"tens", "4B 10 1\n4A 10 1", "<4pa1|4pa1>", "<a14p|a14p>"},
 		{"letters", "4B a 1\n4A a 1", "<4pa1|4pa1>", "<a14p|a14p>"},
+		{"one throw each", "11 | 11", "<b|b>", "<b|b>"},
+		{"one pass each", "10B | 10A", "<ap|ap>", "<ap|ap>"},
 		{"windows lines", "3B 3 3\r\n3A 3 3\r\n", "<3p33|3p33>", "<3p33|3p33>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -75,6 +77,7 @@ func TestPatternRows(t *testing.T) {
 		{"<(4p,4)|(4p,4)>", nil}, // sync
 		{"<[33p]3|3[33p]>", nil}, // multiplex
 		{"531", nil},
+		{"<3p|3p|3p|3p|3p|3p|3p|3p|3p|3p|3p>", nil}, // more jugglers than A to J
 	} {
 		t.Run(tc.notation, func(t *testing.T) {
 			s := must.OK(New(tc.notation))(t)
