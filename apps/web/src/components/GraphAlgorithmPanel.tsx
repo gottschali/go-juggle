@@ -127,7 +127,7 @@ function WalkPlayer({ playback }: { playback: WalkPlayback }) {
         value={position}
         onChange={seek}
         label={null}
-        aria-label="Step of the walk"
+        thumbLabel="Step of the walk"
       />
       <Text size="xs" c="dimmed" miw={48} ta="right">
         {position} / {length}
