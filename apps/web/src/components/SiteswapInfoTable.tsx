@@ -8,6 +8,7 @@ import {
   propsPerJuggler,
 } from '../lib/passingInterface'
 import { JugglerRows } from './JugglerRows'
+import { PassTable } from './PassTable'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
@@ -209,6 +210,12 @@ export function SiteswapInfoTable({
           {info.rows && info.rows.length > 0 ? (
             <Row label={t('siteswap.info.jugglerRows')} term="passing">
               <JugglerRows rows={info.rows} />
+            </Row>
+          ) : null}
+          {/* The same, each throw as a self (S) or a pass and to whom (P_B). */}
+          {info.rows && info.rows.length > 0 ? (
+            <Row label={t('siteswap.info.passes')}>
+              <PassTable rows={info.rows} />
             </Row>
           ) : null}
           {/* A sync pattern whose hands throw at two rates, written as the

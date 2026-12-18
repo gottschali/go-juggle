@@ -106,11 +106,22 @@ page alike, shows aligned in columns beside the jugglers' letters.
 
 Every passing pattern gets a table of what each juggler throws: a row per
 juggler, a column per beat, `S` for a self and `P` with the catcher's
-letter for a pass, and last the jugglers that row passes to. This is not
+letter for a pass. It is read off the juggler rows, so for now it shows
+for the async passing patterns that have them. This is not
 the passing interface (`passing_interface.go`): that says what *lands* on
 each of one juggler's beats, for a vanilla pattern juggled four handed,
 and is used to find compatible patterns. The table says what each
 juggler *throws*, for any passing pattern.
+
+### Who becomes whom, later
+
+Bonauer's table ends each row with the juggler whose place that one takes
+after a period (`-> C` at the end of a row, every juggler the next one by
+default). It is to jugglers what an asterisk is to a sync pattern's
+hands: one stretch written out, then the roles swapped, as in a walking
+feed. It is left out for now: reading `->`, and finding the shortest
+stretch after which a pattern repeats with its jugglers renamed, is a
+step of its own.
 
 ## Consequences
 
