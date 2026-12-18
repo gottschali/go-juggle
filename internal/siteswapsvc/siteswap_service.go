@@ -271,13 +271,18 @@ func (s *SiteswapService) CompletePattern(p CompleteParams) (*CompleteResult, er
 	// The engine knows props, period, the highest throw and multiplex; the
 	// rest is checked on what it finds, so it is asked for more.
 	opts.Limit = 4 * limit
+	// What the engine searches by, checked again on each suggestion: a sync
+	// pattern's * form is a pattern of its own (withMirrored).
+	fits := func(ss *siteswap.Siteswap) bool {
+		return (opts.Props == 0 || ss.Props == opts.Props) &&
+			(opts.MaxHeight == 0 || ss.MaxHeight <= opts.MaxHeight) &&
+			opts.AllowsPeriod(ss.Period) && (opts.Multiplex == 0 || ss.Multiplex <= opts.Multiplex)
+	}
 	// What was typed is done when it is a pattern the field takes. Going on
 	// from there, adding again what it ends with goes round in a loop:
 	// 55514 then 4, and 4, and 4.
 	typed, err := siteswap.New(p.Prefix)
-	typedIsPattern := err == nil && (opts.Props == 0 || typed.Props == opts.Props) &&
-		(opts.MaxHeight == 0 || typed.MaxHeight <= opts.MaxHeight) &&
-		opts.AllowsPeriod(typed.Period) && (opts.Multiplex == 0 || typed.Multiplex <= opts.Multiplex)
+	typedIsPattern := err == nil && fits(typed)
 	patterns := []string{}
 	seen := map[string]bool{}
 	for _, pattern := range withMirrored(p.Prefix, siteswap.Complete(p.Prefix, opts)) {
@@ -286,7 +291,8 @@ func (s *SiteswapService) CompletePattern(p CompleteParams) (*CompleteResult, er
 		}
 		seen[pattern] = true
 		ss, err := siteswap.New(pattern)
-		if err != nil || !keep(ss) || (typedIsPattern && strings.HasSuffix(p.Prefix, pattern[len(p.Prefix):])) ||
+		if err != nil || !fits(ss) || !keep(ss) ||
+			(typedIsPattern && strings.HasSuffix(p.Prefix, pattern[len(p.Prefix):])) ||
 			slices.ContainsFunc(ss.Heights, func(h siteswap.Height) bool {
 				return h < minHeight || slices.Contains(exclude, h)
 			}) {
