@@ -107,7 +107,7 @@ export const EditCommunityTrick: Story = {
     const field = canvas.getByRole('textbox', { name: 'Description' })
     await userEvent.clear(field)
     await userEvent.paste(description)
-    const siteswap = canvas.getByLabelText('Siteswap')
+    const siteswap = canvas.getByLabelText('Notation')
     await userEvent.clear(siteswap)
     await userEvent.type(siteswap, '441')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
@@ -129,7 +129,7 @@ export const UsedCommunityTrick: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Edit trick' }))
-    const field = canvas.getByLabelText('Siteswap')
+    const field = canvas.getByLabelText('Notation')
     await userEvent.clear(field)
     await userEvent.type(field, '4')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
