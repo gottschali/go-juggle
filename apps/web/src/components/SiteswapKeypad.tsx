@@ -21,6 +21,7 @@ const syntax = {
   p: 'pass',
   x: 'cross',
   T: 'throwModifier',
+  ' ': 'spaceBetweenThrows',
   '/': 'asciiFraction',
   '.': 'decimal',
 } as const
@@ -62,6 +63,8 @@ function keyAllowed(
   const passing = groups.some((open) => open.key === '<')
   const sync = supports.includes('sync')
   const poly = supports.includes('polyrhythm')
+  // Prechac notation writes its throws apart, outside every bracket: 4.5p 3 3.
+  const prechac = supports.includes('prechac') && !group
 
   switch (key) {
     case '(':
@@ -69,7 +72,7 @@ function keyAllowed(
     case ')':
       return group === '(' && !['(', ','].includes(last)
     case '*':
-      return !group && Boolean(last) && last !== '*'
+      return sync && !group && Boolean(last) && last !== '*'
     case '[':
       return supports.includes('multiplex') && group !== '[' && group !== '{'
     case ']':
@@ -85,7 +88,9 @@ function keyAllowed(
     case '}':
       return group === '{' && last !== '{'
     case 'p':
-      return passing && (afterThrow || last === 'x')
+      return (passing && (afterThrow || last === 'x')) || (prechac && afterThrow)
+    case ' ':
+      return prechac && (afterThrow || last === 'p')
     case 'x':
       return (afterThrow || last === 'p') && groups.some((open) => open.key === '(')
     case 'T':
@@ -94,7 +99,7 @@ function keyAllowed(
       return Boolean(last) && !['(', '[', '<', '{', '|', ',', '*'].includes(last)
     case '/':
     case '.':
-      return group === '{' && /[0-9]$/.test(prefix)
+      return (group === '{' || prechac) && /[0-9]$/.test(prefix)
     default:
       return last !== '*'
   }
@@ -158,7 +163,9 @@ export function SiteswapKeypad({
   const beforeCaret = prefix?.trimEnd() ?? ''
   const groups = openGroups(beforeCaret)
   const canInsertFraction =
-    supports.includes('polyrhythm') && (prefix === null || groups.at(-1)?.key === '{')
+    prefix === null ||
+    (supports.includes('polyrhythm') && groups.at(-1)?.key === '{') ||
+    (supports.includes('prechac') && groups.length === 0)
 
   return (
     <div aria-label={t('siteswap.input.keypad')} role="group">
@@ -194,11 +201,11 @@ export function SiteswapKeypad({
                   disabled={prefix !== null && !keyAllowed(key, beforeCaret, groups, supports)}
                   onClick={() => onInsert(key)}
                 >
-                  {key}
+                  {key === ' ' ? '␣' : key}
                 </Key>
               ))}
           </div>
-          {supports.includes('polyrhythm') && (
+          {(supports.includes('polyrhythm') || supports.includes('prechac')) && (
             <div className={styles.fractions}>
               <Key
                 label={t('siteswap.input.customFraction')}
