@@ -29,8 +29,9 @@ export function inStateGraph(
   graph: StateGraphData | null | undefined,
 ): SiteswapConstraints {
   return {
-    ...(Number.isInteger(props) && props >= 0 ? { props } : {}),
-    ...(Number.isInteger(height) && height >= 0 ? { height: `-${height}` } : {}),
+    // An emptied field reads as 0, and constrains nothing.
+    ...(Number.isInteger(props) && props > 0 ? { props } : {}),
+    ...(Number.isInteger(height) && height > 0 ? { height: `-${height}` } : {}),
     accepts: (pattern) => !graph || walkPattern(pattern, graph) !== null,
   }
 }
