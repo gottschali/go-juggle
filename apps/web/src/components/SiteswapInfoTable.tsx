@@ -1,4 +1,4 @@
-import { Anchor, Group, SimpleGrid, Text, Tooltip } from '@mantine/core'
+import { Anchor, Box, Group, SimpleGrid, Text, Tooltip } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import type { SiteswapInfo } from '../api/types'
 import {
@@ -12,6 +12,7 @@ import { PassTable } from './PassTable'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
+import { SectionTitle } from './TrickSectionTitle'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
@@ -205,19 +206,6 @@ export function SiteswapInfoTable({
               <SiteswapLink pattern={info.normalized} />
             </Row>
           ) : null}
-          {/* An async passing pattern as passers write it, a row per
-              juggler: 3B 3 3 over 3A 3 3 for <3p33|3p33> (ADR 0013). */}
-          {info.rows && info.rows.length > 0 ? (
-            <Row label={t('siteswap.info.jugglerRows')} term="passing">
-              <JugglerRows rows={info.rows} />
-            </Row>
-          ) : null}
-          {/* The same, each throw as a self (S) or a pass and to whom (P_B). */}
-          {info.rows && info.rows.length > 0 ? (
-            <Row label={t('siteswap.info.passes')}>
-              <PassTable rows={info.rows} />
-            </Row>
-          ) : null}
           {/* A sync pattern whose hands throw at two rates, written as the
               polyrhythm it is: (8,c)(0,0)(8,0)(0,c)(8,0)(0,0) as ({4,4,4},{6,6}). */}
           {info.polyrhythm_notation ? (
@@ -290,47 +278,86 @@ export function SiteswapInfoTable({
               <SiteswapLink pattern={info.inverse} />
             </Row>
           ) : null}
-          {/* Juggled four handed, two jugglers throwing in turn: which catches
-              are passes. Patterns that share it are compatible, so it links
-              to the generator's search for them. */}
-          {info.passing_interface && looksLikePassing(info) ? (
-            <Row label={t('common.passingInterface')}>
-              <Tooltip label={t('siteswap.info.findCompatiblePatterns')}>
-                <Anchor
-                  component={Link}
-                  to={compatiblePatternsHref(info.passing_interface, info.props ?? 0)}
-                  size="sm"
-                  ff="monospace"
-                >
-                  {formatPassingInterface(info.passing_interface)}
-                </Anchor>
-              </Tooltip>
-            </Row>
-          ) : null}
-          {/* The same, two jugglers taking turns, as one juggler's throws. */}
-          {info.prechac && looksLikePassing(info) ? (
-            <Row label={t('siteswap.info.prechac')} term="prechac">
-              <Tooltip label={t('siteswap.info.prechacOpen')}>
-                <Anchor
-                  component={Link}
-                  to={`/apps/transform/prechac?pattern=${encodeURIComponent(info.notation)}`}
-                  size="sm"
-                  ff="monospace"
-                >
-                  {info.prechac}
-                </Anchor>
-              </Tooltip>
-            </Row>
-          ) : null}
-          {/* What jugglers call those throws: double pass, self, self. */}
-          {info.prechac_words && info.prechac_words.length > 0 && looksLikePassing(info) ? (
-            <Row label={t('siteswap.info.prechacWords')}>
-              <Text size="sm" ta="right">
-                {info.prechac_words.join(', ')}
-              </Text>
-            </Row>
-          ) : null}
+          <PassingSection info={info} />
         </>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * What a pattern says to passers: its juggler rows and pass table (ADR
+ * 0013), and, juggled four handed by two jugglers in turn, its passing
+ * interface and Prechac form. A pattern written for several jugglers gets
+ * them under a heading of its own; one that may be solo too, like 966,
+ * keeps them as the last rows of its table. Nothing for a pattern with none
+ * of these.
+ */
+function PassingSection({ info }: { info: SiteswapInfo }) {
+  const { t } = useTranslation()
+  const rows = info.rows && info.rows.length > 0 ? info.rows : null
+  const fourHanded = looksLikePassing(info)
+  if (!rows && !(fourHanded && (info.passing_interface || info.prechac))) return null
+  const passing = Boolean(info.flags?.Passing || info.flags?.Prechac)
+  return (
+    <>
+      {passing ? (
+        <Box mt="sm">
+          <SectionTitle>{t('siteswap.info.passing')}</SectionTitle>
+        </Box>
+      ) : null}
+      {/* An async passing pattern as passers write it, a row per juggler:
+          3B 3 3 over 3A 3 3 for <3p33|3p33>. */}
+      {rows ? (
+        <Row label={t('siteswap.info.jugglerRows')} term="passing">
+          <JugglerRows rows={rows} />
+        </Row>
+      ) : null}
+      {/* The same, each throw as a self (S) or a pass and to whom (P_B). */}
+      {rows ? (
+        <Row label={t('siteswap.info.passes')}>
+          <PassTable rows={rows} />
+        </Row>
+      ) : null}
+      {/* Juggled four handed, two jugglers throwing in turn: which catches
+          are passes. Patterns that share it are compatible, so it links
+          to the generator's search for them. */}
+      {info.passing_interface && fourHanded ? (
+        <Row label={t('common.passingInterface')}>
+          <Tooltip label={t('siteswap.info.findCompatiblePatterns')}>
+            <Anchor
+              component={Link}
+              to={compatiblePatternsHref(info.passing_interface, info.props ?? 0)}
+              size="sm"
+              ff="monospace"
+            >
+              {formatPassingInterface(info.passing_interface)}
+            </Anchor>
+          </Tooltip>
+        </Row>
+      ) : null}
+      {/* The same, two jugglers taking turns, as one juggler's throws. */}
+      {info.prechac && fourHanded ? (
+        <Row label={t('siteswap.info.prechac')} term="prechac">
+          <Tooltip label={t('siteswap.info.prechacOpen')}>
+            <Anchor
+              component={Link}
+              to={`/apps/transform/prechac?pattern=${encodeURIComponent(info.notation)}`}
+              size="sm"
+              ff="monospace"
+            >
+              {info.prechac}
+            </Anchor>
+          </Tooltip>
+        </Row>
+      ) : null}
+      {/* What jugglers call those throws: double pass, self, self. */}
+      {info.prechac_words && info.prechac_words.length > 0 && fourHanded ? (
+        <Row label={t('siteswap.info.prechacWords')}>
+          <Text size="sm" ta="right">
+            {info.prechac_words.join(', ')}
+          </Text>
+        </Row>
       ) : null}
     </>
   )
