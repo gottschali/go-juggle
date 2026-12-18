@@ -80,6 +80,15 @@ catcher only where it is not the next juggler. Upper case keeps the
 letter apart from the heights a to o. Ten jugglers at most, A to J, as
 for Prechac.
 
+Once a pass can go to any juggler, the jugglers can be named in any
+order and still write the same pattern, so the canonical form tries the
+namings and keeps those that name the fewest catchers. A pattern whose
+passes all go to the next juggler, as every one stored so far, is named
+round the circle only, as before, so its string stays. Every naming is
+tried for up to six jugglers; beyond that, only those round the circle,
+so a pattern of seven or more jugglers written with its jugglers in
+another order can get a canonical form of its own.
+
 ### Juggler rows
 
 The row notation is read as a passing pattern and stored as one:
