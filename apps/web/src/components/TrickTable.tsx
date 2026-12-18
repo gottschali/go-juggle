@@ -401,7 +401,7 @@ export function TrickTable({
           },
           {
             accessor: 'siteswap',
-            title: t('common.siteswap'),
+            title: t('common.notation'),
             sortable: true,
             render: ({ trick }) =>
               trick.siteswap ? (

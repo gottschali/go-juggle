@@ -18,7 +18,7 @@ export const mergeFields: { field: MergeField; label: string }[] = [
   {
     field: 'siteswap',
     get label() {
-      return i18next.t('common.siteswap')
+      return i18next.t('common.notation')
     },
   },
   {

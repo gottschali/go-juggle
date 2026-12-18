@@ -696,7 +696,7 @@ function SortBar({
 
 const listColumns = {
   name: 'Name',
-  siteswap: 'Siteswap',
+  siteswap: 'Notation',
   passingInterface: 'Passing Interface',
   props: 'Props',
   difficulty: 'Difficulty',
@@ -1152,7 +1152,7 @@ export function ListEntries({
               accessor: 'siteswap',
               hidden: hiddenColumns.includes('siteswap'),
               sortable: true,
-              title: t('common.siteswap'),
+              title: t('common.notation'),
               render: ({ trick }) =>
                 trick?.siteswap ? (
                   <Badge variant="outline" size="sm" tt="none">
