@@ -139,7 +139,7 @@ LongThrow <- LongHeight Modifier?
 
 // I guess rather make it Modifier* and handle them separetely
 
-Modifier <- <('x' / 'p' / 'xp' / 'px' / 'T')> {
+Modifier <- <('xp' / 'px' / 'x' / 'p' / 'T')> {
     if strings.Contains(text, "p") {
         p.throws[len(p.throws)-1].P()
     }
