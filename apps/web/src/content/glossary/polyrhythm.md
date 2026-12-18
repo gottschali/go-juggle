@@ -2,6 +2,7 @@
 title: Polyrhythm
 aliases: [polyrhythms, polyrhythmic]
 short: The two hands throw at different rates, as in 3:2, where one hand throws three times while the other throws twice.
+icon: PolyrhythmIcon
 ---
 
 In a polyrhythm the hands keep different tempos. In 3:2 the faster hand throws three times while the slower one throws twice, both starting together, so the pair of hands comes back into step once a cycle. The rhythm is written faster first and reduced: 6:4 is two cycles of 3:2, the same pattern.
