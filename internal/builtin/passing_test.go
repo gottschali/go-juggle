@@ -47,6 +47,18 @@ func TestSeedPassing(t *testing.T) {
 	feed := must.OK(q.GetTrick(ctx, items[slicesIndexName(t, q, items, "3-count feed")].TrickID))(t)
 	assert.Equal(t, int16(9), feed.NumProps.Int16)
 
+	threeCount := items[slicesIndexName(t, q, items, "3-count")].TrickID
+	refs := must.OK(q.ListReferencesForTrick(ctx, threeCount))(t)
+	require.Len(t, refs, 1, "related to its four-handed cousin")
+	assert.Equal(t, dbgen.RefKindRelated, refs[0].Kind)
+	cousin := refs[0].ToTrickID
+	if cousin == threeCount {
+		cousin = refs[0].FromTrickID
+	}
+	cousinTrick := must.OK(q.GetTrick(ctx, cousin))(t)
+	assert.Equal(t, "966", must.OK(q.GetSiteswap(ctx, cousinTrick.SiteswapID))(t).Notation, "the 7 club three count")
+
 	require.NoError(t, NewSeeder(q).passing(ctx, system.ID), "seeding again")
+	assert.Len(t, must.OK(q.ListReferencesForTrick(ctx, threeCount))(t), 1, "seeding again adds no references")
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, list.ID))(t), len(items), "seeding again adds no tricks")
 }
