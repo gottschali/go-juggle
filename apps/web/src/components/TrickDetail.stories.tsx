@@ -107,11 +107,12 @@ export const EditCommunityTrick: Story = {
     const field = canvas.getByRole('textbox', { name: 'Description' })
     await userEvent.clear(field)
     await userEvent.paste(description)
-    const siteswap = canvas.getByRole('textbox', { name: 'Siteswap' })
+    const siteswap = canvas.getByLabelText('Siteswap')
     await userEvent.clear(siteswap)
     await userEvent.type(siteswap, '441')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await expect(await canvas.findByRole('link', { name: '441' })).toBeVisible()
+    const [saved] = await canvas.findAllByRole('link', { name: '441' })
+    await expect(saved).toBeVisible()
     await expect(canvas.getByText(description, { selector: 'p' })).toBeVisible()
   },
 }
@@ -128,7 +129,7 @@ export const UsedCommunityTrick: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Edit trick' }))
-    const field = canvas.getByRole('textbox', { name: 'Siteswap' })
+    const field = canvas.getByLabelText('Siteswap')
     await userEvent.clear(field)
     await userEvent.type(field, '4')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))

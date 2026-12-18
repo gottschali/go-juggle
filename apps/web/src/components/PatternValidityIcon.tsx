@@ -1,5 +1,5 @@
 import { Tooltip } from '@mantine/core'
-import { InvalidIcon, ValidIcon } from '../icons'
+import { InvalidIcon, ValidIcon, WarningIcon } from '../icons'
 import { invalidColor, themeVar, validColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 
@@ -12,14 +12,36 @@ interface PatternValidityIconProps {
    * and multiplex"), named in a tooltip on the check; none for a plain one.
    */
   notations?: string
+  /**
+   * How a valid pattern goes against what its field takes (higher throws
+   * than the graph has, say), one sentence each: a warning in place of the
+   * check, its label. The field says them where they don't move the page.
+   */
+  warnings?: readonly string[]
 }
 
 /**
  * Green check / orange warning indicator for a siteswap pattern input's
  * right section.
  */
-export function PatternValidityIcon({ valid, error, notations }: PatternValidityIconProps) {
+export function PatternValidityIcon({
+  valid,
+  error,
+  notations,
+  warnings = [],
+}: PatternValidityIconProps) {
   const { t } = useTranslation()
+  if (valid && warnings.length > 0) {
+    // Spelled out by the field, in a popover on the icon.
+    return (
+      <WarningIcon
+        size={20}
+        color={themeVar(invalidColor)}
+        aria-label={warnings.join('. ')}
+        style={{ cursor: 'default' }}
+      />
+    )
+  }
   if (valid && notations) {
     const label = t('siteswap.validSiteswapIn', { notations })
     return (

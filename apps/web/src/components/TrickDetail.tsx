@@ -1,3 +1,4 @@
+import { SiteswapPatternInput } from './SiteswapPatternInput'
 import {
   ActionIcon,
   Alert,
@@ -131,10 +132,14 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
       <Stack gap="xs" maw={520} data-tour="trick-edit-form">
         <Group grow align="flex-start">
           <TextInput label={t('common.name')} {...form.getInputProps('name')} />
-          <TextInput
+          <SiteswapPatternInput
             label={t('common.siteswap')}
-            placeholder={withExample('531')}
-            {...form.getInputProps('siteswap')}
+            value={form.values.siteswap}
+            onChange={(value) => form.setFieldValue('siteswap', value)}
+            inputProps={{
+              placeholder: withExample('531'),
+              error: form.errors.siteswap,
+            }}
           />
         </Group>
         <Textarea

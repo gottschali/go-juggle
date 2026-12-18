@@ -1,0 +1,32 @@
+.input {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: 600;
+  color: var(--mantine-color-bright);
+}
+
+.overlay {
+  position: relative;
+}
+
+.ghost {
+  position: absolute;
+  inset: 0 72px 0 var(--mantine-spacing-sm);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  font: var(--mantine-font-size-sm) var(--mantine-font-family-monospace);
+  color: var(--mantine-color-dimmed);
+}
+
+.prefix {
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.keypadAnchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

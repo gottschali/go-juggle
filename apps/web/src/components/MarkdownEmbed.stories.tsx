@@ -28,7 +28,7 @@ export const Ladder: Story = { args: { kind: 'ladder', pattern: '441' } }
 export const SiteswapInfo: Story = {
   args: { kind: 'siteswap-info', pattern: '441' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('textbox', { name: 'Siteswap pattern' })).toHaveValue('441')
+    await expect(canvas.getByLabelText('Siteswap pattern')).toHaveValue('441')
     await expect(await canvas.findByText('Full period')).toBeVisible()
   },
 }

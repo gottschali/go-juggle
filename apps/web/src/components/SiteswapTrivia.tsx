@@ -1,3 +1,4 @@
+import { SiteswapPatternInput } from './SiteswapPatternInput'
 import {
   ActionIcon,
   Anchor,
@@ -133,12 +134,11 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
       }}
     >
       <Stack gap="sm">
-        <TextInput
+        <SiteswapPatternInput
           label={t('common.siteswap')}
-          description={t('siteswap.trivia.patternFactRotation')}
-          required
           value={fields.notation}
-          onChange={set('notation')}
+          onChange={(notation) => setFields((f) => ({ ...f, notation }))}
+          inputProps={{ description: t('siteswap.trivia.patternFactRotation'), required: true }}
         />
         <TextInput
           label={t('common.title')}

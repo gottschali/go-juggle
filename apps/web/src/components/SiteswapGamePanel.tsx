@@ -103,6 +103,7 @@ import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapGameStage } from './SiteswapGameStage'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 import { SiteswapReel } from './SiteswapReel'
 import { StatusMark } from './StatusMark'
 import { Trans, useTranslation } from 'react-i18next'
@@ -141,6 +142,7 @@ const MODE_OPTIONS = MODES.map((value) => ({
 
 /** The highest throw the graph (and the keypad) has: 15, f. */
 const GRAPH_MAX_HEIGHT = 15
+const gameConstraints: SiteswapConstraints = { height: `-${GRAPH_MAX_HEIGHT}` }
 /** How far from the current state the advanced graph reaches, in throws. */
 
 const HINTS = [
@@ -518,7 +520,12 @@ export default function SiteswapGamePanel() {
       {mode === 'pattern' && (
         <Group align="flex-end" wrap="nowrap">
           <Box style={{ flex: 1 }}>
-            <SiteswapPatternInput appId="game" value={patternText} onChange={setPatternText} />
+            <SiteswapPatternInput
+              appId="game"
+              value={patternText}
+              onChange={setPatternText}
+              constraints={gameConstraints}
+            />
           </Box>
           <Tooltip label={t('game.loopEverPattern')}>
             <Box mb={6}>

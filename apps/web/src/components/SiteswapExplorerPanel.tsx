@@ -28,6 +28,7 @@ import { SiteswapDiagram, type SwapAnimation } from './SiteswapDiagram'
 import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapExplorerGraph } from './SiteswapExplorerGraph'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 import { TEMPORARY_LIST_PATH, type TemporaryList } from '../lib/temporaryList'
 import { dangerColor, invalidColor, primeColor, recordingColor } from '../colors'
 import { Term } from './Term'
@@ -69,6 +70,9 @@ function expandBareThrow(pattern: string): string {
   const throws = parseVanillaThrows(pattern)
   return throws?.length === 1 && throws[0] > 1 ? pattern.repeat(throws[0]) : pattern
 }
+
+// The workbench draws and swaps plain async patterns of one-character throws.
+const startConstraints: SiteswapConstraints = { supports: [], height: '-24' }
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -116,6 +120,20 @@ export default function SiteswapExplorerPanel() {
     return () => cancelAnimationFrame(raf)
   }, [anim])
 
+  // A target is derived from the start by repeats and swaps: the same props,
+  // a period that is a multiple of the start's. Whether one is reached the
+  // search still decides.
+  const targetConstraints = useMemo((): SiteswapConstraints => {
+    const rootThrows = parseVanillaThrows(rootPattern) ?? []
+    const sum = rootThrows.reduce((a, b) => a + b, 0)
+    return rootThrows.length
+      ? {
+          ...startConstraints,
+          props: sum / rootThrows.length,
+          periodMultipleOf: rootThrows.length,
+        }
+      : startConstraints
+  }, [rootPattern])
   const throws = useMemo(() => parseVanillaThrows(working) ?? [], [working])
   const period = throws.length
   const { data: info } = useQuery(siteswapQueries.info(working))
@@ -484,6 +502,7 @@ export default function SiteswapExplorerPanel() {
               <SiteswapPatternInput
                 value={startInput}
                 onChange={setStartInput}
+                constraints={startConstraints}
                 label={t('explorer.startingPattern')}
               />
               <Button variant="default" onClick={setStart}>
@@ -530,6 +549,7 @@ export default function SiteswapExplorerPanel() {
             <SiteswapPatternInput
               value={targetInput}
               onChange={setTargetInput}
+              constraints={targetConstraints}
               label={t('explorer.targetPattern')}
             />
             {playing ? (

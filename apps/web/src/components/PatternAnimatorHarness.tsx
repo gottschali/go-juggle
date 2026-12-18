@@ -1,4 +1,6 @@
 import { lowercaseFirst } from '../lib/translationText'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
+import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 // go-juggle animator -- dev harness
 // Dev-only route mounting @gojuggle/animator-react's <PatternAnimator> with a
 // persistent top toolbar (pattern/preset/tempo/speed/dwell -- the primary
@@ -109,6 +111,8 @@ import i18next from 'i18next'
 import { noun } from '../lib/noun'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
+// Solo patterns, sync, multiplex and polyrhythms; the props come from the pattern.
+const animatorConstraints: SiteswapConstraints = { supports: ['sync', 'multiplex', 'polyrhythm'] }
 
 // Prop-type menu labels (plural, reading as "the props are ___").
 const PROP_LABELS: Record<PropType, string> = {
@@ -715,13 +719,19 @@ export default function PatternAnimatorHarness() {
                 {t('common.siteswapPattern')}
               </Text>
               <Group gap="xs" wrap="nowrap">
-                <TextInput
-                  aria-label={t('common.siteswapPattern')}
-                  size="xs"
-                  w={90}
+                <SiteswapPatternInput
                   value={ssText}
-                  onChange={(e) => setSsText(e.currentTarget.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && applyPattern(ssText)}
+                  onChange={setSsText}
+                  constraints={animatorConstraints}
+                  inputProps={{
+                    label: undefined,
+                    'aria-label': t('common.siteswapPattern'),
+                    size: 'xs',
+                    w: 180,
+                    onKeyDown: (e) => {
+                      if (e.key === 'Enter') applyPattern(ssText)
+                    },
+                  }}
                 />
                 <Button size="xs" onClick={() => applyPattern(ssText)}>
                   {t('animator.harness.apply')}

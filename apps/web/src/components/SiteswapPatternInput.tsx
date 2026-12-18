@@ -1,9 +1,17 @@
-import { Stack, Text, TextInput } from '@mantine/core'
+import { Box, Popover, Stack, Text, TextInput, type TextInputProps } from '@mantine/core'
+import { useMemo, useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { patternApps } from '../appRegistry'
 import { siteswapQueries } from '../api/siteswap'
-import { describeFeatures, featuresOf, unsupportedFeatures } from '../lib/patternFeatures'
+import {
+  ALL_FEATURES,
+  describeFeatures,
+  featuresOf,
+  unsupportedFeatures,
+} from '../lib/patternFeatures'
+import { constraintIssues, type SiteswapConstraints } from '../lib/siteswapCompletions'
+import { AssistedSiteswapInput } from './AssistedSiteswapInput'
 import { PatternSupportMatrix } from './PatternSupportMatrix'
 import { PatternValidityIcon } from './PatternValidityIcon'
 import { useTranslation } from 'react-i18next'
@@ -14,27 +22,39 @@ interface Props {
   value: string
   onChange: (value: string) => void
   label?: string
-  /**
-   * The registry id of the app the input belongs to. A valid pattern in a
-   * notation that app does not handle (sync, say) is an error, saying which
-   * kinds it does handle.
-   */
+  /** The registry id of the app the input belongs to: its notation is what the field takes. */
   appId?: string
   /**
-   * What takes the pattern, when that is one of the app's tools rather than
-   * the whole app: the error names it ("Slide async/sync does not handle
-   * passing"), not the app, whose other tools may handle the pattern.
+   * What the field takes: its notation (the app's when not given), props,
+   * heights, period and a last check. Suggestions keep to it, and a valid
+   * pattern that doesn't gets a warning saying how, the same in every app.
    */
-  toolLabel?: string
+  constraints?: SiteswapConstraints
+  /**
+   * The keypad, notation shortcuts and suggestions, on unless false.
+   * `suggestions` adds patterns of the caller's own, ahead of the worked out
+   * ones, already filtered for the constraints.
+   */
+  assistance?: false | { suggestions?: readonly string[]; keypadInitiallyOpen?: boolean }
+  /**
+   * More for the text field: a description, a width, Enter to submit. An
+   * `error` given here is shown in place of the field's own.
+   */
+  inputProps?: Omit<TextInputProps, 'value' | 'onChange'>
 }
 
+const noConstraints: SiteswapConstraints = {}
+
 // TODO: add an option to jump to the sitewap info panel on click of the right section icon, if valid.
+/** A validated siteswap field for the app tools and editors. */
 export function SiteswapPatternInput({
   value,
   onChange,
   label = i18next.t('common.siteswapPattern'),
   appId,
-  toolLabel,
+  constraints = noConstraints,
+  assistance = {},
+  inputProps: more,
 }: Props) {
   const { t } = useTranslation()
   const [debouncedValue] = useDebouncedValue(value, 350)
@@ -46,39 +66,95 @@ export function SiteswapPatternInput({
   })
 
   const app = appId ? patternApps.find((candidate) => candidate.id === appId) : undefined
+  const fieldSupports = constraints.supports ?? app?.pattern?.supports
+  const supports = useMemo(() => fieldSupports ?? ALL_FEATURES, [fieldSupports])
   const needed = data?.valid ? featuresOf(data) : []
-  const unsupported = app?.pattern ? unsupportedFeatures(needed, app.pattern.supports) : []
+  const unsupported = fieldSupports ? unsupportedFeatures(needed, fieldSupports) : []
+  // What the field doesn't take, the notation first: a warning in place of
+  // the check, spelled out below.
+  const issues = data?.valid
+    ? [
+        ...(unsupported.length > 0
+          ? [t('siteswap.input.issueNotation', { notations: describeFeatures(unsupported) })]
+          : []),
+        ...constraintIssues(data, constraints),
+      ]
+    : []
 
-  const rightSection = data ? (
+  const [focused, setFocused] = useState(false)
+  const [pointing, setPointing] = useState(false)
+  const icon = data ? (
     <PatternValidityIcon
       valid={Boolean(data.valid)}
       error={data.error}
       notations={describeFeatures(needed)}
+      warnings={issues}
     />
   ) : null
-
-  return (
-    <TextInput
-      label={label}
-      placeholder={withExample('531, 97531')}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value)}
-      rightSection={rightSection}
-      rightSectionWidth={32}
-      error={
-        app?.pattern && unsupported.length > 0 ? (
+  // What the field doesn't take shows over the page, above the field (the
+  // suggestions open below), while it is being typed in or the icon pointed at.
+  const rightSection =
+    issues.length > 0 && !more?.error ? (
+      <Popover opened={focused || pointing} position="top-end" withRoles={false}>
+        <Popover.Target>
+          <Box
+            display="flex"
+            onMouseEnter={() => setPointing(true)}
+            onMouseLeave={() => setPointing(false)}
+          >
+            {icon}
+          </Box>
+        </Popover.Target>
+        <Popover.Dropdown maw={320}>
           <Stack gap={4}>
-            <Text size="xs" c="inherit">
-              {t('siteswap.labelNotHandle', {
-                label: toolLabel ?? app.label,
-                unsupported: describeFeatures(unsupported),
-                supported: describeFeatures(app.pattern.supports),
-              })}
-            </Text>
-            <PatternSupportMatrix supports={app.pattern.supports} needed={needed} />
+            {issues.map((issue) => (
+              <Text key={issue} size="xs">
+                {issue}
+              </Text>
+            ))}
+            {unsupported.length > 0 ? (
+              <>
+                <Text size="xs">{t('siteswap.input.supportedNotation')}</Text>
+                <PatternSupportMatrix supports={supports} needed={needed} />
+              </>
+            ) : null}
           </Stack>
-        ) : undefined
-      }
+        </Popover.Dropdown>
+      </Popover>
+    ) : (
+      icon
+    )
+
+  const inputProps: TextInputProps = {
+    label,
+    placeholder: withExample('531, 97531'),
+    rightSection,
+    rightSectionWidth: 32,
+    rightSectionPointerEvents: 'all',
+    ...more,
+    onFocus: (event) => {
+      setFocused(true)
+      more?.onFocus?.(event)
+    },
+    onBlur: (event) => {
+      setFocused(false)
+      more?.onBlur?.(event)
+    },
+  }
+
+  const field = assistance ? (
+    <AssistedSiteswapInput
+      inputProps={inputProps}
+      value={value}
+      onChange={onChange}
+      supports={supports}
+      constraints={constraints}
+      suggestions={assistance.suggestions}
+      keypadInitiallyOpen={assistance.keypadInitiallyOpen}
     />
+  ) : (
+    <TextInput {...inputProps} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
   )
+
+  return field
 }
