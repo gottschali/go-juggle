@@ -1,6 +1,7 @@
 ---
 title: Valid
 short: A juggling pattern that can be juggled.
+icon: ValidTermIcon
 ---
 
 For standard siteswaps no two props land on the same beat.

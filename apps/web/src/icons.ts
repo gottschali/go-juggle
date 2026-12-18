@@ -246,18 +246,29 @@ export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/i
 export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
 
 // The glossary's concepts: a term's `icon` (src/content/glossary) names one
-// of these, shown in its tooltip, on its page and its Lexicon card
+// of these, shown in its tooltip, on its page and its Lexicon card. The
+// build looks each up by its own export line. Phosphor lacks most of them,
+// so those are drawn in its style.
+export { StateIcon } from './components/ConceptIcons'
+export { GroundStateIcon } from './components/ConceptIcons'
+export { ExcitedIcon } from './components/ConceptIcons'
+export { TransitionIcon } from './components/ConceptIcons'
+export { PrimeIcon } from './components/ConceptIcons'
+export { CompositeIcon } from './components/ConceptIcons'
+export { AsyncIcon } from './components/ConceptIcons'
+export { SyncIcon } from './components/ConceptIcons'
+export { OrbitIcon } from './components/ConceptIcons'
+export { MultiplexIcon } from './components/ConceptIcons'
+export { FractionalThrowIcon } from './components/ConceptIcons'
+export { PolyrhythmIcon } from './components/ConceptIcons'
+/** A ladder diagram: no glossary term yet. */
+export { LadderIcon } from './components/ConceptIcons'
+/** The glossary's valid; a pattern's own verdict is ValidIcon. */
+export { CheckIcon as ValidTermIcon } from '@phosphor-icons/react/dist/icons/Check'
+/** A pattern juggled backwards in time. */
+export { RewindIcon as InverseIcon } from '@phosphor-icons/react/dist/icons/Rewind'
 export { HashIcon as SiteswapIcon } from '@phosphor-icons/react/dist/icons/Hash'
 export { RepeatIcon as PeriodIcon } from '@phosphor-icons/react/dist/icons/Repeat'
-export { BinaryIcon as StateIcon } from '@phosphor-icons/react/dist/icons/Binary'
-export { AnchorIcon as GroundStateIcon } from '@phosphor-icons/react/dist/icons/Anchor'
-export { LightningIcon as ExcitedIcon } from '@phosphor-icons/react/dist/icons/Lightning'
-export { DiamondIcon as PrimeIcon } from '@phosphor-icons/react/dist/icons/Diamond'
-export { PuzzlePieceIcon as CompositeIcon } from '@phosphor-icons/react/dist/icons/PuzzlePiece'
-export { StackSimpleIcon as MultiplexIcon } from '@phosphor-icons/react/dist/icons/StackSimple'
-export { HandsClappingIcon as SyncIcon } from '@phosphor-icons/react/dist/icons/HandsClapping'
-export { ArrowsDownUpIcon as AsyncIcon } from '@phosphor-icons/react/dist/icons/ArrowsDownUp'
-export { PlanetIcon as OrbitIcon } from '@phosphor-icons/react/dist/icons/Planet'
 /** How many jugglers share a pattern. */
 export { UsersIcon as JugglersIcon } from '@phosphor-icons/react/dist/icons/Users'
 export { UsersThreeIcon as PassingIcon } from '@phosphor-icons/react/dist/icons/UsersThree'

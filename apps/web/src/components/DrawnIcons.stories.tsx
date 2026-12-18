@@ -1,6 +1,22 @@
 import { Group, Stack, Text, Title } from '@mantine/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
+  AsyncIcon,
+  CompositeIcon,
+  ExcitedIcon,
+  FractionalThrowIcon,
+  GroundStateIcon,
+  InverseIcon,
+  LadderIcon,
+  MultiplexIcon,
+  OrbitIcon,
+  PolyrhythmIcon,
+  PrimeIcon,
+  StateGraphIcon,
+  StateIcon,
+  SyncIcon,
+  TransitionIcon,
+  ValidTermIcon,
   BallPropIcon,
   BouncePropIcon,
   ClubPropIcon,
@@ -27,6 +43,25 @@ const props = [
   ['Bounce', BouncePropIcon],
   ['Plates', PlatePropIcon],
   ['Other', OtherPropIcon],
+] as const
+
+const concepts = [
+  ['State', StateIcon],
+  ['Ground state', GroundStateIcon],
+  ['Excited', ExcitedIcon],
+  ['Transition', TransitionIcon],
+  ['Prime', PrimeIcon],
+  ['Composite', CompositeIcon],
+  ['Async', AsyncIcon],
+  ['Sync', SyncIcon],
+  ['Orbit', OrbitIcon],
+  ['Multiplex', MultiplexIcon],
+  ['Fractional throw', FractionalThrowIcon],
+  ['Polyrhythm', PolyrhythmIcon],
+  ['Ladder', LadderIcon],
+  ['Graph', StateGraphIcon],
+  ['Valid', ValidTermIcon],
+  ['Inverse', InverseIcon],
 ] as const
 
 const counts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12]
@@ -83,4 +118,22 @@ export const All: Story = {
       </Stack>
     )
   },
+}
+
+/**
+ * The siteswap concepts, as the Lexicon and the glossary's tooltips show them:
+ * a circle is a state, a solid dot a prop, an arrow a throw. Graph, Valid and
+ * Inverse are Phosphor's own.
+ */
+export const Concepts: Story = {
+  render: ({ size, weight }) => (
+    <Group gap="lg">
+      {concepts.map(([label, ConceptIcon]) => (
+        <Stack key={label} gap={4} align="center">
+          <ConceptIcon size={size} weight={weight} aria-hidden />
+          <Text size="sm">{label}</Text>
+        </Stack>
+      ))}
+    </Group>
+  ),
 }
