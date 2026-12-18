@@ -41,4 +41,13 @@ describe('parsePastedPatterns', () => {
     expect(parsePastedPatterns('')).toEqual([])
     expect(parsePastedPatterns('\n# only a comment\n')).toEqual([])
   })
+
+  it('keeps the spaced throws of Prechac notation together', () => {
+    expect(parsePastedPatterns('4.5p 3 3 Why not\n3: 4p 3 3 Three\n3 4.5p 3\n5 3 1')).toEqual([
+      { line: 1, notation: '4.5p 3 3', name: 'Why not' },
+      { line: 2, notation: '3: 4p 3 3', name: 'Three' },
+      { line: 3, notation: '3 4.5p 3', name: '' },
+      { line: 4, notation: '5', name: '3 1' },
+    ])
+  })
 })

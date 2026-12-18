@@ -33,6 +33,28 @@ function notationEnd(line: string): number {
   return line.length
 }
 
+// A throw of Prechac notation: 3, 4.5p, 3p2 (a pass two jugglers on).
+const prechacThrow = /^\d+(?:\.\d+)?(?:p\d*)?$/
+
+/**
+ * Where a line in Prechac notation ends: 4.5p 3 3 writes its throws apart,
+ * after the number of jugglers when that isn't two (3: 4.5p 3 3). The
+ * leading run of throws is the notation when one of them is a fraction or a
+ * pass, so 5 3 1 is still the pattern 5 named "3 1". Undefined for a line
+ * that isn't Prechac.
+ */
+function prechacEnd(line: string): number | undefined {
+  const start = /^\d+:\s*/.exec(line)?.[0].length ?? 0
+  let end = start
+  let prechac = false
+  for (const match of line.slice(start).matchAll(/\S+/g)) {
+    if (!prechacThrow.test(match[0])) break
+    prechac ||= /[.p]/.test(match[0])
+    end = start + match.index + match[0].length
+  }
+  return prechac ? end : undefined
+}
+
 /**
  * Reads pasted lines of `<notation> [name]`: the notation first (see
  * notationEnd for the spaces it may hold), then the rest of the line,
@@ -44,7 +66,7 @@ export function parsePastedPatterns(text: string): PastedPattern[] {
   text.split(/\r\n|\r|\n/).forEach((raw, i) => {
     const line = raw.trim()
     if (line === '' || line.startsWith('#')) return
-    const end = notationEnd(line)
+    const end = prechacEnd(line) ?? notationEnd(line)
     patterns.push({ line: i + 1, notation: line.slice(0, end), name: line.slice(end).trim() })
   })
   return patterns
