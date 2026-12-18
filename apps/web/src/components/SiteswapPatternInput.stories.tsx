@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { expect, within } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 
 const meta = {
@@ -108,10 +108,13 @@ export const PatternSuggestions: Story = {
   },
 }
 
-/** Once what was typed is a pattern, suggestions to go on wait until Down asks for them. */
+/**
+ * Once what was typed is a pattern, suggestions to go on wait until Down asks
+ * for them. Enter takes the one chosen.
+ */
 export const GoingOnFromAPattern: Story = {
-  args: { value: '531', onChange: () => {} },
-  play: async ({ canvas, userEvent }) => {
+  args: { value: '531', onChange: () => {}, inputProps: { onKeyDown: fn() } },
+  play: async ({ args, canvas, userEvent }) => {
     const input = canvas.getByLabelText('Siteswap pattern')
     await userEvent.click(input)
     await userEvent.keyboard('{End}')
@@ -119,6 +122,13 @@ export const GoingOnFromAPattern: Story = {
     await expect(option).not.toBeVisible()
     await userEvent.keyboard('{ArrowDown}')
     await expect(option).toBeVisible()
+    // Enter takes the chosen suggestion, and is not the field's own Enter (submit, import).
+    const chosen = option.textContent
+    await userEvent.keyboard('{Enter}')
+    await expect(input).toHaveValue(chosen)
+    await expect(args.inputProps?.onKeyDown).not.toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'Enter' }),
+    )
   },
 }
 
