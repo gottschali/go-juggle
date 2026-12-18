@@ -363,6 +363,7 @@
     "showOtherStates_other": "Show {{count}} other starting states (start a new pattern)",
     "siteswapPatternImport": "Siteswap pattern to import",
     "typeSiteswapSee": "Type a siteswap to see it as a card sequence, e.g.",
+    "visualize": "Visualize",
     "walkNot": "This card walk does not resolve to a valid siteswap.",
     "withThrow": "{{arrival}} to {{departure}}, throw",
     "withoutThrow": "{{arrival}} to {{departure}}, no throw"
