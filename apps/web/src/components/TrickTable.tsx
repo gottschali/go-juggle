@@ -8,7 +8,7 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
-import { formatPassingInterface } from '../lib/passingInterface'
+import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
@@ -76,10 +76,10 @@ export function TrickCard({
 }) {
   const { t } = useTranslation()
   const facts = [
-    passingInterface
-      ? t('common.passingInterfaceValue', {
-          passing: formatPassingInterface(passingInterface),
-        })
+    // On a passing trick, its passes and selves need no label: PPS.
+    passingInterface &&
+    looksLikePassing({ passing_interface: passingInterface, props: trick.props ?? undefined })
+      ? formatPassingInterface(passingInterface)
       : null,
     trick.props != null ? t('common.countProps', { count: trick.props }) : null,
     trick.difficulty != null

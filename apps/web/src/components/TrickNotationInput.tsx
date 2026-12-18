@@ -53,6 +53,7 @@ export function TrickNotationInput({
   )
   const shown = mode ?? (info ? (rowsText ? 'rows' : 'text') : null)
   if (mode === null && shown !== null) setMode(shown)
+  const [typed, setTyped] = useState<string[] | null>(null)
 
   const label = t('common.notation')
   /** The switch between the field and the rows, an icon beside the field's own. */
@@ -61,7 +62,7 @@ export function TrickNotationInput({
       to === 'rows' ? t('siteswap.rowsInput.editAsRows') : t('siteswap.rowsInput.editAsText')
     return (
       <Tooltip key="toggle" label={name}>
-        <ActionIcon size="lg" variant="subtle" aria-label={name} onClick={() => setMode(to)}>
+        <ActionIcon size="lg" aria-label={name} onClick={() => setMode(to)}>
           {to === 'rows' ? <JugglerRowsIcon size={16} /> : <PlainTextIcon size={16} />}
         </ActionIcon>
       </Tooltip>
@@ -79,8 +80,13 @@ export function TrickNotationInput({
     )
   }
 
-  const rows = rowsText
-  const write = (next: string[]) => onChange(next.join(' | '))
+  // The rows as typed, spaces at their ends included, while the text is
+  // what they join to; read afresh when it changes from outside.
+  const rows = typed && typed.join(' | ') === value ? typed : rowsText
+  const write = (next: string[]) => {
+    setTyped(next)
+    onChange(next.join(' | '))
+  }
   return (
     <Input.Wrapper label={label} error={error}>
       <Stack gap={4}>
@@ -120,7 +126,6 @@ export function TrickNotationInput({
             {rows.length > 2 ? (
               <Tooltip label={t('siteswap.rowsInput.removeJuggler', { juggler: jugglerLetter(j) })}>
                 <ActionIcon
-                  variant="subtle"
                   aria-label={t('siteswap.rowsInput.removeJuggler', {
                     juggler: jugglerLetter(j),
                   })}

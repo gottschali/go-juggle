@@ -24,6 +24,10 @@ export const JugglerRows: Story = {
   args: { value: '3B 3 3 | 3A 3 3' },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('textbox', { name: 'Juggler A' })).toHaveValue('3B 3 3')
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Juggler A' }), ' 3')
+    await expect(canvas.getByRole('textbox', { name: 'Juggler A' })).toHaveValue('3B 3 3 3')
+    await userEvent.clear(canvas.getByRole('textbox', { name: 'Juggler A' }))
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Juggler A' }), '3B 3 3')
     await userEvent.click(canvas.getByRole('button', { name: 'Add juggler' }))
     await expect(canvas.getByRole('textbox', { name: 'Juggler C' })).toHaveValue('')
     await userEvent.click(canvas.getByRole('button', { name: 'Edit as text' }))

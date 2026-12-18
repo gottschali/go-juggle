@@ -34,6 +34,13 @@ export function looksLikePassing(info: { passing_interface?: string; props?: num
 }
 
 /**
+ * Whether a pattern is written for several jugglers, in passing or Prechac
+ * notation, rather than one that may be juggled solo too, like 966.
+ */
+export const isPassingNotation = (info: { flags?: { Passing?: boolean; Prechac?: boolean } }) =>
+  Boolean(info.flags?.Passing || info.flags?.Prechac)
+
+/**
  * How many props each juggler has on average, which a passing pattern can
  * make a fraction: 3.5 for 7 between two, 2.33 for 7 among three.
  */
