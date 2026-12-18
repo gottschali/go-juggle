@@ -63,7 +63,7 @@ export function JugglingCardsImport({ balls, multiplex, onImport }: JugglingCard
             flex: 1,
           }}
         />
-        <Button onClick={handleVisualize}>{t('common.import')}</Button>
+        <Button onClick={handleVisualize}>{t('cards.visualize')}</Button>
       </Group>
       {error && <Alert color={dangerColor}>{error}</Alert>}
     </Stack>
