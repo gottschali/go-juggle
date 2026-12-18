@@ -9,12 +9,14 @@ describe('fractionDigit', () => {
     expect(apply('{2/', fractionDigit('{2/', 3, '3'))).toBe('{²⁄₃')
   })
 
-  it('takes one digit before the slash as the numerator', () => {
-    expect(apply('42/', fractionDigit('42/', 3, '3'))).toBe('4²⁄₃')
+  it('keeps the value the slash wrote', () => {
+    expect(apply('16/', fractionDigit('16/', 3, '3'))).toBe('¹⁶⁄₃')
+    expect(apply('3 7/', fractionDigit('3 7/', 4, '3'))).toBe('3 ⁷⁄₃')
   })
 
   it('goes on with a denominator', () => {
     expect(apply('¹⁄₁', fractionDigit('¹⁄₁', 3, '2'))).toBe('¹⁄₁₂')
+    expect(apply('4²⁄', fractionDigit('4²⁄', 3, '5'))).toBe('4²⁄₅')
   })
 
   it('leaves other digits alone', () => {
@@ -26,12 +28,13 @@ describe('fractionDigit', () => {
 
 describe('fractionBackspace', () => {
   it('turns the last denominator digit back into the slash', () => {
-    expect(apply('4²⁄₃,', fractionBackspace('4²⁄₃,', 4))).toBe('42/,')
-    expect(apply('¹²⁄₅', fractionBackspace('¹²⁄₅', 4))).toBe('12/')
+    expect(apply('{²⁄₃,', fractionBackspace('{²⁄₃,', 4))).toBe('{2/,')
+    expect(apply('¹⁶⁄₃', fractionBackspace('¹⁶⁄₃', 4))).toBe('16/')
   })
 
   it('leaves a longer denominator to plain Backspace', () => {
     expect(fractionBackspace('¹⁄₁₂', 4)).toBeNull()
+    expect(fractionBackspace('4²⁄₃', 4)).toBeNull()
     expect(fractionBackspace('42', 2)).toBeNull()
   })
 })
