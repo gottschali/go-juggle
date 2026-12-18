@@ -1291,4 +1291,15 @@ func TestCompletePatternOffersTheMirroredSyncShortcut(t *testing.T) {
 	res, err = svc.CompletePattern(CompleteParams{Prefix: "(4,2)"})
 	require.NoError(t, err)
 	assert.NotContains(t, res.Patterns, "(4,2)*", "no doubling of a pattern")
+
+	// A * form is a pattern of its own, held to the field's props and period.
+	res, err = svc.CompletePattern(CompleteParams{Prefix: "(6x,4)", Props: "4", Period: "3"})
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Patterns)
+	for _, pattern := range res.Patterns {
+		ss, err := siteswap.New(pattern)
+		require.NoError(t, err)
+		assert.Equal(t, 4, ss.Props, pattern)
+		assert.Equal(t, 3, ss.Period, pattern)
+	}
 }
