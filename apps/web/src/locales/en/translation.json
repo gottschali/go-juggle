@@ -2351,6 +2351,7 @@
       "openTrickLabelTrick": "Open {{trickLabel}}, your trick for this pattern",
       "parsingError": "Parsing error",
       "passes": "Passes",
+      "passing": "Passing",
       "periodNaIze": "period {{na_ize}}",
       "polyrhythm": "Polyrhythm",
       "prechac": "Prechac",
