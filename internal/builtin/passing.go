@@ -6,6 +6,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"slices"
 	"strings"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -31,6 +32,12 @@ var passingTXT []byte
 type passingPattern struct {
 	siteswap string // canonical, as the app stores it
 	names    []string
+}
+
+// passingKey finds a trick of the system account by its siteswap and name.
+type passingKey struct {
+	siteswap pgtype.UUID
+	name     string
 }
 
 // parsePassing reads the list, checking every pattern is valid.
@@ -73,14 +80,10 @@ func (s *Seeder) passing(ctx context.Context, owner pgtype.UUID) error {
 	if err != nil {
 		return fmt.Errorf("list tricks: %w", err)
 	}
-	type key struct {
-		siteswap pgtype.UUID
-		name     string
-	}
-	have := make(map[key]dbgen.Trick, len(existing))
+	have := make(map[passingKey]dbgen.Trick, len(existing))
 	for _, t := range existing {
 		if t.Name.Valid && t.SiteswapID.Valid {
-			have[key{t.SiteswapID, t.Name.String}] = t
+			have[passingKey{t.SiteswapID, t.Name.String}] = t
 		}
 	}
 	club := "club"
@@ -90,7 +93,7 @@ func (s *Seeder) passing(ctx context.Context, owner pgtype.UUID) error {
 		if err != nil {
 			return err
 		}
-		trick, ok := have[key{siteswapID, p.names[0]}]
+		trick, ok := have[passingKey{siteswapID, p.names[0]}]
 		if !ok {
 			saved, err := s.Q.GetSiteswap(ctx, siteswapID)
 			if err != nil {
@@ -117,6 +120,55 @@ func (s *Seeder) passing(ctx context.Context, owner pgtype.UUID) error {
 		}
 		order = append(order, trick.ID)
 	}
+	if err := s.passingCousins(ctx, owner, patterns, order, have); err != nil {
+		return err
+	}
 	return s.List(ctx, owner, PassingList, passingDescription, "UsersThree",
 		dbgen.ListVisibilityPublic, order)
+}
+
+// fourHandedCousins pairs a passing pattern, by its first name, with the
+// named four-handed siteswap passers call the same, as the four-handed list
+// writes it: the same count juggled in turn rather than together, which
+// takes another number of clubs, so a pattern of its own.
+var fourHandedCousins = map[string]string{
+	"1-count":        "7",   // 7 club one count
+	"3-count":        "966", // 7 club three count
+	"Pass pass self": "996", // 8 club pps
+}
+
+// passingCousins relates each passing pattern to its four-handed cousin,
+// seeded before it (fourHanded). order holds the passing patterns' tricks.
+func (s *Seeder) passingCousins(
+	ctx context.Context, owner pgtype.UUID, patterns []passingPattern, order []pgtype.UUID,
+	have map[passingKey]dbgen.Trick,
+) error {
+	fourHanded, err := parseFourHanded(fourHandedTXT)
+	if err != nil {
+		return fmt.Errorf("parse four-handed: %w", err)
+	}
+	ids := map[string]pgtype.UUID{}
+	var edges []fourHandedEdge
+	for i, p := range patterns {
+		written, ok := fourHandedCousins[p.names[0]]
+		if !ok {
+			continue
+		}
+		cousin := service.CanonicalNotation(written)
+		j := slices.IndexFunc(fourHanded, func(f fourHandedPattern) bool { return f.siteswap == cousin })
+		if j < 0 {
+			return fmt.Errorf("%s: no four-handed %s", p.names[0], written)
+		}
+		siteswapID, err := service.GetOrCreateSiteswap(ctx, s.Q, cousin)
+		if err != nil {
+			return err
+		}
+		trick, ok := have[passingKey{siteswapID, fourHanded[j].names[0]}]
+		if !ok {
+			return fmt.Errorf("%s: four-handed %q not seeded", p.names[0], fourHanded[j].names[0])
+		}
+		ids[p.siteswap], ids[cousin] = order[i], trick.ID
+		edges = append(edges, fourHandedEdge{from: p.siteswap, to: cousin, kind: dbgen.RefKindRelated})
+	}
+	return s.references(ctx, owner, ids, edges)
 }

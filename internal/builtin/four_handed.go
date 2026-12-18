@@ -274,7 +274,7 @@ func (s *Seeder) fourHanded(ctx context.Context, owner pgtype.UUID) error {
 	for i, p := range patterns {
 		ids[p.siteswap] = order[i]
 	}
-	if err := s.fourHandedReferences(ctx, owner, ids, fourHandedEdges(patterns)); err != nil {
+	if err := s.references(ctx, owner, ids, fourHandedEdges(patterns)); err != nil {
 		return err
 	}
 	// The header photo is the web app's, keyed by the list's name
@@ -375,9 +375,9 @@ func fourHandedEdges(patterns []fourHandedPattern) []fourHandedEdge {
 	return edges
 }
 
-// fourHandedReferences adds the edges that aren't there yet, either way
+// references adds the edges that aren't there yet, either way
 // round.
-func (s *Seeder) fourHandedReferences(ctx context.Context, owner pgtype.UUID, ids map[string]pgtype.UUID, edges []fourHandedEdge) error {
+func (s *Seeder) references(ctx context.Context, owner pgtype.UUID, ids map[string]pgtype.UUID, edges []fourHandedEdge) error {
 	have := map[[2]pgtype.UUID]bool{}
 	for _, id := range ids {
 		refs, err := s.Q.ListReferencesForTrick(ctx, id)
