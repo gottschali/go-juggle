@@ -381,12 +381,16 @@ export const cssColorVariables: Record<string, string> = {
 
 /**
  * Secondary text (`c="dimmed"`), a shade stronger than Mantine's own gray 6
- * and dark 2, which fall short of WCAG AA's 4.5:1 on the page background.
+ * and dark 2, which fall short of WCAG AA's 4.5:1 on the page background;
+ * in dark mode a little brighter again, for more contrast.
  */
-export const dimmedTextColor = { light: 'gray.7', dark: 'dark.1' } as const satisfies Record<
+export const dimmedTextColor = { light: 'gray.7', dark: 'dark.0' } as const satisfies Record<
   'light' | 'dark',
   MantineColor
 >
+
+/** Dark mode's body text, brighter than Mantine's own dark 0 grey. */
+export const darkBodyTextColor: MantineColor = 'gray.2'
 
 /** The WCAG contrast ratio of two colors, 1 to 21. */
 export function contrastRatio(a: string, b: string): number {
@@ -418,7 +422,7 @@ export const readableTextVariables: Record<string, string> = Object.fromEntries(
 
 /**
  * Adds cssColorVariables to Mantine's CSS variables, the same in light and
- * dark mode, and sets Mantine's dimmed, error and colored text per scheme.
+ * dark mode, and sets Mantine's body, dimmed, error and colored text per scheme.
  */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: cssColorVariables,
@@ -428,5 +432,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     // Mantine's red 6, 3.28:1 on white.
     '--mantine-color-error': `var(--mantine-color-${dangerColor}-text)`,
   },
-  dark: { '--mantine-color-dimmed': themeVar(dimmedTextColor.dark) },
+  dark: {
+    '--mantine-color-text': themeVar(darkBodyTextColor),
+    '--mantine-color-dimmed': themeVar(dimmedTextColor.dark),
+  },
 })
