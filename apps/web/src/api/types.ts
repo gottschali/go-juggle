@@ -3,6 +3,8 @@ import type { components } from './schema'
 export interface SiteswapInfo {
   notation: string
   name?: string
+  /** An async passing pattern's juggler rows, A first: 3B 3 3 over 3A 3 3 for <3p33|3p33>. */
+  rows?: string[][]
   valid: boolean
   error?: string
   /** The kind of notation: multiplex, sync, passing, polyrhythm. */

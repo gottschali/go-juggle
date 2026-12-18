@@ -87,17 +87,20 @@ The row notation is read as a passing pattern and stored as one:
 - A line per juggler, A first. Throws are separated by spaces; a height
   followed by a juggler's letter is a pass to that juggler, a bare height
   a self.
-- Its markers are a juggler's letter after a height, or more than one
-  line. A line with no pass, like C's in the walking feed, is read with
-  the others.
+- On one line, `|` separates the rows, as it separates the jugglers
+  inside `<|>`: `3B 3 3 | 3A 3 3`. A text field drops line breaks, so
+  the pattern input turns pasted lines into this form.
+- Its markers are a juggler's letter after a height, more than one line,
+  or a `|` outside `<>`. A row with no pass, like C's in the walking
+  feed, is read with the others.
 - Every juggler throws on every column, so the rows must be the same
   length, and a height counts the jugglers' common beats, as inside `<|>`.
   Fractional heights, where jugglers throw at different times, stay with
   Prechac.
 
-It is also a way out: where a passing pattern is shown at length, as a
-trick's notation in the library, its rows are aligned in columns under
-the jugglers' letters.
+It is also a way out: the analysis of every async passing pattern has its
+rows (`rows`), which the siteswap table, on Siteswap Info and a trick's
+page alike, shows aligned in columns beside the jugglers' letters.
 
 ### The pass table
 
@@ -113,9 +116,9 @@ juggler *throws*, for any passing pattern.
 
 - Walking feeds and other patterns where jugglers pass to more than one
   partner can be read, stored and shown.
-- A pattern is typed in rows but linked as `<|>`, so the URL a row
-  pattern opens shows the other form. The page shows both.
-- The trick library's notation field takes several lines.
+- A pattern typed in rows is shown and linked as `<|>`, with its rows
+  beside it.
+- A trick's notation field takes pasted rows, on one line.
 - Siteswap.js's multi-hand notation, whose throws go to named hands rather
   than jugglers, is a separate notation, left for when it is asked for.
 

@@ -17,6 +17,7 @@ import { PatternValidityIcon } from './PatternValidityIcon'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { withExample } from '../lib/translationText'
+import { rowsOnOneLine } from '../lib/siteswapNotation'
 
 interface Props {
   value: string
@@ -139,6 +140,18 @@ export function SiteswapPatternInput({
     onBlur: (event) => {
       setFocused(false)
       more?.onBlur?.(event)
+    },
+    // Pasted juggler rows keep apart as | where the field drops line breaks.
+    onPaste: (event) => {
+      more?.onPaste?.(event)
+      const text = event.clipboardData.getData('text')
+      const oneLine = rowsOnOneLine(text)
+      if (event.defaultPrevented || oneLine === text) return
+      event.preventDefault()
+      const input = event.currentTarget
+      const start = input.selectionStart ?? value.length
+      const end = input.selectionEnd ?? start
+      onChange(value.slice(0, start) + oneLine + value.slice(end))
     },
   }
 

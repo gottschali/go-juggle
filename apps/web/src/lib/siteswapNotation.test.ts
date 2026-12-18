@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   labelHeights,
+  rowsOnOneLine,
   parseMultiplexBeats,
   parseSyncBeats,
   formatThrows,
@@ -135,5 +136,14 @@ describe('labelHeights', () => {
     expect(labelHeights('(4x,2)')).toEqual([4, 2])
     expect(labelHeights('(4,[3x2])')).toEqual([4, 3, 2])
     expect(labelHeights('<3p|3p>')).toBeNull()
+  })
+})
+
+describe('rowsOnOneLine', () => {
+  it('joins pasted rows with |', () => {
+    expect(rowsOnOneLine('3B 3  3\r\n3A 3  3\n')).toBe('3B 3  3 | 3A 3  3')
+  })
+  it('leaves one line alone', () => {
+    expect(rowsOnOneLine(' 531 ')).toBe(' 531 ')
   })
 })

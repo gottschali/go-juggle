@@ -5826,6 +5826,22 @@ export interface components {
              */
             props?: number;
             /**
+             * @description For an async passing pattern, its juggler rows as passers write them: a row per juggler, A first, a throw per beat, a pass followed by the letter of the juggler who catches it. <3p33|3p33> is 3B 3 3 over 3A 3 3
+             * @example [
+             *       [
+             *         "3B",
+             *         "3",
+             *         "3"
+             *       ],
+             *       [
+             *         "3A",
+             *         "3",
+             *         "3"
+             *       ]
+             *     ]
+             */
+            rows?: (string[] | null)[] | null;
+            /**
              * @description The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands
              * @example [
              *       "51",

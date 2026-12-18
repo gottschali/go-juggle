@@ -7,6 +7,7 @@ import {
   looksLikePassing,
   propsPerJuggler,
 } from '../lib/passingInterface'
+import { JugglerRows } from './JugglerRows'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
@@ -201,6 +202,13 @@ export function SiteswapInfoTable({
           {info.normalized && info.normalized !== info.notation ? (
             <Row label={t('common.normalized')} term="normalized">
               <SiteswapLink pattern={info.normalized} />
+            </Row>
+          ) : null}
+          {/* An async passing pattern as passers write it, a row per
+              juggler: 3B 3 3 over 3A 3 3 for <3p33|3p33> (ADR 0013). */}
+          {info.rows && info.rows.length > 0 ? (
+            <Row label={t('siteswap.info.jugglerRows')} term="passing">
+              <JugglerRows rows={info.rows} />
             </Row>
           ) : null}
           {/* A sync pattern whose hands throw at two rates, written as the

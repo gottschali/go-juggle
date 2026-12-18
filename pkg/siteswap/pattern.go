@@ -755,6 +755,7 @@ func (p *pattern) dump() *Siteswap {
 		Flags:         p.flags(),
 		Notation:      notation,
 		Name:          p.name(),
+		Rows:          p.rows(),
 		Valid:         true,
 		Props:         p.props(),
 		Jugglers:      p.jugglers(),
