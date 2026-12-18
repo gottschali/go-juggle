@@ -1,0 +1,11 @@
+# Club passing patterns for jugglers throwing together, one per line: its
+# juggler rows on one line, | between the jugglers (ADR 0013), and then its
+# names, separated by semicolons. Written for Go Juggle.
+3B | 3A; 1-count; Ultimates
+3B 3 | 3A 3; 2-count; Every others
+3B 3 3 | 3A 3 3; 3-count
+3B 3 3 3 | 3A 3 3 3; 4-count
+3B 3 3 3 3 | 3A 3 3 3 3; 5-count
+3B 3B 3 | 3A 3A 3; Pass pass self; PPS
+3B 3 3C 3 | 3A 3 3 3 | 3 3 3A 3; 2-count feed
+3B 3 3 3C 3 3 | 3A 3 3 3 3 3 | 3 3 3 3A 3 3; 3-count feed
