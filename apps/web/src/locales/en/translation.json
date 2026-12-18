@@ -2350,6 +2350,7 @@
       "openJugglingCards": "Open in Juggling Cards",
       "openTrickLabelTrick": "Open {{trickLabel}}, your trick for this pattern",
       "parsingError": "Parsing error",
+      "passes": "Passes",
       "periodNaIze": "period {{na_ize}}",
       "polyrhythm": "Polyrhythm",
       "prechac": "Prechac",
@@ -2381,6 +2382,12 @@
       "noDescribeFeaturesPatterns": "No {{describeFeatures}} patterns",
       "open": "Open in",
       "openPattern": "Open {{pattern}} in"
+    },
+    "passTable": {
+      "beat": "Beat",
+      "empty": "Empty hand",
+      "passTo": "Pass to {{juggler}}",
+      "self": "Self"
     },
     "pastePatterns": {
       "441Shower531": "441 Shower\n531\n(4,2x)(2x,4) Box",

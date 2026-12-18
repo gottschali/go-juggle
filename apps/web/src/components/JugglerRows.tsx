@@ -1,8 +1,6 @@
 import { Box, Text } from '@mantine/core'
 import { Fragment } from 'react'
-
-/** Names juggler j as passers do: A for the first. */
-const jugglerLetter = (j: number) => String.fromCharCode(65 + j)
+import { jugglerLetter } from '../lib/passTable'
 
 /**
  * A passing pattern as passers write it: a row per juggler under its
