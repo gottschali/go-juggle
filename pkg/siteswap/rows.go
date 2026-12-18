@@ -92,15 +92,20 @@ func passingFromRows(notation string) (string, error) {
 			}
 		}
 		jugglers[j] = strings.Join(throws, ",")
+		if len(throws) == 1 {
+			// a lone throw ends in a comma, or 11 would read as 1 and 1
+			jugglers[j] += ","
+		}
 	}
 	return "<" + strings.Join(jugglers, "|") + ">", nil
 }
 
 // rows writes an async passing pattern as juggler rows, each throw its
 // height and, for a pass, the catcher's letter; nil for any other
-// pattern, which rows cannot write.
+// pattern, which rows cannot write, and for more jugglers than letters
+// name, A to J.
 func (p *pattern) rows() [][]string {
-	if p.jugglers() < 2 || p.handsPer != 1 || p.multiplex() > 1 || p.poly() {
+	if p.jugglers() < 2 || p.jugglers() > 10 || p.handsPer != 1 || p.multiplex() > 1 || p.poly() {
 		return nil
 	}
 	rows := make([][]string, p.hands)

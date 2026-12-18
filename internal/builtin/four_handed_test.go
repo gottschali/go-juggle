@@ -140,7 +140,8 @@ func TestSeedFourHanded(t *testing.T) {
 		stored += len(must.OK(q.ListReferencesForTrick(ctx, it.TrickID))(t))
 	}
 	assert.Len(t, fourHandedEdges(must.OK(parseFourHanded(fourHandedTXT))(t)), stored, "every edge stored once")
-	require.NoError(t, NewSeeder(q).fourHanded(ctx, system.ID), "seeding again")
+	_, err := NewSeeder(q).fourHanded(ctx, system.ID)
+	require.NoError(t, err, "seeding again")
 	again := 0
 	for _, it := range items {
 		again += len(must.OK(q.ListReferencesForTrick(ctx, it.TrickID))(t))

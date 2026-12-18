@@ -13,7 +13,7 @@ export function PassTable({ rows }: { rows: readonly (readonly string[])[] }) {
   const table = passTable(rows)
   const beats = Math.max(...table.map((row) => row.cells.length))
   return (
-    <Table withRowBorders={false} verticalSpacing={2} horizontalSpacing={6} w="auto" fz="sm">
+    <Table withRowBorders={false} verticalSpacing={4} horizontalSpacing="sm" w="auto" fz="md">
       <Table.Thead>
         <Table.Tr>
           <Table.Th>{t('siteswap.passTable.beat')}</Table.Th>

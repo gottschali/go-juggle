@@ -16,6 +16,7 @@ import (
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/prelude"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -201,86 +202,50 @@ func passingZoneLinks(patterns []fourHandedPattern) (map[string][]passingZonePat
 // owner, each named by its first name, with clubs as the props, and the
 // list holding them. They stay out of the community catalog: their
 // siteswaps read as solo patterns everywhere else in the app. Each links to
-// Passist, and to passing.zone where it teaches the pattern.
-func (s *Seeder) fourHanded(ctx context.Context, owner pgtype.UUID) error {
+// Passist, and to passing.zone where it teaches the pattern. It returns
+// the tricks' ids by canonical siteswap.
+func (s *Seeder) fourHanded(ctx context.Context, owner pgtype.UUID) (map[string]pgtype.UUID, error) {
 	patterns, err := parseFourHanded(fourHandedTXT)
 	if err != nil {
-		return fmt.Errorf("parse data: %w", err)
+		return nil, fmt.Errorf("parse data: %w", err)
 	}
 	taught, err := passingZoneLinks(patterns)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	existing, err := s.Q.ListTricksByOwner(ctx, owner)
+	order, err := s.clubTricks(ctx, owner, prelude.Map(patterns, func(p fourHandedPattern) clubTrick {
+		return clubTrick{siteswap: p.siteswap, names: p.names}
+	}))
 	if err != nil {
-		return fmt.Errorf("list tricks: %w", err)
+		return nil, err
 	}
-	type key struct {
-		siteswap pgtype.UUID
-		name     string
-	}
-	have := make(map[key]dbgen.Trick, len(existing))
-	for _, t := range existing {
-		if t.Name.Valid && t.SiteswapID.Valid {
-			have[key{t.SiteswapID, t.Name.String}] = t
-		}
-	}
-	club := "club"
-	order := make([]pgtype.UUID, 0, len(patterns))
-	for _, p := range patterns {
-		siteswapID, err := service.GetOrCreateSiteswap(ctx, s.Q, p.siteswap)
-		if err != nil {
-			return err
-		}
-		trick, ok := have[key{siteswapID, p.names[0]}]
-		if !ok {
-			saved, err := s.Q.GetSiteswap(ctx, siteswapID)
-			if err != nil {
-				return err
-			}
-			props := int16(saved.NumProps)
-			if trick, err = s.Trick(ctx, owner, p.names[0], siteswapID, nil, &props); err != nil {
-				return err
-			}
-		}
-		var description string
-		if len(p.names) > 1 {
-			description = "Also called " + strings.Join(p.names[1:], ", ") + "."
-		}
-		if trick.Description.String != description {
-			if err := s.Q.SetBuiltinTrickDescription(ctx, dbgen.SetBuiltinTrickDescriptionParams{
-				ID: trick.ID, Description: Text(description),
-			}); err != nil {
-				return fmt.Errorf("description of %q: %w", p.names[0], err)
-			}
-		}
-		if err := s.animation(ctx, trick, service.TrickAnimation{Prop: &club}); err != nil {
-			return fmt.Errorf("animation of %q: %w", p.names[0], err)
-		}
+	for i, p := range patterns {
 		want := []dbgen.TrickLink{{Kind: dbgen.LinkKindMedia, Url: passist(p), Label: Text("Passist")}}
 		for _, pz := range taught[p.siteswap] {
 			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindSource, Url: pz.URL, Label: Text("passing.zone: " + pz.Title)})
 		}
-		links, err := s.Q.ListTrickLinks(ctx, trick.ID)
+		links, err := s.Q.ListTrickLinks(ctx, order[i])
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if _, err := s.links(ctx, owner, trick.ID, links, want); err != nil {
-			return fmt.Errorf("links of %q: %w", p.names[0], err)
+		if _, err := s.links(ctx, owner, order[i], links, want); err != nil {
+			return nil, fmt.Errorf("links of %q: %w", p.names[0], err)
 		}
-		order = append(order, trick.ID)
 	}
 	ids := make(map[string]pgtype.UUID, len(patterns))
 	for i, p := range patterns {
 		ids[p.siteswap] = order[i]
 	}
 	if err := s.references(ctx, owner, ids, fourHandedEdges(patterns)); err != nil {
-		return err
+		return nil, err
 	}
 	// The header photo is the web app's, keyed by the list's name
 	// (TrickListsPanel's builtInHeaders).
-	return s.List(ctx, owner, FourHandedList, fourHandedDescription, "UsersThree",
-		dbgen.ListVisibilityPublic, order)
+	if err := s.List(ctx, owner, FourHandedList, fourHandedDescription, "UsersThree",
+		dbgen.ListVisibilityPublic, order); err != nil {
+		return nil, err
+	}
+	return ids, nil
 }
 
 // fourHandedFamilies are patterns whose names make them one family, each

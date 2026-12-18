@@ -30,6 +30,9 @@ export const JugglerRows: Story = {
     await expect(canvas.getByRole('textbox', { name: 'Notation' })).toHaveValue(
       '3B 3 3 | 3A 3 3 | ',
     )
+    // and back, from rows typed as text
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit as juggler rows' }))
+    await expect(canvas.getByRole('textbox', { name: 'Juggler C' })).toBeInTheDocument()
   },
 }
 

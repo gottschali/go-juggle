@@ -1,4 +1,4 @@
-import { Anchor, Box, Group, SimpleGrid, Text, Tooltip } from '@mantine/core'
+import { Anchor, Box, Group, SimpleGrid, Stack, Text, Tooltip } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import type { SiteswapInfo } from '../api/types'
 import {
@@ -163,6 +163,7 @@ export function SiteswapInfoTable({
   info,
   typed,
   details = true,
+  passing = true,
   onStateClick,
   activeState,
 }: {
@@ -170,6 +171,8 @@ export function SiteswapInfoTable({
   /** The pattern as typed, when it shows as another: a Prechac pattern as its siteswap. */
   typed?: SiteswapInfo
   details?: boolean
+  /** The passing fields, at the end; off where the page shows them on their own (PassingInfo). */
+  passing?: boolean
   /** Makes the listed states clickable (the Info page points them out in its state graph). */
   onStateClick?: (state: string) => void
   activeState?: string | null
@@ -278,46 +281,52 @@ export function SiteswapInfoTable({
               <SiteswapLink pattern={info.inverse} />
             </Row>
           ) : null}
-          <PassingSection info={info} />
+          {passing ? <PassingInfo info={info} /> : null}
         </>
       ) : null}
     </>
   )
 }
 
+/** Whether a pattern is written for several jugglers, not one that may be solo too, like 966. */
+export const isPassingNotation = (info: SiteswapInfo) =>
+  Boolean(info.flags?.Passing || info.flags?.Prechac)
+
 /**
  * What a pattern says to passers: its juggler rows and pass table (ADR
  * 0013), and, juggled four handed by two jugglers in turn, its passing
  * interface and Prechac form. A pattern written for several jugglers gets
- * them under a heading of its own; one that may be solo too, like 966,
- * keeps them as the last rows of its table. Nothing for a pattern with none
- * of these.
+ * them under a heading of its own (unless the page gives one: `heading`);
+ * one that may be solo too, like 966, keeps them as the last rows of its
+ * table. Nothing for a pattern with none of these.
  */
-function PassingSection({ info }: { info: SiteswapInfo }) {
+export function PassingInfo({ info, heading = true }: { info: SiteswapInfo; heading?: boolean }) {
   const { t } = useTranslation()
   const rows = info.rows && info.rows.length > 0 ? info.rows : null
   const fourHanded = looksLikePassing(info)
   if (!rows && !(fourHanded && (info.passing_interface || info.prechac))) return null
-  const passing = Boolean(info.flags?.Passing || info.flags?.Prechac)
   return (
     <>
-      {passing ? (
+      {heading && isPassingNotation(info) ? (
         <Box mt="sm">
           <SectionTitle>{t('siteswap.info.passing')}</SectionTitle>
         </Box>
       ) : null}
-      {/* An async passing pattern as passers write it, a row per juggler:
-          3B 3 3 over 3A 3 3 for <3p33|3p33>. */}
+      {/* An async passing pattern as passers write it, a row per juggler,
+          3B 3 3 over 3A 3 3 for <3p33|3p33>, and each throw as a self (S)
+          or a pass and to whom (P_B): each its own block, large and
+          centred, as passers read them. */}
       {rows ? (
-        <Row label={t('siteswap.info.jugglerRows')} term="passing">
-          <JugglerRows rows={rows} />
-        </Row>
-      ) : null}
-      {/* The same, each throw as a self (S) or a pass and to whom (P_B). */}
-      {rows ? (
-        <Row label={t('siteswap.info.passes')}>
-          <PassTable rows={rows} />
-        </Row>
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md" my="xs">
+          <Stack gap={4} align="center">
+            <Label label={t('siteswap.info.jugglerRows')} term="passing" />
+            <JugglerRows rows={rows} />
+          </Stack>
+          <Stack gap={4} align="center">
+            <Label label={t('siteswap.info.passes')} />
+            <PassTable rows={rows} />
+          </Stack>
+        </SimpleGrid>
       ) : null}
       {/* Juggled four handed, two jugglers throwing in turn: which catches
           are passes. Patterns that share it are compatible, so it links

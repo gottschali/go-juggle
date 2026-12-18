@@ -305,7 +305,8 @@ export function AssistedSiteswapInput({
           </Popover>
         </div>
       )}
-      rightSectionWidth={72}
+      // the field's own icons, then the keypad button
+      rightSectionWidth={40 + (Number(inputProps.rightSectionWidth) || 32)}
       rightSectionPointerEvents="all"
       rightSection={
         <Group gap={2} wrap="nowrap">

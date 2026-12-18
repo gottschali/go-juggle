@@ -15,7 +15,7 @@ import (
 
 func TestParsePassing(t *testing.T) {
 	patterns := must.OK(parsePassing(passingTXT))(t)
-	byName := map[string]passingPattern{}
+	byName := map[string]clubTrick{}
 	for _, p := range patterns {
 		byName[p.names[0]] = p
 	}
@@ -58,7 +58,8 @@ func TestSeedPassing(t *testing.T) {
 	cousinTrick := must.OK(q.GetTrick(ctx, cousin))(t)
 	assert.Equal(t, "966", must.OK(q.GetSiteswap(ctx, cousinTrick.SiteswapID))(t).Notation, "the 7 club three count")
 
-	require.NoError(t, NewSeeder(q).passing(ctx, system.ID), "seeding again")
+	fourHanded := must.OK(NewSeeder(q).fourHanded(ctx, system.ID))(t)
+	require.NoError(t, NewSeeder(q).passing(ctx, system.ID, fourHanded), "seeding again")
 	assert.Len(t, must.OK(q.ListReferencesForTrick(ctx, threeCount))(t), 1, "seeding again adds no references")
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, list.ID))(t), len(items), "seeding again adds no tricks")
 }

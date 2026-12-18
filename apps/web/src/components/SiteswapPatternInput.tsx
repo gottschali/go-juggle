@@ -1,4 +1,4 @@
-import { Box, Popover, Stack, Text, TextInput, type TextInputProps } from '@mantine/core'
+import { Box, Group, Popover, Stack, Text, TextInput, type TextInputProps } from '@mantine/core'
 import { useMemo, useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -42,6 +42,8 @@ interface Props {
    * `error` given here is shown in place of the field's own.
    */
   inputProps?: Omit<TextInputProps, 'value' | 'onChange'>
+  /** Buttons of the caller's own, beside the validity icon: one each, 28px wide. */
+  actions?: React.ReactNode[]
 }
 
 const noConstraints: SiteswapConstraints = {}
@@ -56,6 +58,7 @@ export function SiteswapPatternInput({
   constraints = noConstraints,
   assistance = {},
   inputProps: more,
+  actions = [],
 }: Props) {
   const { t } = useTranslation()
   const [debouncedValue] = useDebouncedValue(value, 350)
@@ -129,8 +132,16 @@ export function SiteswapPatternInput({
   const inputProps: TextInputProps = {
     label,
     placeholder: withExample('531, 97531'),
-    rightSection,
-    rightSectionWidth: 32,
+    rightSection:
+      actions.length > 0 ? (
+        <Group gap={0} wrap="nowrap">
+          {rightSection}
+          {actions}
+        </Group>
+      ) : (
+        rightSection
+      ),
+    rightSectionWidth: 32 + 28 * actions.length,
     rightSectionPointerEvents: 'all',
     ...more,
     onFocus: (event) => {
@@ -152,6 +163,9 @@ export function SiteswapPatternInput({
       const start = input.selectionStart ?? value.length
       const end = input.selectionEnd ?? start
       onChange(value.slice(0, start) + oneLine + value.slice(end))
+      // The caret after the pasted text, as a paste of its own leaves it.
+      const caret = start + oneLine.length
+      requestAnimationFrame(() => input.setSelectionRange(caret, caret))
     },
   }
 

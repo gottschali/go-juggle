@@ -127,6 +127,9 @@ func TestNamedCatcher(t *testing.T) {
 		// the walking feed: A feeds B and C, who pass back to A
 		{"<3pB33pC33pB3|3pA3333pA3|333pA333>", "<3p33p33pC3|3pA33pA333|33333p3>"},
 		{"<(4pC,4)|(4,4)|(4pA,4)>", "<(4p,4)|(4pA,4)|(4,4)>"},
+		// no pass to name: named round the circle only, as before ADR 0013
+		{"<5|4|3>", "<5|4|3>"},
+		{"<3|2|1>", "<3|2|1>"},
 	} {
 		t.Run(tc.notation, func(t *testing.T) {
 			s := must.OK(New(tc.notation))(t)
