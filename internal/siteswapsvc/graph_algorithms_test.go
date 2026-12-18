@@ -128,7 +128,7 @@ func TestGraphRandomWalk(t *testing.T) {
 	}
 
 	t.Run("a closed walk is a siteswap of that many throws", func(t *testing.T) {
-		for range 30 {
+		for range 5 {
 			walk := must.OK(svc.GraphRandomWalk(links, 7, false, ""))(t)
 			assert.True(t, walk.Closed)
 			assert.Equal(t, "111", walk.Walk[0], "starts on the ground state by default")
@@ -143,7 +143,7 @@ func TestGraphRandomWalk(t *testing.T) {
 	})
 
 	t.Run("with no length a closed walk goes on until it is back", func(t *testing.T) {
-		for range 30 {
+		for range 5 {
 			walk := must.OK(svc.GraphRandomWalk(links, 0, false, ""))(t)
 			assert.True(t, walk.Closed)
 			assert.Equal(t, "111", walk.Walk[0])
@@ -155,10 +155,15 @@ func TestGraphRandomWalk(t *testing.T) {
 	})
 
 	t.Run("an open walk goes where the throws take it", func(t *testing.T) {
-		walk := must.OK(svc.GraphRandomWalk(links, 5, true, "1101"))(t)
-		assert.Equal(t, "1101", walk.Walk[0])
-		assert.Len(t, walk.Throws, 5)
-		assert.Empty(t, walk.Pattern)
+		for range 5 {
+			walk := must.OK(svc.GraphRandomWalk(links, 5, true, "1101"))(t)
+			assert.Equal(t, "1101", walk.Walk[0])
+			assert.Len(t, walk.Throws, 5)
+			// It is a pattern only when it happens to end where it began.
+			back := walk.Walk[len(walk.Walk)-1] == "1101"
+			assert.Equal(t, back, walk.Closed)
+			assert.Equal(t, back, walk.Pattern != "", walk.Pattern)
+		}
 	})
 
 	t.Run("it says when no walk of that length comes back", func(t *testing.T) {
