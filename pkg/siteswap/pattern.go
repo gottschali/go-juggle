@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // pattern is any siteswap as throws in time: the one model every notation
@@ -309,15 +311,31 @@ func (p *pattern) writeThrowsAt(sb *strings.Builder, t, hand int) {
 }
 
 // writeThrow writes one throw from hand: its height, x when it goes to the
-// other side, p when to another juggler.
+// other side, p when to another juggler, followed by the catcher's letter
+// when that is not the next juggler (pC).
 func (p *pattern) writeThrow(sb *strings.Builder, hand int, th patternThrow) {
 	sb.WriteString(th.height.String())
 	if p.handsPer == 2 && th.to%2 != hand%2 {
 		sb.WriteString("x")
 	}
-	if th.to/p.handsPer != hand/p.handsPer {
+	if p.passed(hand, th) {
 		sb.WriteString("p")
+		if p.named(hand, th) {
+			sb.WriteString(jugglerLetter(th.to / p.handsPer))
+		}
 	}
+}
+
+// passed reports whether a throw from hand goes to another juggler.
+func (p *pattern) passed(hand int, th patternThrow) bool {
+	return th.to/p.handsPer != hand/p.handsPer
+}
+
+// named reports whether a throw from hand is a pass to some juggler but the
+// next, which the notation has to name.
+func (p *pattern) named(hand int, th patternThrow) bool {
+	from, to := hand/p.handsPer, th.to/p.handsPer
+	return to != from && to != (from+1)%p.jugglers()
 }
 
 // composition splits the pattern into prime patterns where it passes
@@ -432,26 +450,69 @@ func (p *pattern) mirror() *pattern {
 	return q
 }
 
-// renumbered returns the pattern with every juggler k places on: juggler
-// j juggles what j-k did, passes still going to the next juggler. It is
-// the same pattern, written from another juggler.
-func (p *pattern) renumbered(k int) *pattern {
+// renamed returns the pattern with its jugglers renamed: juggler j juggles
+// what juggler perm[j] did, and passes follow the names. It is the same
+// pattern, its jugglers named in another order.
+func (p *pattern) renamed(perm []int) *pattern {
 	q := p.part(p.throwingBeats())
-	shift := k * q.handsPer % q.hands
-	if shift == 0 {
-		return q
+	name := make([]int, len(perm)) // name[old] = new
+	for j, old := range perm {
+		name[old] = j
 	}
+	hand := func(h int) int { return name[h/q.handsPer]*q.handsPer + h%q.handsPer }
 	for t, beat := range q.throws {
 		moved := make([][]patternThrow, q.hands)
-		for hand, throws := range beat {
+		for h, throws := range beat {
 			for i := range throws {
-				throws[i].to = (throws[i].to + shift) % q.hands
+				throws[i].to = hand(throws[i].to)
 			}
-			moved[(hand+shift)%q.hands] = throws
+			moved[hand(h)] = throws
 		}
 		q.throws[t] = moved
 	}
 	return q
+}
+
+// maxRenamedJugglers bounds the jugglers canonicalRotation tries every
+// naming of; beyond it, only those that keep their order round the circle.
+const maxRenamedJugglers = 6
+
+// namings returns the orders the jugglers can be named in, as perm for
+// renamed: every one for up to maxRenamedJugglers, else each juggler
+// first with the others following round the circle.
+func (p *pattern) namings() [][]int {
+	n := p.jugglers()
+	var perms [][]int
+	if n <= maxRenamedJugglers {
+		for perm := range permuteN(n, true) {
+			perms = append(perms, perm)
+		}
+		return perms
+	}
+	for k := range n {
+		perm := make([]int, n)
+		for j := range perm {
+			perm[j] = (j + k) % n
+		}
+		perms = append(perms, perm)
+	}
+	return perms
+}
+
+// namedPasses counts the passes that name their catcher, which a writing
+// of the pattern keeps as few as it can.
+func (p *pattern) namedPasses() int {
+	n := 0
+	for _, beat := range p.throws {
+		for hand, throws := range beat {
+			for _, th := range throws {
+				if p.named(hand, th) {
+					n++
+				}
+			}
+		}
+	}
+	return n
 }
 
 // starredHalf returns the first half of a sync pattern whose second half
@@ -496,11 +557,12 @@ func (p *pattern) canonical() *pattern {
 // rotations compete too. A state ties with its mirror (compareStates), so
 // between a pattern and its mirror the throws decide, the left hand's
 // first: (6x,4)* rather than (4,6x)*, the way they are usually written.
-// Likewise a passing pattern with its jugglers numbered from another one
-// is the same pattern, so those compete too, a state tying with its own
-// renumbered: there the higher throws, and then passes before selves,
-// decide, <4p3|34p> rather than <34p|4p3>, and <3p3|3p3> rather than
-// <33p|33p>.
+// Likewise a passing pattern with its jugglers named in another order is
+// the same pattern, so those compete too (ADR 0013): first the ones that
+// name the fewest catchers, so a pass goes to the next juggler where it
+// can, then, a state tying with its jugglers named round the circle from
+// another one, the higher throws, and then passes before selves, decide:
+// <4p3|34p> rather than <34p|4p3>, and <3p3|3p3> rather than <33p|33p>.
 //
 // A rotation's states are the pattern's own, rotated, so rotations compare
 // as their sequences of rotationKeys do, which leastRotationIndex orders
@@ -510,10 +572,16 @@ func (p *pattern) canonicalRotation() *pattern {
 	if p.handsPer == 2 {
 		variants = append(variants, p.mirror())
 	}
-	for _, v := range slices.Clone(variants) {
-		for k := 1; k < p.jugglers(); k++ {
-			variants = append(variants, v.renumbered(k))
+	if p.jugglers() > 1 {
+		mirrors := variants
+		variants = nil
+		for _, v := range mirrors {
+			for _, perm := range p.namings() {
+				variants = append(variants, v.renamed(perm))
+			}
 		}
+		fewest := slices.Min(prelude.Map(variants, (*pattern).namedPasses))
+		variants = slices.DeleteFunc(variants, func(v *pattern) bool { return v.namedPasses() > fewest })
 	}
 	compare := compareRotationKeys(p.handsPer)
 	var best *pattern

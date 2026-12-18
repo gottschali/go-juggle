@@ -107,9 +107,48 @@ func TestPrechacBetweenBeats(t *testing.T) {
 	// four jugglers, period 2: two pairs, half a beat apart
 	_, err := must.OK(ParsePrechac("1.5p1 1.5p1", 4))(t).Siteswap()
 	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
-	// three jugglers throwing together, a pass two jugglers on
-	_, err = must.OK(ParsePrechac("3p2 2 3", 3))(t).Siteswap()
-	require.ErrorIs(t, err, ErrPrechacBetweenBeats)
+}
+
+// Jugglers throwing together write a pass two jugglers on by naming its
+// catcher (ADR 0013), which the canonical form avoids where it can.
+func TestPrechacPassPastTheNextJuggler(t *testing.T) {
+	s := must.OK(must.OK(ParsePrechac("3p2 2 3", 3))(t).Siteswap())(t)
+	assert.Equal(t, "<3pC23|33pA2|233pB>", s.Notation)
+	assert.Equal(t, "<3p23|233p|33p2>", s.Normalized)
+}
+
+// A pass names its catcher by letter, A the first juggler (ADR 0013). The
+// canonical form names the jugglers so as to name as few catchers as it can.
+func TestNamedCatcher(t *testing.T) {
+	for _, tc := range []struct{ notation, normalized string }{
+		{"<3pB|3pA>", "<3p|3p>"},
+		{"<3pC|3pA|3pB>", "<3p|3p|3p>"}, // round the circle the other way
+		{"<3pB|3pA|3>", "<3p|3pA|3>"},
+		// the walking feed: A feeds B and C, who pass back to A
+		{"<3pB33pC33pB3|3pA3333pA3|333pA333>", "<3p33p33pC3|3pA33pA333|33333p3>"},
+		{"<(4pC,4)|(4,4)|(4pA,4)>", "<(4p,4)|(4pA,4)|(4,4)>"},
+	} {
+		t.Run(tc.notation, func(t *testing.T) {
+			s := must.OK(New(tc.notation))(t)
+			assert.True(t, s.Valid, s.Error)
+			assert.Equal(t, tc.normalized, s.Normalized)
+			assert.Equal(t, tc.normalized, must.OK(New(s.Normalized))(t).Normalized)
+		})
+	}
+}
+
+func TestNamedCatcherInvalid(t *testing.T) {
+	for notation, want := range map[string]string{
+		"<3pA|3>":         "juggler A passes to themself",
+		"<3pC|3p>":        "there is no juggler C among 2",
+		"<(4xC,4)|(4,4)>": "only a pass names its catcher",
+		"<3pK|3p>":        "parse error",
+	} {
+		t.Run(notation, func(t *testing.T) {
+			_, err := New(notation)
+			require.ErrorContains(t, err, want)
+		})
+	}
 }
 
 // A passing pattern written from either juggler is one pattern: its

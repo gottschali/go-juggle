@@ -30,7 +30,9 @@ import (
 // is written from (<34p|4p3> is <4p3|34p>), an odd vanilla pattern has its
 // Prechac form and its throws' names, and a pattern written in Prechac
 // notation is read (ADR 0012).
-const SiteswapAnalysisVersion = 10
+// 11: a pass may name its catcher (3pC), and a pattern of three or more
+// jugglers is the same with its jugglers named in any order (ADR 0013).
+const SiteswapAnalysisVersion = 11
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {

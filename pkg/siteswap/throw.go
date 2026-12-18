@@ -111,6 +111,9 @@ type generalThrow struct {
 	beat    int
 	crossed bool
 	passed  bool
+	// named is a pass whose catcher is written (3pC), target.juggler;
+	// an unnamed one goes to the next juggler
+	named bool
 	// a polyrhythm's throw is its place in its hand's list (index), and
 	// its value as written, which compiling to the pattern reads
 	index   int
@@ -146,6 +149,12 @@ type manipulator struct {
 	hand int
 }
 
+// jugglerLetter names juggler j as passers do: A for the first, J the
+// tenth and last a pass can name.
+func jugglerLetter(j int) string {
+	return string(rune('A' + j))
+}
+
 // X makes the throw crossing
 func (t *generalThrow) X() {
 	t.crossed = true
@@ -168,6 +177,9 @@ func (t generalThrow) String() string {
 	}
 	if t.passed {
 		sb.WriteString("p")
+	}
+	if t.named {
+		sb.WriteString(jugglerLetter(t.target.juggler))
 	}
 	return sb.String()
 }

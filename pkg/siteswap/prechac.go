@@ -468,9 +468,9 @@ func prechacHeight(num, den int) string {
 
 // Siteswap writes the pattern as a siteswap, checked to be valid: a vanilla
 // one when its jugglers throw in turn (4.5p 3 3 is 966), a passing one when
-// they throw together (3p 3 is <3p3|33p>). It returns ErrPrechacBetweenBeats
-// when they do neither, and also when they throw together but a pass goes
-// past the next juggler, which passing notation cannot write either.
+// they throw together (3p 3 is <3p3|33p>), a pass past the next juggler
+// naming its catcher (pC). It returns ErrPrechacBetweenBeats when they do
+// neither.
 func (p *Prechac) Siteswap() (*Siteswap, error) {
 	n, period := p.Jugglers, p.Period()
 	var notation string
@@ -499,12 +499,12 @@ func (p *Prechac) Siteswap() (*Siteswap, error) {
 					sb.WriteString(sep)
 				}
 				th := p.Throws[((t-delay)%period+period)%period]
-				if th.Pass > 1 {
-					return nil, fmt.Errorf("%v: %v passes past the next juggler: %w", p, p.format(th), ErrPrechacBetweenBeats)
-				}
 				sb.WriteString(Height(int(th.Height) / n).String())
-				if th.Pass == 1 {
+				if th.Pass > 0 {
 					sb.WriteString("p")
+				}
+				if th.Pass > 1 {
+					sb.WriteString(jugglerLetter((j + th.Pass) % n))
 				}
 			}
 		}

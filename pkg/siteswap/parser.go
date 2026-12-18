@@ -68,6 +68,18 @@ func (p *parser) addHeight(text string) {
 	})
 }
 
+// namePassCatcher records the juggler the last throw is passed to, named
+// by letter: 3pC. Only a pass names one.
+func (p *parser) namePassCatcher(letter string) {
+	t := &p.throws[len(p.throws)-1]
+	if !t.passed {
+		p.errs = append(p.errs, fmt.Errorf("%s%s: only a pass names its catcher, as in %sp%s", t, letter, t, letter))
+		return
+	}
+	t.named = true
+	t.target.juggler = int(letter[0] - 'A')
+}
+
 // maxVanillaHeight is the highest throw VanillaSiteswap handles: its
 // states are a bit per beat ahead in a uint64.
 const maxVanillaHeight = 63
@@ -154,7 +166,7 @@ func (p *parser) vanilla() (*VanillaSiteswap, bool) {
 
 // pattern places the parsed throws in time. A throw goes to the hand on
 // its own side unless it crosses (x), and to the same juggler unless it is
-// passed (p), to the next one. An asterisk adds the mirrored half. It
+// passed (p), to the next one or the one it names (pC). An asterisk adds the mirrored half. It
 // fails where the notation asks for what no pattern does: a pass without a
 // second juggler, a throw too high, an async juggler among sync ones, an
 // asterisk on an async pattern. Whether the throws fit together is
@@ -201,7 +213,15 @@ func (p *parser) pattern() (*pattern, error) {
 		from := first[t.source.juggler] + t.source.hand
 		juggler := t.source.juggler
 		if t.passed {
-			juggler = (juggler + 1) % jugglers
+			juggler = t.target.juggler % jugglers
+		}
+		if t.named {
+			switch {
+			case t.target.juggler >= jugglers:
+				return nil, fmt.Errorf("%s: there is no juggler %s among %d", t, jugglerLetter(t.target.juggler), jugglers)
+			case juggler == t.source.juggler:
+				return nil, fmt.Errorf("%s: juggler %s passes to themself", t, jugglerLetter(juggler))
+			}
 		}
 		side := min(t.source.hand, p.hands[juggler]-1)
 		if t.crossed {
