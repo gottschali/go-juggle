@@ -104,6 +104,16 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// complete(paramsJson) is the pattern field's suggestions for a prefix.
+	"complete": func(args []js.Value) any {
+		var params siteswapsvc.CompleteParams
+		if err := json.Unmarshal([]byte(args[0].String()), &params); err != nil {
+			return result(nil, fmt.Errorf("invalid complete params: %w", err))
+		}
+		res, err := svc.CompletePattern(params)
+		return result(res, err)
+	},
+
 	"graph": func(args []js.Value) any {
 		res, err := svc.MakeGraphJSON(args[0].String(), args[1].String(), args[2].String())
 		return result(res, err)

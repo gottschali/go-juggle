@@ -27,6 +27,7 @@ var notInCLI = map[string]string{
 	"MakeDiagramGridBounded":   "MakeDiagramGrid with the API's cap",
 	"MakeDiagramPath":          "the cells a pattern lights up in the web app's table",
 	"MakeDiagramPathBounded":   "MakeDiagramPath with the API's cap",
+	"CompletePattern":          "the suggestions of the web app's pattern field, worked out as it is typed",
 	"MakeGraphSVG":             "graphviz's layout of the DOT that states graph prints, left to dot -Tsvg",
 	"GraphEdgeCover":           "walks the graph the browser draws; edge-cover walks the full graph with EdgeCover",
 	"GraphRandomWalk":          "walks the graph the browser draws; generate --random picks patterns from the command line",
