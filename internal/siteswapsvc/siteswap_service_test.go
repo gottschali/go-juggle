@@ -1238,3 +1238,57 @@ func TestGenerateRandomFallsBackToSearch(t *testing.T) {
 	assert.Zero(t, res.Count)
 	assert.Empty(t, res.Siteswaps)
 }
+
+func TestCompletePatternTakesTheGeneratorsConstraints(t *testing.T) {
+	svc := NewSiteswapService()
+	res, err := svc.CompletePattern(CompleteParams{
+		Prefix: "5",
+		Props:  "3", Height: "1-5", ExcludeHeights: "4", Filters: "prime=only",
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Patterns)
+	for _, p := range res.Patterns {
+		ss, err := siteswap.New(p)
+		require.NoError(t, err)
+		assert.Equal(t, 3, ss.Props, p)
+		assert.True(t, ss.IsPrime, p)
+		assert.NotContains(t, ss.Heights, siteswap.Height(4), p)
+		assert.NotContains(t, ss.Heights, siteswap.Height(0), p)
+	}
+
+	_, err = svc.CompletePattern(CompleteParams{Prefix: "5", Period: "0"})
+	assert.Error(t, err)
+}
+
+func TestCompletePatternDoesNotLoop(t *testing.T) {
+	svc := NewSiteswapService()
+	complete := func(prefix string) []string {
+		res, err := svc.CompletePattern(CompleteParams{Prefix: prefix})
+		require.NoError(t, err)
+		return res.Patterns
+	}
+	assert.Contains(t, complete("5551"), "55514")
+	assert.Contains(t, complete("53"), "534")
+	assert.NotContains(t, complete("55514"), "555144")
+	assert.NotContains(t, complete("55514444"), "555144444")
+
+	// 6 for five props is no pattern the field takes: it is still being written.
+	res, err := svc.CompletePattern(CompleteParams{Prefix: "6", Props: "5"})
+	require.NoError(t, err)
+	assert.False(t, res.Complete)
+	assert.Contains(t, res.Patterns, "64")
+}
+
+func TestCompletePatternOffersTheMirroredSyncShortcut(t *testing.T) {
+	svc := NewSiteswapService()
+	res, err := svc.CompletePattern(CompleteParams{Prefix: "(4,2x)"})
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Patterns)
+	assert.Equal(t, "(4,2x)*", res.Patterns[0])
+	res, err = svc.CompletePattern(CompleteParams{Prefix: "(4,"})
+	require.NoError(t, err)
+	assert.Contains(t, res.Patterns, "(4,2x)*")
+	res, err = svc.CompletePattern(CompleteParams{Prefix: "(4,2)"})
+	require.NoError(t, err)
+	assert.NotContains(t, res.Patterns, "(4,2)*", "no doubling of a pattern")
+}

@@ -32,6 +32,9 @@ var Functions = map[string]string{
 	// beats, and one hand moved a beat between async and sync.
 	"retime": "Retime",
 	"slide":  "Slide",
+	// complete is the pattern field's suggestions: valid patterns that begin
+	// with what was typed, within the field's constraints.
+	"complete": "CompletePattern",
 	// prechac is a vanilla siteswap in Prechac notation, or the reverse.
 	"prechac": "Prechac",
 	// derive is the repeat and swap steps from one pattern to another, the

@@ -5,6 +5,7 @@
 package siteswapsvc
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -165,6 +166,137 @@ func (s *SiteswapService) Slide(pattern string) (*TransformResult, error) {
 		return nil, err
 	}
 	return &TransformResult{Siteswaps: res}, nil
+}
+
+// CompleteParams is a typed prefix and what it may complete to: the
+// generator's constraints (props, ranges of period and height, multiplex,
+// heights left out, filters), and what only a pattern field asks for.
+// Generation's other parameters (must heights, rhythm, passing interface,
+// start state, sorters, random) don't apply.
+type CompleteParams struct {
+	GenerateParams
+	Prefix string `json:"prefix"`
+	// PeriodMultipleOf keeps periods that are a multiple of it, as a
+	// pattern another is derived from by repeats and swaps must have.
+	PeriodMultipleOf int `json:"period_multiple_of"`
+	// PeriodCoprimeWith keeps periods with no factor in common with it, as
+	// a vanilla pattern written in Prechac notation for so many jugglers.
+	PeriodCoprimeWith int `json:"period_coprime_with"`
+	// Jugglers is how many jugglers a passing pattern has.
+	Jugglers int `json:"jugglers"`
+}
+
+// CompleteResult is the patterns a prefix completes to, best first.
+type CompleteResult struct {
+	Patterns []string `json:"patterns"`
+	// Complete says the prefix is a pattern already, so suggestions are
+	// for going on, not for finishing it.
+	Complete bool `json:"complete"`
+}
+
+// withMirrored puts ahead of each sync completion the shorter ways to write
+// it with *, the beats so far mirrored: (4,2x)* for (4,2x)(2x,4). A cut is
+// tried after each pair from what was typed on; one that is a pattern on its
+// own would only be doubled.
+func withMirrored(prefix string, patterns []string) []string {
+	if !strings.HasPrefix(strings.TrimSpace(prefix), "(") {
+		return patterns
+	}
+	out := make([]string, 0, len(patterns))
+	for _, pattern := range patterns {
+		for i := len(prefix); i < len(pattern); i++ {
+			if pattern[i-1] != ')' {
+				continue
+			}
+			if _, err := siteswap.New(pattern[:i]); err == nil {
+				continue
+			}
+			if _, err := siteswap.New(pattern[:i] + "*"); err == nil {
+				out = append(out, pattern[:i]+"*")
+			}
+		}
+		out = append(out, pattern)
+	}
+	return out
+}
+
+// CompletePattern returns the siteswaps that begin with a typed prefix and
+// meet the constraints (siteswap.Complete), best first. A prefix that is a
+// pattern the constraints take already is not offered more of what it ends
+// with.
+func (s *SiteswapService) CompletePattern(p CompleteParams) (*CompleteResult, error) {
+	if min(p.PeriodMultipleOf, p.PeriodCoprimeWith, p.Jugglers, p.Limit) < 0 {
+		return nil, fmt.Errorf("completion constraints must not be negative")
+	}
+	opts := siteswap.CompleteOptions{
+		PeriodMultipleOf:  p.PeriodMultipleOf,
+		PeriodCoprimeWith: p.PeriodCoprimeWith,
+		Jugglers:          p.Jugglers,
+	}
+	var err error
+	if p.Props != "" {
+		if opts.Props, err = parseNonNegative(p.Props); err != nil {
+			return nil, err
+		}
+	}
+	if p.Period != "" {
+		if opts.MinPeriod, opts.MaxPeriod, err = ParsePeriodRange(p.Period); err != nil {
+			return nil, fmt.Errorf("invalid period range: %w", err)
+		}
+	}
+	var minHeight siteswap.Height
+	if p.Height != "" {
+		if minHeight, opts.MaxHeight, err = parseHeightRange(p.Height); err != nil {
+			return nil, fmt.Errorf("invalid height range: %w", err)
+		}
+	}
+	if p.Multiplex != "" {
+		if opts.Multiplex, err = parseNonNegative(p.Multiplex); err != nil {
+			return nil, err
+		}
+	}
+	exclude, err := ParseHeightList(p.ExcludeHeights)
+	if err != nil {
+		return nil, fmt.Errorf("invalid exclude parameter: %w", err)
+	}
+	filters, err := ParseFilter(p.Filters)
+	if err != nil {
+		return nil, fmt.Errorf("invalid filters: %w", err)
+	}
+	keep, err := s.keepFunc(filters)
+	if err != nil {
+		return nil, err
+	}
+	limit := cmp.Or(p.Limit, siteswap.DefaultCompleteLimit)
+	// The engine knows props, period, the highest throw and multiplex; the
+	// rest is checked on what it finds, so it is asked for more.
+	opts.Limit = 4 * limit
+	// What was typed is done when it is a pattern the field takes. Going on
+	// from there, adding again what it ends with goes round in a loop:
+	// 55514 then 4, and 4, and 4.
+	typed, err := siteswap.New(p.Prefix)
+	typedIsPattern := err == nil && (opts.Props == 0 || typed.Props == opts.Props) &&
+		(opts.MaxHeight == 0 || typed.MaxHeight <= opts.MaxHeight) &&
+		opts.AllowsPeriod(typed.Period) && (opts.Multiplex == 0 || typed.Multiplex <= opts.Multiplex)
+	patterns := []string{}
+	seen := map[string]bool{}
+	for _, pattern := range withMirrored(p.Prefix, siteswap.Complete(p.Prefix, opts)) {
+		if seen[pattern] {
+			continue
+		}
+		seen[pattern] = true
+		ss, err := siteswap.New(pattern)
+		if err != nil || !keep(ss) || (typedIsPattern && strings.HasSuffix(p.Prefix, pattern[len(p.Prefix):])) ||
+			slices.ContainsFunc(ss.Heights, func(h siteswap.Height) bool {
+				return h < minHeight || slices.Contains(exclude, h)
+			}) {
+			continue
+		}
+		if patterns = append(patterns, pattern); len(patterns) == limit {
+			break
+		}
+	}
+	return &CompleteResult{Patterns: patterns, Complete: typedIsPattern}, nil
 }
 
 // PrechacResult is a symmetric passing pattern in Prechac notation and as

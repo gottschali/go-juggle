@@ -301,16 +301,22 @@ func (p *pattern) writeThrowsAt(sb *strings.Builder, t, hand int) {
 		if long && i > 0 {
 			sb.WriteString(",")
 		}
-		sb.WriteString(th.height.String())
-		if p.handsPer == 2 && th.to%2 != hand%2 {
-			sb.WriteString("x")
-		}
-		if th.to/p.handsPer != hand/p.handsPer {
-			sb.WriteString("p")
-		}
+		p.writeThrow(sb, hand, th)
 	}
 	if len(throws) > 1 {
 		sb.WriteString("]")
+	}
+}
+
+// writeThrow writes one throw from hand: its height, x when it goes to the
+// other side, p when to another juggler.
+func (p *pattern) writeThrow(sb *strings.Builder, hand int, th patternThrow) {
+	sb.WriteString(th.height.String())
+	if p.handsPer == 2 && th.to%2 != hand%2 {
+		sb.WriteString("x")
+	}
+	if th.to/p.handsPer != hand/p.handsPer {
+		sb.WriteString("p")
 	}
 }
 
