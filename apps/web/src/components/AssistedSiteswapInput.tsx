@@ -345,7 +345,12 @@ export function AssistedSiteswapInput({
       }}
       onKeyDown={(event) => {
         handleKey(event)
-        if (!event.defaultPrevented) inputProps.onKeyDown?.(event)
+        // Enter on a chosen suggestion takes it, and is not the field's own Enter.
+        const choosing =
+          event.key === 'Enter' &&
+          combobox.dropdownOpened &&
+          combobox.getSelectedOptionIndex() !== -1
+        if (!event.defaultPrevented && !choosing) inputProps.onKeyDown?.(event)
       }}
     />
   )
