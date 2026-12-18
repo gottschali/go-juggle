@@ -50,4 +50,11 @@ describe('parsePastedPatterns', () => {
       { line: 4, notation: '5', name: '3 1' },
     ])
   })
+
+  it('reads Prechac fractions, and a name of letters as a name', () => {
+    expect(parsePastedPatterns('5¹⁄₃p 3 3 Foo\n7/3p2 5/3P1 bad')).toEqual([
+      { line: 1, notation: '5¹⁄₃p 3 3', name: 'Foo' },
+      { line: 2, notation: '7/3p2 5/3P1', name: 'bad' },
+    ])
+  })
 })

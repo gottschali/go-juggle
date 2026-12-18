@@ -33,8 +33,11 @@ function notationEnd(line: string): number {
   return line.length
 }
 
-// A throw of Prechac notation: 3, 4.5p, 3p2 (a pass two jugglers on).
-const prechacThrow = /^\d+(?:\.\d+)?(?:p\d*)?$/
+// A throw of Prechac notation, as the parser reads it: a value (3, 4.5,
+// 16/3, 5¹⁄₃, a letter) and p or P for a pass, with how many jugglers on
+// (3p2, 3p₂). A letter is one, so a name after the throws stays a name.
+const prechacThrow =
+  /^(?:[0-9]+(?:[./][0-9]+)?|[0-9]*[⁰¹²³⁴⁵⁶⁷⁸⁹]+⁄[₀-₉]+|[a-o])(?:[pP][0-9₀-₉]*)?$/
 
 /**
  * Where a line in Prechac notation ends: 4.5p 3 3 writes its throws apart,
@@ -49,7 +52,7 @@ function prechacEnd(line: string): number | undefined {
   let prechac = false
   for (const match of line.slice(start).matchAll(/\S+/g)) {
     if (!prechacThrow.test(match[0])) break
-    prechac ||= /[.p]/.test(match[0])
+    prechac ||= /[./⁄pP]/.test(match[0])
     end = start + match.index + match[0].length
   }
   return prechac ? end : undefined
