@@ -81,21 +81,26 @@ export function adoptRecords(
   return { clearedLevel: loadCleared(levelCount), hardcoreBest: loadHardcoreBest(levelCount) }
 }
 
-const TUTORIAL_KEY = 'siteswapGame.tutorialDone'
+const LESSONS_KEY = 'siteswapGame.lessonsDone'
 
-/** Whether the player has been through the first throws, or has played before. */
-export function loadTutorialDone(levelCount: number): boolean {
+/** The lessons before level 1: watching, the first throws, throws on the beat. */
+export const LESSONS = 3
+
+/** How many lessons the player has been through; all of them for anyone who has cleared a level. */
+export function loadLessons(levelCount: number): number {
   try {
-    return localStorage.getItem(TUTORIAL_KEY) === '1' || loadCleared(levelCount) > 0
+    if (loadCleared(levelCount) > 0) return LESSONS
+    const stored = Number(localStorage.getItem(LESSONS_KEY))
+    return Number.isInteger(stored) && stored >= 0 ? Math.min(stored, LESSONS) : 0
   } catch {
-    return false
+    return 0
   }
 }
 
-export function saveTutorialDone() {
+export function saveLessons(done: number) {
   try {
-    localStorage.setItem(TUTORIAL_KEY, '1')
+    localStorage.setItem(LESSONS_KEY, String(Math.min(done, LESSONS)))
   } catch {
-    // The tutorial just comes again.
+    // The lessons just come again.
   }
 }

@@ -84,11 +84,12 @@ import {
   adoptRecords,
   loadCleared,
   loadHardcoreBest,
-  loadTutorialDone,
+  LESSONS,
+  loadLessons,
   loadUnlockedLevel,
   recordCleared,
   recordHardcore,
-  saveTutorialDone,
+  saveLessons,
   unlockAfter,
 } from '../lib/siteswapGame/progress'
 import { describeLevel, type Achievement } from '../lib/siteswapGame/share'
@@ -107,7 +108,13 @@ import {
   swipeHeight,
 } from '../lib/siteswapGame/swipe'
 import { SwipeScale, SwipeZones } from './GameSwipeOverlays'
-import { DEMO_THROW, DemoCue, GameTutorialTry } from './GameTutorial'
+import { DemoCue, GameTutorialTry } from './GameTutorial'
+import {
+  DEMO_MAX_HEIGHT,
+  DEMO_PATTERN,
+  DEMO_THROW,
+  TIMING_THROWS,
+} from '../lib/siteswapGame/lessons'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
 import { PropsBallPicker } from './PropsBallPicker'
 import { SiteswapDiagram } from './SiteswapDiagram'
@@ -232,10 +239,8 @@ export default function SiteswapGamePanel() {
   const [unlocked, setUnlocked] = useState(() => loadUnlockedLevel(LEVELS.length))
   const [levelIndex, setLevelIndex] = useState(0)
   const [touch] = useState(hasTouch)
-  // The first visit starts with a demo and a few throws without a clock, before level 1.
-  const [tutorial, setTutorial] = useState<'demo' | 'try' | 'done'>(() =>
-    loadTutorialDone(LEVELS.length) ? 'done' : 'demo',
-  )
+  // The lessons before level 1: watch, the first throws without a clock, a few throws on the beat.
+  const [lesson, setLesson] = useState(() => loadLessons(LEVELS.length))
   const [cleared, setCleared] = useState(() => loadCleared(LEVELS.length))
   const [hardcoreBest, setHardcoreBest] = useState(() => loadHardcoreBest(LEVELS.length))
   // Hardcore: a failed level costs a life and is tried again; with the last
@@ -295,21 +300,32 @@ export default function SiteswapGamePanel() {
   const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
   const patternTooHigh = patternValid && Math.max(...patternThrows) > GRAPH_MAX_HEIGHT
 
-  const guided = mode === 'levels' && !hardcore && tutorial !== 'done'
-  const demo = guided && tutorial === 'demo'
-  const finishTutorial = () => {
-    saveTutorialDone()
-    setTutorial('done')
+  const guided = mode === 'levels' && !hardcore && lesson < LESSONS
+  const demo = guided && lesson === 0
+  const timing = guided && lesson === 2
+  const goToLesson = (next: number) => {
+    saveLessons(next)
+    setLesson(next)
   }
+  const finishTutorial = () => goToLesson(LESSONS)
 
   const setup = useMemo((): Setup | null => {
     if (demo) {
-      // A cascade of 3s, played by the game.
+      // 3s, a 441 and a 55500, played by the game.
+      return {
+        props: 3,
+        maxHeight: DEMO_MAX_HEIGHT,
+        required: { throws: DEMO_PATTERN, loop: true },
+        beatSeconds: 0.9,
+      }
+    }
+    if (timing) {
+      // A few 3s on a slow beat, the clock for the first time.
       return {
         props: 3,
         maxHeight: DEMO_THROW,
-        required: { throws: [DEMO_THROW], loop: true },
-        beatSeconds: 0.9,
+        required: { throws: Array<number>(TIMING_THROWS).fill(DEMO_THROW), loop: false },
+        beatSeconds: 1.2,
       }
     }
     if (mode === 'levels') {
@@ -333,6 +349,7 @@ export default function SiteswapGamePanel() {
     }
   }, [
     demo,
+    timing,
     mode,
     level,
     levelPattern,
@@ -360,7 +377,7 @@ export default function SiteswapGamePanel() {
   const hardcoreRun = mode === 'levels' && hardcore
   const assist: Assist = hardcoreRun
     ? hardcoreAssist(level)
-    : (assistChoice ?? (mode === 'levels' ? levelAssist(level) : 0))
+    : (assistChoice ?? (timing ? 1 : mode === 'levels' ? levelAssist(level) : 0))
 
   const restart = useCallback(() => {
     if (mode === 'levels' && hardcore && hardcoreFailed) {
@@ -437,7 +454,7 @@ export default function SiteswapGamePanel() {
         <Text size="sm" c="dimmed">
           {t(INTRO_KEYS[mode])}{' '}
           {mode === 'levels' && !guided && (
-            <Anchor component="button" type="button" size="sm" onClick={() => setTutorial('demo')}>
+            <Anchor component="button" type="button" size="sm" onClick={() => setLesson(0)}>
               {t('game.tutorial.howToPlay')}
             </Anchor>
           )}
@@ -653,16 +670,29 @@ export default function SiteswapGamePanel() {
         </Group>
       </Group>
 
-      {guided && tutorial === 'demo' && (
-        <Alert color={accentColor} icon={<NoticeIcon />}>
+      {guided && lesson !== 1 && (
+        <Alert
+          color={accentColor}
+          icon={<NoticeIcon />}
+          title={t(demo ? 'game.tutorial.demoTitle' : 'game.tutorial.timingTitle')}
+        >
           <Stack gap="xs">
             <Text size="sm">
-              {t(touch ? 'game.tutorial.demoTouch' : 'game.tutorial.demoKeys', {
-                throw: throwToChar(DEMO_THROW),
-              })}
+              {demo
+                ? t(touch ? 'game.tutorial.demoTouch' : 'game.tutorial.demoKeys', {
+                    throw: throwToChar(DEMO_THROW),
+                  })
+                : t('game.tutorial.timing', {
+                    count: TIMING_THROWS,
+                    throw: throwToChar(DEMO_THROW),
+                  })}
             </Text>
             <Group justify="space-between">
-              <Button onClick={() => setTutorial('try')}>{t('game.tutorial.tryIt')}</Button>
+              {demo ? (
+                <Button onClick={() => goToLesson(1)}>{t('game.tutorial.nextLesson')}</Button>
+              ) : (
+                <span />
+              )}
               <Anchor component="button" type="button" size="sm" onClick={finishTutorial}>
                 {t('game.tutorial.skip')}
               </Anchor>
@@ -670,8 +700,8 @@ export default function SiteswapGamePanel() {
           </Stack>
         </Alert>
       )}
-      {guided && tutorial === 'try' ? (
-        <GameTutorialTry onDone={finishTutorial} />
+      {guided && lesson === 1 ? (
+        <GameTutorialTry onDone={() => goToLesson(2)} onSkip={finishTutorial} />
       ) : mode === 'pattern' && !setup ? (
         <Alert color={dangerColor}>
           {patternTooHigh ? t('game.goesThrows') : t('game.enterValidVanilla')}
@@ -682,7 +712,7 @@ export default function SiteswapGamePanel() {
         </Group>
       ) : (
         <GameRun
-          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}|${demo}`}
+          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}|${lesson}`}
           mode={mode}
           level={level}
           graph={graph}
@@ -690,15 +720,16 @@ export default function SiteswapGamePanel() {
           assist={assist}
           auto={auto}
           demo={demo}
+          lesson={guided}
           immersive={immersive}
           metronome={metronome}
           advanced={advanced}
           hardcore={hardcore}
           lives={lives.left}
-          onComplete={handleComplete}
+          onComplete={guided ? () => {} : handleComplete}
           onOver={handleOver}
           onFullscreen={() => setImmersive(true)}
-          onNextLevel={() => selectLevel(levelIndex + 1)}
+          onNextLevel={() => (guided ? goToLesson(lesson + 1) : selectLevel(levelIndex + 1))}
           onRestart={restart}
           onExit={() => setImmersive(false)}
         />
@@ -717,6 +748,8 @@ interface GameRunProps {
   auto: boolean
   /** The first-visit demo: cues over the stage for what the player would do. */
   demo: boolean
+  /** One of the lessons before level 1: no level text, and Next goes on to the next lesson. */
+  lesson: boolean
   /** Fill the screen (phones): a small reel above, the stage to swipe on, the keys below. */
   immersive: boolean
   metronome: boolean
@@ -744,6 +777,7 @@ function GameRun({
   assist,
   auto,
   demo,
+  lesson,
   immersive,
   metronome,
   advanced,
@@ -1111,7 +1145,14 @@ function GameRun({
       {paused && (
         <StageBanner>{touch ? t('game.pausedTapStage') : t('game.pausedPressKey')}</StageBanner>
       )}
-      {demo && <DemoCue beat={beat} stateBeat={state.beat} touch={touch} />}
+      {demo && (
+        <DemoCue
+          beat={beat}
+          stateBeat={state.beat}
+          touch={touch}
+          due={requiredAt(state.required, state.beat)}
+        />
+      )}
       {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
       {state.status === 'ready' && !auto && !touch && (
         <StageBanner>{t('game.pressKeyStart')}</StageBanner>
@@ -1129,11 +1170,13 @@ function GameRun({
       )}
       {state.status === 'complete' && (
         <StageBanner tone="done">
-          {mode === 'levels'
-            ? level.number < LEVELS.length
-              ? t('game.levelNumberCompleteNext', { number: level.number })
-              : t('game.finishedGame')
-            : t('game.playedWholePattern')}{' '}
+          {lesson
+            ? t('game.tutorial.lessonDone')
+            : mode === 'levels'
+              ? level.number < LEVELS.length
+                ? t('game.levelNumberCompleteNext', { number: level.number })
+                : t('game.finishedGame')
+              : t('game.playedWholePattern')}{' '}
           {touch ? t('game.tapStagePlay') : t('game.pressEnterClickPlay')}
         </StageBanner>
       )}
@@ -1178,6 +1221,7 @@ function GameRun({
         <Stack gap={2}>
           <Text ta="center" c="dimmed" size={immersive ? 'sm' : undefined}>
             {mode === 'levels' &&
+              !lesson &&
               t('game.levelNumberNameProps', {
                 number: level.number,
                 name: level.name,
@@ -1253,7 +1297,11 @@ function GameRun({
   )
   const nextLevel = state.status === 'complete' &&
     mode === 'levels' &&
-    level.number < LEVELS.length && <Button onClick={onNextLevel}>{t('game.nextLevel')}</Button>
+    (lesson || level.number < LEVELS.length) && (
+      <Button onClick={onNextLevel}>
+        {lesson ? t('game.tutorial.continue') : t('game.nextLevel')}
+      </Button>
+    )
 
   if (immersive) {
     return (

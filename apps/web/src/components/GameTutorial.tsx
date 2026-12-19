@@ -11,37 +11,37 @@ import {
   swipeHeight,
 } from '../lib/siteswapGame/swipe'
 import { throwToChar } from '../lib/siteswapNotation'
+import { DEMO_MAX_HEIGHT } from '../lib/siteswapGame/lessons'
 import { SwipeScale, SwipeZones } from './GameSwipeOverlays'
 
 /** The throws asked for in the first try: a high one across, one on the other hand, a low one. */
 const TARGETS = [5, 4, 1]
 const MAX_HEIGHT = 5
 
-/** The pattern the demo plays: a cascade, one throw of 3 on every beat. */
-export const DEMO_THROW = 3
-
 /**
  * The first throws, with no clock: the throw due is shown large on a stage
  * with the swipe scale on it, and only the right throw goes on to the next.
  */
-export function GameTutorialTry({ onDone }: { onDone: () => void }) {
+export function GameTutorialTry({ onDone, onSkip }: { onDone: () => void; onSkip: () => void }) {
   const { t } = useTranslation()
   const [touch] = useState(hasTouch)
   const [index, setIndex] = useState(0)
   const [wrong, setWrong] = useState<string>()
   const stage = useRef<HTMLDivElement>(null)
   const from = useRef<{ x: number; y: number } | null>(null)
+  // After the throws comes the one thing to learn that is not a throw: a 0.
+  const hole = index === TARGETS.length
   const target = TARGETS[index]
   const hand = (index % 2) as 0 | 1
 
   const answer = (height: number) => {
+    if (hole) return
     if (height !== target) {
       setWrong(t('game.tutorial.wrongThrow', { got: throwToChar(height), target }))
       return
     }
     setWrong(undefined)
-    if (index + 1 === TARGETS.length) onDone()
-    else setIndex(index + 1)
+    setIndex(index + 1)
   }
   const answerRef = useRef(answer)
   useEffect(() => {
@@ -70,7 +70,7 @@ export function GameTutorialTry({ onDone }: { onDone: () => void }) {
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const start = from.current
     from.current = null
-    if (!start) return
+    if (!start || hole) return
     const rect = e.currentTarget.getBoundingClientRect()
     const end = { x: e.clientX - rect.left, y: e.clientY - rect.top }
     const geometry = { start, end, width: rect.width, height: rect.height, hand }
@@ -85,12 +85,16 @@ export function GameTutorialTry({ onDone }: { onDone: () => void }) {
 
   return (
     <Stack>
-      <Alert color={accentColor} title={t('game.tutorial.yourTurn', { done: index + 1 })}>
-        {touch
-          ? t('game.tutorial.throwSwipe', { target })
-          : t('game.tutorial.throwKey', { target })}{' '}
-        {t('game.tutorial.noClock')}{' '}
-        <Anchor component="button" type="button" size="sm" onClick={onDone}>
+      <Alert
+        color={accentColor}
+        title={
+          hole ? t('game.tutorial.holeTitle') : t('game.tutorial.tryTitle', { done: index + 1 })
+        }
+      >
+        {hole
+          ? t('game.tutorial.hole')
+          : `${touch ? t('game.tutorial.throwSwipe', { target }) : t('game.tutorial.throwKey', { target })} ${t('game.tutorial.noClock')}`}{' '}
+        <Anchor component="button" type="button" size="sm" onClick={onSkip}>
           {t('game.tutorial.skip')}
         </Anchor>
       </Alert>
@@ -107,7 +111,7 @@ export function GameTutorialTry({ onDone }: { onDone: () => void }) {
           borderRadius: 'var(--mantine-radius-md)',
         }}
       >
-        {touch && (
+        {touch && !hole && (
           <>
             <SwipeScale maxHeight={MAX_HEIGHT} />
             <SwipeZones activeHand={hand} />
@@ -121,7 +125,7 @@ export function GameTutorialTry({ onDone }: { onDone: () => void }) {
           c={themeVar(accentColor)}
           opacity={0.35}
         >
-          {throwToChar(target)}
+          {hole ? '0' : throwToChar(target)}
         </Center>
       </Box>
       {wrong && (
@@ -129,19 +133,25 @@ export function GameTutorialTry({ onDone }: { onDone: () => void }) {
           {wrong}
         </Text>
       )}
-      <Group justify="center" gap="xs">
-        {Array.from({ length: MAX_HEIGHT }, (_, i) => i + 1).map((h) => (
-          <Button
-            key={h}
-            variant="default"
-            size="compact-lg"
-            tabIndex={-1}
-            onClick={() => answer(h)}
-          >
-            {throwToChar(h)}
-          </Button>
-        ))}
-      </Group>
+      {hole ? (
+        <Group justify="center">
+          <Button onClick={onDone}>{t('game.tutorial.continue')}</Button>
+        </Group>
+      ) : (
+        <Group justify="center" gap="xs">
+          {Array.from({ length: MAX_HEIGHT }, (_, i) => i + 1).map((h) => (
+            <Button
+              key={h}
+              variant="default"
+              size="compact-lg"
+              tabIndex={-1}
+              onClick={() => answer(h)}
+            >
+              {throwToChar(h)}
+            </Button>
+          ))}
+        </Group>
+      )}
     </Stack>
   )
 }
@@ -155,16 +165,21 @@ export function DemoCue({
   beat,
   stateBeat,
   touch,
+  due,
 }: {
   beat: number
   stateBeat: number
   touch: boolean
+  /** The throw asked for next; for a 0 there is nothing to do. */
+  due: number | undefined
 }) {
   const color = themeVar(accentColor)
   // How far the beat has come to the next throw: 0 just after one, 1 on the next.
   const progress = Math.min(Math.max(beat - (stateBeat - 1), 0), 1)
+  if (due === undefined) return null
+  if (due === 0) return <HoleCue />
   if (!touch) {
-    const pressed = progress > 0.85
+    const pressed = due > 0 && progress > 0.85
     return (
       <Center
         aria-hidden
@@ -180,11 +195,11 @@ export function DemoCue({
             border: `3px solid ${color}`,
             borderRadius: 12,
             color: pressed ? 'var(--mantine-color-white)' : color,
-            background: pressed ? color : 'transparent',
+            background: pressed ? color : 'var(--mantine-color-body)',
             transform: pressed ? 'translateY(4px)' : undefined,
           }}
         >
-          {throwToChar(DEMO_THROW)}
+          {throwToChar(due)}
         </Center>
       </Center>
     )
@@ -192,9 +207,9 @@ export function DemoCue({
   const hand = stateBeat % 2
   const startX = hand === 0 ? 75 : 25
   // An odd throw crosses to the other side.
-  const endX = 100 - startX
+  const endX = due % 2 === 1 ? 100 - startX : startX
   const startY = HAND_LINE * 100
-  const endY = heightToY(DEMO_THROW, DEMO_THROW) * 100
+  const endY = heightToY(due, DEMO_MAX_HEIGHT) * 100
   // The swipe takes the last part of the beat and reaches its end on the throw.
   const along = Math.min(Math.max((progress - 0.3) / 0.7, 0), 1)
   return (
@@ -227,5 +242,30 @@ export function DemoCue({
         opacity={along > 0 ? 0.8 : 0}
       />
     </svg>
+  )
+}
+
+/** What a 0 asks for: nothing. There is no ball to throw, a hole in the pattern. */
+function HoleCue() {
+  const { t } = useTranslation()
+  return (
+    <Center
+      aria-hidden
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', alignItems: 'flex-end' }}
+      pb="md"
+    >
+      <Text
+        fw={700}
+        px="md"
+        py="xs"
+        style={{
+          border: `3px dashed ${themeVar(neutralColor)}`,
+          borderRadius: 12,
+          background: 'var(--mantine-color-body)',
+        }}
+      >
+        0: {t('game.tutorial.holeCue')}
+      </Text>
+    </Center>
   )
 }
