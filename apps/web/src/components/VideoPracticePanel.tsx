@@ -233,37 +233,40 @@ export function VideoPracticePanel({
         onStop: () => void practice.stop(),
       }}
       replay={
-        frozen && {
-          player: replay,
-          src: frozen.url,
-          duration: frozen.duration,
-          thumbs: frozen.thumbs,
-          clipRow: (
-            <>
-              <Button
-                size="compact-md"
-                variant="default"
-                className={classes.stageButton}
-                leftSection={phone ? <ShareIcon /> : <DownloadIcon />}
-                loading={saving}
-                onClick={() => void save()}
-              >
-                {phone ? t('common.save') : t('video.practice.download')}
-              </Button>
-              <Button size="compact-md" leftSection={<AnalyseIcon />} onClick={analyse}>
-                {t('video.analyse')}
-              </Button>
-              <Button
-                size="compact-md"
-                color={recordingColor}
-                leftSection={<PlayIcon />}
-                onClick={resume}
-              >
-                {t('common.live')}
-              </Button>
-            </>
-          ),
-        }
+        // The last replay is kept after Live, but only a stopped view shows its controls.
+        stopped && frozen
+          ? {
+              player: replay,
+              src: frozen.url,
+              duration: frozen.duration,
+              thumbs: frozen.thumbs,
+              clipRow: (
+                <>
+                  <Button
+                    size="compact-md"
+                    variant="default"
+                    className={classes.stageButton}
+                    leftSection={phone ? <ShareIcon /> : <DownloadIcon />}
+                    loading={saving}
+                    onClick={() => void save()}
+                  >
+                    {phone ? t('common.save') : t('video.practice.download')}
+                  </Button>
+                  <Button size="compact-md" leftSection={<AnalyseIcon />} onClick={analyse}>
+                    {t('video.analyse')}
+                  </Button>
+                  <Button
+                    size="compact-md"
+                    color={recordingColor}
+                    leftSection={<PlayIcon />}
+                    onClick={resume}
+                  >
+                    {t('common.live')}
+                  </Button>
+                </>
+              ),
+            }
+          : undefined
       }
     />
   )
