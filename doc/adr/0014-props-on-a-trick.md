@@ -107,7 +107,16 @@ it is done with anything; only a trick set to another prop drops out. A
 filter on the props one has logged a trick with is a practice filter, and
 is left for later.
 
-### 8. Outside records, imports and the animator follow
+### 8. A juggler says which props they juggle
+
+The juggler profile holds the props a juggler juggles, in their order, and
+a public profile shows them. Prop pickers offer them first, before the
+props this browser picks most, and the trick library starts filtered to
+them when its link names no prop filter. Clearing the filters shows every
+trick for that visit (`propKind=any`). An onboarding step may set them
+later.
+
+### 9. Outside records, imports and the animator follow
 
 - `pattern_record` gets the prop in its key, so a leaderboard compares
   clubs with clubs; the records shown on a trick page are those of the prop

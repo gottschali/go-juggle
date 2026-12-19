@@ -1,9 +1,10 @@
-import { ActionIcon, Button, Chip, Group, MultiSelect, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, MultiSelect, Stack, Text, Tooltip } from '@mantine/core'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Tag } from '../api/types'
-import { FilterIcon, propIcons, ResetIcon } from '../icons'
+import { FilterIcon, ResetIcon } from '../icons'
 import { emptyPatternFilter } from '../lib/patternFilter'
-import { propKinds, propLabels, type PropKind } from '../lib/props'
+import { propKinds, type PropKind } from '../lib/props'
+import { PropKindChips } from './PropPicker'
 import { compilePatternQuery, looseOptionsFilter } from '../lib/search'
 import {
   advancedFilterCount,
@@ -142,33 +143,12 @@ export function TrickPropKindFilter({
 }) {
   const { t } = useTranslation()
   return (
-    <div>
-      <Text size="sm" fw={600} mb={4} lh={1.3}>
-        {t('tricks.detail.juggledWith')}
-      </Text>
-      <Chip.Group
-        multiple
-        value={value}
-        onChange={(kinds) => onChange(propKinds.filter((k) => kinds.includes(k)))}
-      >
-        <Group gap={6}>
-          {propKinds.map((kind) => {
-            const Icon = propIcons[kind]
-            return (
-              <Chip key={kind} value={kind} size="xs">
-                <Group component="span" gap={4} wrap="nowrap">
-                  <Icon size={12} aria-hidden />
-                  {propLabels[kind]}
-                </Group>
-              </Chip>
-            )
-          })}
-        </Group>
-      </Chip.Group>
-      <Text size="xs" c="dimmed" mt={4}>
-        {t('filters.bar.trickWithoutProp')}
-      </Text>
-    </div>
+    <PropKindChips
+      label={t('tricks.detail.juggledWith')}
+      description={t('filters.bar.trickWithoutProp')}
+      value={value}
+      onChange={(kinds) => onChange(propKinds.filter((k) => kinds.includes(k)))}
+    />
   )
 }
 

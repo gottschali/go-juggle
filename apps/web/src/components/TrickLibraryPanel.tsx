@@ -53,6 +53,11 @@ import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
 import { useUrlState } from '../lib/urlState'
+import { useMyProps } from '../hooks/useMyProps'
+import { propKinds as allPropKinds, type PropKind } from '../lib/props'
+
+/** Props in the filter's order. */
+const orderedKinds = (kinds: readonly PropKind[]) => allPropKinds.filter((k) => kinds.includes(k))
 import { dangerColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
@@ -66,7 +71,9 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
   const [search, setSearch] = useUrlState('search')
   const [regex, setRegex] = useUrlState('regex')
   const [props, setProps] = useUrlState('trickProps')
-  const [propKinds, setPropKinds] = useUrlState('trickPropKinds')
+  const [givenPropKinds, setPropKinds] = useUrlState('trickPropKinds')
+  const mine = useMyProps()
+  const propKinds = givenPropKinds ?? orderedKinds(mine)
   const [tagIds, setTagIds] = useUrlState('trickTags')
   const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
   const [pattern, setPattern] = useUrlState('trickPatternFilter')
@@ -86,7 +93,9 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
       void setSearch(filter.search)
       void setRegex(filter.regex)
       void setProps(filter.props)
-      void setPropKinds(filter.propKinds)
+      // The juggler's own props stay out of the URL, as the default.
+      const own = filter.propKinds.join() === orderedKinds(mine).join()
+      void setPropKinds(own ? null : filter.propKinds)
       void setTagIds(filter.tagIds)
       void setDifficulty(filter.difficulty)
       void setPattern(filter.pattern)

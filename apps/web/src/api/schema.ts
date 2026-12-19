@@ -5252,6 +5252,8 @@ export interface components {
             currentProjects: string;
             links: string[];
             pictureUrl: string;
+            /** @description The props the juggler juggles, in their order; left out of a save, they stay as they are */
+            props?: ("balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other")[] | null;
             shareMap: boolean;
             showBadges: boolean;
             /** Format: uuid */
@@ -5278,6 +5280,8 @@ export interface components {
             currentProjects: string;
             links: string[];
             pictureUrl: string;
+            /** @description The props the juggler juggles, in their order; left out of a save, they stay as they are */
+            props?: ("balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other")[] | null;
             public: boolean;
             shareMap: boolean;
             showBadges: boolean;
@@ -5308,6 +5312,8 @@ export interface components {
             links: string[];
             map: components["schemas"]["PointBody"][];
             pictureUrl: string;
+            /** @description The props the juggler juggles, in their order; left out of a save, they stay as they are */
+            props?: ("balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other")[] | null;
             signatureTrick?: components["schemas"]["SignatureTrickBody"];
             stats: components["schemas"]["HighlightsBody"];
             username: string;

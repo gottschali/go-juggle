@@ -123,10 +123,12 @@ export function TrickProgress({
 
       <Stack gap={4}>
         <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
-          <Text size="sm" fw={500}>
-            {noun('record', 2, 'title')}
-            {otherProps.length > 0 && prop ? ` · ${propLabels[prop]}` : null}
-          </Text>
+          <Group gap={6} wrap="nowrap">
+            <Text size="sm" fw={500}>
+              {noun('record', 2, 'title')}
+            </Text>
+            {otherProps.length > 0 ? <PropName prop={prop} size="sm" fw={500} after /> : null}
+          </Group>
           {logs.length > 0 ? (
             <Group gap={2} wrap="nowrap">
               {rateQuery.data ? <TrickRateLine trickId={trickId} rate={rateQuery.data} /> : null}
@@ -147,20 +149,16 @@ export function TrickProgress({
             <Text size="xs" c="dimmed">
               {t('tricks.progress.alsoLoggedWith')}
             </Text>
-            {otherProps.map((other) => {
-              const OtherIcon = other ? propIcons[other] : null
-              return (
-                <Button
-                  key={other ?? 'none'}
-                  size="compact-xs"
-                  variant="subtle"
-                  leftSection={OtherIcon ? <OtherIcon size={14} aria-hidden /> : null}
-                  onClick={() => setPicked(other)}
-                >
-                  {other ? propLabels[other] : t('profile.stats.unspecified')}
-                </Button>
-              )
-            })}
+            {otherProps.map((other) => (
+              <Button
+                key={other ?? 'none'}
+                size="compact-xs"
+                variant="subtle"
+                onClick={() => setPicked(other)}
+              >
+                <PropName prop={other} size="xs" />
+              </Button>
+            ))}
           </Group>
         ) : null}
         {stats.length === 0 ? (
@@ -221,5 +219,30 @@ export function TrickProgress({
         <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} prop={goalProp} />
       </Stack>
     </>
+  )
+}
+
+/** A prop with its icon, or that the logs named none. */
+function PropName({
+  prop,
+  size,
+  fw,
+  after,
+}: {
+  prop: PropKind | null
+  size: 'xs' | 'sm'
+  fw?: number
+  /** After other text: no prop, without an icon to set it apart, takes a dot. */
+  after?: boolean
+}) {
+  const { t } = useTranslation()
+  const Icon = prop ? propIcons[prop] : null
+  return (
+    <Group component="span" gap={4} wrap="nowrap">
+      {Icon ? <Icon size={size === 'sm' ? 16 : 14} aria-hidden /> : null}
+      <Text component="span" size={size} fw={fw}>
+        {prop ? propLabels[prop] : `${after ? '· ' : ''}${t('tricks.progress.noProp')}`}
+      </Text>
+    </Group>
   )
 }

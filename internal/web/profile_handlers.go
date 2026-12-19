@@ -23,6 +23,7 @@ type ProfileFields struct {
 	PictureURL      string   `json:"pictureUrl" maxLength:"65536"`
 	CurrentProjects string   `json:"currentProjects" maxLength:"2000"`
 	Links           []string `json:"links" maxItems:"10" nullable:"false"`
+	Props           []string `json:"props" required:"false" maxItems:"9" uniqueItems:"true" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"The props the juggler juggles, in their order; left out of a save, they stay as they are"`
 }
 
 // ProfilePreferences contains only the fields editable by the profile form.
@@ -44,7 +45,7 @@ func toProfileFields(p dbgen.UserProfile) ProfileFields {
 	if p.PictureMediaID.Valid {
 		picture = mediaURL(p.PictureMediaID)
 	}
-	return ProfileFields{p.Bio, picture, p.CurrentProjects, p.Links}
+	return ProfileFields{p.Bio, picture, p.CurrentProjects, p.Links, p.Props}
 }
 
 var respondProfileSettings = render(func(p dbgen.UserProfile) profileSettingsBody {
@@ -296,7 +297,7 @@ func registerProfileRoutes(api huma.API, profiles *service.ProfileService, auth 
 		}
 		profile, err := profiles.Save(ctx, dbgen.PutUserProfileParams{
 			UserID: user.ID, Bio: b.Bio, PictureUrl: b.PictureURL, PictureMediaID: pictureID, SignatureTrickID: b.SignatureTrickID.UUID(),
-			CurrentProjects: b.CurrentProjects, Links: b.Links,
+			CurrentProjects: b.CurrentProjects, Links: b.Links, Props: b.Props,
 			ShareMap: b.ShareMap, AutoLocation: b.AutoLocation, ShowBadges: b.ShowBadges,
 		})
 		if errors.Is(err, service.ErrInvalidProfilePicture) {

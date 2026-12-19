@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Center,
+  Chip,
   Group,
   Menu,
   SegmentedControl,
@@ -11,6 +12,7 @@ import {
 } from '@mantine/core'
 import { useState } from 'react'
 import { usePickerSize } from '../hooks/usePickerSize'
+import { useMyProps } from '../hooks/useMyProps'
 import { usePropUsage } from '../hooks/usePropUsage'
 import { MoreIcon, propIcons } from '../icons'
 import { propKinds, propLabels, rankProps, shownProps, type PropKind } from '../lib/props'
@@ -90,8 +92,9 @@ export function PropMark({ prop }: { prop: PropKind }) {
 const SLOTS = 2
 
 /**
- * Picks a juggling prop: the props this browser picks most, up front as
- * icons (balls and clubs to start with), the rest in an overflow menu. A
+ * Picks a juggling prop: the juggler's own props (their profile), then the
+ * ones this browser picks most, up front as icons (balls and clubs to
+ * start with), the rest in an overflow menu. A
  * prop picked from the menu takes the last place up front, pushing that
  * one into the menu. Every pick is counted (`usePropUsage`); the order is
  * worked out as the picker mounts, so nothing moves under the finger.
@@ -106,7 +109,8 @@ export function PropPicker({
 }) {
   const { t } = useTranslation()
   const [usage, record] = usePropUsage()
-  const [ranked] = useState(() => rankProps(usage))
+  const mine = useMyProps()
+  const [ranked] = useState(() => rankProps(usage, mine))
   const [shown, setShown] = useState(() => shownProps(ranked, SLOTS, value))
   const size = usePickerSize()
   const iconSize = size === 'md' ? 24 : 20
@@ -176,5 +180,50 @@ export function PropPicker({
         </Menu.Dropdown>
       </Menu>
     </Group>
+  )
+}
+
+/**
+ * Several props, as chips with their icons: a filter's props, or the props
+ * a juggler juggles. The value keeps the order they were picked in.
+ */
+export function PropKindChips({
+  label,
+  description,
+  value,
+  onChange,
+}: {
+  label: string
+  /** What the choice does, under the chips. */
+  description?: string
+  value: PropKind[]
+  onChange: (value: PropKind[]) => void
+}) {
+  return (
+    <div>
+      <Text size="sm" fw={600} mb={4} lh={1.3}>
+        {label}
+      </Text>
+      <Chip.Group multiple value={value} onChange={(kinds) => onChange(kinds as PropKind[])}>
+        <Group gap={6}>
+          {propKinds.map((kind) => {
+            const Icon = propIcons[kind]
+            return (
+              <Chip key={kind} value={kind} size="xs">
+                <Group component="span" gap={4} wrap="nowrap">
+                  <Icon size={12} aria-hidden />
+                  {propLabels[kind]}
+                </Group>
+              </Chip>
+            )
+          })}
+        </Group>
+      </Chip.Group>
+      {description ? (
+        <Text size="xs" c="dimmed" mt={4}>
+          {description}
+        </Text>
+      ) : null}
+    </div>
   )
 }

@@ -31,7 +31,7 @@ func NewProfileService(q *dbgen.Queries) *ProfileService {
 func (s *ProfileService) Settings(ctx context.Context, id pgtype.UUID) (dbgen.UserProfile, error) {
 	profile, err := s.q.GetUserProfile(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return dbgen.UserProfile{UserID: id, Links: []string{}, ShowBadges: true}, nil
+		return dbgen.UserProfile{UserID: id, Links: []string{}, Props: []string{}, ShowBadges: true}, nil
 	}
 	return profile, err
 }

@@ -194,3 +194,20 @@ func TestMapBadgeForNewAndExistingSessions(t *testing.T) {
 		assert.Contains(t, must.OK(profiles.PendingBadgeAnnouncements(ctx, user))(t), "first-map-pin")
 	}
 }
+
+// A juggler's props are kept in their order (doc/adr/0014).
+func TestProfileKeepsTheProps(t *testing.T) {
+	q, _ := newTestDB(t)
+	ctx := t.Context()
+	profiles := NewProfileService(q)
+	owner := createTestUser(t, q)
+	assert.Empty(t, must.OK(profiles.Settings(ctx, owner.ID))(t).Props)
+	saved := must.OK(profiles.Save(ctx, dbgen.PutUserProfileParams{
+		UserID: owner.ID, Links: []string{}, ShowBadges: true,
+		Props: []string{"clubs", "balls"},
+	}))(t)
+	assert.Equal(t, []string{"clubs", "balls"}, saved.Props)
+	assert.Equal(t, saved.Props, must.OK(profiles.Settings(ctx, owner.ID))(t).Props)
+	_, err := profiles.Save(ctx, dbgen.PutUserProfileParams{UserID: owner.ID, Links: []string{}, Props: []string{"knives"}})
+	require.Error(t, err, "a prop the app doesn't know")
+}

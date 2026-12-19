@@ -30,7 +30,6 @@ import { AppVersionSettings } from '../../components/AppVersionSettings'
 import { resetTourProgress } from '../../lib/tour'
 import { dangerColor } from '../../colors'
 import { errorMessage } from '../../api/auth'
-import { ProfileSettings } from './ProfileSettings'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../../lib/noun'
 import { failedText } from '../../lib/translationText'
@@ -53,7 +52,6 @@ export function SettingsTab() {
   if (!settings) return <Loader />
   return (
     <Stack gap="md" maw={640}>
-      <ProfileSettings />
       <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>{t('profile.settings.appearance')}</Title>

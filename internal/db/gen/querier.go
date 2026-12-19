@@ -504,6 +504,8 @@ type Querier interface {
 	PublicSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]PublicSessionCoordinatesRow, error)
 	PublishTrick(ctx context.Context, arg PublishTrickParams) (Trick, error)
 	PutEdgeGeocode(ctx context.Context, arg PutEdgeGeocodeParams) error
+	// Props left out (NULL) keep the juggler's props: an older client's form
+	// doesn't send them.
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)

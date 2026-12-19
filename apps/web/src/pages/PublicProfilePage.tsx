@@ -11,6 +11,8 @@ import { ErrorAlert } from '../components/ErrorAlert'
 import { ListGroup } from '../components/TrickListsPanel'
 import { AccountAvatar } from '../components/UserAvatar'
 import { accountName } from '../lib/accounts'
+import { propIcons } from '../icons'
+import { propLabels } from '../lib/props'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { ProfileStats } from './profile/StatsTab'
 import { useTranslation, Trans } from 'react-i18next'
@@ -65,6 +67,19 @@ export default function PublicProfilePage() {
           {data.bio && (
             <Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{data.bio}</Text>
           )}
+          {data.props?.length ? (
+            <Group gap="md" aria-label={noun('prop', 2, 'title')}>
+              {data.props.map((kind) => {
+                const Icon = propIcons[kind]
+                return (
+                  <Group key={kind} gap={4} wrap="nowrap">
+                    <Icon size={16} aria-hidden />
+                    <Text size="sm">{propLabels[kind]}</Text>
+                  </Group>
+                )
+              })}
+            </Group>
+          ) : null}
           {data.signatureTrick && (
             <Stack gap={4}>
               <Title order={4}>{t('profile.signatureTrick')}</Title>
@@ -128,7 +143,7 @@ export default function PublicProfilePage() {
                     approximate locations to visitors.
                   </Trans>
                 </Text>
-                <Anchor component={Link} to="/profile?tab=settings" size="sm">
+                <Anchor component={Link} to="/profile?tab=juggler" size="sm">
                   {t('profile.publicProfile.openProfileSettings')}
                 </Anchor>
               </Stack>

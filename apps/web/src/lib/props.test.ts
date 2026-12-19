@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { countedProp, parsePropUsage, rankProps, shownProps, withPick } from './props'
 
 describe('rankProps', () => {
+  it("puts the juggler's own props first, in their order", () => {
+    expect(rankProps({ balls: 9 }, ['rings', 'clubs']).slice(0, 3)).toEqual([
+      'rings',
+      'clubs',
+      'balls',
+    ])
+  })
   it('starts with balls and clubs before anything is picked', () => {
     expect(rankProps({}).slice(0, 2)).toEqual(['balls', 'clubs'])
   })
