@@ -1376,8 +1376,9 @@ function GameRun({
         )}
       </Group>
 
-      {messages}
+      {/* The keys come right under the stage: what changes below them (messages, the diagram of a failure) must not move them. */}
       {autoControls || keypad}
+      {messages}
       {nextLevel}
 
       {mode === 'freestyle' && <Discovered patterns={state.discovered} />}
