@@ -32,6 +32,10 @@ var Functions = map[string]string{
 	// beats, and one hand moved a beat between async and sync.
 	"retime": "Retime",
 	"slide":  "Slide",
+	// sprung and desprung are the transformations between an async pattern
+	// and its sprung version.
+	"sprung":   "Sprung",
+	"desprung": "Desprung",
 	// complete is the pattern field's suggestions: valid patterns that begin
 	// with what was typed, within the field's constraints.
 	"complete": "CompletePattern",

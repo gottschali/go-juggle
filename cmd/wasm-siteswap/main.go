@@ -169,6 +169,17 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// sprung(pattern, filler) is the async pattern sprung, desprung(pattern,
+	// filler) a sprung one made async again; a filler of 0 is 2.
+	"sprung": func(args []js.Value) any {
+		res, err := svc.Sprung(args[0].String(), args[1].Int())
+		return result(res, err)
+	},
+	"desprung": func(args []js.Value) any {
+		res, err := svc.Desprung(args[0].String(), args[1].Int())
+		return result(res, err)
+	},
+
 	// prechac(pattern, jugglers) is a vanilla siteswap in Prechac notation,
 	// or a Prechac pattern as a siteswap.
 	"prechac": func(args []js.Value) any {

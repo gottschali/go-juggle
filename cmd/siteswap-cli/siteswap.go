@@ -22,7 +22,7 @@ func siteswapCommands() []*cobra.Command {
 	states.AddCommand(newGraphCmd())
 	return []*cobra.Command{
 		newDiagramCmd(), newInfoCmd(), newLadderCmd(), newGenerateCmd(), newTransitionCmd(),
-		states, newRetimeCmd(), newSlideCmd(), newPrechacCmd(), newEdgeCoverCmd(),
+		states, newRetimeCmd(), newSlideCmd(), newSprungCmd(), newDesprungCmd(), newPrechacCmd(), newEdgeCoverCmd(),
 	}
 }
 
@@ -432,6 +432,55 @@ Examples:
 			return printTransformed(cmd, res, err, asJSON)
 		},
 	}
+	addJSONFlag(cmd, &asJSON)
+	return cmd
+}
+
+func newSprungCmd() *cobra.Command {
+	var filler int
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "sprung pattern [--filler 2]",
+		Short: "Make the sprung version of an async pattern.",
+		Long: `Make the sync pattern that is the async one done with a short dwell time,
+while another prop is thrown back and forth along the bottom. The filler is
+that prop's throw: 2 (2x) by default, or 4, 6 (6x), ... for the pattern
+done at the same time as a taller one.
+
+Examples:
+  sprung 423             # (8,2x)(2x,4)(6x,2x)*
+  sprung 423 --filler 4  # (8,4)(4,4)(6x,4)*`,
+		Args:        cobra.ExactArgs(1),
+		Annotations: mirrors("", "sprung-siteswap"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			res, err := sss.Sprung(args[0], filler)
+			return printTransformed(cmd, res, err, asJSON)
+		},
+	}
+	cmd.Flags().IntVar(&filler, "filler", 2, "The extra prop's throw: even, crossing when half of it is odd")
+	addJSONFlag(cmd, &asJSON)
+	return cmd
+}
+
+func newDesprungCmd() *cobra.Command {
+	var filler int
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "desprung pattern [--filler 2]",
+		Short: "Make the async pattern a sprung one was made from.",
+		Long: `The inverse of sprung: the async pattern a sprung sync one is a version of.
+
+Examples:
+  desprung "(8,2x)(2x,4)(6x,2x)*"     # 423
+  desprung "(8,4)(4,4)(6x,4)*" --filler 4`,
+		Args:        cobra.ExactArgs(1),
+		Annotations: mirrors("", "desprung-siteswap"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			res, err := sss.Desprung(args[0], filler)
+			return printTransformed(cmd, res, err, asJSON)
+		},
+	}
+	cmd.Flags().IntVar(&filler, "filler", 2, "The extra prop's throw, as sprung says")
 	addJSONFlag(cmd, &asJSON)
 	return cmd
 }

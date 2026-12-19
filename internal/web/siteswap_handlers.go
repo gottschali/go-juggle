@@ -243,6 +243,41 @@ func registerSiteswapRoutes(api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "sprung-siteswap",
+		Method:      http.MethodGet,
+		Path:        "/sprung/{pattern}",
+		Summary:     "Make the sprung version of an async pattern",
+		Description: "Doubles an async pattern into a sync one with a short dwell time, another prop thrown back and forth along the bottom: 423 is (8,2x)(2x,4)(6x,2x)*. The filler is that prop's throw: 2 (2x) by default, or 4, 6 (6x), ... for the pattern done at the same time as a taller one.",
+		Extensions:  mcpExposed,
+	}, func(_ context.Context, input *struct {
+		Pattern string `path:"pattern" maxLength:"256" example:"423" doc:"A vanilla async siteswap"`
+		Filler  int    `query:"filler" default:"2" minimum:"2" maximum:"24" example:"2" doc:"The throw of the extra prop: an even height, crossing when half of it is odd (2x, 4, 6x, 8, ...). Each pair of throws carries half of it more props"`
+	}) (*transformOutput, error) {
+		res, err := sss.Sprung(input.Pattern, input.Filler)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &transformOutput{Body: *res}, nil
+	})
+	huma.Register(api, huma.Operation{
+		OperationID: "desprung-siteswap",
+		Method:      http.MethodGet,
+		Path:        "/desprung/{pattern}",
+		Summary:     "Make the async pattern a sprung one was made from",
+		Description: "The inverse of sprung: (8,2x)(2x,4)(6x,2x)* is 423. The filler says which throw is the extra prop's.",
+		Extensions:  mcpExposed,
+	}, func(_ context.Context, input *struct {
+		Pattern string `path:"pattern" maxLength:"256" example:"(8,2x)(2x,4)(6x,2x)*" doc:"A sprung sync siteswap"`
+		Filler  int    `query:"filler" default:"2" minimum:"2" maximum:"24" example:"2" doc:"The throw of the extra prop, as sprung says"`
+	}) (*transformOutput, error) {
+		res, err := sss.Desprung(input.Pattern, input.Filler)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &transformOutput{Body: *res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "prechac-siteswap",
 		Method:      http.MethodGet,
 		Path:        "/prechac/{pattern}",

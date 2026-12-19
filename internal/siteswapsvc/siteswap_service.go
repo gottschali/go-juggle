@@ -168,6 +168,44 @@ func (s *SiteswapService) Slide(pattern string) (*TransformResult, error) {
 	return &TransformResult{Siteswaps: res}, nil
 }
 
+// Sprung makes the sprung version of an async pattern, its extra prop thrown
+// with filler (siteswap.Sprung); a filler of 0 is the default, 2.
+func (s *SiteswapService) Sprung(pattern string, filler int) (*TransformResult, error) {
+	f, err := sprungFiller(filler)
+	if err != nil {
+		return nil, err
+	}
+	res, err := siteswap.Sprung(pattern, f)
+	if err != nil {
+		return nil, err
+	}
+	return &TransformResult{Siteswaps: []*siteswap.Siteswap{res}}, nil
+}
+
+// Desprung makes the async pattern a sprung one was made from, the inverse
+// of Sprung (siteswap.Desprung).
+func (s *SiteswapService) Desprung(pattern string, filler int) (*TransformResult, error) {
+	f, err := sprungFiller(filler)
+	if err != nil {
+		return nil, err
+	}
+	res, err := siteswap.Desprung(pattern, f)
+	if err != nil {
+		return nil, err
+	}
+	return &TransformResult{Siteswaps: []*siteswap.Siteswap{res}}, nil
+}
+
+func sprungFiller(filler int) (siteswap.Height, error) {
+	switch {
+	case filler == 0:
+		return siteswap.DefaultSprungFiller, nil
+	case filler < 0 || filler > siteswap.MaxThrowHeight:
+		return 0, fmt.Errorf("the filler must be a throw from 2 to %d, not %d", siteswap.MaxThrowHeight, filler)
+	}
+	return siteswap.Height(filler), nil
+}
+
 // CompleteParams is a typed prefix and what it may complete to: the
 // generator's constraints (props, ranges of period and height, multiplex,
 // heights left out, filters), and what only a pattern field asks for.
@@ -1634,13 +1672,18 @@ func mustInfeasibilityReason(
 
 // GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
 func (s *SiteswapService) GetSiteswapInfo(pattern string) *siteswap.Siteswap {
-	ss, err := siteswap.NewWithSlides(pattern)
+	ss, err := siteswap.New(pattern)
 	if err != nil {
 		return &siteswap.Siteswap{
 			Notation: pattern,
 			Valid:    false,
 			Error:    err.Error(),
 		}
+	}
+	// a pattern with no slide has none: Slide says why, which isn't wanted here
+	slides, _ := siteswap.Slide(pattern)
+	for _, slide := range slides {
+		ss.Slides = append(ss.Slides, slide.Notation)
 	}
 	return ss
 }

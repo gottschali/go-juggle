@@ -263,6 +263,7 @@ export { OrbitIcon } from './components/ConceptIcons'
 export { MultiplexIcon } from './components/ConceptIcons'
 export { FractionalThrowIcon } from './components/ConceptIcons'
 export { PolyrhythmIcon } from './components/ConceptIcons'
+export { SprungIcon } from './components/ConceptIcons'
 /** A ladder diagram: no glossary term yet. */
 export { LadderIcon } from './components/ConceptIcons'
 /** The glossary's valid; a pattern's own verdict is ValidIcon. */

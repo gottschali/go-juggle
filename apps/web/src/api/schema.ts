@@ -340,6 +340,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desprung/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Make the async pattern a sprung one was made from
+         * @description The inverse of sprung: (8,2x)(2x,4)(6x,2x)* is 423. The filler says which throw is the extra prop's.
+         */
+        get: operations["desprung-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/diagram": {
         parameters: {
             query?: never;
@@ -1966,6 +1986,26 @@ export interface paths {
          * @description Shifts one hand by a beat to convert a solo async siteswap into sync notation or vice versa.
          */
         get: operations["slide-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sprung/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Make the sprung version of an async pattern
+         * @description Doubles an async pattern into a sync one with a short dwell time, another prop thrown back and forth along the bottom: 423 is (8,2x)(2x,4)(6x,2x)*. The filler is that prop's throw: 2 (2x) by default, or 4, 6 (6x), ... for the pattern done at the same time as a taller one.
+         */
+        get: operations["sprung-siteswap"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7288,6 +7328,41 @@ export interface operations {
             };
         };
     };
+    "desprung-siteswap": {
+        parameters: {
+            query?: {
+                /** @description The throw of the extra prop, as sprung says */
+                filler?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A sprung sync siteswap */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-diagram": {
         parameters: {
             query?: {
@@ -11357,6 +11432,41 @@ export interface operations {
             header?: never;
             path: {
                 /** @description Solo async or sync siteswap pattern (e.g. '51' or '(4,2x)*') */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "sprung-siteswap": {
+        parameters: {
+            query?: {
+                /** @description The throw of the extra prop: an even height, crossing when half of it is odd (2x, 4, 6x, 8, ...). Each pair of throws carries half of it more props */
+                filler?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A vanilla async siteswap */
                 pattern: string;
             };
             cookie?: never;

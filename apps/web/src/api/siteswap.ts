@@ -45,6 +45,14 @@ const ladderArgs = (repeat: LadderRepeat): [string, string] =>
 export const fetchRetime = async (pattern: string, rhythm: string): Promise<TransformResult> =>
   callGo((api) => api.retime(pattern, rhythm))
 
+/** The async pattern sprung, its extra prop thrown with filler (an even throw, 2 by default). */
+export const fetchSprung = async (pattern: string, filler = 2): Promise<TransformResult> =>
+  callGo((api) => api.sprung(pattern, filler))
+
+/** The async pattern a sprung one was made from. */
+export const fetchDesprung = async (pattern: string, filler = 2): Promise<TransformResult> =>
+  callGo((api) => api.desprung(pattern, filler))
+
 /** The pattern with one hand moved a beat, between async and sync. */
 export const fetchSlide = async (pattern: string): Promise<TransformResult> =>
   callGo((api) => api.slide(pattern))

@@ -8,6 +8,19 @@ const defaultAPIBaseURL = "https://juggle.ch/api/v1"
 
 var generatedTools = []toolSpec{
 	{
+		Name:        "desprung_siteswap",
+		Title:       "Make the async pattern a sprung one was made from",
+		Description: "The inverse of sprung: (8,2x)(2x,4)(6x,2x)* is 423. The filler says which throw is the extra prop's.",
+		Method:      "GET",
+		Path:        "/desprung/{pattern}",
+		ReadOnly:    true,
+		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"filler\":{\"default\":2,\"description\":\"The throw of the extra prop, as sprung says\",\"examples\":[2],\"format\":\"int64\",\"maximum\":24,\"minimum\":2,\"type\":\"integer\"},\"pattern\":{\"description\":\"A sprung sync siteswap\",\"examples\":[\"(8,2x)(2x,4)(6x,2x)*\"],\"maxLength\":256,\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}"),
+		Params: []paramSpec{
+			{Name: "pattern", In: "path", Required: true, IsArray: false, Explode: true},
+			{Name: "filler", In: "query", Required: false, IsArray: false, Explode: false},
+		},
+	},
+	{
 		Name:        "discover_lists",
 		Title:       "Search the public lists",
 		Description: "Searches public juggling trick lists by name, sorted by popularity or recency.",
@@ -255,6 +268,19 @@ var generatedTools = []toolSpec{
 		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"pattern\":{\"description\":\"Solo async or sync siteswap pattern (e.g. '51' or '(4,2x)*')\",\"examples\":[\"51\"],\"maxLength\":256,\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}"),
 		Params: []paramSpec{
 			{Name: "pattern", In: "path", Required: true, IsArray: false, Explode: true},
+		},
+	},
+	{
+		Name:        "sprung_siteswap",
+		Title:       "Make the sprung version of an async pattern",
+		Description: "Doubles an async pattern into a sync one with a short dwell time, another prop thrown back and forth along the bottom: 423 is (8,2x)(2x,4)(6x,2x)*. The filler is that prop's throw: 2 (2x) by default, or 4, 6 (6x), ... for the pattern done at the same time as a taller one.",
+		Method:      "GET",
+		Path:        "/sprung/{pattern}",
+		ReadOnly:    true,
+		InputSchema: json.RawMessage("{\"additionalProperties\":false,\"properties\":{\"filler\":{\"default\":2,\"description\":\"The throw of the extra prop: an even height, crossing when half of it is odd (2x, 4, 6x, 8, ...). Each pair of throws carries half of it more props\",\"examples\":[2],\"format\":\"int64\",\"maximum\":24,\"minimum\":2,\"type\":\"integer\"},\"pattern\":{\"description\":\"A vanilla async siteswap\",\"examples\":[\"423\"],\"maxLength\":256,\"type\":\"string\"}},\"required\":[\"pattern\"],\"type\":\"object\"}"),
+		Params: []paramSpec{
+			{Name: "pattern", In: "path", Required: true, IsArray: false, Explode: true},
+			{Name: "filler", In: "query", Required: false, IsArray: false, Explode: false},
 		},
 	},
 }

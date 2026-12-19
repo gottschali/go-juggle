@@ -57,6 +57,8 @@ export interface GoSiteswapApi {
   retime(pattern: string, rhythm: string): RawResult | Promise<RawResult>
   /** The pattern with one hand moved a beat, between async and sync. */
   slide(pattern: string): RawResult | Promise<RawResult>
+  sprung(pattern: string, filler: number): RawResult | Promise<RawResult>
+  desprung(pattern: string, filler: number): RawResult | Promise<RawResult>
   /** Valid patterns that begin with a typed prefix, within some constraints. */
   complete(paramsJson: string): RawResult | Promise<RawResult>
   /** A vanilla siteswap in Prechac notation for some jugglers, or a Prechac pattern as a siteswap. */
@@ -107,6 +109,8 @@ export const GO_API_FUNCTIONS = Object.keys({
   ladderText: true,
   retime: true,
   slide: true,
+  sprung: true,
+  desprung: true,
   complete: true,
   prechac: true,
   derive: true,
