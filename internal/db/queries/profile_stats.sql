@@ -129,8 +129,10 @@ WHERE trick_id = $1 AND user_id = $2 AND metric = $3 AND deleted_at IS NULL
 -- name: TricksCombinedStats :many
 -- TrickStats and TrickRecords folded over several tricks at once: the
 -- record across every trick that shares a pattern, say. One row per
--- metric, as if the tricks were one.
+-- prop the logs count as and metric, as if the tricks were one: the prop
+-- changes the record (ADR 0014).
 SELECT
+    prop,
     metric,
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
@@ -141,7 +143,8 @@ SELECT
     MAX(performed_at)::timestamptz AS last_practiced_at
 FROM practice_reading
 WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]) AND user_id = sqlc.arg(user_id) AND deleted_at IS NULL
-GROUP BY metric;
+GROUP BY prop, metric
+ORDER BY prop NULLS LAST, metric;
 
 -- name: LeastRecentlyPracticedTricks :many
 -- The user's tricks ordered by staleness: never-logged first, then oldest

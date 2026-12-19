@@ -62,16 +62,16 @@ func NewAchievementShares(q *dbgen.Queries, tricks *TrickService, goals *GoalSer
 	return &AchievementShares{q: q, tricks: tricks, goals: goals}
 }
 
-func (s *AchievementShares) trickLabel(ctx context.Context, owner, id pgtype.UUID) (string, error) {
+func (s *AchievementShares) trickLabel(ctx context.Context, owner, id pgtype.UUID) (string, dbgen.Trick, error) {
 	trick, err := s.tricks.GetReadable(ctx, owner, id)
 	if err != nil {
-		return "", err
+		return "", trick, err
 	}
 	if trick.Name.Valid && trick.Name.String != "" {
-		return trick.Name.String, nil
+		return trick.Name.String, trick, nil
 	}
 	view, err := s.tricks.View(ctx, trick)
-	return view.Siteswap, err
+	return view.Siteswap, trick, err
 }
 
 func achievementGoal(goal dbgen.Goal, trick string) AchievementCandidate {
@@ -150,7 +150,7 @@ func (s *AchievementShares) ForMarkedGoal(ctx context.Context, owner, id pgtype.
 	if !goal.AchievedAt.Valid {
 		return AchievementCandidate{}, ErrNotFound
 	}
-	label, err := s.trickLabel(ctx, owner, goal.TrickID)
+	label, trick, err := s.trickLabel(ctx, owner, goal.TrickID)
 	if err != nil {
 		return AchievementCandidate{}, err
 	}
@@ -162,9 +162,7 @@ func (s *AchievementShares) ForMarkedGoal(ctx context.Context, owner, id pgtype.
 	if err != nil {
 		return AchievementCandidate{}, err
 	}
-	if err := countLogProps(ctx, s.q, goal.TrickID, logs); err != nil {
-		return AchievementCandidate{}, err
-	}
+	countLogProps(trick.Prop, logs)
 	var rate float64
 	if goal.Metric.Valid {
 		rates, err := trickRates(ctx, s.q, owner, []pgtype.UUID{goal.TrickID})
@@ -183,7 +181,7 @@ func (s *AchievementShares) ForLog(ctx context.Context, owner, id pgtype.UUID) (
 	if err != nil {
 		return nil, err
 	}
-	label, err := s.trickLabel(ctx, owner, log.TrickID)
+	label, trick, err := s.trickLabel(ctx, owner, log.TrickID)
 	if err != nil {
 		return nil, err
 	}
@@ -197,9 +195,7 @@ func (s *AchievementShares) ForLog(ctx context.Context, owner, id pgtype.UUID) (
 		if err != nil || len(logs) == 0 {
 			return nil, err
 		}
-		if err := countLogProps(ctx, s.q, log.TrickID, logs); err != nil {
-			return nil, err
-		}
+		countLogProps(trick.Prop, logs)
 		prior := logs[:len(logs)-1]
 		views, err := s.goals.WithProgress(ctx, owner, goals)
 		if err != nil {
@@ -263,7 +259,7 @@ func (s *AchievementShares) Create(ctx context.Context, owner, source pgtype.UUI
 		if !views[0].Achieved {
 			return dbgen.AchievementShare{}, ErrNotFound
 		}
-		label, err := s.trickLabel(ctx, owner, g.TrickID)
+		label, _, err := s.trickLabel(ctx, owner, g.TrickID)
 		if err != nil {
 			return dbgen.AchievementShare{}, err
 		}

@@ -83,7 +83,7 @@ type achievedGoalBody struct {
 type patternStatsBody struct {
 	Pattern    string            `json:"pattern" doc:"The canonical rotation the tricks' siteswaps share"`
 	Tricks     []trickBody       `json:"tricks" nullable:"false" doc:"The user's other tricks for this pattern"`
-	Stats      []metricStatsBody `json:"stats" nullable:"false" doc:"One per metric, over every trick for the pattern"`
+	Stats      []metricStatsBody `json:"stats" nullable:"false" doc:"One per prop and metric, over every trick for the pattern"`
 	TrickCount int               `json:"trickCount" doc:"How many tricks the record covers, this one included"`
 }
 

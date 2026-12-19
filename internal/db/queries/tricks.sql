@@ -118,9 +118,9 @@ RETURNING *;
 -- Brings a built-in trick's animation in line with its data.
 UPDATE tricks SET animation = sqlc.narg(animation) WHERE id = $1;
 
--- name: GetTrickProp :one
--- The prop a trick's logs count as when they don't say, deleted or not.
-SELECT prop FROM tricks WHERE id = $1;
+-- name: TrickProps :many
+-- The props tricks' logs count as when they don't say, deleted or not.
+SELECT id, prop FROM tricks WHERE id = ANY (sqlc.arg(ids)::uuid[]);
 
 -- name: SetBuiltinTrickProp :exec
 -- Brings a built-in trick's prop in line with its data.

@@ -28,7 +28,7 @@ func NewStatsService(q *dbgen.Queries) *StatsService {
 // last_practiced_at).
 type MetricStats struct {
 	// Prop is the prop the logs count as; none for the ones that count as
-	// none, and for the record across several tricks.
+	// none.
 	Prop          dbgen.NullPropKind
 	Metric        dbgen.Metric
 	TotalAttempts int64
@@ -89,6 +89,7 @@ func (s *StatsService) CombinedStats(ctx context.Context, owner pgtype.UUID, tri
 	out := make([]MetricStats, len(rows))
 	for i, r := range rows {
 		out[i] = MetricStats{
+			Prop:            r.Prop,
 			Metric:          r.Metric,
 			TotalAttempts:   r.TotalAttempts,
 			TotalValue:      numericToFloat64(r.TotalValue),

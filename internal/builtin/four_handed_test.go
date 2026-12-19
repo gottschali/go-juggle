@@ -140,6 +140,10 @@ func TestSeedFourHanded(t *testing.T) {
 		stored += len(must.OK(q.ListReferencesForTrick(ctx, it.TrickID))(t))
 	}
 	assert.Len(t, fourHandedEdges(must.OK(parseFourHanded(fourHandedTXT))(t)), stored, "every edge stored once")
+	// A list seeded with older text, as in a database from before.
+	require.NoError(t, q.SetBuiltinListText(ctx, dbgen.SetBuiltinListTextParams{
+		ID: list.ID, Description: Text("An older description"), Icon: list.Icon,
+	}))
 	_, err := NewSeeder(q).fourHanded(ctx, system.ID)
 	require.NoError(t, err, "seeding again")
 	again := 0
@@ -147,6 +151,9 @@ func TestSeedFourHanded(t *testing.T) {
 		again += len(must.OK(q.ListReferencesForTrick(ctx, it.TrickID))(t))
 	}
 	assert.Equal(t, stored, again, "seeding again adds no edges")
+	assert.Equal(t, fourHandedDescription,
+		must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: FourHandedList}))(t).Description.String,
+		"seeding again brings the description up to date")
 	assert.Equal(t, int16(7), grail.NumProps.Int16)
 	assert.Equal(t, dbgen.TrickVisibilityPrivate, grail.Visibility, "kept out of the community catalog")
 	assert.Equal(t, "club", *service.DecodeAnimation(grail.Animation).Prop)

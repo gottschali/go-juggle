@@ -55,13 +55,13 @@ import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './Tric
 import { useUrlState } from '../lib/urlState'
 import { useMyProps } from '../hooks/useMyProps'
 import { propKinds as allPropKinds, type PropKind } from '../lib/props'
-
-/** Props in the filter's order. */
-const orderedKinds = (kinds: readonly PropKind[]) => allPropKinds.filter((k) => kinds.includes(k))
 import { dangerColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { loadingText, failedText } from '../lib/translationText'
+
+/** Props in the filter's order. */
+const orderedKinds = (kinds: readonly PropKind[]) => allPropKinds.filter((k) => kinds.includes(k))
 
 /**
  * The library table's view, kept in the URL: every field of TrickTableView

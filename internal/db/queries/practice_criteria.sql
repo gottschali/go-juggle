@@ -62,7 +62,6 @@ WITH session_bests AS (
       AND deleted_at IS NULL AND max_value IS NOT NULL
       AND performed_at >= sqlc.arg(since)
       AND (NOT sqlc.arg(one_side)::boolean OR side = sqlc.narg(side))
-      AND (sqlc.narg(prop)::prop_kind IS NULL OR prop = sqlc.narg(prop))
     GROUP BY metric, bucket
 )
 SELECT

@@ -321,11 +321,24 @@ func performedAt(date time.Time, loc *time.Location) time.Time {
 	return time.Date(date.Year(), date.Month(), date.Day(), 12, 0, 0, 0, loc)
 }
 
-// logKey identifies a result for spotting one already logged. A logged
-// result that names no prop is keyed without one, and so matches a result
-// of any prop: it may be from an import before props.
-func logKey(metric dbgen.Metric, value float64, at time.Time, loc *time.Location, prop dbgen.NullPropKind) string {
-	return fmt.Sprintf("%s|%g|%s|%s", metric, math.Round(value*1000)/1000, at.In(loc).Format(time.DateOnly), prop.PropKind)
+// logKey identifies a result for spotting one already logged, with its
+// prop ("" for none).
+func logKey(metric dbgen.Metric, value float64, at time.Time, loc *time.Location, prop dbgen.PropKind) string {
+	return fmt.Sprintf("%s|%g|%s|%s", metric, math.Round(value*1000)/1000, at.In(loc).Format(time.DateOnly), prop)
+}
+
+// anyProp keys a logged result under every prop, for a row that names none.
+const anyProp dbgen.PropKind = "*"
+
+// alreadyLogged reports whether a result is among the logged ones. Where
+// either names no prop, the prop doesn't tell them apart: the log may be
+// from an import before props, the row from a file without them.
+func alreadyLogged(have map[string]bool, l ImportLog, loc *time.Location) bool {
+	key := func(p dbgen.PropKind) bool { return have[logKey(l.Metric, l.Value, l.PerformedAt, loc, p)] }
+	if !l.Prop.Valid {
+		return key(anyProp)
+	}
+	return key(l.Prop.PropKind) || key("")
 }
 
 type importMatchKey struct {
@@ -382,7 +395,8 @@ func (s *ImportService) loggedResults(ctx context.Context, user, trickID pgtype.
 	have := map[string]bool{}
 	for _, l := range logged {
 		if v := numericToFloat64(l.MaxValue); v != nil {
-			have[logKey(l.Metric, *v, l.PerformedAt.Time, loc, l.Prop)] = true
+			have[logKey(l.Metric, *v, l.PerformedAt.Time, loc, l.Prop.PropKind)] = true
+			have[logKey(l.Metric, *v, l.PerformedAt.Time, loc, anyProp)] = true
 		}
 	}
 	return have, nil
@@ -517,8 +531,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		}
 		for j := range trick.Logs {
 			l := &trick.Logs[j]
-			l.Duplicate = have[logKey(l.Metric, l.Value, l.PerformedAt, loc, l.Prop)] ||
-				have[logKey(l.Metric, l.Value, l.PerformedAt, loc, dbgen.NullPropKind{})]
+			l.Duplicate = alreadyLogged(have, *l, loc)
 		}
 	}
 	return plan, nil

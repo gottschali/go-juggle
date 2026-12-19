@@ -100,17 +100,25 @@ func bothHandsCurrent(left, right *float64) *float64 {
 
 // countLogProps gives the logs of one trick that don't say their prop the
 // trick's, which they count as, so a goal with a prop can read them.
-func countLogProps(ctx context.Context, q *dbgen.Queries, trickID pgtype.UUID, logs []dbgen.PracticeLog) error {
-	prop, err := q.GetTrickProp(ctx, trickID)
-	if err != nil {
-		return fmt.Errorf("goal: trick prop: %w", err)
-	}
+func countLogProps(trickProp dbgen.NullPropKind, logs []dbgen.PracticeLog) {
 	for i := range logs {
 		if !logs[i].Prop.Valid {
-			logs[i].Prop = prop
+			logs[i].Prop = trickProp
 		}
 	}
-	return nil
+}
+
+// trickProps reads the props of tricks in one query.
+func trickProps(ctx context.Context, q *dbgen.Queries, tricks []pgtype.UUID) (map[pgtype.UUID]dbgen.NullPropKind, error) {
+	rows, err := q.TrickProps(ctx, tricks)
+	if err != nil {
+		return nil, fmt.Errorf("goal: trick props: %w", err)
+	}
+	props := make(map[pgtype.UUID]dbgen.NullPropKind, len(rows))
+	for _, r := range rows {
+		props[r.ID] = r.Prop
+	}
+	return props, nil
 }
 
 func goalReadsSide(goal, log dbgen.NullHandSide) bool {
@@ -310,6 +318,10 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 	if err != nil {
 		return nil, err
 	}
+	props, err := trickProps(ctx, s.q, tricks)
+	if err != nil {
+		return nil, err
+	}
 	var out []GoalAchievement
 	for _, g := range views {
 		if !g.Achieved {
@@ -327,9 +339,7 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 				return nil, fmt.Errorf("goal: achievements: %w", err)
 			}
 			slices.Reverse(trickLogs)
-			if err := countLogProps(ctx, s.q, g.TrickID, trickLogs); err != nil {
-				return nil, err
-			}
+			countLogProps(props[g.TrickID], trickLogs)
 			logs[g.TrickID] = trickLogs
 		}
 		if at, ok := achievedSince(g.Goal, trickLogs, rates[g.TrickID].CatchesPerMinute); ok {

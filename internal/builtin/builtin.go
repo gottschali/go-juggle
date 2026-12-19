@@ -76,7 +76,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "12"
+const seedVersion = "13"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -354,14 +354,16 @@ func (s *Seeder) Trick(
 	return trick, nil
 }
 
-// List gets or creates a list and makes sure it holds tricks, in order.
-// Tricks already on it stay put; missing ones are appended.
+// List gets or creates a list and makes sure it holds tricks, in order,
+// with the data's description and icon. Tricks already on it stay put;
+// missing ones are appended.
 func (s *Seeder) List(
 	ctx context.Context, owner pgtype.UUID, name, description, icon string,
 	visibility dbgen.ListVisibility, tricks []pgtype.UUID,
 ) error {
 	list, err := s.Q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner, Name: name})
-	if errors.Is(err, pgx.ErrNoRows) {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		id := NewUUID()
 		list, err = s.Q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
 			ID:          id,
@@ -377,8 +379,15 @@ func (s *Seeder) List(
 			return fmt.Errorf("create list: %w", err)
 		}
 		log.Printf("created list %q", name)
-	} else if err != nil {
+	case err != nil:
 		return fmt.Errorf("look up list: %w", err)
+	case list.Description != Text(description) || list.Icon != Text(icon):
+		// The data is the list's text, as it is a built-in trick's.
+		if err := s.Q.SetBuiltinListText(ctx, dbgen.SetBuiltinListTextParams{
+			ID: list.ID, Description: Text(description), Icon: Text(icon),
+		}); err != nil {
+			return fmt.Errorf("list text: %w", err)
+		}
 	}
 
 	items, err := s.Q.ListTrickListItems(ctx, list.ID)

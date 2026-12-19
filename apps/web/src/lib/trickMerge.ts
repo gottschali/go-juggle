@@ -4,9 +4,10 @@
 import type { Trick, TrickInput } from '../api/types'
 import i18next from 'i18next'
 import { noun } from './noun'
+import { propLabels, type PropKind } from './props'
 
 /** The fields a merge picks, one value each. */
-export type MergeField = 'name' | 'siteswap' | 'description' | 'difficulty' | 'numProps'
+export type MergeField = 'name' | 'siteswap' | 'description' | 'difficulty' | 'numProps' | 'prop'
 
 export const mergeFields: { field: MergeField; label: string }[] = [
   {
@@ -39,9 +40,19 @@ export const mergeFields: { field: MergeField; label: string }[] = [
       return noun('prop', 2, 'title')
     },
   },
+  {
+    field: 'prop',
+    get label() {
+      return i18next.t('tricks.detail.juggledWith')
+    },
+  },
 ]
 
 type Value = string | number
+
+/** A field's value as the merge dialog shows it. */
+export const fieldText = (field: MergeField, v: Value): string =>
+  field === 'prop' ? propLabels[v as PropKind] : String(v)
 
 /** The distinct values the tricks have for field, in trick order; blanks left out. */
 export function fieldValues(tricks: Trick[], field: MergeField): Value[] {
@@ -90,5 +101,7 @@ export function mergedInput(picks: Partial<Record<MergeField, Value>>): TrickInp
     description: text(picks.description),
     difficulty: num(picks.difficulty),
     numProps: num(picks.numProps),
+    // The update writes every field as sent, so a prop left out would clear it.
+    prop: picks.prop == null ? undefined : (picks.prop as PropKind),
   }
 }

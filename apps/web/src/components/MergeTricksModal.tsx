@@ -8,6 +8,7 @@ import { MergeIcon } from '../icons'
 import {
   conflictingFields,
   defaultPicks,
+  fieldText,
   fieldValues,
   mergedInput,
   mergeFields,
@@ -121,7 +122,7 @@ export function MergeTricksModal({
               >
                 <Stack gap={4} mt={4}>
                   {fieldValues(tricks, field).map((v) => (
-                    <Radio key={String(v)} value={String(v)} label={String(v)} />
+                    <Radio key={String(v)} value={String(v)} label={fieldText(field, v)} />
                   ))}
                 </Stack>
               </Radio.Group>
@@ -142,7 +143,7 @@ export function MergeTricksModal({
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm" lineClamp={2}>
-                      {String(picks[field])}
+                      {fieldText(field, picks[field] as string | number)}
                     </Text>
                   </Table.Td>
                 </Table.Tr>

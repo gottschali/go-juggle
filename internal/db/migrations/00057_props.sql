@@ -33,10 +33,14 @@ SET prop = (
 
 -- A session holds one summary per trick, metric and prop: balls and clubs
 -- of the same trick are two summaries. The comparison is on the log's own
--- prop, not the trick's.
+-- prop, not the trick's; two that name none are the same key, which takes
+-- an index of their own (NULLS NOT DISTINCT would also tie the summaries
+-- that belong to no session together).
 DROP INDEX practice_log_summary_unique_idx;
 CREATE UNIQUE INDEX practice_log_summary_unique_idx ON practice_log (session_id, trick_id, metric, prop)
     WHERE grain = 'summary' AND deleted_at IS NULL;
+CREATE UNIQUE INDEX practice_log_summary_no_prop_unique_idx ON practice_log (session_id, trick_id, metric)
+    WHERE grain = 'summary' AND deleted_at IS NULL AND prop IS NULL;
 
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION practice_log_guard() RETURNS trigger AS $$
@@ -174,6 +178,7 @@ END;
 $$ LANGUAGE plpgsql;
 -- +goose StatementEnd
 
+DROP INDEX practice_log_summary_no_prop_unique_idx;
 DROP INDEX practice_log_summary_unique_idx;
 CREATE UNIQUE INDEX practice_log_summary_unique_idx ON practice_log (session_id, trick_id, metric)
     WHERE grain = 'summary' AND deleted_at IS NULL;

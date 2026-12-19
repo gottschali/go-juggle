@@ -139,3 +139,7 @@ RETURNING *;
 
 -- name: SoftDeleteTrickList :exec
 UPDATE trick_lists SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3, header_media_id = NULL WHERE id = $1;
+
+-- name: SetBuiltinListText :exec
+-- Brings a built-in list's description and icon in line with its data.
+UPDATE trick_lists SET description = sqlc.narg(description), icon = sqlc.narg(icon) WHERE id = $1;
