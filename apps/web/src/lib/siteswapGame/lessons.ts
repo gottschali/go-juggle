@@ -9,3 +9,16 @@ export const DEMO_MAX_HEIGHT = 5
 
 /** How many 3s the timing lesson asks for. */
 export const TIMING_THROWS = 8
+
+/**
+ * The second lesson, a step at a time and with no clock: the pattern each
+ * step is played in, and how many of its throws are asked for. A single
+ * high, middle and low throw, two in a row, then a 0, a hole.
+ */
+export const FIRST_THROWS: { throws: number[]; count: number }[] = [
+  { throws: [5, 3, 1], count: 1 },
+  { throws: [4, 4, 1], count: 1 },
+  { throws: [1, 4, 4], count: 1 },
+  { throws: [5, 3, 1], count: 2 },
+  { throws: [5, 5, 5, 0, 0], count: 5 },
+]

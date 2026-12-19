@@ -108,11 +108,12 @@ import {
   swipeHeight,
 } from '../lib/siteswapGame/swipe'
 import { SwipeScale, SwipeZones } from './GameSwipeOverlays'
-import { DemoCue, GameTutorialTry } from './GameTutorial'
+import { DemoCue, HoleCue } from './GameTutorial'
 import {
   DEMO_MAX_HEIGHT,
   DEMO_PATTERN,
   DEMO_THROW,
+  FIRST_THROWS,
   TIMING_THROWS,
 } from '../lib/siteswapGame/lessons'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
@@ -302,8 +303,13 @@ export default function SiteswapGamePanel() {
 
   const guided = mode === 'levels' && !hardcore && lesson < LESSONS
   const demo = guided && lesson === 0
+  const firstThrows = guided && lesson === 1
+  // Which of the first throws the second lesson is at.
+  const [sub, setSub] = useState(0)
+  const paced = firstThrows ? FIRST_THROWS[sub] : undefined
   const timing = guided && lesson === 2
   const goToLesson = (next: number) => {
+    setSub(0)
     saveLessons(next)
     setLesson(next)
   }
@@ -317,6 +323,15 @@ export default function SiteswapGamePanel() {
         maxHeight: DEMO_MAX_HEIGHT,
         required: { throws: DEMO_PATTERN, loop: false },
         beatSeconds: 0.9,
+      }
+    }
+    if (firstThrows) {
+      // The same stage, one throw at a time and no clock.
+      return {
+        props: 3,
+        maxHeight: DEMO_MAX_HEIGHT,
+        required: { throws: FIRST_THROWS[sub].throws, loop: false },
+        beatSeconds: 1,
       }
     }
     if (timing) {
@@ -349,6 +364,8 @@ export default function SiteswapGamePanel() {
     }
   }, [
     demo,
+    firstThrows,
+    sub,
     timing,
     mode,
     level,
@@ -434,6 +451,24 @@ export default function SiteswapGamePanel() {
     setLevelPattern(generateLevelPattern(LEVELS[index]))
     setAssistChoice(null)
   }
+
+  const lessonTitle = demo
+    ? t('game.tutorial.demoTitle')
+    : paced
+      ? t('game.tutorial.tryTitle', { done: sub + 1, total: FIRST_THROWS.length })
+      : t('game.tutorial.timingTitle')
+  const [first, second] = paced ? FIRST_THROWS[sub].throws : []
+  const lessonText = demo
+    ? t(touch ? 'game.tutorial.demoTouch' : 'game.tutorial.demoKeys', {
+        throw: throwToChar(DEMO_THROW),
+      })
+    : paced
+      ? FIRST_THROWS[sub].throws.includes(0)
+        ? t('game.tutorial.hole')
+        : paced.count === 2
+          ? t('game.tutorial.twoInARow', { first, second })
+          : `${t(touch ? 'game.tutorial.throwSwipe' : 'game.tutorial.throwKey', { target: first })} ${t('game.tutorial.noClock')}`
+      : t('game.tutorial.timing', { count: TIMING_THROWS, throw: throwToChar(DEMO_THROW) })
 
   const changeMode = (next: Mode) => {
     navigate({ pathname: `/apps/game/${next}`, search: window.location.search })
@@ -670,23 +705,10 @@ export default function SiteswapGamePanel() {
         </Group>
       </Group>
 
-      {guided && lesson !== 1 && (
-        <Alert
-          color={accentColor}
-          icon={<NoticeIcon />}
-          title={t(demo ? 'game.tutorial.demoTitle' : 'game.tutorial.timingTitle')}
-        >
+      {guided && (
+        <Alert color={accentColor} icon={<NoticeIcon />} title={lessonTitle}>
           <Stack gap="xs">
-            <Text size="sm">
-              {demo
-                ? t(touch ? 'game.tutorial.demoTouch' : 'game.tutorial.demoKeys', {
-                    throw: throwToChar(DEMO_THROW),
-                  })
-                : t('game.tutorial.timing', {
-                    count: TIMING_THROWS,
-                    throw: throwToChar(DEMO_THROW),
-                  })}
-            </Text>
+            <Text size="sm">{lessonText}</Text>
             <Group justify="space-between">
               {demo ? (
                 <Button onClick={() => goToLesson(1)}>{t('game.tutorial.nextLesson')}</Button>
@@ -700,9 +722,7 @@ export default function SiteswapGamePanel() {
           </Stack>
         </Alert>
       )}
-      {guided && lesson === 1 ? (
-        <GameTutorialTry onDone={() => goToLesson(2)} onSkip={finishTutorial} />
-      ) : mode === 'pattern' && !setup ? (
+      {mode === 'pattern' && !setup ? (
         <Alert color={dangerColor}>
           {patternTooHigh ? t('game.goesThrows') : t('game.enterValidVanilla')}
         </Alert>
@@ -712,7 +732,7 @@ export default function SiteswapGamePanel() {
         </Group>
       ) : (
         <GameRun
-          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}|${lesson}`}
+          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}|${lesson}|${sub}`}
           mode={mode}
           level={level}
           graph={graph}
@@ -721,6 +741,8 @@ export default function SiteswapGamePanel() {
           auto={auto}
           demo={demo}
           lesson={guided}
+          paced={paced?.count}
+          onPacedDone={() => (sub + 1 < FIRST_THROWS.length ? setSub(sub + 1) : goToLesson(2))}
           immersive={immersive}
           metronome={metronome}
           advanced={advanced}
@@ -750,6 +772,10 @@ interface GameRunProps {
   demo: boolean
   /** One of the lessons before level 1: no level text, and Next goes on to the next lesson. */
   lesson: boolean
+  /** A lesson's throws one at a time with no clock: how many are asked for. */
+  paced?: number
+  /** The throws of a paced run are made. */
+  onPacedDone: () => void
   /** Fill the screen (phones): a small reel above, the stage to swipe on, the keys below. */
   immersive: boolean
   metronome: boolean
@@ -778,6 +804,8 @@ function GameRun({
   auto,
   demo,
   lesson,
+  paced,
+  onPacedDone,
   immersive,
   metronome,
   advanced,
@@ -856,7 +884,7 @@ function GameRun({
   }
 
   // The clock: each frame plays the beats that have fallen due.
-  const playing = state.status === 'playing'
+  const playing = state.status === 'playing' && !paced
   useEffect(() => {
     if (!playing || paused) return
     let frame = 0
@@ -878,6 +906,56 @@ function GameRun({
     // `advance` only reads refs and the graph, which are fixed for a run.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, paused, mode])
+
+  // A paced run: the game waits for each throw, then plays that beat out.
+  const [pacedHint, setPacedHint] = useState<string>()
+  const [animating, setAnimating] = useState(false)
+  const pacedDone = paced !== undefined && state.beat >= paced
+  const pacedDue = paced !== undefined ? requiredAt(state.required, state.beat) : undefined
+  const playOut = (key: string | null) => {
+    const next = step(graph, state, key)
+    const from = state.beat
+    const started = performance.now()
+    const beatMs = 800
+    setAnimating(true)
+    setState(next)
+    let frame = 0
+    const run = () => {
+      const progress = Math.min((performance.now() - started) / beatMs, 1)
+      setBeat(from + progress * (next.beat - from))
+      if (progress < 1) frame = requestAnimationFrame(run)
+      else setAnimating(false)
+    }
+    frame = requestAnimationFrame(run)
+    return () => cancelAnimationFrame(frame)
+  }
+  const pacedPress = (key: string) => {
+    if (animating || pacedDone || pacedDue === undefined || pacedDue === 0) return
+    const height = throwHeight(key)
+    if (height === null) return
+    if (height !== pacedDue) {
+      setPacedHint(t('game.tutorial.wrongThrow', { got: throwToChar(height), target: pacedDue }))
+      return
+    }
+    setPacedHint(undefined)
+    playOut(key)
+  }
+  // A 0 is a hole: nothing to throw, so the beat passes by itself.
+  useEffect(() => {
+    if (paced === undefined || animating || pacedDone || pacedDue !== 0) return
+    const id = setTimeout(() => playOut(null), 1500)
+    return () => clearTimeout(id)
+    // `playOut` reads the state it is made for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paced, animating, pacedDone, pacedDue, state.beat])
+  // The throws asked for are made: on to the next.
+  useEffect(() => {
+    if (!pacedDone || animating) return
+    const id = setTimeout(onPacedDone, 900)
+    return () => clearTimeout(id)
+    // `onPacedDone` is a new function on every render of the panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pacedDone, animating])
 
   const press = useCallback(
     (key: string, at: number) => {
@@ -914,6 +992,13 @@ function GameRun({
     },
     [graph, state, assist, valid, setup.beatSeconds],
   )
+  /** A throw keyed or swiped in: on the beat, or in a paced run when the game is waiting for it. */
+  const throwKey = (key: string, at: number) =>
+    paced !== undefined ? pacedPress(key) : press(key, at)
+  const throwKeyRef = useRef(throwKey)
+  useEffect(() => {
+    throwKeyRef.current = throwKey
+  })
 
   // Playing itself, the run starts as soon as it is shown, with the pattern's first throw.
   useEffect(() => {
@@ -953,7 +1038,7 @@ function GameRun({
       if (event.key.length === 1 && throwHeight(event.key) !== null) {
         event.preventDefault()
         setSwiped(false)
-        press(event.key, event.timeStamp)
+        throwKeyRef.current(event.key, event.timeStamp)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -962,6 +1047,7 @@ function GameRun({
 
   // Swipes: the hand that throws on the beat a swipe is made for.
   const handFor = (at: number): 0 | 1 => {
+    if (paced !== undefined) return (state.beat % 2) as 0 | 1
     const current = run.current
     const index = current ? Math.floor((at - current.startedAt) / current.beatMs) + 1 : 0
     return (index % 2) as 0 | 1
@@ -997,6 +1083,10 @@ function GameRun({
       maxHeight: graph.maxHeight,
       hand: from.hand,
     })
+    if (wrongSide && paced !== undefined) {
+      setPacedHint(t('game.tutorial.wrongSide'))
+      return
+    }
     const current = run.current
     if (wrongSide && current && current.state.status === 'playing' && !auto) {
       // A swipe from the hand that is not throwing is an error, like a wrong key.
@@ -1015,7 +1105,12 @@ function GameRun({
       // With only valid throws keyable, a swipe resolves to one of them.
       valid: assist === 3 ? valid : undefined,
       // The throw the reel shows as due: a swipe near it is taken for it.
-      due: current ? requiredAt(current.state.required, current.state.beat) : undefined,
+      due:
+        paced !== undefined
+          ? pacedDue
+          : current
+            ? requiredAt(current.state.required, current.state.beat)
+            : undefined,
     })
     if (isMobile && !immersive && !demo && (height === null || auto)) {
       // A tap rather than a swipe: go full screen, where the stage is big enough to swipe on.
@@ -1024,13 +1119,19 @@ function GameRun({
     }
     if (height !== null && !auto) {
       setSwiped(true)
-      press(throwToChar(height), e.timeStamp)
+      throwKey(throwToChar(height), e.timeStamp)
     }
   }
 
   const reelTokens = useMemo(
-    () => reelTokensFor(state.required, state.history),
-    [state.required, state.history],
+    () =>
+      reelTokensFor(
+        paced !== undefined && state.required
+          ? { ...state.required, throws: state.required.throws.slice(0, paced) }
+          : state.required,
+        state.history,
+      ),
+    [state.required, state.history, paced],
   )
   // The graph only grows as you play, so the drawing does not jump around:
   // the states within a throw of the pattern's own and of every state visited.
@@ -1153,8 +1254,17 @@ function GameRun({
           due={requiredAt(state.required, state.beat)}
         />
       )}
-      {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
-      {state.status === 'ready' && !auto && !touch && (
+      {paced !== undefined && touch && !pacedDone && !animating && (
+        <SwipeZones activeHand={state.beat % 2} />
+      )}
+      {paced !== undefined && pacedDue === 0 && !pacedDone && <HoleCue />}
+      {paced !== undefined && pacedDone && (
+        <StageBanner tone="done">{t('game.tutorial.niceOne')}</StageBanner>
+      )}
+      {paced === undefined && state.status === 'ready' && !auto && touch && (
+        <SwipeZones activeHand={state.beat % 2} />
+      )}
+      {paced === undefined && state.status === 'ready' && !auto && !touch && (
         <StageBanner>{t('game.pressKeyStart')}</StageBanner>
       )}
       {state.status === 'over' && state.reason && (
@@ -1168,7 +1278,7 @@ function GameRun({
           {touch ? t('game.tapStageTry') : t('game.pressEnterClick')}
         </StageBanner>
       )}
-      {state.status === 'complete' && (
+      {state.status === 'complete' && paced === undefined && (
         <StageBanner tone="done">
           {lesson
             ? t('game.tutorial.lessonDone')
@@ -1183,7 +1293,7 @@ function GameRun({
       {touch && !auto && (state.status === 'ready' || state.status === 'playing') && (
         <SwipeScale maxHeight={graph.maxHeight} />
       )}
-      {(state.status === 'ready' || state.status === 'playing') && (
+      {(state.status === 'ready' || state.status === 'playing') && !pacedDone && (
         <DueThrow height={requiredAt(state.required, state.beat)} />
       )}
       {/* Full screen, the hearts sit in the stage's empty top corner: the bar above is full. */}
@@ -1217,7 +1327,12 @@ function GameRun({
   const diagram = !immersive ? failureDiagram(state) : null
   const messages = (
     <>
-      {state.status === 'ready' && (
+      {pacedHint && (
+        <Text c={dangerColor} ta="center" role="alert">
+          {pacedHint}
+        </Text>
+      )}
+      {state.status === 'ready' && paced === undefined && (
         <Stack gap={2}>
           <Text ta="center" c="dimmed" size={immersive ? 'sm' : undefined}>
             {mode === 'levels' &&
@@ -1285,7 +1400,7 @@ function GameRun({
             size={immersive ? 'compact-xl' : 'compact-lg'}
             onPointerDown={(e) => {
               setSwiped(false)
-              press(key, e.timeStamp)
+              throwKey(key, e.timeStamp)
             }}
             tabIndex={-1}
           >
@@ -1296,6 +1411,7 @@ function GameRun({
     </Group>
   )
   const nextLevel = state.status === 'complete' &&
+    paced === undefined &&
     mode === 'levels' &&
     (lesson || level.number < LEVELS.length) && (
       <Group justify="center">
@@ -1360,7 +1476,7 @@ function GameRun({
         </Group>
         {announcer}
         {stageView}
-        {assist >= 1 && !auto && <TimingWindow progress={windowProgress} />}
+        {assist >= 1 && !auto && paced === undefined && <TimingWindow progress={windowProgress} />}
         {messages}
         {nextLevel}
         {autoControls || keypad}
@@ -1374,7 +1490,9 @@ function GameRun({
       <Group wrap="nowrap" align="stretch" gap="sm">
         <Paper p="sm" style={{ flex: 1, minWidth: 0 }}>
           {stageView}
-          {assist >= 1 && !auto && <TimingWindow progress={windowProgress} />}
+          {assist >= 1 && !auto && paced === undefined && (
+            <TimingWindow progress={windowProgress} />
+          )}
         </Paper>
         {showReel && (
           <Paper p="xs" w={96} style={{ flexShrink: 0, alignSelf: 'center' }}>
@@ -1411,7 +1529,7 @@ function GameRun({
       )}
 
       <Text size="sm" c="dimmed">
-        {demo ? null : auto ? t('game.spacePausesResumes') : t('game.keyThrowBefore')}
+        {lesson ? null : auto ? t('game.spacePausesResumes') : t('game.keyThrowBefore')}
       </Text>
     </Stack>
   )
