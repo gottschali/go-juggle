@@ -7,7 +7,7 @@
   ],
   "tricks": {
     "cascade": {
-      "props": 3, "difficulty": 1, "tagIds": ["warmup"],
+      "props": 3, "prop": "balls", "difficulty": 1, "tagIds": ["warmup"],
       "pattern": { "props": 3, "period": 1, "maxHeight": 3, "heights": [3], "multiplex": 1, "jugglers": 1,
         "isExcited": false, "isPrime": true, "isMultiplex": false, "isSync": false, "isPassing": false,
         "orbits": ["3"], "isScramblable": true, "difficulty": 1, "catchesPerPeriod": 1,
@@ -48,7 +48,7 @@
         "orbits": ["9"], "isScramblable": true, "difficulty": 9, "catchesPerPeriod": 15,
         "catchesPerMinute": 120, "composition": ["9", "9"] }
     },
-    "mills mess": { "props": 3, "difficulty": 5, "tagIds": ["warmup"], "pattern": null },
+    "mills mess": { "props": 3, "prop": "clubs", "difficulty": 5, "tagIds": ["warmup"], "pattern": null },
     "no props": { "props": null, "difficulty": null, "tagIds": [], "pattern": null }
   },
   "cases": [
@@ -61,6 +61,16 @@
       "name": "at most five balls and a 4 in the pattern (#147's example)",
       "constraints": { "props": [1, 2, 3, 4, 5], "pattern": { "heights": { "4": "must" } } },
       "keep": ["744", "box"]
+    },
+    {
+      "name": "prop kinds, a trick without a prop done with anything",
+      "constraints": { "propKinds": ["clubs"] },
+      "keep": ["531", "744", "box", "multiplex", "long", "mills mess", "no props"]
+    },
+    {
+      "name": "several prop kinds",
+      "constraints": { "propKinds": ["balls", "rings"] },
+      "keep": ["cascade", "531", "744", "box", "multiplex", "long", "no props"]
     },
     {
       "name": "prop counts, a trick without one dropping out",

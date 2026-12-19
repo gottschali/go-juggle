@@ -53,6 +53,7 @@ import { parsePassingInterface } from './passingInterface'
 import { RHYTHMS } from './polyrhythm'
 import { DEFAULT_SORTERS, parseSorters, serializeSorters, type SortCriterion } from './sortOrder'
 import { MAX_DIFFICULTY, MIN_DIFFICULTY } from './trickFilter'
+import { propKinds, type PropKind } from './props'
 
 /** Text typed into a field: the URL follows once typing pauses. */
 const TYPED: Options = { limitUrlUpdates: debounce(300) }
@@ -98,6 +99,13 @@ const parseAsCounts = createParser<number[]>({
 /** Ids, `a,b`. */
 const parseAsIds = createParser<string[]>({
   parse: (v) => v.split(',').filter(Boolean),
+  serialize: (v) => v.join(','),
+  eq: (a, b) => a.join(',') === b.join(','),
+})
+
+/** Prop kinds, `clubs,rings`; unknown ones are dropped. */
+const parseAsPropKinds = createParser<PropKind[]>({
+  parse: (v) => v.split(',').filter((k): k is PropKind => propKinds.includes(k as PropKind)),
   serialize: (v) => v.join(','),
   eq: (a, b) => a.join(',') === b.join(','),
 })
@@ -259,6 +267,8 @@ export const urlParams = {
     TAB,
   ),
   trickProps: param('props', parseAsCounts, [] as number[]),
+  /** Prop kinds a trick is done with; a trick without a prop always matches. */
+  trickPropKinds: param('propKind', parseAsPropKinds, [] as PropKind[]),
   /** Tags a trick must all carry; a tag's link (libraryHref) opens the library with one. */
   trickTags: param('tag', parseAsIds, [] as string[]),
   trickDifficulty: param('difficulty', parseAsRange, [MIN_DIFFICULTY, MAX_DIFFICULTY] as [

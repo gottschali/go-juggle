@@ -1,8 +1,9 @@
-import { ActionIcon, Button, Group, MultiSelect, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Chip, Group, MultiSelect, Stack, Text, Tooltip } from '@mantine/core'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Tag } from '../api/types'
-import { FilterIcon, ResetIcon } from '../icons'
+import { FilterIcon, propIcons, ResetIcon } from '../icons'
 import { emptyPatternFilter } from '../lib/patternFilter'
+import { propKinds, propLabels, type PropKind } from '../lib/props'
 import { compilePatternQuery, looseOptionsFilter } from '../lib/search'
 import {
   advancedFilterCount,
@@ -131,6 +132,46 @@ export function TrickPropsFilter({
   )
 }
 
+/** The prop kinds a trick is done with; a trick without a prop always matches. */
+export function TrickPropKindFilter({
+  value,
+  onChange,
+}: {
+  value: PropKind[]
+  onChange: (value: PropKind[]) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div>
+      <Text size="sm" fw={600} mb={4} lh={1.3}>
+        {t('tricks.detail.juggledWith')}
+      </Text>
+      <Chip.Group
+        multiple
+        value={value}
+        onChange={(kinds) => onChange(propKinds.filter((k) => kinds.includes(k)))}
+      >
+        <Group gap={6}>
+          {propKinds.map((kind) => {
+            const Icon = propIcons[kind]
+            return (
+              <Chip key={kind} value={kind} size="xs">
+                <Group component="span" gap={4} wrap="nowrap">
+                  <Icon size={12} aria-hidden />
+                  {propLabels[kind]}
+                </Group>
+              </Chip>
+            )
+          })}
+        </Group>
+      </Chip.Group>
+      <Text size="xs" c="dimmed" mt={4}>
+        {t('filters.bar.trickWithoutProp')}
+      </Text>
+    </div>
+  )
+}
+
 /** Common layout and actions for library and community trick filters. */
 export function TrickFilterToolbar({
   children,
@@ -193,6 +234,7 @@ function TrickAdvancedFilters({
       onReset={() =>
         onChange({
           ...filter,
+          propKinds: emptyTrickFilter.propKinds,
           difficulty: emptyTrickFilter.difficulty,
           pattern: emptyPatternFilter,
           practice: filter.practice ? {} : undefined,
@@ -203,6 +245,10 @@ function TrickAdvancedFilters({
         Boolean(filter.practice?.record || filter.practice?.practiced)
       }
     >
+      <TrickPropKindFilter
+        value={filter.propKinds}
+        onChange={(propKinds) => onChange({ ...filter, propKinds })}
+      />
       <Stack gap="xs">
         <FilterRange
           label={t('common.difficulty')}

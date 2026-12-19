@@ -6,6 +6,7 @@ import {
   type PatternFilter,
 } from './patternFilter'
 import { practiceFilterRequest, type PracticeFilterFields } from './practiceFilter'
+import type { PropKind } from './props'
 import { compilePatternQuery } from './search'
 
 /** A trick as tables of tricks show it: with when it was last practiced, if ever. */
@@ -33,6 +34,11 @@ export interface TrickFilter {
   regex: boolean
   /** Prop counts to keep; a trick without one never matches a non-empty list. */
   props: number[]
+  /**
+   * Prop kinds to keep (doc/adr/0014). A trick without a prop is done with
+   * anything, so it matches every list.
+   */
+  propKinds: PropKind[]
   /** Tags a trick must all carry. */
   tagIds: string[]
   /** Published difficulty range, inclusive; the full 1-10 range doesn't filter. */
@@ -47,6 +53,7 @@ export const emptyTrickFilter: TrickFilter = {
   search: '',
   regex: false,
   props: [],
+  propKinds: [],
   tagIds: [],
   difficulty: [MIN_DIFFICULTY, MAX_DIFFICULTY],
   pattern: emptyPatternFilter,
@@ -63,6 +70,7 @@ export function advancedFilterCount(f: TrickFilter) {
   const practice = practiceFilterRequest(f.practice ?? {})
   return (
     patternFilterCount(f.pattern) +
+    Number(f.propKinds.length > 0) +
     Number(difficultyNarrows(f.difficulty)) +
     Number(Boolean(practice.record)) +
     Number(Boolean(practice.practiced))
@@ -84,6 +92,8 @@ export function filterTricks<R extends TrickRow>(
     if (practiceMatches && !practiceMatches.has(trick.id)) return false
     if (!query.matches(trick.siteswap, trick.name)) return false
     if (filter.props.length > 0 && (trick.props == null || !filter.props.includes(trick.props)))
+      return false
+    if (filter.propKinds.length > 0 && trick.prop != null && !filter.propKinds.includes(trick.prop))
       return false
     if (filter.tagIds.length > 0) {
       const tags = tagsByTrick.get(trick.id) ?? []

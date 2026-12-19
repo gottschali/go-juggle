@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Anchor,
   Box,
+  Center,
   Group,
   Popover,
   SegmentedControl,
@@ -12,10 +13,12 @@ import {
   Title,
   Tooltip,
   useComputedColorScheme,
+  VisuallyHidden,
 } from '@mantine/core'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, SettingsIcon } from '../icons'
+import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, propIcons, SettingsIcon } from '../icons'
+import { propLabels, type PropKind } from '../lib/props'
 import { PatternAnimator } from '@gojuggle/animator-react'
 import type { Layers, PropStyle, PropType } from '@gojuggle/animator-three'
 import { animatorPalette, animatorPropColors, neutralColor } from '../colors'
@@ -34,7 +37,6 @@ import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
 import { useTranslation } from 'react-i18next'
-import i18next from 'i18next'
 import { noun } from '../lib/noun'
 
 // The embed shows the whole scene; layers and the camera are the full
@@ -42,26 +44,27 @@ import { noun } from '../lib/noun'
 const LAYERS: Layers = { props: true, hands: true, traces: true, body: true, floor: true }
 const STAGE_HEIGHT = 340
 
-const PROP_OPTIONS: { label: string; value: PropType }[] = [
-  {
-    get label() {
-      return noun('ball', 2, 'title')
-    },
-    value: 'ball',
-  },
-  {
-    get label() {
-      return i18next.t('animator.slot.rings')
-    },
-    value: 'ring',
-  },
-  {
-    get label() {
-      return i18next.t('animator.slot.clubs')
-    },
-    value: 'club',
-  },
+/** The props the animator draws, as the log form's prop picker shows them. */
+const PROP_KINDS: { value: PropType; kind: PropKind }[] = [
+  { value: 'ball', kind: 'balls' },
+  { value: 'ring', kind: 'rings' },
+  { value: 'club', kind: 'clubs' },
 ]
+
+const PROP_OPTIONS = PROP_KINDS.map(({ value, kind }) => {
+  const Icon = propIcons[kind]
+  return {
+    value,
+    label: (
+      <Tooltip label={propLabels[kind]}>
+        <Center>
+          <Icon size={16} aria-hidden />
+          <VisuallyHidden>{propLabels[kind]}</VisuallyHidden>
+        </Center>
+      </Tooltip>
+    ),
+  }
+})
 
 const propStyle = (type: PropType): PropStyle => ({
   type,

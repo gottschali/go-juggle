@@ -66,6 +66,7 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
   const [search, setSearch] = useUrlState('search')
   const [regex, setRegex] = useUrlState('regex')
   const [props, setProps] = useUrlState('trickProps')
+  const [propKinds, setPropKinds] = useUrlState('trickPropKinds')
   const [tagIds, setTagIds] = useUrlState('trickTags')
   const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
   const [pattern, setPattern] = useUrlState('trickPatternFilter')
@@ -75,7 +76,7 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
   const [page, setPage] = useUrlState('page')
   const [pageSize, setPageSize] = useUrlState('pageSize', DEFAULT_TRICK_PAGE_SIZE)
   const view: TrickTableView = {
-    filter: { search, regex, props, tagIds, difficulty, pattern, practice },
+    filter: { search, regex, props, propKinds, tagIds, difficulty, pattern, practice },
     sort,
     page,
     pageSize,
@@ -85,6 +86,7 @@ function useLibraryView(): [TrickTableView, (change: Partial<TrickTableView>) =>
       void setSearch(filter.search)
       void setRegex(filter.regex)
       void setProps(filter.props)
+      void setPropKinds(filter.propKinds)
       void setTagIds(filter.tagIds)
       void setDifficulty(filter.difficulty)
       void setPattern(filter.pattern)

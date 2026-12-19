@@ -6227,6 +6227,7 @@ export interface components {
         TrickConstraints: {
             difficulty: number[];
             pattern: components["schemas"]["PatternConstraints"];
+            propKinds?: ("balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other")[] | null;
             props: number[];
             tagIds: string[];
         };

@@ -21,6 +21,9 @@ import (
 type TrickConstraints struct {
 	// Prop counts to keep; a trick without one never matches a non-empty list.
 	Props []int `json:"props" nullable:"false"`
+	// Prop kinds to keep (doc/adr/0014); a trick without a prop is done
+	// with anything, so it matches every list.
+	PropKinds []string `json:"propKinds,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other"`
 	// Tags a trick must all carry.
 	TagIDs []string `json:"tagIds" nullable:"false"`
 	// Published difficulty range, inclusive; 1-10 doesn't filter.
@@ -222,12 +225,14 @@ func (c TrickConstraints) difficultyNarrows() bool {
 // Narrows is whether the constraints keep anything out at all; ones that
 // don't are stored as none.
 func (c TrickConstraints) Narrows() bool {
-	return len(c.Props) > 0 || len(c.TagIDs) > 0 || c.difficultyNarrows() || c.Pattern.narrows()
+	return len(c.Props) > 0 || len(c.PropKinds) > 0 || len(c.TagIDs) > 0 || c.difficultyNarrows() || c.Pattern.narrows()
 }
 
 // ConstrainedTrick is what TrickConstraints reads off a trick.
 type ConstrainedTrick struct {
-	Props      *int
+	Props *int
+	// PropKind is the prop the trick is done with; "" for anything.
+	PropKind   string
 	Difficulty *int
 	TagIDs     []string
 	Pattern    *SiteswapFacts
@@ -236,6 +241,9 @@ type ConstrainedTrick struct {
 // Matches is whether t keeps to the constraints.
 func (c TrickConstraints) Matches(t ConstrainedTrick) bool {
 	if len(c.Props) > 0 && (t.Props == nil || !slices.Contains(c.Props, *t.Props)) {
+		return false
+	}
+	if len(c.PropKinds) > 0 && t.PropKind != "" && !slices.Contains(c.PropKinds, t.PropKind) {
 		return false
 	}
 	for _, tag := range c.TagIDs {
@@ -342,7 +350,7 @@ func (s *TrickService) constrainedTricks(
 	}
 	out := make(map[pgtype.UUID]ConstrainedTrick, len(views))
 	for id, v := range views {
-		t := ConstrainedTrick{TagIDs: tags[id], Pattern: v.Pattern}
+		t := ConstrainedTrick{TagIDs: tags[id], Pattern: v.Pattern, PropKind: string(v.Prop.PropKind)}
 		if v.NumProps.Valid {
 			n := int(v.NumProps.Int16)
 			t.Props = &n

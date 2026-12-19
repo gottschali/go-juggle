@@ -15,6 +15,7 @@ import {
   type PatternFieldKey,
   type PatternFilter,
 } from './patternFilter'
+import { propKinds, propLabels } from './props'
 import { throwToChar } from './siteswapNotation'
 import { emptyTrickFilter, isFiltering, MAX_DIFFICULTY, type TrickFilter } from './trickFilter'
 import i18next from 'i18next'
@@ -69,6 +70,7 @@ export function constraintsToFilter(c: PartialConstraints | null | undefined): T
   return {
     ...emptyTrickFilter,
     props: c.props ?? [],
+    propKinds: (c.propKinds ?? []).filter((k) => propKinds.includes(k)),
     tagIds: c.tagIds ?? [],
     difficulty: pair(c.difficulty, emptyTrickFilter.difficulty),
     pattern: {
@@ -104,6 +106,7 @@ export function filterToConstraints(f: TrickFilter): TrickConstraints | undefine
   const { modes, period, heightRange, multiplex, heights, custom } = f.pattern
   return {
     props: f.props,
+    ...(f.propKinds.length > 0 ? { propKinds: f.propKinds } : {}),
     tagIds: f.tagIds,
     difficulty: [...f.difficulty],
     pattern: {
@@ -148,6 +151,13 @@ export function describeFilter(
   if (f.props.length > 0) {
     out.push(
       `${either([...f.props].sort((a, b) => a - b))} ${f.props.length === 1 && f.props[0] === 1 ? 'prop' : 'props'}`,
+    )
+  }
+  if (f.propKinds.length > 0) {
+    out.push(
+      i18next.t('filters.constraints.withProps', {
+        props: either(f.propKinds.map((k) => propLabels[k].toLowerCase())),
+      }),
     )
   }
   const tags = f.tagIds.map(tagName).filter((t): t is string => !!t)
