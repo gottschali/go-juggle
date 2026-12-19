@@ -354,12 +354,12 @@ function propsOf(siteswap: string): number {
  * before ended, and speeds up within itself.
  */
 const SCHEDULE: [group: number, beatSeconds: number][] = [
-  [0, 1.6],
+  [0, 2.0],
+  [0, 1.7],
   [0, 1.4],
-  [0, 1.2],
-  [1, 1.5],
-  [1, 1.3],
-  [1, 1.1],
+  [1, 1.6],
+  [1, 1.4],
+  [1, 1.2],
   [2, 1.3],
   [2, 1.1],
   [3, 1.2],
@@ -385,7 +385,8 @@ export const LEVELS: GameLevel[] = SCHEDULE.map(([group, beatSeconds], i) => {
     // The first chunk of a pool is the plain fountain of its ball count (3, 4, 5, ... b).
     props: propsOf(data.chunks[0]),
     maxHeight: Math.max(...data.chunks.flatMap((c) => [...c].map((ch) => throwHeight(ch) ?? 0))),
-    minThrows: 8 + 2 * group + 2 * repeat,
+    // The first two ball counts are short, to be learnt before they are long.
+    minThrows: (group < 2 ? 4 : 8) + 2 * group + 2 * repeat,
   }
 })
 
