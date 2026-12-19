@@ -233,6 +233,12 @@ export function SiteswapInfoTable({
               </Group>
             </Row>
           ) : null}
+          {/* A sprung pattern is the sprung version of an async one: (6x,2x)* of 3. */}
+          {info.unsprung ? (
+            <Row label={t('siteswap.info.sprung')} term="sprung">
+              <SiteswapLink pattern={info.unsprung} />
+            </Row>
+          ) : null}
           {info.is_excited && info.entry ? (
             <Row label={t('siteswap.info.entry')}>
               <Text size="sm">{info.entry}</Text>

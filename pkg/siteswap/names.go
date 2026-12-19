@@ -1,6 +1,9 @@
 package siteswap
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // nameMatcher checks whether a siteswap belongs to a named pattern family
 // and, if so, returns its name.
@@ -188,6 +191,7 @@ var syncNameMatchers = []syncNameMatcher{
 	nameSyncFountainOrWimpy,
 	nameSyncHalfShower,
 	nameSyncBox,
+	nameSprung,
 }
 
 // name returns the name of the pattern.
@@ -297,4 +301,33 @@ func nameSyncBox(p *pattern) (string, bool) {
 		return "", false
 	}
 	return fmt.Sprintf("%d ball box", p.props()), true
+}
+
+// nameSprung names a sprung pattern (see Sprung) after the async pattern it
+// is the sprung version of, with the usual extra prop 2x: (6x,2x)* is a "4
+// ball sprung cascade", as 3 is a cascade. An async pattern with no name of
+// the kind "N ball <kind>" is given by its notation, in its usual rotation:
+// "4 ball sprung 423". It comes last, so the box, the sprung 2, keeps its own
+// name.
+func nameSprung(p *pattern) (string, bool) {
+	for start := range 2 {
+		heights, err := desprungHeights(p, DefaultSprungFiller, start)
+		if err != nil || len(heights) == 0 {
+			continue
+		}
+		async := Vanilla(shortestRepeat(heights)...)
+		if async.Validate() != nil {
+			continue
+		}
+		kind := async.Normalize().String()
+		if count, rest, ok := strings.Cut(async.Name(), " ball "); ok && isDigits(count) {
+			kind = rest
+		}
+		return fmt.Sprintf("%d ball sprung %s", p.props(), kind), true
+	}
+	return "", false
+}
+
+func isDigits(s string) bool {
+	return s != "" && strings.Trim(s, "0123456789") == ""
 }

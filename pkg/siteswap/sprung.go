@@ -40,7 +40,7 @@ func Sprung(notation string, filler Height) (*Siteswap, error) {
 	}
 	var sb strings.Builder
 	for i, h := range v.heights {
-		throw := Height(2 * h).String()
+		throw := (2 * h).String()
 		if h%2 == 1 {
 			throw += "x"
 		}
@@ -99,16 +99,16 @@ func desprungHeights(p *pattern, filler Height, start int) ([]Height, error) {
 	var heights []Height
 	for pair := range p.period / 2 {
 		beat := 2 * pair
-		real := (pair + start) % 2
-		if err := checkFiller(p, beat, 1-real, filler); err != nil {
+		hand := (pair + start) % 2
+		if err := checkFiller(p, beat, 1-hand, filler); err != nil {
 			return nil, fmt.Errorf("pair %d: %w", pair+1, err)
 		}
-		t, ok := onlyThrow(p.throws[beat][real])
+		t, ok := onlyThrow(p.throws[beat][hand])
 		if !ok {
 			return nil, fmt.Errorf("pair %d: more than one throw from a hand", pair+1)
 		}
-		if t.height%2 != 0 || crosses(t, real) != (t.height/2%2 == 1) {
-			return nil, fmt.Errorf("pair %d: %s is not a throw doubled", pair+1, throwText(t, real))
+		if t.height%2 != 0 || crosses(t, hand) != (t.height/2%2 == 1) {
+			return nil, fmt.Errorf("pair %d: %s is not a throw doubled", pair+1, throwText(t, hand))
 		}
 		heights = append(heights, t.height/2)
 	}

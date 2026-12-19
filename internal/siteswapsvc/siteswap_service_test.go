@@ -981,6 +981,12 @@ func TestSiteswapService_GetSiteswapInfo(t *testing.T) {
 	assert.Equal(t, []string{"(4x,2x)"}, s.GetSiteswapInfo("3").Slides)
 	assert.Equal(t, []string{"3", "51"}, s.GetSiteswapInfo("(4x,2x)").Slides)
 
+	// a sprung pattern says what it is the sprung version of
+	assert.Equal(t, "3", s.GetSiteswapInfo("(6x,2x)*").Unsprung)
+	assert.Equal(t, "423", s.GetSiteswapInfo("(8,2x)(2x,4)(6x,2x)*").Unsprung)
+	assert.Empty(t, s.GetSiteswapInfo("(4,4)*").Unsprung)
+	assert.Empty(t, s.GetSiteswapInfo("3").Unsprung)
+
 	// A pattern that is not one is described, not refused: the info page
 	// shows why.
 	bad := s.GetSiteswapInfo("52")

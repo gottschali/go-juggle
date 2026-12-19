@@ -326,11 +326,13 @@ export const urlParams = {
   // Older links' way to pick a tool; each now has its path, /apps/transform/slide.
   transformTool: param(
     'tool',
-    parseAsStringLiteral(['retime', 'slide', 'prechac'] as const),
+    parseAsStringLiteral(['retime', 'slide', 'sprung', 'prechac'] as const),
     'retime',
   ),
   // PrechacThis's own name for it, so its links carry over (/apps/transform/prechac)
   prechacJugglers: param('persons', parseAsWholeNumber(2, 10), 2),
+  /** The throw of a sprung pattern's extra prop. */
+  sprungFiller: param('filler', parseAsWholeNumber(2, 24), 2),
 
   // Tabs and modes
   profileTab: param('tab', parseAsStringLiteral(PROFILE_TABS), 'overview', TAB),

@@ -1,14 +1,17 @@
 import { Alert, Group, Paper, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { JugglersIcon } from '../icons'
 import { siteswapQueries } from '../api/siteswap'
 import type { PrechacResult, TransformResult } from '../api/types'
 import { dangerColor } from '../colors'
 import { RHYTHMS } from '../lib/polyrhythm'
+import { fieldHintProps } from '../lib/fieldHint'
+import { FILLERS, isSprungDirection } from '../lib/sprung'
 import { useUrlState } from '../lib/urlState'
+import { FieldLabel } from './FieldLabel'
 import { JugglerSheets } from './JugglerSheets'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
@@ -21,7 +24,7 @@ import i18next from 'i18next'
 import { countOf } from '../lib/noun'
 import { propsPerJuggler } from '../lib/passingInterface'
 
-type Tool = 'retime' | 'slide' | 'prechac'
+type Tool = 'retime' | 'slide' | 'sprung' | 'prechac'
 
 /** What each transformation does, said under its choice. */
 const TOOL_HELP: Record<Tool, string> = {
@@ -31,15 +34,24 @@ const TOOL_HELP: Record<Tool, string> = {
   get slide() {
     return i18next.t('siteswap.transform.handMovesBeat')
   },
+  get sprung() {
+    return i18next.t('siteswap.transform.sprungHelp')
+  },
   get prechac() {
     return i18next.t('siteswap.transform.prechacHelp')
   },
 }
 
-const TOOLS: Tool[] = ['retime', 'slide', 'prechac']
+const TOOLS: Tool[] = ['retime', 'slide', 'sprung', 'prechac']
 
 /** How many jugglers a Prechac pattern can be shared by. */
 const JUGGLER_COUNTS = ['2', '3', '4', '5', '6', '7', '8', '9', '10']
+/** A sync pattern is turned back, an async one sprung: which is no choice. */
+const sprungQuery = (pattern: string, filler: number) =>
+  isSprungDirection(pattern) === 'desprung'
+    ? siteswapQueries.desprung(pattern, filler)
+    : siteswapQueries.sprung(pattern, filler)
+
 const isTool = (value: string | undefined): value is Tool => TOOLS.includes(value as Tool)
 
 /**
@@ -63,10 +75,12 @@ export default function SiteswapTransformPanel() {
   const tool: Tool = isTool(toolInPath) ? toolInPath : urlTool
   const [pattern, setPattern] = useUrlState(
     'pattern',
-    tool === 'prechac' ? '966' : '(6x,2x)(4,6x)(4x,0)(6,4)',
+    { prechac: '966', sprung: '423' }[tool as string] ?? '(6x,2x)(4,6x)(4x,0)(6,4)',
   )
   const [rhythm, setRhythm] = useUrlState('rhythm', '4:3')
   const [jugglers, setJugglers] = useUrlState('prechacJugglers')
+  const [filler, setFiller] = useUrlState('sprungFiller')
+  const fillerFieldId = useId()
   const [debounced] = useDebouncedValue(pattern.trim(), 350)
 
   // Another tool is another path; the pattern goes along, and the jugglers
@@ -75,13 +89,16 @@ export default function SiteswapTransformPanel() {
     const search = new URLSearchParams(location.search)
     search.delete('tool')
     if (next !== 'prechac') search.delete('persons')
+    if (next !== 'sprung') search.delete('filler')
     void navigate({ pathname: `/apps/transform/${next}`, search: search.toString() })
   }
 
   const transform = useQuery({
     ...(tool === 'retime'
       ? siteswapQueries.retime(debounced, rhythm)
-      : siteswapQueries.slide(debounced)),
+      : tool === 'sprung'
+        ? sprungQuery(debounced, filler)
+        : siteswapQueries.slide(debounced)),
     enabled: tool !== 'prechac' && debounced.length > 0,
     retry: false,
   })
@@ -124,15 +141,30 @@ export default function SiteswapTransformPanel() {
               }),
             ),
         }
-      : {
-          supports: ['sync', 'multiplex'],
-          limit: 16,
-          accepts: (candidate) =>
-            someResult(
-              queryClient.fetchQuery({ ...siteswapQueries.slide(candidate), retry: false }),
-            ),
-        }
-  }, [tool, rhythm, queryClient])
+      : tool === 'sprung'
+        ? {
+            supports: ['sync'],
+            limit: 16,
+            accepts: (candidate) =>
+              someResult(
+                queryClient.fetchQuery({ ...sprungQuery(candidate, filler), retry: false }),
+              ),
+          }
+        : {
+            supports: ['sync', 'multiplex'],
+            limit: 16,
+            accepts: (candidate) =>
+              someResult(
+                queryClient.fetchQuery({ ...siteswapQueries.slide(candidate), retry: false }),
+              ),
+          }
+  }, [tool, rhythm, filler, queryClient])
+  const toolData = [
+    { value: 'retime', label: t('siteswap.transform.reTime') },
+    { value: 'slide', label: t('siteswap.transform.slideAsyncSync') },
+    { value: 'sprung', label: t('siteswap.transform.sprung') },
+    { value: 'prechac', label: t('siteswap.transform.prechac') },
+  ]
   const results = transform.data?.siteswaps ?? []
 
   return (
@@ -172,15 +204,22 @@ export default function SiteswapTransformPanel() {
         />
       )}
       <Group align="flex-end" gap="md" wrap="wrap">
+        {/* four choices do not fit a phone's width: a select there */}
         <SegmentedControl
+          visibleFrom="sm"
           aria-label={t('siteswap.transform.transformation')}
           value={tool}
           onChange={(value) => chooseTool(value as Tool)}
-          data={[
-            { value: 'retime', label: t('siteswap.transform.reTime') },
-            { value: 'slide', label: t('siteswap.transform.slideAsyncSync') },
-            { value: 'prechac', label: t('siteswap.transform.prechac') },
-          ]}
+          data={toolData}
+        />
+        <Select
+          hiddenFrom="sm"
+          aria-label={t('siteswap.transform.transformation')}
+          data={toolData}
+          value={tool}
+          onChange={(value) => value && chooseTool(value as Tool)}
+          allowDeselect={false}
+          w={200}
         />
         {tool === 'retime' ? (
           <Select
@@ -195,6 +234,24 @@ export default function SiteswapTransformPanel() {
             allowDeselect={false}
             w={120}
           />
+        ) : null}
+        {tool === 'sprung' ? (
+          <Stack gap={0}>
+            <FieldLabel
+              fieldId={fillerFieldId}
+              label={t('siteswap.transform.sprungFiller')}
+              hintLabel={t('siteswap.transform.aboutSprungFiller')}
+              hint={t('siteswap.transform.sprungFillerHelp')}
+            />
+            <Select
+              {...fieldHintProps(fillerFieldId)}
+              data={FILLERS}
+              value={String(filler)}
+              onChange={(value) => value && void setFiller(Number(value))}
+              allowDeselect={false}
+              w={120}
+            />
+          </Stack>
         ) : null}
       </Group>
       <Text size="sm" c="dimmed">
@@ -221,7 +278,14 @@ export default function SiteswapTransformPanel() {
               {countOf('pattern', results.length)}
             </Text>
             {results.map((s) => (
-              <SiteswapLink key={s.notation} pattern={s.notation} />
+              <Group key={s.notation} justify="space-between" wrap="wrap" gap="xs">
+                <SiteswapLink pattern={s.notation} />
+                {tool === 'sprung' && s.props ? (
+                  <Text size="sm" c="dimmed">
+                    {countOf('prop', s.props)}
+                  </Text>
+                ) : null}
+              </Group>
             ))}
           </Stack>
         </Paper>

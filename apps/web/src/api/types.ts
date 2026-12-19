@@ -52,6 +52,7 @@ export interface SiteswapInfo {
    */
   as_siteswap?: string
   slides?: Schemas['Siteswap']['slides']
+  unsprung?: Schemas['Siteswap']['unsprung']
   entry?: string
   exit?: string
   /**

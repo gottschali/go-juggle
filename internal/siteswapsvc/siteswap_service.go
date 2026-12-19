@@ -1685,6 +1685,12 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *siteswap.Siteswap {
 	for _, slide := range slides {
 		ss.Slides = append(ss.Slides, slide.Notation)
 	}
+	// likewise a sync pattern that is no sprung one has no async original
+	if ss.Flags.Sync {
+		if async, err := siteswap.Desprung(pattern, siteswap.DefaultSprungFiller); err == nil {
+			ss.Unsprung = async.Notation
+		}
+	}
 	return ss
 }
 
