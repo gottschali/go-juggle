@@ -307,4 +307,14 @@ func TestPracticeImportKeepsTheProp(t *testing.T) {
 	for _, l := range again.Tricks[0].Logs {
 		assert.True(t, l.Duplicate, "%s %g not marked as already logged", l.Prop.PropKind, l.Value)
 	}
+
+	// A row that names no prop is one already imported whatever the log's,
+	// and a row of another prop is not.
+	plain := []ImportRecord{records[0], records[0]}
+	plain[0].Prop, plain[1].Prop = dbgen.NullPropKind{}, propOf(dbgen.PropKindRings)
+	rows := must.OK(imports.Plan(ctx, owner.ID, plain, nil, time.UTC))(t)
+	require.Len(t, rows.Tricks, 1)
+	require.Len(t, rows.Tricks[0].Logs, 2)
+	assert.True(t, rows.Tricks[0].Logs[0].Duplicate, "no prop matches the clubs log")
+	assert.False(t, rows.Tricks[0].Logs[1].Duplicate, "rings is not the clubs log")
 }

@@ -644,6 +644,7 @@ func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]Trick
 
 const tricksCombinedStats = `-- name: TricksCombinedStats :many
 SELECT
+    prop,
     metric,
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
@@ -654,7 +655,8 @@ SELECT
     MAX(performed_at)::timestamptz AS last_practiced_at
 FROM practice_reading
 WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2 AND deleted_at IS NULL
-GROUP BY metric
+GROUP BY prop, metric
+ORDER BY prop NULLS LAST, metric
 `
 
 type TricksCombinedStatsParams struct {
@@ -663,6 +665,7 @@ type TricksCombinedStatsParams struct {
 }
 
 type TricksCombinedStatsRow struct {
+	Prop            NullPropKind       `json:"prop"`
 	Metric          Metric             `json:"metric"`
 	TotalAttempts   int64              `json:"total_attempts"`
 	TotalValue      pgtype.Numeric     `json:"total_value"`
@@ -675,7 +678,8 @@ type TricksCombinedStatsRow struct {
 
 // TrickStats and TrickRecords folded over several tricks at once: the
 // record across every trick that shares a pattern, say. One row per
-// metric, as if the tricks were one.
+// prop the logs count as and metric, as if the tricks were one: the prop
+// changes the record (ADR 0014).
 func (q *Queries) TricksCombinedStats(ctx context.Context, arg TricksCombinedStatsParams) ([]TricksCombinedStatsRow, error) {
 	rows, err := q.db.Query(ctx, tricksCombinedStats, arg.TrickIds, arg.UserID)
 	if err != nil {
@@ -686,6 +690,7 @@ func (q *Queries) TricksCombinedStats(ctx context.Context, arg TricksCombinedSta
 	for rows.Next() {
 		var i TricksCombinedStatsRow
 		if err := rows.Scan(
+			&i.Prop,
 			&i.Metric,
 			&i.TotalAttempts,
 			&i.TotalValue,

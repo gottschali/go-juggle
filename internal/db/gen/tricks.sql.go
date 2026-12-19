@@ -288,18 +288,6 @@ func (q *Queries) GetTrickOnReadableList(ctx context.Context, arg GetTrickOnRead
 	return i, err
 }
 
-const getTrickProp = `-- name: GetTrickProp :one
-SELECT prop FROM tricks WHERE id = $1
-`
-
-// The prop a trick's logs count as when they don't say, deleted or not.
-func (q *Queries) GetTrickProp(ctx context.Context, id pgtype.UUID) (NullPropKind, error) {
-	row := q.db.QueryRow(ctx, getTrickProp, id)
-	var prop NullPropKind
-	err := row.Scan(&prop)
-	return prop, err
-}
-
 const isTrickReadable = `-- name: IsTrickReadable :one
 SELECT EXISTS (
     SELECT 1 FROM tricks t
@@ -988,6 +976,36 @@ type SoftDeleteTrickParams struct {
 func (q *Queries) SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error {
 	_, err := q.db.Exec(ctx, softDeleteTrick, arg.ID, arg.DeletedAt, arg.DeletedBy)
 	return err
+}
+
+const trickProps = `-- name: TrickProps :many
+SELECT id, prop FROM tricks WHERE id = ANY ($1::uuid[])
+`
+
+type TrickPropsRow struct {
+	ID   pgtype.UUID  `json:"id"`
+	Prop NullPropKind `json:"prop"`
+}
+
+// The props tricks' logs count as when they don't say, deleted or not.
+func (q *Queries) TrickProps(ctx context.Context, ids []pgtype.UUID) ([]TrickPropsRow, error) {
+	rows, err := q.db.Query(ctx, trickProps, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TrickPropsRow{}
+	for rows.Next() {
+		var i TrickPropsRow
+		if err := rows.Scan(&i.ID, &i.Prop); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateTrick = `-- name: UpdateTrick :one

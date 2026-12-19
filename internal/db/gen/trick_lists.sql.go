@@ -525,6 +525,22 @@ func (q *Queries) LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList,
 	return i, err
 }
 
+const setBuiltinListText = `-- name: SetBuiltinListText :exec
+UPDATE trick_lists SET description = $2, icon = $3 WHERE id = $1
+`
+
+type SetBuiltinListTextParams struct {
+	ID          pgtype.UUID `json:"id"`
+	Description pgtype.Text `json:"description"`
+	Icon        pgtype.Text `json:"icon"`
+}
+
+// Brings a built-in list's description and icon in line with its data.
+func (q *Queries) SetBuiltinListText(ctx context.Context, arg SetBuiltinListTextParams) error {
+	_, err := q.db.Exec(ctx, setBuiltinListText, arg.ID, arg.Description, arg.Icon)
+	return err
+}
+
 const softDeleteTrickList = `-- name: SoftDeleteTrickList :exec
 UPDATE trick_lists SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3, header_media_id = NULL WHERE id = $1
 `

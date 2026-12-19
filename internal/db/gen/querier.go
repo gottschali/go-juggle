@@ -219,8 +219,6 @@ type Querier interface {
 	// The viewer supplied this list's ID. Only live entries on that exact
 	// list grant access, and a private list still requires ownership.
 	GetTrickOnReadableList(ctx context.Context, arg GetTrickOnReadableListParams) (Trick, error)
-	// The prop a trick's logs count as when they don't say, deleted or not.
-	GetTrickProp(ctx context.Context, id pgtype.UUID) (NullPropKind, error)
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
 	GetTrickReview(ctx context.Context, arg GetTrickReviewParams) (TrickReview, error)
 	GetTrivia(ctx context.Context, id pgtype.UUID) (Trivia, error)
@@ -567,6 +565,8 @@ type Querier interface {
 	// Also what the live session's gates are measured against -- a duration
 	// gate's remaining budget is target - total.
 	SessionTrickStats(ctx context.Context, sessionID pgtype.UUID) ([]SessionTrickStatsRow, error)
+	// Brings a built-in list's description and icon in line with its data.
+	SetBuiltinListText(ctx context.Context, arg SetBuiltinListTextParams) error
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	// Brings a built-in trick's animation in line with its data.
 	SetBuiltinTrickAnimation(ctx context.Context, arg SetBuiltinTrickAnimationParams) error
@@ -634,6 +634,8 @@ type Querier interface {
 	// Hands a built-in list and the named tricks on it from one of the app's
 	// accounts to another, keeping their ids, so links, saves and copies hold.
 	TransferBuiltinList(ctx context.Context, arg TransferBuiltinListParams) error
+	// The props tricks' logs count as when they don't say, deleted or not.
+	TrickProps(ctx context.Context, ids []pgtype.UUID) ([]TrickPropsRow, error)
 	// best_at is when the best was first set. recent_median is the typical
 	// attempt of the last ten logs: where the user is now, which one fluke or
 	// one dropped start barely moves, unlike a mean over every log ever.
@@ -674,7 +676,8 @@ type Querier interface {
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
 	// TrickStats and TrickRecords folded over several tricks at once: the
 	// record across every trick that shares a pattern, say. One row per
-	// metric, as if the tricks were one.
+	// prop the logs count as and metric, as if the tricks were one: the prop
+	// changes the record (ADR 0014).
 	TricksCombinedStats(ctx context.Context, arg TricksCombinedStatsParams) ([]TricksCombinedStatsRow, error)
 	// TrickStats for many tricks in one query, so a page of goals costs one
 	// round trip instead of one per trick: a row per trick and metric over

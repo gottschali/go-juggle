@@ -169,7 +169,7 @@ export function TrickProgress({
           <TrickRecordCard
             stats={stats}
             logs={logs}
-            pattern={patternQuery.data?.stats}
+            pattern={patternQuery.data?.stats.filter((s) => (s.prop ?? null) === prop)}
             patternTrickCount={patternQuery.data?.trickCount}
             rate={rateQuery.data}
           />

@@ -10,6 +10,7 @@ const trick = (fields: Partial<Trick>): Trick =>
     description: null,
     difficulty: null,
     numProps: null,
+    prop: null,
     ...fields,
   }) as Trick
 
@@ -56,6 +57,14 @@ describe('mergedInput', () => {
       description: undefined,
       difficulty: undefined,
       numProps: 4,
+      prop: undefined,
     })
+  })
+
+  it("keeps a trick's prop, which the update would otherwise clear", () => {
+    const clubs = trick({ siteswap: '6631', prop: 'clubs' })
+    const picks = defaultPicks([bare, clubs], bare)
+    expect(picks.prop).toBe('clubs')
+    expect(mergedInput(picks).prop).toBe('clubs')
   })
 })

@@ -142,7 +142,6 @@ WITH session_bests AS (
       AND deleted_at IS NULL AND max_value IS NOT NULL
       AND performed_at >= $3
       AND (NOT $4::boolean OR side = $5)
-      AND ($6::prop_kind IS NULL OR prop = $6)
     GROUP BY metric, bucket
 )
 SELECT
@@ -160,7 +159,6 @@ type SessionBestsForTrickParams struct {
 	Since   pgtype.Timestamptz `json:"since"`
 	OneSide bool               `json:"one_side"`
 	Side    NullHandSide       `json:"side"`
-	Prop    NullPropKind       `json:"prop"`
 }
 
 type SessionBestsForTrickRow struct {
@@ -182,7 +180,6 @@ func (q *Queries) SessionBestsForTrick(ctx context.Context, arg SessionBestsForT
 		arg.Since,
 		arg.OneSide,
 		arg.Side,
-		arg.Prop,
 	)
 	if err != nil {
 		return nil, err

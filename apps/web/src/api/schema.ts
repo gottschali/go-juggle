@@ -4943,7 +4943,7 @@ export interface components {
             readonly $schema?: string;
             /** @description The canonical rotation the tricks' siteswaps share */
             pattern: string;
-            /** @description One per metric, over every trick for the pattern */
+            /** @description One per prop and metric, over every trick for the pattern */
             stats: components["schemas"]["MetricStatsBody"][];
             /**
              * Format: int64

@@ -28,6 +28,7 @@ var constraintErrors = map[string]error{
 	"practice_template_user_name_idx":           ErrTemplateNameTaken,
 	"practice_session_up_next_idx":              ErrUpNextTaken,
 	"practice_log_summary_unique_idx":           ErrLogConflict,
+	"practice_log_summary_no_prop_unique_idx":   ErrLogConflict,
 	"trick_list_items_pkey":                     ErrIDTaken,
 	"media_pkey":                                ErrMediaIDUsed,
 	"user_profile_picture_media_id_fkey":        ErrInvalidProfilePicture,
