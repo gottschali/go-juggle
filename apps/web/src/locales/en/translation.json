@@ -876,18 +876,26 @@
       "levelsLevelCountRow": "{{levels}} of {{levelCount}} levels in a row on hardcore"
     },
     "tutorial": {
-      "demoKeys": "Watch: a {{throw}} comes up on every beat, on the reel at the side and in the middle of the stage. Press {{throw}} just before its beat: too early or too late ends the run.",
-      "demoTouch": "Watch: a {{throw}} comes up on every beat. Swipe up from the lit side as far as the {{throw}} mark, arriving just before the beat: too early or too late ends the run. An odd throw ends on the other side.",
+      "continue": "Continue",
+      "demoKeys": "The next throw comes up on every beat, on the reel at the side and in the middle of the stage. Press its key as it arrives; on a 0 you do nothing. It starts with 3s, then a 441 and a 55500.",
+      "demoTitle": "Lesson 1 of 3: watch",
+      "demoTouch": "The next throw comes up on every beat. Swipe up from the lit side as far as its mark, as it arrives; on a 0 you do nothing. An odd throw ends on the other side. It starts with 3s, then a 441 and a 55500.",
+      "hole": "A 0 is a hole: no ball comes down on this beat, so there is nothing to throw. You do nothing and wait for the next beat.",
+      "holeCue": "a hole, throw nothing",
+      "holeTitle": "Lesson 2 of 3: a 0 is a hole",
       "howToPlay": "How to play",
+      "lessonDone": "Lesson done.",
+      "nextLesson": "Next lesson",
       "noClock": "There is no clock yet.",
       "skip": "Skip",
       "swipeUp": "Swipe up from the lit side.",
       "throwKey": "Throw a {{target}}: press {{target}}.",
       "throwSwipe": "Throw a {{target}}: swipe up from the lit side, as high as the {{target}} mark.",
-      "tryIt": "Try it yourself",
+      "timing": "Now with the clock: {{count}} throws of {{throw}}, each on its beat. Key it shortly before the beat, while the bar under the stage is lit: too early or too late ends the run.",
+      "timingTitle": "Lesson 3 of 3: timing",
+      "tryTitle": "Lesson 2 of 3: throw {{done}} of 3",
       "wrongSide": "Start from the lit side.",
-      "wrongThrow": "That was a {{got}}. Throw a {{target}}.",
-      "yourTurn": "Your turn: throw {{done}} of 3"
+      "wrongThrow": "That was a {{got}}. Throw a {{target}}."
     }
   },
   "generator": {
