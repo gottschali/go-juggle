@@ -144,6 +144,14 @@ export const PolyrhythmIcon = drawnIcon('PolyrhythmIcon', (color) => (
   </>
 ))
 
+/** A sprung pattern: a prop on a spring along the bottom of the pattern. */
+export const SprungIcon = drawnIcon('SprungIcon', (color) => (
+  <>
+    <path d="M128 112 V132 L68 148 L188 172 L68 196 L128 212 V232" />
+    <circle cx="128" cy="56" r="28" fill={color} />
+  </>
+))
+
 /** A ladder diagram: the hands' beats up the rails, the throws across. */
 export const LadderIcon = drawnIcon('LadderIcon', (color) => (
   <>

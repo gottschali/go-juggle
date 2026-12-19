@@ -70,17 +70,8 @@ func (s *Siteswap) String() string {
 }
 
 // New creates a new Siteswap instance from a string representation.
+// Its Slides are left to Slide.
 func New(notation string) (*Siteswap, error) {
-	return newSiteswap(notation, false)
-}
-
-// NewWithSlides creates a Siteswap and includes the canonical patterns made
-// by sliding one hand a beat, when a valid slide is available.
-func NewWithSlides(notation string) (*Siteswap, error) {
-	return newSiteswap(notation, true)
-}
-
-func newSiteswap(notation string, includeSlides bool) (*Siteswap, error) {
 	// Juggler rows are read as the passing pattern they write, and written
 	// as one (ADR 0013).
 	rows := looksLikeRows(notation)
@@ -111,12 +102,6 @@ func newSiteswap(notation string, includeSlides bool) (*Siteswap, error) {
 	} else {
 		p = v.pattern()
 		s = v.dump(p, true)
-	}
-	if includeSlides {
-		patterns, _ := slidePatterns(p, notation)
-		for _, result := range patterns {
-			s.Slides = append(s.Slides, result.String())
-		}
 	}
 	return s, nil
 }

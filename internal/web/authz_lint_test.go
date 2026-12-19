@@ -45,6 +45,8 @@ var publicRoutes = map[string]string{
 	"GET /diagram/path/{pattern}": "pure siteswap maths, no user data",
 	"GET /ladder/{pattern}":       "pure siteswap maths, no user data",
 	"GET /retime/{pattern}":       "pure siteswap maths, no user data",
+	"GET /sprung/{pattern}":       "pure siteswap maths, no user data",
+	"GET /desprung/{pattern}":     "pure siteswap maths, no user data",
 	"GET /slide/{pattern}":        "pure siteswap maths, no user data",
 	"GET /prechac/{pattern}":      "pure siteswap maths, no user data",
 	"GET /ladder/{pattern}/text":  "pure siteswap maths, no user data",

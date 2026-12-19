@@ -2114,6 +2114,72 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/desprung/{pattern}": {
+      "get": {
+        "description": "The inverse of sprung: (8,2x)(2x,4)(6x,2x)* is 423. The filler says which throw is the extra prop's.",
+        "operationId": "desprung-siteswap",
+        "parameters": [
+          {
+            "description": "A sprung sync siteswap",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "A sprung sync siteswap",
+              "examples": [
+                "(8,2x)(2x,4)(6x,2x)*"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The throw of the extra prop, as sprung says",
+            "explode": false,
+            "in": "query",
+            "name": "filler",
+            "schema": {
+              "default": 2,
+              "description": "The throw of the extra prop, as sprung says",
+              "examples": [
+                2
+              ],
+              "format": "int64",
+              "maximum": 24,
+              "minimum": 2,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make the async pattern a sprung one was made from",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
     "/diagram": {
       "get": {
         "description": "Returns an ASCII state-transition table for juggling patterns with the given prop count and max throw height.",
@@ -3375,6 +3441,72 @@
           }
         },
         "summary": "Slide a pattern between async and sync",
+        "tags": [
+          "Siteswap"
+        ],
+        "x-mcp": true
+      }
+    },
+    "/sprung/{pattern}": {
+      "get": {
+        "description": "Doubles an async pattern into a sync one with a short dwell time, another prop thrown back and forth along the bottom: 423 is (8,2x)(2x,4)(6x,2x)*. The filler is that prop's throw: 2 (2x) by default, or 4, 6 (6x), ... for the pattern done at the same time as a taller one.",
+        "operationId": "sprung-siteswap",
+        "parameters": [
+          {
+            "description": "A vanilla async siteswap",
+            "in": "path",
+            "name": "pattern",
+            "required": true,
+            "schema": {
+              "description": "A vanilla async siteswap",
+              "examples": [
+                "423"
+              ],
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The throw of the extra prop: an even height, crossing when half of it is odd (2x, 4, 6x, 8, ...). Each pair of throws carries half of it more props",
+            "explode": false,
+            "in": "query",
+            "name": "filler",
+            "schema": {
+              "default": 2,
+              "description": "The throw of the extra prop: an even height, crossing when half of it is odd (2x, 4, 6x, 8, ...). Each pair of throws carries half of it more props",
+              "examples": [
+                2
+              ],
+              "format": "int64",
+              "maximum": 24,
+              "minimum": 2,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make the sprung version of an async pattern",
         "tags": [
           "Siteswap"
         ],
