@@ -48,6 +48,7 @@ import {
   PlayIcon,
   PrivateIcon,
   ResetIcon,
+  StateGraphIcon,
   SwipeUpIcon,
 } from '../icons'
 import { resumeAudio } from '../lib/beatAudio'
@@ -139,6 +140,12 @@ const MODE_OPTIONS = MODES.map((value) => ({
     </Tooltip>
   ),
 }))
+
+const INTRO_KEYS = {
+  levels: 'game.introLevels',
+  freestyle: 'game.introFreestyle',
+  pattern: 'game.introPattern',
+} as const
 
 /** The highest throw the graph (and the keypad) has: 15, f. */
 const GRAPH_MAX_HEIGHT = 15
@@ -398,7 +405,7 @@ export default function SiteswapGamePanel() {
           />
         </Text>
         <Text size="sm" c="dimmed">
-          {t('game.levelsJugglePattern')}
+          {t(INTRO_KEYS[mode])}
         </Text>
       </Stack>
       <Group justify="space-between">
@@ -498,14 +505,17 @@ export default function SiteswapGamePanel() {
                 </StatusMark>
               )}
             </Group>
-            <Tooltip label={t('game.hardcore3Lives')} multiline w={260}>
-              <Switch
-                size="xs"
-                label={t('game.hardcore')}
-                checked={hardcore}
-                onChange={(e) => changeHardcore(e.currentTarget.checked)}
-              />
-            </Tooltip>
+            {/* Hardcore is for those who have cleared the levels once. */}
+            {(hardcore || clearedShown >= LEVELS.length) && (
+              <Tooltip label={t('game.hardcore3Lives')} multiline w={260}>
+                <Switch
+                  size="xs"
+                  label={t('game.hardcore')}
+                  checked={hardcore}
+                  onChange={(e) => changeHardcore(e.currentTarget.checked)}
+                />
+              </Tooltip>
+            )}
           </Group>
         </Stack>
       )}
@@ -596,11 +606,14 @@ export default function SiteswapGamePanel() {
             </ActionIcon>
           </Tooltip>
           <Tooltip label={t('game.showWhereState')}>
-            <Switch
-              checked={advanced}
-              onChange={(e) => setAdvanced(e.currentTarget.checked)}
-              label={t('common.stateGraph')}
-            />
+            <ActionIcon
+              variant={advanced ? 'filled' : 'default'}
+              onClick={() => setAdvanced(!advanced)}
+              aria-label={t('common.stateGraph')}
+              aria-pressed={advanced}
+            >
+              <StateGraphIcon size={18} />
+            </ActionIcon>
           </Tooltip>
         </Group>
       </Group>
@@ -1066,7 +1079,7 @@ function GameRun({
       {touch && !auto && (state.status === 'ready' || state.status === 'playing') && (
         <SwipeScale maxHeight={graph.maxHeight} />
       )}
-      {isMobile && (state.status === 'ready' || state.status === 'playing') && (
+      {(state.status === 'ready' || state.status === 'playing') && (
         <DueThrow height={requiredAt(state.required, state.beat)} />
       )}
       {/* Full screen, the hearts sit in the stage's empty top corner: the bar above is full. */}
@@ -1324,8 +1337,8 @@ function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 
 }
 
 /**
- * The throw due now, large and faint in the middle of the stage, so a phone
- * player watching their fingers need not look up to the reel. Nothing in
+ * The throw due now, large and faint in the middle of the stage, so a player watching
+ * the stage or their fingers need not look up to the reel. Nothing in
  * Freestyle, where no throw is due.
  */
 function DueThrow({ height }: { height: number | undefined }) {
