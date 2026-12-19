@@ -5917,6 +5917,11 @@ export interface components {
              */
             sync_notation?: string;
             /**
+             * @description For a sync pattern that is a sprung one, the async pattern it is the sprung version of (3 for (6x,2x)*), with the usual extra prop 2x
+             * @example 3
+             */
+            unsprung?: string;
+            /**
              * @description Is the pattern valid
              * @example true
              */

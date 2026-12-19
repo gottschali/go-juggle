@@ -12,5 +12,12 @@ A simple example is the box, `(4,2x)*`, the sprung version of the two ball fount
 ```animation
 (4,2x)*
 ```
+The standard 3 ball cascade can be turned into the sprung cascade using 4 balls:
+```animation
+(6x,2x)*
+```
+
+<!-- TODO: the wiki has colored balls, e.g. red for the Sprung ball. This would be very useful to show here -->
+Try it in [the transformations](app:transform/sprung), which turns an async pattern into its sprung version and back.
 
 [^fandom]: Juggling Wiki, [Sprung patterns](https://juggle.fandom.com/wiki/Sprung_patterns), CC BY-SA.

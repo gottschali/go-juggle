@@ -45,6 +45,13 @@ func TestNames(t *testing.T) {
 		{"(6x,4x)", "5 ball half shower"},
 		{"(4,2x)(2x,4)", "3 ball box"},
 		{"(4,2x)*", "3 ball box"}, // the asterisk spelled out is the box
+		// a sprung pattern is named after the one it is the sprung version of
+		{"(6x,2x)*", "4 ball sprung cascade"},
+		{"(8,2x)*", "5 ball box"}, // every sprung fountain is a box, which has its name
+		{"(6x,2x)(2x,2x)", "3 ball sprung shower"},
+		{"(8,2x)(2x,4)(6x,2x)*", "4 ball sprung 423"}, // no name of its own: the notation
+		{"(2x,4)(6x,2x)(2x,8)*", "4 ball sprung 423"}, // the 2x on the left too, 234 in its usual rotation
+		{"(8,4)(4,4)(6x,4)*", ""},                     // only the 2x is the sprung prop
 		{"(4x,4x)", "4 ball wimpy"},
 		{"(6x,6x)", "6 ball wimpy"},
 	} {

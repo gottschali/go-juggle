@@ -391,6 +391,18 @@ export const siteswapQueries = {
       queryKey: [...key, 'retime', pattern, rhythm],
       queryFn: () => fetchRetime(pattern, rhythm),
     }),
+  /** An async pattern sprung, its extra prop thrown with the filler. */
+  sprung: (pattern: string, filler: number) =>
+    queryOptions({
+      queryKey: [...key, 'sprung', pattern, String(filler)],
+      queryFn: () => fetchSprung(pattern, filler),
+    }),
+  /** A sprung pattern as the async one it was made from. */
+  desprung: (pattern: string, filler: number) =>
+    queryOptions({
+      queryKey: [...key, 'desprung', pattern, String(filler)],
+      queryFn: () => fetchDesprung(pattern, filler),
+    }),
   /** A pattern with one hand moved a beat. */
   slide: (pattern: string) =>
     queryOptions({

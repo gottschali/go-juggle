@@ -2365,6 +2365,7 @@
       "showFullGraph": "Show the full graph anyway",
       "slideAsync": "Slide to async",
       "slideSync": "Slide to sync",
+      "sprung": "Sprung",
       "syncNotation": "In sync notation: {{sync_notation}}",
       "throwsLandTogether": "Throws that land together are red, and a beat nothing lands on is marked with a ?.",
       "tricks": "In your tricks",
@@ -2438,6 +2439,7 @@
       "slidingLadderDiagram_zero": "Original ladder diagram of {{pattern}}"
     },
     "transform": {
+      "aboutSprungFiller": "About the extra prop",
       "asSiteswap": "As a siteswap",
       "handMovesBeat": "One hand moves a beat: an async pattern becomes sync, from either of its starts, and a sync pattern async, either hand moved.",
       "handsThrowsOrder": "Each hand's throws, in order and without the empty beats, move onto the rhythm's beats; the values are worked out afresh. Every way of lining the hands up that still lands each throw after it is made is listed.",
@@ -2450,6 +2452,10 @@
       "prechacProps": "{{props}}, {{each}} each, shared by {{jugglers}} jugglers",
       "reTime": "Re-time",
       "slideAsyncSync": "Slide async/sync",
+      "sprung": "Sprung",
+      "sprungFiller": "Extra prop",
+      "sprungFillerHelp": "The extra prop's throw: 2x adds one prop to the pattern, 4 two, 6x three.",
+      "sprungHelp": "An async pattern becomes a sync pattern by adding another prop thrown back and forth along the bottom.",
       "transformation": "Transformation",
       "transforming": "Transforming..."
     },
