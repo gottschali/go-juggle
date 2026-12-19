@@ -72,6 +72,7 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		PublisherPictureURL:    t.PublisherPictureURL,
 		PublishedAt:            publishedAt,
 		Props:                  props,
+		Prop:                   propKindOptional(t.Prop),
 		ID:                     ID(t.ID),
 		Name:                   pgText(t.Name),
 		Siteswap:               siteswap,
@@ -109,6 +110,7 @@ func trickFields(b TrickInput) service.TrickFields {
 		Description: description,
 		Difficulty:  b.Difficulty,
 		NumProps:    b.NumProps,
+		Prop:        propKind(b.Prop),
 	}
 }
 

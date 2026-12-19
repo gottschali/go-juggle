@@ -29,14 +29,16 @@ func NewCriterionService(q *dbgen.Queries, tricks *TrickService) *CriterionServi
 	return &CriterionService{q: q, tricks: tricks}
 }
 
-// Bar is a criterion's four columns plus the side it applies to: the
-// shape shared by a baseline criterion and a plan entry's override.
+// Bar is a criterion's four columns plus the side and the prop it applies
+// to: the shape shared by a baseline criterion and a plan entry's override.
 type Bar struct {
 	Metric     dbgen.Metric
 	Stat       dbgen.CriterionStat
 	Comparator dbgen.Comparator
 	Target     float64
 	Side       *dbgen.HandSide
+	// Prop limits the bar to the logs that count as this prop.
+	Prop *dbgen.PropKind
 }
 
 // Validate rejects bars that cannot mean anything. The database has the
@@ -94,6 +96,7 @@ func (s *CriterionService) Set(ctx context.Context, owner, id, trickID pgtype.UU
 		Comparator: bar.Comparator,
 		Target:     target,
 		Side:       nullHandSide(bar.Side),
+		Prop:       nullPropKind(bar.Prop),
 		CreatedAt:  now,
 		CreatedBy:  owner,
 	})
@@ -205,6 +208,22 @@ func preferredSuggestion(sessions int64, metric dbgen.Metric, bestSessions int64
 		return sessions > bestSessions
 	}
 	return metric == dbgen.MetricCatches && bestMetric != dbgen.MetricCatches
+}
+
+// nullPropKind wraps an optional prop for the generated params.
+func nullPropKind(prop *dbgen.PropKind) dbgen.NullPropKind {
+	if prop == nil {
+		return dbgen.NullPropKind{}
+	}
+	return dbgen.NullPropKind{PropKind: *prop, Valid: true}
+}
+
+// propKindPtr reads an optional prop column back as a pointer.
+func propKindPtr(prop dbgen.NullPropKind) *dbgen.PropKind {
+	if !prop.Valid {
+		return nil
+	}
+	return &prop.PropKind
 }
 
 // nullHandSide wraps an optional side for the generated params.

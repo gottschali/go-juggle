@@ -16,7 +16,7 @@ UPDATE practice_log
 SET session_id = $1, updated_at = $2, updated_by = $3
 WHERE id = ANY($4::uuid[]) AND user_id = $3
   AND session_id IS NULL AND deleted_at IS NULL
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop
 `
 
 type AttachLogsToSessionParams struct {
@@ -63,6 +63,7 @@ func (q *Queries) AttachLogsToSession(ctx context.Context, arg AttachLogsToSessi
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -78,11 +79,11 @@ const createLog = `-- name: CreateLog :one
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
-    created_at, created_by, updated_at, updated_by, side, duration_seconds
+    created_at, created_by, updated_at, updated_by, side, duration_seconds, prop
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15, $16)
 ON CONFLICT (id) DO NOTHING
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop
 `
 
 type CreateLogParams struct {
@@ -101,6 +102,7 @@ type CreateLogParams struct {
 	CreatedBy       pgtype.UUID        `json:"created_by"`
 	Side            NullHandSide       `json:"side"`
 	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
+	Prop            NullPropKind       `json:"prop"`
 }
 
 // A replay of a create (the id is there) returns no row; the service reads
@@ -122,6 +124,7 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeL
 		arg.CreatedBy,
 		arg.Side,
 		arg.DurationSeconds,
+		arg.Prop,
 	)
 	var i PracticeLog
 	err := row.Scan(
@@ -144,12 +147,13 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeL
 		&i.DeletedBy,
 		&i.Side,
 		&i.DurationSeconds,
+		&i.Prop,
 	)
 	return i, err
 }
 
 const getLog = `-- name: GetLog :one
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error) {
@@ -175,12 +179,13 @@ func (q *Queries) GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, erro
 		&i.DeletedBy,
 		&i.Side,
 		&i.DurationSeconds,
+		&i.Prop,
 	)
 	return i, err
 }
 
 const listLogsBySession = `-- name: ListLogsBySession :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL ORDER BY performed_at
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL ORDER BY performed_at
 `
 
 func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error) {
@@ -212,6 +217,7 @@ func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) 
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -224,7 +230,7 @@ func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) 
 }
 
 const listLogsByTrick = `-- name: ListLogsByTrick :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 ORDER BY performed_at DESC
 LIMIT $3
@@ -265,6 +271,7 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -277,7 +284,7 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 }
 
 const listLogsByUser = `-- name: ListLogsByUser :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log
 WHERE user_id = $1 AND deleted_at IS NULL
   AND (performed_at, id) < ($2::timestamptz, $3::uuid)
 ORDER BY performed_at DESC, id DESC
@@ -329,6 +336,7 @@ func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) 
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -343,7 +351,7 @@ func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) 
 const listLogsForExport = `-- name: ListLogsForExport :many
 SELECT
     pl.id, pl.performed_at, pl.metric, pl.grain, pl.attempts,
-    pl.sum_value, pl.max_value, pl.min_value, pl.side, pl.duration_seconds,
+    pl.sum_value, pl.max_value, pl.min_value, pl.side, pl.duration_seconds, pl.prop,
     t.name AS trick_name, s.notation AS siteswap,
     pl.session_id, ps.started_at AS session_started_at, ps.location AS session_location
 FROM practice_log pl
@@ -365,6 +373,7 @@ type ListLogsForExportRow struct {
 	MinValue         pgtype.Numeric     `json:"min_value"`
 	Side             NullHandSide       `json:"side"`
 	DurationSeconds  pgtype.Numeric     `json:"duration_seconds"`
+	Prop             NullPropKind       `json:"prop"`
 	TrickName        pgtype.Text        `json:"trick_name"`
 	Siteswap         pgtype.Text        `json:"siteswap"`
 	SessionID        pgtype.UUID        `json:"session_id"`
@@ -394,6 +403,7 @@ func (q *Queries) ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]
 			&i.MinValue,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 			&i.TrickName,
 			&i.Siteswap,
 			&i.SessionID,
@@ -411,7 +421,7 @@ func (q *Queries) ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]
 }
 
 const listSessionlessLogsByUser = `-- name: ListSessionlessLogsByUser :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log
 WHERE user_id = $1 AND session_id IS NULL AND deleted_at IS NULL
   AND performed_at >= $2 AND performed_at < $3
 ORDER BY performed_at, id
@@ -461,6 +471,7 @@ func (q *Queries) ListSessionlessLogsByUser(ctx context.Context, arg ListSession
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -503,9 +514,9 @@ func (q *Queries) SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) er
 const updateLog = `-- name: UpdateLog :one
 UPDATE practice_log
 SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,
-    updated_at = $7, updated_by = $8, duration_seconds = $9
+    updated_at = $7, updated_by = $8, duration_seconds = $9, prop = $10
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop
 `
 
 type UpdateLogParams struct {
@@ -518,6 +529,7 @@ type UpdateLogParams struct {
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy       pgtype.UUID        `json:"updated_by"`
 	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
+	Prop            NullPropKind       `json:"prop"`
 }
 
 func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error) {
@@ -531,6 +543,7 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeL
 		arg.UpdatedAt,
 		arg.UpdatedBy,
 		arg.DurationSeconds,
+		arg.Prop,
 	)
 	var i PracticeLog
 	err := row.Scan(
@@ -553,6 +566,7 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeL
 		&i.DeletedBy,
 		&i.Side,
 		&i.DurationSeconds,
+		&i.Prop,
 	)
 	return i, err
 }

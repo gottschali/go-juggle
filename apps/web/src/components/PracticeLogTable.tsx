@@ -34,6 +34,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ErrorAlert } from './ErrorAlert'
 import { EditLogModal } from './EditLogModal'
 import { HandSideLabel } from './HandSide'
+import { PropMark } from './PropPicker'
 import { AddPastSessionButton } from './PastSessionModal'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
@@ -86,6 +87,7 @@ function LogCatches({ log }: { log: PracticeLog }) {
     <Group gap={6} wrap="nowrap">
       <Text size="sm">{catches != null ? formatMetricValue('catches', catches) : '–'}</Text>
       {log.side ? <HandSideLabel side={log.side} /> : null}
+      {log.prop ? <PropMark prop={log.prop} /> : null}
     </Group>
   )
 }
@@ -250,6 +252,7 @@ export function LogsTable({
             <Group gap={6} wrap="nowrap">
               <Text size="sm">{formatLogValue(log)}</Text>
               {log.side ? <HandSideLabel side={log.side} /> : null}
+              {log.prop ? <PropMark prop={log.prop} /> : null}
               {logRate(log) ? (
                 <Text size="xs" c="dimmed">
                   {logRate(log)}/s

@@ -62,6 +62,8 @@ type CreateGoalParams struct {
 	Deadline       *time.Time
 	// Side limits the goal to logs on that hand, if set.
 	Side dbgen.NullHandSide
+	// Prop limits the goal to the logs that count as that prop, if set.
+	Prop dbgen.NullPropKind
 	// TrickListID, when valid, is the list the goal belongs to.
 	TrickListID pgtype.UUID
 }
@@ -121,6 +123,7 @@ func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoa
 	cols.CreatedAt = now
 	cols.CreatedBy = owner
 	cols.Side = p.Side
+	cols.Prop = p.Prop
 	cols.TrickListID = p.TrickListID
 	goal, err := s.q.CreateGoal(ctx, cols)
 	if err != nil {
@@ -177,6 +180,9 @@ type UpdateGoalParams struct {
 	// Milestone, when set, makes the goal a milestone or a plain goal
 	// again; nil leaves it as it is.
 	Milestone *bool
+	// Prop is a stat goal's prop, written as sent: unset, every log of
+	// the trick counts.
+	Prop dbgen.NullPropKind
 }
 
 // Update edits a goal owner owns.
@@ -232,6 +238,7 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 		UpdatedAt:      now,
 		UpdatedBy:      owner,
 		Milestone:      milestone,
+		Prop:           p.Prop,
 	})
 	if err != nil {
 		return dbgen.Goal{}, fmt.Errorf("goal: update: %w", err)

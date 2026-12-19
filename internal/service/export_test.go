@@ -46,7 +46,7 @@ func TestWritePracticeCSV(t *testing.T) {
 	assert.Equal(t, practiceCSVHeader, records[0])
 	row := records[1]
 	want := []string{
-		"2026-05-01T17:05:00Z", name, "3", "catches", "observation", "1", "42", "42", "42", "", "",
+		"2026-05-01T17:05:00Z", name, "3", "catches", "observation", "1", "42", "42", "42", "", "", "",
 		session.ID.String(), "2026-05-01T17:00:00Z", "Park",
 	}
 	assert.Equal(t, want, row[:len(want)])

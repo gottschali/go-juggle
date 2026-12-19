@@ -1,5 +1,6 @@
 import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query'
 import type { HandSide } from '../lib/handSide'
+import type { PropKind } from '../lib/props'
 import type { NewOutboxEntry } from '../lib/outbox/types'
 import { createdId, localLog, localSession } from '../lib/outbox/apply'
 import { practiceOutbox } from '../lib/outbox/instance'
@@ -183,6 +184,8 @@ export interface LogPracticeInput {
   performedAt: string
   /** The hand a one-sided pattern was done on. */
   side?: HandSide
+  /** What the log was juggled with; left out, it counts as the trick's prop. */
+  prop?: PropKind
   /**
    * On a catches log: the time the same run took, for a run measured
    * both ways. One log, so it deletes and counts as one run; the ratio is
@@ -221,6 +224,8 @@ export interface EditLogInput {
   performedAt: string
   /** A catches log's run time; left out, the log measures catches only. */
   durationSeconds?: number
+  /** What it was juggled with; left out, it counts as the trick's prop. */
+  prop?: PropKind
 }
 
 /** Corrects an existing log, e.g. a typo or a date entered from a notebook. */

@@ -36,6 +36,7 @@ export function localLog(input: LogPracticeInput): PracticeLog {
     minValue: input.minValue ?? null,
     durationSeconds: input.durationSeconds ?? null,
     side: input.side ?? null,
+    prop: input.prop ?? null,
     performedAt: input.performedAt,
     createdAt: input.performedAt,
     updatedAt: input.performedAt,
@@ -146,6 +147,7 @@ export function applyToLogs(
               minValue: edit.minValue ?? null,
               performedAt: edit.performedAt ?? l.performedAt,
               durationSeconds: edit.durationSeconds ?? null,
+              prop: edit.prop ?? null,
             }
           : l,
       )

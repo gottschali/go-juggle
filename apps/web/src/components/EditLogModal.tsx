@@ -1,9 +1,12 @@
 import { Button, Group, Modal, NumberInput, Stack, Text, TextInput } from '@mantine/core'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ErrorAlert } from './ErrorAlert'
 import { practiceQueries, updatePracticeLog } from '../api/practice'
+import { trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
+import { propLabels, type PropKind } from '../lib/props'
+import { PropSelect } from './PropPicker'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { DurationInput } from './DurationInput'
@@ -12,7 +15,7 @@ import { noun } from '../lib/noun'
 import { failedText } from '../lib/translationText'
 
 /**
- * Corrects one log: the value and when it was practiced. For fixing a
+ * Corrects one log: the value, the prop and when it was practiced. For fixing a
  * typo and for entering practice from a paper notebook, not a second way
  * to log: the trick, the metric and the session stay as they are.
  */
@@ -32,6 +35,9 @@ export function EditLogModal({
   // leaves a log of catches alone.
   const [seconds, setSeconds] = useState<number | ''>(log.durationSeconds ?? '')
   const [at, setAt] = useState(toLocalInput(log.performedAt))
+  const [prop, setProp] = useState<PropKind | null>(log.prop)
+  // A log that names no prop counts as its trick's.
+  const trickProp = useQuery(trickQueries.detail(log.trickId)).data?.prop ?? null
 
   const save = useMutation({
     mutationFn: () => {
@@ -46,6 +52,7 @@ export function EditLogModal({
         minValue: single ? read : (log.minValue ?? undefined),
         performedAt: fromLocalInput(at).toISOString(),
         durationSeconds: log.metric === 'catches' && seconds !== '' ? seconds : undefined,
+        prop: prop ?? undefined,
       })
     },
     onSuccess: () => {
@@ -92,6 +99,12 @@ export function EditLogModal({
             />
           </>
         )}
+        <PropSelect
+          value={prop}
+          onChange={setProp}
+          placeholder={trickProp ? propLabels[trickProp] : t('profile.stats.unspecified')}
+          size="xs"
+        />
         <TextInput
           type="datetime-local"
           size="xs"

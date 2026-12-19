@@ -14,6 +14,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
+import type { PropKind } from '../lib/props'
 import {
   AchievedIcon,
   AddIcon,
@@ -249,6 +250,7 @@ export function GoalRow({ goal }: { goal: Goal }) {
             model={goalModel}
             entity={goal}
             compact
+            editInMenu
             onEdit={() => setEditing(true)}
             deleteNote={() => goalSummary(goal)}
           />
@@ -280,20 +282,28 @@ export function GoalPresets({
   goals,
   stats,
   rate,
+  prop = null,
 }: {
   trickId: string
   props: number | null | undefined
   goals: Goal[]
   stats: MetricStats[]
   rate?: TrickRate
+  /** The prop the goals are set on, and stats are of; null for every prop. */
+  prop?: PropKind | null
 }) {
   const { t } = useTranslation()
   const presets = goalPresets(props).filter(
-    (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
+    (p) => !hasPreset(goals, p, prop) && !presetReached(stats, p, rate),
   )
   if (presets.length === 0) return null
   return (
-    <PresetButtons trickId={trickId} label={withColon(t('goals.suggested'))} presets={presets} />
+    <PresetButtons
+      trickId={trickId}
+      label={withColon(t('goals.suggested'))}
+      presets={presets}
+      prop={prop}
+    />
   )
 }
 
@@ -307,18 +317,21 @@ export function RecordGoals({
   goals,
   stats,
   rate,
+  prop = null,
 }: {
   trickId: string
   goals: Goal[]
   stats: MetricStats[]
   rate?: TrickRate
+  /** The prop the goals are set on, and stats are of; null for every prop. */
+  prop?: PropKind | null
 }) {
   const { t } = useTranslation()
   const recordsQuery = useQuery(trickQueries.records(trickId))
   const record = relevantRecord(recordsQuery.data ?? [], stats)
   if (!record) return null
   const presets = recordPresets(record).filter(
-    (p) => !hasPreset(goals, p) && !presetReached(stats, p, rate),
+    (p) => !hasPreset(goals, p, prop) && !presetReached(stats, p, rate),
   )
   if (presets.length === 0) return null
   return (
@@ -329,6 +342,7 @@ export function RecordGoals({
           jugglers: record.jugglers,
         })}
         presets={presets}
+        prop={prop}
       />
       <RecordSource record={record} />
     </Stack>
@@ -373,10 +387,12 @@ function PresetButtons({
   trickId,
   label,
   presets,
+  prop,
 }: {
   trickId: string
   label: string
   presets: GoalPreset[]
+  prop: PropKind | null
 }) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
@@ -388,6 +404,7 @@ function PresetButtons({
         metric: preset.metric,
         stat: preset.stat,
         target: preset.target,
+        prop: prop ?? undefined,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
   })
@@ -419,9 +436,12 @@ type GoalKind = 'stat' | 'custom'
 export function CreateGoalForm({
   trickId,
   siteswap,
+  prop = null,
 }: {
   trickId: string
   siteswap: string | null
+  /** The prop the goal is set on; null for every prop. */
+  prop?: PropKind | null
 }) {
   const { t } = useTranslation()
   const oneSided = isOneSided(siteswap)
@@ -436,7 +456,12 @@ export function CreateGoalForm({
   const mutation = useMutation({
     meta: { tourEvent: 'goal-created' },
     mutationFn: () => {
-      const common = { id: uuidv7(), trickId, side: oneSided && side ? side : undefined }
+      const common = {
+        id: uuidv7(),
+        trickId,
+        side: oneSided && side ? side : undefined,
+        prop: prop ?? undefined,
+      }
       return kind === 'custom'
         ? createGoal({ ...common, description: description.trim() })
         : createGoal({ ...common, metric, stat, target: Number(target) })

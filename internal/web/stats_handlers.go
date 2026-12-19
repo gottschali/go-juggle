@@ -18,6 +18,7 @@ import (
 )
 
 type metricStatsBody struct {
+	Prop            *string  `json:"prop" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"The prop the logs count as; null for the logs that count as none, and for the record across a pattern"`
 	Metric          string   `json:"metric" enum:"catches,duration" doc:"What the rollup measures"`
 	TotalAttempts   int64    `json:"totalAttempts"`
 	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value"`
@@ -31,6 +32,7 @@ type metricStatsBody struct {
 
 func toMetricStatsBody(m service.MetricStats) metricStatsBody {
 	return metricStatsBody{
+		Prop:            propKindOptional(m.Prop),
 		Metric:          string(m.Metric),
 		TotalAttempts:   m.TotalAttempts,
 		TotalValue:      m.TotalValue,

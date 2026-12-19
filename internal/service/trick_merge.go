@@ -81,6 +81,7 @@ func (s *TrickService) Merge(ctx context.Context, owner, target pgtype.UUID, sou
 			NumProps:    optionalInt2(f.NumProps),
 			UpdatedAt:   now,
 			UpdatedBy:   owner,
+			Prop:        f.Prop,
 		})
 		if err != nil {
 			return fmt.Errorf("trick merge: update target: %w", err)
@@ -195,6 +196,13 @@ func mergeTrickData(ctx context.Context, q *dbgen.Queries, owner, target pgtype.
 	for _, src := range sources {
 		if err := q.MergeTrickLibrary(ctx, dbgen.MergeTrickLibraryParams{Source: src, Target: target}); err != nil {
 			return fmt.Errorf("trick merge: library: %w", err)
+		}
+	}
+	// A log that did not say its prop counted as its trick's; it keeps
+	// counting as that once it belongs to the target.
+	for _, src := range sources {
+		if err := q.PinTrickPropOnLogs(ctx, src); err != nil {
+			return fmt.Errorf("trick merge: pin props: %w", err)
 		}
 	}
 	if err := mergeLogs(ctx, q, owner, target, sources, now); err != nil {
@@ -383,10 +391,11 @@ func redirectListItemEdges(ctx context.Context, q *dbgen.Queries, listID, source
 type guardKey struct {
 	user, session pgtype.UUID
 	metric        dbgen.Metric
+	prop          dbgen.NullPropKind
 }
 
 // mergeLogs prepares the logs for moving: where the tricks' logs of one
-// (user, session, metric) include a summary and come from more than one
+// (user, session, metric, prop) include a summary and come from more than one
 // trick, they become a single summary on the target, so the plain move
 // afterwards can't put a summary next to another log.
 func mergeLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, sources []pgtype.UUID, now pgtype.Timestamptz) error {
@@ -397,7 +406,7 @@ func mergeLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID,
 	groups := map[guardKey][]dbgen.PracticeLog{}
 	var order []guardKey
 	for _, l := range logs {
-		k := guardKey{l.UserID, l.SessionID, l.Metric}
+		k := guardKey{l.UserID, l.SessionID, l.Metric, l.Prop}
 		if _, ok := groups[k]; !ok {
 			order = append(order, k)
 		}

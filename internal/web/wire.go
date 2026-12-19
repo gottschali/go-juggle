@@ -35,6 +35,20 @@ func handSideOptional(s dbgen.NullHandSide) *string {
 	return &side
 }
 
+// propKindOptional is a nullable prop as the API writes it.
+func propKindOptional(p dbgen.NullPropKind) *string {
+	if !p.Valid {
+		return nil
+	}
+	prop := string(p.PropKind)
+	return &prop
+}
+
+// propKind reads a validated prop; an empty string means none.
+func propKind(s string) dbgen.NullPropKind {
+	return dbgen.NullPropKind{PropKind: dbgen.PropKind(s), Valid: s != ""}
+}
+
 // handSide reads a validated side; an empty string means no restriction.
 func handSide(s string) dbgen.NullHandSide {
 	return dbgen.NullHandSide{HandSide: dbgen.HandSide(s), Valid: s != ""}

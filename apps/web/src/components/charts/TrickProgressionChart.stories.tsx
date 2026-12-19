@@ -21,6 +21,7 @@ const run = (d: number, value: number, metric: 'catches' | 'duration' = 'catches
     maxValue: value,
     minValue: value,
     side: null,
+    prop: null,
     durationSeconds: null,
     performedAt: at,
     createdAt: at,

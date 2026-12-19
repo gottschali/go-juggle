@@ -1,6 +1,7 @@
 import type { Goal, Metric, MetricStats, TrickRate, PatternRecord } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
+import { propLabels, type PropKind } from './props'
 import { estimatedCatches, estimatedSeconds } from './rate'
 import i18next from 'i18next'
 import { noun } from './noun'
@@ -11,6 +12,7 @@ export const MAX_GOAL_DESCRIPTION = 200
 type GoalShape = Pick<Goal, 'stat' | 'target' | 'metric'> & {
   description?: string | null
   side?: Goal['side']
+  prop?: Goal['prop']
 }
 
 /** A stat goal: one on a stat of the trick's logs, which practice can meet. */
@@ -29,10 +31,12 @@ export const isStatGoal = <G extends GoalShape>(goal: G): goal is StatGoal<G> =>
 
 /**
  * A goal in words, e.g. "best ≥ 100 catches", "total ≥ 1h 00m 00s" or
- * "best ≥ 20 catches, left", or a custom goal's text.
+ * "best ≥ 20 catches, left, clubs", or a custom goal's text.
  */
 export function goalSummary(goal: GoalShape): string {
-  const side = goal.side ? `, ${sideLabel(goal.side).toLowerCase()}` : ''
+  const side =
+    (goal.side ? `, ${sideLabel(goal.side).toLowerCase()}` : '') +
+    (goal.prop ? `, ${propLabels[goal.prop].toLowerCase()}` : '')
   if (!isStatGoal(goal)) return `${goal.description ?? ''}${side}`
   if (goal.metric === 'duration') return `${goal.stat} ≥ ${formatDuration(goal.target)}${side}`
   return `${goal.stat} ≥ ${goal.target} ${goal.metric}${side}`
@@ -149,14 +153,25 @@ export function relevantRecord<R extends Pick<PatternRecord, 'metric' | 'juggler
   return records.toSorted((a, b) => practiced(b) - practiced(a) || b.jugglers - a.jugglers)[0]
 }
 
-/** Whether goals already holds a goal equal to preset (which counts both sides). */
+/**
+ * Whether goals already holds a goal equal to preset (which counts both
+ * sides) on prop, null for a goal on every prop.
+ */
 export function hasPreset(
-  goals: (Pick<Goal, 'metric' | 'stat' | 'target'> & { side?: Goal['side'] })[],
+  goals: (Pick<Goal, 'metric' | 'stat' | 'target'> & {
+    side?: Goal['side']
+    prop?: Goal['prop']
+  })[],
   preset: GoalPreset,
+  prop: PropKind | null = null,
 ): boolean {
   return goals.some(
     (g) =>
-      !g.side && g.metric === preset.metric && g.stat === preset.stat && g.target === preset.target,
+      !g.side &&
+      (g.prop ?? null) === prop &&
+      g.metric === preset.metric &&
+      g.stat === preset.stat &&
+      g.target === preset.target,
   )
 }
 

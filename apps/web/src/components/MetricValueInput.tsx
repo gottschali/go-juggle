@@ -36,6 +36,8 @@ interface MetricValueInputProps {
    * a duration.
    */
   asCount?: boolean
+  /** The box's height, as an input of this size; xs by default. */
+  size?: 'xs' | 'sm' | 'md'
 }
 
 /**
@@ -189,9 +191,10 @@ export function MetricValueInput({
   onValueChange,
   siteswap,
   asCount = false,
+  size = 'xs',
 }: MetricValueInputProps) {
   return (
-    <div className={classes.box} data-log-value>
+    <div className={classes.box} data-size={size} data-log-value>
       <MetricToggle
         value={metric}
         onChange={onMetricChange}
@@ -228,12 +231,13 @@ export function SecondReadingInput({
   onValueChange,
   onRemove,
   siteswap,
+  size = 'xs',
 }: Omit<MetricValueInputProps, 'onMetricChange' | 'asCount'> & { onRemove: () => void }) {
   const { t } = useTranslation()
   const Icon = metric === 'duration' ? DurationIcon : CatchesIcon
   const label = metric === 'duration' ? 'Duration' : 'Catches'
   return (
-    <div className={classes.box}>
+    <div className={classes.box} data-size={size}>
       <Tooltip
         label={t('practice.metricValue.runLabel', {
           label: label.toLowerCase(),

@@ -22,6 +22,7 @@ const trick = (id: string, fields: Partial<Trick>): TrickRow => ({
     difficulty: null,
     numProps: null,
     props: null,
+    prop: null,
     owned: true,
     createdAt: '',
     updatedAt: '',

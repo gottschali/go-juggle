@@ -81,6 +81,7 @@ describe('estimateLabel', () => {
 })
 
 const best = (metric: MetricStats['metric'], value: number | null): MetricStats => ({
+  prop: null,
   metric,
   best: value,
   bestAt: null,

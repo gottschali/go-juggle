@@ -564,6 +564,55 @@ func (ns NullPlanItemKind) Value() (driver.Value, error) {
 	return string(ns.PlanItemKind), nil
 }
 
+type PropKind string
+
+const (
+	PropKindBalls   PropKind = "balls"
+	PropKindClubs   PropKind = "clubs"
+	PropKindRings   PropKind = "rings"
+	PropKindDiabolo PropKind = "diabolo"
+	PropKindPoi     PropKind = "poi"
+	PropKindHoop    PropKind = "hoop"
+	PropKindBounce  PropKind = "bounce"
+	PropKindPlates  PropKind = "plates"
+	PropKindOther   PropKind = "other"
+)
+
+func (e *PropKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PropKind(s)
+	case string:
+		*e = PropKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PropKind: %T", src)
+	}
+	return nil
+}
+
+type NullPropKind struct {
+	PropKind PropKind `json:"prop_kind"`
+	Valid    bool     `json:"valid"` // Valid is true if PropKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPropKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.PropKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PropKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPropKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PropKind), nil
+}
+
 type RefKind string
 
 const (
@@ -940,6 +989,7 @@ type Goal struct {
 	TrickListID    pgtype.UUID        `json:"trick_list_id"`
 	Milestone      bool               `json:"milestone"`
 	MilestoneSetAt pgtype.Timestamptz `json:"milestone_set_at"`
+	Prop           NullPropKind       `json:"prop"`
 }
 
 type Media struct {
@@ -997,6 +1047,7 @@ type PlanItem struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+	Prop        NullPropKind       `json:"prop"`
 }
 
 type PracticeCriterion struct {
@@ -1014,6 +1065,7 @@ type PracticeCriterion struct {
 	UpdatedBy  pgtype.UUID        `json:"updated_by"`
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy  pgtype.UUID        `json:"deleted_by"`
+	Prop       NullPropKind       `json:"prop"`
 }
 
 type PracticeLog struct {
@@ -1036,6 +1088,7 @@ type PracticeLog struct {
 	DeletedBy       pgtype.UUID        `json:"deleted_by"`
 	Side            NullHandSide       `json:"side"`
 	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
+	Prop            NullPropKind       `json:"prop"`
 }
 
 type PracticeReading struct {
@@ -1053,6 +1106,7 @@ type PracticeReading struct {
 	Side        NullHandSide       `json:"side"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	Alone       interface{}        `json:"alone"`
+	Prop        NullPropKind       `json:"prop"`
 }
 
 type PracticeSession struct {
@@ -1116,6 +1170,7 @@ type PracticeTemplateItem struct {
 	UpdatedBy  pgtype.UUID        `json:"updated_by"`
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy  pgtype.UUID        `json:"deleted_by"`
+	Prop       NullPropKind       `json:"prop"`
 }
 
 type PushSubscription struct {
@@ -1190,6 +1245,7 @@ type Trick struct {
 	PublishedAt  pgtype.Timestamptz `json:"published_at"`
 	MergedIntoID pgtype.UUID        `json:"merged_into_id"`
 	Popularity   int32              `json:"popularity"`
+	Prop         NullPropKind       `json:"prop"`
 }
 
 type TrickLibrary struct {

@@ -12,7 +12,7 @@ import (
 )
 
 const listPracticeImportMatches = `-- name: ListPracticeImportMatches :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, COALESCE(s.notation, '')::text AS notation, COALESCE(s.num_props, t.num_props, 0)::smallint AS num_props
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop, COALESCE(s.notation, '')::text AS notation, COALESCE(s.num_props, t.num_props, 0)::smallint AS num_props
 FROM tricks t
 LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 WHERE t.visibility = 'public' AND t.deleted_at IS NULL
@@ -59,6 +59,7 @@ func (q *Queries) ListPracticeImportMatches(ctx context.Context, arg ListPractic
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
 			&i.Trick.Popularity,
+			&i.Trick.Prop,
 			&i.Notation,
 			&i.NumProps,
 		); err != nil {
@@ -73,7 +74,7 @@ func (q *Queries) ListPracticeImportMatches(ctx context.Context, arg ListPractic
 }
 
 const lockPracticeImportTrick = `-- name: LockPracticeImportTrick :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity FROM tricks
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity, prop FROM tricks
 WHERE id = $1 AND deleted_at IS NULL AND (owner_id = $2 OR visibility = 'public')
 FOR SHARE
 `
@@ -107,6 +108,7 @@ func (q *Queries) LockPracticeImportTrick(ctx context.Context, arg LockPracticeI
 		&i.PublishedAt,
 		&i.MergedIntoID,
 		&i.Popularity,
+		&i.Prop,
 	)
 	return i, err
 }

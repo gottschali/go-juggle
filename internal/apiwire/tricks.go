@@ -9,6 +9,7 @@ type TrickBody struct {
 	Difficulty             *int16          `json:"difficulty" doc:"Published difficulty, 1-10"`
 	NumProps               *int16          `json:"numProps"`
 	Props                  *int16          `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
+	Prop                   *string         `json:"prop" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"What the trick is juggled with, null for anything; a log that does not say counts as this"`
 	Community              bool            `json:"community,omitempty" doc:"Whether the trick is part of the public community catalog"`
 	ViewerIsPublisher      bool            `json:"viewerIsPublisher,omitempty" doc:"Whether the current user published this community trick"`
 	PublishedBy            string          `json:"publishedBy,omitempty" doc:"The publisher's username, while their account exists"`
@@ -70,6 +71,7 @@ type TrickInput struct {
 	Description *string `json:"description,omitempty"`
 	Difficulty  *int16  `json:"difficulty,omitempty" minimum:"1" maximum:"10"`
 	NumProps    *int16  `json:"numProps,omitempty" minimum:"1"`
+	Prop        string  `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"What the trick is juggled with; left out for anything"`
 }
 
 // CreateTrickRequest is a new trick: its id, minted by the client, and its

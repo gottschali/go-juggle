@@ -45,6 +45,7 @@ const rows: TrickRow[] = Object.entries(shared.tricks).map(([name, t]) => ({
     difficulty: t.difficulty,
     numProps: null,
     props: t.props,
+    prop: null,
     owned: true,
     createdAt: '',
     updatedAt: '',

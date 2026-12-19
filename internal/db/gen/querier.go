@@ -219,6 +219,8 @@ type Querier interface {
 	// The viewer supplied this list's ID. Only live entries on that exact
 	// list grant access, and a private list still requires ownership.
 	GetTrickOnReadableList(ctx context.Context, arg GetTrickOnReadableListParams) (Trick, error)
+	// The prop a trick's logs count as when they don't say, deleted or not.
+	GetTrickProp(ctx context.Context, id pgtype.UUID) (NullPropKind, error)
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
 	GetTrickReview(ctx context.Context, arg GetTrickReviewParams) (TrickReview, error)
 	GetTrivia(ctx context.Context, id pgtype.UUID) (Trivia, error)
@@ -485,10 +487,16 @@ type Querier interface {
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	PendingBadgeAnnouncements(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	PendingBadgeRecalculations(ctx context.Context) ([]BadgeRecalculation, error)
+	// Gives the logs of a trick that did not say their prop the trick's own,
+	// which they counted as, before they move to another trick.
+	PinTrickPropOnLogs(ctx context.Context, id pgtype.UUID) error
 	PlanContainsTrick(ctx context.Context, arg PlanContainsTrickParams) (bool, error)
-	// Existing prop tags identify the equipment. Untagged tricks have an
-	// unknown prop type, even when the pattern tells us the number of props.
+	// Attempts per prop the logs count as (practice_reading.prop), NULL for
+	// the ones that count as none. qualified is the most props of a pattern
+	// held for at least twice as many catches.
 	PracticePropMix(ctx context.Context, userID pgtype.UUID) ([]PracticePropMixRow, error)
+	// The bests before a log, among the logs that count as the same prop: a
+	// clubs run is no record over balls (doc/adr/0014).
 	PreviousAchievementRecords(ctx context.Context, id pgtype.UUID) ([]PreviousAchievementRecordsRow, error)
 	PromoteBuiltinCommunityTrick(ctx context.Context, arg PromoteBuiltinCommunityTrickParams) (int64, error)
 	// A fixed grid roughly 1 km high. Publish each cell only once and omit
@@ -550,7 +558,8 @@ type Querier interface {
 	// wants -- an all-time best would set a bar that was met once.
 	SessionBestsForTrick(ctx context.Context, arg SessionBestsForTrickParams) ([]SessionBestsForTrickRow, error)
 	SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error)
-	// What a session achieved per trick, metric and side: every number a
+	// What a session achieved per trick, metric, side and prop (the one the
+	// logs count as): every number a
 	// criterion_stat can read, folded over observations and summaries alike.
 	// Grouped by side so a one-sided criterion can read only its own side.
 	// Also what the live session's gates are measured against -- a duration
@@ -561,6 +570,8 @@ type Querier interface {
 	SetBuiltinTrickAnimation(ctx context.Context, arg SetBuiltinTrickAnimationParams) error
 	// Brings a built-in trick's description in line with its data.
 	SetBuiltinTrickDescription(ctx context.Context, arg SetBuiltinTrickDescriptionParams) error
+	// Brings a built-in trick's prop in line with its data.
+	SetBuiltinTrickProp(ctx context.Context, arg SetBuiltinTrickPropParams) error
 	SetFeedbackResolved(ctx context.Context, arg SetFeedbackResolvedParams) (int64, error)
 	// Moves a goal onto a list, or off every list with a NULL.
 	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
@@ -624,6 +635,7 @@ type Querier interface {
 	// best_at is when the best was first set. recent_median is the typical
 	// attempt of the last ten logs: where the user is now, which one fluke or
 	// one dropped start barely moves, unlike a mean over every log ever.
+	// Over the logs that count as prop (NULL: the ones that count as none).
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
 	// The user's own catches-per-minute per trick, from the runs they
 	// measured both ways: catches logs that carry their time. Summed rather
@@ -655,17 +667,20 @@ type Querier interface {
 	// total_value is the cumulative sum_value across all logs for a metric
 	// (e.g. total catches) -- distinct from total_attempts, which is just a
 	// count of logged entries and is always 1-per-log for observation-grain
-	// rows. NULL only when no log for the metric recorded a value.
+	// rows. NULL only when no log for the metric recorded a value. A row per
+	// prop the logs count as, since the prop changes the record (ADR 0014).
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
 	// TrickStats and TrickRecords folded over several tricks at once: the
 	// record across every trick that shares a pattern, say. One row per
 	// metric, as if the tricks were one.
 	TricksCombinedStats(ctx context.Context, arg TricksCombinedStatsParams) ([]TricksCombinedStatsRow, error)
-	// TricksStats split by hand, for the goals that count one side only.
-	TricksSideStats(ctx context.Context, arg TricksSideStatsParams) ([]TricksSideStatsRow, error)
 	// TrickStats for many tricks in one query, so a page of goals costs one
-	// round trip instead of one per trick.
-	TricksStats(ctx context.Context, arg TricksStatsParams) ([]TricksStatsRow, error)
+	// round trip instead of one per trick: a row per trick and metric over
+	// all its logs, and per hand, per prop and per hand and prop, for the
+	// goals that count only those. A NULL side or prop is the row over every
+	// side or prop; the logs that name no side, or count as no prop, are not
+	// a row of their own, since no goal reads them alone.
+	TricksGoalStats(ctx context.Context, arg TricksGoalStatsParams) ([]TricksGoalStatsRow, error)
 	UnfollowTrickList(ctx context.Context, arg UnfollowTrickListParams) error
 	UnmarkGoalAchieved(ctx context.Context, arg UnmarkGoalAchievedParams) (Goal, error)
 	// Undoing a snooze on a trick with no schedule removes the row; a graded

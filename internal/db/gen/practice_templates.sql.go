@@ -59,9 +59,9 @@ func (q *Queries) CreatePracticeTemplate(ctx context.Context, arg CreatePractice
 }
 
 const createTemplateItem = `-- name: CreateTemplateItem :one
-INSERT INTO practice_template_item (id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14)
-RETURNING id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+INSERT INTO practice_template_item (id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, $15)
+RETURNING id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
 `
 
 type CreateTemplateItemParams struct {
@@ -79,6 +79,7 @@ type CreateTemplateItemParams struct {
 	Alarm      bool               `json:"alarm"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	CreatedBy  pgtype.UUID        `json:"created_by"`
+	Prop       NullPropKind       `json:"prop"`
 }
 
 func (q *Queries) CreateTemplateItem(ctx context.Context, arg CreateTemplateItemParams) (PracticeTemplateItem, error) {
@@ -97,6 +98,7 @@ func (q *Queries) CreateTemplateItem(ctx context.Context, arg CreateTemplateItem
 		arg.Alarm,
 		arg.CreatedAt,
 		arg.CreatedBy,
+		arg.Prop,
 	)
 	var i PracticeTemplateItem
 	err := row.Scan(
@@ -118,6 +120,7 @@ func (q *Queries) CreateTemplateItem(ctx context.Context, arg CreateTemplateItem
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Prop,
 	)
 	return i, err
 }
@@ -148,7 +151,7 @@ func (q *Queries) GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (Prac
 }
 
 const getTemplateItem = `-- name: GetTemplateItem :one
-SELECT id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_template_item WHERE id = $1 AND deleted_at IS NULL
+SELECT id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM practice_template_item WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTemplateItem(ctx context.Context, id pgtype.UUID) (PracticeTemplateItem, error) {
@@ -173,6 +176,7 @@ func (q *Queries) GetTemplateItem(ctx context.Context, id pgtype.UUID) (Practice
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Prop,
 	)
 	return i, err
 }
@@ -230,7 +234,7 @@ func (q *Queries) ListPracticeTemplatesByUser(ctx context.Context, userID pgtype
 }
 
 const listTemplateItems = `-- name: ListTemplateItems :many
-SELECT id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_template_item
+SELECT id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM practice_template_item
 WHERE template_id = $1 AND deleted_at IS NULL
 ORDER BY position
 `
@@ -263,6 +267,7 @@ func (q *Queries) ListTemplateItems(ctx context.Context, templateID pgtype.UUID)
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -277,7 +282,7 @@ func (q *Queries) ListTemplateItems(ctx context.Context, templateID pgtype.UUID)
 const moveTemplateItem = `-- name: MoveTemplateItem :one
 UPDATE practice_template_item SET position = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
 `
 
 type MoveTemplateItemParams struct {
@@ -314,6 +319,7 @@ func (q *Queries) MoveTemplateItem(ctx context.Context, arg MoveTemplateItemPara
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Prop,
 	)
 	return i, err
 }
@@ -439,9 +445,9 @@ func (q *Queries) UpdatePracticeTemplate(ctx context.Context, arg UpdatePractice
 const updateTemplateItem = `-- name: UpdateTemplateItem :one
 UPDATE practice_template_item
 SET note = $2, metric = $3, stat = $4, comparator = $5, target = $6, side = $7, alarm = $8,
-    updated_at = $9, updated_by = $10
+    updated_at = $9, updated_by = $10, prop = $11
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
 `
 
 type UpdateTemplateItemParams struct {
@@ -455,6 +461,7 @@ type UpdateTemplateItemParams struct {
 	Alarm      bool               `json:"alarm"`
 	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy  pgtype.UUID        `json:"updated_by"`
+	Prop       NullPropKind       `json:"prop"`
 }
 
 func (q *Queries) UpdateTemplateItem(ctx context.Context, arg UpdateTemplateItemParams) (PracticeTemplateItem, error) {
@@ -469,6 +476,7 @@ func (q *Queries) UpdateTemplateItem(ctx context.Context, arg UpdateTemplateItem
 		arg.Alarm,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.Prop,
 	)
 	var i PracticeTemplateItem
 	err := row.Scan(
@@ -490,6 +498,7 @@ func (q *Queries) UpdateTemplateItem(ctx context.Context, arg UpdateTemplateItem
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Prop,
 	)
 	return i, err
 }

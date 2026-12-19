@@ -18,12 +18,16 @@ SELECT * FROM achievement_share WHERE token = $1;
 DELETE FROM achievement_share WHERE token = $1 AND user_id = $2;
 
 -- name: PreviousAchievementRecords :many
+-- The bests before a log, among the logs that count as the same prop: a
+-- clubs run is no record over balls (doc/adr/0014).
 SELECT r.metric, MAX(r.max_value)::numeric AS best
 FROM practice_reading r
 JOIN practice_log reading ON reading.id = r.id
 JOIN practice_log source ON source.id = $1
     AND (source.user_id, source.trick_id) = (r.user_id, r.trick_id)
+JOIN tricks t ON t.id = source.trick_id
 WHERE r.deleted_at IS NULL
+    AND r.prop IS NOT DISTINCT FROM COALESCE(source.prop, t.prop)
     AND (reading.created_at, reading.id) < (source.created_at, source.id)
     AND r.max_value IS NOT NULL
 GROUP BY r.metric;

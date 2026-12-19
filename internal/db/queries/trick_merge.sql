@@ -230,6 +230,13 @@ SET trick_id = $2, grain = 'summary', attempts = $3, sum_value = $4, max_value =
     performed_at = $7, updated_at = $8, duration_seconds = $9
 WHERE id = $1 AND deleted_at IS NULL;
 
+-- name: PinTrickPropOnLogs :exec
+-- Gives the logs of a trick that did not say their prop the trick's own,
+-- which they counted as, before they move to another trick.
+UPDATE practice_log l SET prop = t.prop
+FROM tricks t
+WHERE t.id = $1 AND t.prop IS NOT NULL AND l.trick_id = t.id AND l.prop IS NULL AND l.deleted_at IS NULL;
+
 -- name: MoveTrickLogs :exec
 UPDATE practice_log SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
 WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;

@@ -256,7 +256,7 @@ func (s *TemplateService) addEntry(
 	if e.TrickID != nil {
 		params.TrickID = *e.TrickID
 	}
-	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, e.Bar); err != nil {
+	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, &params.Prop, e.Bar); err != nil {
 		return dbgen.PracticeTemplateItem{}, err
 	}
 	item, err := q.CreateTemplateItem(ctx, params)
@@ -287,7 +287,7 @@ func (s *TemplateService) UpdateEntry(ctx context.Context, owner, itemID pgtype.
 		UpdatedAt: requiredTimestamptz(time.Now()),
 		UpdatedBy: owner,
 	}
-	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, bar); err != nil {
+	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, &params.Prop, bar); err != nil {
 		return dbgen.PracticeTemplateItem{}, err
 	}
 	updated, err := s.q.UpdateTemplateItem(ctx, params)
@@ -532,6 +532,7 @@ func (s *TemplateService) Stamp(
 				Comparator: it.Comparator,
 				Target:     it.Target,
 				Side:       it.Side,
+				Prop:       it.Prop,
 				Alarm:      it.Alarm,
 				CreatedAt:  now,
 				CreatedBy:  owner,
@@ -608,6 +609,7 @@ func barFromTemplateItem(it dbgen.PracticeTemplateItem) (Bar, bool) {
 		side := it.Side.HandSide
 		bar.Side = &side
 	}
+	bar.Prop = propKindPtr(it.Prop)
 	return bar, true
 }
 
