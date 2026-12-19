@@ -8,6 +8,7 @@ import {
   Image,
   Loader,
   Menu,
+  Modal,
   Pagination,
   SegmentedControl,
   Select,
@@ -43,6 +44,7 @@ import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { useUrlState } from '../lib/urlState'
 import { CompletionProgress } from './CompletionProgress'
 import { ListShareButton } from './ListShareButton'
+import { ShareButton } from './ShareButton'
 import { HelpLink } from './HelpLink'
 import { ListIcon } from './ListIcon'
 import { ListEntries } from './ListEntries'
@@ -137,14 +139,15 @@ function goalStats(list: TrickList): string {
 }
 
 /**
- * "12 tricks · 1/3 goals achieved · saved 3 times · 1 copy", leaving out zero
+ * "12 tricks · 1/3 goals achieved · saved by 3 people · copied by 1 person", leaving out zero
  * counts other than tricks, and the tricks too when `withTricks` is false (the
  * list's own page, whose batch actions say how many there are).
  */
-function listStats(list: TrickList, withTricks = true): string {
+function listStats(list: TrickList, withTricks = true, withReach = true): string {
   const parts = withTricks ? [countOf('trick', list.itemCount)] : []
   const goals = goalStats(list)
   if (goals) parts.push(goals)
+  if (!withReach) return parts.join(' · ')
   if (list.followerCount > 0)
     parts.push(i18next.t('lists.savedCountTimes', { count: list.followerCount }))
   if (list.forkCount > 0) parts.push(i18next.t('lists.countCopies', { count: list.forkCount }))
@@ -152,10 +155,54 @@ function listStats(list: TrickList, withTricks = true): string {
 }
 
 /**
+ * How many saved and copied a list, as icons with numbers: the card's
+ * line has no room for the sentences the list's own page uses.
+ */
+function ListReach({ list, withSaves }: { list: TrickList; withSaves: boolean }) {
+  const { t } = useTranslation()
+  const count = (icon: ReactNode, n: number, label: string) =>
+    n > 0 ? (
+      <Tooltip label={label}>
+        <Group gap={2} wrap="nowrap" aria-label={label}>
+          {icon}
+          <Text size="xs" c="dimmed" component="span">
+            {n}
+          </Text>
+        </Group>
+      </Tooltip>
+    ) : null
+  return (
+    <>
+      {withSaves
+        ? count(
+            <SaveToListIcon size={12} />,
+            list.followerCount,
+            t('lists.savedCountTimes', { count: list.followerCount }),
+          )
+        : null}
+      {count(
+        <CopyIcon size={12} />,
+        list.forkCount,
+        t('lists.countCopies', { count: list.forkCount }),
+      )}
+    </>
+  )
+}
+
+/**
  * Save / Saved toggle for someone else's public list: it then sits under
  * Saved in the user's lists, as its owner keeps changing it.
  */
-function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
+function FollowButton({
+  list,
+  size = 'xs',
+  withCount = false,
+}: {
+  list: TrickList
+  size?: 'xs' | 'compact-xs'
+  /** How many saved the list, after the label: for a card, where there is no sentence for it. */
+  withCount?: boolean
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const toggle = useMutation({
@@ -173,7 +220,7 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
     <Button
       size={size}
       variant={list.following ? 'light' : 'filled'}
-      leftSection={<SaveToListIcon size={12} />}
+      leftSection={<SaveToListIcon size={12} weight={list.following ? 'fill' : 'regular'} />}
       loading={toggle.isPending}
       onClick={(e: MouseEvent) => {
         // Cards are links: saving from one must not open it.
@@ -183,6 +230,17 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
       }}
     >
       {list.following ? t('common.saved') : t('common.save')}
+      {withCount && list.followerCount > 0 ? (
+        <Text
+          component="span"
+          inherit
+          ml={6}
+          fw={400}
+          aria-label={t('lists.savedCountTimes', { count: list.followerCount })}
+        >
+          {list.followerCount}
+        </Text>
+      ) : null}
     </Button>
   )
 }
@@ -208,10 +266,13 @@ export function ListCard({ list }: { list: TrickList }) {
           </Text>
         ) : null}
         <Group gap="xs" justify="space-between" wrap="nowrap">
-          <Text size="xs" c="dimmed">
-            {listStats(list)}
-          </Text>
-          {canFollow ? <FollowButton list={list} size="compact-xs" /> : null}
+          <Group gap="xs" wrap="nowrap" c="dimmed">
+            <Text size="xs" c="dimmed">
+              {listStats(list, true, false)}
+            </Text>
+            <ListReach list={list} withSaves={!canFollow} />
+          </Group>
+          {canFollow ? <FollowButton list={list} size="compact-xs" withCount /> : null}
         </Group>
         {list.goals.length > 0 ? (
           <CompletionProgress
@@ -429,8 +490,19 @@ function ListsOverview() {
   )
 }
 
-/** Copies the list into a new private list of the user's and opens the copy. */
-function ForkButton({ list }: { list: TrickList }) {
+/**
+ * Asks before copying someone else's list into a new private list of the
+ * user's (it copies every trick), says why one would, and opens the copy.
+ */
+function ForkModal({
+  list,
+  opened,
+  onClose,
+}: {
+  list: TrickList
+  opened: boolean
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -439,21 +511,33 @@ function ForkButton({ list }: { list: TrickList }) {
     mutationFn: () => forkList(list.id, uuidv7()),
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
+      onClose()
       navigate(listHref(copy.id))
     },
   })
   return (
-    <Tooltip label={t('lists.copyListLists')}>
-      <Button
-        size="xs"
-        variant="light"
-        leftSection={<CopyIcon size={14} />}
-        onClick={() => fork.mutate()}
-        loading={fork.isPending}
-      >
-        {t('lists.copy')}
-      </Button>
-    </Tooltip>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t('lists.copyConfirmTitle', { name: list.name })}
+    >
+      <Stack gap="sm">
+        <Text size="sm">{t('lists.copyConfirmBody')}</Text>
+        <ErrorAlert error={fork.error} title={failedText('copy', noun('list', 1))} />
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            leftSection={<CopyIcon size={14} />}
+            onClick={() => fork.mutate()}
+            loading={fork.isPending}
+          >
+            {t('lists.copyToMine')}
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
 
@@ -522,6 +606,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
   const listQuery = useQuery(listQueries.detail(listId))
   const [pasting, { open: openPaste, close: closePaste }] = useDisclosure(false)
   const [editingHeader, { open: openHeader, close: closeHeader }] = useDisclosure()
+  const [copying, { open: openCopy, close: closeCopy }] = useDisclosure()
   const [sort, setSort] = useUrlState('listItemSort')
   const [pathView, setPathView] = useUrlState('listPathView')
   const [listsView, setListsView] = useUrlState('listsView')
@@ -547,7 +632,13 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
                 ) : null}
               </>
             )
-          : undefined
+          : () => (
+              <Tooltip label={t('lists.copyListLists')} position="left">
+                <Menu.Item leftSection={<CopyIcon size={14} />} onClick={openCopy}>
+                  {t('lists.copy')}
+                </Menu.Item>
+              </Tooltip>
+            )
       }
       banner={(list) => {
         const builtInHeader = list.builtIn ? builtInHeaders[list.name] : undefined
@@ -607,7 +698,14 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
         ) : (
           <Group gap={4} wrap="nowrap">
             <FollowButton list={list} />
-            <ForkButton list={list} />
+            <ShareButton
+              size={16}
+              content={() => ({
+                title: list.name,
+                text: t('lists.share.jugglingListName', { name: list.name }),
+                url: window.location.origin + listHref(list.id),
+              })}
+            />
           </Group>
         )
       }
@@ -640,6 +738,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
     >
       {(list) => (
         <>
+          {list.owned ? null : <ForkModal list={list} opened={copying} onClose={closeCopy} />}
           {list.owned && editingHeader ? (
             <ListHeaderImageModal
               list={list}

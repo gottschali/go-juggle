@@ -57,6 +57,20 @@ const keys = (
   }
 }
 
+/** The sort that puts a list's items in a random order, one per seed. */
+export const SHUFFLE = 'shuffle'
+
+/** A small seeded generator (mulberry32), so a shuffle holds until the seed changes. */
+function seeded(seed: number): () => number {
+  let a = seed | 0
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 /** Whether sort is the list's own order (the only one a drag can change). */
 export function isListOrder(sort: SortStatus): boolean {
   return sort.columnAccessor === 'position' && sort.direction === 'asc'
@@ -72,7 +86,17 @@ export function sortListEntries(
   entries: ListEntry[],
   sort: SortStatus,
   lastPracticed: LastPracticed = new Map(),
+  shuffleSeed = 0,
 ): ListEntry[] {
+  if (sort.columnAccessor === SHUFFLE) {
+    const random = seeded(shuffleSeed)
+    const shuffled = [...entries]
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1))
+      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+    }
+    return shuffled
+  }
   const key = keys(lastPracticed)[sort.columnAccessor as Exclude<ListEntrySortKey, 'position'>]
   if (!key) return sort.direction === 'desc' ? [...entries].reverse() : entries
   return [...entries].sort((a, b) => {

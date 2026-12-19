@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ListEntry } from '../api/types'
-import { isListOrder, LIST_ORDER, sortListEntries } from './listEntrySort'
+import { isListOrder, LIST_ORDER, SHUFFLE, sortListEntries } from './listEntrySort'
 
 const entry = (
   position: string,
@@ -107,6 +107,28 @@ describe('sortListEntries', () => {
 
   it("treats an unknown column as the list's order", () => {
     expect(sortListEntries(entries, { columnAccessor: 'nope', direction: 'asc' })).toBe(entries)
+  })
+})
+
+describe('shuffle', () => {
+  const shuffle = { columnAccessor: SHUFFLE, direction: 'asc' } as const
+
+  it('keeps every entry and holds for a seed', () => {
+    const a = sortListEntries(entries, shuffle, new Map(), 7)
+    expect(a).toHaveLength(entries.length)
+    expect(new Set(a)).toEqual(new Set(entries))
+    expect(sortListEntries(entries, shuffle, new Map(), 7)).toEqual(a)
+  })
+
+  it('differs from one seed to the next', () => {
+    const orders = new Set(
+      [1, 2, 3, 4, 5].map((seed) =>
+        sortListEntries(entries, shuffle, new Map(), seed)
+          .map((e) => e.position)
+          .join(),
+      ),
+    )
+    expect(orders.size).toBeGreaterThan(1)
   })
 })
 

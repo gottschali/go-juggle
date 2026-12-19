@@ -69,10 +69,17 @@ import {
   SortIcon,
   SortDescendingIcon,
   SettingsIcon,
+  ShuffleIcon,
   SwipeViewIcon,
 } from '../icons'
 import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
-import { goalProgress, isListOrder, LIST_ORDER, sortListEntries } from '../lib/listEntrySort'
+import {
+  goalProgress,
+  isListOrder,
+  LIST_ORDER,
+  SHUFFLE,
+  sortListEntries,
+} from '../lib/listEntrySort'
 import {
   edgesAmong,
   pathwayStatus,
@@ -731,8 +738,8 @@ export function ListEntries({
   view?: 'graph' | null
   onViewChange?: (view: 'graph' | null) => void
   /**
-   * An experiment: offers "Swipe through" on a phone, above the layout
-   * controls, to open the list as full-screen cards (TrickSwipeView).
+   * An experiment: offers "Swipe through" on a phone, beside the batch
+   * actions, to open the list as full-screen cards (TrickSwipeView).
    */
   onSwipe?: () => void
 }) {
@@ -742,6 +749,9 @@ export function ListEntries({
   const key = listQueries.entries(list.id).queryKey
   const entriesQuery = useQuery(listQueries.entries(list.id))
   const [moveError, setMoveError] = useState<string | null>(null)
+  // Which shuffle: a new one on every visit, and on a click of the shuffle button.
+  const [shuffleSeed, setShuffleSeed] = useState(() => Math.floor(Math.random() * 2 ** 31))
+  const shuffling = sort.columnAccessor === SHUFFLE
 
   const move = useMutation({
     mutationFn: (args: {
@@ -839,7 +849,7 @@ export function ListEntries({
     ? entries
     : isPathway && inListOrder
       ? topologicalOrder(entries, edges, entryDifficulty)
-      : sortListEntries(entries, sort, lastPracticed)
+      : sortListEntries(entries, sort, lastPracticed, shuffleSeed)
   const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
   const ticked = new Set(pathwayQuery.data?.ticked ?? [])
   const status = pathwayStatus(entries, edges, ticked)
@@ -881,56 +891,74 @@ export function ListEntries({
   return (
     <Stack gap="xs" data-tour="list-entries">
       {list.owned ? <AddListItem listId={list.id} entries={entries} /> : null}
-      {loggedIn && tricks.length > 0 ? (
+      {tricks.length > 0 && (loggedIn || onSwipe) ? (
         <Group gap="xs" data-testid="list-batch-actions">
-          <Text size="sm" c="dimmed">
-            {t('lists.entries.countTricks', { count: tricks.length })}
-          </Text>
-          <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
-        </Group>
-      ) : null}
-      {onSwipe && tricks.length > 0 ? (
-        <Group justify="flex-end" hiddenFrom="sm">
-          <Button
-            size="xs"
-            variant="light"
-            leftSection={<SwipeViewIcon size={14} />}
-            onClick={onSwipe}
-          >
-            {t('lists.entries.swipeThrough')}
-          </Button>
+          {loggedIn ? (
+            <>
+              <Text size="sm" c="dimmed">
+                {t('lists.entries.countTricks', { count: tricks.length })}
+              </Text>
+              <TrickBatchActions trickIds={trickIds} listId={list.owned ? list.id : undefined} />
+            </>
+          ) : null}
+          {onSwipe ? (
+            <Button
+              size="xs"
+              variant="light"
+              hiddenFrom="sm"
+              leftSection={<SwipeViewIcon size={14} />}
+              onClick={onSwipe}
+            >
+              {t('lists.entries.swipe')}
+            </Button>
+          ) : null}
         </Group>
       ) : null}
       {entries.length > 0 && (
         <Group gap="xs" justify="space-between">
           {!showGraph && onSortChange && entries.length > 1 && (
             <Group gap={4}>
-              <Tooltip
-                label={
-                  sort.direction === 'asc'
-                    ? t('lists.entries.sortDescending')
-                    : t('lists.entries.sortAscending')
-                }
-              >
-                <ActionIcon
-                  variant="default"
-                  aria-label={
+              {shuffling ? (
+                <Tooltip label={t('lists.entries.shuffleAgain')}>
+                  <ActionIcon
+                    variant="default"
+                    aria-label={t('lists.entries.shuffleAgain')}
+                    onClick={() => setShuffleSeed(Math.floor(Math.random() * 2 ** 31))}
+                  >
+                    <ShuffleIcon size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              ) : (
+                <Tooltip
+                  label={
                     sort.direction === 'asc'
                       ? t('lists.entries.sortDescending')
                       : t('lists.entries.sortAscending')
                   }
-                  disabled={inListOrder}
-                  onClick={() =>
-                    onSortChange({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })
-                  }
                 >
-                  {sort.direction === 'asc' ? (
-                    <SortIcon size={16} />
-                  ) : (
-                    <SortDescendingIcon size={16} />
-                  )}
-                </ActionIcon>
-              </Tooltip>
+                  <ActionIcon
+                    variant="default"
+                    aria-label={
+                      sort.direction === 'asc'
+                        ? t('lists.entries.sortDescending')
+                        : t('lists.entries.sortAscending')
+                    }
+                    disabled={inListOrder}
+                    onClick={() =>
+                      onSortChange({
+                        ...sort,
+                        direction: sort.direction === 'asc' ? 'desc' : 'asc',
+                      })
+                    }
+                  >
+                    {sort.direction === 'asc' ? (
+                      <SortIcon size={16} />
+                    ) : (
+                      <SortDescendingIcon size={16} />
+                    )}
+                  </ActionIcon>
+                </Tooltip>
+              )}
               <Select
                 aria-label={t('common.sort')}
                 size="xs"
@@ -938,6 +966,7 @@ export function ListEntries({
                 allowDeselect={false}
                 data={[
                   { value: 'position', label: t('lists.entries.order') },
+                  { value: SHUFFLE, label: t('lists.entries.shuffle') },
                   ...columns.map(([value, label]) => ({ value, label })),
                 ]}
                 value={String(sort.columnAccessor)}

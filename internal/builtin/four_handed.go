@@ -26,6 +26,7 @@ const FourHandedList = "Named four-handed siteswaps"
 
 const fourHandedDescription = "Club passing patterns for two jugglers, written as four-handed siteswaps: " +
 	"the jugglers throw in turn, so every odd throw is a pass. " +
+	"The table below can show each pattern's passing interface as a column: switch it on in the columns menu. " +
 	"Names compiled by Christian Kästner for Compatible Siteswaps: https://github.com/ckaestne/CompatSiteswaps"
 
 // Copied from the source above, with its author's permission
