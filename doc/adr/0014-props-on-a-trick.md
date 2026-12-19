@@ -110,9 +110,14 @@ is left for later.
 ### 8. Outside records, imports and the animator follow
 
 - `pattern_record` gets the prop in its key, so a leaderboard compares
-  clubs with clubs. `recordsync` reads only the ball list today; the club
-  and ring lists come later.
-- Importers (#123) map their prop field onto `prop_kind`.
+  clubs with clubs; the records shown on a trick page are those of the prop
+  it shows, balls for a trick shown with none. `recordsync -prop clubs`
+  (or rings) reads the site's club or ring list into the same seed file,
+  balls first. Only ball entries make the catalog's tricks: a club entry's
+  siteswap is the same trick, so it only brings its records.
+- Importers (#123) map their prop onto `prop_kind`: a prop column, else
+  the word after the count in the trick's name ("3 club cascade"). Rows
+  that differ only by that word are one trick, named without it.
 - A trick's prop is the animator's default prop when its stored animation
   names none and the animator draws it (balls, clubs, rings), and the
   animator's prop choice uses the same icons as the log form.

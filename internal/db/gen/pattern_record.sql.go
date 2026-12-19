@@ -12,14 +12,14 @@ import (
 )
 
 const listPatternRecordsForTrick = `-- name: ListPatternRecordsForTrick :many
-SELECT r.siteswap_id, r.source, r.metric, r.jugglers, r.median, r.p75, r.best, r.holder, r.holder_country, r.performed_on, r.url, r.fetched_at FROM tricks t
+SELECT r.siteswap_id, r.source, r.metric, r.jugglers, r.median, r.p75, r.best, r.holder, r.holder_country, r.performed_on, r.url, r.fetched_at, r.prop FROM tricks t
 JOIN pattern_record r ON r.siteswap_id = t.siteswap_id
 WHERE t.id = $1 AND t.deleted_at IS NULL
   AND (t.name IS NULL OR EXISTS (
       SELECT 1 FROM trick_links l
       WHERE l.trick_id = t.id AND starts_with(l.url, 'https://www.juggling-records.com/pattern?')
   ))
-ORDER BY r.source, r.metric
+ORDER BY r.source, r.prop, r.metric
 `
 
 // A siteswap alone doesn't say how it is juggled (Mills Mess writes 3 too),
@@ -47,6 +47,7 @@ func (q *Queries) ListPatternRecordsForTrick(ctx context.Context, trickID pgtype
 			&i.PerformedOn,
 			&i.Url,
 			&i.FetchedAt,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -60,9 +61,9 @@ func (q *Queries) ListPatternRecordsForTrick(ctx context.Context, trickID pgtype
 
 const upsertPatternRecord = `-- name: UpsertPatternRecord :exec
 INSERT INTO pattern_record (siteswap_id, source, metric, jugglers, median, p75, best,
-    holder, holder_country, performed_on, url, fetched_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-ON CONFLICT (siteswap_id, source, metric) DO UPDATE SET
+    holder, holder_country, performed_on, url, fetched_at, prop)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+ON CONFLICT (siteswap_id, source, metric, prop) DO UPDATE SET
     jugglers = EXCLUDED.jugglers, median = EXCLUDED.median, p75 = EXCLUDED.p75, best = EXCLUDED.best,
     holder = EXCLUDED.holder, holder_country = EXCLUDED.holder_country,
     performed_on = EXCLUDED.performed_on, url = EXCLUDED.url, fetched_at = EXCLUDED.fetched_at
@@ -81,6 +82,7 @@ type UpsertPatternRecordParams struct {
 	PerformedOn   pgtype.Date        `json:"performed_on"`
 	Url           string             `json:"url"`
 	FetchedAt     pgtype.Timestamptz `json:"fetched_at"`
+	Prop          PropKind           `json:"prop"`
 }
 
 func (q *Queries) UpsertPatternRecord(ctx context.Context, arg UpsertPatternRecordParams) error {
@@ -97,6 +99,7 @@ func (q *Queries) UpsertPatternRecord(ctx context.Context, arg UpsertPatternReco
 		arg.PerformedOn,
 		arg.Url,
 		arg.FetchedAt,
+		arg.Prop,
 	)
 	return err
 }

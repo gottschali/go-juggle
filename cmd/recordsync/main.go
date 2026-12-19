@@ -1,11 +1,14 @@
-// recordsync scrapes the ball patterns of juggling-records.com into a local
+// recordsync scrapes the ball, club or ring patterns of juggling-records.com into a local
 // JSON file (#320): per pattern its canonical siteswap, modifier text,
 // number of distinct jugglers and the top three records.
 //
-//	recordsync [-props 3,4,5] [-limit N] [-delay 5s] [-cache DIR] [-out FILE] [-seed FILE]
+//	recordsync [-prop clubs] [-props 3,4,5] [-limit N] [-delay 5s] [-cache DIR] [-out FILE] [-seed FILE]
 //
-// -seed also writes the popular siteswaps the app seeds its catalog from,
-// internal/builtin/data/jugglingrecords.json.
+// -prop picks the list: balls (the default), clubs or rings. -seed also
+// writes the popular siteswaps the app seeds its catalog from,
+// internal/builtin/data/jugglingrecords.json, replacing only the entries
+// of that list: ball entries make the catalog's tricks, club and ring
+// entries only bring their records.
 //
 //	recordsync import [-delay 5s] [-limit N] [-cache DIR] [-max-age D] [-out FILE]
 //
@@ -32,7 +35,7 @@ import (
 	"github.com/gottschali/go-juggle/internal/recordsync"
 )
 
-const userAgent = "GoJuggleRecordSync/1.0 (+https://github.com/gottschali/go-juggle; weekly ball-record index for a juggling goal app)"
+const userAgent = "GoJuggleRecordSync/1.0 (+https://github.com/gottschali/go-juggle; weekly juggling-record index for a juggling goal app)"
 
 // runImport is apart from main so that stop runs before main exits with an
 // error.
@@ -49,6 +52,7 @@ func main() {
 		}
 		return
 	}
+	prop := flag.String("prop", "balls", "the list to read: balls, clubs or rings")
 	props := flag.String("props", "", "comma-separated prop counts (default all)")
 	limit := flag.Int("limit", 0, "stop after N patterns (0 for all)")
 	delay := flag.Duration("delay", 5*time.Second, "pause between requests")
@@ -64,8 +68,12 @@ func main() {
 			counts = append(counts, n)
 		}
 	}
+	kind, ok := recordsync.KindOf(*prop)
+	if !ok {
+		log.Fatalf("-prop %q: not balls, clubs or rings", *prop)
+	}
 	f := &recordsync.Fetcher{UserAgent: userAgent, Delay: *delay, CacheDir: *cache, MaxAge: *maxAge}
-	if err := runSync(f, recordsync.Options{Props: counts, Limit: *limit}, *out, *seed); err != nil {
+	if err := runSync(f, recordsync.Options{Kind: kind, Props: counts, Limit: *limit}, *out, *seed); err != nil {
 		log.Fatal(err)
 	}
 }

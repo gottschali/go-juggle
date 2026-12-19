@@ -36,6 +36,9 @@ type ImportRecord struct {
 	Date     time.Time
 	Note     string
 	VideoURL string
+	// Prop is what the result was juggled with: the file's prop column, else
+	// the trick name's ("3 club cascade"); unset when neither says.
+	Prop dbgen.NullPropKind
 }
 
 // importField is a column of a practice-records CSV this reads.
@@ -49,6 +52,7 @@ const (
 	fieldNote
 	fieldVideo
 	fieldLogged
+	fieldProp
 )
 
 // importColumns maps a normalized CSV header (lowercase letters only) to
@@ -61,6 +65,42 @@ var importColumns = map[string]importField{
 	"notes": fieldNote, "note": fieldNote, "comment": fieldNote, "comments": fieldNote,
 	"videourl": fieldVideo, "video": fieldVideo,
 	"logged": fieldLogged,
+	"prop":   fieldProp, "proptype": fieldProp,
+}
+
+// importPropWords maps a prop as files write it, singular and lowercase,
+// to the prop it is.
+var importPropWords = map[string]dbgen.PropKind{
+	"ball": dbgen.PropKindBalls, "b": dbgen.PropKindBalls,
+	"club": dbgen.PropKindClubs, "c": dbgen.PropKindClubs,
+	"ring": dbgen.PropKindRings, "r": dbgen.PropKindRings,
+	"diabolo": dbgen.PropKindDiabolo, "poi": dbgen.PropKindPoi, "hoop": dbgen.PropKindHoop,
+	"bounce": dbgen.PropKindBounce, "bounceball": dbgen.PropKindBounce, "plate": dbgen.PropKindPlates,
+}
+
+var importPropName = regexp.MustCompile(`(?i)^(\d+)\s*(balls?|clubs?|rings?|[bcr])\s+`)
+
+// withoutProp is a trick name without the prop after its count: "3 club
+// cascade" and "3 ball cascade" are both "3 cascade", one trick for every
+// prop.
+func withoutProp(name string) string {
+	return importPropName.ReplaceAllString(strings.Join(strings.Fields(name), " "), "${1} ")
+}
+
+// importProp reads a prop column's value, else the prop a trick name starts
+// with after its count; unset for anything else.
+func importProp(column, name string) dbgen.NullPropKind {
+	word := nonLetters.ReplaceAllString(strings.ToLower(column), "")
+	if word == "" {
+		if m := importPropName.FindStringSubmatch(strings.TrimSpace(name)); m != nil {
+			word = strings.ToLower(m[2])
+		}
+	}
+	kind, ok := importPropWords[word]
+	if !ok && len(word) > 1 {
+		kind, ok = importPropWords[strings.TrimSuffix(word, "s")]
+	}
+	return dbgen.NullPropKind{PropKind: kind, Valid: ok}
 }
 
 var nonLetters = regexp.MustCompile(`[^a-z]`)
@@ -146,6 +186,7 @@ func parseRecordRow(row []string, columns map[importField]int) (ImportRecord, st
 	if record.TrickName == "" {
 		return record, "no trick name"
 	}
+	record.Prop = importProp(cell(fieldProp), record.TrickName)
 	if s := cell(fieldCatches); s != "" {
 		n, err := strconv.ParseFloat(s, 64)
 		if err != nil || n < 0 {
@@ -234,6 +275,7 @@ type ImportLog struct {
 	Metric      dbgen.Metric
 	Value       float64
 	PerformedAt time.Time
+	Prop        dbgen.NullPropKind
 	// Duplicate marks a result the trick already has logged (same metric,
 	// value, and day): most likely from importing the same file before.
 	Duplicate bool
@@ -279,8 +321,11 @@ func performedAt(date time.Time, loc *time.Location) time.Time {
 	return time.Date(date.Year(), date.Month(), date.Day(), 12, 0, 0, 0, loc)
 }
 
-func logKey(metric dbgen.Metric, value float64, at time.Time, loc *time.Location) string {
-	return fmt.Sprintf("%s|%g|%s", metric, math.Round(value*1000)/1000, at.In(loc).Format(time.DateOnly))
+// logKey identifies a result for spotting one already logged. A logged
+// result that names no prop is keyed without one, and so matches a result
+// of any prop: it may be from an import before props.
+func logKey(metric dbgen.Metric, value float64, at time.Time, loc *time.Location, prop dbgen.NullPropKind) string {
+	return fmt.Sprintf("%s|%g|%s|%s", metric, math.Round(value*1000)/1000, at.In(loc).Format(time.DateOnly), prop.PropKind)
 }
 
 type importMatchKey struct {
@@ -337,7 +382,7 @@ func (s *ImportService) loggedResults(ctx context.Context, user, trickID pgtype.
 	have := map[string]bool{}
 	for _, l := range logged {
 		if v := numericToFloat64(l.MaxValue); v != nil {
-			have[logKey(l.Metric, *v, l.PerformedAt.Time, loc)] = true
+			have[logKey(l.Metric, *v, l.PerformedAt.Time, loc, l.Prop)] = true
 		}
 	}
 	return have, nil
@@ -361,7 +406,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 	index := map[string]int{}
 	byBarePattern := map[string]int{}
 	for _, r := range records {
-		key := strings.ToLower(r.TrickName)
+		key := strings.ToLower(withoutProp(r.TrickName))
 		i, seen := index[key]
 		if !seen {
 			guess := siteswap.GuessFromName(r.TrickName)
@@ -380,12 +425,16 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 			index[key] = i
 		}
 		trick := &plan.Tricks[i]
+		// Rows of the same trick with another prop: name it for every prop.
+		if !strings.EqualFold(trick.Name, r.TrickName) && strings.EqualFold(withoutProp(trick.Name), withoutProp(r.TrickName)) {
+			trick.Name = withoutProp(r.TrickName)
+		}
 		at := performedAt(r.Date, loc)
 		if r.Catches != nil {
-			trick.Logs = append(trick.Logs, ImportLog{Metric: dbgen.MetricCatches, Value: *r.Catches, PerformedAt: at})
+			trick.Logs = append(trick.Logs, ImportLog{Metric: dbgen.MetricCatches, Value: *r.Catches, PerformedAt: at, Prop: r.Prop})
 		}
 		if r.Duration != nil {
-			trick.Logs = append(trick.Logs, ImportLog{Metric: dbgen.MetricDuration, Value: *r.Duration, PerformedAt: at})
+			trick.Logs = append(trick.Logs, ImportLog{Metric: dbgen.MetricDuration, Value: *r.Duration, PerformedAt: at, Prop: r.Prop})
 		}
 		if r.VideoURL != "" && !slices.Contains(trick.Videos, r.VideoURL) {
 			trick.Videos = append(trick.Videos, r.VideoURL)
@@ -468,7 +517,8 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		}
 		for j := range trick.Logs {
 			l := &trick.Logs[j]
-			l.Duplicate = have[logKey(l.Metric, l.Value, l.PerformedAt, loc)]
+			l.Duplicate = have[logKey(l.Metric, l.Value, l.PerformedAt, loc, l.Prop)] ||
+				have[logKey(l.Metric, l.Value, l.PerformedAt, loc, dbgen.NullPropKind{})]
 		}
 	}
 	return plan, nil
@@ -550,7 +600,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				if _, err := q.CreateLog(ctx, dbgen.CreateLogParams{
 					ID: logID, UserID: owner, TrickID: trickID, Metric: l.Metric, Grain: dbgen.GrainObservation,
 					Attempts: 1, SumValue: value, MaxValue: value, MinValue: value,
-					PerformedAt: requiredTimestamptz(l.PerformedAt), CreatedAt: now, CreatedBy: owner,
+					PerformedAt: requiredTimestamptz(l.PerformedAt), CreatedAt: now, CreatedBy: owner, Prop: l.Prop,
 				}); err != nil {
 					return fmt.Errorf("import: log %q: %w", t.Name, err)
 				}

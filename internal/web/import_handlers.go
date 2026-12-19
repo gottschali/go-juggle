@@ -16,6 +16,7 @@ type importLogBody struct {
 	Metric      string    `json:"metric" enum:"catches,duration"`
 	Value       float64   `json:"value" doc:"Catches, or a duration in seconds"`
 	PerformedAt time.Time `json:"performedAt"`
+	Prop        string    `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"What it was juggled with: the file's prop column, else the trick name's; absent when neither says"`
 	Duplicate   bool      `json:"duplicate,omitempty" doc:"The trick already has this result logged (same metric, value, and day); ignored on import"`
 }
 
@@ -53,7 +54,7 @@ func toImportPlanBody(p service.ImportPlan) importPlanBody {
 			tb := importTrickBody{
 				Name: t.Name, Siteswap: t.Siteswap, Community: t.Community,
 				Logs: mapAll(t.Logs, func(l service.ImportLog) importLogBody {
-					return importLogBody{Metric: string(l.Metric), Value: l.Value, PerformedAt: l.PerformedAt.UTC(), Duplicate: l.Duplicate}
+					return importLogBody{Metric: string(l.Metric), Value: l.Value, PerformedAt: l.PerformedAt.UTC(), Prop: string(l.Prop.PropKind), Duplicate: l.Duplicate}
 				}),
 				Videos: append([]string{}, t.Videos...),
 				Notes:  append([]string{}, t.Notes...),
@@ -77,7 +78,7 @@ func fromImportTrickBody(b importTrickBody) service.ImportTrick {
 		t.Existing = b.ExistingTrickID.UUID()
 	}
 	for _, l := range b.Logs {
-		t.Logs = append(t.Logs, service.ImportLog{Metric: dbgen.Metric(l.Metric), Value: l.Value, PerformedAt: l.PerformedAt})
+		t.Logs = append(t.Logs, service.ImportLog{Metric: dbgen.Metric(l.Metric), Value: l.Value, PerformedAt: l.PerformedAt, Prop: propKind(l.Prop)})
 	}
 	return t
 }

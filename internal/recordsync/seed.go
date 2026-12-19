@@ -2,8 +2,10 @@ package recordsync
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -17,7 +19,10 @@ const (
 // SeedEntry is one popular siteswap as internal/builtin seeds it. It holds
 // no people and no results.
 type SeedEntry struct {
-	Siteswap   string  `json:"siteswap"`
+	Siteswap string `json:"siteswap"`
+	// Prop is the list the siteswap is popular on: balls, clubs or rings;
+	// empty for balls.
+	Prop       string  `json:"prop,omitempty"`
 	Props      int     `json:"props"`
 	Name       string  `json:"name,omitempty"` // only where the pattern has an established one
 	Jugglers   int     `json:"jugglers"`
@@ -57,7 +62,7 @@ func SeedEntries(f File) []SeedEntry {
 		if g.Jugglers < seedMinJugglers {
 			continue
 		}
-		e := SeedEntry{Siteswap: g.Canonical, Props: g.Props, Jugglers: g.Jugglers, Pages: g.Members}
+		e := SeedEntry{Siteswap: g.Canonical, Prop: g.Prop, Props: g.Props, Jugglers: g.Jugglers, Pages: g.Members}
 		var top Pattern
 		ratings, sum := 0, 0.0
 		for _, id := range g.Members {
@@ -70,7 +75,8 @@ func SeedEntries(f File) []SeedEntry {
 		}
 		e.URL = top.URL
 		base := strings.ToLower(mod0(top.Name))
-		if w, ok := established[base]; ok {
+		// The established names are of ball patterns.
+		if w, ok := established[base]; ok && g.Prop == "" {
 			e.Name = w.name
 			if g.Props != w.props && g.Props < len(propWords) {
 				e.Name = propWords[g.Props] + " Ball " + w.name
@@ -85,8 +91,24 @@ func SeedEntries(f File) []SeedEntry {
 	return out
 }
 
-// WriteSeed saves the entries as indented JSON.
+// WriteSeed saves the entries as indented JSON, replacing those of the
+// same props in the file and keeping the others: the ball list and the
+// club list are read in separate runs into one seed.
 func WriteSeed(path string, entries []SeedEntry) error {
+	if old, err := os.ReadFile(path); err == nil {
+		var kept []SeedEntry
+		if err := json.Unmarshal(old, &kept); err != nil {
+			return fmt.Errorf("recordsync: read %s: %w", path, err)
+		}
+		written := map[string]bool{}
+		for _, e := range entries {
+			written[e.Prop] = true
+		}
+		kept = slices.DeleteFunc(kept, func(e SeedEntry) bool { return written[e.Prop] })
+		entries = append(entries, kept...)
+	}
+	// Balls first, then by prop; each list stays most jugglers first.
+	slices.SortStableFunc(entries, func(a, b SeedEntry) int { return strings.Compare(a.Prop, b.Prop) })
 	b, err := json.MarshalIndent(entries, "", "  ")
 	if err != nil {
 		return err

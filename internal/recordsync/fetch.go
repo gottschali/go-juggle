@@ -1,4 +1,4 @@
-// Package recordsync reads ball patterns and their records from
+// Package recordsync reads ball, club and ring patterns and their records from
 // juggling-records.com into a local, refreshable JSON file (#320). It is
 // gentle on purpose: it identifies itself, spaces its requests, reads only
 // the pattern list and pattern pages, caches every page on disk and
@@ -121,17 +121,38 @@ func (f *Fetcher) Page(ctx context.Context, id int) ([]byte, error) {
 	return b, f.store(cache, b)
 }
 
-// BallList returns the list of every solo ball pattern: one POST to the
+// Kind is one of the site's prop lists.
+type Kind struct {
+	Prop string // the app's prop_kind
+	code string // the site's search value
+	word string // the word in the site's pattern names: "3 club cascade"
+}
+
+// Kinds are the solo lists the app reads; the first, balls, is the default.
+var Kinds = []Kind{{"balls", "b", "ball"}, {"clubs", "c", "club"}, {"rings", "r", "ring"}}
+
+// KindOf returns the list of an app prop, false for one the site's lists
+// don't cover.
+func KindOf(prop string) (Kind, bool) {
+	for _, k := range Kinds {
+		if k.Prop == prop {
+			return k, true
+		}
+	}
+	return Kind{}, false
+}
+
+// List returns the list of every solo pattern of a kind: one POST to the
 // site's own search endpoint, all prop counts expanded.
-func (f *Fetcher) BallList(ctx context.Context) ([]byte, error) {
+func (f *Fetcher) List(ctx context.Context, k Kind) ([]byte, error) {
 	cache := ""
 	if f.CacheDir != "" {
-		cache = filepath.Join(f.CacheDir, "ball-list.html")
+		cache = filepath.Join(f.CacheDir, k.word+"-list.html")
 		if st, err := os.Stat(cache); err == nil && time.Since(st.ModTime()) < f.MaxAge {
 			return os.ReadFile(cache)
 		}
 	}
-	form := url.Values{"solo": {"1"}, "passing": {"0"}, "props": {"b"}, "min": {"1"}, "max": {"24"}, "keywords": {""}}
+	form := url.Values{"solo": {"1"}, "passing": {"0"}, "props": {k.code}, "min": {"1"}, "max": {"24"}, "keywords": {""}}
 	expand := make([]string, 24)
 	for i := range expand {
 		expand[i] = strconv.Itoa(i + 1)

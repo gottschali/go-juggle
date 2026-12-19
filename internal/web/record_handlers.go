@@ -9,6 +9,7 @@ import (
 
 type patternRecordBody struct {
 	Metric        string `json:"metric" enum:"catches,duration"`
+	Prop          string `json:"prop" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"The prop the records are juggled with"`
 	Jugglers      int32  `json:"jugglers" doc:"Jugglers with a result in this unit"`
 	Median        int32  `json:"median" doc:"Catches, or seconds: half the jugglers got this far"`
 	P75           int32  `json:"p75" doc:"Catches, or seconds: a quarter of the jugglers got this far"`
@@ -38,7 +39,7 @@ func registerRecordRoute(api huma.API, tricks trickService, auth authenticator) 
 		body := patternRecordsBody{Records: make([]patternRecordBody, len(rows))}
 		for i, r := range rows {
 			b := patternRecordBody{
-				Metric: string(r.Metric), Jugglers: r.Jugglers, Median: r.Median, P75: r.P75, Best: r.Best,
+				Metric: string(r.Metric), Prop: string(r.Prop), Jugglers: r.Jugglers, Median: r.Median, P75: r.P75, Best: r.Best,
 				HolderCountry: r.HolderCountry.String, URL: r.Url,
 			}
 			if r.PerformedOn.Valid {

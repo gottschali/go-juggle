@@ -26,8 +26,11 @@ type Records struct {
 // SnapshotEntry is one siteswap's records as `recordsync import -out`
 // writes them, for the dev seed (internal/devseed) to load offline.
 type SnapshotEntry struct {
-	Siteswap string  `json:"siteswap"`
-	Records  Records `json:"records"`
+	Siteswap string `json:"siteswap"`
+	// Prop is the list the records are from: balls, clubs or rings; empty
+	// for balls.
+	Prop    string  `json:"prop,omitempty"`
+	Records Records `json:"records"`
 }
 
 // WriteSnapshot saves the entries as indented JSON, without the record
