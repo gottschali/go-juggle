@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Trick, TrickPattern } from '../api/types'
+import type { PropKind } from './props'
 import { PATTERN_FIELDS } from './patternFilter'
 import {
   constraintsToFilter,
@@ -18,6 +19,7 @@ interface SharedCases {
     string,
     {
       props: number | null
+      prop?: PropKind
       difficulty: number | null
       tagIds: string[]
       pattern: TrickPattern | null
@@ -45,7 +47,7 @@ const rows: TrickRow[] = Object.entries(shared.tricks).map(([name, t]) => ({
     difficulty: t.difficulty,
     numProps: null,
     props: t.props,
-    prop: null,
+    prop: t.prop ?? null,
     owned: true,
     createdAt: '',
     updatedAt: '',
@@ -97,6 +99,13 @@ describe('describeFilter', () => {
       pattern: { heights: { '4': 'must', '11': 'exclude' } },
     })
     expect(describeFilter(f, () => undefined)).toEqual(['3, 4 or 5 props', 'uses 4', 'no b'])
+  })
+  it('names the prop kinds, dropping unknown ones', () => {
+    const f = constraintsToFilter({
+      propKinds: ['clubs', 'rings', 'knives' as PropKind],
+    })
+    expect(describeFilter(f, () => undefined)).toEqual(['with clubs or rings'])
+    expect(filterToConstraints(f)?.propKinds).toEqual(['clubs', 'rings'])
   })
   it('names tags, periods, kinds, multiplex and conditions', () => {
     const f = constraintsToFilter({

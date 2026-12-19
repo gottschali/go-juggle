@@ -16,6 +16,7 @@ import {
 } from '../lib/trickFilter'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterRange } from './filters/FilterRange'
+import { TrickPropKindFilter } from './TrickFilterBar'
 import { HelpLink } from './HelpLink'
 import { PatternFilterFields } from './filters/PatternFilterFields'
 import { ErrorText } from './ErrorAlert'
@@ -196,6 +197,7 @@ function TrainingConstraintsDialog({
           />
         </div>
       </Group>
+      <TrickPropKindFilter value={draft.propKinds} onChange={(propKinds) => set({ propKinds })} />
       <PatternFilterFields
         value={draft.pattern}
         onChange={(pattern) => set({ pattern })}

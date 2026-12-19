@@ -601,7 +601,7 @@ export function TrickDetail({
               component={Link}
               to={patternAnimatorHref(
                 trick.siteswap,
-                fromTrickAnimation(trick.animation),
+                fromTrickAnimation(trick.animation, trick.prop),
                 trick.id,
               )}
               leftSection={<AnimatorIcon size={14} />}
@@ -684,7 +684,7 @@ export function TrickDetail({
             // preview the cards use, not the full animator.
             <WithPatternPreview
               pattern={trick.siteswap}
-              motion={fromTrickAnimation(trick.animation)}
+              motion={fromTrickAnimation(trick.animation, trick.prop)}
               size={144}
             >
               <TrickHeader trick={trick} loggedIn={showPersonal} listId={listId} />

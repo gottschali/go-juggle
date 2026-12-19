@@ -18,6 +18,7 @@ type constraintsCases struct {
 	Fields []string `json:"fields"`
 	Tricks map[string]struct {
 		Props      *int     `json:"props"`
+		Prop       string   `json:"prop"`
 		Difficulty *int     `json:"difficulty"`
 		TagIDs     []string `json:"tagIds"`
 		Pattern    *struct {
@@ -60,7 +61,7 @@ func TestTrickConstraintsSharedCases(t *testing.T) {
 	cases := loadConstraintsCases(t)
 	tricks := map[string]ConstrainedTrick{}
 	for name, tr := range cases.Tricks {
-		c := ConstrainedTrick{Props: tr.Props, Difficulty: tr.Difficulty, TagIDs: tr.TagIDs}
+		c := ConstrainedTrick{Props: tr.Props, PropKind: tr.Prop, Difficulty: tr.Difficulty, TagIDs: tr.TagIDs}
 		if p := tr.Pattern; p != nil {
 			c.Pattern = &SiteswapFacts{
 				Props: p.Props, Period: p.Period, MaxHeight: p.MaxHeight, Heights: p.Heights,

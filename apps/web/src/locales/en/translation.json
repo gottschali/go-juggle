@@ -205,11 +205,9 @@
     "slot": {
       "animationSettings": "Animation settings",
       "cantDraw": "The animator can't draw this pattern yet. Try it in another animator from the Open in menu above.",
-      "clubs": "Clubs",
       "handMovement": "Hand movement",
       "openPatternAnimator": "Open in the Pattern Animator",
       "playbackSpeedX": "Playback speed: {{speed}}x",
-      "rings": "Rings",
       "somethingLookWrong": "Something look wrong? Let us know",
       "tempo": "Tempo"
     }
@@ -691,7 +689,8 @@
       "advancedAdvancedCount": "Advanced ({{advancedCount}})",
       "patternFiltersRead": "The pattern filters read the facts of a trick's siteswap, so a trick without one drops out while any is set. The filter bar still applies.",
       "regularExpression": "Regular expression",
-      "trickWithoutDifficulty": "A trick without a difficulty drops out while this is narrowed."
+      "trickWithoutDifficulty": "A trick without a difficulty drops out while this is narrowed.",
+      "trickWithoutProp": "A trick without a prop is done with anything, so it always stays."
     },
     "conditions": {
       "addCondition": "Add condition",
@@ -708,6 +707,7 @@
       "difficultyLoHi": "difficulty {{lo}}-{{hi}}",
       "itemsVal": "{{items}} or {{val}}",
       "label": "{{label}} only",
+      "withProps": "with {{props}}",
       "multiplexValValue": "multiplex {{val}} {{value}}",
       "noValue": "no {{value}}",
       "parityPeriod": "{{parity}} period",

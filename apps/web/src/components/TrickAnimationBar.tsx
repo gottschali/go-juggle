@@ -13,8 +13,9 @@ import { trickHref } from '../lib/routes'
 import { ErrorText } from './ErrorAlert'
 import { useTranslation, Trans } from 'react-i18next'
 
-const same = (a: AnimatorSettings, b: AnimatorSettings) =>
-  JSON.stringify(toTrickAnimation(a)) === JSON.stringify(toTrickAnimation(b))
+const same = (a: AnimatorSettings, b: AnimatorSettings, trick: Trick) =>
+  JSON.stringify(toTrickAnimation(a, trick.prop)) ===
+  JSON.stringify(toTrickAnimation(b, trick.prop))
 
 /**
  * The Pattern Animator opened from a trick's page: which trick it animates,
@@ -34,14 +35,14 @@ export function TrickAnimationBar({
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: (clear: boolean) =>
-      setTrickAnimation(trick.id, clear ? null : toTrickAnimation(settings)),
+      setTrickAnimation(trick.id, clear ? null : toTrickAnimation(settings, trick.prop)),
     onSuccess: (updated) => {
       queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, updated)
       void queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
-  const stored = fromTrickAnimation(trick.animation)
-  const saved = same(stored, settings)
+  const stored = fromTrickAnimation(trick.animation, trick.prop)
+  const saved = same(stored, settings, trick)
   return (
     <Paper radius="md" p="xs">
       <Group justify="space-between" gap="xs">

@@ -99,15 +99,23 @@ deferred until someone asks for it.
 A plan entry's prop is part of its own bar, as its hand is: an entry for
 clubs carries a bar of its own.
 
-### 7. Outside records, imports and the animator follow
+### 7. Filtering by prop keeps the tricks done with anything
+
+The library's filter and a session's constraints can name prop kinds. A
+trick with one of them matches, and so does a trick without a prop, since
+it is done with anything; only a trick set to another prop drops out. A
+filter on the props one has logged a trick with is a practice filter, and
+is left for later.
+
+### 8. Outside records, imports and the animator follow
 
 - `pattern_record` gets the prop in its key, so a leaderboard compares
   clubs with clubs. `recordsync` reads only the ball list today; the club
   and ring lists come later.
 - Importers (#123) map their prop field onto `prop_kind`.
 - A trick's prop is the animator's default prop when its stored animation
-  names none, and the animator's prop choice uses the same icons as the
-  log form.
+  names none and the animator draws it (balls, clubs, rings), and the
+  animator's prop choice uses the same icons as the log form.
 
 ## Open
 
@@ -120,5 +128,7 @@ clubs carries a bar of its own.
 1. `prop_kind`, `tricks.prop`, `practice_log.prop`, the view, the summary
    key; the prop picker in the log form; records and stats per prop.
 2. Goals, plan items and template items.
-3. The library filter by prop, the animator default and its picker.
+3. The library filter by prop and the constraints, the animator default
+   and its picker. The community catalog's filter, which the server runs,
+   follows.
 4. `pattern_record` and `recordsync` for clubs and rings; import mapping.

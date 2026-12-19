@@ -72,6 +72,14 @@ describe("a trick's stored animation", () => {
     expect(fromTrickAnimation(toTrickAnimation(clubs))).toEqual(clubs)
   })
 
+  it("animates with the trick's prop unless the animation names another", () => {
+    expect(fromTrickAnimation(null, 'clubs').prop).toBe('club')
+    expect(toTrickAnimation({ ...ANIMATOR_DEFAULTS, prop: 'club' }, 'clubs')).toBeNull()
+    expect(fromTrickAnimation({ prop: 'ring' }, 'clubs').prop).toBe('ring')
+    // Balls for a diabolo trick: the animator draws no diabolos.
+    expect(fromTrickAnimation(null, 'diabolo').prop).toBe(ANIMATOR_DEFAULTS.prop)
+  })
+
   it('leaves a preset the animator no longer has at the default', () => {
     expect(fromTrickAnimation({ preset: 'gone', prop: 'ring' })).toEqual({
       ...ANIMATOR_DEFAULTS,

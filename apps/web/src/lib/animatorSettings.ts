@@ -3,6 +3,7 @@ import type { PropType } from '@gojuggle/animator-three'
 import { PRESETS } from '@gojuggle/animator-presets'
 import type { TrickAnimation } from '../api/types'
 import { ANIMATOR_DEFAULTS, ANIMATOR_RANGES, isPropType } from './animatorDefaults'
+import type { PropKind } from './props'
 
 export { ANIMATOR_DEFAULTS, ANIMATOR_RANGES } from './animatorDefaults'
 
@@ -93,16 +94,29 @@ export function withPreset(s: AnimatorSettings, preset: string): AnimatorSetting
   }
 }
 
+/** The animator's prop for a trick's prop kind; undefined for one it can't draw. */
+const ANIMATOR_PROPS: Partial<Record<PropKind, PropType>> = {
+  balls: 'ball',
+  clubs: 'club',
+  rings: 'ring',
+}
+
 /**
  * A trick's stored animation (#283) as the full settings: the defaults,
  * then its preset with the dwell and tempo that comes with, then whatever
  * else it sets. A preset the animator no longer has is left at the default.
+ * The trick's own prop (doc/adr/0014), when the animator can draw it, is
+ * the prop unless the stored animation names another.
  */
-export function fromTrickAnimation(stored?: TrickAnimation | null): AnimatorSettings {
-  const base =
+export function fromTrickAnimation(
+  stored?: TrickAnimation | null,
+  trickProp?: PropKind | null,
+): AnimatorSettings {
+  const preset =
     stored?.preset && stored.preset in PRESETS
       ? withPreset(ANIMATOR_DEFAULTS, stored.preset)
       : ANIMATOR_DEFAULTS
+  const base = { ...preset, prop: (trickProp && ANIMATOR_PROPS[trickProp]) || preset.prop }
   return {
     ...base,
     dwellPct: stored?.dwellPct ?? base.dwellPct,
@@ -117,8 +131,11 @@ export function fromTrickAnimation(stored?: TrickAnimation | null): AnimatorSett
  * preset brings, so a preset's own dwell and tempo stay its to change, and
  * null for the defaults.
  */
-export function toTrickAnimation(s: AnimatorSettings): TrickAnimation | null {
-  const base = fromTrickAnimation({ preset: s.preset })
+export function toTrickAnimation(
+  s: AnimatorSettings,
+  trickProp?: PropKind | null,
+): TrickAnimation | null {
+  const base = fromTrickAnimation({ preset: s.preset }, trickProp)
   const out: TrickAnimation = {}
   if (s.preset !== ANIMATOR_DEFAULTS.preset) out.preset = s.preset
   if (Math.round(s.dwellPct) !== Math.round(base.dwellPct)) out.dwellPct = Math.round(s.dwellPct)

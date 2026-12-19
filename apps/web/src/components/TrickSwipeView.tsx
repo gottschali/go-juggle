@@ -123,7 +123,7 @@ function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
     <Group justify="center">
       <PatternPreview
         pattern={trick.siteswap}
-        motion={fromTrickAnimation(trick.animation)}
+        motion={fromTrickAnimation(trick.animation, trick.prop)}
         size={260}
       />
     </Group>
