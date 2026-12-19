@@ -802,7 +802,7 @@
     "highestLevelCleared": "The highest level you have cleared in this browser",
     "hints": "Hints",
     "introFreestyle": "Throw whatever the state graph allows, with no pattern to follow. Every loop you close is a pattern you juggled.",
-    "introLevels": "Juggle a pattern against the clock. Throw each ball as its number comes up on the reel at the side and in the middle of the stage: press that key, or swipe up. Later levels bring more balls and a quicker pace.",
+    "introLevels": "Juggle a pattern against the clock. Throw each ball as its number comes up on the reel at the side and in the middle of the stage: press that key, or swipe up, before its beat is up. Later levels bring more balls and a quicker pace.",
     "introPattern": "Pick the siteswap yourself and play it once or on a loop. Its throws come up on the reel at the side and in the middle of the stage. It can also play itself.",
     "jugglerLengthBalls": "Juggler with {{length}} balls",
     "keyThrowBefore": "Key each throw before its beat is up. A wrong key, a late one, a ball you do not throw, a throw with no ball or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.",
@@ -874,6 +874,20 @@
       "levelCountLevelsClearedHardcore": "All {{levelCount}} levels cleared on hardcore",
       "levelNumberName": "Level {{number}}, {{name}}: {{props}} balls, throws up to {{maxHeight}}, {{beatSeconds}} s per throw",
       "levelsLevelCountRow": "{{levels}} of {{levelCount}} levels in a row on hardcore"
+    },
+    "tutorial": {
+      "demoKeys": "Watch: a {{throw}} comes up on every beat, on the reel at the side and in the middle of the stage. Press {{throw}} just before its beat: too early or too late ends the run.",
+      "demoTouch": "Watch: a {{throw}} comes up on every beat. Swipe up from the lit side as far as the {{throw}} mark, arriving just before the beat: too early or too late ends the run. An odd throw ends on the other side.",
+      "howToPlay": "How to play",
+      "noClock": "There is no clock yet.",
+      "skip": "Skip",
+      "swipeUp": "Swipe up from the lit side.",
+      "throwKey": "Throw a {{target}}: press {{target}}.",
+      "throwSwipe": "Throw a {{target}}: swipe up from the lit side, as high as the {{target}} mark.",
+      "tryIt": "Try it yourself",
+      "wrongSide": "Start from the lit side.",
+      "wrongThrow": "That was a {{got}}. Throw a {{target}}.",
+      "yourTurn": "Your turn: throw {{done}} of 3"
     }
   },
   "generator": {
