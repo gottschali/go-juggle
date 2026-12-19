@@ -80,3 +80,22 @@ export function adoptRecords(
   recordHardcore(account.hardcoreBest, levelCount)
   return { clearedLevel: loadCleared(levelCount), hardcoreBest: loadHardcoreBest(levelCount) }
 }
+
+const TUTORIAL_KEY = 'siteswapGame.tutorialDone'
+
+/** Whether the player has been through the first throws, or has played before. */
+export function loadTutorialDone(levelCount: number): boolean {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === '1' || loadCleared(levelCount) > 0
+  } catch {
+    return false
+  }
+}
+
+export function saveTutorialDone() {
+  try {
+    localStorage.setItem(TUTORIAL_KEY, '1')
+  } catch {
+    // The tutorial just comes again.
+  }
+}

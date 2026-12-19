@@ -3,6 +3,10 @@
 // ends on (an even throw stays on the hand's side, an odd one crosses). Hand 0
 // is on the right of the stage, as drawn.
 
+/** Whether the device has a touch screen, to offer swiping rather than keys. */
+export const hasTouch = () =>
+  typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
+
 export interface Point {
   x: number
   y: number

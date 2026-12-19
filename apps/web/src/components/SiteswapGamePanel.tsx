@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -44,12 +45,12 @@ import {
   FullscreenIcon,
   InfinityIcon,
   MetronomeIcon,
+  NoticeIcon,
   PauseIcon,
   PlayIcon,
   PrivateIcon,
   ResetIcon,
   StateGraphIcon,
-  SwipeUpIcon,
 } from '../icons'
 import { resumeAudio } from '../lib/beatAudio'
 import { ballCount, isValidVanilla } from '../lib/siteswapExplorer'
@@ -83,9 +84,11 @@ import {
   adoptRecords,
   loadCleared,
   loadHardcoreBest,
+  loadTutorialDone,
   loadUnlockedLevel,
   recordCleared,
   recordHardcore,
+  saveTutorialDone,
   unlockAfter,
 } from '../lib/siteswapGame/progress'
 import { describeLevel, type Achievement } from '../lib/siteswapGame/share'
@@ -96,7 +99,15 @@ import { Confetti } from './Confetti'
 import { GameCongratulations } from './GameCongratulations'
 import { Term } from './Term'
 import { clearLevel, loseLife, MAX_LIVES, startLives } from '../lib/siteswapGame/lives'
-import { HAND_LINE, heightToY, startsOnWrongSide, swipeHeight } from '../lib/siteswapGame/swipe'
+import {
+  HAND_LINE,
+  hasTouch,
+  heightToY,
+  startsOnWrongSide,
+  swipeHeight,
+} from '../lib/siteswapGame/swipe'
+import { SwipeScale, SwipeZones } from './GameSwipeOverlays'
+import { DEMO_THROW, DemoCue, GameTutorialTry } from './GameTutorial'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
 import { PropsBallPicker } from './PropsBallPicker'
 import { SiteswapDiagram } from './SiteswapDiagram'
@@ -179,10 +190,6 @@ const HINT_OPTIONS = HINTS.map(({ value, label, help }) => ({
   ),
 }))
 
-/** Whether the device has a touch screen, to offer swiping rather than keys. */
-const hasTouch = () =>
-  typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
-
 /** What a run is played with: its graph and what it asks for. */
 interface Setup {
   props: number
@@ -224,6 +231,11 @@ export default function SiteswapGamePanel() {
       : 'levels'
   const [unlocked, setUnlocked] = useState(() => loadUnlockedLevel(LEVELS.length))
   const [levelIndex, setLevelIndex] = useState(0)
+  const [touch] = useState(hasTouch)
+  // The first visit starts with a demo and a few throws without a clock, before level 1.
+  const [tutorial, setTutorial] = useState<'demo' | 'try' | 'done'>(() =>
+    loadTutorialDone(LEVELS.length) ? 'done' : 'demo',
+  )
   const [cleared, setCleared] = useState(() => loadCleared(LEVELS.length))
   const [hardcoreBest, setHardcoreBest] = useState(() => loadHardcoreBest(LEVELS.length))
   // Hardcore: a failed level costs a life and is tried again; with the last
@@ -283,7 +295,23 @@ export default function SiteswapGamePanel() {
   const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
   const patternTooHigh = patternValid && Math.max(...patternThrows) > GRAPH_MAX_HEIGHT
 
+  const guided = mode === 'levels' && !hardcore && tutorial !== 'done'
+  const demo = guided && tutorial === 'demo'
+  const finishTutorial = () => {
+    saveTutorialDone()
+    setTutorial('done')
+  }
+
   const setup = useMemo((): Setup | null => {
+    if (demo) {
+      // A cascade of 3s, played by the game.
+      return {
+        props: 3,
+        maxHeight: DEMO_THROW,
+        required: { throws: [DEMO_THROW], loop: true },
+        beatSeconds: 0.9,
+      }
+    }
     if (mode === 'levels') {
       return {
         props: level.props,
@@ -304,6 +332,7 @@ export default function SiteswapGamePanel() {
       beatSeconds,
     }
   }, [
+    demo,
     mode,
     level,
     levelPattern,
@@ -326,7 +355,7 @@ export default function SiteswapGamePanel() {
     [setup, graphQuery.data],
   )
 
-  const auto = mode === 'pattern' && watch
+  const auto = (mode === 'pattern' && watch) || demo
   // Hardcore sets its own help, fading as the run goes on; the player's choice is for the rest.
   const hardcoreRun = mode === 'levels' && hardcore
   const assist: Assist = hardcoreRun
@@ -382,6 +411,7 @@ export default function SiteswapGamePanel() {
   }
 
   const selectLevel = (index: number) => {
+    if (guided) finishTutorial()
     setLevelDone(false)
     setLevelIndex(index)
     setLevelPattern(generateLevelPattern(LEVELS[index]))
@@ -405,7 +435,12 @@ export default function SiteswapGamePanel() {
           />
         </Text>
         <Text size="sm" c="dimmed">
-          {t(INTRO_KEYS[mode])}
+          {t(INTRO_KEYS[mode])}{' '}
+          {mode === 'levels' && !guided && (
+            <Anchor component="button" type="button" size="sm" onClick={() => setTutorial('demo')}>
+              {t('game.tutorial.howToPlay')}
+            </Anchor>
+          )}
         </Text>
       </Stack>
       <Group justify="space-between">
@@ -419,7 +454,7 @@ export default function SiteswapGamePanel() {
             hiddenFrom="sm"
             leftSection={<FullscreenIcon />}
             onClick={() => setImmersive(true)}
-            disabled={!setup}
+            disabled={!setup || guided}
           >
             {t('common.play')}
           </Button>
@@ -618,7 +653,26 @@ export default function SiteswapGamePanel() {
         </Group>
       </Group>
 
-      {mode === 'pattern' && !setup ? (
+      {guided && tutorial === 'demo' && (
+        <Alert color={accentColor} icon={<NoticeIcon />}>
+          <Stack gap="xs">
+            <Text size="sm">
+              {t(touch ? 'game.tutorial.demoTouch' : 'game.tutorial.demoKeys', {
+                throw: throwToChar(DEMO_THROW),
+              })}
+            </Text>
+            <Group justify="space-between">
+              <Button onClick={() => setTutorial('try')}>{t('game.tutorial.tryIt')}</Button>
+              <Anchor component="button" type="button" size="sm" onClick={finishTutorial}>
+                {t('game.tutorial.skip')}
+              </Anchor>
+            </Group>
+          </Stack>
+        </Alert>
+      )}
+      {guided && tutorial === 'try' ? (
+        <GameTutorialTry onDone={finishTutorial} />
+      ) : mode === 'pattern' && !setup ? (
         <Alert color={dangerColor}>
           {patternTooHigh ? t('game.goesThrows') : t('game.enterValidVanilla')}
         </Alert>
@@ -628,13 +682,14 @@ export default function SiteswapGamePanel() {
         </Group>
       ) : (
         <GameRun
-          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}`}
+          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}|${demo}`}
           mode={mode}
           level={level}
           graph={graph}
           setup={setup}
           assist={assist}
           auto={auto}
+          demo={demo}
           immersive={immersive}
           metronome={metronome}
           advanced={advanced}
@@ -660,6 +715,8 @@ interface GameRunProps {
   assist: Assist
   /** The game plays the required pattern itself; no input is taken. */
   auto: boolean
+  /** The first-visit demo: cues over the stage for what the player would do. */
+  demo: boolean
   /** Fill the screen (phones): a small reel above, the stage to swipe on, the keys below. */
   immersive: boolean
   metronome: boolean
@@ -686,6 +743,7 @@ function GameRun({
   setup,
   assist,
   auto,
+  demo,
   immersive,
   metronome,
   advanced,
@@ -925,7 +983,7 @@ function GameRun({
       // The throw the reel shows as due: a swipe near it is taken for it.
       due: current ? requiredAt(current.state.required, current.state.beat) : undefined,
     })
-    if (isMobile && !immersive && (height === null || auto)) {
+    if (isMobile && !immersive && !demo && (height === null || auto)) {
       // A tap rather than a swipe: go full screen, where the stage is big enough to swipe on.
       const moved = Math.hypot(e.clientX - rect.left - from.x, e.clientY - rect.top - from.y)
       if (moved < 12) return onFullscreen()
@@ -1029,6 +1087,8 @@ function GameRun({
       slideMs={Math.min(140, setup.beatSeconds * 400)}
     />
   )
+  // The easiest hints light up only the key asked for, where one is.
+  const due = requiredAt(state.required, state.beat)
   const stageView = (
     <div
       ref={stage}
@@ -1051,6 +1111,7 @@ function GameRun({
       {paused && (
         <StageBanner>{touch ? t('game.pausedTapStage') : t('game.pausedPressKey')}</StageBanner>
       )}
+      {demo && <DemoCue beat={beat} stateBeat={state.beat} touch={touch} />}
       {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
       {state.status === 'ready' && !auto && !touch && (
         <StageBanner>{t('game.pressKeyStart')}</StageBanner>
@@ -1092,7 +1153,10 @@ function GameRun({
         touch &&
         !auto &&
         (state.status === 'ready' || state.status === 'playing') && (
-          <SwipeTargets heights={valid.filter((h) => h > 0)} maxHeight={graph.maxHeight} />
+          <SwipeTargets
+            heights={due !== undefined && due > 0 ? [due] : valid.filter((h) => h > 0)}
+            maxHeight={graph.maxHeight}
+          />
         )}
       {state.status === 'over' && state.reason === 'wrong-side' && (
         <SwipeZones activeHand={state.beat % 2} labelled={false} />
@@ -1168,7 +1232,11 @@ function GameRun({
         return (
           <Button
             key={key}
-            variant={assist >= 2 && isValid ? 'filled' : 'default'}
+            variant={
+              assist >= 2 && isValid && (assist < 3 || due === undefined || height === due)
+                ? 'filled'
+                : 'default'
+            }
             disabled={assist === 3 && !isValid}
             size={immersive ? 'compact-xl' : 'compact-lg'}
             onPointerDown={(e) => {
@@ -1287,7 +1355,7 @@ function GameRun({
       )}
 
       <Text size="sm" c="dimmed">
-        {auto ? t('game.spacePausesResumes') : t('game.keyThrowBefore')}
+        {demo ? null : auto ? t('game.spacePausesResumes') : t('game.keyThrowBefore')}
       </Text>
     </Stack>
   )
@@ -1375,45 +1443,6 @@ function LivesLeft({ left }: { left: number }) {
         <LifeIcon key={i} size={18} weight={i < left ? 'fill' : 'regular'} aria-hidden />
       ))}
     </Group>
-  )
-}
-
-/**
- * Faint grey lines across the stage at the heights a swipe is read as: a swipe
- * ending between two lines is the throw numbered in the band.
- */
-function SwipeScale({ maxHeight }: { maxHeight: number }) {
-  const color = themeVar(neutralColor)
-  const at = (h: number) => `${heightToY(h, maxHeight) * 100}%`
-  return (
-    <svg
-      aria-hidden
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        pointerEvents: 'none',
-      }}
-    >
-      {Array.from({ length: maxHeight }, (_, i) => i + 1).map((h) => (
-        <g key={h}>
-          <line
-            x1="0"
-            x2="100%"
-            y1={at(h + 0.5)}
-            y2={at(h + 0.5)}
-            stroke={color}
-            strokeWidth={1}
-            strokeDasharray="4 4"
-            opacity={0.5}
-          />
-          <text x={6} y={at(h)} dy="0.35em" fontSize={11} fill={color} opacity={0.8}>
-            {throwToChar(h)}
-          </text>
-        </g>
-      ))}
-    </svg>
   )
 }
 
@@ -1534,58 +1563,6 @@ function ExpectedSwipe({
         )}
       </text>
     </svg>
-  )
-}
-
-/**
- * Where a swipe goes, drawn over the stage before the first throw: the
- * hand that throws next on its side, the other side after it. Over a game
- * over (a swipe from the wrong side) only the outlines show, without their
- * words, so the banner saying what happened stays readable.
- */
-function SwipeZones({ activeHand, labelled = true }: { activeHand: number; labelled?: boolean }) {
-  const { t } = useTranslation()
-  // Hand 0 is drawn on the right of the screen, hand 1 on the left.
-  const zone = (hand: 0 | 1) => {
-    const active = hand === activeHand
-    return (
-      <Stack
-        key={hand}
-        gap={2}
-        align="center"
-        justify="flex-end"
-        pb="md"
-        style={{
-          flex: 1,
-          border: `2px dashed ${themeVar(accentColor)}`,
-          borderRadius: 'var(--mantine-radius-md)',
-          background: active
-            ? `color-mix(in srgb, ${themeVar(accentColor, 'light')} 45%, transparent)`
-            : undefined,
-          borderStyle: active ? 'solid' : 'dashed',
-        }}
-      >
-        {labelled && (
-          <>
-            <SwipeUpIcon size={28} aria-hidden />
-            <Text size="sm" fw={500}>
-              {active ? t('game.swipe') : t('game.thenFromHere')}
-            </Text>
-          </>
-        )}
-      </Stack>
-    )
-  }
-  return (
-    <Group
-      gap="xs"
-      wrap="nowrap"
-      align="stretch"
-      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-    >
-      {zone(1)}
-      {zone(0)}
-    </Group>
   )
 }
 
