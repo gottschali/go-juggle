@@ -164,6 +164,17 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
           />
           <PropSelect value={form.values.prop} onChange={(v) => form.setFieldValue('prop', v)} />
         </Group>
+        {/*
+          TODO(#278): the easy animation settings, edited with the trick: a
+          club trick's spin (singles, doubles, flats, ...) first, stored in
+          its animation like the prop's shape. The Pattern Animator keeps
+          the expert controls. A placeholder in development builds only.
+        */}
+        {import.meta.env.DEV ? (
+          <Text size="xs" c="dimmed">
+            {t('tricks.detail.animationSettingsTodo')}
+          </Text>
+        ) : null}
         <ErrorAlert error={mutation.error} title={failedText('save', t('tricks.theTrick'))} />
         <Group gap="xs">
           <Button size="xs" type="submit" loading={mutation.isPending}>

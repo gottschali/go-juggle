@@ -2597,6 +2597,7 @@
       "targetKeepsCatalog": "{{target}} keeps its catalog details and publication credit. Old links to {{source}} open the surviving trick."
     },
     "detail": {
+      "animationSettingsTodo": "To do: animation settings for the trick, such as club spins",
       "anyProp": "Anything",
       "archive": "Archive",
       "checkingLibrary": "Checking your library",
