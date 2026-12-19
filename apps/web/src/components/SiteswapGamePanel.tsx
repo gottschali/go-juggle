@@ -315,7 +315,7 @@ export default function SiteswapGamePanel() {
       return {
         props: 3,
         maxHeight: DEMO_MAX_HEIGHT,
-        required: { throws: DEMO_PATTERN, loop: true },
+        required: { throws: DEMO_PATTERN, loop: false },
         beatSeconds: 0.9,
       }
     }
@@ -1298,9 +1298,16 @@ function GameRun({
   const nextLevel = state.status === 'complete' &&
     mode === 'levels' &&
     (lesson || level.number < LEVELS.length) && (
-      <Button onClick={onNextLevel}>
-        {lesson ? t('game.tutorial.continue') : t('game.nextLevel')}
-      </Button>
+      <Group justify="center">
+        {demo && (
+          <Button variant="default" onClick={onRestart}>
+            {t('game.tutorial.watchAgain')}
+          </Button>
+        )}
+        <Button onClick={onNextLevel}>
+          {lesson ? t('game.tutorial.continue') : t('game.nextLevel')}
+        </Button>
+      </Group>
     )
 
   if (immersive) {

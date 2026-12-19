@@ -894,6 +894,7 @@
       "timing": "Now with the clock: {{count}} throws of {{throw}}, each on its beat. Key it shortly before the beat, while the bar under the stage is lit: too early or too late ends the run.",
       "timingTitle": "Lesson 3 of 3: timing",
       "tryTitle": "Lesson 2 of 3: throw {{done}} of 3",
+      "watchAgain": "Watch again",
       "wrongSide": "Start from the lit side.",
       "wrongThrow": "That was a {{got}}. Throw a {{target}}."
     }
