@@ -1024,6 +1024,7 @@ type PatternRecord struct {
 	PerformedOn   pgtype.Date        `json:"performed_on"`
 	Url           string             `json:"url"`
 	FetchedAt     pgtype.Timestamptz `json:"fetched_at"`
+	Prop          PropKind           `json:"prop"`
 }
 
 type PlanItem struct {

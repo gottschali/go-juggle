@@ -259,3 +259,52 @@ func TestPracticeImportRejectsWithdrawnCommunityMatch(t *testing.T) {
 	assert.Empty(t, must.OK(tricks.Library(ctx, owner.ID))(t))
 	assert.Empty(t, must.OK(q.ListTagsForOwner(ctx, owner.ID))(t))
 }
+
+// A result takes its prop from the file's prop column, else from the trick
+// name, and is logged with it (doc/adr/0014).
+func TestPracticeImportKeepsTheProp(t *testing.T) {
+	csv := "Trick Name,Catches,Date,Prop\n" +
+		"3 club cascade,40,2026-01-02,\n" +
+		"3 ball cascade,90,2026-01-02,\n" +
+		"3 cascade,30,2026-01-03,Rings\n" +
+		"Mills Mess,20,2026-01-03,\n"
+	records, skipped, err := ParseRecordsCSV(strings.NewReader(csv))
+	require.NoError(t, err)
+	require.Empty(t, skipped)
+	var props []dbgen.NullPropKind
+	for _, r := range records {
+		props = append(props, r.Prop)
+	}
+	assert.Equal(t, []dbgen.NullPropKind{
+		propOf(dbgen.PropKindClubs), propOf(dbgen.PropKindBalls), propOf(dbgen.PropKindRings), {},
+	}, props)
+
+	q, pool := newTestDB(t)
+	imports := NewImportService(q, pool)
+	logs := NewPracticeLogService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	plan := must.OK(imports.Plan(ctx, owner.ID, records[:2], nil, time.UTC))(t)
+	require.Len(t, plan.Tricks, 1, "club and ball cascades are one trick")
+	assert.Equal(t, "3 cascade", plan.Tricks[0].Name, "named for every prop")
+	must.OK(imports.Commit(ctx, owner.ID, plan.Tricks, ""))(t)
+	trick := must.OK(NewTrickService(q, pool).FindForSiteswap(ctx, owner.ID, "3"))(t)
+	got := map[dbgen.PropKind]float64{}
+	for _, l := range must.OK(logs.ListByTrick(ctx, owner.ID, trick.ID, 10))(t) {
+		got[l.Prop.PropKind] = *numericToFloat64(l.MaxValue)
+	}
+	assert.Equal(t, map[dbgen.PropKind]float64{dbgen.PropKindClubs: 40, dbgen.PropKindBalls: 90}, got)
+
+	// A result logged before without a prop is one already imported.
+	value := 30.0
+	must.OK(logs.Create(ctx, owner.ID, CreateLogParams{
+		ID: newTestUUID(t), TrickID: trick.ID, PerformedAt: records[2].Date,
+		Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
+		SumValue: &value, MaxValue: &value, MinValue: &value,
+	}))(t)
+	again := must.OK(imports.Plan(ctx, owner.ID, records[:3], nil, time.UTC))(t)
+	require.Len(t, again.Tricks, 1)
+	for _, l := range again.Tricks[0].Logs {
+		assert.True(t, l.Duplicate, "%s %g not marked as already logged", l.Prop.PropKind, l.Value)
+	}
+}

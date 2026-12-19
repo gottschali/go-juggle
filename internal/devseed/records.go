@@ -28,7 +28,7 @@ func (s *seeder) patternRecords(ctx context.Context) error {
 	}
 	records := service.NewRecordService(s.Q)
 	for _, e := range entries {
-		if err := records.Save(ctx, e.Siteswap, e.Records); err != nil {
+		if err := records.Save(ctx, e.Siteswap, e.Prop, e.Records); err != nil {
 			return err
 		}
 	}

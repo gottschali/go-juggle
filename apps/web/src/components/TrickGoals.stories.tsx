@@ -5,6 +5,7 @@ import { RecordGoals } from './TrickGoals'
 
 const record = {
   metric: 'catches' as const,
+  prop: 'balls' as const,
   jugglers: 167,
   median: 230,
   p75: 900,

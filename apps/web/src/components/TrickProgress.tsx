@@ -215,6 +215,7 @@ export function TrickProgress({
             stats={stats}
             rate={rateQuery.data}
             prop={goalProp}
+            shownProp={prop}
           />
         ) : null}
         <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} prop={goalProp} />

@@ -43,11 +43,11 @@ func importRecords(ctx context.Context, args []string) error {
 		entries = entries[:*limit]
 	}
 
-	var save func(context.Context, string, recordsync.Records) error
+	var save func(context.Context, string, string, recordsync.Records) error
 	var snapshot []recordsync.SnapshotEntry
 	if *out != "" {
-		save = func(_ context.Context, notation string, r recordsync.Records) error {
-			snapshot = append(snapshot, recordsync.SnapshotEntry{Siteswap: notation, Records: r})
+		save = func(_ context.Context, notation, prop string, r recordsync.Records) error {
+			snapshot = append(snapshot, recordsync.SnapshotEntry{Siteswap: notation, Prop: prop, Records: r})
 			return nil
 		}
 	} else {
@@ -68,7 +68,7 @@ func importRecords(ctx context.Context, args []string) error {
 	for _, e := range entries {
 		r, err := recordsync.Refresh(ctx, f, e)
 		if err == nil {
-			err = save(ctx, e.Siteswap, r)
+			err = save(ctx, e.Siteswap, e.Prop, r)
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()

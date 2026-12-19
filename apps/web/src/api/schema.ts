@@ -4338,6 +4338,11 @@ export interface components {
             /** Format: date-time */
             performedAt: string;
             /**
+             * @description What it was juggled with: the file's prop column, else the trick name's; absent when neither says
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
              * Format: double
              * @description Catches, or a duration in seconds
              */
@@ -4912,6 +4917,11 @@ export interface components {
             p75: number;
             /** Format: date */
             performedOn?: string;
+            /**
+             * @description The prop the records are juggled with
+             * @enum {string}
+             */
+            prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** @description The record's page on juggling-records.com */
             url: string;
         };

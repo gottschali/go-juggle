@@ -2,6 +2,7 @@ package recordsync
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"testing"
 	"time"
@@ -21,6 +22,9 @@ func TestSplitName(t *testing.T) {
 		{"4 ball sync fountain", 4, "(4,4)", ""},
 		{"3 ball shower", 3, "51", ""},
 		{"3 ball boston mess", 3, "", "boston mess"},
+		{"3 club cascade", 3, "3", ""},
+		{"5 club 645", 5, "645", ""},
+		{"4 ring async fountain in flats", 4, "4", "in flats"},
 	} {
 		props, note, mod := SplitName(c.name)
 		if props != c.props || note != c.note || mod != c.mod {
@@ -143,5 +147,41 @@ func TestRefresh(t *testing.T) {
 	}
 	if _, err := Refresh(context.Background(), f, SeedEntry{Pages: []int{2}}); err == nil {
 		t.Error("no records on any page: want an error")
+	}
+}
+
+// Clubs and balls of one siteswap are separate groups and seed entries,
+// and a club run keeps the ball entries of the seed file.
+func TestClubsBesideBalls(t *testing.T) {
+	ids := func(ids ...string) Page { return Page{Jugglers: len(ids), JugglerIDs: ids} }
+	balls := Build(ListEntry{1, "3 ball cascade"}, ids("a"))
+	clubs := Build(ListEntry{2, "3 club cascade"}, ids("b"))
+	if balls.Prop != "" || clubs.Prop != "clubs" || clubs.Canonical != "3" {
+		t.Fatalf("balls=%+v clubs=%+v", balls, clubs)
+	}
+	g := Groups([]Pattern{balls, clubs})
+	if len(g) != 2 {
+		t.Fatalf("groups = %+v", g)
+	}
+
+	path := t.TempDir() + "/seed.json"
+	ball := SeedEntry{Siteswap: "3", Props: 3, Name: "Cascade"}
+	club := SeedEntry{Siteswap: "3", Prop: "clubs", Props: 3}
+	if err := WriteSeed(path, []SeedEntry{ball}); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteSeed(path, []SeedEntry{club}); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []SeedEntry
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Prop != "" || got[1].Prop != "clubs" {
+		t.Errorf("seed = %+v, want the ball entry first, then the club one", got)
 	}
 }

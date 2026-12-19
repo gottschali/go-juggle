@@ -24,9 +24,11 @@ const (
 
 // Pattern is one pattern of the site, with its records.
 type Pattern struct {
-	ID         int      `json:"id"`
-	URL        string   `json:"url"`
-	Name       string   `json:"name"` // as the site writes it
+	ID   int    `json:"id"`
+	URL  string `json:"url"`
+	Name string `json:"name"` // as the site writes it
+	// Prop is the list it is on, empty for balls.
+	Prop       string   `json:"prop,omitempty"`
 	Props      int      `json:"props"`
 	Siteswap   string   `json:"siteswap,omitempty"`  // the notation in the name
 	Canonical  string   `json:"canonical,omitempty"` // its canonical form, via pkg/siteswap
@@ -48,6 +50,7 @@ type Pattern struct {
 // Group is every plain (modifier-free) site pattern that canonicalises to
 // the same siteswap, so duplicate rotations count as one.
 type Group struct {
+	Prop      string `json:"prop,omitempty"` // empty for balls
 	Props     int    `json:"props"`
 	Canonical string `json:"canonical"`
 	Jugglers  int    `json:"jugglers"` // distinct across members
@@ -64,9 +67,20 @@ type File struct {
 	Groups    []Group   `json:"groups"`
 }
 
-var propsRe = regexp.MustCompile(`^(\d+) ball (.*)$`)
+var propsRe = regexp.MustCompile(`^(\d+) (ball|club|ring) (.*)$`)
 
-// SplitName splits "3 ball (4x,2x) shower" into the prop count, the longest
+// propOf is the list a pattern name is on: "clubs" for "3 club cascade",
+// empty for balls and for a name without a prop.
+func propOf(name string) string {
+	m := propsRe.FindStringSubmatch(strings.TrimSpace(name))
+	if m == nil || m[2] == "ball" {
+		return ""
+	}
+	return m[2] + "s"
+}
+
+// SplitName splits "3 ball (4x,2x) shower" (or "3 club ...", "3 ring ...")
+// into the prop count, the longest
 // leading part that is a siteswap, and the text after it.
 func SplitName(name string) (props int, notation, modifier string) {
 	m := propsRe.FindStringSubmatch(strings.TrimSpace(name))
@@ -74,7 +88,7 @@ func SplitName(name string) (props int, notation, modifier string) {
 		return 0, "", name
 	}
 	props, _ = strconv.Atoi(m[1])
-	rest := m[2]
+	rest := m[3]
 	words := strings.Fields(rest)
 	for n := len(words); n >= 1; n-- {
 		cand := strings.Join(words[:n], " ")
@@ -143,7 +157,7 @@ func Build(e ListEntry, pg Page) Pattern {
 		}
 	}
 	p := Pattern{
-		ID: e.ID, URL: BaseURL + "/pattern?p=" + strconv.Itoa(e.ID), Name: e.Name, Props: props,
+		ID: e.ID, URL: BaseURL + "/pattern?p=" + strconv.Itoa(e.ID), Name: e.Name, Prop: propOf(e.Name), Props: props,
 		Siteswap: notation, Modifier: mod, Jugglers: pg.Jugglers, Records: pg.Records,
 		Difficulty: pg.Difficulty, Ratings: pg.Ratings, AddedOn: pg.AddedOn, JugglerIDs: pg.JugglerIDs,
 	}
@@ -183,6 +197,7 @@ func Build(e ListEntry, pg Page) Pattern {
 // Groups merges plain patterns by canonical form.
 func Groups(ps []Pattern) []Group {
 	type key struct {
+		prop  string
 		props int
 		c     string
 	}
@@ -194,10 +209,10 @@ func Groups(ps []Pattern) []Group {
 		if p.Canonical == "" || p.Modifier != "" {
 			continue
 		}
-		k := key{p.Props, p.Canonical}
+		k := key{p.Prop, p.Props, p.Canonical}
 		g := idx[k]
 		if g == nil {
-			g = &Group{Props: p.Props, Canonical: p.Canonical}
+			g = &Group{Prop: p.Prop, Props: p.Props, Canonical: p.Canonical}
 			idx[k], ids[k] = g, map[string]bool{}
 			order = append(order, k)
 		}
@@ -237,14 +252,18 @@ func contains(s []string, v string) bool {
 
 // Options narrow a run; the zero value is the whole ball catalogue.
 type Options struct {
+	Kind  Kind  // the list to read; the zero value is balls
 	Props []int // only these prop counts; empty for all
 	Limit int   // stop after N pages fetched or read (0 for all)
 }
 
-// Run lists the ball patterns, reads each pattern page (from cache when
-// fresh) and returns the assembled file.
+// Run lists the patterns of a kind, reads each pattern page (from cache
+// when fresh) and returns the assembled file.
 func Run(ctx context.Context, f *Fetcher, o Options, logf *log.Logger, checkpoint func(File)) (File, error) {
-	listPage, err := f.BallList(ctx)
+	if o.Kind == (Kind{}) {
+		o.Kind = Kinds[0]
+	}
+	listPage, err := f.List(ctx, o.Kind)
 	if err != nil {
 		return File{}, err
 	}
@@ -296,7 +315,7 @@ func Write(path string, f File) error {
 // mod0 is a pattern name without its "N ball " prefix.
 func mod0(name string) string {
 	if m := propsRe.FindStringSubmatch(strings.TrimSpace(name)); m != nil {
-		return m[2]
+		return m[3]
 	}
 	return name
 }

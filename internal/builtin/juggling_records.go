@@ -27,7 +27,11 @@ const popularRecordsSize = 50
 var jugglingRecordsJSON []byte
 
 type recordsEntry struct {
-	Siteswap   string  `json:"siteswap"`
+	Siteswap string `json:"siteswap"`
+	// Prop is the list the entry is from, empty for balls. A trick serves
+	// every prop (doc/adr/0014), so only ball entries make tricks; the club
+	// and ring entries bring their records, through recordsync import.
+	Prop       string  `json:"prop"`
 	Props      int16   `json:"props"`
 	Name       string  `json:"name"`
 	Jugglers   int32   `json:"jugglers"`
@@ -67,6 +71,7 @@ func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community 
 	if err := json.Unmarshal(jugglingRecordsJSON, &entries); err != nil {
 		return fmt.Errorf("parse data: %w", err)
 	}
+	entries = slices.DeleteFunc(entries, func(e recordsEntry) bool { return e.Prop != "" })
 	var loj struct {
 		Tricks []lojTrick `json:"tricks"`
 	}

@@ -318,6 +318,7 @@ export function RecordGoals({
   stats,
   rate,
   prop = null,
+  shownProp = null,
 }: {
   trickId: string
   goals: Goal[]
@@ -325,10 +326,16 @@ export function RecordGoals({
   rate?: TrickRate
   /** The prop the goals are set on, and stats are of; null for every prop. */
   prop?: PropKind | null
+  /** The prop the page shows; records of a trick shown with none are ball records. */
+  shownProp?: PropKind | null
 }) {
   const { t } = useTranslation()
   const recordsQuery = useQuery(trickQueries.records(trickId))
-  const record = relevantRecord(recordsQuery.data ?? [], stats)
+  const recordProp = shownProp ?? 'balls'
+  const record = relevantRecord(
+    (recordsQuery.data ?? []).filter((r) => r.prop === recordProp),
+    stats,
+  )
   if (!record) return null
   const presets = recordPresets(record).filter(
     (p) => !hasPreset(goals, p, prop) && !presetReached(stats, p, rate),
