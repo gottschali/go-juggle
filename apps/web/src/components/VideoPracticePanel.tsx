@@ -261,7 +261,7 @@ export function VideoPracticePanel({
                     leftSection={<PlayIcon />}
                     onClick={resume}
                   >
-                    {t('common.live')}
+                    {t('common.backLive')}
                   </Button>
                 </>
               ),
