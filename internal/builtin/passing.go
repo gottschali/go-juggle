@@ -112,6 +112,13 @@ func (s *Seeder) clubTricks(ctx context.Context, owner pgtype.UUID, patterns []c
 		if err := s.animation(ctx, trick, service.TrickAnimation{Prop: &club}); err != nil {
 			return nil, fmt.Errorf("animation of %q: %w", p.names[0], err)
 		}
+		if trick.Prop.PropKind != dbgen.PropKindClubs {
+			if err := s.Q.SetBuiltinTrickProp(ctx, dbgen.SetBuiltinTrickPropParams{
+				ID: trick.ID, Prop: dbgen.NullPropKind{PropKind: dbgen.PropKindClubs, Valid: true},
+			}); err != nil {
+				return nil, fmt.Errorf("prop of %q: %w", p.names[0], err)
+			}
+		}
 		ids = append(ids, trick.ID)
 	}
 	return ids, nil

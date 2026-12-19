@@ -3211,6 +3211,11 @@ export interface components {
             /** @enum {string} */
             metric: "catches" | "duration";
             /**
+             * @description Only the logs that count as this prop count; omit to count all logs
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
              * @description Both requires each hand separately; omit to count all logs
              * @enum {string}
              */
@@ -3356,6 +3361,11 @@ export interface components {
              */
             metric?: "catches" | "duration";
             /**
+             * @description Only the logs that count as this prop count; omit to count all logs
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
              * @description Both requires each hand separately; omit to count all logs
              * @enum {string}
              */
@@ -3419,6 +3429,11 @@ export interface components {
             minValue?: number;
             /** Format: date-time */
             performedAt: string;
+            /**
+             * @description What the log was juggled with; left out, it counts as the trick's prop
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** Format: uuid */
             sessionId?: string;
             /**
@@ -3540,6 +3555,11 @@ export interface components {
             name?: string;
             /** Format: int32 */
             numProps?: number;
+            /**
+             * @description What the trick is juggled with; left out for anything
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
         };
@@ -4121,6 +4141,11 @@ export interface components {
              */
             progress: number;
             /**
+             * @description Only the logs that count as this prop count; null counts all logs
+             * @enum {string|null}
+             */
+            prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other" | null;
+            /**
              * @description Both requires each hand separately; null counts all logs
              * @enum {string|null}
              */
@@ -4665,6 +4690,11 @@ export interface components {
             name?: string;
             /** Format: int32 */
             numProps?: number;
+            /**
+             * @description What the trick is juggled with; left out for anything
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
             /** @description The tricks merged into it, deleted afterwards */
@@ -4689,6 +4719,11 @@ export interface components {
              * @enum {string}
              */
             metric: "catches" | "duration";
+            /**
+             * @description The prop the logs count as; null for the logs that count as none, and for the record across a pattern
+             * @enum {string|null}
+             */
+            prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other" | null;
             /**
              * Format: double
              * @description The median attempt of the last ten logs: the current level, steady against a fluke; nil for the record across a pattern
@@ -5058,6 +5093,11 @@ export interface components {
             minValue: number | null;
             /** Format: date-time */
             performedAt: string;
+            /**
+             * @description What the log was juggled with, null if not said: it then counts as the trick's prop
+             * @enum {string|null}
+             */
+            prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other" | null;
             /** Format: uuid */
             sessionId: string | null;
             /**
@@ -6159,6 +6199,11 @@ export interface components {
             /** @description What the trick's siteswap is like, for filtering; absent without a siteswap */
             pattern?: components["schemas"]["TrickPattern"];
             /**
+             * @description What the trick is juggled with, null for anything; a log that does not say counts as this
+             * @enum {string|null}
+             */
+            prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other" | null;
+            /**
              * Format: int32
              * @description How many props the trick takes: numProps if set, else its siteswap's prop count
              */
@@ -6236,6 +6281,11 @@ export interface components {
             name?: string;
             /** Format: int32 */
             numProps?: number;
+            /**
+             * @description What the trick is juggled with; left out for anything
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
         };
@@ -6408,6 +6458,11 @@ export interface components {
             /** @description Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved */
             milestone?: boolean;
             /**
+             * @description A stat goal's prop, written as sent; left out, every log of the trick counts
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
              * @description A stat goal's new stat and target
              * @enum {string}
              */
@@ -6454,6 +6509,11 @@ export interface components {
             minValue?: number;
             /** Format: date-time */
             performedAt: string;
+            /**
+             * @description What it was juggled with; left out, the log counts as its trick's prop
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** Format: double */
             sumValue?: number;
         };

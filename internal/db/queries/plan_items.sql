@@ -1,6 +1,6 @@
 -- name: CreatePlanItem :one
-INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14)
+INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, sqlc.narg(prop))
 RETURNING *;
 
 -- name: GetPlanItem :one
@@ -44,7 +44,7 @@ LIMIT 1;
 -- (all four override columns move together, NULL meaning "use the
 -- trick's criterion").
 UPDATE plan_item
-SET note = $2, metric = $3, stat = $4, comparator = $5, target = $6, side = $7, alarm = $8,
+SET note = $2, metric = $3, stat = $4, comparator = $5, target = $6, side = $7, alarm = $8, prop = sqlc.narg(prop),
     updated_at = $9, updated_by = $10
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;

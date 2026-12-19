@@ -162,6 +162,9 @@ func (s *AchievementShares) ForMarkedGoal(ctx context.Context, owner, id pgtype.
 	if err != nil {
 		return AchievementCandidate{}, err
 	}
+	if err := countLogProps(ctx, s.q, goal.TrickID, logs); err != nil {
+		return AchievementCandidate{}, err
+	}
 	var rate float64
 	if goal.Metric.Valid {
 		rates, err := trickRates(ctx, s.q, owner, []pgtype.UUID{goal.TrickID})
@@ -192,6 +195,9 @@ func (s *AchievementShares) ForLog(ctx context.Context, owner, id pgtype.UUID) (
 	if len(goals) > 0 {
 		logs, err := s.q.LogsThroughAchievement(ctx, id)
 		if err != nil || len(logs) == 0 {
+			return nil, err
+		}
+		if err := countLogProps(ctx, s.q, log.TrickID, logs); err != nil {
 			return nil, err
 		}
 		prior := logs[:len(logs)-1]

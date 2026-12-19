@@ -12,7 +12,7 @@ import (
 )
 
 const getPracticeCriterion = `-- name: GetPracticeCriterion :one
-SELECT id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_criterion
+SELECT id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM practice_criterion
 WHERE user_id = $1 AND trick_id = $2 AND deleted_at IS NULL
 `
 
@@ -39,12 +39,13 @@ func (q *Queries) GetPracticeCriterion(ctx context.Context, arg GetPracticeCrite
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Prop,
 	)
 	return i, err
 }
 
 const listPracticeCriteriaByUser = `-- name: ListPracticeCriteriaByUser :many
-SELECT id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_criterion WHERE user_id = $1 AND deleted_at IS NULL
+SELECT id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM practice_criterion WHERE user_id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) ListPracticeCriteriaByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeCriterion, error) {
@@ -71,6 +72,7 @@ func (q *Queries) ListPracticeCriteriaByUser(ctx context.Context, userID pgtype.
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -83,7 +85,7 @@ func (q *Queries) ListPracticeCriteriaByUser(ctx context.Context, userID pgtype.
 }
 
 const listPracticeCriteriaForTricks = `-- name: ListPracticeCriteriaForTricks :many
-SELECT id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_criterion
+SELECT id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM practice_criterion
 WHERE user_id = $1 AND trick_id = ANY($2::uuid[]) AND deleted_at IS NULL
 `
 
@@ -118,6 +120,7 @@ func (q *Queries) ListPracticeCriteriaForTricks(ctx context.Context, arg ListPra
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -139,6 +142,7 @@ WITH session_bests AS (
       AND deleted_at IS NULL AND max_value IS NOT NULL
       AND performed_at >= $3
       AND (NOT $4::boolean OR side = $5)
+      AND ($6::prop_kind IS NULL OR prop = $6)
     GROUP BY metric, bucket
 )
 SELECT
@@ -156,6 +160,7 @@ type SessionBestsForTrickParams struct {
 	Since   pgtype.Timestamptz `json:"since"`
 	OneSide bool               `json:"one_side"`
 	Side    NullHandSide       `json:"side"`
+	Prop    NullPropKind       `json:"prop"`
 }
 
 type SessionBestsForTrickRow struct {
@@ -177,6 +182,7 @@ func (q *Queries) SessionBestsForTrick(ctx context.Context, arg SessionBestsForT
 		arg.Since,
 		arg.OneSide,
 		arg.Side,
+		arg.Prop,
 	)
 	if err != nil {
 		return nil, err
@@ -206,6 +212,7 @@ SELECT
     trick_id,
     metric,
     side,
+    prop,
     MAX(max_value)::numeric AS best,
     (SUM(sum_value) / NULLIF(SUM(attempts), 0))::numeric AS mean,
     COALESCE(SUM(sum_value), 0)::numeric AS total,
@@ -213,13 +220,14 @@ SELECT
     MAX(performed_at)::timestamptz AS last_performed_at
 FROM practice_reading
 WHERE session_id = $1 AND deleted_at IS NULL
-GROUP BY trick_id, metric, side
+GROUP BY trick_id, metric, side, prop
 `
 
 type SessionTrickStatsRow struct {
 	TrickID         pgtype.UUID        `json:"trick_id"`
 	Metric          Metric             `json:"metric"`
 	Side            NullHandSide       `json:"side"`
+	Prop            NullPropKind       `json:"prop"`
 	Best            pgtype.Numeric     `json:"best"`
 	Mean            pgtype.Numeric     `json:"mean"`
 	Total           pgtype.Numeric     `json:"total"`
@@ -227,7 +235,8 @@ type SessionTrickStatsRow struct {
 	LastPerformedAt pgtype.Timestamptz `json:"last_performed_at"`
 }
 
-// What a session achieved per trick, metric and side: every number a
+// What a session achieved per trick, metric, side and prop (the one the
+// logs count as): every number a
 // criterion_stat can read, folded over observations and summaries alike.
 // Grouped by side so a one-sided criterion can read only its own side.
 // Also what the live session's gates are measured against -- a duration
@@ -245,6 +254,7 @@ func (q *Queries) SessionTrickStats(ctx context.Context, sessionID pgtype.UUID) 
 			&i.TrickID,
 			&i.Metric,
 			&i.Side,
+			&i.Prop,
 			&i.Best,
 			&i.Mean,
 			&i.Total,
@@ -284,13 +294,13 @@ func (q *Queries) SoftDeletePracticeCriterion(ctx context.Context, arg SoftDelet
 }
 
 const upsertPracticeCriterion = `-- name: UpsertPracticeCriterion :one
-INSERT INTO practice_criterion (id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $9, $10)
+INSERT INTO practice_criterion (id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, prop)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $9, $10, $11)
 ON CONFLICT (user_id, trick_id) WHERE deleted_at IS NULL DO UPDATE
     SET metric = excluded.metric, stat = excluded.stat, comparator = excluded.comparator,
-        target = excluded.target, side = excluded.side,
+        target = excluded.target, side = excluded.side, prop = excluded.prop,
         updated_at = excluded.updated_at, updated_by = excluded.updated_by
-RETURNING id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, side, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
 `
 
 type UpsertPracticeCriterionParams struct {
@@ -304,6 +314,7 @@ type UpsertPracticeCriterionParams struct {
 	Side       NullHandSide       `json:"side"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	CreatedBy  pgtype.UUID        `json:"created_by"`
+	Prop       NullPropKind       `json:"prop"`
 }
 
 // One live criterion per (user, trick), so setting it again edits the
@@ -320,6 +331,7 @@ func (q *Queries) UpsertPracticeCriterion(ctx context.Context, arg UpsertPractic
 		arg.Side,
 		arg.CreatedAt,
 		arg.CreatedBy,
+		arg.Prop,
 	)
 	var i PracticeCriterion
 	err := row.Scan(
@@ -337,6 +349,7 @@ func (q *Queries) UpsertPracticeCriterion(ctx context.Context, arg UpsertPractic
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Prop,
 	)
 	return i, err
 }

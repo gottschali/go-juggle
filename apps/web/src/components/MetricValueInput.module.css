@@ -10,6 +10,19 @@
   background: var(--mantine-color-body);
 }
 
+.box[data-size='sm'] {
+  height: var(--input-height-sm);
+}
+
+.box[data-size='md'] {
+  height: var(--input-height-md);
+}
+
+.box[data-size='sm'] input,
+.box[data-size='md'] input {
+  font-size: var(--mantine-font-size-sm);
+}
+
 .box:focus-within {
   border-color: var(--mantine-primary-color-filled);
 }

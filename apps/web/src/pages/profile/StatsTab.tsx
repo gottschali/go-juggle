@@ -1,4 +1,5 @@
 import { Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { propLabels, type PropKind } from '../../lib/props'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { edgeQueries } from '../../api/edge'
@@ -80,9 +81,12 @@ export function ProfileStats({
         <Paper p="sm">
           <Title order={4}>{t('profile.stats.practiceProp')}</Title>
           {stats.props.map((prop) => (
-            <Text key={prop.prop} size="sm" tt="capitalize">
+            <Text key={prop.prop} size="sm">
               {t('common.labelled', {
-                label: prop.prop === 'unknown' ? t('profile.stats.unspecified') : prop.prop,
+                label:
+                  prop.prop in propLabels
+                    ? propLabels[prop.prop as PropKind]
+                    : t('profile.stats.unspecified'),
                 value: [
                   t('profile.stats.countAttempts', {
                     count: prop.attempts,

@@ -182,7 +182,7 @@ func (q *Queries) GetOwnedMergeTarget(ctx context.Context, arg GetOwnedMergeTarg
 }
 
 const listLiveGoalsOfTrick = `-- name: ListLiveGoalsOfTrick :many
-SELECT id, user_id, trick_id, metric, stat, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id, milestone, milestone_set_at FROM goal
+SELECT id, user_id, trick_id, metric, stat, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id, milestone, milestone_set_at, prop FROM goal
 WHERE trick_id = $1 AND user_id = ANY($2::uuid[]) AND deleted_at IS NULL
 ORDER BY achieved_at NULLS LAST, created_at
 `
@@ -224,6 +224,7 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, arg ListLiveGoalsOfT
 			&i.TrickListID,
 			&i.Milestone,
 			&i.MilestoneSetAt,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -236,7 +237,7 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, arg ListLiveGoalsOfT
 }
 
 const listLiveLogsOfTricks = `-- name: ListLiveLogsOfTricks :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log
 WHERE trick_id = ANY ($1::uuid[]) AND deleted_at IS NULL
 ORDER BY performed_at, id
 `
@@ -270,6 +271,7 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -282,7 +284,7 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 }
 
 const listLogsForTrickMerge = `-- name: ListLogsForTrickMerge :many
-SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds FROM practice_log l
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop FROM practice_log l
 WHERE l.deleted_at IS NULL AND (
     l.trick_id = ANY ($1::uuid[])
     OR (l.trick_id = $2::uuid AND EXISTS (
@@ -329,6 +331,7 @@ func (q *Queries) ListLogsForTrickMerge(ctx context.Context, arg ListLogsForTric
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -407,7 +410,7 @@ func (q *Queries) ListUsersWithMergedGoals(ctx context.Context, sources []pgtype
 }
 
 const lockCommunityTrick = `-- name: LockCommunityTrick :one
-SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR NO KEY UPDATE
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, animation, visibility, published_by, published_at, merged_into_id, popularity, prop FROM tricks WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
 // Serialize merges that might fold the same reader's data into this entry.
@@ -434,6 +437,7 @@ func (q *Queries) LockCommunityTrick(ctx context.Context, id pgtype.UUID) (Trick
 		&i.PublishedAt,
 		&i.MergedIntoID,
 		&i.Popularity,
+		&i.Prop,
 	)
 	return i, err
 }
@@ -763,6 +767,19 @@ type MoveTrickTemplateItemsParams struct {
 
 func (q *Queries) MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTemplateItemsParams) error {
 	_, err := q.db.Exec(ctx, moveTrickTemplateItems, arg.Target, arg.Now, arg.Source)
+	return err
+}
+
+const pinTrickPropOnLogs = `-- name: PinTrickPropOnLogs :exec
+UPDATE practice_log l SET prop = t.prop
+FROM tricks t
+WHERE t.id = $1 AND t.prop IS NOT NULL AND l.trick_id = t.id AND l.prop IS NULL AND l.deleted_at IS NULL
+`
+
+// Gives the logs of a trick that did not say their prop the trick's own,
+// which they counted as, before they move to another trick.
+func (q *Queries) PinTrickPropOnLogs(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, pinTrickPropOnLogs, id)
 	return err
 }
 

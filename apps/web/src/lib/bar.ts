@@ -1,5 +1,6 @@
 import type { Bar, CriterionStat, PlanEntry } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
+import { propLabels } from './props'
 import { sideLabel } from './handSide'
 import i18next from 'i18next'
 import { listParts } from './translationText'
@@ -101,7 +102,11 @@ export function barSummary(bar: Bar, { compact = false }: { compact?: boolean } 
     : compact
       ? `\u2264${amount}`
       : i18next.t('practice.bar.atMost', { amount })
-  return listParts([text, bar.side && sideLabel(bar.side).toLowerCase()])
+  return listParts([
+    text,
+    bar.side && sideLabel(bar.side).toLowerCase(),
+    bar.prop && propLabels[bar.prop].toLowerCase(),
+  ])
 }
 
 /**
@@ -112,7 +117,9 @@ export function barExact(bar: Bar): string {
   const op = isLimit(bar) ? '≤' : '≥'
   const value =
     bar.metric === 'duration' ? formatDuration(bar.target) : `${bar.target} ${bar.metric}`
-  const side = bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : ''
+  const side =
+    (bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : '') +
+    (bar.prop ? `, ${propLabels[bar.prop].toLowerCase()}` : '')
   return `${bar.stat} ${op} ${value}${side}`
 }
 

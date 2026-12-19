@@ -230,7 +230,7 @@ func (s *PlanService) AddEntry(ctx context.Context, owner, planID, itemID pgtype
 	if e.TrickID != nil {
 		params.TrickID = *e.TrickID
 	}
-	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, e.Bar); err != nil {
+	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, &params.Prop, e.Bar); err != nil {
 		return dbgen.PlanItem{}, err
 	}
 	var item dbgen.PlanItem
@@ -267,7 +267,7 @@ func (s *PlanService) UpdateEntry(ctx context.Context, owner, itemID pgtype.UUID
 		UpdatedAt: requiredTimestamptz(time.Now()),
 		UpdatedBy: owner,
 	}
-	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, bar); err != nil {
+	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, &params.Prop, bar); err != nil {
 		return dbgen.PlanItem{}, err
 	}
 	updated, err := s.q.UpdatePlanItem(ctx, params)
@@ -534,8 +534,12 @@ func sessionValueOnSide(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID,
 		if st.TrickID != trickID || st.Metric != bar.Metric {
 			continue
 		}
-		// A one-sided bar reads only its own side.
+		// A one-sided bar reads only its own side, and a bar with a prop
+		// only the logs that count as it.
 		if side != nil && (!st.Side.Valid || st.Side.HandSide != *side) {
+			continue
+		}
+		if bar.Prop != nil && (!st.Prop.Valid || st.Prop.PropKind != *bar.Prop) {
 			continue
 		}
 		read = true
@@ -578,6 +582,7 @@ func barFromItem(it dbgen.PlanItem) (Bar, bool) {
 		side := it.Side.HandSide
 		bar.Side = &side
 	}
+	bar.Prop = propKindPtr(it.Prop)
 	return bar, true
 }
 
@@ -587,14 +592,15 @@ func barFromCriterion(c dbgen.PracticeCriterion) Bar {
 		side := c.Side.HandSide
 		bar.Side = &side
 	}
+	bar.Prop = propKindPtr(c.Prop)
 	return bar
 }
 
 // applyBar writes an optional bar into a query's override columns, all
 // four of which are NULL together when there is none.
-func applyBar(metric *dbgen.NullMetric, stat *dbgen.NullCriterionStat, comparator *dbgen.NullComparator, target *pgtype.Numeric, side *dbgen.NullHandSide, bar *Bar) error {
+func applyBar(metric *dbgen.NullMetric, stat *dbgen.NullCriterionStat, comparator *dbgen.NullComparator, target *pgtype.Numeric, side *dbgen.NullHandSide, prop *dbgen.NullPropKind, bar *Bar) error {
 	if bar == nil {
-		*metric, *stat, *comparator, *target, *side = dbgen.NullMetric{}, dbgen.NullCriterionStat{}, dbgen.NullComparator{}, pgtype.Numeric{}, dbgen.NullHandSide{}
+		*metric, *stat, *comparator, *target, *side, *prop = dbgen.NullMetric{}, dbgen.NullCriterionStat{}, dbgen.NullComparator{}, pgtype.Numeric{}, dbgen.NullHandSide{}, dbgen.NullPropKind{}
 		return nil
 	}
 	t, err := numericFromFloat64(bar.Target)
@@ -606,6 +612,7 @@ func applyBar(metric *dbgen.NullMetric, stat *dbgen.NullCriterionStat, comparato
 	*comparator = dbgen.NullComparator{Comparator: bar.Comparator, Valid: true}
 	*target = t
 	*side = nullHandSide(bar.Side)
+	*prop = nullPropKind(bar.Prop)
 	return nil
 }
 

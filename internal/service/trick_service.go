@@ -88,6 +88,8 @@ type TrickFields struct {
 	Description *string
 	Difficulty  *int16
 	NumProps    *int16
+	// Prop is what the trick is juggled with; none for anything.
+	Prop dbgen.NullPropKind
 }
 
 func (f TrickFields) unidentified() bool {
@@ -129,6 +131,7 @@ func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f Tric
 			NumProps:    optionalInt2(f.NumProps),
 			CreatedAt:   requiredTimestamptz(time.Now()),
 			CreatedBy:   owner,
+			Prop:        f.Prop,
 		})
 		if err != nil {
 			return dbError("trick: create", err)
@@ -443,6 +446,7 @@ func saveTrickFields(ctx context.Context, q *dbgen.Queries, id, updatedBy, sites
 		NumProps:    optionalInt2(f.NumProps),
 		UpdatedAt:   requiredTimestamptz(time.Now()),
 		UpdatedBy:   updatedBy,
+		Prop:        f.Prop,
 	})
 	if err != nil {
 		return dbgen.Trick{}, dbError("trick: update", err)
@@ -516,6 +520,7 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 			CreatedAt:   now,
 			CreatedBy:   user,
 			Animation:   src.Animation,
+			Prop:        src.Prop,
 		})
 		if err != nil {
 			return fmt.Errorf("trick: fork: %w", err)

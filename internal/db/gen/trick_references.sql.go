@@ -70,7 +70,7 @@ func (q *Queries) GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickR
 }
 
 const listReferenceSources = `-- name: ListReferenceSources :many
-SELECT r.id, r.kind, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity
+SELECT r.id, r.kind, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop
 FROM trick_references r
 JOIN tricks t ON t.id = r.from_trick_id
 WHERE r.to_trick_id = $1 AND r.deleted_at IS NULL AND t.deleted_at IS NULL
@@ -116,6 +116,7 @@ func (q *Queries) ListReferenceSources(ctx context.Context, toTrickID pgtype.UUI
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
 			&i.Trick.Popularity,
+			&i.Trick.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -128,7 +129,7 @@ func (q *Queries) ListReferenceSources(ctx context.Context, toTrickID pgtype.UUI
 }
 
 const listReferenceTargets = `-- name: ListReferenceTargets :many
-SELECT r.id, r.kind, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity
+SELECT r.id, r.kind, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop
 FROM trick_references r
 JOIN tricks t ON t.id = r.to_trick_id
 WHERE r.from_trick_id = $1 AND r.deleted_at IS NULL AND t.deleted_at IS NULL
@@ -174,6 +175,7 @@ func (q *Queries) ListReferenceTargets(ctx context.Context, fromTrickID pgtype.U
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
 			&i.Trick.Popularity,
+			&i.Trick.Prop,
 		); err != nil {
 			return nil, err
 		}

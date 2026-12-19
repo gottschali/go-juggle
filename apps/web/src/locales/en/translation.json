@@ -1877,6 +1877,7 @@
       "useDefaults": "Use the defaults"
     },
     "bar": {
+      "anyProp": "Any prop",
       "10Attempts": "10 attempts",
       "10Minutes": "10 minutes",
       "15Minutes": "At most 15 minutes",
@@ -2596,10 +2597,12 @@
       "targetKeepsCatalog": "{{target}} keeps its catalog details and publication credit. Old links to {{source}} open the surviving trick."
     },
     "detail": {
+      "anyProp": "Anything",
       "archive": "Archive",
       "checkingLibrary": "Checking your library",
       "giveNameSiteswap": "Give it a name or a siteswap",
       "isntPublic": "This trick isn't public",
+      "juggledWith": "Juggled with",
       "leavesLibrary": "The trick leaves your library and every list it's on, with its links and related tricks.",
       "makeCopy": "Make a copy",
       "mergeCommunityTrick": "Merge into community trick",
@@ -2715,6 +2718,7 @@
       "saving": "Saving..."
     },
     "progress": {
+      "alsoLoggedWith": "Also logged with",
       "goalsReadLogs": "Goals read from your logs, and goals you tick off yourself",
       "progress": "Progress",
       "showLengthLogs": "Show all {{length}} logs",

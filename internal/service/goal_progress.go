@@ -31,10 +31,12 @@ type GoalView struct {
 }
 
 // statsKey is the stats a goal is measured against: its trick's, over
-// one hand's logs when the goal names one.
+// one hand's logs when the goal names one, and over the logs that count
+// as one prop when it names one.
 type statsKey struct {
 	trick pgtype.UUID
 	side  dbgen.NullHandSide
+	prop  dbgen.NullPropKind
 }
 
 // WithProgress attaches each goal's progress. The stats come from two
@@ -46,15 +48,13 @@ func (s *GoalService) WithProgress(ctx context.Context, owner pgtype.UUID, goals
 	}
 	tricks := make([]pgtype.UUID, 0, len(goals))
 	seen := map[pgtype.UUID]bool{}
-	sided := false
 	for _, g := range goals {
 		if !seen[g.TrickID] {
 			seen[g.TrickID] = true
 			tricks = append(tricks, g.TrickID)
 		}
-		sided = sided || g.Side.Valid
 	}
-	stats, err := s.statsByKey(ctx, owner, tricks, sided)
+	stats, err := s.statsByKey(ctx, owner, tricks)
 	if err != nil {
 		return nil, err
 	}
@@ -70,11 +70,11 @@ func (s *GoalService) WithProgress(ctx context.Context, owner pgtype.UUID, goals
 	for i, g := range goals {
 		rate := rates[g.TrickID].CatchesPerMinute
 		if !bothHands(g.Side) {
-			views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side}], rate)
+			views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side, g.Prop}], rate)
 			continue
 		}
-		left := goalProgress(g, stats[statsKey{g.TrickID, dbgen.NullHandSide{HandSide: dbgen.HandSideLeft, Valid: true}}], rate)
-		right := goalProgress(g, stats[statsKey{g.TrickID, dbgen.NullHandSide{HandSide: dbgen.HandSideRight, Valid: true}}], rate)
+		left := goalProgress(g, stats[statsKey{g.TrickID, dbgen.NullHandSide{HandSide: dbgen.HandSideLeft, Valid: true}, g.Prop}], rate)
+		right := goalProgress(g, stats[statsKey{g.TrickID, dbgen.NullHandSide{HandSide: dbgen.HandSideRight, Valid: true}, g.Prop}], rate)
 		views[i] = GoalView{
 			Goal: g, Current: bothHandsCurrent(left.Current, right.Current),
 			Achieved: left.Achieved && right.Achieved, Progress: min(left.Progress, right.Progress),
@@ -98,6 +98,21 @@ func bothHandsCurrent(left, right *float64) *float64 {
 	return right
 }
 
+// countLogProps gives the logs of one trick that don't say their prop the
+// trick's, which they count as, so a goal with a prop can read them.
+func countLogProps(ctx context.Context, q *dbgen.Queries, trickID pgtype.UUID, logs []dbgen.PracticeLog) error {
+	prop, err := q.GetTrickProp(ctx, trickID)
+	if err != nil {
+		return fmt.Errorf("goal: trick prop: %w", err)
+	}
+	for i := range logs {
+		if !logs[i].Prop.Valid {
+			logs[i].Prop = prop
+		}
+	}
+	return nil
+}
+
 func goalReadsSide(goal, log dbgen.NullHandSide) bool {
 	if bothHands(goal) {
 		return log.Valid && (log.HandSide == dbgen.HandSideLeft || log.HandSide == dbgen.HandSideRight)
@@ -105,34 +120,20 @@ func goalReadsSide(goal, log dbgen.NullHandSide) bool {
 	return !goal.Valid || goal == log
 }
 
-// statsByKey reads the per-metric stats of every trick, and (only when
-// some goal asks for one) of every hand of every trick.
+// statsByKey reads the per-metric stats of every trick: over all its
+// logs, and per hand, per prop and per both, in one query.
 func (s *GoalService) statsByKey(
-	ctx context.Context, owner pgtype.UUID, tricks []pgtype.UUID, sided bool,
+	ctx context.Context, owner pgtype.UUID, tricks []pgtype.UUID,
 ) (map[statsKey][]dbgen.TrickStatsRow, error) {
-	both, err := s.q.TricksStats(ctx, dbgen.TricksStatsParams{TrickIds: tricks, UserID: owner})
+	rows, err := s.q.TricksGoalStats(ctx, dbgen.TricksGoalStatsParams{TrickIds: tricks, UserID: owner})
 	if err != nil {
 		return nil, fmt.Errorf("goal: trick stats: %w", err)
 	}
 	stats := make(map[statsKey][]dbgen.TrickStatsRow, len(tricks))
-	for _, r := range both {
-		k := statsKey{trick: r.TrickID}
+	for _, r := range rows {
+		k := statsKey{trick: r.TrickID, side: r.Side, prop: r.Prop}
 		stats[k] = append(stats[k], dbgen.TrickStatsRow{
-			Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
-			AloneAttempts: r.AloneAttempts, AloneTotal: r.AloneTotal, AloneBest: r.AloneBest,
-		})
-	}
-	if !sided {
-		return stats, nil
-	}
-	perSide, err := s.q.TricksSideStats(ctx, dbgen.TricksSideStatsParams{TrickIds: tricks, UserID: owner})
-	if err != nil {
-		return nil, fmt.Errorf("goal: trick side stats: %w", err)
-	}
-	for _, r := range perSide {
-		k := statsKey{trick: r.TrickID, side: r.Side}
-		stats[k] = append(stats[k], dbgen.TrickStatsRow{
-			Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
+			Prop: r.Prop, Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
 			AloneAttempts: r.AloneAttempts, AloneTotal: r.AloneTotal, AloneBest: r.AloneBest,
 		})
 	}
@@ -326,6 +327,9 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 				return nil, fmt.Errorf("goal: achievements: %w", err)
 			}
 			slices.Reverse(trickLogs)
+			if err := countLogProps(ctx, s.q, g.TrickID, trickLogs); err != nil {
+				return nil, err
+			}
 			logs[g.TrickID] = trickLogs
 		}
 		if at, ok := achievedSince(g.Goal, trickLogs, rates[g.TrickID].CatchesPerMinute); ok {
@@ -335,8 +339,8 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 	return out, nil
 }
 
-// achievedSince replays a stat goal's logs (oldest first; on its side, if
-// it has one) and returns the time of the log from which on its stat has
+// achievedSince replays a stat goal's logs (oldest first, with the props
+// they count as; on its side and prop, if it has them) and returns the time of the log from which on its stat has
 // met the target: for best and total the first log to reach it, for a
 // mean the last time it climbed back over. False when the logs don't meet
 // it now.
@@ -365,7 +369,8 @@ func replayGoal(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64, visit func
 	var since time.Time
 	met := false
 	for _, l := range logs {
-		if !goalReadsSide(g.Side, l.Side) {
+		// The logs carry the prop they count as (countLogProps).
+		if !goalReadsSide(g.Side, l.Side) || (g.Prop.Valid && l.Prop != g.Prop) {
 			continue
 		}
 		logSum, logBest := numericToFloat64(l.SumValue), numericToFloat64(l.MaxValue)

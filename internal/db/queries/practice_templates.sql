@@ -20,8 +20,8 @@ UPDATE practice_template SET deleted_at = $2, deleted_by = $3, updated_at = $2, 
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: CreateTemplateItem :one
-INSERT INTO practice_template_item (id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14)
+INSERT INTO practice_template_item (id, template_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, sqlc.narg(prop))
 RETURNING *;
 
 -- name: ListTemplateItems :many
@@ -38,7 +38,7 @@ LIMIT 1;
 -- name: UpdateTemplateItem :one
 UPDATE practice_template_item
 SET note = $2, metric = $3, stat = $4, comparator = $5, target = $6, side = $7, alarm = $8,
-    updated_at = $9, updated_by = $10
+    updated_at = $9, updated_by = $10, prop = sqlc.narg(prop)
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 

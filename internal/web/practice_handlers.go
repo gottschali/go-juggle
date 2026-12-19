@@ -103,6 +103,7 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		MinValue:        pgNumeric(l.MinValue),
 		PerformedAt:     Time(l.PerformedAt),
 		Side:            handSideOptional(l.Side),
+		Prop:            propKindOptional(l.Prop),
 		DurationSeconds: pgNumeric(l.DurationSeconds),
 		CreatedAt:       Time(l.CreatedAt),
 		UpdatedAt:       Time(l.UpdatedAt),
@@ -423,6 +424,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 			MinValue:        b.MinValue,
 			PerformedAt:     b.PerformedAt,
 			Side:            handSide(b.Side),
+			Prop:            propKind(b.Prop),
 			DurationSeconds: b.DurationSeconds,
 		}))
 	})
@@ -475,6 +477,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 			MinValue        *float64  `json:"minValue,omitempty"`
 			PerformedAt     time.Time `json:"performedAt"`
 			DurationSeconds *float64  `json:"durationSeconds,omitempty" exclusiveMinimum:"0" doc:"On a catches log: the run's time; left out, the log measures catches only"`
+			Prop            string    `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"What it was juggled with; left out, the log counts as its trick's prop"`
 		}
 	}) (*output[practiceLogBody], error) {
 		b := input.Body
@@ -485,6 +488,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 			MinValue:        b.MinValue,
 			PerformedAt:     b.PerformedAt,
 			DurationSeconds: b.DurationSeconds,
+			Prop:            propKind(b.Prop),
 		}))
 	})
 

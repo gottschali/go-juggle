@@ -49,6 +49,7 @@ type barBody struct {
 	Comparator string  `json:"comparator" enum:"gte,lte" doc:"gte is a target to reach, lte a limit to stay under"`
 	Target     float64 `json:"target" exclusiveMinimum:"0" doc:"Catches, or seconds for a duration bar"`
 	Side       *string `json:"side,omitempty" enum:"left,right,both" doc:"Both requires each hand separately; omit to count all logs"`
+	Prop       *string `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"Only the logs that count as this prop count; omit to count all logs"`
 }
 
 func (b *barBody) toBar() *service.Bar {
@@ -64,6 +65,10 @@ func (b *barBody) toBar() *service.Bar {
 	if b.Side != nil {
 		side := dbgen.HandSide(*b.Side)
 		bar.Side = &side
+	}
+	if b.Prop != nil {
+		prop := dbgen.PropKind(*b.Prop)
+		bar.Prop = &prop
 	}
 	return bar
 }
@@ -81,6 +86,10 @@ func toBarBody(b *service.Bar) *barBody {
 	if b.Side != nil {
 		side := string(*b.Side)
 		body.Side = &side
+	}
+	if b.Prop != nil {
+		prop := string(*b.Prop)
+		body.Prop = &prop
 	}
 	return body
 }

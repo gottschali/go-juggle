@@ -472,6 +472,7 @@ var forkColumns = map[string]string{
 	"Difficulty":   "",
 	"NumProps":     "",
 	"Animation":    "",
+	"Prop":         "",
 	"ID":           "the fork's own",
 	"OwnerID":      "the forker",
 	"Name":         "copyName keeps it unique among the forker's tricks",

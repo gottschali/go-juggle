@@ -11,6 +11,9 @@ import { barSummary } from '../lib/bar'
 import { isOneSided, type HandSide } from '../lib/handSide'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
+import { PropPicker } from './PropPicker'
+import { usePickerSize } from '../hooks/usePickerSize'
+import type { PropKind } from '../lib/props'
 import { MetricValueInput, SecondReadingInput } from './MetricValueInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
@@ -48,6 +51,13 @@ interface LogPracticeFormProps {
    * field. A new `request` number asks again, even for the same trick.
    */
   prefill?: LogPrefill
+  /**
+   * What the logs are juggled with, when the page keeps it (the trick
+   * page's records follow it), with `onPropChange`. Omit both for the form
+   * to keep its own, starting from the trick's prop.
+   */
+  prop?: PropKind | null
+  onPropChange?: (prop: PropKind) => void
 }
 
 /**
@@ -64,6 +74,8 @@ export function LogPracticeForm({
   onLogged,
   performedAt,
   prefill,
+  prop: givenProp,
+  onPropChange,
 }: LogPracticeFormProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -87,19 +99,28 @@ export function LogPracticeForm({
   const [second, setSecond] = useState<number | '' | null>(null)
   // Kept between logs: several in a row are usually on the same side.
   const [side, setSide] = useState<HandSide | ''>('')
+  // The prop picked here, until another trick is picked.
+  const [ownProp, setOwnProp] = useState<PropKind | null>(null)
   // Shares its cache with the trick picker.
   const tricksQuery = useQuery({
     ...trickQueries.leastRecent(ALL_TRICKS_LIMIT),
     enabled: fixedSiteswap === undefined,
   })
   const libraryTrick = tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick
+  // A fixed trick is fetched too, for its prop: its page has it cached.
   const selectedTrick = useQuery({
     ...trickQueries.detail(trickId),
-    enabled: fixedSiteswap === undefined && trickId !== '' && !libraryTrick,
+    enabled: trickId !== '' && !libraryTrick,
   }).data
   const trick = libraryTrick ?? selectedTrick
   const siteswap = fixedSiteswap !== undefined ? fixedSiteswap : trick?.siteswap
   const oneSided = isOneSided(siteswap)
+  // A log that does not say its prop counts as the trick's, so only
+  // another prop is stored on it.
+  const trickProp = trick?.prop ?? null
+  const prop = givenProp !== undefined ? givenProp : (ownProp ?? trickProp)
+  const pickProp = onPropChange ?? setOwnProp
+  const size = usePickerSize()
   // Every bar the user has set, in one cached query shared by all the
   // forms on a page, rather than a request per trick shown.
   const criteriaQuery = useQuery(criterionQueries.list())
@@ -133,6 +154,7 @@ export function LogPracticeForm({
         minValue: logValue,
         performedAt: at,
         side: oneSided && side ? side : undefined,
+        prop: prop && prop !== trickProp ? prop : undefined,
         durationSeconds: catches != null && seconds != null ? seconds : undefined,
       })
     },
@@ -154,8 +176,9 @@ export function LogPracticeForm({
   if (prefill && request !== seenRequest) {
     setSeenRequest(request)
     setTrickId(prefill.trickId)
-    // Another trick has another bar, so it gets to pick again.
+    // Another trick has another bar and prop, so they get to pick again.
     setChosenMetric(null)
+    setOwnProp(null)
   }
   // Then, once it has rendered, the form comes into view with the cursor in
   // the value field.
@@ -179,8 +202,9 @@ export function LogPracticeForm({
           constraints={sessionId === running.session?.id ? running.session?.constraints : undefined}
           onChange={(id) => {
             setTrickId(id)
-            // Another trick has another bar, so it gets to pick again.
+            // Another trick has another bar and prop, so they get to pick again.
             setChosenMetric(null)
+            setOwnProp(null)
           }}
         />
       )}
@@ -191,6 +215,7 @@ export function LogPracticeForm({
           value={value}
           onValueChange={setValue}
           siteswap={siteswap ?? null}
+          size={size}
         />
         {/* The other reading is only offered once the first is in: until
             then it is one more thing to read past. */}
@@ -226,11 +251,13 @@ export function LogPracticeForm({
             onValueChange={setSecond}
             onRemove={() => setSecond(null)}
             siteswap={siteswap ?? null}
+            size={size}
           />
         )}
         {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
+        <PropPicker value={prop} onChange={pickProp} />
         <Button
-          size="xs"
+          size={size}
           leftSection={<DoneIcon size={14} />}
           onClick={() =>
             mutation.mutate({

@@ -1,10 +1,11 @@
 import { Button, Collapse, Group, Paper, Stack, Text } from '@mantine/core'
-import { PracticeLogIcon, ProgressionIcon } from '../icons'
+import { PracticeLogIcon, ProgressionIcon, propIcons } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useState } from 'react'
 import { trickQueries } from '../api/tricks'
 import { goalQueries } from '../api/goals'
 import type { PracticeLog } from '../api/types'
+import { countedProp, propLabels, type PropKind } from '../lib/props'
 import { sortGoals } from '../lib/goals'
 import { LogsTable } from './PracticeLogTable'
 import { HelpLink } from './HelpLink'
@@ -80,8 +81,22 @@ export function TrickProgress({
   const logsQuery = useQuery(trickQueries.logs(trickId, LOG_HISTORY))
   const [chartOpen, setChartOpen] = useState(false)
 
-  const stats = statsQuery.data ?? []
-  const logs = logsQuery.data ?? []
+  const trickProp = useQuery(trickQueries.detail(trickId)).data?.prop ?? null
+  const allLogs = logsQuery.data ?? []
+  // The prop changes the record (doc/adr/0014), so the page shows one
+  // prop's at a time: the one picked in the log form, until then the
+  // newest log's, else the trick's. undefined is nothing picked yet.
+  const [picked, setPicked] = useState<PropKind | null>()
+  const prop =
+    picked !== undefined ? picked : allLogs[0] ? countedProp(allLogs[0].prop, trickProp) : trickProp
+  const allStats = statsQuery.data ?? []
+  const stats = allStats.filter((s) => (s.prop ?? null) === prop)
+  const logs = allLogs.filter((l) => countedProp(l.prop, trickProp) === prop)
+  // The other props this trick was logged with, a click away.
+  const otherProps = [...new Set(allStats.map((s) => s.prop ?? null))].filter((p) => p !== prop)
+  // Goals set here count the shown prop only once the trick is logged
+  // with more than one; until then a goal counts every log.
+  const goalProp = otherProps.length > 0 ? prop : null
 
   return (
     <>
@@ -96,8 +111,13 @@ export function TrickProgress({
             </Text>
             <HelpLink topic="practice" label={t('tricks.progress.whatLogHow')} />
           </Group>
-          <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
-          <RecentLogs logs={logs} />
+          <LogPracticeForm
+            trickId={trickId}
+            siteswap={siteswap ?? null}
+            prop={prop}
+            onPropChange={setPicked}
+          />
+          <RecentLogs logs={allLogs} />
         </Stack>
       </Paper>
 
@@ -105,6 +125,7 @@ export function TrickProgress({
         <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
           <Text size="sm" fw={500}>
             {noun('record', 2, 'title')}
+            {otherProps.length > 0 && prop ? ` · ${propLabels[prop]}` : null}
           </Text>
           {logs.length > 0 ? (
             <Group gap={2} wrap="nowrap">
@@ -121,6 +142,27 @@ export function TrickProgress({
             </Group>
           ) : null}
         </Group>
+        {otherProps.length > 0 ? (
+          <Group gap={4}>
+            <Text size="xs" c="dimmed">
+              {t('tricks.progress.alsoLoggedWith')}
+            </Text>
+            {otherProps.map((other) => {
+              const OtherIcon = other ? propIcons[other] : null
+              return (
+                <Button
+                  key={other ?? 'none'}
+                  size="compact-xs"
+                  variant="subtle"
+                  leftSection={OtherIcon ? <OtherIcon size={14} aria-hidden /> : null}
+                  onClick={() => setPicked(other)}
+                >
+                  {other ? propLabels[other] : t('profile.stats.unspecified')}
+                </Button>
+              )
+            })}
+          </Group>
+        ) : null}
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
             {t('common.noEntityYet', { entity: noun('log', 0) })}
@@ -164,6 +206,7 @@ export function TrickProgress({
           goals={goalsQuery.data ?? []}
           stats={stats}
           rate={rateQuery.data}
+          prop={goalProp}
         />
         {siteswap ? (
           <RecordGoals
@@ -171,9 +214,10 @@ export function TrickProgress({
             goals={goalsQuery.data ?? []}
             stats={stats}
             rate={rateQuery.data}
+            prop={goalProp}
           />
         ) : null}
-        <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} />
+        <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} prop={goalProp} />
       </Stack>
     </>
   )

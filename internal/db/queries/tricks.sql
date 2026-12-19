@@ -1,9 +1,9 @@
 -- name: CreateTrick :one
 INSERT INTO tricks (
     id, owner_id, name, siteswap_id, description, difficulty, num_props,
-    created_at, created_by, updated_at, updated_by, animation
+    created_at, created_by, updated_at, updated_by, animation, prop
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, sqlc.narg(animation))
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, sqlc.narg(animation), sqlc.narg(prop))
 RETURNING *;
 
 -- name: GetTrick :one
@@ -104,7 +104,7 @@ RETURNING *;
 -- name: UpdateTrick :one
 UPDATE tricks
 SET name = $2, siteswap_id = $3, description = $4, difficulty = $5, num_props = $6,
-    updated_at = $7, updated_by = $8
+    updated_at = $7, updated_by = $8, prop = sqlc.narg(prop)
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
@@ -117,6 +117,14 @@ RETURNING *;
 -- name: SetBuiltinTrickAnimation :exec
 -- Brings a built-in trick's animation in line with its data.
 UPDATE tricks SET animation = sqlc.narg(animation) WHERE id = $1;
+
+-- name: GetTrickProp :one
+-- The prop a trick's logs count as when they don't say, deleted or not.
+SELECT prop FROM tricks WHERE id = $1;
+
+-- name: SetBuiltinTrickProp :exec
+-- Brings a built-in trick's prop in line with its data.
+UPDATE tricks SET prop = sqlc.narg(prop) WHERE id = $1;
 
 -- name: SetBuiltinTrickDescription :exec
 -- Brings a built-in trick's description in line with its data.

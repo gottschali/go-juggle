@@ -15,6 +15,7 @@ type PracticeLogBody struct {
 	MinValue        *float64 `json:"minValue"`
 	PerformedAt     Time     `json:"performedAt"`
 	Side            *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
+	Prop            *string  `json:"prop" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"What the log was juggled with, null if not said: it then counts as the trick's prop"`
 	DurationSeconds *float64 `json:"durationSeconds" doc:"On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only"`
 	CreatedAt       Time     `json:"createdAt"`
 	UpdatedAt       Time     `json:"updatedAt"`
@@ -34,5 +35,6 @@ type CreatePracticeLogRequest struct {
 	MinValue        *float64  `json:"minValue,omitempty"`
 	PerformedAt     time.Time `json:"performedAt"`
 	Side            string    `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
+	Prop            string    `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"What the log was juggled with; left out, it counts as the trick's prop"`
 	DurationSeconds *float64  `json:"durationSeconds,omitempty" exclusiveMinimum:"0" doc:"On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)"`
 }

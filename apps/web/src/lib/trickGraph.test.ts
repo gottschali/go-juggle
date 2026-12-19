@@ -10,6 +10,7 @@ const trick = (id: string, name: string): Trick => ({
   difficulty: null,
   numProps: null,
   props: null,
+  prop: null,
   owned: true,
   createdAt: '',
   updatedAt: '',

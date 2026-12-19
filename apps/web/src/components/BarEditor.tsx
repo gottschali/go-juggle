@@ -8,6 +8,8 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
+import { PropSelect } from './PropPicker'
+import type { PropKind } from '../lib/props'
 import { useState } from 'react'
 import { AlarmIcon, BarIcon } from '../icons'
 import type { Bar, CriterionStat, Comparator, Metric } from '../api/types'
@@ -97,9 +99,17 @@ export function BarEditor({
   const [stat, setStat] = useState<CriterionStat>(start.stat)
   const [comparator, setComparator] = useState<Comparator>(withLimit ? start.comparator : 'gte')
   const [side, setSide] = useState<HandRequirement | ''>(start.side ?? '')
+  const [prop, setProp] = useState<PropKind | null>(start.prop ?? null)
   const [alarm, setAlarm] = useState(savedAlarm)
 
-  const draft: Bar = { metric, stat, comparator, target: Number(target), side: side || undefined }
+  const draft: Bar = {
+    metric,
+    stat,
+    comparator,
+    target: Number(target),
+    side: side || undefined,
+    prop: prop ?? undefined,
+  }
   // The server rejects the alarm on anything but a total-duration bar,
   // so switching away from one drops it rather than failing on save.
   const rings = canRing(draft)
@@ -111,6 +121,7 @@ export function BarEditor({
     setStat(preset.stat)
     setComparator(preset.comparator)
     setSide(preset.side ?? '')
+    setProp(preset.prop ?? null)
   }
 
   return (
@@ -135,6 +146,7 @@ export function BarEditor({
           asCount={stat === 'count'}
         />
         {isOneSided(siteswap) ? <HandRequirementPicker value={side} onChange={setSide} /> : null}
+        <PropSelect value={prop} onChange={setProp} label={null} size="xs" />
       </Group>
 
       <Stack gap={2}>

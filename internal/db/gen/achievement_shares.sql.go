@@ -58,7 +58,7 @@ func (q *Queries) GetAchievementShare(ctx context.Context, token string) (Achiev
 }
 
 const logsThroughAchievement = `-- name: LogsThroughAchievement :many
-SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop
 FROM practice_log l
 JOIN practice_log source ON (source.trick_id, source.user_id) = (l.trick_id, l.user_id)
 WHERE source.id = $1 AND source.deleted_at IS NULL AND l.deleted_at IS NULL
@@ -95,6 +95,7 @@ func (q *Queries) LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -107,7 +108,7 @@ func (q *Queries) LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([
 }
 
 const logsThroughMarkedGoal = `-- name: LogsThroughMarkedGoal :many
-SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop
 FROM practice_log l
 JOIN goal g ON (g.trick_id, g.user_id) = (l.trick_id, l.user_id)
 WHERE g.id = $1 AND l.deleted_at IS NULL AND l.performed_at <= g.achieved_at
@@ -143,6 +144,7 @@ func (q *Queries) LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]
 			&i.DeletedBy,
 			&i.Side,
 			&i.DurationSeconds,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -160,7 +162,9 @@ FROM practice_reading r
 JOIN practice_log reading ON reading.id = r.id
 JOIN practice_log source ON source.id = $1
     AND (source.user_id, source.trick_id) = (r.user_id, r.trick_id)
+JOIN tricks t ON t.id = source.trick_id
 WHERE r.deleted_at IS NULL
+    AND r.prop IS NOT DISTINCT FROM COALESCE(source.prop, t.prop)
     AND (reading.created_at, reading.id) < (source.created_at, source.id)
     AND r.max_value IS NOT NULL
 GROUP BY r.metric
@@ -171,6 +175,8 @@ type PreviousAchievementRecordsRow struct {
 	Best   pgtype.Numeric `json:"best"`
 }
 
+// The bests before a log, among the logs that count as the same prop: a
+// clubs run is no record over balls (doc/adr/0014).
 func (q *Queries) PreviousAchievementRecords(ctx context.Context, id pgtype.UUID) ([]PreviousAchievementRecordsRow, error) {
 	rows, err := q.db.Query(ctx, previousAchievementRecords, id)
 	if err != nil {

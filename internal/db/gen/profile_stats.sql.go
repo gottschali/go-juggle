@@ -53,7 +53,7 @@ func (q *Queries) ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtyp
 
 const allTimeHighlights = `-- name: AllTimeHighlights :one
 WITH logs AS (
-    SELECT r.id, r.user_id, r.session_id, r.trick_id, r.metric, r.grain, r.attempts, r.sum_value, r.max_value, r.min_value, r.performed_at, r.side, r.deleted_at, r.alone, t.deleted_at AS trick_deleted_at, s.period, s.max_throw,
+    SELECT r.id, r.user_id, r.session_id, r.trick_id, r.metric, r.grain, r.attempts, r.sum_value, r.max_value, r.min_value, r.performed_at, r.side, r.deleted_at, r.alone, r.prop, t.deleted_at AS trick_deleted_at, s.period, s.max_throw,
            COALESCE(t.num_props, s.num_props) AS props
     FROM practice_reading r
     JOIN tricks t ON t.id = r.trick_id
@@ -282,7 +282,7 @@ func (q *Queries) GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalSt
 }
 
 const leastRecentlyPracticedTricks = `-- name: LeastRecentlyPracticedTricks :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, MAX(pl.performed_at)::timestamptz AS last_practiced_at,
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop, MAX(pl.performed_at)::timestamptz AS last_practiced_at,
        (COUNT(DISTINCT (pl.performed_at AT TIME ZONE 'UTC')::date)
            FILTER (WHERE pl.performed_at BETWEEN now() - interval '3 months' AND now()))::int AS recent_practice_days
 FROM tricks t
@@ -364,6 +364,7 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 			&i.Trick.PublishedAt,
 			&i.Trick.MergedIntoID,
 			&i.Trick.Popularity,
+			&i.Trick.Prop,
 			&i.LastPracticedAt,
 			&i.RecentPracticeDays,
 		); err != nil {
@@ -451,25 +452,17 @@ func (q *Queries) MatchTricksByPractice(ctx context.Context, arg MatchTricksByPr
 
 const practicePropMix = `-- name: PracticePropMix :many
 WITH props AS (
-    SELECT l.attempts, l.metric, l.max_value, COALESCE(t.num_props, s.num_props) AS count,
-           tag.prop
-    FROM practice_log l
-    JOIN tricks t ON t.id = l.trick_id AND t.deleted_at IS NULL
+    SELECT r.attempts, r.metric, r.max_value, COALESCE(t.num_props, s.num_props) AS count, r.prop
+    FROM practice_reading r
+    JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
     LEFT JOIN siteswaps s ON s.id = t.siteswap_id
-    LEFT JOIN LATERAL (
-        SELECT MIN(lower(g.name)) AS prop
-        FROM trick_tags tt JOIN tags g ON g.id = tt.tag_id
-        WHERE tt.trick_id = t.id AND (tt.tagged_by = l.user_id OR g.is_fixed) AND g.deleted_at IS NULL
-            AND (g.owner_id = l.user_id OR g.owner_id IS NULL)
-            AND lower(g.name) IN ('balls', 'clubs', 'rings')
-        HAVING COUNT(DISTINCT lower(g.name)) = 1
-    ) tag ON true
-    WHERE l.user_id = $1 AND l.deleted_at IS NULL
-      AND (l.session_id IS NULL OR EXISTS (
-          SELECT 1 FROM practice_session ps WHERE ps.id = l.session_id AND ps.deleted_at IS NULL
+    WHERE r.user_id = $1 AND r.deleted_at IS NULL
+      AND (r.metric = 'catches' OR r.alone)
+      AND (r.session_id IS NULL OR EXISTS (
+          SELECT 1 FROM practice_session ps WHERE ps.id = r.session_id AND ps.deleted_at IS NULL
       ))
 )
-SELECT COALESCE(prop, 'unknown')::text AS prop, SUM(attempts)::bigint AS attempts,
+SELECT COALESCE(prop::text, 'unknown')::text AS prop, SUM(attempts)::bigint AS attempts,
        COALESCE(MAX(count) FILTER (WHERE metric = 'catches' AND max_value >= 2 * count), 0)::int AS qualified
 FROM props GROUP BY 1 ORDER BY 1
 `
@@ -480,8 +473,9 @@ type PracticePropMixRow struct {
 	Qualified int32  `json:"qualified"`
 }
 
-// Existing prop tags identify the equipment. Untagged tricks have an
-// unknown prop type, even when the pattern tells us the number of props.
+// Attempts per prop the logs count as (practice_reading.prop), NULL for
+// the ones that count as none. qualified is the most props of a pattern
+// held for at least twice as many catches.
 func (q *Queries) PracticePropMix(ctx context.Context, userID pgtype.UUID) ([]PracticePropMixRow, error) {
 	rows, err := q.db.Query(ctx, practicePropMix, userID)
 	if err != nil {
@@ -512,6 +506,7 @@ SELECT
             SELECT r.sum_value / r.attempts AS value
             FROM practice_reading r
             WHERE r.trick_id = $1 AND r.user_id = $2 AND r.metric = $3
+              AND r.prop IS NOT DISTINCT FROM $4::prop_kind
               AND r.deleted_at IS NULL AND r.sum_value IS NOT NULL
             ORDER BY r.performed_at DESC
             LIMIT 10
@@ -521,12 +516,14 @@ SELECT
     MAX(performed_at)::timestamptz AS last_practiced_at
 FROM practice_reading
 WHERE trick_id = $1 AND user_id = $2 AND metric = $3 AND deleted_at IS NULL
+  AND prop IS NOT DISTINCT FROM $4::prop_kind
 `
 
 type TrickRecordsParams struct {
-	TrickID pgtype.UUID `json:"trick_id"`
-	UserID  pgtype.UUID `json:"user_id"`
-	Metric  Metric      `json:"metric"`
+	TrickID pgtype.UUID  `json:"trick_id"`
+	UserID  pgtype.UUID  `json:"user_id"`
+	Metric  Metric       `json:"metric"`
+	Prop    NullPropKind `json:"prop"`
 }
 
 type TrickRecordsRow struct {
@@ -540,8 +537,14 @@ type TrickRecordsRow struct {
 // best_at is when the best was first set. recent_median is the typical
 // attempt of the last ten logs: where the user is now, which one fluke or
 // one dropped start barely moves, unlike a mean over every log ever.
+// Over the logs that count as prop (NULL: the ones that count as none).
 func (q *Queries) TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error) {
-	row := q.db.QueryRow(ctx, trickRecords, arg.TrickID, arg.UserID, arg.Metric)
+	row := q.db.QueryRow(ctx, trickRecords,
+		arg.TrickID,
+		arg.UserID,
+		arg.Metric,
+		arg.Prop,
+	)
 	var i TrickRecordsRow
 	err := row.Scan(
 		&i.BestValue,
@@ -556,6 +559,7 @@ func (q *Queries) TrickRecords(ctx context.Context, arg TrickRecordsParams) (Tri
 const trickStats = `-- name: TrickStats :many
 
 SELECT
+    prop,
     metric,
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
@@ -566,7 +570,8 @@ SELECT
     MAX(max_value) FILTER (WHERE alone)::numeric AS alone_best
 FROM practice_reading
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
-GROUP BY metric
+GROUP BY prop, metric
+ORDER BY prop NULLS LAST, metric
 `
 
 type TrickStatsParams struct {
@@ -575,6 +580,7 @@ type TrickStatsParams struct {
 }
 
 type TrickStatsRow struct {
+	Prop          NullPropKind   `json:"prop"`
 	Metric        Metric         `json:"metric"`
 	TotalAttempts int64          `json:"total_attempts"`
 	TotalValue    pgtype.Numeric `json:"total_value"`
@@ -604,7 +610,8 @@ type TrickStatsRow struct {
 // total_value is the cumulative sum_value across all logs for a metric
 // (e.g. total catches) -- distinct from total_attempts, which is just a
 // count of logged entries and is always 1-per-log for observation-grain
-// rows. NULL only when no log for the metric recorded a value.
+// rows. NULL only when no log for the metric recorded a value. A row per
+// prop the logs count as, since the prop changes the record (ADR 0014).
 func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error) {
 	rows, err := q.db.Query(ctx, trickStats, arg.TrickID, arg.UserID)
 	if err != nil {
@@ -615,6 +622,7 @@ func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]Trick
 	for rows.Next() {
 		var i TrickStatsRow
 		if err := rows.Scan(
+			&i.Prop,
 			&i.Metric,
 			&i.TotalAttempts,
 			&i.TotalValue,
@@ -697,77 +705,11 @@ func (q *Queries) TricksCombinedStats(ctx context.Context, arg TricksCombinedSta
 	return items, nil
 }
 
-const tricksSideStats = `-- name: TricksSideStats :many
+const tricksGoalStats = `-- name: TricksGoalStats :many
 SELECT
     trick_id,
     side,
-    metric,
-    SUM(attempts)::bigint AS total_attempts,
-    SUM(sum_value)::numeric AS total_value,
-    MAX(max_value)::numeric AS best,
-    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
-    COALESCE(SUM(attempts) FILTER (WHERE alone), 0)::bigint AS alone_attempts,
-    SUM(sum_value) FILTER (WHERE alone)::numeric AS alone_total,
-    MAX(max_value) FILTER (WHERE alone)::numeric AS alone_best
-FROM practice_reading
-WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2
-  AND side IS NOT NULL AND deleted_at IS NULL
-GROUP BY trick_id, side, metric
-`
-
-type TricksSideStatsParams struct {
-	TrickIds []pgtype.UUID `json:"trick_ids"`
-	UserID   pgtype.UUID   `json:"user_id"`
-}
-
-type TricksSideStatsRow struct {
-	TrickID       pgtype.UUID    `json:"trick_id"`
-	Side          NullHandSide   `json:"side"`
-	Metric        Metric         `json:"metric"`
-	TotalAttempts int64          `json:"total_attempts"`
-	TotalValue    pgtype.Numeric `json:"total_value"`
-	Best          pgtype.Numeric `json:"best"`
-	Mean          pgtype.Numeric `json:"mean"`
-	AloneAttempts int64          `json:"alone_attempts"`
-	AloneTotal    pgtype.Numeric `json:"alone_total"`
-	AloneBest     pgtype.Numeric `json:"alone_best"`
-}
-
-// TricksStats split by hand, for the goals that count one side only.
-func (q *Queries) TricksSideStats(ctx context.Context, arg TricksSideStatsParams) ([]TricksSideStatsRow, error) {
-	rows, err := q.db.Query(ctx, tricksSideStats, arg.TrickIds, arg.UserID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []TricksSideStatsRow{}
-	for rows.Next() {
-		var i TricksSideStatsRow
-		if err := rows.Scan(
-			&i.TrickID,
-			&i.Side,
-			&i.Metric,
-			&i.TotalAttempts,
-			&i.TotalValue,
-			&i.Best,
-			&i.Mean,
-			&i.AloneAttempts,
-			&i.AloneTotal,
-			&i.AloneBest,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const tricksStats = `-- name: TricksStats :many
-SELECT
-    trick_id,
+    prop,
     metric,
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
@@ -778,16 +720,19 @@ SELECT
     MAX(max_value) FILTER (WHERE alone)::numeric AS alone_best
 FROM practice_reading
 WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2 AND deleted_at IS NULL
-GROUP BY trick_id, metric
+GROUP BY trick_id, metric, GROUPING SETS ((), (side), (prop), (side, prop))
+HAVING (GROUPING(side) = 1 OR side IS NOT NULL) AND (GROUPING(prop) = 1 OR prop IS NOT NULL)
 `
 
-type TricksStatsParams struct {
+type TricksGoalStatsParams struct {
 	TrickIds []pgtype.UUID `json:"trick_ids"`
 	UserID   pgtype.UUID   `json:"user_id"`
 }
 
-type TricksStatsRow struct {
+type TricksGoalStatsRow struct {
 	TrickID       pgtype.UUID    `json:"trick_id"`
+	Side          NullHandSide   `json:"side"`
+	Prop          NullPropKind   `json:"prop"`
 	Metric        Metric         `json:"metric"`
 	TotalAttempts int64          `json:"total_attempts"`
 	TotalValue    pgtype.Numeric `json:"total_value"`
@@ -799,18 +744,24 @@ type TricksStatsRow struct {
 }
 
 // TrickStats for many tricks in one query, so a page of goals costs one
-// round trip instead of one per trick.
-func (q *Queries) TricksStats(ctx context.Context, arg TricksStatsParams) ([]TricksStatsRow, error) {
-	rows, err := q.db.Query(ctx, tricksStats, arg.TrickIds, arg.UserID)
+// round trip instead of one per trick: a row per trick and metric over
+// all its logs, and per hand, per prop and per hand and prop, for the
+// goals that count only those. A NULL side or prop is the row over every
+// side or prop; the logs that name no side, or count as no prop, are not
+// a row of their own, since no goal reads them alone.
+func (q *Queries) TricksGoalStats(ctx context.Context, arg TricksGoalStatsParams) ([]TricksGoalStatsRow, error) {
+	rows, err := q.db.Query(ctx, tricksGoalStats, arg.TrickIds, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []TricksStatsRow{}
+	items := []TricksGoalStatsRow{}
 	for rows.Next() {
-		var i TricksStatsRow
+		var i TricksGoalStatsRow
 		if err := rows.Scan(
 			&i.TrickID,
+			&i.Side,
+			&i.Prop,
 			&i.Metric,
 			&i.TotalAttempts,
 			&i.TotalValue,

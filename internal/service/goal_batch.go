@@ -168,11 +168,11 @@ func setGoal(
 	var existing dbgen.Goal
 	if p.custom() {
 		existing, err = q.FindEqualCustomGoal(ctx, dbgen.FindEqualCustomGoalParams{
-			UserID: owner, TrickID: trickID, Description: cols.Description, Side: cols.Side,
+			UserID: owner, TrickID: trickID, Description: cols.Description, Side: cols.Side, Prop: cols.Prop,
 		})
 	} else {
 		existing, err = q.FindEqualGoal(ctx, dbgen.FindEqualGoalParams{
-			UserID: owner, TrickID: trickID, Metric: cols.Metric, Stat: cols.Stat, Target: cols.Target, Side: cols.Side,
+			UserID: owner, TrickID: trickID, Metric: cols.Metric, Stat: cols.Stat, Target: cols.Target, Side: cols.Side, Prop: cols.Prop,
 		})
 	}
 	if err == nil {

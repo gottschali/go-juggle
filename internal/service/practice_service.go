@@ -505,6 +505,9 @@ type CreateLogParams struct {
 	PerformedAt time.Time
 	// Side is the hand a one-sided pattern was done on, if said.
 	Side dbgen.NullHandSide
+	// Prop is what the log was juggled with, if said; a log that does
+	// not say counts as its trick's prop.
+	Prop dbgen.NullPropKind
 	// DurationSeconds is the time a catches log's run took, when it was
 	// measured both ways (#203): what the user's own rate is read from.
 	// Nil for a log that measures one thing only.
@@ -593,6 +596,7 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 			CreatedBy:       owner,
 			Side:            p.Side,
 			DurationSeconds: durationSeconds,
+			Prop:            p.Prop,
 		})
 		if err != nil || session.Status != dbgen.SessionStatusActive || p.PerformedAt.Before(session.StartedAt.Time) {
 			return err
@@ -685,6 +689,9 @@ type UpdateLogParams struct {
 	// DurationSeconds is the run's time on a catches log measured both
 	// ways; nil leaves the log measuring one thing.
 	DurationSeconds *float64
+	// Prop is what the log was juggled with, written as sent; unset, it
+	// counts as its trick's (doc/adr/0014).
+	Prop dbgen.NullPropKind
 }
 
 // ListByUser lists a page of owner's logs, newest first, that come
@@ -750,6 +757,7 @@ func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, 
 		UpdatedAt:       requiredTimestamptz(time.Now()),
 		UpdatedBy:       owner,
 		DurationSeconds: durationSeconds,
+		Prop:            p.Prop,
 	})
 	if err != nil {
 		return dbgen.PracticeLog{}, dbError("practice log: update", err)

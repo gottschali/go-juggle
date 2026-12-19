@@ -6,6 +6,8 @@ import type { Goal, GoalStat } from '../api/types'
 import { milestoneColor } from '../colors'
 import { MilestoneIcon } from '../icons'
 import { isStatGoal, MAX_GOAL_DESCRIPTION } from '../lib/goals'
+import type { PropKind } from '../lib/props'
+import { PropSelect } from './PropPicker'
 import { DurationInput } from './DurationInput'
 import { useEntityActions } from './entity/model'
 import { goalModel } from './entity/models'
@@ -17,10 +19,10 @@ import { failedText } from '../lib/translationText'
 export const MAX_OPEN_MILESTONES = 5
 
 /**
- * Edits one goal: a stat goal's stat and target, or a custom goal's text,
- * and whether it is a milestone. The milestone switch lives only here, so
- * goals don't become milestones by accident. The metric, the hand, the
- * list and the deadline stay as they are.
+ * Edits one goal: a stat goal's stat, target and prop, or a custom goal's
+ * text, and whether it is a milestone. The milestone switch lives only
+ * here, so goals don't become milestones by accident. The metric, the
+ * hand, the list and the deadline stay as they are.
  */
 export function EditGoalModal({
   goal,
@@ -37,6 +39,7 @@ export function EditGoalModal({
   const [target, setTarget] = useState<number | ''>(stat?.target ?? '')
   const [description, setDescription] = useState(goal.description ?? '')
   const [milestone, setMilestone] = useState(goal.milestone)
+  const [prop, setProp] = useState<PropKind | null>(goal.prop)
 
   const { save } = useEntityActions(goalModel, goal.id)
   const submit = () => {
@@ -46,7 +49,7 @@ export function EditGoalModal({
       milestone,
     }
     const input: UpdateGoalInput = stat
-      ? { ...keep, stat: goalStat, target: Number(target) }
+      ? { ...keep, stat: goalStat, target: Number(target), prop: prop ?? undefined }
       : { ...keep, description: description.trim() }
     save.mutate(input, { onSuccess: onClose })
   }
@@ -101,6 +104,14 @@ export function EditGoalModal({
             onChange={(e) => setDescription(e.currentTarget.value)}
           />
         )}
+        {stat ? (
+          <PropSelect
+            value={prop}
+            onChange={setProp}
+            placeholder={t('practice.bar.anyProp')}
+            size="xs"
+          />
+        ) : null}
         <Switch
           checked={milestone}
           onChange={(e) => setMilestone(e.currentTarget.checked)}

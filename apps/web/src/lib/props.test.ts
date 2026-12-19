@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePropUsage, rankProps, shownProps, withPick } from './props'
+import { countedProp, parsePropUsage, rankProps, shownProps, withPick } from './props'
 
 describe('rankProps', () => {
   it('starts with balls and clubs before anything is picked', () => {
@@ -44,5 +44,13 @@ describe('withPick', () => {
   it('counts one more pick', () => {
     expect(withPick({ poi: 2 }, 'poi')).toEqual({ poi: 3 })
     expect(withPick({}, 'rings')).toEqual({ rings: 1 })
+  })
+})
+
+describe('countedProp', () => {
+  it("is the log's own prop, else the trick's, else none", () => {
+    expect(countedProp('clubs', 'balls')).toBe('clubs')
+    expect(countedProp(null, 'rings')).toBe('rings')
+    expect(countedProp(undefined, null)).toBeNull()
   })
 })

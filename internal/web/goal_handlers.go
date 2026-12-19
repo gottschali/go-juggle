@@ -24,6 +24,7 @@ type goalBody struct {
 	AchievedAt     Time          `json:"achievedAt" nullable:"true" doc:"When the goal was ticked off by hand, null when it never was"`
 	AchievedOn     Time          `json:"achievedOn,omitzero" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and left out while the goal is open"`
 	Side           *string       `json:"side" enum:"left,right,both" doc:"Both requires each hand separately; null counts all logs"`
+	Prop           *string       `json:"prop" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"Only the logs that count as this prop count; null counts all logs"`
 	ListID         ID            `json:"listId" nullable:"true" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Milestone      bool          `json:"milestone" doc:"A goal that matters much more than the others; a user has at most 5 open ones"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
@@ -63,6 +64,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		Deadline:       Time(g.Deadline),
 		AchievedAt:     Time(g.AchievedAt),
 		Side:           handSideOptional(g.Side),
+		Prop:           propKindOptional(g.Prop),
 		ListID:         ID(g.TrickListID),
 		Milestone:      g.Milestone,
 		Current:        g.Current,
@@ -105,6 +107,7 @@ type createGoalInput struct {
 		WindowSessions *int32     `json:"windowSessions,omitempty"`
 		Deadline       *time.Time `json:"deadline,omitempty"`
 		Side           string     `json:"side,omitempty" enum:"left,right,both" doc:"Both requires each hand separately; omit to count all logs"`
+		Prop           string     `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"Only the logs that count as this prop count; omit to count all logs"`
 		ListID         ID         `json:"listId,omitzero" doc:"A list of the user's the goal belongs to; its trick joins the list"`
 	}
 }
@@ -179,6 +182,7 @@ func registerGoalRoutes(api huma.API, goals goalService, tricks trickViewer, lis
 			WindowSessions: b.WindowSessions,
 			Deadline:       b.Deadline,
 			Side:           handSide(b.Side),
+			Prop:           propKind(b.Prop),
 		}
 		if b.Target != nil {
 			params.Target = &service.GoalTarget{Metric: dbgen.Metric(b.Metric), Stat: dbgen.GoalStat(b.Stat), Target: *b.Target}
@@ -294,6 +298,7 @@ func registerGoalRoutes(api huma.API, goals goalService, tricks trickViewer, lis
 			WindowSessions *int32     `json:"windowSessions,omitempty"`
 			Deadline       *time.Time `json:"deadline,omitempty"`
 			Milestone      *bool      `json:"milestone,omitempty" doc:"Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved"`
+			Prop           string     `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"A stat goal's prop, written as sent; left out, every log of the trick counts"`
 		}
 	}) (*output[goalBody], error) {
 		user := currentUser(ctx)
@@ -304,6 +309,7 @@ func registerGoalRoutes(api huma.API, goals goalService, tricks trickViewer, lis
 			WindowSessions: input.Body.WindowSessions,
 			Deadline:       input.Body.Deadline,
 			Milestone:      input.Body.Milestone,
+			Prop:           propKind(input.Body.Prop),
 		})
 		return respondGoal(ctx, user.ID, goal, err)
 	})

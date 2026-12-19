@@ -82,6 +82,8 @@ import { UnpublishTrickModal } from './UnpublishTrickModal'
 import { useTranslation, Trans } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
+import { PropSelect } from './PropPicker'
+import type { PropKind } from '../lib/props'
 import i18next from 'i18next'
 import { failedText } from '../lib/translationText'
 
@@ -101,6 +103,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
       description: trick.description ?? '',
       difficulty: (trick.difficulty ?? '') as number | '',
       numProps: (trick.numProps ?? '') as number | '',
+      prop: (trick.prop ?? null) as PropKind | null,
     },
     validate: {
       name: (value, values) =>
@@ -115,6 +118,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
         values.numProps === '' || (trick.community && values.siteswap.trim())
           ? undefined
           : values.numProps,
+      prop: values.prop ?? undefined,
     }),
   })
   useTrickAutofill({
@@ -158,6 +162,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
             {...form.getInputProps('numProps')}
             onChange={(v) => form.setFieldValue('numProps', typeof v === 'number' ? v : '')}
           />
+          <PropSelect value={form.values.prop} onChange={(v) => form.setFieldValue('prop', v)} />
         </Group>
         <ErrorAlert error={mutation.error} title={failedText('save', t('tricks.theTrick'))} />
         <Group gap="xs">

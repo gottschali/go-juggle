@@ -28,6 +28,15 @@ export const propLabels: Record<PropKind, string> = {
   other: 'Miscellaneous',
 }
 
+/**
+ * The prop a log counts as: its own, else its trick's, else none
+ * (doc/adr/0014). The server's practice_reading view reads it the same way.
+ */
+export const countedProp = (
+  logProp: PropKind | null | undefined,
+  trickProp: PropKind | null | undefined,
+): PropKind | null => logProp ?? trickProp ?? null
+
 /** How often each prop was picked, in this browser. A prop never picked is missing. */
 export type PropUsage = Partial<Record<PropKind, number>>
 

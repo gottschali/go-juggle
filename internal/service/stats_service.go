@@ -27,6 +27,9 @@ func NewStatsService(q *dbgen.Queries) *StatsService {
 // one metric per call, and the only one of the two that carries
 // last_practiced_at).
 type MetricStats struct {
+	// Prop is the prop the logs count as; none for the ones that count as
+	// none, and for the record across several tricks.
+	Prop          dbgen.NullPropKind
 	Metric        dbgen.Metric
 	TotalAttempts int64
 	TotalValue    *float64
@@ -40,8 +43,8 @@ type MetricStats struct {
 	LastPracticedAt pgtype.Timestamptz
 }
 
-// TrickStats returns one MetricStats per metric a trick owner can read
-// has logs of theirs for.
+// TrickStats returns one MetricStats per prop and metric a trick owner
+// can read has logs of theirs for: the prop changes the record (ADR 0014).
 func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUID) ([]MetricStats, error) {
 	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
 		return nil, err
@@ -52,11 +55,12 @@ func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUI
 	}
 	out := make([]MetricStats, len(rows))
 	for i, r := range rows {
-		rec, err := s.q.TrickRecords(ctx, dbgen.TrickRecordsParams{TrickID: trickID, UserID: owner, Metric: r.Metric})
+		rec, err := s.q.TrickRecords(ctx, dbgen.TrickRecordsParams{TrickID: trickID, UserID: owner, Metric: r.Metric, Prop: r.Prop})
 		if err != nil {
 			return nil, fmt.Errorf("stats: trick records (%s): %w", r.Metric, err)
 		}
 		out[i] = MetricStats{
+			Prop:            r.Prop,
 			Metric:          r.Metric,
 			TotalAttempts:   r.TotalAttempts,
 			TotalValue:      numericToFloat64(r.TotalValue),
