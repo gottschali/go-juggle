@@ -290,6 +290,7 @@ export { InfoIcon as SiteswapInfoIcon } from '@phosphor-icons/react/dist/icons/I
 export { QuestionIcon as HelpIcon } from '@phosphor-icons/react/dist/icons/Question'
 export { WrenchIcon as GeneratorIcon } from '@phosphor-icons/react/dist/icons/Wrench'
 export { DiceFiveIcon as RandomIcon } from '@phosphor-icons/react/dist/icons/DiceFive'
+export { ShuffleIcon } from '@phosphor-icons/react/dist/icons/Shuffle'
 export { ShuffleIcon as TransformIcon } from '@phosphor-icons/react/dist/icons/Shuffle'
 export { GraphIcon as StateGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
 export { MapTrifoldIcon as DiagramIcon } from '@phosphor-icons/react/dist/icons/MapTrifold'
