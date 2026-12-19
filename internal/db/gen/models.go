@@ -1439,6 +1439,7 @@ type UserProfile struct {
 	AutoLocation     bool        `json:"auto_location"`
 	ShowBadges       bool        `json:"show_badges"`
 	PictureMediaID   pgtype.UUID `json:"picture_media_id"`
+	Props            []string    `json:"props"`
 }
 
 type UserSetting struct {

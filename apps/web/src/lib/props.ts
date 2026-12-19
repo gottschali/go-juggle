@@ -57,11 +57,15 @@ export function withPick(usage: PropUsage, kind: PropKind): PropUsage {
 }
 
 /**
- * Every prop, the most picked first. Ties keep `propKinds`' order, so
+ * Every prop: the juggler's own (`mine`, from their profile) first in
+ * their order, then the most picked. Ties keep `propKinds`' order, so
  * before anything is picked the order starts with balls and clubs.
  */
-export function rankProps(usage: PropUsage): PropKind[] {
-  return [...propKinds].sort((a, b) => (usage[b] ?? 0) - (usage[a] ?? 0))
+export function rankProps(usage: PropUsage, mine: readonly PropKind[] = []): PropKind[] {
+  const rest = propKinds
+    .filter((kind) => !mine.includes(kind))
+    .sort((a, b) => (usage[b] ?? 0) - (usage[a] ?? 0))
+  return [...mine, ...rest]
 }
 
 /**

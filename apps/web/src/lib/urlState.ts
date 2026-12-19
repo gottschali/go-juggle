@@ -103,10 +103,10 @@ const parseAsIds = createParser<string[]>({
   eq: (a, b) => a.join(',') === b.join(','),
 })
 
-/** Prop kinds, `clubs,rings`; unknown ones are dropped. */
+/** Prop kinds, `clubs,rings`, unknown ones dropped; `any` for none. */
 const parseAsPropKinds = createParser<PropKind[]>({
   parse: (v) => v.split(',').filter((k): k is PropKind => propKinds.includes(k as PropKind)),
-  serialize: (v) => v.join(','),
+  serialize: (v) => (v.length > 0 ? v.join(',') : 'any'),
   eq: (a, b) => a.join(',') === b.join(','),
 })
 
@@ -224,6 +224,7 @@ export const PROFILE_TABS = [
   'lists',
   'goals',
   'practice',
+  'juggler',
   'settings',
 ] as const
 export const MATRIX_MODES = ['pattern', 'permutation'] as const
@@ -267,8 +268,11 @@ export const urlParams = {
     TAB,
   ),
   trickProps: param('props', parseAsCounts, [] as number[]),
-  /** Prop kinds a trick is done with; a trick without a prop always matches. */
-  trickPropKinds: param('propKind', parseAsPropKinds, [] as PropKind[]),
+  /**
+   * Prop kinds a trick is done with; a trick without a prop always matches.
+   * Absent, the library takes the juggler's own props (their profile).
+   */
+  trickPropKinds: param('propKind', parseAsPropKinds, null as PropKind[] | null),
   /** Tags a trick must all carry; a tag's link (libraryHref) opens the library with one. */
   trickTags: param('tag', parseAsIds, [] as string[]),
   trickDifficulty: param('difficulty', parseAsRange, [MIN_DIFFICULTY, MAX_DIFFICULTY] as [

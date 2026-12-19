@@ -1,9 +1,10 @@
-import { Container, Group, Stack, Tabs, Text, Title } from '@mantine/core'
+import { Box, Container, Group, Stack, Tabs, Text, Title } from '@mantine/core'
 import {
   DashboardIcon,
   GoalIcon,
   PracticeIcon,
   PracticeLogIcon,
+  ProfileIcon,
   SettingsIcon,
   TrickLibraryIcon,
   TrickListsIcon,
@@ -18,6 +19,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { Overview } from './profile/OverviewTab'
 import { ListsTab, TricksTab } from './profile/LibraryTabs'
 import { GoalsTab } from './profile/GoalsTab'
+import { ProfileSettings } from './profile/ProfileSettings'
 import { SettingsTab } from './profile/SettingsTab'
 import { StatsTab } from './profile/StatsTab'
 import { useTranslation } from 'react-i18next'
@@ -88,6 +90,9 @@ function Profile() {
           <Tabs.Tab value="practice" leftSection={<PracticeIcon size={14} />}>
             {t('common.practice')}
           </Tabs.Tab>
+          <Tabs.Tab value="juggler" leftSection={<ProfileIcon size={14} />}>
+            {t('profile.settings.jugglerProfile')}
+          </Tabs.Tab>
           <Tabs.Tab value="settings" leftSection={<SettingsIcon size={14} />}>
             {t('common.settings')}
           </Tabs.Tab>
@@ -112,6 +117,11 @@ function Profile() {
         </Tabs.Panel>
         <Tabs.Panel value="practice" pt="md">
           <PracticeTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="juggler" pt="md">
+          <Box maw={640}>
+            <ProfileSettings />
+          </Box>
         </Tabs.Panel>
         <Tabs.Panel value="settings" pt="md">
           <SettingsTab />

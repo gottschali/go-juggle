@@ -10,7 +10,6 @@ import {
   Switch,
   Textarea,
   TextInput,
-  Title,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -23,6 +22,7 @@ import {
   type ProfileSettings as Settings,
 } from '../../api/profile'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { PropKindChips } from '../../components/PropPicker'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { requestDeviceLocationAccess } from '../../lib/deviceLocation'
 import { publicProfileHref, trickHref } from '../../lib/routes'
@@ -75,6 +75,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
     draft.shareMap !== settings.shareMap ||
     draft.autoLocation !== settings.autoLocation ||
     draft.showBadges !== settings.showBadges ||
+    (draft.props ?? []).join() !== (settings.props ?? []).join() ||
     signatureLink.trim() !==
       (settings.signatureTrickId
         ? window.location.origin + trickHref(settings.signatureTrickId)
@@ -130,6 +131,7 @@ function ProfileForm({ settings }: { settings: Settings }) {
             shareMap: draft.shareMap,
             autoLocation: draft.autoLocation,
             showBadges: draft.showBadges,
+            props: draft.props,
             signatureTrickId: match || null,
             links: [
               ...new Set(
@@ -143,7 +145,6 @@ function ProfileForm({ settings }: { settings: Settings }) {
         }}
       >
         <Stack gap="sm">
-          <Title order={5}>{t('profile.settings.jugglerProfile')}</Title>
           <Switch
             label={t('profile.settings.publicProfile')}
             description={
@@ -178,6 +179,12 @@ function ProfileForm({ settings }: { settings: Settings }) {
             maxLength={2000}
             value={draft.bio}
             onChange={(e) => update({ bio: e.currentTarget.value })}
+          />
+          <PropKindChips
+            label={t('profile.settings.yourProps')}
+            description={t('profile.settings.yourPropsUse')}
+            value={draft.props ?? []}
+            onChange={(props) => update({ props })}
           />
           <Group align="end">
             <Avatar src={draft.pictureUrl || undefined} />

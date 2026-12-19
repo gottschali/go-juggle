@@ -8,15 +8,22 @@ FROM user_profile p JOIN users u ON u.id = p.user_id
 WHERE u.username = $1 AND p.public AND NOT u.is_guest;
 
 -- name: PutUserProfile :one
+-- Props left out (NULL) keep the juggler's props: an older client's form
+-- doesn't send them.
 INSERT INTO user_profile (
     user_id, bio, picture_url, signature_trick_id, current_projects, links,
-    share_map, auto_location, show_badges, picture_media_id
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    share_map, auto_location, show_badges, picture_media_id, props
+) VALUES (
+    sqlc.arg(user_id), sqlc.arg(bio), sqlc.arg(picture_url), sqlc.arg(signature_trick_id),
+    sqlc.arg(current_projects), sqlc.arg(links), sqlc.arg(share_map), sqlc.arg(auto_location),
+    sqlc.arg(show_badges), sqlc.arg(picture_media_id), COALESCE(sqlc.narg(props)::text[], '{}')
+)
 ON CONFLICT (user_id) DO UPDATE SET
     bio = EXCLUDED.bio, picture_url = EXCLUDED.picture_url,
     signature_trick_id = EXCLUDED.signature_trick_id, current_projects = EXCLUDED.current_projects,
     links = EXCLUDED.links, share_map = EXCLUDED.share_map,
-    auto_location = EXCLUDED.auto_location, show_badges = EXCLUDED.show_badges, picture_media_id = EXCLUDED.picture_media_id
+    auto_location = EXCLUDED.auto_location, show_badges = EXCLUDED.show_badges, picture_media_id = EXCLUDED.picture_media_id,
+    props = CASE WHEN sqlc.narg(props)::text[] IS NULL THEN user_profile.props ELSE EXCLUDED.props END
 RETURNING *;
 
 -- name: SetProfileVisibility :one

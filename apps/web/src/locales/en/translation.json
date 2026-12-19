@@ -2167,7 +2167,9 @@
       "usingGuestAccount": "You are using a guest account. Your practice is only in this browser and not backed up.",
       "viewPublicProfile": "View public profile",
       "visitorsSeeApproximate": "Visitors see approximate locations, rounded to a grid about 1 km high.",
-      "walkThroughPractice": "A walk through the practice side, step by step: add and copy tricks, find them, set a goal, put it on a list, and log your practice."
+      "walkThroughPractice": "A walk through the practice side, step by step: add and copy tricks, find them, set a goal, put it on a list, and log your practice.",
+      "yourProps": "Your props",
+      "yourPropsUse": "Prop pickers offer these first, and the trick library starts filtered to them."
     },
     "stats": {
       "countAttempts_one": "{{attempts}} attempt",
@@ -2721,6 +2723,7 @@
     "progress": {
       "alsoLoggedWith": "Also logged with",
       "goalsReadLogs": "Goals read from your logs, and goals you tick off yourself",
+      "noProp": "No prop",
       "progress": "Progress",
       "showLengthLogs": "Show all {{length}} logs",
       "whatLogHow": "What a log is, how sessions group them, and the records they add up to"
