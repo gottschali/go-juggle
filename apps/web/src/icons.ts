@@ -10,6 +10,7 @@ import type { Icon } from '@phosphor-icons/react'
 import { AndroidLogoIcon } from '@phosphor-icons/react/dist/icons/AndroidLogo'
 import { AppleLogoIcon } from '@phosphor-icons/react/dist/icons/AppleLogo'
 import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
+import { CompassIcon } from '@phosphor-icons/react/dist/icons/Compass'
 import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
 import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/icons/GoogleChromeLogo'
 import { HeartIcon } from '@phosphor-icons/react/dist/icons/Heart'
@@ -367,6 +368,7 @@ export { GoJuggleIcon } from './components/GoJuggleIcon'
 /** The icons available to Markdown through `![](icon:apple)` and similar references. */
 export const markdownIcons = new Map<string, Icon>([
   ['apple', AppleLogoIcon],
+  ['safari', CompassIcon],
   ['android', AndroidLogoIcon],
   ['chrome', GoogleChromeLogoIcon],
   ['firefox', FirefoxIcon],
