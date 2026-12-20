@@ -37,6 +37,7 @@ export const PlatformHeadings: Story = {
   args: {
     markdown: [
       '## ![](icon:apple) iPhone and iPad',
+      '### ![](icon:safari) Safari',
       '### ![](icon:firefox) Firefox for iOS',
       '## ![](icon:android) Android',
       '### ![](icon:chrome) Chrome',
@@ -46,6 +47,7 @@ export const PlatformHeadings: Story = {
   play: async ({ canvas }) => {
     for (const [name, anchor] of [
       ['iPhone and iPad', 'iphone-and-ipad'],
+      ['Safari', 'safari'],
       ['Firefox for iOS', 'firefox-for-ios'],
       ['Android', 'android'],
       ['Chrome', 'chrome'],

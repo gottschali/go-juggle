@@ -9,7 +9,7 @@ Go Juggle is a *progressive web app*. It’s a website you can install directly 
 
 ## ![](icon:apple) iPhone and iPad
 
-### Safari
+### ![](icon:safari) Safari
 
 1. Open Go Juggle in Safari and tap **Share**. On some versions of Safari, **Share** is in the page menu.
 2. Scroll down and tap **Add to Home Screen**. If it’s missing, look under **Edit Actions**.
