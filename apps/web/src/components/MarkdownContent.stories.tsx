@@ -32,15 +32,26 @@ export const Document: Story = {
   },
 }
 
-/** An icon beside a heading helps readers scan for their platform. */
+/** Icons beside headings help readers scan for their platform and browser. */
 export const PlatformHeadings: Story = {
-  args: { markdown: '## ![](icon:apple) iPhone and iPad\n\n## ![](icon:android) Android' },
+  args: {
+    markdown: [
+      '## ![](icon:apple) iPhone and iPad',
+      '### ![](icon:firefox) Firefox for iOS',
+      '## ![](icon:android) Android',
+      '### ![](icon:chrome) Chrome',
+      '### ![](icon:firefox) Firefox',
+    ].join('\n\n'),
+  },
   play: async ({ canvas }) => {
     for (const [name, anchor] of [
       ['iPhone and iPad', 'iphone-and-ipad'],
+      ['Firefox for iOS', 'firefox-for-ios'],
       ['Android', 'android'],
+      ['Chrome', 'chrome'],
+      ['Firefox', 'firefox'],
     ]) {
-      const heading = canvas.getByRole('heading', { name, level: 2 })
+      const heading = canvas.getByRole('heading', { name: new RegExp(`^${name}$`) })
       await expect(heading).toHaveAttribute('id', anchor)
       await expect(heading.querySelector('[aria-hidden="true"] > svg')).toBeVisible()
     }

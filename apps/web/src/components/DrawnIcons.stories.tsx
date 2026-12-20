@@ -5,6 +5,7 @@ import {
   CompositeIcon,
   ExcitedIcon,
   FractionalThrowIcon,
+  GoJuggleIcon,
   GroundStateIcon,
   InverseIcon,
   LadderIcon,
@@ -87,8 +88,8 @@ type Story = StoryObj<Args>
 
 /**
  * The app's own icons, drawn for what Phosphor has no icon of: the juggling
- * props (Other is Phosphor's triangle), the siteswap tools' pocket knife, and
- * a trick's prop count. The props and the knife are Phosphor-style strokes
+ * props (Other is Phosphor's triangle), the siteswap tools' pocket knife,
+ * the Go Juggle mark, and a trick's prop count. The drawn strokes
  * that follow `weight` like Phosphor's icons; the prop count is solid dots,
  * one to nine and an asterisk from ten on, and ignores it.
  */
@@ -108,6 +109,8 @@ export const All: Story = {
         </Group>
         <Title order={4}>{t('app.siteswapTools')}</Title>
         <SiteswapToolsIcon size={size} weight={weight} aria-hidden />
+        <Title order={4}>{t('common.goJuggle')}</Title>
+        <GoJuggleIcon size={size} weight={weight} aria-hidden />
         <Title order={4}>{t('common.propCount')}</Title>
         <Group gap="lg">
           {counts.map((count) => (

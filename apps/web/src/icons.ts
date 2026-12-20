@@ -11,6 +11,7 @@ import { AndroidLogoIcon } from '@phosphor-icons/react/dist/icons/AndroidLogo'
 import { AppleLogoIcon } from '@phosphor-icons/react/dist/icons/AppleLogo'
 import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
 import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
+import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/icons/GoogleChromeLogo'
 import { HeartIcon } from '@phosphor-icons/react/dist/icons/Heart'
 import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
 import { ListBulletsIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
@@ -31,6 +32,7 @@ import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
 import { TrophyIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 import { TriangleIcon } from '@phosphor-icons/react/dist/icons/Triangle'
 import { UsersThreeIcon } from '@phosphor-icons/react/dist/icons/UsersThree'
+import { FirefoxIcon } from './components/FirefoxIcon'
 import {
   BallPropIcon,
   BouncePropIcon,
@@ -358,10 +360,15 @@ export const propIcons: Record<PropKind, Icon> = {
   other: TriangleIcon,
 }
 
+export { FirefoxIcon }
+export { GoJuggleIcon } from './components/GoJuggleIcon'
+
 /** The icons available to Markdown through `![](icon:apple)` and similar references. */
 export const markdownIcons = new Map<string, Icon>([
   ['apple', AppleLogoIcon],
   ['android', AndroidLogoIcon],
+  ['chrome', GoogleChromeLogoIcon],
+  ['firefox', FirefoxIcon],
 ])
 
 /**
