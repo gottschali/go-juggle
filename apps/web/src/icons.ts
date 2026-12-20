@@ -211,6 +211,8 @@ export { InfoIcon as AboutIcon } from '@phosphor-icons/react/dist/icons/Info'
 /** Beside a field's label: its explanation, in a tooltip (FieldLabel). */
 export { InfoIcon as HintIcon } from '@phosphor-icons/react/dist/icons/Info'
 export { NewspaperIcon as ChangelogIcon } from '@phosphor-icons/react/dist/icons/Newspaper'
+/** Supporting Go Juggle on Ko-fi. */
+export { CoffeeIcon as DonateIcon } from '@phosphor-icons/react/dist/icons/Coffee'
 
 // Blog
 export { ArticleIcon as BlogIcon } from '@phosphor-icons/react/dist/icons/Article'

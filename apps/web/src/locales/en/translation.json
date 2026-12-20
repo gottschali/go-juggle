@@ -250,6 +250,14 @@
       "goJuggleStill": "Go Juggle is still early: much is moving. Click to tell us what you think or what doesn't work",
       "labelSendFeedback": "{{label}}: send feedback"
     },
+    "kofi": {
+      "description": "Go Juggle is free to use. If you want to support its development, you can buy me a coffee on Ko-fi.",
+      "loadEmbed": "Load Ko-fi",
+      "openLink": "Open Ko-fi",
+      "privacyNote": "The donation panel is on Ko-fi, which may set cookies once it loads.",
+      "support": "Buy me a coffee",
+      "title": "Support Go Juggle"
+    },
     "spotlight": {
       "glossary": "Glossary",
       "goJuggle": "About Go Juggle",

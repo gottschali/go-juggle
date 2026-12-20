@@ -2,7 +2,7 @@
 
 Go Juggle stores only what it needs to work.
 There are no ads and no external tracking or analytics integrations.
-Why is it free then? Because I like juggling. You are, however, free to buy me a coffee :)
+Why is it free then? Because I like juggling. You are, however, free to [buy me a coffee](https://ko-fi.com/gojuggle) :)
 
 ## What is stored
 
@@ -21,6 +21,7 @@ Third-party content providers:
 
 - Instagram ([Instagram's privacy policy](https://privacycenter.instagram.com/policy))
 - YouTube ([YouTube's privacy policy](https://www.youtube.com/howyoutubeworks/privacy/))
+- Ko-fi ([Ko-fi's privacy policy](https://more.ko-fi.com/privacy))
 
 Note that these providers may set their own cookies and can link your activity to your account if you are signed in to them in the same browser.
 
