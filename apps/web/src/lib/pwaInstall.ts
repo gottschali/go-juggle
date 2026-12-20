@@ -4,6 +4,9 @@ interface InstallPromptEvent extends Event {
   prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+type InstallPlatform = 'android' | 'ios' | 'windows'
+type InstallNavigator = Navigator & { install?: () => Promise<unknown> }
+
 const INSTALLED_KEY = 'pwa-install:installed'
 const ACTIVITY_KEY = 'pwa-install:active-ms'
 const OFFERED_KEY = 'pwa-install:offered-at'
@@ -12,7 +15,7 @@ const COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000
 const IDLE_AFTER_MS = 60 * 1000
 const SAMPLE_EVERY_MS = 15 * 1000
 
-let platform: 'android' | 'ios' | undefined
+let platform: InstallPlatform | undefined
 let installed = false
 let installPrompt: InstallPromptEvent | undefined
 const listeners = new Set<() => void>()
@@ -23,10 +26,11 @@ export function subscribeToInstallOption(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-export function getInstallOption(): 'native' | 'guide' | null {
-  if (installed) return null
-  if (installPrompt) return 'native'
-  return platform === 'ios' ? 'guide' : null
+export function getInstallOption(): InstallPlatform | null {
+  if (!platform || installed) return null
+  // The browser's offer is also the installability signal on Windows,
+  // where navigator.install() alone doesn't tell us if the app is installed.
+  return platform === 'ios' || installPrompt ? platform : null
 }
 
 export function markPwaInstalled() {
@@ -42,7 +46,10 @@ export function markPwaInstalled() {
 
 /** Listen before React mounts: the browser can offer installation during startup. */
 export function startPwaInstall() {
-  platform = isIOS() ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : undefined
+  const { userAgent } = navigator
+  if (isIOS()) platform = 'ios'
+  else if (/Android/i.test(userAgent)) platform = 'android'
+  else if (userAgent.includes('Windows')) platform = 'windows'
   if (!platform) return
   try {
     installed = localStorage.getItem(INSTALLED_KEY) === 'true'
@@ -60,7 +67,7 @@ export function startPwaInstall() {
     }
   })
   window.addEventListener('appinstalled', markPwaInstalled)
-  if (platform === 'android') {
+  if (platform !== 'ios') {
     window.addEventListener('beforeinstallprompt', (event) => {
       if (installed) return
       event.preventDefault()
@@ -77,10 +84,18 @@ export async function promptPwaInstall(): Promise<boolean> {
   installPrompt = undefined
   notify()
   try {
-    if ((await prompt.prompt()).outcome === 'accepted') markPwaInstalled()
+    const browser: InstallNavigator = navigator
+    if (platform === 'windows' && typeof browser.install === 'function') {
+      await browser.install()
+      markPwaInstalled()
+    } else if ((await prompt.prompt()).outcome === 'accepted') {
+      markPwaInstalled()
+    }
     return true
-  } catch {
-    return false
+  } catch (error) {
+    // The Web Install API uses AbortError for cancellation. Leave the
+    // user on the current page, just as when they dismiss the older prompt.
+    return platform === 'windows' && error instanceof DOMException && error.name === 'AbortError'
   }
 }
 

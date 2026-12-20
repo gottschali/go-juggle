@@ -2097,7 +2097,8 @@
     "howInstall": "How to install",
     "install": "Install",
     "installGoJuggle": "Install Go Juggle",
-    "openHomeScreen": "Open Go Juggle from your Home Screen."
+    "openHomeScreen": "Open Go Juggle from your Home Screen.",
+    "openStartMenu": "Open Go Juggle from the Windows Start menu."
   },
   "profile": {
     "acrossCountEntity": "Across {{count}} {{entity}}",

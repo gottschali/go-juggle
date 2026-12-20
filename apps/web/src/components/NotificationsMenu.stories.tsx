@@ -13,6 +13,7 @@ import {
 const onReload = fn()
 const onDismiss = fn()
 const onInstall = fn()
+const onWindowsInstall = fn()
 const onAlreadyInstalled = fn()
 
 const meta = {
@@ -145,6 +146,27 @@ export const InstallApp: Story = {
     await expect(install).toBeVisible()
     await userEvent.click(install)
     await expect(onInstall).toHaveBeenCalledTimes(1)
+  },
+}
+
+/** On Windows the notification opens the browser's installer and points to the Start menu. */
+export const InstallOnWindows: Story = {
+  args: {
+    notices: [
+      installNotice({
+        windows: true,
+        onInstall: onWindowsInstall,
+        onInstalled: onAlreadyInstalled,
+        onDismiss,
+      }),
+    ],
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Notifications (1)' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Open Go Juggle from the Windows Start menu.')).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: /^Install$/ }))
+    await expect(onWindowsInstall).toHaveBeenCalledTimes(1)
   },
 }
 
