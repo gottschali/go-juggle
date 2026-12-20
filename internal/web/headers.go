@@ -16,8 +16,9 @@ import (
 //   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter, and
 //     storage.googleapis.com, where the video tracker's pose model comes
 //     from (once, then it is cached).
-//   - frame-src: Instagram, for the video on the About page, which loads
-//     only once the visitor asks for it (InstagramEmbed).
+//   - frame-src: Instagram and Ko-fi, for the video and donation embeds on
+//     the About page (and the support popup), which load only once the
+//     visitor asks for them (InstagramEmbed, KofiEmbed).
 //   - frame-ancestors: no one embeds the app (with X-Frame-Options for
 //     older browsers).
 var contentSecurityPolicy = strings.Join([]string{
@@ -29,7 +30,7 @@ var contentSecurityPolicy = strings.Join([]string{
 	"connect-src 'self' https://api3.geo.admin.ch https://storage.googleapis.com",
 	"media-src 'self' blob:",
 	"worker-src 'self'",
-	"frame-src https://www.instagram.com",
+	"frame-src https://www.instagram.com https://ko-fi.com",
 	"object-src 'none'",
 	"base-uri 'self'",
 	"form-action 'self'",

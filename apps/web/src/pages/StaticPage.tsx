@@ -4,6 +4,7 @@ import changelog from '../content/changelog.md?raw'
 import jif from '../content/jif.md?raw'
 import privacy from '../content/privacy.md?raw'
 import { FeedbackSection } from '../components/FeedbackForm'
+import { KofiSection } from '../components/KofiEmbed'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { SupportedBy } from '../components/SupportedBy'
 import { InstagramEmbed } from '../components/InstagramEmbed'
@@ -27,6 +28,7 @@ export default function StaticPage({ name }: { name: StaticPageName }) {
         <>
           <InstagramEmbed postId="Dbk8tuHool_" title={t('help.jugglingInstagram')} />
           <SupportedBy />
+          <KofiSection />
           <FeedbackSection />
         </>
       ) : null}

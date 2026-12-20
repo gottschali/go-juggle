@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ResetIcon } from '../icons'
 import { applyUpdate, checkForUpdate, type UpdateCheck } from '../lib/appUpdate'
 import { BuildInfo } from './BuildInfo'
+import { KofiButton } from './KofiEmbed'
 import { staticPages } from '../lib/routes'
 import { dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
@@ -70,6 +71,7 @@ export function AppVersionSettings() {
               {p.label}
             </Anchor>
           ))}
+          <KofiButton size="sm" />
         </Group>
       </Stack>
     </Paper>

@@ -2,6 +2,7 @@ import { Anchor, Group, Stack, Text } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import { LoveIcon } from '../icons'
 import { staticPages } from '../lib/routes'
+import { KofiButton } from './KofiEmbed'
 import { Trans, useTranslation } from 'react-i18next'
 
 /** The static pages, and who made this, at the bottom of the navigation. */
@@ -17,6 +18,7 @@ export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
             {p.label}
           </Anchor>
         ))}
+        <KofiButton size="xs" dimmed />
       </Group>
       <Text size="xs" c="dimmed">
         <Trans

@@ -27,6 +27,8 @@ func TestCacheHeaders(t *testing.T) {
 		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 		got := w.Header().Get("Cache-Control")
 		assert.Equal(t, want, got, "%s: Cache-Control = %q, want %q", path, got, want)
-		assert.NotEmpty(t, w.Header().Get("Content-Security-Policy"), "%s: no Content-Security-Policy", path)
+		csp := w.Header().Get("Content-Security-Policy")
+		assert.NotEmpty(t, csp, "%s: no Content-Security-Policy", path)
+		assert.Contains(t, csp, "https://ko-fi.com", "%s: CSP missing ko-fi frame-src", path)
 	}
 }
