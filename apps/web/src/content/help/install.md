@@ -1,6 +1,6 @@
 ---
 icon: DownloadIcon
-summary: Put Go Juggle on your phone or tablet’s home screen.
+summary: Install Go Juggle from your browser on a phone, tablet, or Windows PC.
 ---
 
 # Install Go Juggle
@@ -37,6 +37,16 @@ Tap **Share** in the address bar, choose **Add to Home Screen**, then tap **Add*
 Open Go Juggle in Firefox. Tap the three-dot menu and choose **Install**. When the **Add to Home Screen** panel opens, drag the icon into place or tap **Add automatically**.
 
 [Mozilla’s Android instructions](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android)
+
+## ![](icon:windows) Windows
+
+If the notification bell offers **Install**, select it and confirm in your browser. You can install from your browser’s own menu at any time.
+
+- **Microsoft Edge**. Open the three-dot menu and choose **More tools** → **Apps** → **Install this site as an app**. [Microsoft’s Edge instructions](https://support.microsoft.com/en-us/edge/install-manage-or-uninstall-apps-in-microsoft-edge)
+- ![](icon:chrome) **Chrome**. Open the three-dot menu and choose **Cast, save, and share** → **Install page as app**. [Google’s Chrome desktop instructions](https://support.google.com/chrome/answer/9658361?co=genie.platform%3DDesktop&hl=en)
+- ![](icon:firefox) **Firefox**. Select the web apps button in the address bar to add Go Juggle to the taskbar. [Mozilla’s Firefox instructions](https://support.mozilla.org/en-US/kb/web-apps-firefox-windows)
+
+Find Go Juggle in the **Start menu** after installing.
 
 ## Finding your practice logs
 

@@ -19,7 +19,7 @@ import { useUpdateReady } from './useUpdateReady'
 /**
  * Everything waiting in the header's bell, in the order it lists them: a
  * new version, today's practice reminder, the admins' announcements, then
- * the new blog posts, each newest first, and the mobile install offer.
+ * the new blog posts, each newest first, and the install offer.
  */
 export function useNotices(installActivity: boolean): Notice[] {
   const update = useUpdateReady()
@@ -37,14 +37,16 @@ export function useNotices(installActivity: boolean): Notice[] {
   }
   for (const a of announcements) notices.push(announcementNotice(a, dismiss))
   for (const post of blog.posts) notices.push(blogPostNotice(post, blog.dismiss))
-  if (install.option) {
+  const platform = install.option
+  if (platform) {
     const onInstall = async () => {
       install.dismiss()
-      if (!(await promptPwaInstall())) void navigate(helpHref('install', 'android'))
+      if (!(await promptPwaInstall())) void navigate(helpHref('install', platform))
     }
     notices.push(
       installNotice({
-        onInstall: install.option === 'native' ? () => void onInstall() : undefined,
+        windows: platform === 'windows',
+        onInstall: platform === 'ios' ? undefined : () => void onInstall(),
         onInstalled: markPwaInstalled,
         onDismiss: install.dismiss,
       }),

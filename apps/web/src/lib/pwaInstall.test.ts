@@ -69,3 +69,56 @@ describe('the install offer', () => {
     stop()
   })
 })
+
+async function prepareWindowsInstall(install?: () => Promise<unknown>) {
+  const window = Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }) })
+  vi.stubGlobal('window', window)
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', install })
+  vi.resetModules()
+  const pwa = await import('./pwaInstall')
+  pwa.startPwaInstall()
+  const prompt = vi.fn(async () => ({ outcome: 'accepted' }))
+  const offer = () => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt })
+    window.dispatchEvent(event)
+    return event
+  }
+  return { pwa, offer, prompt }
+}
+
+describe('Windows installation', () => {
+  it('waits for browser eligibility and prefers the Web Install API', async () => {
+    const install = vi.fn(async () => ({}))
+    const { pwa, offer, prompt } = await prepareWindowsInstall(install)
+
+    expect(pwa.getInstallOption()).toBeNull()
+    expect(offer().defaultPrevented).toBe(true)
+    expect(pwa.getInstallOption()).toBe('windows')
+    expect(await pwa.promptPwaInstall()).toBe(true)
+    expect(install).toHaveBeenCalledOnce()
+    expect(prompt).not.toHaveBeenCalled()
+    expect(localStorage.getItem('pwa-install:installed')).toBe('true')
+    offer()
+    expect(pwa.getInstallOption()).toBeNull()
+  })
+
+  it('uses the deferred prompt in browsers without the Web Install API', async () => {
+    const { pwa, offer, prompt } = await prepareWindowsInstall()
+    offer()
+    expect(await pwa.promptPwaInstall()).toBe(true)
+    expect(prompt).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['AbortError', true],
+    ['DataError', false],
+  ])('handles %s without recording installation', async (name, handled) => {
+    const { pwa, offer, prompt } = await prepareWindowsInstall(() =>
+      Promise.reject(new DOMException('', name)),
+    )
+    offer()
+    expect(await pwa.promptPwaInstall()).toBe(handled)
+    expect(localStorage.getItem('pwa-install:installed')).toBeNull()
+    expect(prompt).not.toHaveBeenCalled()
+  })
+})

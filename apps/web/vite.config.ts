@@ -378,6 +378,8 @@ export default defineConfig(({ mode }) => {
         // does not hold up the first paint.
         injectRegister: 'script-defer',
         manifest: {
+          // Keep the existing identity (the default start_url) explicit for navigator.install().
+          id: base,
           name: 'Go Juggle',
           short_name: 'Go Juggle',
           description:

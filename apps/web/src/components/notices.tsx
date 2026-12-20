@@ -162,12 +162,14 @@ export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => 
   }
 }
 
-/** A mobile visitor who has used the app for a while can install it or read the Home Screen steps. */
+/** A visitor who has used the app for a while can install it or read the Home Screen steps. */
 export function installNotice({
+  windows = false,
   onInstall,
   onInstalled,
   onDismiss,
 }: {
+  windows?: boolean
   onInstall?: () => void
   onInstalled: () => void
   onDismiss: () => void
@@ -176,7 +178,7 @@ export function installNotice({
     key: 'install',
     icon: noticeIcon(infoColor, <DownloadIcon size={16} />),
     title: i18next.t('pwaInstall.installGoJuggle'),
-    body: i18next.t('pwaInstall.openHomeScreen'),
+    body: i18next.t(windows ? 'pwaInstall.openStartMenu' : 'pwaInstall.openHomeScreen'),
     actions: (
       <>
         {onInstall ? (
