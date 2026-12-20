@@ -1,6 +1,7 @@
 import { Marked, type MarkedExtension, type Token, type TokenizerExtension } from 'marked'
 import markedFootnote from 'marked-footnote'
 import { appHref } from '../appRegistry'
+import { markdownIcons } from '../icons'
 import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
 import { helpTopicOf } from './help'
@@ -212,6 +213,14 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
         // An image loads as it nears the screen, from its built URL where
         // the document has one.
         image({ href, title, text }) {
+          // An icon reference uses the image syntax, but MarkdownContent
+          // renders the registered icon inline beside its label.
+          if (href.startsWith('icon:')) {
+            const name = href.slice('icon:'.length)
+            return markdownIcons.has(name)
+              ? `<span data-markdown-icon="${escapeHtml(name)}" aria-hidden="true"></span>`
+              : escapeHtml(text)
+          }
           const src = options.images?.[href] ?? href
           const titled = title ? ` title="${escapeHtml(title)}"` : ''
           return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${titled} loading="lazy">`

@@ -68,6 +68,16 @@ describe('renderMarkdown: math', () => {
 })
 
 describe('renderMarkdown: images', () => {
+  it('marks registered icons while keeping headings anchored to their text', () => {
+    expect(renderMarkdown('## ![](icon:apple) iPhone and iPad')).toContain(
+      '<h2 id="iphone-and-ipad"><span data-markdown-icon="apple" aria-hidden="true"></span> iPhone and iPad</h2>',
+    )
+  })
+
+  it('keeps the fallback text for an unknown icon', () => {
+    expect(renderMarkdown('![Other platform](icon:unknown)')).toBe('<p>Other platform</p>\n')
+  })
+
   it("shows a document's own image from its built URL, lazily", () => {
     const html = renderMarkdown('![The ladder](images/p/a.webp "Ladder")', {
       images: { 'images/p/a.webp': '/assets/blog/a-1234.webp' },

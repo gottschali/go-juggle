@@ -31,3 +31,18 @@ export const Document: Story = {
     await expect(canvas.getByRole('link', { name: 'Siteswap Info' })).not.toHaveAttribute('target')
   },
 }
+
+/** An icon beside a heading helps readers scan for their platform. */
+export const PlatformHeadings: Story = {
+  args: { markdown: '## ![](icon:apple) iPhone and iPad\n\n## ![](icon:android) Android' },
+  play: async ({ canvas }) => {
+    for (const [name, anchor] of [
+      ['iPhone and iPad', 'iphone-and-ipad'],
+      ['Android', 'android'],
+    ]) {
+      const heading = canvas.getByRole('heading', { name, level: 2 })
+      await expect(heading).toHaveAttribute('id', anchor)
+      await expect(heading.querySelector('[aria-hidden="true"] > svg')).toBeVisible()
+    }
+  },
+}

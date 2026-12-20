@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { markdownIcons } from '../icons'
 import { helpTopicOf } from '../lib/help'
 import { embedKind, linksOutInNewTab, renderMarkdown, type MarkdownOptions } from '../lib/markdown'
 import { HelpPreview } from './HelpPreview'
@@ -32,7 +33,7 @@ const MarkdownEmbed = lazy(() => import('./MarkdownEmbed'))
  * tooltip, and links to help articles preview them (HelpPreview). A
  * `siteswap:` link is a pattern in the text (SiteswapMention). A fence
  * naming an embed (lib/markdown's embedKinds) shows it, live
- * (MarkdownEmbed).
+ * (MarkdownEmbed). An `icon:` image draws a decorative inline icon.
  */
 export function MarkdownContent({
   markdown,
@@ -51,16 +52,13 @@ export function MarkdownContent({
     () => linksOutInNewTab(renderMarkdown(markdown, { ownTerm, math, images })),
     [markdown, ownTerm, math, images],
   )
-  // The marked words (<span data-term>), help links (<span
-  // data-help-link>) and embeds (<div data-embed>) are rendered into as
-  // Terms, HelpPreviews and MarkdownEmbeds, before the first paint, so the
-  // plain text never shows on its own.
+  // Fill the marked words, links, icons and embeds before the first paint.
   const contentRef = useRef<HTMLDivElement>(null)
   const [marked, setMarked] = useState<{ element: HTMLElement; text: string }[]>([])
   useLayoutEffect(() => {
     const elements = [
       ...(contentRef.current?.querySelectorAll<HTMLElement>(
-        '[data-term], [data-help-link], [data-embed], [data-siteswap]',
+        '[data-term], [data-help-link], [data-embed], [data-siteswap], [data-markdown-icon]',
       ) ?? []),
     ]
     setMarked(
@@ -104,7 +102,11 @@ export function MarkdownContent({
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {marked.map(({ element, text }, index) => {
-        const { term, helpLink, embed, pattern, options, siteswap } = element.dataset
+        const { term, helpLink, embed, pattern, options, siteswap, markdownIcon } = element.dataset
+        if (markdownIcon !== undefined) {
+          const Icon = markdownIcons.get(markdownIcon)
+          return Icon ? createPortal(<Icon size="1em" weight="fill" />, element, index) : null
+        }
         const kind = embedKind(embed)
         return createPortal(
           kind ? (
