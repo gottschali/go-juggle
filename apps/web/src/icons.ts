@@ -7,6 +7,8 @@
 // the icons actually used.
 
 import type { Icon } from '@phosphor-icons/react'
+import { AndroidLogoIcon } from '@phosphor-icons/react/dist/icons/AndroidLogo'
+import { AppleLogoIcon } from '@phosphor-icons/react/dist/icons/AppleLogo'
 import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
 import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
 import { HeartIcon } from '@phosphor-icons/react/dist/icons/Heart'
@@ -355,6 +357,12 @@ export const propIcons: Record<PropKind, Icon> = {
   plates: PlatePropIcon,
   other: TriangleIcon,
 }
+
+/** The icons available to Markdown through `![](icon:apple)` and similar references. */
+export const markdownIcons = new Map<string, Icon>([
+  ['apple', AppleLogoIcon],
+  ['android', AndroidLogoIcon],
+])
 
 /**
  * The icons a list can pick, keyed by the Phosphor name stored in

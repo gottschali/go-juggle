@@ -4,6 +4,11 @@
   scroll-margin-top: calc(4rem + env(safe-area-inset-top) + var(--mantine-spacing-md));
 }
 
+.content [data-markdown-icon] {
+  display: inline-flex;
+  vertical-align: -0.125em;
+}
+
 /* The pre element supplies the background and padding for fenced code. */
 .content pre > code {
   background-color: transparent;
