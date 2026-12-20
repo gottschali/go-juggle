@@ -107,6 +107,6 @@ export function NotificationsMenu({ notices }: NotificationsMenuProps) {
 }
 
 /** The bell in the app's header, with everything `useNotices` gathers. */
-export function HeaderNotifications() {
-  return <NotificationsMenu notices={useNotices()} />
+export function HeaderNotifications({ installActivity }: { installActivity: boolean }) {
+  return <NotificationsMenu notices={useNotices(installActivity)} />
 }

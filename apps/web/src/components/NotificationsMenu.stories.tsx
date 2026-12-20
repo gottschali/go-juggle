@@ -2,10 +2,18 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
 import { exampleAnnouncement } from '../../.storybook/msw-handlers'
 import { NotificationsMenu } from './NotificationsMenu'
-import { announcementNotice, blogPostNotice, practiceReminderNotice, updateNotice } from './notices'
+import {
+  announcementNotice,
+  blogPostNotice,
+  installNotice,
+  practiceReminderNotice,
+  updateNotice,
+} from './notices'
 
 const onReload = fn()
 const onDismiss = fn()
+const onInstall = fn()
+const onAlreadyInstalled = fn()
 
 const meta = {
   component: NotificationsMenu,
@@ -123,6 +131,36 @@ export const OnAPhone: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Notifications (2)' }))
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByRole('dialog', { name: 'Notifications' })).toBeVisible()
+  },
+}
+
+/** On Android the install action opens the browser's prompt from the notification sheet. */
+export const InstallApp: Story = {
+  args: { notices: [installNotice({ onInstall, onInstalled: onAlreadyInstalled, onDismiss })] },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Notifications (1)' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const install = await body.findByRole('button', { name: /^Install$/ })
+    await expect(install).toBeVisible()
+    await userEvent.click(install)
+    await expect(onInstall).toHaveBeenCalledTimes(1)
+  },
+}
+
+/** On iPhone and iPad the notice links to the manual steps and can be switched off for this browser. */
+export const InstallFromHomeScreen: Story = {
+  args: { notices: [installNotice({ onInstalled: onAlreadyInstalled, onDismiss })] },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Notifications (1)' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('link', { name: 'How to install' })).toHaveAttribute(
+      'href',
+      '/help/install',
+    )
+    await userEvent.click(body.getByRole('button', { name: 'Already installed' }))
+    await expect(onAlreadyInstalled).toHaveBeenCalledTimes(1)
   },
 }
 

@@ -3,6 +3,7 @@
 // arrives (public/push-sw.js); the server sends it (PushService).
 
 import { deletePushSubscription, savePushSubscription } from '../api/push'
+import { isIOS, isStandalone } from './appDisplay'
 import { uuidv7 } from './uuid'
 
 /**
@@ -14,15 +15,6 @@ import { uuidv7 } from './uuid'
  * - `available`: can be turned on (or already is: see `currentSubscription`).
  */
 export type PushSupport = 'unsupported' | 'install-first' | 'blocked' | 'available'
-
-const isIOS = (): boolean =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  // iPadOS asks for the desktop site: a Mac with a touch screen.
-  (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
-
-const isStandalone = (): boolean =>
-  window.matchMedia('(display-mode: standalone)').matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 export function pushSupport(): PushSupport {
   const apis = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window

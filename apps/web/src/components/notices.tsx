@@ -8,9 +8,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Announcement } from '../api/announcements'
 import { accentColor, announcementColor, infoColor, streakColor } from '../colors'
-import { AnnouncementIcon, BlogIcon, ResetIcon, StreakIcon } from '../icons'
+import { AnnouncementIcon, BlogIcon, DownloadIcon, ResetIcon, StreakIcon } from '../icons'
 import type { BlogPostInfo } from '../lib/blogPost'
-import { blogPostHref } from '../lib/routes'
+import { blogPostHref, helpHref } from '../lib/routes'
 import { timeAgo } from '../lib/relativeTime'
 import { ReloadButton } from './ReloadButton'
 import i18next from 'i18next'
@@ -157,6 +157,45 @@ export function blogPostNotice(post: BlogPostInfo, onDismiss: (slug: string) => 
         <Button size="xs" variant="default" onClick={() => onDismiss(post.slug)}>
           {i18next.t('common.dismiss')}
         </Button>
+      </>
+    ),
+  }
+}
+
+/** A mobile visitor who has used the app for a while can install it or read the Home Screen steps. */
+export function installNotice({
+  onInstall,
+  onInstalled,
+  onDismiss,
+}: {
+  onInstall?: () => void
+  onInstalled: () => void
+  onDismiss: () => void
+}): Notice {
+  return {
+    key: 'install',
+    icon: noticeIcon(infoColor, <DownloadIcon size={16} />),
+    title: i18next.t('pwaInstall.installGoJuggle'),
+    body: i18next.t('pwaInstall.openHomeScreen'),
+    actions: (
+      <>
+        {onInstall ? (
+          <Button size="xs" onClick={onInstall}>
+            {i18next.t('pwaInstall.install')}
+          </Button>
+        ) : (
+          <Button size="xs" component={Link} to={helpHref('install')} onClick={onDismiss}>
+            {i18next.t('pwaInstall.howInstall')}
+          </Button>
+        )}
+        <Button size="xs" variant="default" onClick={onDismiss}>
+          {i18next.t('common.later')}
+        </Button>
+        {!onInstall && (
+          <Button size="xs" variant="subtle" onClick={onInstalled}>
+            {i18next.t('pwaInstall.alreadyInstalled')}
+          </Button>
+        )}
       </>
     ),
   }

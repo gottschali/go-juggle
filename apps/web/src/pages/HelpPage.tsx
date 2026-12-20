@@ -5,6 +5,7 @@ import account from '../content/help/account.md?raw'
 import constraints from '../content/help/constraints.md?raw'
 import goals from '../content/help/goals.md?raw'
 import index from '../content/help/index.md?raw'
+import install from '../content/help/install.md?raw'
 import lists from '../content/help/lists.md?raw'
 import plans from '../content/help/plans.md?raw'
 import practice from '../content/help/practice.md?raw'
@@ -29,6 +30,7 @@ const articles = {
   account,
   constraints,
   goals,
+  install,
   lists,
   plans,
   practice,

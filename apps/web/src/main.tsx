@@ -43,6 +43,7 @@ import {
 import { lexiconHref } from './lib/routes'
 import { clearStaleWasmCaches } from './lib/appUpdate'
 import { trackKeyboardInset } from './lib/keyboardInset'
+import { startPwaInstall } from './lib/pwaInstall'
 import { reportMutationError } from './lib/notify'
 import { Toasts } from './components/lazyToasts'
 import { emitTourEvent } from './lib/tour'
@@ -174,6 +175,7 @@ const knowUser = Promise.race([
 ])
 
 trackKeyboardInset()
+if (import.meta.env.PROD) startPwaInstall()
 
 const root = createRoot(document.getElementById('root')!)
 void knowUser.then(() =>
