@@ -18,6 +18,12 @@
       "sourceType": "github",
       "skillPath": "skills/mantine-form/SKILL.md",
       "computedHash": "3de4989c48fc109299ab2d728ff2360903c5f7c6b2138813a859b35d9f15857a"
+    },
+    "modern-web-guidance": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "computedHash": "e923109f2efb9acbb1123d20904f2deab37b4ecddd36a74dc55432bbd63644f0"
     }
   }
 }

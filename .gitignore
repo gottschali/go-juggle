@@ -55,6 +55,8 @@ tmp/
 # Local literature/reference material (papers, notes) - not source controlled
 references/
 !/.claude/skills/*/references/
+/.agents/skills/modern-web-guidance/
+/.claude/skills/modern-web-guidance
 
 # Python bytecode (tools/audio-model)
 __pycache__/

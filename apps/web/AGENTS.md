@@ -64,6 +64,16 @@ The owner's standing design rules. Check a new or changed screen against them be
 - Frontend play functions only where they assert something rendering alone doesn't: an interaction's result (`onChange` called, a panel opened), an aria state, async MSW data arriving (`findBy*`), a portal's content (query `canvasElement.ownerDocument.body`). A variant story that only renders needs none, since rendering it is already the test. Take `canvas` and `userEvent` from the play arguments and `expect`/`fn`/`within` from `storybook/test`.
 - Stories or e2e: a component's states and interactions are stories, mocked and fast. Anything that needs the real server, the database, routing across pages, or a cookie surviving a reload is a Playwright test in `apps/web/e2e`. Don't add an e2e test for something a story can show.
 
+## Web platform guidance for agents
+
+Use the [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) skill for browser APIs, CSS, accessibility, and frontend performance. Apply its browser support guidance alongside this app's Mantine conventions.
+
+Install the project skill from the repository root in a fresh checkout:
+
+```bash
+DISABLE_TELEMETRY=1 pnpm dlx skills@1.7.4 add GoogleChrome/modern-web-guidance --skill modern-web-guidance --agent codex claude-code --yes
+```
+
 ## Mantine docs for agents
 
 `.mcp.json` registers Mantine's MCP server (`@mantine/mcp-server`: component props, hook signatures, guides), and `.claude/skills/mantine-{form,combobox,custom-components}` are Mantine's own skills, installed with `npx skills add mantinedev/skills` and pinned in `skills-lock.json` (`npx skills update -p` refreshes them). The whole documentation as plain text is at https://mantine.dev/llms.txt. Check a Mantine API there rather than from memory: the app is on Mantine 9.
