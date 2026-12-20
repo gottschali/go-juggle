@@ -238,7 +238,7 @@ function App() {
                 {t('app.jugglingAlgorithmsMath')}
               </Text>
               {/* Signed out too: a new version is news for everyone. */}
-              <HeaderNotifications />
+              <HeaderNotifications installActivity={Boolean(userId) || path.startsWith('/apps/')} />
               {meQuery.data ? (
                 <Tooltip label={meQuery.data.username}>
                   <ActionIcon

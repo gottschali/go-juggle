@@ -2092,6 +2092,13 @@
       "progressAgainstBar": "Progress against the bar"
     }
   },
+  "pwaInstall": {
+    "alreadyInstalled": "Already installed",
+    "howInstall": "How to install",
+    "install": "Install",
+    "installGoJuggle": "Install Go Juggle",
+    "openHomeScreen": "Open Go Juggle from your Home Screen."
+  },
   "profile": {
     "acrossCountEntity": "Across {{count}} {{entity}}",
     "currentProjects": "Current projects",
