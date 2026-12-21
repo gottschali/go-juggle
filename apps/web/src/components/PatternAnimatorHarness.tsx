@@ -8,8 +8,14 @@ import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 // transport bar. The engine, rig and scene live in the
 // @gojuggle/animator-* packages; this file only owns app chrome.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useLocalStorage } from '@mantine/hooks'
+import { ClipComparePanel } from './ClipCompare'
+import { useClipCompare, type Clip } from '../hooks/useClipCompare'
+import { EventTimelinePanel, type Remark } from './EventTimelinePanel'
+import { pixelsOf, type GifFrames } from '../lib/clipFrames'
+import { readJugglingGif } from '../lib/gifChoreo'
 import { trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
 import { TrickAnimationBar } from './TrickAnimationBar'
@@ -49,6 +55,8 @@ import {
 } from '@mantine/core'
 import {
   BallPropIcon,
+  CompareClipIcon,
+  TimelineIcon,
   BeatBackIcon,
   BeatForwardIcon,
   BirdViewIcon,
@@ -93,9 +101,10 @@ import {
   type PatternAnimatorRef,
   type PropInfo,
 } from '@gojuggle/animator-react'
-import { MODIFIERS, PRESETS } from '@gojuggle/animator-presets'
+import { MODIFIERS, PRESETS, type MotionSettings } from '@gojuggle/animator-presets'
 import {
   dwellBeatsToPct,
+  type Sim,
   type ThrowStyle,
   type EventChoreo,
   type SimInput,
@@ -412,7 +421,21 @@ const deriveEditDoc = (
 // The pattern shown when the URL names none.
 const DEFAULT_PATTERN = '531'
 
-export default function PatternAnimatorHarness() {
+/**
+ * The Library of Juggling review's hold on the animator (AnimationReview,
+ * dev only): the trick it shows, its GIF to compare with, the remarks on
+ * its events, and the review's own controls over the toolbar.
+ */
+export interface AnimatorReview {
+  /** The trick to show; a new key loads it in place of the settings. */
+  trick: { key: string; pattern: string; settings: AnimatorSettings; gif: string } | null
+  remarks: Remark[]
+  onRemarksChange: (remarks: Remark[]) => void
+  /** The review's controls, above the toolbar, given what the animator plays now. */
+  bar: (settings: AnimatorSettings) => ReactNode
+}
+
+export default function PatternAnimatorHarness({ review }: { review?: AnimatorReview }) {
   const { t } = useTranslation()
   const animatorRef = useRef<PatternAnimatorRef>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -439,7 +462,9 @@ export default function PatternAnimatorHarness() {
   const [applied, setApplied] = useUrlState('animatorPattern', DEFAULT_PATTERN)
   // Opened from a trick's page (?trick=<id>): its owner can save the
   // settings back to it.
-  const [trickId] = useUrlState('animatorTrick')
+  // (The review's trick has the same `trick` parameter, not a trick's id.)
+  const [trickParam] = useUrlState('animatorTrick')
+  const trickId = review ? '' : trickParam
   const [extraParams, setExtraParams] = useAnimatorChoreoUrl()
   const [initial] = useState(() => readAnimatorSettings(new URLSearchParams(extraParams)))
   const [modifiers, setModifiers] = useState(initial.modifiers)
@@ -685,6 +710,17 @@ export default function PatternAnimatorHarness() {
   const fullPeriod = simInput?.fullPeriod
   const patternThrows = simInput?.throws
   const symmetry = symmetryOf(editDoc, patternThrows, mirror)
+  // The sim the animator built, for the timeline; the hands' period and a
+  // count of builds, for the clip to put a rebuilt animation back in step.
+  const [sim, setSim] = useState<Sim | null>(null)
+  const [pathBeats, setPathBeats] = useState<number | null>(null)
+  const [builds, setBuilds] = useState(0)
+  const handleWarnings = useCallback((w: Violation[]) => {
+    setWarnings(w)
+    setPathBeats(animatorRef.current?.timing()?.pathBeats ?? null)
+    setBuilds((b) => b + 1)
+  }, [])
+  const beatNow = useCallback(() => animatorRef.current?.timing()?.beat ?? null, [])
   const handleEditChange = useCallback(
     (next: EventChoreo, changed: ChoreoPointRef) => {
       setEditDoc(withMirror(next, changed, symmetry.on, symmetry.shift))
@@ -837,6 +873,71 @@ export default function PatternAnimatorHarness() {
     })
   }, [settings, setExtraParams])
 
+  // The expert panels, one step away on the transport bar: the events on a
+  // timeline under the stage, and a clip beside it on one clock.
+  const [timelineOn, setTimelineOn] = useLocalStorage({
+    key: 'animator-timeline',
+    defaultValue: false,
+  })
+  const [compareOn, setCompareOn] = useLocalStorage({
+    key: 'animator-compare',
+    defaultValue: false,
+  })
+  const [clip, setClip] = useState<Clip | null>(null)
+  const cmp = useClipCompare(compareOn ? clip : null, animatorRef, pathBeats, tempo, builds)
+  // A clip shown drives the animator: the play button and the steps are both's.
+  const clipDrives = compareOn && clip !== null
+  // The stage changes width: frame the camera on the pattern again once it has.
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => animatorRef.current?.resetCamera())
+    return () => cancelAnimationFrame(raf)
+  }, [compareOn])
+  // A rule hovered in the moves drawer, whose events the timeline lights, and how many.
+  const [hoveredRule, setHoveredRule] = useState<number | null>(null)
+  const [touches, setTouches] = useState<{ rule: number; count: number } | null>(null)
+  // The movement as the animator plays it, for the timeline to say what set each value.
+  const motion = useMemo<MotionSettings>(
+    () =>
+      editDoc
+        ? { choreo: editDoc, styles, rules }
+        : { preset, choreo: choreo ?? undefined, modifiers, styles, rules },
+    [editDoc, styles, rules, preset, choreo, modifiers],
+  )
+  // The movement read from a GIF of the pattern, into the editor to correct.
+  const readClipMovement = (gif: GifFrames) => {
+    const delays = [...gif.delays].sort((a, b) => a - b)
+    const read = readJugglingGif(
+      gif.frames.map(pixelsOf),
+      delays[Math.floor(delays.length / 2)] / 1000,
+      applied,
+    )
+    const { min, max } = ANIMATOR_RANGES.tempo
+    setModifiers([])
+    setDwellPct(read.dwellPct)
+    setTempo(Math.min(max, Math.max(min, read.tempo)))
+    setSavedSel(null)
+    setEditSel(null)
+    setEditDoc(read.doc)
+    setJmlNote(
+      `Read from the GIF: ${read.balls} balls, ${read.tempo} beats a second (the GIF plays ` +
+        `${read.slowdown} times slower). ` +
+        (read.offBeat
+          ? `Its throws land off the beats of ${applied}: the wrong siteswap, or a misread. `
+          : '') +
+        "A GIF doesn't show depth or the empty hand's way between a throw and the next catch.",
+    )
+  }
+
+  // The review's trick, loaded whenever it changes (its key).
+  const reviewKey = review?.trick?.key
+  useEffect(() => {
+    const trick = review?.trick
+    if (!trick) return
+    loadTrick(trick.pattern, trick.settings)
+    setPropType(trick.settings.prop)
+    // eslint-disable-next-line react/exhaustive-deps -- once per trick
+  }, [reviewKey])
+
   const previewRules = useCallback(
     (next: Rule[]) =>
       simInput
@@ -967,16 +1068,40 @@ export default function PatternAnimatorHarness() {
     animatorRef.current?.stepFrame(dir)
   }
   const stepBeat = (dir: 1 | -1) => {
+    if (clipDrives) {
+      cmp.seekBeat((animatorRef.current?.timing()?.beat ?? 0) + dir)
+      return
+    }
     setPlaying(false)
     animatorRef.current?.stepBeats(dir)
   }
+  // with a clip shown, its frames and its clock
+  const stepAnyFrame = (dir: 1 | -1) => (clipDrives ? cmp.step(dir) : stepFrame(dir))
+  const isPlaying = clipDrives ? cmp.playing : playing
+  const togglePlay = () => (clipDrives ? cmp.setPlaying((p) => !p) : setPlaying((p) => !p))
   // Keyboard shortcuts, as a video player has them: space or K plays and
   // pauses, J and L step a beat, comma and full stop a frame, [ and ] slow
   // down and speed up; M, O, V, P, R and F for the toolbar's other buttons.
   // Not while a field has the keys.
-  const keys = useRef({ toggleRecording, takeSnapshot, toggleFullscreen, cycleCamView })
+  const keys = useRef({
+    toggleRecording,
+    takeSnapshot,
+    toggleFullscreen,
+    cycleCamView,
+    togglePlay,
+    stepBeat,
+    stepAnyFrame,
+  })
   useEffect(() => {
-    keys.current = { toggleRecording, takeSnapshot, toggleFullscreen, cycleCamView }
+    keys.current = {
+      toggleRecording,
+      takeSnapshot,
+      toggleFullscreen,
+      cycleCamView,
+      togglePlay,
+      stepBeat,
+      stepAnyFrame,
+    }
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -990,12 +1115,12 @@ export default function PatternAnimatorHarness() {
           Math.max(ANIMATOR_RANGES.speed.min, Math.round((v + by) * 100) / 100),
         )
       const act: Record<string, () => void> = {
-        ' ': () => setPlaying((p) => !p),
-        k: () => setPlaying((p) => !p),
-        j: () => stepBeat(-1),
-        l: () => stepBeat(1),
-        ',': () => stepFrame(-1),
-        '.': () => stepFrame(1),
+        ' ': () => k.togglePlay(),
+        k: () => k.togglePlay(),
+        j: () => k.stepBeat(-1),
+        l: () => k.stepBeat(1),
+        ',': () => k.stepAnyFrame(-1),
+        '.': () => k.stepAnyFrame(1),
         '[': () => setSpeed(faster(-0.25)),
         ']': () => setSpeed(faster(0.25)),
         m: toggleMetronome,
@@ -1029,6 +1154,7 @@ export default function PatternAnimatorHarness() {
           remaining flex space and resizes live via mount.ts's
           ResizeObserver. */}
       <Stack gap="xs" p="xs">
+        {review ? review.bar(settings) : null}
         {trickQuery.data ? <TrickAnimationBar trick={trickQuery.data} settings={settings} /> : null}
         <Paper shadow="md" radius="md" p="xs">
           <Group gap="md" wrap="wrap" align="flex-end">
@@ -1575,515 +1701,587 @@ export default function PatternAnimatorHarness() {
         ) : null}
       </Stack>
 
-      <div
-        ref={stageRef}
-        style={{ position: 'relative', flex: 1, minHeight: 0, background: bodyColor }}
-      >
-        <PatternAnimator
-          ref={animatorRef}
-          figure={figure}
-          figureUrl={AVATAR_URL}
-          pattern={applied}
-          preset={preset}
-          choreo={choreo ?? undefined}
-          rules={rules}
-          modifiers={modifiers}
-          dwellPct={dwellPct}
-          tempo={tempo}
-          speed={speed}
-          styles={styles}
-          playing={playing}
-          layers={layers}
-          prop={prop}
-          palette={animatorPalette}
-          overlay={false}
-          background={bodyColor}
-          dark={colorScheme === 'dark'}
-          debug={debug}
-          onError={setError}
-          onWarnings={setWarnings}
-          onSim={(_, input) => {
-            setSimInput(input ?? undefined)
+      <Flex style={{ flex: 1, minHeight: 0 }} direction={{ base: 'column', sm: 'row' }}>
+        <div
+          ref={stageRef}
+          style={{
+            position: 'relative',
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            background: bodyColor,
           }}
-          onProps={handleProps}
-          selectedProp={selectedProp}
-          onPickProp={setSelectedProp}
-          choreoEdit={choreoEdit}
-          onThrows={metronome ? handTick : undefined}
-        />
+        >
+          <PatternAnimator
+            ref={animatorRef}
+            figure={figure}
+            figureUrl={AVATAR_URL}
+            pattern={applied}
+            preset={preset}
+            choreo={choreo ?? undefined}
+            rules={rules}
+            modifiers={modifiers}
+            dwellPct={dwellPct}
+            tempo={tempo}
+            speed={speed}
+            styles={styles}
+            playing={playing && !clipDrives}
+            layers={layers}
+            prop={prop}
+            palette={animatorPalette}
+            overlay={false}
+            background={bodyColor}
+            dark={colorScheme === 'dark'}
+            debug={debug}
+            onError={setError}
+            onWarnings={handleWarnings}
+            onSim={(built, input) => {
+              setSim(built)
+              setSimInput(input ?? undefined)
+            }}
+            onProps={handleProps}
+            selectedProp={selectedProp}
+            onPickProp={setSelectedProp}
+            choreoEdit={choreoEdit}
+            onThrows={metronome ? handTick : undefined}
+          />
 
-        {propInfos.length > 0 ? (
-          // The selected prop's card hangs from the chips as a popover, so it
-          // finds room in the window, not only in the stage. Not portalled,
-          // so it shows in full screen too; it closes with the selection, not
-          // on a click outside, which may be a click picking another prop.
-          // It steps aside while a drawer or dialog is open over the stage,
-          // and comes back with the selection when that closes.
-          <Popover
-            opened={selectedInfo !== undefined && !rulesOpen && !jmlOpen && pickingFor === null}
-            position="bottom-end"
-            width={260}
-            withinPortal={false}
-            trapFocus={false}
-            closeOnEscape={false}
-          >
-            <Popover.Target>
-              <Group
-                gap={2}
-                role="group"
-                aria-label={noun('prop', 2, 'title')}
-                style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}
-              >
-                {propInfos.map((info) => {
-                  const Icon = PROP_ICONS[propTypeOf(info)]
-                  const on = info.id === selectedProp
-                  const label = t('animator.harness.propNumber', { i: info.id + 1 })
-                  return (
-                    <Tooltip key={info.id} label={label}>
-                      <ActionIcon
-                        size="lg"
-                        variant={on ? 'default' : 'subtle'}
-                        aria-label={t('animator.harness.selectProp', { i: info.id + 1 })}
-                        aria-pressed={on}
-                        onClick={() => setSelectedProp(on ? null : info.id)}
-                      >
-                        <Icon size={20} color={propColorOf(info)} />
-                      </ActionIcon>
-                    </Tooltip>
-                  )
-                })}
-              </Group>
-            </Popover.Target>
-            <Popover.Dropdown p="xs">
-              {selectedInfo ? (
-                <Stack gap={8}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <Text size="sm" fw={600}>
-                      {t('animator.harness.propNumber', { i: selectedInfo.id + 1 })}
-                    </Text>
-                    <CloseButton
-                      size="sm"
-                      aria-label={t('animator.harness.deselectProp')}
-                      onClick={() => setSelectedProp(null)}
-                    />
-                  </Group>
-                  {propRow(selectedInfo, false)}
-                  <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                    {t('animator.harness.propMoves')}
-                  </Text>
-                  {selectedPropMoves.map(({ i, id }) => {
-                    const tile = LIBRARY_TILES.find((e) => e.id === id)
+          {propInfos.length > 0 ? (
+            // The selected prop's card hangs from the chips as a popover, so it
+            // finds room in the window, not only in the stage. Not portalled,
+            // so it shows in full screen too; it closes with the selection, not
+            // on a click outside, which may be a click picking another prop.
+            // It steps aside while a drawer or dialog is open over the stage,
+            // and comes back with the selection when that closes.
+            <Popover
+              opened={selectedInfo !== undefined && !rulesOpen && !jmlOpen && pickingFor === null}
+              position="bottom-end"
+              width={260}
+              withinPortal={false}
+              trapFocus={false}
+              closeOnEscape={false}
+            >
+              <Popover.Target>
+                <Group
+                  gap={2}
+                  role="group"
+                  aria-label={noun('prop', 2, 'title')}
+                  style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}
+                >
+                  {propInfos.map((info) => {
+                    const Icon = PROP_ICONS[propTypeOf(info)]
+                    const on = info.id === selectedProp
+                    const label = t('animator.harness.propNumber', { i: info.id + 1 })
                     return (
-                      <Group key={i} gap={6} wrap="nowrap">
-                        {tile ? <tile.Icon size={16} /> : null}
-                        <Text size="xs" flex={1}>
-                          {tile?.label ?? id}
-                        </Text>
-                        <Tooltip label={t('animator.harness.editPropMove')}>
-                          <ActionIcon
-                            size="sm"
-                            aria-label={t('animator.harness.editPropMove')}
-                            onClick={() => setRulesOpen(true)}
-                          >
-                            <EditIcon size={14} />
-                          </ActionIcon>
-                        </Tooltip>
+                      <Tooltip key={info.id} label={label}>
                         <ActionIcon
-                          size="sm"
-                          color={dangerColor}
-                          aria-label={t('animator.rules.remove')}
-                          onClick={() => setRules(rules.filter((_, j) => j !== i))}
+                          size="lg"
+                          variant={on ? 'default' : 'subtle'}
+                          aria-label={t('animator.harness.selectProp', { i: info.id + 1 })}
+                          aria-pressed={on}
+                          onClick={() => setSelectedProp(on ? null : info.id)}
                         >
-                          <DeleteIcon size={14} />
+                          <Icon size={20} color={propColorOf(info)} />
                         </ActionIcon>
-                      </Group>
+                      </Tooltip>
                     )
                   })}
+                </Group>
+              </Popover.Target>
+              <Popover.Dropdown p="xs">
+                {selectedInfo ? (
+                  <Stack gap={8}>
+                    <Group justify="space-between" wrap="nowrap">
+                      <Text size="sm" fw={600}>
+                        {t('animator.harness.propNumber', { i: selectedInfo.id + 1 })}
+                      </Text>
+                      <CloseButton
+                        size="sm"
+                        aria-label={t('animator.harness.deselectProp')}
+                        onClick={() => setSelectedProp(null)}
+                      />
+                    </Group>
+                    {propRow(selectedInfo, false)}
+                    <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                      {t('animator.harness.propMoves')}
+                    </Text>
+                    {selectedPropMoves.map(({ i, id }) => {
+                      const tile = LIBRARY_TILES.find((e) => e.id === id)
+                      return (
+                        <Group key={i} gap={6} wrap="nowrap">
+                          {tile ? <tile.Icon size={16} /> : null}
+                          <Text size="xs" flex={1}>
+                            {tile?.label ?? id}
+                          </Text>
+                          <Tooltip label={t('animator.harness.editPropMove')}>
+                            <ActionIcon
+                              size="sm"
+                              aria-label={t('animator.harness.editPropMove')}
+                              onClick={() => setRulesOpen(true)}
+                            >
+                              <EditIcon size={14} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <ActionIcon
+                            size="sm"
+                            color={dangerColor}
+                            aria-label={t('animator.rules.remove')}
+                            onClick={() => setRules(rules.filter((_, j) => j !== i))}
+                          >
+                            <DeleteIcon size={14} />
+                          </ActionIcon>
+                        </Group>
+                      )
+                    })}
+                    <Button
+                      size="xs"
+                      variant="default"
+                      leftSection={<ThrowMovesIcon size={14} />}
+                      onClick={() => setPickingFor(selectedInfo.id)}
+                      style={{ alignSelf: 'flex-start' }}
+                    >
+                      {t('animator.rules.addMove')}
+                    </Button>
+                  </Stack>
+                ) : null}
+              </Popover.Dropdown>
+            </Popover>
+          ) : null}
+
+          {editDoc ? (
+            <Paper
+              shadow="md"
+              radius="md"
+              p="xs"
+              style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, width: 250 }}
+            >
+              <Stack gap={8}>
+                <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                  {t('animator.harness.choreographyEditor')}
+                </Text>
+                <Text size="xs" c="dimmed" lh={1.4}>
+                  {t('animator.harness.dragControlPoint')}
+                </Text>
+                <Group gap={6}>
+                  {EDITOR_LEGEND.map(({ label, color }) => (
+                    <Group key={label} gap={4} wrap="nowrap">
+                      <span
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          background: color,
+                          display: 'inline-block',
+                        }}
+                      />
+                      <Text size="xs" c="dimmed">
+                        {label}
+                      </Text>
+                    </Group>
+                  ))}
+                </Group>
+                <ChoreoEditorPanel
+                  doc={editDoc}
+                  selected={editSel}
+                  onChange={(next, sel) => {
+                    setEditDoc(next)
+                    setEditSel(sel)
+                  }}
+                  mirror={symmetry.on}
+                  onMirrorChange={setMirror}
+                  fullPeriod={fullPeriod}
+                  throws={patternThrows}
+                />
+                <Divider />
+                <Group gap="xs" wrap="nowrap">
+                  <TextInput
+                    size="xs"
+                    placeholder={t('animator.harness.presetName')}
+                    value={presetName}
+                    onChange={(e) => setPresetName(e.currentTarget.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
+                    flex={1}
+                    aria-label={t('animator.harness.presetName')}
+                  />
+                  <Tooltip label={t('animator.harness.saveChoreographyBrowser')}>
+                    <ActionIcon
+                      size="lg"
+                      variant="light"
+                      aria-label={t('animator.harness.savePreset')}
+                      disabled={!presetName.trim()}
+                      onClick={saveCurrentPreset}
+                    >
+                      <SaveIcon size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                  {savedSel ? (
+                    <Tooltip
+                      label={t('animator.harness.deleteSavedSavedSel', {
+                        savedSel,
+                      })}
+                    >
+                      <ActionIcon
+                        size="lg"
+                        color={dangerColor}
+                        aria-label={t('animator.harness.deleteSavedPreset')}
+                        onClick={() => deleteSavedPreset(savedSel)}
+                      >
+                        <DeleteIcon size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                  ) : null}
+                </Group>
+                <Group gap="xs">
+                  <CopyButton value={JSON.stringify(editDoc, null, 2)}>
+                    {({ copied, copy }) => (
+                      <Button size="xs" variant="light" onClick={copy}>
+                        {copied ? t('common.copied') : t('animator.harness.copyJSON')}
+                      </Button>
+                    )}
+                  </CopyButton>
+                  <CopyButton value={jlHandsExport}>
+                    {({ copied, copy }) => (
+                      <Tooltip label={t('animator.harness.jugglingLabHands')}>
+                        <Button
+                          size="xs"
+                          variant="light"
+                          leftSection={<ExportIcon size={12} />}
+                          onClick={copy}
+                        >
+                          {copied ? t('common.copied') : t('animator.harness.jLHands')}
+                        </Button>
+                      </Tooltip>
+                    )}
+                  </CopyButton>
+                  <Tooltip label="Load a Juggling Lab pattern written in JML">
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<UploadIcon size={12} />}
+                      onClick={() => setJmlOpen(true)}
+                    >
+                      Import JML
+                    </Button>
+                  </Tooltip>
                   <Button
                     size="xs"
-                    variant="default"
-                    leftSection={<ThrowMovesIcon size={14} />}
-                    onClick={() => setPickingFor(selectedInfo.id)}
-                    style={{ alignSelf: 'flex-start' }}
+                    variant="subtle"
+                    onClick={() => {
+                      setEditSel(null)
+                      setJmlNote(null)
+                      setEditDoc(baseEditDoc())
+                    }}
                   >
-                    {t('animator.rules.addMove')}
+                    {t('common.reset')}
                   </Button>
-                </Stack>
-              ) : null}
-            </Popover.Dropdown>
-          </Popover>
-        ) : null}
+                </Group>
+                {jmlNote ? (
+                  <Text size="xs" c={warningColor}>
+                    {jmlNote}
+                  </Text>
+                ) : null}
+              </Stack>
+            </Paper>
+          ) : null}
 
-        {editDoc ? (
+          <Drawer
+            opened={rulesOpen}
+            onClose={() => setRulesOpen(false)}
+            position="right"
+            size="lg"
+            title="Moves on chosen throws"
+          >
+            <ChoreoRulesPanel
+              rules={rules}
+              onChange={setRules}
+              preview={previewRules}
+              tempo={tempo}
+              onHover={setHoveredRule}
+              touches={touches}
+            />
+          </Drawer>
+
+          <Drawer
+            opened={pickingFor !== null}
+            onClose={() => setPickingFor(null)}
+            position="right"
+            size="lg"
+            title={t('animator.rules.addMove')}
+          >
+            {pickingFor !== null ? (
+              <Stack gap="xs">
+                <MoveGrid
+                  value=""
+                  preview={previewPropMove}
+                  tempo={tempo}
+                  onChange={(id) => {
+                    setRules([...rules, propMove(pickingFor, id)])
+                    setPickingFor(null)
+                  }}
+                />
+                <Button variant="subtle" size="xs" onClick={() => setPickingFor(null)}>
+                  {t('common.cancel')}
+                </Button>
+              </Stack>
+            ) : null}
+          </Drawer>
+
+          <Modal
+            opened={jmlOpen}
+            onClose={() => setJmlOpen(false)}
+            title="Import a Juggling Lab pattern"
+          >
+            <Stack gap="sm">
+              <Text size="sm" c="dimmed">
+                Paste a pattern in Juggling Lab&apos;s JML, as a .jml file holds it. Its hands move
+                as it says, on the beats of its own siteswap, or of {applied} if it names none.
+              </Text>
+              <Textarea
+                label="JML"
+                placeholder="<pattern> ... </pattern>"
+                autosize
+                minRows={6}
+                maxRows={14}
+                styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+                value={jmlText}
+                error={jmlError}
+                onChange={(e) => {
+                  setJmlText(e.currentTarget.value)
+                  setJmlError(null)
+                }}
+              />
+              <Group justify="flex-end">
+                <Button
+                  leftSection={<UploadIcon size={14} />}
+                  disabled={!jmlText.trim()}
+                  onClick={importJmlText}
+                >
+                  Import
+                </Button>
+              </Group>
+            </Stack>
+          </Modal>
+
           <Paper
             shadow="md"
-            radius="md"
-            p="xs"
-            style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, width: 250 }}
+            radius="xl"
+            p={4}
+            style={{
+              position: 'absolute',
+              bottom: 16,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 10,
+            }}
           >
-            <Stack gap={8}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                {t('animator.harness.choreographyEditor')}
-              </Text>
-              <Text size="xs" c="dimmed" lh={1.4}>
-                {t('animator.harness.dragControlPoint')}
-              </Text>
-              <Group gap={6}>
-                {EDITOR_LEGEND.map(({ label, color }) => (
-                  <Group key={label} gap={4} wrap="nowrap">
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        background: color,
-                        display: 'inline-block',
-                      }}
-                    />
-                    <Text size="xs" c="dimmed">
-                      {label}
-                    </Text>
-                  </Group>
-                ))}
-              </Group>
-              <ChoreoEditorPanel
-                doc={editDoc}
-                selected={editSel}
-                onChange={(next, sel) => {
-                  setEditDoc(next)
-                  setEditSel(sel)
-                }}
-                mirror={symmetry.on}
-                onMirrorChange={setMirror}
-                fullPeriod={fullPeriod}
-                throws={patternThrows}
-              />
-              <Divider />
-              <Group gap="xs" wrap="nowrap">
-                <TextInput
-                  size="xs"
-                  placeholder={t('animator.harness.presetName')}
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.currentTarget.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
-                  flex={1}
-                  aria-label={t('animator.harness.presetName')}
-                />
-                <Tooltip label={t('animator.harness.saveChoreographyBrowser')}>
-                  <ActionIcon
-                    size="lg"
-                    variant="light"
-                    aria-label={t('animator.harness.savePreset')}
-                    disabled={!presetName.trim()}
-                    onClick={saveCurrentPreset}
-                  >
-                    <SaveIcon size={16} />
-                  </ActionIcon>
-                </Tooltip>
-                {savedSel ? (
+            {/* one line: the view and sound on the left, the transport in the middle, keeping on the right */}
+            <Group gap={4} wrap="nowrap">
+              <Tooltip label={`${metronome ? 'Metronome off' : 'Metronome on'} (M)`}>
+                <ActionIcon
+                  size="lg"
+                  variant={metronome ? 'filled' : 'subtle'}
+                  aria-label={t('common.metronome')}
+                  aria-pressed={metronome}
+                  onClick={toggleMetronome}
+                >
+                  <MetronomeIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip
+                label={`${layers.traces ? t('animator.harness.hideOrbits') : t('animator.harness.showOrbits')} (O)`}
+              >
+                <ActionIcon
+                  size="lg"
+                  variant={layers.traces ? 'filled' : 'subtle'}
+                  aria-label={
+                    layers.traces
+                      ? t('animator.harness.hideOrbits')
+                      : t('animator.harness.showOrbits')
+                  }
+                  aria-pressed={layers.traces}
+                  onClick={toggleOrbits}
+                >
+                  <TrailsIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+              {(() => {
+                const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
+                const next = CAM_VIEWS[(CAM_VIEWS.indexOf(cur) + 1) % CAM_VIEWS.length]
+                const CamIcon = cur.Icon
+                return (
                   <Tooltip
-                    label={t('animator.harness.deleteSavedSavedSel', {
-                      savedSel,
-                    })}
+                    label={`Camera: ${cur.label}. Click for ${next.label.toLowerCase()} (V)`}
                   >
                     <ActionIcon
                       size="lg"
-                      color={dangerColor}
-                      aria-label={t('animator.harness.deleteSavedPreset')}
-                      onClick={() => deleteSavedPreset(savedSel)}
+                      aria-label={`Camera: ${cur.label}. Click for the next view.`}
+                      onClick={cycleCamView}
+                      style={{ position: 'relative' }}
                     >
-                      <DeleteIcon size={16} />
+                      <CamIcon size={18} />
+                      {/* a small camera in the corner says the icon is a view */}
+                      {cur.value === 'front' ? null : (
+                        <FrontViewIcon
+                          size={10}
+                          weight="fill"
+                          style={{ position: 'absolute', right: 2, bottom: 2 }}
+                        />
+                      )}
                     </ActionIcon>
                   </Tooltip>
-                ) : null}
-              </Group>
-              <Group gap="xs">
-                <CopyButton value={JSON.stringify(editDoc, null, 2)}>
-                  {({ copied, copy }) => (
-                    <Button size="xs" variant="light" onClick={copy}>
-                      {copied ? t('common.copied') : t('animator.harness.copyJSON')}
-                    </Button>
-                  )}
-                </CopyButton>
-                <CopyButton value={jlHandsExport}>
-                  {({ copied, copy }) => (
-                    <Tooltip label={t('animator.harness.jugglingLabHands')}>
-                      <Button
-                        size="xs"
-                        variant="light"
-                        leftSection={<ExportIcon size={12} />}
-                        onClick={copy}
-                      >
-                        {copied ? t('common.copied') : t('animator.harness.jLHands')}
-                      </Button>
-                    </Tooltip>
-                  )}
-                </CopyButton>
-                <Tooltip label="Load a Juggling Lab pattern written in JML">
-                  <Button
-                    size="xs"
-                    variant="light"
-                    leftSection={<UploadIcon size={12} />}
-                    onClick={() => setJmlOpen(true)}
-                  >
-                    Import JML
-                  </Button>
-                </Tooltip>
-                <Button
-                  size="xs"
-                  variant="subtle"
-                  onClick={() => {
-                    setEditSel(null)
-                    setJmlNote(null)
-                    setEditDoc(baseEditDoc())
-                  }}
+                )
+              })()}
+              <Tooltip label={timelineOn ? 'Hide the timeline' : 'The events on a timeline'}>
+                <ActionIcon
+                  size="lg"
+                  variant={timelineOn ? 'filled' : 'subtle'}
+                  aria-label="Timeline"
+                  aria-pressed={timelineOn}
+                  onClick={() => setTimelineOn((on) => !on)}
                 >
-                  {t('common.reset')}
-                </Button>
-              </Group>
-              {jmlNote ? (
-                <Text size="xs" c={warningColor}>
-                  {jmlNote}
-                </Text>
-              ) : null}
-            </Stack>
-          </Paper>
-        ) : null}
-
-        <Drawer
-          opened={rulesOpen}
-          onClose={() => setRulesOpen(false)}
-          position="right"
-          size="lg"
-          title="Moves on chosen throws"
-        >
-          <ChoreoRulesPanel
-            rules={rules}
-            onChange={setRules}
-            preview={previewRules}
-            tempo={tempo}
-          />
-        </Drawer>
-
-        <Drawer
-          opened={pickingFor !== null}
-          onClose={() => setPickingFor(null)}
-          position="right"
-          size="lg"
-          title={t('animator.rules.addMove')}
-        >
-          {pickingFor !== null ? (
-            <Stack gap="xs">
-              <MoveGrid
-                value=""
-                preview={previewPropMove}
-                tempo={tempo}
-                onChange={(id) => {
-                  setRules([...rules, propMove(pickingFor, id)])
-                  setPickingFor(null)
-                }}
-              />
-              <Button variant="subtle" size="xs" onClick={() => setPickingFor(null)}>
-                {t('common.cancel')}
-              </Button>
-            </Stack>
-          ) : null}
-        </Drawer>
-
-        <Modal
-          opened={jmlOpen}
-          onClose={() => setJmlOpen(false)}
-          title="Import a Juggling Lab pattern"
-        >
-          <Stack gap="sm">
-            <Text size="sm" c="dimmed">
-              Paste a pattern in Juggling Lab&apos;s JML, as a .jml file holds it. Its hands move as
-              it says, on the beats of its own siteswap, or of {applied} if it names none.
-            </Text>
-            <Textarea
-              label="JML"
-              placeholder="<pattern> ... </pattern>"
-              autosize
-              minRows={6}
-              maxRows={14}
-              styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
-              value={jmlText}
-              error={jmlError}
-              onChange={(e) => {
-                setJmlText(e.currentTarget.value)
-                setJmlError(null)
-              }}
-            />
-            <Group justify="flex-end">
-              <Button
-                leftSection={<UploadIcon size={14} />}
-                disabled={!jmlText.trim()}
-                onClick={importJmlText}
-              >
-                Import
-              </Button>
-            </Group>
-          </Stack>
-        </Modal>
-
-        <Paper
-          shadow="md"
-          radius="xl"
-          p={4}
-          style={{
-            position: 'absolute',
-            bottom: 16,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 10,
-          }}
-        >
-          {/* one line: the view and sound on the left, the transport in the middle, keeping on the right */}
-          <Group gap={4} wrap="nowrap">
-            <Tooltip label={`${metronome ? 'Metronome off' : 'Metronome on'} (M)`}>
-              <ActionIcon
-                size="lg"
-                variant={metronome ? 'filled' : 'subtle'}
-                aria-label={t('common.metronome')}
-                aria-pressed={metronome}
-                onClick={toggleMetronome}
-              >
-                <MetronomeIcon size={18} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip
-              label={`${layers.traces ? t('animator.harness.hideOrbits') : t('animator.harness.showOrbits')} (O)`}
-            >
-              <ActionIcon
-                size="lg"
-                variant={layers.traces ? 'filled' : 'subtle'}
-                aria-label={
-                  layers.traces
-                    ? t('animator.harness.hideOrbits')
-                    : t('animator.harness.showOrbits')
-                }
-                aria-pressed={layers.traces}
-                onClick={toggleOrbits}
-              >
-                <TrailsIcon size={18} />
-              </ActionIcon>
-            </Tooltip>
-            {(() => {
-              const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
-              const next = CAM_VIEWS[(CAM_VIEWS.indexOf(cur) + 1) % CAM_VIEWS.length]
-              const CamIcon = cur.Icon
-              return (
-                <Tooltip label={`Camera: ${cur.label}. Click for ${next.label.toLowerCase()} (V)`}>
+                  <TimelineIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={compareOn ? 'Hide the clip' : 'Compare with a clip'}>
+                <ActionIcon
+                  size="lg"
+                  variant={compareOn ? 'filled' : 'subtle'}
+                  aria-label="Compare with a clip"
+                  aria-pressed={compareOn}
+                  onClick={() => setCompareOn((on) => !on)}
+                >
+                  <CompareClipIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Divider orientation="vertical" />
+              <Group gap={0} wrap="nowrap">
+                <Tooltip label="Back one frame (,)">
                   <ActionIcon
-                    size="lg"
-                    aria-label={`Camera: ${cur.label}. Click for the next view.`}
-                    onClick={cycleCamView}
-                    style={{ position: 'relative' }}
+                    size="sm"
+                    aria-label={t('animator.harness.stepBackFrame')}
+                    onClick={() => stepAnyFrame(-1)}
                   >
-                    <CamIcon size={18} />
-                    {/* a small camera in the corner says the icon is a view */}
-                    {cur.value === 'front' ? null : (
-                      <FrontViewIcon
-                        size={10}
-                        weight="fill"
-                        style={{ position: 'absolute', right: 2, bottom: 2 }}
-                      />
-                    )}
+                    <FrameBackIcon size={14} />
                   </ActionIcon>
                 </Tooltip>
-              )
-            })()}
-            <Divider orientation="vertical" />
-            <Group gap={0} wrap="nowrap">
-              <Tooltip label="Back one frame (,)">
-                <ActionIcon
-                  size="sm"
-                  aria-label={t('animator.harness.stepBackFrame')}
-                  onClick={() => stepFrame(-1)}
-                >
-                  <FrameBackIcon size={14} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip label="Back one beat (J)">
+                <Tooltip label="Back one beat (J)">
+                  <ActionIcon
+                    size="lg"
+                    aria-label={t('animator.harness.stepBackBeat')}
+                    onClick={() => stepBeat(-1)}
+                  >
+                    <BeatBackIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+              <Tooltip label={`${isPlaying ? t('common.pause') : t('common.play')} (Space or K)`}>
                 <ActionIcon
                   size="lg"
-                  aria-label={t('animator.harness.stepBackBeat')}
-                  onClick={() => stepBeat(-1)}
+                  variant="filled"
+                  aria-label={isPlaying ? t('common.pause') : t('common.play')}
+                  onClick={togglePlay}
                 >
-                  <BeatBackIcon size={18} />
+                  {isPlaying ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+                </ActionIcon>
+              </Tooltip>
+              <Group gap={0} wrap="nowrap">
+                <Tooltip label="Forward one beat (L)">
+                  <ActionIcon
+                    size="lg"
+                    aria-label={t('animator.harness.stepForwardBeat')}
+                    onClick={() => stepBeat(1)}
+                  >
+                    <BeatForwardIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label="Forward one frame (.)">
+                  <ActionIcon
+                    size="sm"
+                    aria-label={t('animator.harness.stepForwardFrame')}
+                    onClick={() => stepAnyFrame(1)}
+                  >
+                    <FrameForwardIcon size={14} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+              <Divider orientation="vertical" />
+              <Tooltip label="Snapshot, a PNG (P)">
+                <ActionIcon
+                  size="lg"
+                  aria-label={t('animator.harness.snapshotCanvasPNG')}
+                  onClick={takeSnapshot}
+                >
+                  <SnapshotIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip
+                label={`${recording ? 'Stop recording, download the video' : 'Record a video'} (R)`}
+              >
+                <ActionIcon
+                  size="lg"
+                  variant={recording ? 'filled' : 'subtle'}
+                  color={recording ? recordingColor : undefined}
+                  aria-label={
+                    recording ? t('common.stopRecording') : t('animator.harness.recordVideo')
+                  }
+                  aria-pressed={recording}
+                  onClick={toggleRecording}
+                >
+                  {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip
+                label={`${isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')} (F)`}
+              >
+                <ActionIcon
+                  size="lg"
+                  aria-label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
+                  onClick={toggleFullscreen}
+                >
+                  {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
                 </ActionIcon>
               </Tooltip>
             </Group>
-            <Tooltip label={`${playing ? t('common.pause') : t('common.play')} (Space or K)`}>
-              <ActionIcon
-                size="lg"
-                variant="filled"
-                aria-label={playing ? t('common.pause') : t('common.play')}
-                onClick={() => setPlaying((p) => !p)}
-              >
-                {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
-              </ActionIcon>
-            </Tooltip>
-            <Group gap={0} wrap="nowrap">
-              <Tooltip label="Forward one beat (L)">
-                <ActionIcon
-                  size="lg"
-                  aria-label={t('animator.harness.stepForwardBeat')}
-                  onClick={() => stepBeat(1)}
-                >
-                  <BeatForwardIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip label="Forward one frame (.)">
-                <ActionIcon
-                  size="sm"
-                  aria-label={t('animator.harness.stepForwardFrame')}
-                  onClick={() => stepFrame(1)}
-                >
-                  <FrameForwardIcon size={14} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-            <Divider orientation="vertical" />
-            <Tooltip label="Snapshot, a PNG (P)">
-              <ActionIcon
-                size="lg"
-                aria-label={t('animator.harness.snapshotCanvasPNG')}
-                onClick={takeSnapshot}
-              >
-                <SnapshotIcon size={18} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip
-              label={`${recording ? 'Stop recording, download the video' : 'Record a video'} (R)`}
-            >
-              <ActionIcon
-                size="lg"
-                variant={recording ? 'filled' : 'subtle'}
-                color={recording ? recordingColor : undefined}
-                aria-label={
-                  recording ? t('common.stopRecording') : t('animator.harness.recordVideo')
-                }
-                aria-pressed={recording}
-                onClick={toggleRecording}
-              >
-                {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip
-              label={`${isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')} (F)`}
-            >
-              <ActionIcon
-                size="lg"
-                aria-label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
-                onClick={toggleFullscreen}
-              >
-                {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
-              </ActionIcon>
-            </Tooltip>
-          </Group>
+          </Paper>
+        </div>
+        {compareOn ? (
+          <Paper
+            p="xs"
+            radius={0}
+            w={{ base: '100%', sm: '40%' }}
+            h={{ base: '45%', sm: '100%' }}
+            style={{ overflowY: 'auto', flexShrink: 0 }}
+          >
+            <ClipComparePanel
+              cmp={cmp}
+              clip={clip}
+              onClip={setClip}
+              lojGif={review?.trick?.gif}
+              onRead={readClipMovement}
+            />
+          </Paper>
+        ) : null}
+      </Flex>
+      {timelineOn && sim && simInput ? (
+        <Paper p="xs" radius={0} mah="30dvh" style={{ overflowY: 'auto', flexShrink: 0 }}>
+          <EventTimelinePanel
+            sim={sim}
+            input={simInput}
+            motion={motion}
+            dwellPct={dwellPct}
+            tempo={tempo}
+            beatNow={beatNow}
+            onSeek={(beat) =>
+              clipDrives ? cmp.seekBeat(beat) : animatorRef.current?.seekBeats(beat)
+            }
+            onPick={() => (clipDrives ? cmp.setPlaying(false) : setPlaying(false))}
+            onAddRule={(rule) => setRules((r) => [...r, rule])}
+            hoveredRule={hoveredRule}
+            onTouches={setTouches}
+            {...(review && { remarks: review.remarks, onRemarksChange: review.onRemarksChange })}
+          />
         </Paper>
-      </div>
+      ) : null}
     </Flex>
   )
 }
