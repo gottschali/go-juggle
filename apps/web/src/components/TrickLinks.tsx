@@ -59,7 +59,6 @@ function LinkItem({
     return (
       <Stack gap={2}>
         <InstagramEmbed
-          key={instagram.url}
           kind={instagram.kind}
           postId={instagram.postId}
           title={link.label ?? t('help.jugglingInstagram')}

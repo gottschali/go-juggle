@@ -44,11 +44,21 @@ export const InstagramMedia: Story = {
       'href',
       'https://instagram.com/p/Dbk8tuHool_/',
     )
-    await expect(canvas.getAllByRole('button', { name: /Load the video/ })).toHaveLength(2)
+    const autoLoad = localStorage.getItem('instagram-auto-load') === 'true'
+    await expect(
+      canvas.getAllByRole('button', { name: autoLoad ? /Hide video/ : /Load the video/ }),
+    ).toHaveLength(2)
     await expect(canvas.getAllByRole('link', { name: /Open on Instagram/ })[0]).toHaveAttribute(
       'href',
       'https://www.instagram.com/reel/DPTqhTwDEeb/',
     )
-    await expect(canvas.queryByTitle('Reel')).toBeNull()
+    if (autoLoad) {
+      await expect(canvas.getByTitle('Reel')).toHaveAttribute(
+        'src',
+        'https://www.instagram.com/reel/DPTqhTwDEeb/embed/',
+      )
+    } else {
+      await expect(canvas.queryByTitle('Reel')).toBeNull()
+    }
   },
 }
