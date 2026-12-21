@@ -1,0 +1,25 @@
+.full,
+.cropped {
+  width: 100%;
+}
+
+.full iframe,
+.cropped iframe {
+  display: block;
+  width: 100%;
+  height: 640px;
+  border: 0;
+}
+
+/* Instagram currently puts a 54px profile row above portrait video.
+ * Keep the whole post available for other aspect ratios and error messages. */
+.cropped {
+  aspect-ratio: 4 / 5;
+  overflow: clip;
+}
+
+.cropped iframe {
+  position: relative;
+  top: -54px;
+  height: calc(100% + 360px);
+}

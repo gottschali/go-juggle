@@ -1,6 +1,7 @@
-import { Anchor, Button, Paper, Stack, Text } from '@mantine/core'
+import { ActionIcon, Anchor, Button, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import classes from './InstagramEmbed.module.css'
 import { useState } from 'react'
-import { CollapseIcon, PlayIcon } from '../icons'
+import { CropIcon, PlayIcon } from '../icons'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -21,36 +22,52 @@ export function InstagramEmbed({
 }) {
   const { t } = useTranslation()
   const [loaded, setLoaded] = useState(false)
+  const [cropped, setCropped] = useState(true)
   const postUrl = `https://www.instagram.com/${kind}/${postId}/`
   return (
     <Paper p="sm" maw={420}>
       <Stack gap="xs" align="flex-start">
         <Text fw={500}>{title}</Text>
-        {!loaded && (
+        {loaded ? (
+          <div className={cropped ? classes.cropped : classes.full}>
+            <iframe
+              src={`${postUrl}embed/`}
+              title={title}
+              allow="encrypted-media; picture-in-picture"
+            />
+          </div>
+        ) : (
           <Text size="sm" c="dimmed">
             {t('help.videoInstagramWhich')}
           </Text>
         )}
-        <Button
-          size="xs"
-          variant={loaded ? 'default' : 'filled'}
-          leftSection={loaded ? <CollapseIcon size={14} /> : <PlayIcon size={14} />}
-          aria-expanded={loaded}
-          onClick={() => setLoaded(!loaded)}
-        >
-          {loaded ? t('help.hideVideo') : t('help.loadVideoInstagram')}
-        </Button>
-        {loaded && (
-          <iframe
-            src={`${postUrl}embed/`}
-            title={title}
-            style={{ width: '100%', height: 640, border: 0, display: 'block' }}
-            allow="encrypted-media; picture-in-picture"
-          />
-        )}
-        <Anchor href={postUrl} target="_blank" rel="nofollow noopener noreferrer" size="sm">
-          {t('help.openInstagram')}
-        </Anchor>
+        <Group gap="sm" w="100%">
+          <Button
+            size="xs"
+            variant={loaded ? 'subtle' : 'filled'}
+            px={loaded ? 4 : undefined}
+            leftSection={loaded ? undefined : <PlayIcon size={14} />}
+            aria-expanded={loaded}
+            onClick={() => setLoaded(!loaded)}
+          >
+            {loaded ? t('help.hideVideo') : t('help.loadVideoInstagram')}
+          </Button>
+          <Anchor href={postUrl} target="_blank" rel="nofollow noopener noreferrer" size="sm">
+            {t('help.openInstagram')}
+          </Anchor>
+          {loaded && (
+            <Tooltip label={t('help.cropInstagram')}>
+              <ActionIcon
+                variant={cropped ? 'light' : 'subtle'}
+                aria-label={t('help.cropInstagram')}
+                aria-pressed={cropped}
+                onClick={() => setCropped(!cropped)}
+              >
+                <CropIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+        </Group>
       </Stack>
     </Paper>
   )
