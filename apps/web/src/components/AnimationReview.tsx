@@ -23,8 +23,6 @@ import {
 } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import {
-  buildSim,
-  dwellPctToBeats,
   type EventChoreo,
   type Rule,
   type Sim,
@@ -88,6 +86,7 @@ import {
 import { timelineFromSim } from '../lib/eventTimeline'
 import { readJugglingGif, type GifFrame } from '../lib/gifChoreo'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
+import { previewMotion } from '../lib/libraryTiles'
 import { ChoreoRulesPanel } from './ChoreoRulesPanel'
 import { EventInspector } from './EventInspector'
 import { EventTimeline } from './EventTimeline'
@@ -502,14 +501,15 @@ function TrickAnimationView({
   const previewOf = useCallback(
     (rule: Rule) =>
       compiled
-        ? buildSim(compiled.input, {
-            dwellBeats: dwellPctToBeats(settings.dwellPct),
-            spec: specFor(compiled.input, {
+        ? previewMotion(
+            compiled.input,
+            {
               ...compiled.motion,
               rules: [...(compiled.motion.rules ?? []), rule],
-            }),
-            tempo: settings.tempo,
-          }).sim
+            },
+            settings.dwellPct,
+            settings.tempo,
+          )
         : null,
     [compiled, settings.dwellPct, settings.tempo],
   )
