@@ -10,7 +10,7 @@ import {
   isAt,
   type EventAddress,
 } from '../lib/eventInspect'
-import { timelineFromSim } from '../lib/eventTimeline'
+import { timelineFromSim, type TimelineEvent } from '../lib/eventTimeline'
 import { previewMotion } from '../lib/libraryTiles'
 import { EventInspector } from './EventInspector'
 import { EventTimeline } from './EventTimeline'
@@ -58,8 +58,12 @@ export function EventTimelinePanel({
   /** Where the animation is, in beats from its loop's start. */
   beatNow: () => number | null
   onSeek: (beat: number) => void
-  /** An event was picked: the host pauses, before the seek to its throw. */
-  onPick: () => void
+  /**
+   * An event was picked: the host pauses, before the seek to its throw.
+   * The event is the hold picked, its piece before the loop's start given
+   * as the rest of it.
+   */
+  onPick: (event: TimelineEvent) => void
   /** Adds a rule to the trick's own, from the inspector. */
   onAddRule: (rule: Rule) => void
   /** A rule hovered in the rules panel (its index), whose events the timeline lights. */
@@ -154,7 +158,8 @@ export function EventTimelinePanel({
         marked={marked}
         onSelect={(e) => {
           setSelected(e.id)
-          onPick()
+          // a hold across the loop's start: its piece with the throw
+          onPick(timeline.events.find((x) => `${x.id}~` === e.id) ?? e)
         }}
         onSeek={onSeek}
       />

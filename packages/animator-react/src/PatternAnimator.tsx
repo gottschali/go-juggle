@@ -62,6 +62,17 @@ export interface ChoreoEditState {
   onAdd?: (spot: EditorPathSpot) => void
   /** A grid's cell in cm, drawn in the drag plane, that drags snap to; left out or 0, none. */
   grid?: number
+  /**
+   * The handles to show in place of the document's points, and what a drag
+   * of one does: for a host that shows the points where the animation has
+   * them (a move's own catch among them). `onChange` is then not called by
+   * drags; `selectedId` replaces `selected`.
+   */
+  handles?: {
+    points: EditorPoint[]
+    selectedId?: string | null
+    onMove: (id: string, pos: Vec3) => void
+  }
 }
 
 const MARKED_KINDS = new Set(['reach', 'collision', 'arms'])
@@ -342,8 +353,27 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     // when they change: a host that passes a new function each render (an
     // inline arrow) would otherwise rebuild, and so restart the animation,
     // on every render, and each build's callbacks render it again.
-    const callbacks = useRef({ onError, onWarnings, onProps, onSim, editOnChange, editOnAdd })
-    callbacks.current = { onError, onWarnings, onProps, onSim, editOnChange, editOnAdd }
+    const editHandles = choreoEdit?.handles
+    const callbacks = useRef({
+      onError,
+      onWarnings,
+      onProps,
+      onSim,
+      editOnChange,
+      editOnAdd,
+      editHandles,
+    })
+    callbacks.current = {
+      onError,
+      onWarnings,
+      onProps,
+      onSim,
+      editOnChange,
+      editOnAdd,
+      editHandles,
+    }
+    // the host's handles change with every edit; this says when to show them anew
+    const handlesKey = editHandles ? JSON.stringify(editHandles.points) : ''
     const hasEditOnChange = editOnChange !== undefined
     const hasEditOnAdd = editOnAdd !== undefined
     // The current pattern's throws by beat, and the host's callback, read
@@ -450,7 +480,11 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     // The editor as the last build set it up, so a new selection restyles
     // its points without building again.
     const editorRef = useRef<Omit<EditorState, 'selectedId'> | null>(null)
-    const selectedId = editSelected ? pointId(editSelected) : null
+    const selectedId = editHandles
+      ? (editHandles.selectedId ?? null)
+      : editSelected
+        ? pointId(editSelected)
+        : null
     const selectedIdRef = useRef(selectedId)
     selectedIdRef.current = selectedId
     const grid = choreoEdit?.grid ?? 0
@@ -514,10 +548,12 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       handle?.setSim(sim, { soft })
       if (editDoc && hasEditOnChange) {
         editorRef.current = {
-          points: editorPoints(editDoc),
+          points: callbacks.current.editHandles?.points ?? editorPoints(editDoc),
           // one spatial period of the hand path
           windowBeats: sim.pathLen,
           onMove: (id, pos) => {
+            const own = callbacks.current.editHandles
+            if (own) return own.onMove(id, pos)
             const changed = parsePointId(id)
             callbacks.current.editOnChange?.(withChoreoPoint(editDoc, changed, pos), changed)
           },
@@ -545,8 +581,11 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
 
     useEffect(() => {
       const editor = editorRef.current
-      if (editor) handleRef.current?.setEditor({ ...editor, selectedId, grid })
-    }, [selectedId, grid])
+      if (!editor) return
+      const points = callbacks.current.editHandles?.points
+      if (points) editorRef.current = { ...editor, points }
+      handleRef.current?.setEditor({ ...editorRef.current!, selectedId, grid })
+    }, [selectedId, grid, handlesKey])
 
     useImperativeHandle(
       ref,
