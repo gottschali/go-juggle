@@ -44,7 +44,7 @@ it('keeps the grip in the hand during the catch dip and on track for flats', () 
   expect(mesh.position.length()).toBe(0)
 })
 
-it('lowers the bulb for a 1 and lifts it again without shifting the grip', () => {
+it('keeps a 1 just above horizontal without shifting the grip', () => {
   const one = { ...flight, height: 1, t0: 2, t1: 3 }
   const before = { ...carry, flightOut: one }
   const after = { ...carry, flightIn: one, t0: 3, t1: 4 }
@@ -59,10 +59,10 @@ it('lowers the bulb for a 1 and lifts it again without shifting the grip', () =>
   expect(transfer.y).toBeGreaterThan(0.95)
   expect(transfer.z).toBeGreaterThan(0)
   expect(transfer.z).toBeLessThan(0.25)
-  expect(direction(before, 1).z).toBeGreaterThan(0.7)
+  expect(direction(before, 1).z).toBeCloseTo(0)
   expect(direction(before, 2).distanceTo(transfer)).toBeLessThan(1e-9)
   expect(direction(after, 3).distanceTo(transfer)).toBeLessThan(1e-9)
-  expect(direction(after, 4).z).toBeGreaterThan(0.7)
+  expect(direction(after, 4).z).toBeCloseTo(0)
 })
 
 it('places the long bulb end above the grip in the rest mesh', () => {
@@ -71,4 +71,21 @@ it('places the long bulb end above the grip in the rest mesh', () => {
   expect(geometry.boundingBox!.min.z).toBeCloseTo(-12)
   expect(geometry.boundingBox!.max.z).toBeCloseTo(36)
   geometry.dispose()
+})
+
+it('catches a 4 pointing forward, follows through downwards and recovers for release', () => {
+  const four = { ...flight, height: 4 }
+  const dwell = { ...carry, flightIn: four, flightOut: { ...four, t0: 2, t1: 3 } }
+  const pitch = (seg: Segment, t: number) => {
+    const mesh = new Object3D()
+    poseProp(mesh, seg, t, club('x'))
+    const bulb = new Vector3(0, 0, 1).applyQuaternion(mesh.quaternion)
+    return (Math.atan2(bulb.z, bulb.y) * 180) / Math.PI
+  }
+  expect(pitch(four, 0.99)).toBeGreaterThan(0)
+  expect(pitch(four, 1)).toBeCloseTo(0)
+  expect(pitch(dwell, 1)).toBeCloseTo(0)
+  expect(pitch(dwell, 1.01)).toBeLessThan(0)
+  expect(pitch(dwell, 1 + 1 / 3)).toBeCloseTo(-45)
+  expect(pitch(dwell, 2)).toBeCloseTo(pitch(dwell.flightOut, 2))
 })

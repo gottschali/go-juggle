@@ -235,17 +235,10 @@ const SCENE_AXIS: Record<Exclude<SpinAxis, 'none'>, THREE.Vector3> = {
 // read to recover the throw height h = storedTurns + 2.
 const spinCount = (h: number): number => (h < 3 ? 0 : Math.floor((h - 1) / 2))
 
-// Forward lean of a club held in the hand (about the lateral axis): a real
-// club rests tipped toward the front, not bolt-upright. Also its terminal
-// flight pose, so end-over-end catches land angled forward, not standing up.
-const CLUB_FORWARD_TILT = -Math.PI / 5
-// For a quick 1 the bulb points forward, just above horizontal.
-const CLUB_HANDOFF_TILT = (-4 * Math.PI) / 9
-// Extra rotation an end-over-end club continues through as it is caught, in
-// turns: the hand rides the spin a little further down before it settles.
-// Loop-periodic (a hump that returns to zero by the throw), so it never breaks
-// the seamless loop.
-const CLUB_CATCH_DIP = 0.05
+// Measure pitch from straight forward (+Y). The bulb rises a little for a
+// quick 1 and dips below horizontal as the hand absorbs a spinning catch.
+const CLUB_HANDOFF_PITCH = Math.PI / 18
+const CLUB_CATCH_DIP = Math.PI / 4
 
 /** Fully resolved per-ball appearance, recomputed when the sim or PropStyle changes. */
 interface ResolvedProp {
@@ -268,7 +261,7 @@ interface ResolvedProp {
 // and flats -- otherwise a vertical club spun about the vertical axis is
 // invisible.
 const clubLiePose = new THREE.Quaternion().setFromAxisAngle(AXIS_DEPTH, Math.PI / 2)
-const clubTiltPose = new THREE.Quaternion().setFromAxisAngle(AXIS_LATERAL, CLUB_FORWARD_TILT)
+const clubForwardPose = new THREE.Quaternion().setFromAxisAngle(AXIS_LATERAL, -Math.PI / 2)
 const IDENTITY_POSE = new THREE.Quaternion()
 // Rings sit turned a quarter-turn about the vertical from the built disc, which
 // stands them correctly for the throw rather than flat-on.
@@ -282,7 +275,7 @@ const TEAPOT_SPIN: SpinSpec = { axis: 'x', reverse: false }
 // windmill) stays upright.
 function clubPose(axis: SpinAxis): THREE.Quaternion {
   if (axis === 'y' || axis === 'none') return clubLiePose
-  if (axis === 'x') return clubTiltPose
+  if (axis === 'x') return clubForwardPose
   return IDENTITY_POSE
 }
 
@@ -318,25 +311,15 @@ export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
     ...base,
     oriented: true,
     axis,
-    dir,
+    // Around +X, negative rotation takes the forward bulb down at contact.
+    dir: spec.axis === 'x' ? -dir : dir,
     turnsForHeight,
     pose: clubPose(spec.axis),
     endOverEndClub: spec.axis === 'x',
   }
 }
 
-// Catch-dip hump: 0 at both ends of the carry, peaking early so the prop dips
-// as it lands and settles by the throw. sin gives a smooth zero-velocity-free
-// rise; skewing the phase puts the peak in the first third of the hold.
-const dipHump = (u: number): number => Math.sin(Math.PI * Math.min(1, u * 1.5))
-
-/**
- * Prop-orientation sampler with a per-prop spin axis and spin-count mapping,
- * writing into `out`: a flight turns linearly through the turns its height
- * gives, and a held prop sits at a whole turn, plus the club catch-dip, so
- * the same track can be drawn as balls, rings or clubs without rebuilding
- * the sim.
- */
+/** Rotation relative to the grip pose. Spinning flights make whole turns. */
 function styledSpin(
   seg: Segment | undefined,
   tB: number,
@@ -346,22 +329,26 @@ function styledSpin(
   if (!seg) return out.identity()
   const u = segmentU(seg, tB)
   if (rp.endOverEndClub) {
-    // Ease into the handoff while held, keep the same pitch through the 1,
-    // and lift the bulb again in the receiving hand.
-    const tilt = CLUB_HANDOFF_TILT - CLUB_FORWARD_TILT
     if (seg.kind === 'carry') {
-      const from = seg.flightIn?.height === 1 ? tilt : 0
-      const to = seg.flightOut?.height === 1 ? tilt : 0
-      const dip =
-        rp.turnsForHeight(seg.flightIn?.height ?? 0) > 0
-          ? rp.dir * 2 * Math.PI * CLUB_CATCH_DIP * dipHump(u)
-          : 0
+      const to = seg.flightOut?.height === 1 ? CLUB_HANDOFF_PITCH : 0
+      if (rp.turnsForHeight(seg.flightIn?.height ?? 0) > 0) {
+        // Follow the incoming spin, slowing to a stop a third of the way
+        // through the hold. Then ease back to the next release angle.
+        const dip = rp.dir * CLUB_CATCH_DIP
+        const bottom = 1 / 3
+        const pitch =
+          u < bottom
+            ? dip * (1 - (1 - u / bottom) ** 2)
+            : THREE.MathUtils.lerp(dip, to, THREE.MathUtils.smoothstep(u, bottom, 1))
+        return out.setFromAxisAngle(rp.axis, pitch)
+      }
+      const from = seg.flightIn?.height === 1 ? CLUB_HANDOFF_PITCH : 0
       return out.setFromAxisAngle(
         rp.axis,
-        from + (to - from) * THREE.MathUtils.smoothstep(u, 0, 1) + dip,
+        THREE.MathUtils.lerp(from, to, THREE.MathUtils.smoothstep(u, 0, 1)),
       )
     }
-    if (seg.height === 1) return out.setFromAxisAngle(rp.axis, tilt)
+    if (seg.height === 1) return out.setFromAxisAngle(rp.axis, CLUB_HANDOFF_PITCH)
   }
   if (seg.kind === 'carry') return out.identity()
   return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * rp.turnsForHeight(seg.height) * u)
