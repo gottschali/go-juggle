@@ -63,6 +63,8 @@ import {
 } from '@mantine/core'
 import {
   BallPropIcon,
+  CollapseIcon,
+  HelpIcon,
   CompareClipIcon,
   TimelineIcon,
   BeatBackIcon,
@@ -717,6 +719,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // (null = editor off) and the last-touched control point for the numeric
   // readout. Not URL-persisted -- the doc is too big for a query param.
   const [editDoc, setEditDoc] = useState<EventChoreo | null>(null)
+  // The editor's panel folded to its title, to see the stage while dragging points.
+  const [editorCollapsed, setEditorCollapsed] = useState(false)
   const [editSel, setEditSel] = useState<ChoreoPointRef | null>(null)
   // Named choreographies saved to localStorage, and which one (if any) is
   // currently loaded into the editor.
@@ -913,6 +917,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const [clipPlaying, setClipPlaying] = useState(false)
   // A clip shown drives the animator: the play button and the steps are both's.
   const clipDrives = compareOn && clip !== null
+  const showTimeline = timelineOn && sim !== null && simInput !== undefined
   // The stage changes width: frame the camera on the pattern again once it has.
   useEffect(() => {
     const raf = requestAnimationFrame(() => animatorRef.current?.resetCamera())
@@ -1270,9 +1275,45 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             <Divider orientation="vertical" />
 
             <Stack gap={4}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                {t('animator.harness.choreography')}
-              </Text>
+              <Group gap={4} wrap="nowrap">
+                <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                  {t('animator.harness.choreography')}
+                </Text>
+                <Popover width={280} position="bottom-start">
+                  <Popover.Target>
+                    <ActionIcon size="xs" aria-label="How the editor works">
+                      <HelpIcon size={12} />
+                    </ActionIcon>
+                  </Popover.Target>
+                  <Popover.Dropdown>
+                    <Stack gap={8}>
+                      <Text size="xs" lh={1.4}>
+                        {t('animator.harness.dragControlPoint')}
+                      </Text>
+                      <Text size="xs" lh={1.4}>
+                        Click or drag a point to select it, then add points to shape its way or
+                        remove them. A point a move sets (Moves) has no handle: change the move.
+                      </Text>
+                      <Group gap={6}>
+                        {EDITOR_LEGEND.map(({ label, color }) => (
+                          <Group key={label} gap={4} wrap="nowrap">
+                            <span
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: '50%',
+                                background: color,
+                                display: 'inline-block',
+                              }}
+                            />
+                            <Text size="xs">{label}</Text>
+                          </Group>
+                        ))}
+                      </Group>
+                    </Stack>
+                  </Popover.Dropdown>
+                </Popover>
+              </Group>
               <Group gap="xs">
                 <Select
                   aria-label={t('animator.harness.choreography')}
@@ -1396,7 +1437,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                     leftSection={<ThrowMovesIcon size={18} />}
                     variant={rules.length > 0 ? 'light' : 'default'}
                     aria-label="Moves on chosen throws"
-                    onClick={() => setRulesOpen(true)}
+                    aria-pressed={rulesOpen}
+                    onClick={() => setRulesOpen((o) => !o)}
                   >
                     {t('animator.harness.moves')}
                     {rules.length > 0 ? ` (${rules.length})` : ''}
@@ -1806,7 +1848,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             // It steps aside while a drawer or dialog is open over the stage,
             // and comes back with the selection when that closes.
             <Popover
-              opened={selectedInfo !== undefined && !rulesOpen && !jmlOpen && pickingFor === null}
+              opened={selectedInfo !== undefined && !jmlOpen && pickingFor === null}
               position="bottom-end"
               width={260}
               withinPortal={false}
@@ -1908,150 +1950,128 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
               style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, width: 250 }}
             >
               <Stack gap={8}>
-                <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                  {t('animator.harness.choreographyEditor')}
-                </Text>
-                <Text size="xs" c="dimmed" lh={1.4}>
-                  {t('animator.harness.dragControlPoint')}
-                </Text>
-                <Group gap={6}>
-                  {EDITOR_LEGEND.map(({ label, color }) => (
-                    <Group key={label} gap={4} wrap="nowrap">
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          background: color,
-                          display: 'inline-block',
-                        }}
-                      />
-                      <Text size="xs" c="dimmed">
-                        {label}
-                      </Text>
-                    </Group>
-                  ))}
-                </Group>
-                <ChoreoEditorPanel
-                  doc={editDoc}
-                  selected={editSel}
-                  onChange={(next, sel) => {
-                    setEditDoc(next)
-                    setEditSel(sel)
-                  }}
-                  mirror={symmetry.on}
-                  onMirrorChange={setMirror}
-                  fullPeriod={fullPeriod}
-                  throws={patternThrows}
-                />
-                <Divider />
-                <Group gap="xs" wrap="nowrap">
-                  <TextInput
-                    size="xs"
-                    placeholder={t('animator.harness.presetName')}
-                    value={presetName}
-                    onChange={(e) => setPresetName(e.currentTarget.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
-                    flex={1}
-                    aria-label={t('animator.harness.presetName')}
-                  />
-                  <Tooltip label={t('animator.harness.saveChoreographyBrowser')}>
+                <Group justify="space-between" wrap="nowrap">
+                  <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                    {t('animator.harness.choreographyEditor')}
+                  </Text>
+                  <Tooltip label={editorCollapsed ? 'Show the editor' : 'Fold the editor away'}>
                     <ActionIcon
-                      size="lg"
-                      variant="light"
-                      aria-label={t('animator.harness.savePreset')}
-                      disabled={!presetName.trim()}
-                      onClick={saveCurrentPreset}
+                      size="sm"
+                      aria-label={editorCollapsed ? 'Show the editor' : 'Fold the editor away'}
+                      aria-expanded={!editorCollapsed}
+                      onClick={() => setEditorCollapsed((c) => !c)}
                     >
-                      <SaveIcon size={16} />
+                      {editorCollapsed ? <DropdownIcon size={14} /> : <CollapseIcon size={14} />}
                     </ActionIcon>
                   </Tooltip>
-                  {savedSel ? (
-                    <Tooltip
-                      label={t('animator.harness.deleteSavedSavedSel', {
-                        savedSel,
-                      })}
-                    >
-                      <ActionIcon
-                        size="lg"
-                        color={dangerColor}
-                        aria-label={t('animator.harness.deleteSavedPreset')}
-                        onClick={() => deleteSavedPreset(savedSel)}
-                      >
-                        <DeleteIcon size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  ) : null}
                 </Group>
-                <Group gap="xs">
-                  <CopyButton value={JSON.stringify(editDoc, null, 2)}>
-                    {({ copied, copy }) => (
-                      <Button size="xs" variant="light" onClick={copy}>
-                        {copied ? t('common.copied') : t('animator.harness.copyJSON')}
-                      </Button>
-                    )}
-                  </CopyButton>
-                  <CopyButton value={jlHandsExport}>
-                    {({ copied, copy }) => (
-                      <Tooltip label={t('animator.harness.jugglingLabHands')}>
+                {editorCollapsed ? null : (
+                  <>
+                    <ChoreoEditorPanel
+                      doc={editDoc}
+                      selected={editSel}
+                      onChange={(next, sel) => {
+                        setEditDoc(next)
+                        setEditSel(sel)
+                      }}
+                      mirror={symmetry.on}
+                      onMirrorChange={setMirror}
+                      fullPeriod={fullPeriod}
+                      throws={patternThrows}
+                    />
+                    <Divider />
+                    <Group gap="xs" wrap="nowrap">
+                      <TextInput
+                        size="xs"
+                        placeholder={t('animator.harness.presetName')}
+                        value={presetName}
+                        onChange={(e) => setPresetName(e.currentTarget.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
+                        flex={1}
+                        aria-label={t('animator.harness.presetName')}
+                      />
+                      <Tooltip label={t('animator.harness.saveChoreographyBrowser')}>
+                        <ActionIcon
+                          size="lg"
+                          variant="light"
+                          aria-label={t('animator.harness.savePreset')}
+                          disabled={!presetName.trim()}
+                          onClick={saveCurrentPreset}
+                        >
+                          <SaveIcon size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                      {savedSel ? (
+                        <Tooltip
+                          label={t('animator.harness.deleteSavedSavedSel', {
+                            savedSel,
+                          })}
+                        >
+                          <ActionIcon
+                            size="lg"
+                            color={dangerColor}
+                            aria-label={t('animator.harness.deleteSavedPreset')}
+                            onClick={() => deleteSavedPreset(savedSel)}
+                          >
+                            <DeleteIcon size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      ) : null}
+                    </Group>
+                    <Group gap="xs">
+                      <CopyButton value={JSON.stringify(editDoc, null, 2)}>
+                        {({ copied, copy }) => (
+                          <Button size="xs" variant="light" onClick={copy}>
+                            {copied ? t('common.copied') : t('animator.harness.copyJSON')}
+                          </Button>
+                        )}
+                      </CopyButton>
+                      <CopyButton value={jlHandsExport}>
+                        {({ copied, copy }) => (
+                          <Tooltip label={t('animator.harness.jugglingLabHands')}>
+                            <Button
+                              size="xs"
+                              variant="light"
+                              leftSection={<ExportIcon size={12} />}
+                              onClick={copy}
+                            >
+                              {copied ? t('common.copied') : t('animator.harness.jLHands')}
+                            </Button>
+                          </Tooltip>
+                        )}
+                      </CopyButton>
+                      <Tooltip label="Load a Juggling Lab pattern written in JML">
                         <Button
                           size="xs"
                           variant="light"
-                          leftSection={<ExportIcon size={12} />}
-                          onClick={copy}
+                          leftSection={<UploadIcon size={12} />}
+                          onClick={() => setJmlOpen(true)}
                         >
-                          {copied ? t('common.copied') : t('animator.harness.jLHands')}
+                          Import JML
                         </Button>
                       </Tooltip>
-                    )}
-                  </CopyButton>
-                  <Tooltip label="Load a Juggling Lab pattern written in JML">
-                    <Button
-                      size="xs"
-                      variant="light"
-                      leftSection={<UploadIcon size={12} />}
-                      onClick={() => setJmlOpen(true)}
-                    >
-                      Import JML
-                    </Button>
-                  </Tooltip>
-                  <Button
-                    size="xs"
-                    variant="subtle"
-                    onClick={() => {
-                      setEditSel(null)
-                      setJmlNote(null)
-                      setEditDoc(baseEditDoc())
-                    }}
-                  >
-                    {t('common.reset')}
-                  </Button>
-                </Group>
-                {jmlNote ? (
-                  <Text size="xs" c={warningColor}>
-                    {jmlNote}
-                  </Text>
-                ) : null}
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        onClick={() => {
+                          setEditSel(null)
+                          setJmlNote(null)
+                          setEditDoc(baseEditDoc())
+                        }}
+                      >
+                        {t('common.reset')}
+                      </Button>
+                    </Group>
+                    {jmlNote ? (
+                      <Text size="xs" c={warningColor}>
+                        {jmlNote}
+                      </Text>
+                    ) : null}
+                  </>
+                )}
               </Stack>
             </Paper>
           ) : null}
-
-          <Drawer
-            opened={rulesOpen}
-            onClose={() => setRulesOpen(false)}
-            position="right"
-            size="lg"
-            title="Moves on chosen throws"
-          >
-            <ChoreoRulesPanel
-              rules={rules}
-              onChange={setRules}
-              preview={previewRules}
-              tempo={tempo}
-              onHover={setHoveredRule}
-              touches={touches}
-            />
-          </Drawer>
 
           <Drawer
             opened={pickingFor !== null}
@@ -2320,24 +2340,63 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
           </Paper>
         ) : null}
       </Flex>
-      {timelineOn && sim && simInput ? (
-        <Paper p="xs" radius={0} mah="30dvh" style={{ overflowY: 'auto', flexShrink: 0 }}>
-          <EventTimelinePanel
-            sim={sim}
-            input={simInput}
-            motion={motion}
-            dwellPct={dwellPct}
-            tempo={tempo}
-            beatNow={beatNow}
-            onSeek={(beat) =>
-              clipDrives ? clipRef.current?.seekBeat(beat) : animatorRef.current?.seekBeats(beat)
-            }
-            onPick={() => (clipDrives ? clipRef.current?.pause() : setPlaying(false))}
-            onAddRule={(rule) => setRules((r) => [...r, rule])}
-            hoveredRule={hoveredRule}
-            onTouches={setTouches}
-            {...(review && { remarks: review.remarks, onRemarksChange: review.onRemarksChange })}
-          />
+      {/* Under the stage, so it stays in view: the events on a timeline, and the
+          moves on chosen throws beside them, whose events the timeline lights. */}
+      {showTimeline || rulesOpen ? (
+        <Paper p="xs" radius={0} style={{ flexShrink: 0 }}>
+          <Flex gap="md" direction={{ base: 'column', md: 'row' }} align="stretch">
+            {showTimeline ? (
+              <div style={{ flex: 1, minWidth: 0, maxHeight: '32dvh', overflowY: 'auto' }}>
+                <EventTimelinePanel
+                  sim={sim}
+                  input={simInput}
+                  motion={motion}
+                  dwellPct={dwellPct}
+                  tempo={tempo}
+                  beatNow={beatNow}
+                  onSeek={(beat) =>
+                    clipDrives
+                      ? clipRef.current?.seekBeat(beat)
+                      : animatorRef.current?.seekBeats(beat)
+                  }
+                  onPick={() => (clipDrives ? clipRef.current?.pause() : setPlaying(false))}
+                  onAddRule={(rule) => setRules((r) => [...r, rule])}
+                  hoveredRule={hoveredRule}
+                  onTouches={setTouches}
+                  {...(review && {
+                    remarks: review.remarks,
+                    onRemarksChange: review.onRemarksChange,
+                  })}
+                />
+              </div>
+            ) : null}
+            {rulesOpen ? (
+              <Stack
+                gap={4}
+                w={{ base: '100%', md: showTimeline ? 460 : '100%' }}
+                style={{ flexShrink: 0, maxHeight: '32dvh', overflowY: 'auto' }}
+              >
+                <Group justify="space-between" wrap="nowrap">
+                  <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                    Moves on chosen throws
+                  </Text>
+                  <CloseButton
+                    size="sm"
+                    aria-label="Close the moves"
+                    onClick={() => setRulesOpen(false)}
+                  />
+                </Group>
+                <ChoreoRulesPanel
+                  rules={rules}
+                  onChange={setRules}
+                  preview={previewRules}
+                  tempo={tempo}
+                  onHover={setHoveredRule}
+                  touches={touches}
+                />
+              </Stack>
+            ) : null}
+          </Flex>
         </Paper>
       ) : null}
     </Flex>
