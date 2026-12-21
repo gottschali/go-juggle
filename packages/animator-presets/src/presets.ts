@@ -3,7 +3,7 @@ import { JL_PRESETS, JML_PRESETS } from './jlPresets'
 
 const HAND_ROLLED: Record<string, Preset> = {
   cascade: {
-    label: 'Cascade (auto)',
+    label: 'Standard',
     period: 2,
     fn: (hand) => {
       const s = hand === 0 ? 1 : -1
@@ -65,7 +65,7 @@ const HAND_ROLLED: Record<string, Preset> = {
     },
   },
   factory: {
-    label: 'Factory (42 carry variant)',
+    label: 'Factory',
     period: 4,
     note: "left hand drags its '2' across the top and releases into a solved drop; right runs two columns. Auto-configures 42, slow tempo, long dwell.",
     auto: { pattern: '42', dwell: 1.6, tempo: 2.8 },
