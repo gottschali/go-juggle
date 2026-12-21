@@ -21,7 +21,7 @@ func TestRecordsShowOnlyOnThePlainPattern(t *testing.T) {
 	}
 	plain, styled, linked := create(nil), create(new("Mills Mess")), create(new("Cascade"))
 	must.OK(tricks.AddLink(ctx, owner.ID, linked.ID, newTestUUID(t), dbgen.LinkKindSource,
-		"https://www.juggling-records.com/pattern?p=1", new("Juggling Records")))(t)
+		"https://www.juggling-records.com/pattern?p=1", new("Juggling Records"), nil))(t)
 
 	save := func(prop string, best int) {
 		require.NoError(t, NewRecordService(q).Save(ctx, "3", prop, recordsync.Records{Catches: &recordsync.Best{

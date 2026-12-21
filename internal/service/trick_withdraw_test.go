@@ -22,7 +22,7 @@ func TestWithdrawTrickPublicationRestoresOwnershipAndKeepsPublicationHistory(t *
 	author, reader := createTestUser(t, q), createTestUser(t, q)
 	private := must.OK(s.Create(ctx, author.ID, newTestUUID(t), named("Owned trick")))(t)
 	related := must.OK(s.Create(ctx, author.ID, newTestUUID(t), named("Related trick")))(t)
-	link := must.OK(s.AddLink(ctx, author.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/trick", nil))(t)
+	link := must.OK(s.AddLink(ctx, author.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/trick", nil, nil))(t)
 	ref := must.OK(s.AddReference(ctx, author.ID, private.ID, newTestUUID(t), related.ID, dbgen.RefKindRelated))(t)
 	must.OK(s.SetNote(ctx, author.ID, private.ID, new("Personal note"), nil))(t)
 	for range limits.PublicationsPerAccount - 1 {

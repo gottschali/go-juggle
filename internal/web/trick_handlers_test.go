@@ -226,9 +226,14 @@ func (f *fakeTricks) ListLinks(_ context.Context, user, trickID pgtype.UUID) ([]
 	return []dbgen.TrickLink{{Kind: dbgen.LinkKindSource, Url: "https://example.com"}}, f.err
 }
 
-func (f *fakeTricks) AddLink(_ context.Context, _, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error) {
+func (f *fakeTricks) AddLink(_ context.Context, _, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string, startSeconds *int32) (dbgen.TrickLink, error) {
 	f.record("AddLink", trickID, id, kind, url, text(label))
 	return dbgen.TrickLink{ID: id, Kind: kind, Url: url}, f.err
+}
+
+func (f *fakeTricks) SetLinkStart(_ context.Context, _, trickID, linkID pgtype.UUID, startSeconds *int32) (dbgen.TrickLink, error) {
+	f.record("SetLinkStart", trickID, linkID)
+	return dbgen.TrickLink{ID: linkID, Kind: dbgen.LinkKindMedia}, f.err
 }
 
 func (f *fakeTricks) RemoveLink(_ context.Context, _, trickID, linkID pgtype.UUID) error {
@@ -409,6 +414,8 @@ func TestTrickRoutes(t *testing.T) {
 		{name: "a link twice", method: post, path: trick + "/links",
 			body:   map[string]any{"id": link, "kind": "source", "url": "https://example.com"},
 			status: http.StatusConflict, calls: []string{"AddLink " + testTrick + " " + link + " source https://example.com -"}, err: service.ErrLinkExists},
+		{name: "negative start", method: post, path: trick + "/links", body: map[string]any{"id": link, "kind": "media", "url": "https://example.com/v", "startSeconds": -1}, status: http.StatusUnprocessableEntity, problem: "body.startSeconds"},
+		{name: "clear start", method: http.MethodPut, path: trick + "/links/" + link + "/start", body: map[string]any{"startSeconds": nil}, status: http.StatusOK, calls: []string{"SetLinkStart " + testTrick + " " + link}},
 		{name: "removing a link", method: http.MethodDelete, path: trick + "/links/" + link,
 			status: http.StatusNoContent, calls: []string{"RemoveLink " + testTrick + " " + link}},
 

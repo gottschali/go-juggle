@@ -27,7 +27,7 @@ func TestUseCommunityPreservesCatalogAndResolvesOldLinks(t *testing.T) {
 
 	_, err := s.GetDetail(ctx, reader.ID, old.ID)
 	require.ErrorIs(t, err, ErrNotFound, "a private redirect checks destination visibility")
-	must.OK(s.AddLink(ctx, author.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/personal", nil))(t)
+	must.OK(s.AddLink(ctx, author.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/personal", nil, nil))(t)
 	must.OK(s.AddReference(ctx, author.ID, private.ID, newTestUUID(t), target.ID, dbgen.RefKindRelated))(t)
 
 	list := must.OK(lists.Create(ctx, author.ID, newTestUUID(t), ListFields{Name: "Practice", Visibility: dbgen.ListVisibilityPublic}))(t)
@@ -176,7 +176,7 @@ func TestModeratorMergeMovesPublicDataWithoutChangingTheTarget(t *testing.T) {
 		Siteswap: "441", Name: new("Variant name"),
 	}))(t)
 	const sourceLink = "https://example.test/source"
-	must.OK(s.AddLink(ctx, author.ID, src.ID, newTestUUID(t), dbgen.LinkKindSource, sourceLink, nil))(t)
+	must.OK(s.AddLink(ctx, author.ID, src.ID, newTestUUID(t), dbgen.LinkKindSource, sourceLink, nil, nil))(t)
 	src = must.OK(s.Publish(ctx, author, src.ID, "Variant name", ""))(t)
 	target := must.OK(s.Create(ctx, other.ID, newTestUUID(t), TrickFields{
 		Siteswap: "441", Name: new("Correct name"),

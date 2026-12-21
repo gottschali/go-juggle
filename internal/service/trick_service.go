@@ -528,13 +528,14 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 		for _, l := range links {
 			linkID := newV7()
 			if _, err := q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
-				ID:        linkID,
-				TrickID:   newID,
-				Kind:      l.Kind,
-				Url:       l.Url,
-				Label:     l.Label,
-				CreatedAt: now,
-				CreatedBy: user,
+				ID:           linkID,
+				TrickID:      newID,
+				Kind:         l.Kind,
+				Url:          l.Url,
+				Label:        l.Label,
+				StartSeconds: l.StartSeconds,
+				CreatedAt:    now,
+				CreatedBy:    user,
 			}); err != nil {
 				return fmt.Errorf("trick: fork: copy link: %w", err)
 			}
@@ -603,25 +604,45 @@ func (s *TrickService) ListLinks(ctx context.Context, user, trickID pgtype.UUID)
 }
 
 // AddLink attaches a link to a trick owner owns.
-func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error) {
+func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string, startSeconds *int32) (dbgen.TrickLink, error) {
 	return writeOwnedTrick(ctx, s, owner, trickID, func(q *dbgen.Queries) (dbgen.TrickLink, error) {
+		if startSeconds != nil && (*startSeconds < 0 || kind != dbgen.LinkKindMedia) {
+			return dbgen.TrickLink{}, ErrLinkStart
+		}
 		url, err := ValidateLinkURL(url)
 		if err != nil {
 			return dbgen.TrickLink{}, err
 		}
 		link, err := q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
-			ID:        id,
-			TrickID:   trickID,
-			Kind:      kind,
-			Url:       url,
-			Label:     optionalText(label),
-			CreatedAt: requiredTimestamptz(time.Now()),
-			CreatedBy: owner,
+			ID:           id,
+			TrickID:      trickID,
+			Kind:         kind,
+			Url:          url,
+			Label:        optionalText(label),
+			StartSeconds: optionalInt4(startSeconds),
+			CreatedAt:    requiredTimestamptz(time.Now()),
+			CreatedBy:    owner,
 		})
 		if err != nil {
 			return dbgen.TrickLink{}, dbError("trick: add link", err)
 		}
 		return link, nil
+	})
+}
+
+var ErrLinkStart = errors.New("start time must be nonnegative and on a media link")
+
+// SetLinkStart changes or clears the cue on one media link.
+func (s *TrickService) SetLinkStart(ctx context.Context, owner, trickID, linkID pgtype.UUID, startSeconds *int32) (dbgen.TrickLink, error) {
+	return writeOwnedTrick(ctx, s, owner, trickID, func(q *dbgen.Queries) (dbgen.TrickLink, error) {
+		if startSeconds != nil && *startSeconds < 0 {
+			return dbgen.TrickLink{}, ErrLinkStart
+		}
+		link, err := q.SetTrickLinkStart(ctx, dbgen.SetTrickLinkStartParams{TrickID: trickID, ID: linkID, StartSeconds: optionalInt4(startSeconds)})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.TrickLink{}, ErrNotFound
+		}
+		return link, err
 	})
 }
 

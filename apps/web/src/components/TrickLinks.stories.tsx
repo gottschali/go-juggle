@@ -27,6 +27,7 @@ export const InstagramMedia: Story = {
             id: '01960000-0000-7000-8000-000000000202',
             kind: 'media',
             label: 'Post',
+            startSeconds: 5,
             url: 'https://www.instagram.com/p/Dbk8tuHool_/',
           },
           {
@@ -60,5 +61,38 @@ export const InstagramMedia: Story = {
     } else {
       await expect(canvas.queryByTitle('Reel')).toBeNull()
     }
+  },
+}
+
+/** The same link can be retimed without removing it or changing its label. */
+export const EditVideoStart: Story = {
+  args: { editing: true },
+  beforeEach: ({ msw }) => {
+    const video = {
+      id: '01960000-0000-7000-8000-000000000204',
+      kind: 'media' as const,
+      label: 'Tutorial',
+      url: 'https://example.org/video.mp4',
+    }
+    let startSeconds: number | undefined = 0
+    msw.use(
+      http.get('/tricks/{id}/links', ({ response }) =>
+        response(200).json([{ ...video, startSeconds }]),
+      ),
+      http.put('/tricks/{id}/links/{linkId}/start', async ({ request, response }) => {
+        startSeconds = (await request.json()).startSeconds ?? undefined
+        return response(200).json({ ...video, startSeconds })
+      }),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    const field = await canvas.findByDisplayValue('0:00')
+    await userEvent.clear(field)
+    await userEvent.type(field, '1:25')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByRole('link', { name: '1:25 · Tutorial' })).toHaveAttribute(
+      'href',
+      'https://example.org/video.mp4#t=85',
+    )
   },
 }

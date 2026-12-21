@@ -594,6 +594,7 @@ type Querier interface {
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
 	SetTrickLibraryArchived(ctx context.Context, arg SetTrickLibraryArchivedParams) (TrickLibrary, error)
 	SetTrickLinkCreator(ctx context.Context, arg SetTrickLinkCreatorParams) error
+	SetTrickLinkStart(ctx context.Context, arg SetTrickLinkStartParams) (TrickLink, error)
 	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickListMode(ctx context.Context, arg SetTrickListModeParams) (TrickList, error)

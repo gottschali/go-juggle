@@ -42,9 +42,9 @@ func TestConstraintErrors(t *testing.T) {
 
 	t.Run("link", func(t *testing.T) {
 		const url = "https://example.com/cascade"
-		_, err := tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil)
+		_, err := tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil, nil)
 		require.NoError(t, err, "add link")
-		_, err = tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil)
+		_, err = tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil, nil)
 		require.ErrorIs(t, err, ErrLinkExists)
 	})
 

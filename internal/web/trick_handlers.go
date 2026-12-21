@@ -185,7 +185,8 @@ type trickService interface {
 	SharedCommunityMatches(ctx context.Context, viewer, id pgtype.UUID) ([]service.PublicationMatch, error)
 	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error)
 	ListLinks(ctx context.Context, user, trickID pgtype.UUID) ([]dbgen.TrickLink, error)
-	AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error)
+	AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string, startSeconds *int32) (dbgen.TrickLink, error)
+	SetLinkStart(ctx context.Context, owner, trickID, linkID pgtype.UUID, startSeconds *int32) (dbgen.TrickLink, error)
 	RemoveLink(ctx context.Context, owner, trickID, linkID pgtype.UUID) error
 	ListReferences(ctx context.Context, user, trickID pgtype.UUID) ([]service.Reference, error)
 	AddReference(ctx context.Context, owner, fromID, id, toID pgtype.UUID, kind dbgen.RefKind) (dbgen.TrickReference, error)
@@ -219,14 +220,15 @@ func toPublicationMatchBody(match service.PublicationMatch) publicationMatchBody
 }
 
 type linkBody struct {
-	ID    ID      `json:"id"`
-	Kind  string  `json:"kind" enum:"source,media" doc:"source: where the trick is documented or taught; media: an animation or video of it"`
-	URL   string  `json:"url"`
-	Label *string `json:"label"`
+	ID           ID      `json:"id"`
+	Kind         string  `json:"kind" enum:"source,media" doc:"source: where the trick is documented or taught; media: an animation or video of it"`
+	URL          string  `json:"url"`
+	Label        *string `json:"label"`
+	StartSeconds *int32  `json:"startSeconds,omitempty"`
 }
 
 func toLinkBody(l dbgen.TrickLink) linkBody {
-	return linkBody{ID: ID(l.ID), Kind: string(l.Kind), URL: l.Url, Label: pgText(l.Label)}
+	return linkBody{ID: ID(l.ID), Kind: string(l.Kind), URL: l.Url, Label: pgText(l.Label), StartSeconds: pgInt4Optional(l.StartSeconds)}
 }
 
 type referenceBody struct {
@@ -824,10 +826,11 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
-			ID    NewID   `json:"id"`
-			Kind  string  `json:"kind" enum:"source,media"`
-			URL   string  `json:"url" format:"uri" pattern:"^https?://"`
-			Label *string `json:"label,omitempty"`
+			ID           NewID   `json:"id"`
+			Kind         string  `json:"kind" enum:"source,media"`
+			URL          string  `json:"url" format:"uri" pattern:"^https?://"`
+			Label        *string `json:"label,omitempty"`
+			StartSeconds *int32  `json:"startSeconds,omitempty" minimum:"0"`
 		}
 	}) (*output[linkBody], error) {
 		label := input.Body.Label
@@ -835,7 +838,23 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 			label = nil
 		}
 		return render(toLinkBody)(tricks.AddLink(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.ID.UUID(),
-			dbgen.LinkKind(input.Body.Kind), input.Body.URL, label))
+			dbgen.LinkKind(input.Body.Kind), input.Body.URL, label, input.Body.StartSeconds))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-trick-link-start",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/links/{linkId}/start",
+		Summary:     "Set or clear a media link's start time",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID     ID `path:"id"`
+		LinkID ID `path:"linkId"`
+		Body   struct {
+			StartSeconds *int32 `json:"startSeconds" nullable:"true" minimum:"0"`
+		}
+	}) (*output[linkBody], error) {
+		return render(toLinkBody)(tricks.SetLinkStart(ctx, currentUser(ctx).ID, input.ID.UUID(), input.LinkID.UUID(), input.Body.StartSeconds))
 	})
 
 	huma.Register(api, huma.Operation{
