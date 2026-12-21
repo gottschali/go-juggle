@@ -1,0 +1,45 @@
+import type { Segment } from '@gojuggle/animator-core'
+import { Object3D, Vector3 } from 'three'
+import { expect, it } from 'vitest'
+import { poseProp, resolveProp } from './mount'
+import type { SpinAxis } from './types'
+
+const flight: Segment = { kind: 'flight', t0: 0, t1: 1, height: 3, p0: [0, 0, 0], p1: [0, 0, 0] }
+const carry: Segment = { kind: 'carry', t0: 1, t1: 2, pts: [], flightIn: flight }
+
+function club(axis: SpinAxis, reverse = false) {
+  const spin = { axis, reverse }
+  return resolveProp(
+    { type: 'club', colors: [], overrides: {}, clubSpin: spin, ringSpin: spin },
+    { id: 0, orbit: 0 },
+  )
+}
+
+it.each(['x', 'y', 'z'] as const)(
+  'keeps the balance point on the flight path for %s spins',
+  (axis) => {
+    for (const reverse of [false, true]) {
+      const prop = club(axis, reverse)
+      const balance = new Vector3(0, 0, -16.5)
+      const released = balance.clone().applyQuaternion(prop.pose)
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const mesh = new Object3D()
+        const track = new Vector3(10 * t, 2, 80 * t * (1 - t))
+        mesh.position.copy(track)
+        poseProp(mesh, flight, t, prop)
+        const center = mesh.localToWorld(balance.clone())
+        expect(center.distanceTo(track.clone().add(released))).toBeLessThan(1e-9)
+        if (t === 0 || t === 1) expect(mesh.position.distanceTo(track)).toBeLessThan(1e-9)
+        if (t === 0.5) expect(mesh.position.distanceTo(track)).toBeCloseTo(33)
+      }
+    }
+  },
+)
+
+it('keeps the grip in the hand during the catch dip and on track for flats', () => {
+  const mesh = new Object3D()
+  poseProp(mesh, carry, 1.25, club('x'))
+  expect(mesh.position.length()).toBe(0)
+  poseProp(mesh, flight, 0.5, club('none'))
+  expect(mesh.position.length()).toBe(0)
+})
