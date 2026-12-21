@@ -27,7 +27,14 @@ import { readJugglingGif } from '../lib/gifChoreo'
 import { trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
 import { TrickAnimationBar } from './TrickAnimationBar'
-import { symmetryOf, viaIndexAt, withMirror } from '../lib/choreoEditing'
+import { symmetryOf, withMirror } from '../lib/choreoEditing'
+import {
+  editorHandles,
+  moveHandle,
+  pointId,
+  withPlayedVia,
+  type EventFocus,
+} from '../lib/editorHandles'
 import { LIBRARY_TILES, MODIFIER_ICONS, previewMotion } from '../lib/libraryTiles'
 import { ChoreoRulesPanel } from './ChoreoRulesPanel'
 import { MoveGrid } from './MoveGrid'
@@ -106,14 +113,14 @@ import {
   type Icon,
 } from '../icons'
 import {
-  insertChoreoVia,
+  withChoreoPoint,
   PatternAnimator,
   type ChoreoEditState,
   type ChoreoPointRef,
   type PatternAnimatorRef,
   type PropInfo,
 } from '@gojuggle/animator-react'
-import { MODIFIERS, PRESETS, type MotionSettings } from '@gojuggle/animator-presets'
+import { docOf, MODIFIERS, PRESETS, specFor, type MotionSettings } from '@gojuggle/animator-presets'
 import {
   choreoSlotOf,
   dwellBeatsToPct,
@@ -759,44 +766,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     },
     [symmetry.on, symmetry.shift],
   )
-  // A click on a hand path: a point there, on the way of the event it is on
-  // (all the events sharing its slot, or that event alone with points for
-  // each event), between the points it falls between.
-  const handleEditAdd = useCallback(
-    (spot: EditorPathSpot) => {
-      if (!editDoc || !simInput) return
-      const slot = choreoSlotOf(editDoc, simInput, spot.hand, spot.beat)
-      const slots = editDoc.events[spot.hand]
-      const e = slots[slot]
-      if (!e) return
-      const [from, to] =
-        spot.part === 'carryVia' ? [e.cat, e.thr] : [e.thr, slots[(slot + 1) % slots.length].cat]
-      // on the grid, or to the centimetre as Simplify leaves points
-      const step = grid > 0 ? grid : 1
-      const pos = spot.pos.map((c) => Math.round(c / step) * step) as Vec3
-      const index = viaIndexAt(from, e[spot.part], to, pos)
-      handleEditChange(insertChoreoVia(editDoc, { hand: spot.hand, slot }, spot.part, index, pos), {
-        hand: spot.hand,
-        slot,
-        kind: spot.part,
-        index,
-      })
-    },
-    [editDoc, simInput, handleEditChange, grid],
-  )
-  const choreoEdit = useMemo<ChoreoEditState | undefined>(
-    () =>
-      editDoc
-        ? {
-            doc: editDoc,
-            selected: editSel,
-            onChange: handleEditChange,
-            onAdd: handleEditAdd,
-            grid,
-          }
-        : undefined,
-    [editDoc, editSel, handleEditChange, handleEditAdd, grid],
-  )
   // The doc a fresh/reset editor should show: a loaded saved preset if one is
   // active, otherwise the pattern's own movement or the code preset, with
   // the modifiers drawn in.
@@ -971,6 +940,99 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
         ? { choreo: editDoc, styles, rules }
         : { preset, choreo: choreo ?? undefined, modifiers, styles, rules },
     [editDoc, styles, rules, preset, choreo, modifiers],
+  )
+
+  // The editor's handles where the animation has the points (editorHandles):
+  // a move's own catch or way among them, each changing what set it. A hold
+  // picked on the timeline shows that event's alone.
+  // (for the pattern it was picked on)
+  const [focusPicked, setEventFocus] = useState<(EventFocus & { pattern: string }) | null>(null)
+  const eventFocus = focusPicked?.pattern === applied ? focusPicked : null
+  const [handleSel, setHandleSel] = useState<string | null>(null)
+  const edited = useMemo(() => {
+    if (!editDoc || !simInput) return null
+    const spec = specFor(simInput, motion)
+    const docRules = docOf(motion, simInput.fullPeriod).rules.length
+    return {
+      spec,
+      handles: editorHandles(editDoc, spec, simInput, rules, docRules, eventFocus),
+    }
+  }, [editDoc, simInput, motion, rules, eventFocus])
+  const selectedHandle = edited?.handles.find((h) => h.id === handleSel)
+  const moveEditHandle = useCallback(
+    (id: string, pos: Vec3) => {
+      const h = edited?.handles.find((x) => x.id === id)
+      if (!h || !editDoc) return
+      setHandleSel(id)
+      const next = moveHandle(h, pos, editDoc, rules, withChoreoPoint)
+      if ('rules' in next) {
+        setEditSel(null)
+        setRules(next.rules)
+      } else handleEditChange(next.doc, next.ref)
+    },
+    [edited, editDoc, rules, handleEditChange],
+  )
+  // A click on a hand path: a point there, on the way of the event it is on
+  // (all the events sharing its slot, or that event alone with points for
+  // each event), where the animation passes, between the points it falls between.
+  const handleEditAdd = useCallback(
+    (spot: EditorPathSpot) => {
+      if (!editDoc || !simInput || !edited) return
+      const slot = choreoSlotOf(editDoc, simInput, spot.hand, spot.beat)
+      const slots = editDoc.events[spot.hand]
+      const e = slots[slot]
+      const playedAll = edited.spec.events[spot.hand]
+      const i = playedAll.findIndex(
+        (x) =>
+          (((x.beat - spot.beat) % edited.spec.cycle) + edited.spec.cycle) % edited.spec.cycle ===
+          0,
+      )
+      if (!e || i < 0) return
+      const p = playedAll[i]
+      const carry = spot.part === 'carryVia'
+      const ends = carry
+        ? { from: e.cat, to: e.thr }
+        : { from: e.thr, to: slots[(slot + 1) % slots.length].cat }
+      const played = carry
+        ? { from: p.cat, to: p.thr }
+        : { from: p.thr, to: playedAll[(i + 1) % playedAll.length].cat }
+      // on the grid, or to the centimetre as Simplify leaves points
+      const step = grid > 0 ? grid : 1
+      const pos = spot.pos.map((c) => Math.round(c / step) * step) as Vec3
+      const { index, vias } = withPlayedVia(pos, e[spot.part], ends, played)
+      const ref: ChoreoPointRef = { hand: spot.hand, slot, kind: spot.part, index }
+      handleEditChange(
+        {
+          ...editDoc,
+          events: editDoc.events.map((hs, h) =>
+            h !== spot.hand ? hs : hs.map((x, k) => (k === slot ? { ...x, [spot.part]: vias } : x)),
+          ),
+        },
+        ref,
+      )
+      setHandleSel(pointId(ref))
+    },
+    [editDoc, simInput, edited, handleEditChange, grid],
+  )
+  const choreoEdit = useMemo<ChoreoEditState | undefined>(
+    () =>
+      editDoc
+        ? {
+            doc: editDoc,
+            selected: editSel,
+            onChange: handleEditChange,
+            onAdd: handleEditAdd,
+            grid,
+            ...(edited && {
+              handles: {
+                points: edited.handles.map(({ id, kind, hand, pos }) => ({ id, kind, hand, pos })),
+                selectedId: handleSel,
+                onMove: moveEditHandle,
+              },
+            }),
+          }
+        : undefined,
+    [editDoc, editSel, handleEditChange, handleEditAdd, grid, edited, handleSel, moveEditHandle],
   )
   // The movement read from a GIF of the pattern, into the editor to correct.
   const readClipMovement = (gif: GifFrames) => {
@@ -1972,6 +2034,25 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                 </Group>
                 {editorCollapsed ? null : (
                   <>
+                    {eventFocus ? (
+                      <Group gap={4} wrap="nowrap">
+                        <Text size="xs" flex={1}>
+                          Points of the {eventFocus.hand === 0 ? 'right' : 'left'} hand&apos;s hold
+                          picked on the timeline
+                        </Text>
+                        <CloseButton
+                          size="sm"
+                          aria-label="Show every event's points"
+                          onClick={() => setEventFocus(null)}
+                        />
+                      </Group>
+                    ) : null}
+                    {selectedHandle?.target.kind === 'rule' ? (
+                      <Text size="xs" c="dimmed">
+                        Set by move {selectedHandle.target.rule + 1}: dragging it changes the move,
+                        for every throw it is on.
+                      </Text>
+                    ) : null}
                     <ChoreoEditorPanel
                       doc={editDoc}
                       selected={editSel}
@@ -2433,7 +2514,12 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       ? clipRef.current?.seekBeat(beat)
                       : animatorRef.current?.seekBeats(beat)
                   }
-                  onPick={() => (clipDrives ? clipRef.current?.pause() : setPlaying(false))}
+                  onPick={(e) => {
+                    if (clipDrives) clipRef.current?.pause()
+                    else setPlaying(false)
+                    if (sim && e.at !== null)
+                      setEventFocus({ hand: e.lane, beat: sim.loop.start + e.at, pattern: applied })
+                  }}
                   onAddRule={(rule) => setRules((r) => [...r, rule])}
                   hoveredRule={hoveredRule}
                   onTouches={setTouches}
