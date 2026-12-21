@@ -868,6 +868,21 @@ function resolved(
 /** The beat a preset is asked about for a hand's throw at `beat`, as sim.ts' choreoBeat. */
 const slotBeatOf = (hand: number, beat: number, slot: number) => 2 * Math.floor(beat / slot) + hand
 
+/**
+ * The slot of a movement (EventChoreo) that `hand`'s event throwing at sim
+ * beat `beat` of `input` is moved by: what an editor changes for a point
+ * picked on that event's way.
+ */
+export function choreoSlotOf(
+  doc: EventChoreo,
+  input: SimInput,
+  hand: number,
+  beat: number,
+): number {
+  const slotBeat = slotBeatOf(hand, Math.round(beat), slotBeats(input, hand))
+  return Math.floor(mod(slotBeat - hand, doc.period) / 2) % doc.events[hand].length
+}
+
 interface Pending {
   hand: number
   beat: number

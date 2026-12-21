@@ -44,11 +44,21 @@ export const MirroredVia: Story = {
   },
 }
 
-/** A movement that already has a slot for every event of its pattern: nothing left to spread. */
+/** A movement shared by the pattern's events: Each event gives every event its own points. */
+export const PointsForEachEvent: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Each event'))
+    const [doc] = (args.onChange as ReturnType<typeof fn>).mock.calls[0]
+    expect(doc.period).toBe(6)
+    expect(doc.events[0]).toHaveLength(3)
+  },
+}
+
+/** A movement that already has a slot for every event of its pattern: nothing to choose. */
 export const EveryEventItsSlot: Story = {
   args: { fullPeriod: 2 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'A slot per event' })).toBeDisabled()
+    await expect(canvas.queryByText('Points for')).toBeNull()
   },
 }
 

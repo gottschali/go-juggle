@@ -115,6 +115,7 @@ export {
   type Rule,
   type RuleRef,
   type Selector,
+  choreoSlotOf,
 } from './choreoDoc'
 export {
   crEval,

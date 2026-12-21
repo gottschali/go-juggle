@@ -20,6 +20,7 @@ import {
   type CameraView,
   type AnimatorTiming,
   type EditorState,
+  type EditorPathSpot,
   type FigureStyle,
   type EditorPoint,
   type EditorPointKind,
@@ -53,6 +54,12 @@ export interface ChoreoEditState {
   /** Currently-selected point (from the host panel); the matching handle is highlighted. */
   selected?: ChoreoPointRef | null
   onChange: (next: EventChoreo, changed: ChoreoPointRef) => void
+  /**
+   * A click on a hand path: the host may add a point there (the spot says
+   * which hand, the throw of the event whose way it is on, and where).
+   * Left out, the paths offer none.
+   */
+  onAdd?: (spot: EditorPathSpot) => void
 }
 
 const MARKED_KINDS = new Set(['reach', 'collision', 'arms'])
@@ -327,14 +334,16 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     const buildKeyRef = useRef<string | null>(null)
     const editDoc = choreoEdit?.doc
     const editOnChange = choreoEdit?.onChange
+    const editOnAdd = choreoEdit?.onAdd
     const editSelected = choreoEdit?.selected ?? null
     // The host's callbacks, read when a build finishes rather than rebuilding
     // when they change: a host that passes a new function each render (an
     // inline arrow) would otherwise rebuild, and so restart the animation,
     // on every render, and each build's callbacks render it again.
-    const callbacks = useRef({ onError, onWarnings, onProps, onSim, editOnChange })
-    callbacks.current = { onError, onWarnings, onProps, onSim, editOnChange }
+    const callbacks = useRef({ onError, onWarnings, onProps, onSim, editOnChange, editOnAdd })
+    callbacks.current = { onError, onWarnings, onProps, onSim, editOnChange, editOnAdd }
     const hasEditOnChange = editOnChange !== undefined
+    const hasEditOnAdd = editOnAdd !== undefined
     // The current pattern's throws by beat, and the host's callback, read
     // by the animator's beat callback, which is set once at mount.
     const throwsRef = useRef<SimThrow[][]>([])
@@ -507,6 +516,9 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
             const changed = parsePointId(id)
             callbacks.current.editOnChange?.(withChoreoPoint(editDoc, changed, pos), changed)
           },
+          ...(hasEditOnAdd && {
+            onAddPoint: (spot: EditorPathSpot) => callbacks.current.editOnAdd?.(spot),
+          }),
         }
         handle?.setEditor({ ...editorRef.current, selectedId: selectedIdRef.current })
       } else {
@@ -520,7 +532,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       onWarnings?.(warnings)
       onProps?.(sim.balls.map((b) => ({ id: b.id, orbit: b.orbit })))
       onSim?.(sim, input)
-    }, [parsed, preset, dwellPct, stylesKey, choreoKey, editDoc, hasEditOnChange])
+    }, [parsed, preset, dwellPct, stylesKey, choreoKey, editDoc, hasEditOnChange, hasEditOnAdd])
 
     useEffect(() => {
       const editor = editorRef.current

@@ -1,4 +1,5 @@
 import {
+  lcm,
   type ChoreoEvent,
   type EventChoreo,
   type SimThrow,
@@ -141,7 +142,7 @@ function shortestRepeat(events: string[]): string[] {
  * the left hand's slot i throws what the right hand's slot i + shift does.
  * 0 for a cascade, half the slots for a box written with a *; null where
  * the pattern isn't symmetric, or the movement has fewer slots than the
- * pattern has events (A slot per event gives it them).
+ * pattern has events (Points for each event gives it them).
  */
 export function mirrorShift(doc: EventChoreo, throws: SimThrow[]): number | null {
   const [right, left] = [
@@ -176,4 +177,57 @@ export function mirrorHandOnto(doc: EventChoreo, from: 0 | 1, shift: number): Ev
   })
   const events = from === 0 ? [src, copied] : [copied, src]
   return { ...doc, events }
+}
+
+/** The beats a movement takes to give every event of a pattern of `fullPeriod` beats its own slot. */
+export const eventPeriod = (doc: EventChoreo, fullPeriod: number) =>
+  lcm(lcm(doc.period, fullPeriod), 2)
+
+/**
+ * The movement on the fewest slots that moves the same: where every event
+ * of a hand repeats one of a shorter cycle (a slot per event nobody has
+ * moved apart yet), that cycle's slots alone. The way back from a slot per
+ * event (expandChoreo).
+ */
+export function sharedChoreo(doc: EventChoreo): EventChoreo {
+  const same = (a: ChoreoEvent, b: ChoreoEvent) => JSON.stringify(a) === JSON.stringify(b)
+  for (let period = 2; period < doc.period; period += 2) {
+    if (doc.period % period !== 0) continue
+    const n = period / 2
+    if (doc.events.every((slots) => slots.every((e, s) => same(e, slots[s % n]))))
+      return { period, events: doc.events.map((slots) => slots.slice(0, n)) }
+  }
+  return doc
+}
+
+const dist2 = (a: Vec3, b: Vec3) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+
+/** The squared distance from p to the segment from a to b. */
+function toSegment2(p: Vec3, a: Vec3, b: Vec3): number {
+  const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  const len2 = dist2(a, b)
+  const u =
+    len2 > 0
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / len2,
+          ),
+        )
+      : 0
+  return dist2(p, [a[0] + u * ab[0], a[1] + u * ab[1], a[2] + u * ab[2]])
+}
+
+/**
+ * Where among a way's points (`vias`, from `from` to `to`) a point at `pos`
+ * goes: before the via that ends the stretch of the way nearest to it.
+ */
+export function viaIndexAt(from: Vec3, vias: Vec3[], to: Vec3, pos: Vec3): number {
+  const pts = [from, ...vias, to]
+  let best = 0
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (toSegment2(pos, pts[i], pts[i + 1]) < toSegment2(pos, pts[best], pts[best + 1])) best = i
+  }
+  return best
 }

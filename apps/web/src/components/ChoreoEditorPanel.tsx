@@ -1,7 +1,6 @@
 import {
   choreoPointAt,
   expandChoreo,
-  lcm,
   simplifyChoreo,
   SIMPLIFY_TOLERANCE_CM,
   type EventChoreo,
@@ -15,13 +14,27 @@ import {
   type ChoreoPointRef,
   type ViaPath,
 } from '@gojuggle/animator-react'
-import { Button, Group, NumberInput, Stack, Switch, Text, Tooltip } from '@mantine/core'
+import {
+  Button,
+  Group,
+  NumberInput,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { dangerColor } from '../colors'
-import { midpoint, mirrorHandOnto, mirrorShift, pointLabel, withMirror } from '../lib/choreoEditing'
-import { AddIcon, CopyIcon, DeleteIcon, SimplifyIcon, SpreadEventsIcon } from '../icons'
-
-/** The beats a movement takes to give every event of a pattern of `fullPeriod` beats its own slot. */
-const eventPeriod = (doc: EventChoreo, fullPeriod: number) => lcm(lcm(doc.period, fullPeriod), 2)
+import {
+  eventPeriod,
+  midpoint,
+  mirrorHandOnto,
+  mirrorShift,
+  pointLabel,
+  sharedChoreo,
+  withMirror,
+} from '../lib/choreoEditing'
+import { AddIcon, CopyIcon, DeleteIcon, SimplifyIcon } from '../icons'
 
 /**
  * The choreography editor's tools beside the scene, where points are
@@ -50,7 +63,7 @@ export function ChoreoEditorPanel({
    */
   mirror: boolean
   onMirrorChange: (on: boolean) => void
-  /** The pattern's full period in beats, for a slot per event; leave out to not offer it. */
+  /** The pattern's full period in beats, for points for each event; leave out to not offer it. */
   fullPeriod?: number
   /** The pattern's throws over its full period, for copying one hand onto the other; leave out to not offer it. */
   throws?: SimThrow[]
@@ -95,7 +108,14 @@ export function ChoreoEditorPanel({
     const next = removeChoreoVia(doc, { ...sel, kind: sel.kind })
     change(next, null, sel)
   }
+  // Whether a change moves every event sharing a slot or only its own: the
+  // movement gets a slot per event, and gives them back while they are alike.
   const spread = fullPeriod ? eventPeriod(doc, fullPeriod) : doc.period
+  const canShare = sharedChoreo(doc).period !== doc.period
+  const scope =
+    spread !== doc.period || canShare || doc.events[0].length > 1
+      ? { value: spread !== doc.period ? 'shared' : 'each', spread, canShare }
+      : null
 
   return (
     <Stack gap="xs">
@@ -165,24 +185,42 @@ export function ChoreoEditorPanel({
           </Group>
         }
       />
+      {scope ? (
+        <Tooltip
+          label={
+            scope.canShare || scope.value === 'shared'
+              ? 'Each event: a change moves only the event it is on, as one hold of a trick. All alike: the events share their points, as in a style.'
+              : "The events' points differ now: they can share again once they are the same."
+          }
+          multiline
+          w={260}
+        >
+          <Group gap={6} wrap="nowrap">
+            <Text size="xs" style={{ whiteSpace: 'nowrap' }}>
+              Points for
+            </Text>
+            <SegmentedControl
+              size="xs"
+              aria-label="Points for"
+              value={scope.value}
+              onChange={(v) =>
+                v === 'each'
+                  ? onChange(expandChoreo(doc, scope.spread), null)
+                  : onChange(sharedChoreo(doc), null)
+              }
+              data={[
+                {
+                  value: 'shared',
+                  label: 'All events alike',
+                  disabled: scope.value === 'each' && !scope.canShare,
+                },
+                { value: 'each', label: 'Each event' },
+              ]}
+            />
+          </Group>
+        </Tooltip>
+      ) : null}
       <Group gap={6}>
-        {fullPeriod ? (
-          <Tooltip
-            label="Gives each of the pattern's events its own points, where the props that share one need different ways"
-            multiline
-            w={240}
-          >
-            <Button
-              size="compact-xs"
-              variant="default"
-              leftSection={<SpreadEventsIcon size={12} />}
-              disabled={spread === doc.period}
-              onClick={() => onChange(expandChoreo(doc, spread), null)}
-            >
-              A slot per event
-            </Button>
-          </Tooltip>
-        ) : null}
         <Tooltip
           label={`Drops the points within ${SIMPLIFY_TOLERANCE_CM} cm of the line between their neighbours and rounds the rest to the centimetre`}
           multiline
@@ -203,7 +241,7 @@ export function ChoreoEditorPanel({
           label={
             'Copies one side over the other, symmetrically: for a trick right on one side only.' +
             (shift === null
-              ? ' This movement needs a slot per event first, or the pattern is not symmetric.'
+              ? ' This movement needs its points for each event first, or the pattern is not symmetric.'
               : shift
                 ? ` The sides are ${shift} slot${shift === 1 ? '' : 's'} apart.`
                 : '')
