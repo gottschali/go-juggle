@@ -948,6 +948,11 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // (for the pattern it was picked on)
   const [focusPicked, setEventFocus] = useState<(EventFocus & { pattern: string }) | null>(null)
   const eventFocus = focusPicked?.pattern === applied ? focusPicked : null
+  // The prop of the hold picked on the timeline, highlighted on the stage
+  // (its path drawn, the others faded) without opening its card; a prop
+  // picked on the stage comes first. Not past the pattern it was picked on.
+  const [timelineProp, setTimelineProp] = useState<{ id: number; pattern: string } | null>(null)
+  const shownTimelineProp = timelineProp?.pattern === applied ? timelineProp.id : null
   const [handleSel, setHandleSel] = useState<string | null>(null)
   const edited = useMemo(() => {
     if (!editDoc || !simInput) return null
@@ -1901,7 +1906,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
               setSimInput(input ?? undefined)
             }}
             onProps={handleProps}
-            selectedProp={selectedProp}
+            selectedProp={selectedProp ?? shownTimelineProp}
             onPickProp={setSelectedProp}
             choreoEdit={choreoEdit}
             onThrows={metronome ? handTick : undefined}
@@ -2043,7 +2048,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                         <CloseButton
                           size="sm"
                           aria-label="Show every event's points"
-                          onClick={() => setEventFocus(null)}
+                          onClick={() => {
+                            setEventFocus(null)
+                            setTimelineProp(null)
+                          }}
                         />
                       </Group>
                     ) : null}
@@ -2517,7 +2525,16 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   onPick={(e) => {
                     if (clipDrives) clipRef.current?.pause()
                     else setPlaying(false)
-                    if (sim && e.at !== null)
+                    if (!sim) return
+                    // the prop the hold holds, drawn out on the stage as a prop picked there is
+                    const end = sim.loop.start + e.end
+                    const held = sim.handSegs[e.lane]?.find(
+                      (seg) =>
+                        seg.kind === 'carry' && seg.props?.length && Math.abs(seg.t1 - end) < 1e-6,
+                    )
+                    const id = held?.kind === 'carry' ? held.props?.[0] : undefined
+                    setTimelineProp(id === undefined ? null : { id, pattern: applied })
+                    if (e.at !== null)
                       setEventFocus({ hand: e.lane, beat: sim.loop.start + e.at, pattern: applied })
                   }}
                   onAddRule={(rule) => setRules((r) => [...r, rule])}
