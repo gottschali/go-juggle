@@ -248,6 +248,10 @@ export interface PatternAnimatorProps {
    * on a beat no hand throws on): what a metronome ticks with.
    */
   onThrows?: (throws: SimThrow[]) => void
+  /** The prop shown as selected, by its id (PropInfo.id): its path drawn, the others faded. */
+  selectedProp?: number | null
+  /** Called when the scene is clicked without a drag, with the prop under the pointer or null; left out, clicks pick nothing. */
+  onPickProp?: (id: number | null) => void
 }
 
 export interface PatternAnimatorRef {
@@ -301,6 +305,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       onSim,
       choreoEdit,
       onThrows,
+      selectedProp = null,
+      onPickProp,
     },
     ref,
   ) {
@@ -338,6 +344,12 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       const byBeat = throwsRef.current
       if (byBeat.length > 0) onThrowsRef.current?.(byBeat[beat % byBeat.length])
     })
+    // Likewise the host's pick callback, behind one function for the scene's
+    // options, which only offer picking while the host listens.
+    const onPickPropRef = useRef(onPickProp)
+    onPickPropRef.current = onPickProp
+    const pickProp = useRef((id: number | null) => onPickPropRef.current?.(id))
+    const picking = onPickProp !== undefined
 
     useEffect(() => {
       const el = mountRef.current
@@ -356,6 +368,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         figure,
         figureUrl,
         onBeat: onBeatRef.current,
+        selectedProp,
+        onPickProp: picking ? pickProp.current : undefined,
       })
       handleRef.current = handle
       return () => {
@@ -380,6 +394,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         figure,
         figureUrl,
         onBeat: onBeatRef.current,
+        selectedProp,
+        onPickProp: picking ? pickProp.current : undefined,
       })
     }, [
       tempo,
@@ -394,6 +410,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       debug,
       figure,
       figureUrl,
+      selectedProp,
+      picking,
     ])
 
     // The pattern read by the engine, apart from the build, so changing the

@@ -62,6 +62,15 @@ const FRAME_STEP_SEC = 1 / 120
 // Fixed beat interval for trace sampling, independent of display refresh
 // rate/tempo/speed -- see the sub-sampling loop in the tick function.
 const TRACE_STEP_BEATS = 0.02
+// The selected prop's whole path: wider than a trace, sampled this finely.
+const SELECTED_PATH_WIDTH_PX = 5
+const SELECTED_PATH_STEP_BEATS = 0.02
+// How faint the props that are not selected, and their traces, are drawn.
+const UNSELECTED_OPACITY = 0.25
+// A click picks the prop within this many pixels of it, so a moving prop is easy to hit.
+const PICK_RADIUS_PX = 28
+// A press that moves further than this is a drag (orbiting), not a click.
+const CLICK_SLOP_PX = 6
 
 // Floor grid palette (the figure's matte gray materials in rig.ts already
 // read fine against either background). `opts.background` carries the exact
@@ -284,7 +293,8 @@ export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
   const ov = prop.overrides[ball.id]
   const type = ov?.type ?? prop.type
   const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
-  const color = ov?.color ?? palette[ball.orbit % palette.length]
+  const color =
+    ov?.color ?? palette[(prop.colorBy === 'prop' ? ball.id : ball.orbit) % palette.length]
   const base = { type, color, dir: 1, turnsForHeight: spinCount, pose: IDENTITY_POSE }
   if (type === 'ball') return { ...base, oriented: false, axis: AXIS_LATERAL }
 
@@ -502,6 +512,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
   const T: ThreeState = { renderer, scene, camera, grid, rig, hands, balls: [], traces: [] }
 
+  // The selected prop's path over the whole loop (opts.selectedProp), drawn
+  // over everything as the traces are; rebuilt by syncSelection.
+  const selectedPathMat = new LineMaterial({
+    color: 0xffffff,
+    linewidth: SELECTED_PATH_WIDTH_PX,
+    depthTest: false,
+    // drawn with the (transparent) traces, so its renderOrder puts it over them
+    transparent: true,
+  })
+  let selectedPath: Line2 | null = null
+  // what the path was built for, so a frame that changes neither keeps it
+  let selectedPathKey: { sim: Sim; id: number } | null = null
+
   const resize = () => {
     const w = el.clientWidth
     const h = el.clientHeight
@@ -511,6 +534,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     // Line2's pixel-space linewidth needs the viewport size to project; keep
     // every live trace material in sync on canvas resizes.
     for (const tr of T.traces) tr.line.material.resolution.set(w, h)
+    selectedPathMat.resolution.set(w, h)
   }
   const ro = new ResizeObserver(resize)
   ro.observe(el)
@@ -526,6 +550,72 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // Per-ball resolved appearance (shape/color/spin), parallel to T.balls;
   // recomputed on setSim and whenever the PropStyle changes.
   let propResolved: ResolvedProp[] = []
+
+  // Shows opts.selectedProp: its path drawn in its color, the other props and
+  // their traces faded, or every prop as it is with none selected. Called
+  // whenever the sim, the selection or the props' colors change.
+  const syncSelection = () => {
+    const s = sim
+    const id = opts.selectedProp ?? null
+    const on = s !== null && id !== null && id >= 0 && id < T.balls.length
+    T.balls.forEach((mesh, i) => {
+      const m = mesh.material as THREE.MeshStandardMaterial
+      const faded = on && i !== id
+      m.transparent = faded
+      m.opacity = faded ? UNSELECTED_OPACITY : 1
+      m.depthWrite = !faded
+      m.needsUpdate = true
+      T.traces[i].line.material.opacity = faded ? UNSELECTED_OPACITY : 0.97
+    })
+    if (!on) {
+      if (selectedPath) selectedPath.visible = false
+      return
+    }
+    selectedPathMat.color.set(propResolved[id]?.color ?? '#ffffff')
+    if (selectedPath && selectedPathKey?.sim === s && selectedPathKey.id === id) {
+      selectedPath.visible = true
+      return
+    }
+    if (selectedPath) {
+      scene.remove(selectedPath)
+      selectedPath.geometry.dispose()
+    }
+    const beatDur = 1 / simTempo(s, opts.tempo)
+    const { start, len } = s.loop
+    const n = Math.min(TRACE_CAP, Math.ceil(len / SELECTED_PATH_STEP_BEATS))
+    const pts: number[] = []
+    for (let i = 0; i <= n; i++)
+      pts.push(...sampleTrack(s.ballSegs[id], start + (len * i) / n, beatDur))
+    const geo = new LineGeometry()
+    geo.setPositions(pts)
+    selectedPath = new Line2(geo, selectedPathMat)
+    // over the traces (10), which share its way in a pattern like 3 and would tint it
+    selectedPath.renderOrder = 11
+    selectedPath.frustumCulled = false
+    scene.add(selectedPath)
+    selectedPathKey = { sim: s, id }
+  }
+
+  // The prop drawn nearest a point of the canvas (client pixels), within PICK_RADIUS_PX.
+  const propNear = (clientX: number, clientY: number): number | null => {
+    if (!sim || !opts.layers.props) return null
+    const rect = renderer.domElement.getBoundingClientRect()
+    const v = new THREE.Vector3()
+    let best: number | null = null
+    let bestD = PICK_RADIUS_PX
+    T.balls.forEach((mesh, i) => {
+      v.copy(mesh.position).project(camera)
+      if (v.z > 1) return // behind the camera
+      const x = rect.left + ((v.x + 1) / 2) * rect.width
+      const y = rect.top + ((1 - v.y) / 2) * rect.height
+      const d = Math.hypot(x - clientX, y - clientY)
+      if (d < bestD) {
+        bestD = d
+        best = i
+      }
+    })
+    return best
+  }
 
   // ── choreography-editor overlay (setEditor) ──
   // Handles share one geometry + per-kind materials; path lines share
@@ -790,6 +880,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // ── damped orbit / pan / pinch controls ──
   const domEl = renderer.domElement
   const pointers = new Map<number, { x: number; y: number; button: number; shift: boolean }>()
+  // the press that is still a click: one pointer, not yet moved past CLICK_SLOP_PX
+  let press: { id: number; x: number; y: number } | null = null
   let pinchDist = 0
   const camBasis = () => {
     const c = cam
@@ -822,6 +914,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       }
     }
     domEl.setPointerCapture(e.pointerId)
+    // a lone primary press may be a click on a prop, until it moves
+    press =
+      pointers.size === 0 && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey })
     if (pointers.size === 2) {
       const [p, q] = [...pointers.values()]
@@ -844,11 +939,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     }
     const p = pointers.get(e.pointerId)
     if (!p) {
-      if (editorState && pointers.size === 0 && !drag) {
-        domEl.style.cursor = pickHandle(e) ? 'pointer' : 'grab'
+      if (pointers.size === 0 && !drag) {
+        const pointing =
+          (editorState && pickHandle(e)) ||
+          (opts.onPickProp && propNear(e.clientX, e.clientY) !== null)
+        domEl.style.cursor = pointing ? 'pointer' : 'grab'
       }
       return
     }
+    if (
+      press &&
+      (pointers.size > 1 || Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP_PX)
+    )
+      press = null
     const dx = e.clientX - p.x
     const dy = e.clientY - p.y
     const c = cam
@@ -885,6 +988,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     pointers.delete(e.pointerId)
     if (pointers.size < 2) pinchDist = 0
     if (pointers.size === 0) domEl.style.cursor = 'grab'
+    const click = press?.id === e.pointerId && e.type === 'pointerup'
+    press = null
+    if (click) opts.onPickProp?.(propNear(e.clientX, e.clientY))
   }
   const wheel = (e: WheelEvent) => {
     e.preventDefault()
@@ -1127,6 +1233,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         sim = next
         rebuildPaths()
         rebuildDebugOverlay()
+        syncSelection()
         return
       }
       for (const m of T.balls) {
@@ -1146,6 +1253,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         sim = null
         clearPaths()
         clearDebugOverlay()
+        syncSelection()
         return
       }
       propResolved = next.balls.map((b) => resolveProp(opts.prop, b))
@@ -1195,6 +1303,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clock.prevTB = null
       rebuildPaths()
       rebuildDebugOverlay()
+      syncSelection()
       // jump-cut to the new pattern's framing; damped drift between two
       // unrelated patterns just reads as lag
       frameCamera(true)
@@ -1294,6 +1403,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         })
         propResolved = nextResolved
       }
+      if (next.selectedProp !== prev.selectedProp || next.prop !== prev.prop) syncSelection()
     },
 
     clearTraces() {
@@ -1390,6 +1500,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       handleGeo.dispose()
       handleRimGeo.dispose()
       handleRimMat.dispose()
+      selectedPathMat.dispose()
       warnTexture.dispose()
       warnMat.dispose()
       for (const m of Object.values(handleMats)) m.dispose()

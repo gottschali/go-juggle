@@ -18,7 +18,9 @@ import {
   Popover,
   Tooltip,
 } from '@mantine/core'
+import { createElement } from 'react'
 import { breakpoints } from './breakpoints'
+import { PickColorIcon } from './icons'
 import classes from './theme.module.css'
 import defaults from './themeDefaults.json'
 
@@ -101,6 +103,8 @@ export const theme = createTheme({
     Combobox: Combobox.extend({ defaultProps: { withArrow: false, shadow: '' } }),
     ColorInput: ColorInput.extend({
       defaultProps: {
+        // the app's eyedropper, in place of Mantine's crosshair
+        eyeDropperIcon: createElement(PickColorIcon, { size: 14 }),
         popoverProps: {
           withArrow: false,
           shadow: '',

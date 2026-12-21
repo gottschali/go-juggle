@@ -64,7 +64,7 @@ export interface SpinSpec {
 /** Per-prop override of the global defaults, keyed by ball id in PropStyle.overrides. */
 export interface PropOverride {
   type?: PropType
-  /** CSS color string; overrides the ball's orbit-derived default color. */
+  /** CSS color string; overrides the ball's default color (PropStyle.colorBy). */
   color?: string
   /** Rotation axis + direction for just this prop; overrides the type's global spin. */
   spin?: SpinSpec
@@ -72,8 +72,9 @@ export interface PropOverride {
 
 /**
  * Appearance of the props (and their orbit traces). `type` is the global
- * default shape and `colors` the default per-orbit palette (cycled by a ball's
- * orbit index so same-orbit balls match by default); `overrides` swaps the
+ * default shape and `colors` the default palette, cycled by a ball's orbit
+ * index so same-orbit balls match (or by its id, `colorBy: 'prop'`, so each
+ * prop has its own color); `overrides` swaps the
  * shape and/or color of an individual ball by id. `ringSpin`/`clubSpin` pick
  * the rotation axis + direction for whichever balls resolve to that type.
  * Non-'ball' props are drawn oriented from the sim's spin channel; balls stay
@@ -84,6 +85,8 @@ export interface PropStyle {
   ringSpin: SpinSpec
   clubSpin: SpinSpec
   colors: string[]
+  /** What picks a prop's default color from `colors`: its orbit (the default), or the prop itself. */
+  colorBy?: 'orbit' | 'prop'
   overrides: Record<number, PropOverride>
 }
 
@@ -158,6 +161,16 @@ export interface MountOpts {
    * set, see mannequin.ts). Read once at mount.
    */
   figureUrl?: string
+  /**
+   * The prop shown as selected, by its ball id: its whole path over the loop
+   * is drawn and the other props and their traces fade. Null or left out for none.
+   */
+  selectedProp?: number | null
+  /**
+   * Called when the scene is clicked or tapped without a drag, with the prop
+   * nearest the pointer, or null where none is near. Left out, a click picks nothing.
+   */
+  onPickProp?: (id: number | null) => void
 }
 
 /** Fixed camera viewpoints a host can cycle through. 'front' re-frames to fit the sim. */

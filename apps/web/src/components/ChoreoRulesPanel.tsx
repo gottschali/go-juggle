@@ -56,7 +56,7 @@ function withField<K extends keyof Selector>(s: Selector, key: K, value: Selecto
 function otherFields(s: Selector, t: TFunction): string | null {
   const parts = [
     s.index !== undefined && t('animator.rules.alsoOnlyIndex', { index: s.index }),
-    s.prop !== undefined && t('animator.rules.alsoOnlyProp', { prop: s.prop }),
+    s.prop !== undefined && t('animator.rules.alsoOnlyProp', { prop: s.prop + 1 }),
     s.beat && t('animator.rules.alsoOnlyBeat', { i: s.beat.i, period: s.beat.period }),
   ].filter(Boolean)
   return parts.length ? t('animator.rules.alsoOnly', { fields: parts.join(', ') }) : null
