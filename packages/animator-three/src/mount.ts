@@ -679,7 +679,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   ghost.visible = false
   editorGroup.add(ghost)
   const raycaster = new THREE.Raycaster()
-  let drag: { id: string; mesh: THREE.Mesh; plane: THREE.Plane; pointerId: number } | null = null
+  let drag: {
+    id: string
+    mesh: THREE.Mesh
+    plane: THREE.Plane
+    pointerId: number
+    /** Where the point was when the drag began. */
+    from: THREE.Vector3
+  } | null = null
 
   // ── warning markers: billboarded caution icons pinned at violation spots ──
   const warnGroup = new THREE.Group()
@@ -881,6 +888,84 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     }
     return best
   }
+  // ── the editor's grid (EditorState.grid) ──
+  // Lines every `grid` cm in the plane points are dragged in, the one facing
+  // the camera most nearly (from the front: across and up; from the side:
+  // depth and up; from above or below: across and depth), through the
+  // selected point. Drags and added points snap to it.
+  const gridMat = new THREE.LineBasicMaterial({
+    color: rimColor(initialOpts.dark),
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+  })
+  let gridLines: THREE.LineSegments | null = null
+  let gridKey = ''
+  // what the grid covers, in cm: across, depth, up
+  const GRID_EXTENT: [number, number][] = [
+    [-100, 100],
+    [-60, 60],
+    [20, 240],
+  ]
+  const facingAxis = (): 0 | 1 | 2 => {
+    const f = [
+      Math.abs(Math.sin(cam.phi) * Math.cos(cam.theta)),
+      Math.abs(Math.sin(cam.phi) * Math.sin(cam.theta)),
+      Math.abs(Math.cos(cam.phi)),
+    ]
+    return f[0] >= f[1] && f[0] >= f[2] ? 0 : f[1] >= f[2] ? 1 : 2
+  }
+  const syncGrid = () => {
+    const g = editorState?.grid ?? 0
+    const axis = facingAxis()
+    const sel = editorState?.selectedId ? handleMeshes.get(editorState.selectedId) : undefined
+    const at = sel ? Math.round(sel.position.getComponent(axis)) : 0
+    const key = editorState && g > 0 ? `${g}|${axis}|${at}` : ''
+    if (key === gridKey) return
+    gridKey = key
+    if (gridLines) {
+      editorGroup.remove(gridLines)
+      gridLines.geometry.dispose()
+      gridLines = null
+    }
+    if (!key) return
+    const [u, v] = ([0, 1, 2] as const).filter((a) => a !== axis)
+    const pts: number[] = []
+    const point = (a: number, b: number) => {
+      const p = [0, 0, 0]
+      p[axis] = at
+      p[u] = a
+      p[v] = b
+      pts.push(...p)
+    }
+    const [[u0, u1], [v0, v1]] = [GRID_EXTENT[u], GRID_EXTENT[v]]
+    for (let a = Math.ceil(u0 / g) * g; a <= u1; a += g) {
+      point(a, v0)
+      point(a, v1)
+    }
+    for (let b = Math.ceil(v0 / g) * g; b <= v1; b += g) {
+      point(u0, b)
+      point(u1, b)
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3))
+    gridLines = new THREE.LineSegments(geo, gridMat)
+    gridLines.renderOrder = 8
+    gridLines.frustumCulled = false
+    editorGroup.add(gridLines)
+  }
+  /**
+   * `p` on the grid, in the two axes of the plane facing `normal`, and in
+   * the third where it was (`from`), as the plane is seldom quite square to it.
+   */
+  const snapToGrid = (p: THREE.Vector3, normal: THREE.Vector3, from: THREE.Vector3) => {
+    const g = editorState?.grid ?? 0
+    if (!(g > 0)) return
+    const n = [Math.abs(normal.x), Math.abs(normal.y), Math.abs(normal.z)]
+    const axis = n[0] >= n[1] && n[0] >= n[2] ? 0 : n[1] >= n[2] ? 1 : 2
+    for (const k of [0, 1, 2])
+      p.setComponent(k, k === axis ? from.getComponent(k) : Math.round(p.getComponent(k) / g) * g)
+  }
   const showGhost = (spot: EditorPathSpot | null) => {
     ghost.visible = spot !== null
     if (spot) ghost.position.set(spot.pos[0], spot.pos[1], spot.pos[2])
@@ -963,7 +1048,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         domEl.setPointerCapture(e.pointerId)
         const normal = camera.getWorldDirection(new THREE.Vector3())
         const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, mesh.position)
-        drag = { id: mesh.userData.id as string, mesh, plane, pointerId: e.pointerId }
+        drag = {
+          id: mesh.userData.id as string,
+          mesh,
+          plane,
+          pointerId: e.pointerId,
+          from: mesh.position.clone(),
+        }
         domEl.style.cursor = 'move'
         // no-op move doubles as a selection signal for the host's editor UI
         const p = mesh.position
@@ -990,6 +1081,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // (three.js DragControls-style); from the frontal home view that is
       // the x/z juggling plane
       if (raycaster.ray.intersectPlane(drag.plane, hit)) {
+        snapToGrid(hit, drag.plane.normal, drag.from)
         drag.mesh.position.copy(hit)
         editorState?.onMove(drag.id, [hit.x, hit.y, hit.z])
       }
@@ -1131,6 +1223,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     c.phi += (c.phiT - c.phi) * k
     c.radius += (c.radiusT - c.radius) * k
     c.pan.lerp(c.panT, k)
+    syncGrid()
 
     const currentSim = sim
     if (!currentSim) {
@@ -1432,7 +1525,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     },
 
     setOpts(next) {
-      if (next.dark !== opts.dark) handleRimMat.color.setHex(rimColor(next.dark))
+      if (next.dark !== opts.dark) {
+        handleRimMat.color.setHex(rimColor(next.dark))
+        gridMat.color.setHex(rimColor(next.dark))
+      }
       if (next.palette !== opts.palette) {
         const p = next.palette
         rig.materials.clothes.color.set(p.clothes)
@@ -1565,6 +1661,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       dbgCpMat.dispose()
       handleGeo.dispose()
       ghostMat.dispose()
+      gridMat.dispose()
       handleRimGeo.dispose()
       handleRimMat.dispose()
       selectedPathMat.dispose()
