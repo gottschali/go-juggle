@@ -8,12 +8,13 @@ import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 // transport bar. The engine, rig and scene live in the
 // @gojuggle/animator-* packages; this file only owns app chrome.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
 import { TrickAnimationBar } from './TrickAnimationBar'
 import { symmetryOf, withMirror } from '../lib/choreoEditing'
+import { MODIFIER_ICONS, previewMotion } from '../lib/libraryTiles'
 import { ChoreoRulesPanel } from './ChoreoRulesPanel'
 import { BeatStylesMenu } from './BeatStylesMenu'
 import { useBeatThrows } from '../lib/beatThrows'
@@ -78,13 +79,7 @@ import {
   UploadIcon,
   VeryFastIcon,
   HintIcon,
-  MirrorIcon,
   ThrowMovesIcon,
-  ReverseModifierIcon,
-  CrossedArmsModifierIcon,
-  ClawHandStyleIcon,
-  InvertedHandStyleIcon,
-  PenguinHandStyleIcon,
 } from '../icons'
 import {
   PatternAnimator,
@@ -98,7 +93,8 @@ import {
   dwellBeatsToPct,
   type ThrowStyle,
   type EventChoreo,
-  type SimThrow,
+  type SimInput,
+  type Rule,
   type Violation,
 } from '@gojuggle/animator-core'
 import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
@@ -142,15 +138,6 @@ import { noun } from '../lib/noun'
 // The modifiers as toggles: the transforms always, the hand poses only where
 // a trick still has one (they are hand styles now, in BeatStylesMenu).
 const TRANSFORMS = ['reverse', 'crossed', 'mirror']
-const MODIFIER_ICONS: Record<string, ComponentType<{ size?: number }>> = {
-  reverse: ReverseModifierIcon,
-  crossed: CrossedArmsModifierIcon,
-  mirror: MirrorIcon,
-  inverted: InvertedHandStyleIcon,
-  claw: ClawHandStyleIcon,
-  penguin: PenguinHandStyleIcon,
-}
-
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 // Solo patterns, sync, multiplex and polyrhythms; the props come from the pattern.
 const animatorConstraints: SiteswapConstraints = { supports: ['sync', 'multiplex', 'polyrhythm'] }
@@ -594,8 +581,9 @@ export default function PatternAnimatorHarness() {
   // symmetric, null until the user says otherwise), and the pattern's full
   // period and throws, for a slot per event and the mirroring (ChoreoEditorPanel).
   const [mirror, setMirror] = useState<boolean | null>(null)
-  const [fullPeriod, setFullPeriod] = useState<number | undefined>(undefined)
-  const [patternThrows, setPatternThrows] = useState<SimThrow[] | undefined>(undefined)
+  const [simInput, setSimInput] = useState<SimInput>()
+  const fullPeriod = simInput?.fullPeriod
+  const patternThrows = simInput?.throws
   const symmetry = symmetryOf(editDoc, patternThrows, mirror)
   const handleEditChange = useCallback(
     (next: EventChoreo, changed: ChoreoPointRef) => {
@@ -748,6 +736,25 @@ export default function PatternAnimatorHarness() {
       rules: params.get('rules'),
     })
   }, [settings, setExtraParams])
+
+  const previewRules = useCallback(
+    (next: Rule[]) =>
+      simInput
+        ? previewMotion(
+            simInput,
+            {
+              preset,
+              choreo: editDoc ?? choreo ?? undefined,
+              modifiers,
+              styles,
+              rules: next,
+            },
+            dwellPct,
+            tempo,
+          )
+        : null,
+    [simInput, preset, editDoc, choreo, modifiers, styles, dwellPct, tempo],
+  )
 
   const choices = useMemo(() => choreographyChoices(), [])
   const choosePreset = (key: string) => {
@@ -1068,7 +1075,7 @@ export default function PatternAnimatorHarness() {
                   editor's document has the transforms drawn in, so they are for when it is
                   closed. Inverted, claw and penguin are hand styles, in that menu; one a
                   trick still has as a modifier shows here, to be taken off. */}
-              <Group gap={4} wrap="nowrap">
+              <Group gap={4}>
                 {Object.entries(MODIFIERS)
                   .filter(([key]) => TRANSFORMS.includes(key) || modifiers.includes(key))
                   .map(([key, m]) => {
@@ -1097,14 +1104,16 @@ export default function PatternAnimatorHarness() {
                   })}
                 <Divider orientation="vertical" mx={2} />
                 <Tooltip label="Moves on chosen throws: a slam, a circle, an arm under...">
-                  <ActionIcon
-                    size="lg"
+                  <Button
+                    size="xs"
+                    px="xs"
+                    leftSection={<ThrowMovesIcon size={18} />}
                     variant={rules.length > 0 ? 'light' : 'default'}
                     aria-label="Moves on chosen throws"
                     onClick={() => setRulesOpen(true)}
                   >
-                    <ThrowMovesIcon size={18} />
-                  </ActionIcon>
+                    {t('animator.harness.moves')}
+                  </Button>
                 </Tooltip>
                 <BeatStylesMenu
                   throws={beatThrows}
@@ -1542,8 +1551,7 @@ export default function PatternAnimatorHarness() {
           onError={setError}
           onWarnings={setWarnings}
           onSim={(_, input) => {
-            setFullPeriod(input?.fullPeriod)
-            setPatternThrows(input?.throws)
+            setSimInput(input ?? undefined)
           }}
           onProps={handleProps}
           choreoEdit={choreoEdit}
@@ -1690,10 +1698,15 @@ export default function PatternAnimatorHarness() {
           opened={rulesOpen}
           onClose={() => setRulesOpen(false)}
           position="right"
-          size="md"
+          size="lg"
           title="Moves on chosen throws"
         >
-          <ChoreoRulesPanel rules={rules} onChange={setRules} />
+          <ChoreoRulesPanel
+            rules={rules}
+            onChange={setRules}
+            preview={previewRules}
+            tempo={tempo}
+          />
         </Drawer>
 
         <Modal

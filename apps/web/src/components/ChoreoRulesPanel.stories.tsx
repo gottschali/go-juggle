@@ -11,11 +11,13 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A trick with no moves of its own yet: adding one starts from a crossunder on every throw. */
+/** A trick with no moves of its own yet: pick a move before adding a rule. */
 export const NoMoves: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Add a move' }))
-    expect(args.onChange).toHaveBeenCalledWith([{ select: {}, mods: [{ id: 'crossunder' }] }])
+    expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Slam (move)' }))
+    expect(args.onChange).toHaveBeenCalledWith([{ select: {}, mods: [{ id: 'slam' }] }])
   },
 }
 
@@ -25,6 +27,15 @@ export const NoMoves: Story = {
  * by the left hand, a circle round the other hand's prop with its parameters.
  */
 export const Moves: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Circle round a prop' }))
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Search' }), 'reverse')
+    await userEvent.click(canvas.getByRole('button', { name: /Reverse .*modifier/ }))
+    expect(args.onChange).toHaveBeenCalledWith([
+      ...args.rules.slice(0, 2),
+      { select: { height: 2 }, mods: [{ id: 'reverse' }] },
+    ])
+  },
   args: {
     rules: [
       { select: { height: 4, crossing: true }, mods: [{ id: 'crossunder' }] },

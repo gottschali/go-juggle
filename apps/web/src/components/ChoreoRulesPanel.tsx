@@ -1,5 +1,8 @@
-import type { LibraryEntry, ModRef, Rule, Selector } from '@gojuggle/animator-core'
-import { MODIFIERS, MOVES } from '@gojuggle/animator-presets'
+import type { Sim, ModRef, Rule, Selector } from '@gojuggle/animator-core'
+import { LIBRARY_TILES } from '../lib/libraryTiles'
+import { MoveGrid } from './MoveGrid'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import {
   ActionIcon,
   Button,
@@ -13,47 +16,29 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { dangerColor, warningColor } from '../colors'
-import { AddIcon, CodeIcon, DeleteIcon } from '../icons'
+import { AddIcon, CodeIcon, DeleteIcon, DropdownIcon } from '../icons'
 
-/** The library entries a rule can apply: the moves for chosen throws, then the modifiers. */
-const ENTRIES: { id: string; label: string; note: string; params?: LibraryEntry['params'] }[] = [
-  ...Object.entries(MOVES).map(([id, m]) => ({
-    id,
-    label: m.label,
-    note: m.note ?? '',
-    params: m.params,
-  })),
-  ...Object.entries(MODIFIERS).map(([id, m]) => ({ id, label: m.label, note: m.note })),
+const handOptions = (t: TFunction) => [
+  { value: 'any', label: t('animator.rules.eitherHand') },
+  { value: '0', label: t('animator.rules.rightHand') },
+  { value: '1', label: t('animator.rules.leftHand') },
 ]
-const ENTRY_OPTIONS = [
-  { group: 'Moves', items: Object.entries(MOVES).map(([value, m]) => ({ value, label: m.label })) },
-  {
-    group: 'Modifiers',
-    items: Object.entries(MODIFIERS).map(([value, m]) => ({ value, label: m.label })),
-  },
-]
-
-const HAND_OPTIONS = [
-  { value: 'any', label: 'Either hand' },
-  { value: '0', label: 'Right hand' },
-  { value: '1', label: 'Left hand' },
-]
-const CROSSING_OPTIONS = [
-  { value: 'any', label: 'Crossing or not' },
-  { value: 'yes', label: 'Crossing' },
-  { value: 'no', label: 'To the same hand' },
+const crossingOptions = (t: TFunction) => [
+  { value: 'any', label: t('animator.rules.crossingOrNot') },
+  { value: 'yes', label: t('animator.rules.crossing') },
+  { value: 'no', label: t('animator.rules.sameHand') },
 ]
 
 /** A rule the form shows field by field: one entry applied, with no ops or anchor of its own. */
 const isMoveRule = (r: Rule): r is Rule & { mods: [ModRef] } =>
   r.mods?.length === 1 && !r.ops?.length && r.at === undefined && r.when === undefined
 
-const MULTIPLEX_OPTIONS = [
-  { value: 'any', label: 'One prop or several' },
-  { value: 'single', label: 'One prop' },
-  { value: 'multiplex', label: 'A multiplex' },
+const multiplexOptions = (t: TFunction) => [
+  { value: 'any', label: t('animator.rules.onePropOrSeveral') },
+  { value: 'single', label: t('animator.rules.oneProp') },
+  { value: 'multiplex', label: t('animator.rules.multiplex') },
 ]
 
 const crossingOf = (v: boolean | undefined) => (v === undefined ? 'any' : v ? 'yes' : 'no')
@@ -68,13 +53,13 @@ function withField<K extends keyof Selector>(s: Selector, key: K, value: Selecto
 }
 
 /** The fields the form doesn't show, in words, so they are not lost from sight. */
-function otherFields(s: Selector): string | null {
+function otherFields(s: Selector, t: TFunction): string | null {
   const parts = [
-    s.index !== undefined && `throw ${s.index} of a multiplex`,
-    s.prop !== undefined && `prop ${s.prop}`,
-    s.beat && `slot ${s.beat.i} of every ${s.beat.period}, as the presets count`,
+    s.index !== undefined && t('animator.rules.alsoOnlyIndex', { index: s.index }),
+    s.prop !== undefined && t('animator.rules.alsoOnlyProp', { prop: s.prop }),
+    s.beat && t('animator.rules.alsoOnlyBeat', { i: s.beat.i, period: s.beat.period }),
   ].filter(Boolean)
-  return parts.length ? `Also only: ${parts.join(', ')}.` : null
+  return parts.length ? t('animator.rules.alsoOnly', { fields: parts.join(', ') }) : null
 }
 
 /** A throw as siteswap writes it: a height (a letter from 10), then x where it crosses, T where a 2 is tossed. */
@@ -110,16 +95,17 @@ function ThrowInput({
   value: ThrowText
   onChange: (t: ThrowText) => void
 }) {
+  const { t: translate } = useTranslation()
   const [text, setText] = useState(() => throwText(value))
   const [error, setError] = useState(false)
   return (
     <TextInput
       label={label}
-      placeholder="any"
+      placeholder={translate('animator.rules.any')}
       size="xs"
       w={90}
       value={text}
-      error={error ? '4, 4x or 2T' : undefined}
+      error={error ? translate('animator.rules.throwFormat') : undefined}
       onChange={(e) => {
         const next = e.currentTarget.value
         setText(next)
@@ -137,14 +123,17 @@ function ThrowInput({
 }
 
 function MoveRule({
+  onPick,
   rule,
   onChange,
 }: {
+  onPick: () => void
   rule: Rule & { mods: [ModRef] }
   onChange: (r: Rule) => void
 }) {
+  const { t } = useTranslation()
   const ref = rule.mods[0]
-  const entry = ENTRIES.find((e) => e.id === ref.id)
+  const entry = LIBRARY_TILES.find((e) => e.id === ref.id)
   const sel = rule.select
   const setSel = (s: Selector) => onChange({ ...rule, select: s })
   const setParam = (key: string, value: string | number | undefined) => {
@@ -177,16 +166,15 @@ function MoveRule({
     <Stack gap={6}>
       <Group gap="xs" align="flex-end" wrap="wrap">
         <Tooltip label={entry?.note} multiline w={260} disabled={!entry?.note}>
-          <Select
-            label="Move"
+          <Button
             size="xs"
-            w={170}
-            data={ENTRY_OPTIONS}
-            value={ref.id}
-            allowDeselect={false}
-            searchable
-            onChange={(id) => id && onChange({ ...rule, mods: [{ id }] })}
-          />
+            variant="default"
+            leftSection={entry && <entry.Icon size={16} />}
+            rightSection={<DropdownIcon size={14} />}
+            onClick={onPick}
+          >
+            {entry?.label ?? ref.id}
+          </Button>
         </Tooltip>
         {Object.entries(entry?.params ?? {}).map(([key, p]) =>
           p.kind === 'choice' ? (
@@ -218,10 +206,10 @@ function MoveRule({
       </Group>
       <Group gap="xs" align="flex-end" wrap="wrap">
         <Select
-          label="On"
+          label={t('animator.rules.on')}
           size="xs"
           w={130}
-          data={HAND_OPTIONS}
+          data={handOptions(t)}
           value={sel.hand === undefined ? 'any' : String(sel.hand)}
           allowDeselect={false}
           onChange={(v) =>
@@ -229,7 +217,7 @@ function MoveRule({
           }
         />
         <ThrowInput
-          label="Throwing a"
+          label={t('animator.rules.throwingA')}
           value={sel}
           onChange={(t) =>
             setSel(
@@ -242,33 +230,33 @@ function MoveRule({
           }
         />
         <Select
-          aria-label="Whether the throw it makes crosses"
+          aria-label={t('animator.rules.makesCrossing')}
           size="xs"
           w={150}
-          data={CROSSING_OPTIONS}
+          data={crossingOptions(t)}
           value={crossingOf(sel.crossing)}
           allowDeselect={false}
           onChange={(v) => setSel(withField(sel, 'crossing', crossingFrom(v)))}
         />
         <ThrowInput
-          label="Catching a"
+          label={t('animator.rules.catchingA')}
           value={caught}
           onChange={(t) => setCaught({ ...caught, ...t })}
         />
         <Select
-          aria-label="Whether the throw it catches crossed"
+          aria-label={t('animator.rules.caughtCrossed')}
           size="xs"
           w={150}
-          data={CROSSING_OPTIONS}
+          data={crossingOptions(t)}
           value={crossingOf(caught.crossing)}
           allowDeselect={false}
           onChange={(v) => setCaught({ ...caught, crossing: crossingFrom(v) })}
         />
         <Select
-          label="Throwing"
+          label={t('animator.rules.throwing')}
           size="xs"
           w={150}
-          data={MULTIPLEX_OPTIONS}
+          data={multiplexOptions(t)}
           value={sel.multiplex === undefined ? 'any' : sel.multiplex ? 'multiplex' : 'single'}
           allowDeselect={false}
           onChange={(v) =>
@@ -282,8 +270,8 @@ function MoveRule({
           }
         />
         <NumberInput
-          label="On beat"
-          placeholder="any"
+          label={t('animator.rules.onBeat')}
+          placeholder={t('animator.rules.any')}
           size="xs"
           w={80}
           min={0}
@@ -291,8 +279,8 @@ function MoveRule({
           onChange={(v) => setEvent(height(v), beat.cycle)}
         />
         <NumberInput
-          label="of every"
-          placeholder="beats"
+          label={t('animator.rules.ofEvery')}
+          placeholder={t('animator.rules.beats')}
           size="xs"
           w={80}
           min={1}
@@ -301,12 +289,11 @@ function MoveRule({
         />
       </Group>
       <Text size="xs" c="dimmed">
-        Beats count as on the pattern&apos;s ladder diagram, from 0; a sync pattern&apos;s throws
-        are on even beats.
+        {t('animator.rules.beatsNote')}
       </Text>
-      {otherFields(sel) ? (
+      {otherFields(sel, t) ? (
         <Text size="xs" c="dimmed">
-          {otherFields(sel)}
+          {otherFields(sel, t)}
         </Text>
       ) : null}
     </Stack>
@@ -315,13 +302,14 @@ function MoveRule({
 
 /** A rule as JSON, for what the form can't show: ops of its own, an anchor, several entries. */
 function JsonRule({ rule, onChange }: { rule: Rule; onChange: (r: Rule) => void }) {
+  const { t } = useTranslation()
   const [text, setText] = useState(() => JSON.stringify(rule))
   const [error, setError] = useState<string | null>(null)
   const commit = () => {
     try {
       const parsed = JSON.parse(text) as Rule
       if (!parsed || typeof parsed !== 'object' || typeof parsed.select !== 'object')
-        throw new Error('A rule needs a select object')
+        throw new Error(t('animator.rules.needsSelect'))
       setError(null)
       onChange(parsed)
     } catch (err) {
@@ -330,7 +318,7 @@ function JsonRule({ rule, onChange }: { rule: Rule; onChange: (r: Rule) => void 
   }
   return (
     <Textarea
-      aria-label="The rule as JSON"
+      aria-label={t('animator.rules.ruleAsJson')}
       size="xs"
       autosize
       minRows={1}
@@ -355,7 +343,11 @@ export function ChoreoRulesPanel({
   onChange,
   onHover,
   touches,
+  preview,
+  tempo,
 }: {
+  preview?: (rules: Rule[]) => Sim | null
+  tempo?: number
   rules: Rule[]
   onChange: (rules: Rule[]) => void
   /** The rule under the pointer or focus (its index), and null when it leaves: to light what it touches. */
@@ -363,6 +355,23 @@ export function ChoreoRulesPanel({
   /** How many events the hovered rule touches, to say so when it touches none. */
   touches?: { rule: number; count: number } | null
 }) {
+  const { t } = useTranslation()
+  const [picking, setPicking] = useState<number | null>(() => (preview && !rules.length ? 0 : null))
+  const candidate = useCallback(
+    (id: string) => {
+      const next = [...rules]
+      const index = picking ?? rules.length
+      const current = rules[index]
+      if (current?.mods?.[0]?.id !== id)
+        next[index] = current ? { ...current, mods: [{ id }] } : { select: {}, mods: [{ id }] }
+      return next
+    },
+    [rules, picking],
+  )
+  const previewTile = useCallback(
+    (id: string) => preview?.(candidate(id)) ?? null,
+    [preview, candidate],
+  )
   // which rules show as JSON, by index: those the form can't show, and any the user switched
   const [asJson, setAsJson] = useState<Set<number>>(() => new Set())
   const set = (i: number, r: Rule) => onChange(rules.map((x, j) => (j === i ? r : x)))
@@ -377,11 +386,29 @@ export function ChoreoRulesPanel({
     setAsJson(next)
   }
 
+  if (picking !== null)
+    return (
+      <Stack gap="xs">
+        <MoveGrid
+          value={rules[picking]?.mods?.[0]?.id ?? ''}
+          preview={preview && previewTile}
+          tempo={tempo}
+          onChange={(id) => {
+            onChange(candidate(id))
+            setPicking(null)
+          }}
+        />
+        <Button variant="subtle" size="xs" onClick={() => setPicking(null)}>
+          {t('common.cancel')}
+        </Button>
+      </Stack>
+    )
+
   return (
     <Stack gap="xs">
       {rules.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No moves on chosen throws yet.
+          {t('animator.rules.noMoves')}
         </Text>
       ) : null}
       {rules.map((rule, i) => {
@@ -399,15 +426,26 @@ export function ChoreoRulesPanel({
             <Group gap="xs" align="flex-start" wrap="nowrap">
               <div style={{ flex: 1, minWidth: 0 }}>
                 {form ? (
-                  <MoveRule rule={rule} onChange={(r) => set(i, r)} />
+                  <MoveRule
+                    onPick={() => {
+                      onHover?.(null)
+                      setPicking(i)
+                    }}
+                    rule={rule}
+                    onChange={(r) => set(i, r)}
+                  />
                 ) : (
                   <JsonRule rule={rule} onChange={(r) => set(i, r)} />
                 )}
               </div>
               {isMoveRule(rule) ? (
-                <Tooltip label={form ? 'Edit as JSON' : 'Edit in the form'}>
+                <Tooltip
+                  label={form ? t('animator.rules.editAsJson') : t('animator.rules.editInForm')}
+                >
                   <ActionIcon
-                    aria-label={form ? 'Edit the rule as JSON' : 'Edit the rule in the form'}
+                    aria-label={
+                      form ? t('animator.rules.editRuleAsJson') : t('animator.rules.editRuleInForm')
+                    }
                     aria-pressed={!form}
                     onClick={() => toggleJson(i)}
                   >
@@ -417,7 +455,7 @@ export function ChoreoRulesPanel({
               ) : null}
               <ActionIcon
                 color={dangerColor}
-                aria-label="Remove the rule"
+                aria-label={t('animator.rules.remove')}
                 onClick={() => remove(i)}
               >
                 <DeleteIcon size={16} />
@@ -425,7 +463,7 @@ export function ChoreoRulesPanel({
             </Group>
             {touches?.rule === i && touches.count === 0 ? (
               <Text size="xs" c={warningColor} mt={4}>
-                This rule touches no event of the pattern: its selector picks nothing.
+                {t('animator.rules.touchesNothing')}
               </Text>
             ) : null}
           </Paper>
@@ -436,9 +474,9 @@ export function ChoreoRulesPanel({
           size="xs"
           variant="default"
           leftSection={<AddIcon size={14} />}
-          onClick={() => onChange([...rules, { select: {}, mods: [{ id: 'crossunder' }] }])}
+          onClick={() => setPicking(rules.length)}
         >
-          Add a move
+          {t('animator.rules.addMove')}
         </Button>
         <Button
           size="xs"
@@ -452,7 +490,7 @@ export function ChoreoRulesPanel({
             ])
           }}
         >
-          Add as JSON
+          {t('animator.rules.addJson')}
         </Button>
       </Group>
     </Stack>
