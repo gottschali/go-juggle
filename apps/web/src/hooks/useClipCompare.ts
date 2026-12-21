@@ -27,6 +27,8 @@ export function useClipCompare(
   pathBeats: number | null,
   tempo: number,
   builds: number,
+  /** How fast it plays, as the animator's speed: 0.25 is a quarter speed. */
+  speed = 1,
 ) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [t, setT] = useState(0)
@@ -68,9 +70,11 @@ export function useClipCompare(
   )
   // read by the playing loop, which keeps running while the marks change
   const beatAtRef = useRef(beatAt)
+  const speedRef = useRef(speed)
   const tRef = useRef(t)
   useEffect(() => {
     beatAtRef.current = beatAt
+    speedRef.current = speed
     tRef.current = t
   })
 
@@ -86,7 +90,7 @@ export function useClipCompare(
       raf = requestAnimationFrame(tick)
       if (clip.kind === 'video') cur = (video?.currentTime ?? 0) * 1000
       else {
-        if (last !== null && loopMs) cur = mod(cur + now - last, loopMs)
+        if (last !== null && loopMs) cur = mod(cur + (now - last) * speedRef.current, loopMs)
         last = now
       }
       animator.current?.seekBeats(beatAtRef.current(cur))
@@ -106,6 +110,15 @@ export function useClipCompare(
     if (video && Math.abs(video.currentTime * 1000 - t) > 1) video.currentTime = t / 1000
     animator.current?.seekBeats(beatAt(t))
   }, [clip, playing, t, beatAt, builds, animator])
+
+  // a video plays at the speed by itself (a GIF's clock above counts it in)
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    // the default too, which a video's loading resets the rate to
+    video.defaultPlaybackRate = speed
+    video.playbackRate = speed
+  }, [speed, clip])
 
   const clamp = (ms: number) => (gif ? mod(ms, loopMs || 1) : Math.min(Math.max(ms, 0), length))
   const seekTime = (ms: number) => {

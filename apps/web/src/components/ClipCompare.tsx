@@ -54,6 +54,7 @@ export function ClipComparePanel({
   pathBeats,
   tempo,
   builds,
+  speed,
   onPlayingChange,
 }: {
   /** The clip's transport, for the animator's own play button, keys and timeline. */
@@ -69,11 +70,13 @@ export function ClipComparePanel({
   pathBeats: number | null
   tempo: number
   builds: number
+  /** How fast the clip plays with the animation, the animator's speed. */
+  speed: number
   onPlayingChange: (playing: boolean) => void
 }) {
   // The clip's clock lives here, not in the page: it changes every frame, and
   // only this panel shows it.
-  const cmp = useClipCompare(clip, animator, pathBeats, tempo, builds)
+  const cmp = useClipCompare(clip, animator, pathBeats, tempo, builds, speed)
   useImperativeHandle(ref, () => ({
     togglePlay: () => cmp.setPlaying((p) => !p),
     pause: () => cmp.setPlaying(false),

@@ -2259,6 +2259,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
               pathBeats={pathBeats}
               tempo={tempo}
               builds={builds}
+              speed={speed}
               onPlayingChange={setClipPlaying}
               clip={clip}
               onClip={setClip}
