@@ -167,6 +167,11 @@ export interface MountOpts {
    */
   selectedProp?: number | null
   /**
+   * The stretch of the selected prop's path to draw, from and to sim beats
+   * (one hold and the throw after it, say); null or left out for its whole loop.
+   */
+  selectedSpan?: [number, number] | null
+  /**
    * Called when the scene is clicked or tapped without a drag, with the prop
    * nearest the pointer, or null where none is near. Left out, a click picks nothing.
    */
