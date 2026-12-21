@@ -3,6 +3,7 @@ import type { TrickAnimation } from '../api/types'
 import { describe, expect, it } from 'vitest'
 import {
   ANIMATOR_DEFAULTS,
+  choreographyChoices,
   cleanChoreo,
   cleanRules,
   fromTrickAnimation,
@@ -93,6 +94,35 @@ describe('cleanChoreo', () => {
   ])('refuses %s', (_, raw) => {
     expect(cleanChoreo(raw)).toBeNull()
   })
+})
+
+describe('full animator choreography choices', () => {
+  it('separates styles from named tricks and the statue example', () => {
+    const { styles, tricks, examples, legacy } = choreographyChoices('cascade')
+    expect(styles[0]).toEqual({ value: 'cascade', label: 'Standard' })
+    expect(styles.filter((p) => p.value.includes('mills'))).toEqual([
+      { value: 'millsmess', label: 'Mills Mess' },
+    ])
+    expect(tricks.map((p) => p.value)).toEqual(
+      expect.arrayContaining(['factory', 'columns3', 'columns', 'lukesshuffle', 'seesawbox']),
+    )
+    expect(examples.map((p) => p.value)).toEqual(['statue'])
+    expect(legacy).toEqual([])
+  })
+
+  it.each(['reverse', 'crossedarms', 'reversesync4', 'millsmess4', 'millsmess534', 'reversemills'])(
+    'keeps %s selectable only when loaded',
+    (preset) => {
+      const settings = readAnimatorSettings(new URLSearchParams({ preset }))
+      expect(settings.preset).toBe(preset)
+      expect(choreographyChoices(settings.preset).legacy.map((p) => p.value)).toEqual([preset])
+      expect(
+        Object.values(choreographyChoices('cascade'))
+          .flat()
+          .map((p) => p.value),
+      ).not.toContain(preset)
+    },
+  )
 })
 
 describe('presetsFor', () => {

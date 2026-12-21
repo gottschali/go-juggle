@@ -307,6 +307,36 @@ export function notationKey(pattern: string): string {
   return rotations.reduce((a, b) => (b < a ? b : a))
 }
 
+// These movements remain addressable by old links and saved tricks. The full
+// animator offers transforms and the general Mills Mess style instead.
+// Reverse Mills Mess has its own saved example.
+const legacyPresets = new Set([
+  'reverse',
+  'crossedarms',
+  'reversesync4',
+  'reversemills',
+  'millsmess4',
+  'millsmess534',
+])
+
+/** Only the full animator can switch siteswaps when a named trick is picked. */
+export function choreographyChoices(current: string) {
+  const styles: { value: string; label: string }[] = []
+  const tricks: typeof styles = []
+  const examples: typeof styles = []
+  const legacy: typeof styles = []
+  for (const [value, preset] of Object.entries(PRESETS)) {
+    const item = { value, label: preset.label }
+    if (legacyPresets.has(value)) {
+      if (value === current) legacy.push(item)
+    } else if (value === 'statue') examples.push(item)
+    else if (preset.auto?.pattern) tricks.push(item)
+    else styles.push(item)
+  }
+  tricks.sort((a, b) => a.label.localeCompare(b.label))
+  return { styles, tricks, examples, legacy }
+}
+
 /**
  * The presets that fit `pattern`: every general one, and one written for a
  * single pattern (the factory's 42, Burke's barrage) on that pattern however

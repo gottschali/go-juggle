@@ -116,6 +116,7 @@ import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import {
   ANIMATOR_DEFAULTS,
   ANIMATOR_RANGES,
+  choreographyChoices,
   cleanModifiers,
   fromTrickAnimation,
   movementOf,
@@ -486,7 +487,11 @@ export default function PatternAnimatorHarness() {
       await import('../../../../internal/builtin/data/libraryofjuggling-animation.json')
     ).default as { tricks: Record<string, TrickAnimation> }
     const s = fromTrickAnimation(data.tricks[t.slug] ?? {})
-    applyPattern(t.siteswap)
+    loadTrick(t.siteswap, s)
+    setPropType(t.prop ?? s.prop)
+  }
+  const loadTrick = (pattern: string, s: AnimatorSettings) => {
+    applyPattern(pattern)
     setSavedSel(null)
     setEditSel(null)
     setEditDoc(null)
@@ -498,7 +503,6 @@ export default function PatternAnimatorHarness() {
     setTempo(s.tempo)
     setStyle(s.style)
     setThrowStyles(s.throwStyles)
-    setPropType(t.prop ?? s.prop)
   }
   const changeDwell = (v: number) => {
     resetCamView()
@@ -739,24 +743,25 @@ export default function PatternAnimatorHarness() {
     })
   }, [settings, setExtraParams])
 
+  const choices = useMemo(() => choreographyChoices(preset), [preset])
   const choosePreset = (key: string) => {
+    const auto = PRESETS[key].auto
+    if (auto?.pattern) {
+      // Start the trick with its own timing and without the previous trick's
+      // moves or per-throw styles. Keep the viewer's props and playback speed.
+      loadTrick(auto.pattern, fromTrickAnimation({ preset: key }))
+      return
+    }
     resetCamView()
     setSavedSel(null)
     setPreset(key)
     setChoreo(null)
-    const auto = PRESETS[key].auto
-    if (auto) {
-      if (auto.pattern) {
-        setSsText(auto.pattern)
-        setApplied(auto.pattern)
-      }
-      if (auto.dwell) setDwellPct(dwellBeatsToPct(auto.dwell))
-      if (auto.tempo) setTempo(auto.tempo)
-    }
+    if (auto?.dwell !== undefined) setDwellPct(dwellBeatsToPct(auto.dwell))
+    if (auto?.tempo !== undefined) setTempo(auto.tempo)
     // an open editor re-derives from the new preset, discarding edits --
     // the doc's slot layout only makes sense for the preset it came from
     setEditSel(null)
-    setEditDoc((cur) => (cur ? deriveEditDoc(key) : cur))
+    setEditDoc((cur) => (cur ? deriveEditDoc(key, modifiers) : cur))
   }
 
   const activeLayerKeys = (Object.keys(layers) as (keyof Layers)[]).filter((k) => layers[k])
@@ -964,11 +969,26 @@ export default function PatternAnimatorHarness() {
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
                 {t('animator.harness.choreography')}
               </Text>
-              <Group gap="xs" wrap="nowrap">
+              <Group gap="xs">
                 <Select
                   aria-label={t('animator.harness.choreography')}
                   size="xs"
-                  w={170}
+                  w={220}
+                  renderOption={({ option, checked }) => {
+                    const named = choices.tricks.some((trick) => trick.value === option.value)
+                    return (
+                      <Group gap={4} justify="space-between" flex={1}>
+                        <Text size="xs" fw={checked ? 700 : undefined}>
+                          {option.label}
+                        </Text>
+                        {named && (
+                          <Text size="xs" c="dimmed">
+                            {PRESETS[option.value].auto?.pattern}
+                          </Text>
+                        )}
+                      </Group>
+                    )
+                  }}
                   value={savedSel ? `${SAVED_PREFIX}${savedSel}` : preset}
                   onChange={(v) => {
                     if (!v) return
@@ -977,17 +997,16 @@ export default function PatternAnimatorHarness() {
                   }}
                   allowDeselect={false}
                   data={[
-                    {
-                      group: 'Presets',
-                      items: Object.entries(PRESETS).map(([k, v]) => ({
-                        value: k,
-                        label: v.label,
-                      })),
-                    },
+                    { group: t('animator.harness.styles'), items: choices.styles },
+                    { group: t('animator.harness.namedTricks'), items: choices.tricks },
+                    { group: t('animator.harness.examples'), items: choices.examples },
+                    ...(choices.legacy.length
+                      ? [{ group: t('animator.harness.currentPreset'), items: choices.legacy }]
+                      : []),
                     ...(Object.keys(savedPresets).length > 0
                       ? [
                           {
-                            group: 'Saved',
+                            group: t('common.saved'),
                             items: Object.keys(savedPresets).map((n) => ({
                               value: `${SAVED_PREFIX}${n}`,
                               label: n,
