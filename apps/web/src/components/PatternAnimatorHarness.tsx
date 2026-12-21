@@ -8,7 +8,15 @@ import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 // transport bar. The engine, rig and scene live in the
 // @gojuggle/animator-* packages; this file only owns app chrome.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalStorage } from '@mantine/hooks'
 import { ClipComparePanel } from './ClipCompare'
@@ -418,6 +426,16 @@ const deriveEditDoc = (
   choreo: EventChoreo | null = null,
 ): EventChoreo => movementOf({ preset, modifiers, choreo })
 
+/** Where the pattern's own movement came from, as the choreography dropdown says it. */
+type MovementFrom = 'edited' | 'gif' | 'jml' | 'trick' | 'link'
+const MOVEMENT_FROM: Record<MovementFrom, string> = {
+  edited: 'edited',
+  gif: 'read from the GIF',
+  jml: 'imported from JML',
+  trick: 'saved with the trick',
+  link: 'from the link',
+}
+
 // The pattern shown when the URL names none.
 const DEFAULT_PATTERN = '531'
 
@@ -469,6 +487,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const [initial] = useState(() => readAnimatorSettings(new URLSearchParams(extraParams)))
   const [modifiers, setModifiers] = useState(initial.modifiers)
   const [choreo, setChoreo] = useState(initial.choreo)
+  // Where the pattern's own movement came from; null while it plays the preset's.
+  const [movementFrom, setMovementFrom] = useState<MovementFrom | null>(
+    initial.choreo ? 'link' : null,
+  )
   const [rules, setRules] = useState(initial.rules)
   const [rulesOpen, setRulesOpen] = useState(false)
   const trickQuery = useQuery({ ...trickQueries.detail(trickId), enabled: !!trickId })
@@ -530,6 +552,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setEditDoc(null)
     setPreset(s.preset)
     setChoreo(s.choreo)
+    setMovementFrom(s.choreo ? 'trick' : null)
     setModifiers(s.modifiers)
     setRules(s.rules)
     setDwellPct(s.dwellPct)
@@ -753,6 +776,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     } else {
       setEditDoc(baseEditDoc())
       setModifiers([])
+      setMovementFrom((from) => from ?? 'edited')
     }
   }
 
@@ -812,6 +836,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setSavedSel(null)
     setEditSel(null)
     setEditDoc(imported.doc)
+    setMovementFrom('jml')
     setPresetName(imported.title ?? '')
     setJmlNote(
       imported.offBeat
@@ -919,6 +944,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setSavedSel(null)
     setEditSel(null)
     setEditDoc(read.doc)
+    setMovementFrom('gif')
     setJmlNote(
       `Read from the GIF: ${read.balls} balls, ${read.tempo} beats a second (the GIF plays ` +
         `${read.slowdown} times slower). ` +
@@ -979,6 +1005,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setSavedSel(null)
     setPreset(key)
     setChoreo(null)
+    setMovementFrom(null)
     if (auto?.dwell !== undefined) setDwellPct(dwellBeatsToPct(auto.dwell))
     if (auto?.tempo !== undefined) setTempo(auto.tempo)
     // an open editor re-derives from the new preset, discarding edits --
@@ -995,6 +1022,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   }
 
   const activePreset = PRESETS[preset]
+  // The pattern plays a movement of its own, not the preset's (a saved one names itself).
+  const ownMovement = (editDoc ?? choreo) !== null && !savedSel
 
   const warningSummary = useMemo(() => {
     const counts = new Map<string, number>()
@@ -1248,12 +1277,26 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                 <Select
                   aria-label={t('animator.harness.choreography')}
                   size="xs"
-                  w={220}
-                  placeholder={PRESETS[preset].label}
+                  w={240}
+                  // the movement's source reads as the value, not as an empty field's hint
+                  styles={
+                    ownMovement
+                      ? {
+                          input: {
+                            '--input-placeholder-color': 'var(--mantine-color-text)',
+                          } as CSSProperties,
+                        }
+                      : undefined
+                  }
+                  placeholder={
+                    ownMovement
+                      ? `Own movement, ${MOVEMENT_FROM[movementFrom ?? 'edited']}`
+                      : PRESETS[preset].label
+                  }
                   value={
                     savedSel
                       ? `${SAVED_PREFIX}${savedSel}`
-                      : choices.styles.some((s) => s.value === preset)
+                      : !ownMovement && choices.styles.some((s) => s.value === preset)
                         ? preset
                         : null
                   }
@@ -1300,8 +1343,15 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   </ActionIcon>
                 </Tooltip>
                 {choreo && !editDoc ? (
-                  <Tooltip label="Its own movement, edited from the preset: back to the preset's">
-                    <Button size="xs" variant="default" onClick={() => setChoreo(null)}>
+                  <Tooltip label={`Back to the ${PRESETS[preset].label} preset's movement`}>
+                    <Button
+                      size="xs"
+                      variant="default"
+                      onClick={() => {
+                        setChoreo(null)
+                        setMovementFrom(null)
+                      }}
+                    >
                       Use the preset
                     </Button>
                   </Tooltip>
@@ -1349,6 +1399,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                     onClick={() => setRulesOpen(true)}
                   >
                     {t('animator.harness.moves')}
+                    {rules.length > 0 ? ` (${rules.length})` : ''}
                   </Button>
                 </Tooltip>
                 <BeatStylesMenu
