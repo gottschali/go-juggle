@@ -1,6 +1,6 @@
 import { Anchor, Button, Paper, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
-import { PlayIcon } from '../icons'
+import { CollapseIcon, PlayIcon } from '../icons'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -25,23 +25,28 @@ export function InstagramEmbed({
   return (
     <Paper p="sm" maw={420}>
       <Stack gap="xs" align="flex-start">
-        {loaded ? (
+        <Text fw={500}>{title}</Text>
+        {!loaded && (
+          <Text size="sm" c="dimmed">
+            {t('help.videoInstagramWhich')}
+          </Text>
+        )}
+        <Button
+          size="xs"
+          variant={loaded ? 'default' : 'filled'}
+          leftSection={loaded ? <CollapseIcon size={14} /> : <PlayIcon size={14} />}
+          aria-expanded={loaded}
+          onClick={() => setLoaded(!loaded)}
+        >
+          {loaded ? t('help.hideVideo') : t('help.loadVideoInstagram')}
+        </Button>
+        {loaded && (
           <iframe
             src={`${postUrl}embed/`}
             title={title}
             style={{ width: '100%', height: 640, border: 0, display: 'block' }}
             allow="encrypted-media; picture-in-picture"
           />
-        ) : (
-          <>
-            <Text fw={500}>{title}</Text>
-            <Text size="sm" c="dimmed">
-              {t('help.videoInstagramWhich')}
-            </Text>
-            <Button size="xs" leftSection={<PlayIcon size={14} />} onClick={() => setLoaded(true)}>
-              {t('help.loadVideoInstagram')}
-            </Button>
-          </>
         )}
         <Anchor href={postUrl} target="_blank" rel="nofollow noopener noreferrer" size="sm">
           {t('help.openInstagram')}
