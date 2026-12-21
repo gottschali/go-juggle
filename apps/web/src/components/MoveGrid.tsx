@@ -4,11 +4,13 @@ import {
   Group,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
+import { useLocalStorage } from '@mantine/hooks'
 import { memo, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchIcon } from '../icons'
@@ -80,13 +82,14 @@ const PathThumb = memo(function PathThumb({ thumb }: { thumb: MoveThumb }) {
  * glance rather than by name from a long list. A tile whose move changes no
  * path (a hand pose, an elbow) shows its icon.
  * The previews are built one after another, so the grid shows at once and
- * fills in. For applying a whole style or modifier to the trick, use the
+ * fills in, and only once the viewer turns them on (Previews), as building
+ * them all takes a while on a long pattern. For applying a whole style or modifier to the trick, use the
  * animator's own chips; this picks a move for chosen throws.
  */
 export function MoveGrid({
   value,
   onChange,
-  preview,
+  preview: previewOf,
   tempo = 4,
 }: {
   /** The picked tile's id. */
@@ -103,6 +106,9 @@ export function MoveGrid({
   const { t: translate } = useTranslation()
   const [query, setQuery] = useState('')
   const [thumbs, setThumbs] = useState<Record<string, MoveThumb | null>>({})
+  // Building every picture takes a while on a long pattern: only when asked for.
+  const [previewsOn, setPreviewsOn] = useLocalStorage({ key: 'move-previews', defaultValue: false })
+  const preview = previewsOn ? previewOf : undefined
   useEffect(() => {
     if (!preview) return
     let cancelled = false
@@ -139,14 +145,27 @@ export function MoveGrid({
 
   return (
     <Stack gap="xs">
-      <TextInput
-        size="xs"
-        leftSection={<SearchIcon size={16} />}
-        placeholder={translate('common.search')}
-        aria-label={translate('common.search')}
-        value={query}
-        onChange={(e) => setQuery(e.currentTarget.value)}
-      />
+      <Group gap="sm" wrap="nowrap">
+        <TextInput
+          size="xs"
+          flex={1}
+          leftSection={<SearchIcon size={16} />}
+          placeholder={translate('common.search')}
+          aria-label={translate('common.search')}
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+        />
+        {previewOf ? (
+          <Tooltip label="Draws each move on the pattern playing; slow on a long pattern">
+            <Switch
+              size="xs"
+              label="Previews"
+              checked={previewsOn}
+              onChange={(e) => setPreviewsOn(e.currentTarget.checked)}
+            />
+          </Tooltip>
+        ) : null}
+      </Group>
       <SimpleGrid minColWidth={126} spacing={6}>
         {LIBRARY_TILES.filter((tile) =>
           tile.label.toLowerCase().includes(query.trim().toLowerCase()),

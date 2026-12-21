@@ -11,6 +11,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
+import { useLocalStorage } from '@mantine/hooks'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from 'react'
 import type { PatternAnimatorRef } from '@gojuggle/animator-react'
 import { dangerColor } from '../colors'
@@ -22,6 +23,7 @@ import {
   FrameForwardIcon,
   PauseIcon,
   PlayIcon,
+  SettingsIcon,
   UploadIcon,
 } from '../icons'
 import { decodeGif, fetchLojGif, type GifFrames } from '../lib/clipFrames'
@@ -87,6 +89,8 @@ export function ClipComparePanel({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
+  // Lining the clip up with the animation, done once for a clip: its controls hidden after.
+  const [setupOn, setSetupOn] = useLocalStorage({ key: 'clip-setup', defaultValue: false })
   const fileRef = useRef<HTMLInputElement>(null)
   const load = async (name: string, get: () => Promise<Clip>) => {
     setLoading(true)
@@ -153,41 +157,55 @@ export function ClipComparePanel({
         <Text size="xs" fw={600} tt="uppercase" c="dimmed">
           Compare with a clip
         </Text>
-        <Menu position="bottom-end">
-          <Menu.Target>
-            <Button
-              size="compact-xs"
-              variant="default"
-              loading={loading}
-              rightSection={<DropdownIcon size={12} />}
-              maw={200}
-            >
-              <Text size="xs" truncate>
-                {clip?.name ?? 'Choose a clip'}
-              </Text>
-            </Button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            {lojGif ? (
-              <Menu.Item onClick={() => void loadLoj(lojGif)}>
-                The Library of Juggling GIF
+        <Group gap={4} wrap="nowrap">
+          {clip ? (
+            <Tooltip label="Line the clip up with the animation: once, for a new clip">
+              <ActionIcon
+                variant={setupOn ? 'filled' : 'default'}
+                aria-label="Line the clip up with the animation"
+                aria-pressed={setupOn}
+                onClick={() => setSetupOn((on) => !on)}
+              >
+                <SettingsIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+          <Menu position="bottom-end">
+            <Menu.Target>
+              <Button
+                size="compact-xs"
+                variant="default"
+                loading={loading}
+                rightSection={<DropdownIcon size={12} />}
+                maw={200}
+              >
+                <Text size="xs" truncate>
+                  {clip?.name ?? 'Choose a clip'}
+                </Text>
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {lojGif ? (
+                <Menu.Item onClick={() => void loadLoj(lojGif)}>
+                  The Library of Juggling GIF
+                </Menu.Item>
+              ) : null}
+              {/* the file input lives outside the menu, which goes before a file is picked */}
+              <Menu.Item
+                leftSection={<UploadIcon size={14} />}
+                onClick={() => fileRef.current?.click()}
+              >
+                Upload a GIF or video
               </Menu.Item>
-            ) : null}
-            {/* the file input lives outside the menu, which goes before a file is picked */}
-            <Menu.Item
-              leftSection={<UploadIcon size={14} />}
-              onClick={() => fileRef.current?.click()}
-            >
-              Upload a GIF or video
-            </Menu.Item>
-            <Menu.Item leftSection={<ClipLinkIcon size={14} />} onClick={() => setLinkOpen(true)}>
-              From a link
-            </Menu.Item>
-            <Menu.Item leftSection={<AnimatorIcon size={14} />} disabled>
-              Another animation (later)
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
+              <Menu.Item leftSection={<ClipLinkIcon size={14} />} onClick={() => setLinkOpen(true)}>
+                From a link
+              </Menu.Item>
+              <Menu.Item leftSection={<AnimatorIcon size={14} />} disabled>
+                Another animation (later)
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
       </Group>
       <input
         ref={fileRef}
@@ -275,85 +293,90 @@ export function ClipComparePanel({
                 <FrameForwardIcon size={16} />
               </ActionIcon>
             </Group>
-            <Text size="xs" style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {seconds(cmp.t)}, beat {cmp.beat.toFixed(2)} of {cmp.beats}
+            <Slider
+              aria-label="Where in the clip"
+              flex={1}
+              min={0}
+              max={Math.max(cmp.length, 1)}
+              step={1}
+              value={cmp.t}
+              onChange={cmp.seekTime}
+              label={null}
+              size="sm"
+            />
+            <Text size="xs" style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+              beat {cmp.beat.toFixed(2)} of {cmp.beats}
             </Text>
           </Group>
-          <Slider
-            aria-label="Where in the clip"
-            min={0}
-            max={Math.max(cmp.length, 1)}
-            step={1}
-            value={cmp.t}
-            onChange={cmp.seekTime}
-            label={null}
-            size="sm"
-          />
-          <Stack gap={4}>
-            <Text size="xs" fw={600}>
-              A period of the pattern in the clip
-            </Text>
-            <Group gap="xs" align="end">
-              <Tooltip label="Where a period starts: put the clip at a throw and mark it">
-                <Button size="compact-xs" variant="default" onClick={cmp.markStart}>
-                  Starts here ({seconds(cmp.start)})
-                </Button>
-              </Tooltip>
-              <Tooltip label="Where it ends: the same hand making the same throw again">
-                <Button size="compact-xs" variant="default" onClick={cmp.markEnd}>
-                  Ends here ({seconds(cmp.end)})
-                </Button>
-              </Tooltip>
-              <NumberInput
-                label="Beats in it"
-                size="xs"
-                w={90}
-                min={0.5}
-                step={1}
-                decimalScale={2}
-                value={cmp.beats}
-                onChange={(v) => typeof v === 'number' && v > 0 && cmp.setBeats(v)}
-              />
-              <Group gap={2} wrap="nowrap">
-                <Tooltip label="Shift the animation a frame back against the clip">
-                  <ActionIcon
+          {setupOn ? (
+            <>
+              <Stack gap={4}>
+                <Text size="xs" fw={600}>
+                  A period of the pattern in the clip
+                </Text>
+                <Group gap="xs" align="end">
+                  <Tooltip label="Where a period starts: put the clip at a throw and mark it">
+                    <Button size="compact-xs" variant="default" onClick={cmp.markStart}>
+                      Starts here ({seconds(cmp.start)})
+                    </Button>
+                  </Tooltip>
+                  <Tooltip label="Where it ends: the same hand making the same throw again">
+                    <Button size="compact-xs" variant="default" onClick={cmp.markEnd}>
+                      Ends here ({seconds(cmp.end)})
+                    </Button>
+                  </Tooltip>
+                  <NumberInput
+                    label="Beats in it"
+                    size="xs"
+                    w={90}
+                    min={0.5}
+                    step={1}
+                    decimalScale={2}
+                    value={cmp.beats}
+                    onChange={(v) => typeof v === 'number' && v > 0 && cmp.setBeats(v)}
+                  />
+                  <Group gap={2} wrap="nowrap">
+                    <Tooltip label="Shift the animation a frame back against the clip">
+                      <ActionIcon
+                        variant="default"
+                        aria-label="Shift the animation a frame back"
+                        onClick={() => cmp.shift(1)}
+                      >
+                        <FrameBackIcon size={14} />
+                      </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label="Shift the animation a frame forward against the clip">
+                      <ActionIcon
+                        variant="default"
+                        aria-label="Shift the animation a frame forward"
+                        onClick={() => cmp.shift(-1)}
+                      >
+                        <FrameForwardIcon size={14} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
+                </Group>
+              </Stack>
+              {gif && onRead ? (
+                <Tooltip label="The hands' movement read from the GIF, into the editor to correct">
+                  <Button
+                    size="xs"
                     variant="default"
-                    aria-label="Shift the animation a frame back"
-                    onClick={() => cmp.shift(1)}
+                    style={{ alignSelf: 'flex-start' }}
+                    onClick={() => {
+                      setError(null)
+                      try {
+                        onRead(gif)
+                      } catch (err) {
+                        setError(`Can't read the GIF: ${(err as Error).message}`)
+                      }
+                    }}
                   >
-                    <FrameBackIcon size={14} />
-                  </ActionIcon>
+                    Read the movement
+                  </Button>
                 </Tooltip>
-                <Tooltip label="Shift the animation a frame forward against the clip">
-                  <ActionIcon
-                    variant="default"
-                    aria-label="Shift the animation a frame forward"
-                    onClick={() => cmp.shift(-1)}
-                  >
-                    <FrameForwardIcon size={14} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Group>
-          </Stack>
-          {gif && onRead ? (
-            <Tooltip label="The hands' movement read from the GIF, into the editor to correct">
-              <Button
-                size="xs"
-                variant="default"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() => {
-                  setError(null)
-                  try {
-                    onRead(gif)
-                  } catch (err) {
-                    setError(`Can't read the GIF: ${(err as Error).message}`)
-                  }
-                }}
-              >
-                Read the movement
-              </Button>
-            </Tooltip>
+              ) : null}
+            </>
           ) : null}
         </>
       ) : !linkOpen && !loading ? (
