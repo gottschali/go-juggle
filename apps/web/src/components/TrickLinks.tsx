@@ -21,7 +21,8 @@ import mediaClasses from './TrickMedia.module.css'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
-import { isImageUrl, isOnWhite } from '../lib/media'
+import { InstagramEmbed } from './InstagramEmbed'
+import { instagramMedia, isImageUrl, isOnWhite } from '../lib/media'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 
@@ -53,6 +54,20 @@ function LinkItem({
     </ActionIcon>
   ) : null
 
+  const instagram = link.kind === 'media' && instagramMedia(link.url)
+  if (instagram) {
+    return (
+      <Stack gap={2}>
+        <InstagramEmbed
+          key={instagram.url}
+          kind={instagram.kind}
+          postId={instagram.postId}
+          title={link.label ?? t('help.jugglingInstagram')}
+        />
+        {removeButton}
+      </Stack>
+    )
+  }
   if (link.kind === 'media' && isImageUrl(link.url)) {
     return (
       <Stack gap={2}>
@@ -99,7 +114,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
       addTrickLink(trickId, {
         id: uuidv7(),
         kind,
-        url: url.trim(),
+        url: (kind === 'media' ? instagramMedia(url.trim())?.url : undefined) ?? url.trim(),
         label: label.trim() || undefined,
       }),
     onSuccess: () => {
@@ -159,7 +174,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
 }
 
 /**
- * Sources are listed as links; media (gif/image animations) render inline.
+ * Sources are listed as links; images and Instagram media render inline.
  * Removing a link and the add form are for edit mode (or the add button),
  * so a tap while reading cannot delete one.
  */
