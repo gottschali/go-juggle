@@ -149,4 +149,10 @@ export function useClipCompare(
   }
 }
 
-export type ClipCompare = ReturnType<typeof useClipCompare>
+/** What the animator's own transport does to a clip shown (ClipComparePanel's ref). */
+export interface ClipControls {
+  togglePlay: () => void
+  pause: () => void
+  step: (dir: 1 | -1) => void
+  seekBeat: (beat: number) => void
+}

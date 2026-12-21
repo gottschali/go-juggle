@@ -11,7 +11,8 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from 'react'
+import type { PatternAnimatorRef } from '@gojuggle/animator-react'
 import { dangerColor } from '../colors'
 import {
   AnimatorIcon,
@@ -24,7 +25,7 @@ import {
   UploadIcon,
 } from '../icons'
 import { decodeGif, fetchLojGif, type GifFrames } from '../lib/clipFrames'
-import type { Clip, ClipCompare } from '../hooks/useClipCompare'
+import { useClipCompare, type Clip, type ClipControls } from '../hooks/useClipCompare'
 
 // A clip beside the animation, the two on one clock, to make the animation
 // look like the juggling in it: a Library of Juggling GIF for the review of
@@ -44,20 +45,42 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(2)} s`
  * clip stepping and playing with the animation, and the period marked in it.
  */
 export function ClipComparePanel({
-  cmp,
+  ref,
   clip,
   onClip,
   lojGif,
   onRead,
+  animator,
+  pathBeats,
+  tempo,
+  builds,
+  onPlayingChange,
 }: {
-  cmp: ClipCompare
+  /** The clip's transport, for the animator's own play button, keys and timeline. */
+  ref?: Ref<ClipControls>
   clip: Clip | null
   onClip: (clip: Clip | null) => void
   /** A Library of Juggling GIF to offer, the trick's under review. */
   lojGif?: string
   /** Reads the movement from a GIF into the editor; left out, it isn't offered. */
   onRead?: (gif: GifFrames) => void
+  /** The animator the clip drives, its hands' period, tempo and builds (useClipCompare). */
+  animator: RefObject<PatternAnimatorRef | null>
+  pathBeats: number | null
+  tempo: number
+  builds: number
+  onPlayingChange: (playing: boolean) => void
 }) {
+  // The clip's clock lives here, not in the page: it changes every frame, and
+  // only this panel shows it.
+  const cmp = useClipCompare(clip, animator, pathBeats, tempo, builds)
+  useImperativeHandle(ref, () => ({
+    togglePlay: () => cmp.setPlaying((p) => !p),
+    pause: () => cmp.setPlaying(false),
+    step: cmp.step,
+    seekBeat: cmp.seekBeat,
+  }))
+  useEffect(() => onPlayingChange(cmp.playing), [cmp.playing, onPlayingChange])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)

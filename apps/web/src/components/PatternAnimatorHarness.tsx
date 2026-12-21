@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useQuery } from '@tanstack/react-query'
 import { useLocalStorage } from '@mantine/hooks'
 import { ClipComparePanel } from './ClipCompare'
-import { useClipCompare, type Clip } from '../hooks/useClipCompare'
+import type { Clip, ClipControls } from '../hooks/useClipCompare'
 import { EventTimelinePanel, type Remark } from './EventTimelinePanel'
 import { pixelsOf, type GifFrames } from '../lib/clipFrames'
 import { readJugglingGif } from '../lib/gifChoreo'
@@ -884,7 +884,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     defaultValue: false,
   })
   const [clip, setClip] = useState<Clip | null>(null)
-  const cmp = useClipCompare(compareOn ? clip : null, animatorRef, pathBeats, tempo, builds)
+  const clipRef = useRef<ClipControls>(null)
+  const [clipPlaying, setClipPlaying] = useState(false)
   // A clip shown drives the animator: the play button and the steps are both's.
   const clipDrives = compareOn && clip !== null
   // The stage changes width: frame the camera on the pattern again once it has.
@@ -1069,16 +1070,16 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   }
   const stepBeat = (dir: 1 | -1) => {
     if (clipDrives) {
-      cmp.seekBeat((animatorRef.current?.timing()?.beat ?? 0) + dir)
+      clipRef.current?.seekBeat((animatorRef.current?.timing()?.beat ?? 0) + dir)
       return
     }
     setPlaying(false)
     animatorRef.current?.stepBeats(dir)
   }
   // with a clip shown, its frames and its clock
-  const stepAnyFrame = (dir: 1 | -1) => (clipDrives ? cmp.step(dir) : stepFrame(dir))
-  const isPlaying = clipDrives ? cmp.playing : playing
-  const togglePlay = () => (clipDrives ? cmp.setPlaying((p) => !p) : setPlaying((p) => !p))
+  const stepAnyFrame = (dir: 1 | -1) => (clipDrives ? clipRef.current?.step(dir) : stepFrame(dir))
+  const isPlaying = clipDrives ? clipPlaying : playing
+  const togglePlay = () => (clipDrives ? clipRef.current?.togglePlay() : setPlaying((p) => !p))
   // Keyboard shortcuts, as a video player has them: space or K plays and
   // pauses, J and L step a beat, comma and full stop a frame, [ and ] slow
   // down and speed up; M, O, V, P, R and F for the toolbar's other buttons.
@@ -2253,7 +2254,12 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             style={{ overflowY: 'auto', flexShrink: 0 }}
           >
             <ClipComparePanel
-              cmp={cmp}
+              ref={clipRef}
+              animator={animatorRef}
+              pathBeats={pathBeats}
+              tempo={tempo}
+              builds={builds}
+              onPlayingChange={setClipPlaying}
               clip={clip}
               onClip={setClip}
               lojGif={review?.trick?.gif}
@@ -2272,9 +2278,9 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             tempo={tempo}
             beatNow={beatNow}
             onSeek={(beat) =>
-              clipDrives ? cmp.seekBeat(beat) : animatorRef.current?.seekBeats(beat)
+              clipDrives ? clipRef.current?.seekBeat(beat) : animatorRef.current?.seekBeats(beat)
             }
-            onPick={() => (clipDrives ? cmp.setPlaying(false) : setPlaying(false))}
+            onPick={() => (clipDrives ? clipRef.current?.pause() : setPlaying(false))}
             onAddRule={(rule) => setRules((r) => [...r, rule])}
             hoveredRule={hoveredRule}
             onTouches={setTouches}
