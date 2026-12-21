@@ -17,9 +17,10 @@ const box = [th(0, 0, 4, 0), th(0, 1, 2, 0), th(2, 0, 2, 1), th(2, 1, 4, 1)]
 // 3, one event a hand over its period of 2
 const cascade = [th(0, 0, 3, 1), th(1, 1, 3, 0)]
 
+// caught 20 cm further out than thrown, on either side
 const ev = (x: number): ChoreoEvent => ({
   thr: [x, 0, 100],
-  cat: [x + 20, 0, 100],
+  cat: [x + 20 * Math.sign(x), 0, 100],
   carryVia: [],
   emptyVia: [],
 })
@@ -38,6 +39,12 @@ describe('copying one hand onto the other', () => {
     expect(mirrorShift(doc([7], [-7]), box)).toBeNull()
   })
 
+  it('fits a movement of one slot a hand to a pattern over its full period', () => {
+    // 3 over its full period of 6: the right hand throws 3x three times
+    const full = [0, 1, 2, 3, 4, 5].map((b) => th(b, b % 2, 3, 1 - (b % 2)))
+    expect(mirrorShift(doc([7], [-7]), full)).toBe(0)
+  })
+
   it("puts the right hand's events on the left, mirrored and shifted", () => {
     const out = mirrorHandOnto(doc([7, 8], [0, 0]), 0, 1)
     expect(out.events[1].map((e) => e.thr[0])).toEqual([-8, -7])
@@ -48,14 +55,24 @@ describe('copying one hand onto the other', () => {
 })
 
 describe('editing symmetrically', () => {
-  it('is on by default for a symmetric pattern, off otherwise, and the user decides over that', () => {
-    expect(symmetryOf(doc([7, 8], [-7, -8]), box, null)).toEqual({
+  it('is on by default for a symmetric pattern moved symmetrically, off otherwise, and the user decides over that', () => {
+    // the box's left slot 0 is the right's slot 1, mirrored
+    expect(symmetryOf(doc([7, 8], [-8, -7]), box, null)).toEqual({
       on: true,
       shift: 1,
       symmetric: true,
     })
     expect(symmetryOf(doc([7], [-7]), box, null).on).toBe(false)
-    expect(symmetryOf(doc([7, 8], [-7, -8]), box, false).on).toBe(false)
+    expect(symmetryOf(doc([7, 8], [-8, -7]), box, false).on).toBe(false)
+  })
+
+  it('is off by default where the movement is one-sided, though the pattern is symmetric', () => {
+    // a cascade whose right hand throws from further out than the left
+    const oneSided = symmetryOf(doc([30], [-7]), cascade, null)
+    expect(oneSided).toEqual({ on: false, shift: 0, symmetric: true })
+    expect(symmetryOf(doc([30], [-7]), cascade, true).on).toBe(true)
+    // within half a centimetre is still the same point
+    expect(symmetryOf(doc([7], [-7.3]), cascade, null).on).toBe(true)
   })
 
   it("mirrors a change onto the other hand's same event, shift slots apart", () => {
