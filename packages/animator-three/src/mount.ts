@@ -527,7 +527,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   })
   let selectedPath: Line2 | null = null
   // what the path was built for, so a frame that changes neither keeps it
-  let selectedPathKey: { sim: Sim; id: number } | null = null
+  let selectedPathKey: { sim: Sim; id: number; span: string } | null = null
 
   const resize = () => {
     const w = el.clientWidth
@@ -576,7 +576,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       return
     }
     selectedPathMat.color.set(propResolved[id]?.color ?? '#ffffff')
-    if (selectedPath && selectedPathKey?.sim === s && selectedPathKey.id === id) {
+    const spanKey = JSON.stringify(opts.selectedSpan ?? null)
+    if (
+      selectedPath &&
+      selectedPathKey?.sim === s &&
+      selectedPathKey.id === id &&
+      selectedPathKey.span === spanKey
+    ) {
       selectedPath.visible = true
       return
     }
@@ -585,8 +591,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       selectedPath.geometry.dispose()
     }
     const beatDur = 1 / simTempo(s, opts.tempo)
-    const { start, len } = s.loop
-    const n = Math.min(TRACE_CAP, Math.ceil(len / SELECTED_PATH_STEP_BEATS))
+    // the whole loop, or the stretch asked for (opts.selectedSpan)
+    const [start, len] = opts.selectedSpan
+      ? [opts.selectedSpan[0], Math.max(opts.selectedSpan[1] - opts.selectedSpan[0], 1e-6)]
+      : [s.loop.start, s.loop.len]
+    const n = Math.min(TRACE_CAP, Math.max(2, Math.ceil(len / SELECTED_PATH_STEP_BEATS)))
     const pts: number[] = []
     for (let i = 0; i <= n; i++)
       pts.push(...sampleTrack(s.ballSegs[id], start + (len * i) / n, beatDur))
@@ -597,7 +606,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     selectedPath.renderOrder = 11
     selectedPath.frustumCulled = false
     scene.add(selectedPath)
-    selectedPathKey = { sim: s, id }
+    selectedPathKey = { sim: s, id, span: spanKey }
   }
 
   // The prop drawn nearest a point of the canvas (client pixels), within PICK_RADIUS_PX.
@@ -1565,7 +1574,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         })
         propResolved = nextResolved
       }
-      if (next.selectedProp !== prev.selectedProp || next.prop !== prev.prop) syncSelection()
+      if (
+        next.selectedProp !== prev.selectedProp ||
+        next.prop !== prev.prop ||
+        JSON.stringify(next.selectedSpan ?? null) !== JSON.stringify(prev.selectedSpan ?? null)
+      )
+        syncSelection()
     },
 
     clearTraces() {

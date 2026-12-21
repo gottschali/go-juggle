@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
   buildSim,
   dwellPctToBeats,
@@ -270,6 +270,8 @@ export interface PatternAnimatorProps {
   onThrows?: (throws: SimThrow[]) => void
   /** The prop shown as selected, by its id (PropInfo.id): its path drawn, the others faded. */
   selectedProp?: number | null
+  /** The stretch of the selected prop's path to draw, in sim beats; left out for its whole loop. */
+  selectedSpan?: [number, number] | null
   /** Called when the scene is clicked without a drag, with the prop under the pointer or null; left out, clicks pick nothing. */
   onPickProp?: (id: number | null) => void
 }
@@ -326,6 +328,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       choreoEdit,
       onThrows,
       selectedProp = null,
+      selectedSpan = null,
       onPickProp,
     },
     ref,
@@ -391,6 +394,12 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     onPickPropRef.current = onPickProp
     const pickProp = useRef((id: number | null) => onPickPropRef.current?.(id))
     const picking = onPickProp !== undefined
+    // the span by its value, so a new array of the same beats builds nothing
+    const spanKey = selectedSpan ? selectedSpan.join(',') : ''
+    const span = useMemo(
+      () => (spanKey ? (spanKey.split(',').map(Number) as [number, number]) : null),
+      [spanKey],
+    )
 
     useEffect(() => {
       const el = mountRef.current
@@ -410,6 +419,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         figureUrl,
         onBeat: onBeatRef.current,
         selectedProp,
+        selectedSpan: span,
         onPickProp: picking ? pickProp.current : undefined,
       })
       handleRef.current = handle
@@ -436,6 +446,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         figureUrl,
         onBeat: onBeatRef.current,
         selectedProp,
+        selectedSpan: span,
         onPickProp: picking ? pickProp.current : undefined,
       })
     }, [
@@ -452,6 +463,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       figure,
       figureUrl,
       selectedProp,
+      span,
       picking,
     ])
 

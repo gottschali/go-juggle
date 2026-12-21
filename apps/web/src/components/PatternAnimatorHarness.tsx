@@ -949,10 +949,15 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const [focusPicked, setEventFocus] = useState<(EventFocus & { pattern: string }) | null>(null)
   const eventFocus = focusPicked?.pattern === applied ? focusPicked : null
   // The prop of the hold picked on the timeline, highlighted on the stage
-  // (its path drawn, the others faded) without opening its card; a prop
-  // picked on the stage comes first. Not past the pattern it was picked on.
-  const [timelineProp, setTimelineProp] = useState<{ id: number; pattern: string } | null>(null)
-  const shownTimelineProp = timelineProp?.pattern === applied ? timelineProp.id : null
+  // (the stretch of its path that hold is drawn, the others faded) without
+  // opening its card; a prop picked on the stage comes first. Not past the pattern it was picked on.
+  const [timelineProp, setTimelineProp] = useState<{
+    id: number
+    pattern: string
+    /** The stretch of its path the hold is, in sim beats. */
+    span: [number, number]
+  } | null>(null)
+  const shownTimelineProp = timelineProp?.pattern === applied ? timelineProp : null
   const [handleSel, setHandleSel] = useState<string | null>(null)
   const edited = useMemo(() => {
     if (!editDoc || !simInput) return null
@@ -1906,7 +1911,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
               setSimInput(input ?? undefined)
             }}
             onProps={handleProps}
-            selectedProp={selectedProp ?? shownTimelineProp}
+            selectedProp={selectedProp ?? shownTimelineProp?.id ?? null}
+            selectedSpan={selectedProp === null ? (shownTimelineProp?.span ?? null) : null}
             onPickProp={setSelectedProp}
             choreoEdit={choreoEdit}
             onThrows={metronome ? handTick : undefined}
@@ -2533,7 +2539,18 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                         seg.kind === 'carry' && seg.props?.length && Math.abs(seg.t1 - end) < 1e-6,
                     )
                     const id = held?.kind === 'carry' ? held.props?.[0] : undefined
-                    setTimelineProp(id === undefined ? null : { id, pattern: applied })
+                    // that hold, from its catch, and the flight it throws to where it lands
+                    const thrown =
+                      held && id !== undefined
+                        ? sim.ballSegs[id]?.find(
+                            (seg) => seg.kind === 'flight' && Math.abs(seg.t0 - held.t1) < 1e-6,
+                          )
+                        : undefined
+                    setTimelineProp(
+                      held && id !== undefined
+                        ? { id, pattern: applied, span: [held.t0, thrown?.t1 ?? held.t1] }
+                        : null,
+                    )
                     if (e.at !== null)
                       setEventFocus({ hand: e.lane, beat: sim.loop.start + e.at, pattern: applied })
                   }}
