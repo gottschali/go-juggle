@@ -1,7 +1,7 @@
 import type { Segment } from '@gojuggle/animator-core'
 import { Object3D, Vector3 } from 'three'
 import { expect, it } from 'vitest'
-import { poseProp, resolveProp } from './mount'
+import { makePropGeometry, poseProp, resolveProp } from './mount'
 import type { SpinAxis } from './types'
 
 const flight: Segment = { kind: 'flight', t0: 0, t1: 1, height: 3, p0: [0, 0, 0], p1: [0, 0, 0] }
@@ -20,7 +20,7 @@ it.each(['x', 'y', 'z'] as const)(
   (axis) => {
     for (const reverse of [false, true]) {
       const prop = club(axis, reverse)
-      const balance = new Vector3(0, 0, -16.5)
+      const balance = new Vector3(0, 0, 16.5)
       const released = balance.clone().applyQuaternion(prop.pose)
       for (const t of [0, 0.25, 0.5, 0.75, 1]) {
         const mesh = new Object3D()
@@ -42,4 +42,33 @@ it('keeps the grip in the hand during the catch dip and on track for flats', () 
   expect(mesh.position.length()).toBe(0)
   poseProp(mesh, flight, 0.5, club('none'))
   expect(mesh.position.length()).toBe(0)
+})
+
+it('lowers the bulb for a 1 and lifts it again without shifting the grip', () => {
+  const one = { ...flight, height: 1, t0: 2, t1: 3 }
+  const before = { ...carry, flightOut: one }
+  const after = { ...carry, flightIn: one, t0: 3, t1: 4 }
+  const prop = club('x')
+  const direction = (seg: Segment, t: number) => {
+    const mesh = new Object3D()
+    poseProp(mesh, seg, t, prop)
+    expect(mesh.position.length()).toBeCloseTo(0)
+    return new Vector3(0, 0, 1).applyQuaternion(mesh.quaternion)
+  }
+  const transfer = direction(one, 2.5)
+  expect(transfer.y).toBeGreaterThan(0.95)
+  expect(transfer.z).toBeGreaterThan(0)
+  expect(transfer.z).toBeLessThan(0.25)
+  expect(direction(before, 1).z).toBeGreaterThan(0.7)
+  expect(direction(before, 2).distanceTo(transfer)).toBeLessThan(1e-9)
+  expect(direction(after, 3).distanceTo(transfer)).toBeLessThan(1e-9)
+  expect(direction(after, 4).z).toBeGreaterThan(0.7)
+})
+
+it('places the long bulb end above the grip in the rest mesh', () => {
+  const geometry = makePropGeometry('club')
+  geometry.computeBoundingBox()
+  expect(geometry.boundingBox!.min.z).toBeCloseTo(-12)
+  expect(geometry.boundingBox!.max.z).toBeCloseTo(36)
+  geometry.dispose()
 })
