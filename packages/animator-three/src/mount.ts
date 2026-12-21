@@ -5,6 +5,7 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
+  gripAt,
   BODY,
   type Body,
   sampleArmLift,
@@ -174,7 +175,7 @@ const CLUB_PROFILE: [number, number][] = [
  * tilt are applied as an orientation quaternion at draw time (see
  * resolveProp/styledSpin), not baked into the geometry.
  */
-function makePropGeometry(type: PropType): THREE.BufferGeometry {
+export function makePropGeometry(type: PropType): THREE.BufferGeometry {
   if (type === 'ring') {
     // A flat disc with a hole (a real juggling ring), not a fat torus:
     // extrude a thin annulus. ExtrudeGeometry builds the disc in the xy plane
@@ -201,11 +202,8 @@ function makePropGeometry(type: PropType): THREE.BufferGeometry {
     )
     // Keep the mesh origin at the grip, 12 cm above the handle knob.
     geo.translate(0, 12, 0)
-    // Lathe revolves around y; stand the club upright along z, flipped 180°
-    // end-for-end so it's held the right way up (handle in the hand, body up)
-    // rather than inverted. Still a z long axis, so a lateral (x) spin tumbles
-    // it end-over-end as before.
-    geo.rotateX(-Math.PI / 2)
+    // Map the bulb at +Y to scene up (+Z).
+    geo.rotateX(Math.PI / 2)
     return geo
   }
   if (type === 'teapot') {
@@ -240,12 +238,14 @@ const spinCount = (h: number): number => (h < 3 ? 0 : Math.floor((h - 1) / 2))
 // Forward lean of a club held in the hand (about the lateral axis): a real
 // club rests tipped toward the front, not bolt-upright. Also its terminal
 // flight pose, so end-over-end catches land angled forward, not standing up.
-const CLUB_FORWARD_TILT = 0.32
+const CLUB_FORWARD_TILT = -Math.PI / 5
+// For a quick 1 the bulb points forward, just above horizontal.
+const CLUB_HANDOFF_TILT = (-4 * Math.PI) / 9
 // Extra rotation an end-over-end club continues through as it is caught, in
 // turns: the hand rides the spin a little further down before it settles.
 // Loop-periodic (a hump that returns to zero by the throw), so it never breaks
 // the seamless loop.
-const CLUB_CATCH_DIP = 0.12
+const CLUB_CATCH_DIP = 0.05
 
 /** Fully resolved per-ball appearance, recomputed when the sim or PropStyle changes. */
 interface ResolvedProp {
@@ -261,7 +261,7 @@ interface ResolvedProp {
   turnsForHeight: (h: number) => number
   /** Rest/held orientation (club forward tilt, club-flat lie-down); spin composes on top. */
   pose: THREE.Quaternion
-  catchDip: number
+  endOverEndClub?: boolean
 }
 
 // Lays an upright club (+z long axis) down horizontal along +x, for helicopters
@@ -292,7 +292,7 @@ export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
   const type = ov?.type ?? prop.type
   const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
   const color = ov?.color ?? palette[ball.orbit % palette.length]
-  const base = { type, color, dir: 1, turnsForHeight: spinCount, pose: IDENTITY_POSE, catchDip: 0 }
+  const base = { type, color, dir: 1, turnsForHeight: spinCount, pose: IDENTITY_POSE }
   if (type === 'ball') return { ...base, oriented: false, axis: AXIS_LATERAL }
 
   // Spin: a per-prop override wins, else the type's global spin (teapots have
@@ -321,7 +321,7 @@ export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
     dir,
     turnsForHeight,
     pose: clubPose(spec.axis),
-    catchDip: spec.axis === 'x' ? CLUB_CATCH_DIP : 0,
+    endOverEndClub: spec.axis === 'x',
   }
 }
 
@@ -345,21 +345,31 @@ function styledSpin(
 ): THREE.Quaternion {
   if (!seg) return out.identity()
   const u = segmentU(seg, tB)
-  if (seg.kind === 'flight') {
-    const turns = rp.turnsForHeight(seg.height)
-    if (turns === 0) return out.identity()
-    return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * turns * u)
+  if (rp.endOverEndClub) {
+    // Ease into the handoff while held, keep the same pitch through the 1,
+    // and lift the bulb again in the receiving hand.
+    const tilt = CLUB_HANDOFF_TILT - CLUB_FORWARD_TILT
+    if (seg.kind === 'carry') {
+      const from = seg.flightIn?.height === 1 ? tilt : 0
+      const to = seg.flightOut?.height === 1 ? tilt : 0
+      const dip =
+        rp.turnsForHeight(seg.flightIn?.height ?? 0) > 0
+          ? rp.dir * 2 * Math.PI * CLUB_CATCH_DIP * dipHump(u)
+          : 0
+      return out.setFromAxisAngle(
+        rp.axis,
+        from + (to - from) * THREE.MathUtils.smoothstep(u, 0, 1) + dip,
+      )
+    }
+    if (seg.height === 1) return out.setFromAxisAngle(rp.axis, tilt)
   }
-  const turns = rp.turnsForHeight(seg.flightIn?.height ?? 0)
-  // Integer turns already land on a whole rotation (identity pose); the only
-  // motion in the hand is the catch dip continuing the spin a little further.
-  if (turns === 0 && rp.catchDip === 0) return out.identity()
-  return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * (turns + rp.catchDip * dipHump(u)))
+  if (seg.kind === 'carry') return out.identity()
+  return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * rp.turnsForHeight(seg.height) * u)
 }
 
 // Treat the profile as a shell of uniform thickness. Its surface centroid is
-// 4.5 cm toward the bulb from the midpoint, along local -Z after rotateX.
-const CLUB_BALANCE_Z = -16.5
+// 4.5 cm toward the bulb from the midpoint, along local +Z after rotateX.
+const CLUB_BALANCE_Z = 16.5
 const offset = new THREE.Vector3()
 
 /** The mesh starts at the sampled grip position. In flight, keep the balance
@@ -372,7 +382,7 @@ export function poseProp(
   rp: ResolvedProp,
 ) {
   styledSpin(seg, tB, rp, mesh.quaternion).multiply(rp.pose)
-  if (rp.type === 'club' && seg?.kind === 'flight') {
+  if (rp.type === 'club' && seg?.kind === 'flight' && rp.turnsForHeight(seg.height) > 0) {
     mesh.position.add(offset.set(0, 0, CLUB_BALANCE_Z).applyQuaternion(rp.pose))
     mesh.position.sub(offset.set(0, 0, CLUB_BALANCE_Z).applyQuaternion(mesh.quaternion))
   }
@@ -1059,6 +1069,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     ]
     for (const hand of [0, 1] as const) {
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
+      // A narrow handle needs a firmer grip than the default cupped palm.
+      const seg = segmentAt(currentSim.handSegs[hand], tB)
+      if (seg?.kind === 'carry' && seg.props?.some((id) => propResolved[id]?.type === 'club')) {
+        hold[hand] = {
+          ...hold[hand],
+          curl: Math.max(hold[hand].curl, gripAt(1, segmentU(seg, tB))),
+        }
+      }
       palms[hand] = p
       T.hands[hand].position.set(...palms[hand])
     }
