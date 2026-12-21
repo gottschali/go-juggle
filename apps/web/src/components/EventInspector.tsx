@@ -46,8 +46,8 @@ export function EventInspector({
   remarks?: string[]
   onAddRemark?: (text: string) => void
   onRemoveRemark?: (index: number) => void
-  /** The animation with a rule added, for the grid's pictures; leave out for none. */
-  previewOf?: (rule: Rule) => Sim | null
+  /** The animation with a rule added, or as it is for null, for the grid's pictures; leave out for none. */
+  previewOf?: (rule: Rule | null) => Sim | null
   /** Beats per second the previews are built for. */
   tempo?: number
 }) {
@@ -58,8 +58,10 @@ export function EventInspector({
   // by its content, not its identity: the event is a new object each render
   const selectKey = JSON.stringify(chosen.select)
   const preview = useCallback(
-    (id: string) =>
-      previewOf?.({ select: JSON.parse(selectKey) as Rule['select'], mods: [{ id }] }) ?? null,
+    (id: string | null) =>
+      previewOf?.(
+        id === null ? null : { select: JSON.parse(selectKey) as Rule['select'], mods: [{ id }] },
+      ) ?? null,
     [previewOf, selectKey],
   )
   const moveLabel = LIBRARY_TILES.find((t) => t.id === move)?.label ?? move

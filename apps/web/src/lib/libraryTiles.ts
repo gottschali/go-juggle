@@ -3,6 +3,7 @@ import {
   buildSim,
   dwellPctToBeats,
   type LibraryEntry,
+  type PathView,
   type SimInput,
 } from '@gojuggle/animator-core'
 import {
@@ -72,6 +73,14 @@ export function previewMotion(
   }).sim
 }
 
+/**
+ * The view a move's picture (MoveGrid) shows it best from, where that is
+ * not the front: behind the back is a move in depth.
+ */
+const TILE_VIEWS: Partial<Record<string, PathView>> = {
+  behindback: 'top',
+}
+
 /** The library's moves, then the modifiers, as the grid shows them. */
 export const LIBRARY_TILES: {
   id: string
@@ -80,6 +89,7 @@ export const LIBRARY_TILES: {
   Icon: ComponentType<{ size?: number }>
   params?: LibraryEntry['params']
   kind: 'move' | 'modifier'
+  view: PathView
 }[] = [
   ...Object.entries(MOVES).map(([id, m]) => ({
     id,
@@ -88,6 +98,7 @@ export const LIBRARY_TILES: {
     Icon: MOVE_ICONS[id],
     params: m.params,
     kind: 'move' as const,
+    view: TILE_VIEWS[id] ?? 'front',
   })),
   ...Object.entries(MODIFIERS).map(([id, m]) => ({
     id,
@@ -95,5 +106,6 @@ export const LIBRARY_TILES: {
     note: m.note,
     Icon: MODIFIER_ICONS[id],
     kind: 'modifier' as const,
+    view: TILE_VIEWS[id] ?? 'front',
   })),
 ]

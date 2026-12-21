@@ -499,13 +499,13 @@ function TrickAnimationView({
   }, [sim, simInput, editDoc, styles, settings])
   // the animation with a rule added, for the library grid's pictures
   const previewOf = useCallback(
-    (rule: Rule) =>
+    (rule: Rule | null) =>
       compiled
         ? previewMotion(
             compiled.input,
             {
               ...compiled.motion,
-              rules: [...(compiled.motion.rules ?? []), rule],
+              rules: [...(compiled.motion.rules ?? []), ...(rule ? [rule] : [])],
             },
             settings.dwellPct,
             settings.tempo,
