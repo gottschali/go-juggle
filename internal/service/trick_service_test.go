@@ -90,7 +90,7 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	// Reading doesn't grant writing.
 	_, err = tricks.Rename(ctx, reader.ID, trick.ID, "hijacked")
 	require.ErrorIs(t, err, ErrForbidden)
-	_, err = tricks.AddLink(ctx, reader.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com", nil)
+	_, err = tricks.AddLink(ctx, reader.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com", nil, nil)
 	require.ErrorIs(t, err, ErrForbidden)
 
 	// Access goes away with the list.
@@ -216,7 +216,7 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	src = must.OK(tricks.SetAnimation(ctx, owner.ID, src.ID, &TrickAnimation{Preset: new("millsmess")}))(t, "SetAnimation")
 	prereq, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
 	require.NoError(t, err, "Create prerequisite")
-	must.OK(tricks.AddLink(ctx, owner.ID, src.ID, newTestUUID(t), dbgen.LinkKindMedia, "https://example.com/mills.gif", nil))(t, "AddLink")
+	must.OK(tricks.AddLink(ctx, owner.ID, src.ID, newTestUUID(t), dbgen.LinkKindMedia, "https://example.com/mills.gif", nil, nil))(t, "AddLink")
 	must.OK(tricks.AddReference(ctx, owner.ID, src.ID, newTestUUID(t), prereq.ID, dbgen.RefKindPrerequisite))(t, "AddReference")
 
 	_, err = tricks.Fork(ctx, forker.ID, src.ID, newTestUUID(t))
@@ -521,7 +521,7 @@ func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
 	}))(t)
 	require.NoError(t, lists.AddTrick(ctx, owner.ID, shared.ID, private.ID))
 	require.NoError(t, lists.AddTrick(ctx, owner.ID, hidden.ID, another.ID))
-	must.OK(s.AddLink(ctx, owner.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/cascade", nil))(t)
+	must.OK(s.AddLink(ctx, owner.ID, private.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.test/cascade", nil, nil))(t)
 	must.OK(s.SetNote(ctx, owner.ID, private.ID, new("Personal note"), nil))(t)
 	cascade := must.OK(s.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
 		Name: new("Cascade"), Siteswap: "3",
@@ -558,4 +558,29 @@ func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
 	_, err = s.GetDetail(scoped, reader.ID, private.ID)
 	require.ErrorIs(t, err, ErrNotFound)
 	assert.Equal(t, copied, must.OK(s.GetDetail(ctx, reader.ID, copied.ID))(t))
+}
+
+func TestTrickLinkStart(t *testing.T) {
+	q, pool := newTestDB(t)
+	s := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q).ID
+	other := createTestUser(t, q).ID
+	a := must.OK(s.Create(ctx, owner, newTestUUID(t), named("cascade")))(t)
+	b := must.OK(s.Create(ctx, owner, newTestUUID(t), named("shower")))(t)
+	const url = "https://example.org/tutorial"
+	first := must.OK(s.AddLink(ctx, owner, a.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil, new(int32(0))))(t)
+	must.OK(s.AddLink(ctx, owner, b.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil, new(int32(85))))(t)
+	assert.Equal(t, optionalInt4(new(int32(0))), first.StartSeconds)
+	_, err := s.SetLinkStart(ctx, other, a.ID, first.ID, nil)
+	require.Error(t, err)
+	_, err = s.SetLinkStart(ctx, owner, b.ID, first.ID, nil)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = s.SetLinkStart(ctx, owner, a.ID, first.ID, new(int32(-1)))
+	require.ErrorIs(t, err, ErrLinkStart)
+	must.OK(s.SetLinkStart(ctx, owner, a.ID, first.ID, new(int32(42))))(t)
+	assert.Equal(t, optionalInt4(new(int32(42))), must.OK(s.ListLinks(ctx, owner, a.ID))(t)[0].StartSeconds)
+	assert.Equal(t, optionalInt4(new(int32(85))), must.OK(s.ListLinks(ctx, owner, b.ID))(t)[0].StartSeconds)
+	cleared := must.OK(s.SetLinkStart(ctx, owner, a.ID, first.ID, nil))(t)
+	assert.False(t, cleared.StartSeconds.Valid)
 }

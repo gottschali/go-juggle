@@ -79,7 +79,7 @@ func (s *seeder) details(ctx context.Context, owner pgtype.UUID, tricksByName ma
 	} else if len(links) == 0 {
 		for _, l := range seedLinks {
 			id := builtin.NewUUID()
-			if _, err := s.tricks.AddLink(ctx, owner, tricksByName[l.trick], id, l.kind, l.url, &l.label); err != nil {
+			if _, err := s.tricks.AddLink(ctx, owner, tricksByName[l.trick], id, l.kind, l.url, &l.label, nil); err != nil {
 				return fmt.Errorf("link on %q: %w", l.trick, err)
 			}
 		}

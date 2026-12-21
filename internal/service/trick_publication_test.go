@@ -34,7 +34,7 @@ func TestPublishTrickPreservesPersonalDataAndSurvivesAuthorDeletion(t *testing.T
 	}))(t)
 	related := must.OK(s.Create(ctx, reader.ID, newTestUUID(t), named("Other")))(t)
 	must.OK(s.Publish(ctx, reader, related.ID, "Other", ""))(t)
-	link := must.OK(s.AddLink(ctx, author.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com/cascade", nil))(t)
+	link := must.OK(s.AddLink(ctx, author.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com/cascade", nil, nil))(t)
 	ref := must.OK(s.AddReference(ctx, author.ID, trick.ID, newTestUUID(t), related.ID, dbgen.RefKindRelated))(t)
 	tag := must.OK(tags.Create(ctx, author.ID, newTestUUID(t), "warmup", nil))(t)
 	require.NoError(t, tags.AssignToTrick(ctx, trick.ID, tag.ID, author.ID))

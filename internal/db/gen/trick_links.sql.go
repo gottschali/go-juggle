@@ -12,19 +12,20 @@ import (
 )
 
 const createTrickLink = `-- name: CreateTrickLink :one
-INSERT INTO trick_links (id, trick_id, kind, url, label, created_at, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, trick_id, kind, url, label, created_at, created_by
+INSERT INTO trick_links (id, trick_id, kind, url, label, created_at, created_by, start_seconds)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, trick_id, kind, url, label, created_at, created_by, start_seconds
 `
 
 type CreateTrickLinkParams struct {
-	ID        pgtype.UUID        `json:"id"`
-	TrickID   pgtype.UUID        `json:"trick_id"`
-	Kind      LinkKind           `json:"kind"`
-	Url       string             `json:"url"`
-	Label     pgtype.Text        `json:"label"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
+	ID           pgtype.UUID        `json:"id"`
+	TrickID      pgtype.UUID        `json:"trick_id"`
+	Kind         LinkKind           `json:"kind"`
+	Url          string             `json:"url"`
+	Label        pgtype.Text        `json:"label"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedBy    pgtype.UUID        `json:"created_by"`
+	StartSeconds pgtype.Int4        `json:"start_seconds"`
 }
 
 func (q *Queries) CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams) (TrickLink, error) {
@@ -36,6 +37,7 @@ func (q *Queries) CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams
 		arg.Label,
 		arg.CreatedAt,
 		arg.CreatedBy,
+		arg.StartSeconds,
 	)
 	var i TrickLink
 	err := row.Scan(
@@ -46,6 +48,7 @@ func (q *Queries) CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams
 		&i.Label,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.StartSeconds,
 	)
 	return i, err
 }
@@ -60,7 +63,7 @@ func (q *Queries) DeleteTrickLink(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getTrickLink = `-- name: GetTrickLink :one
-SELECT id, trick_id, kind, url, label, created_at, created_by FROM trick_links WHERE id = $1
+SELECT id, trick_id, kind, url, label, created_at, created_by, start_seconds FROM trick_links WHERE id = $1
 `
 
 func (q *Queries) GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, error) {
@@ -74,12 +77,13 @@ func (q *Queries) GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, 
 		&i.Label,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.StartSeconds,
 	)
 	return i, err
 }
 
 const listTrickLinks = `-- name: ListTrickLinks :many
-SELECT id, trick_id, kind, url, label, created_at, created_by FROM trick_links WHERE trick_id = $1 ORDER BY kind, created_at, id
+SELECT id, trick_id, kind, url, label, created_at, created_by, start_seconds FROM trick_links WHERE trick_id = $1 ORDER BY kind, created_at, id
 `
 
 func (q *Queries) ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error) {
@@ -99,6 +103,7 @@ func (q *Queries) ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]Tr
 			&i.Label,
 			&i.CreatedAt,
 			&i.CreatedBy,
+			&i.StartSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -108,4 +113,32 @@ func (q *Queries) ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]Tr
 		return nil, err
 	}
 	return items, nil
+}
+
+const setTrickLinkStart = `-- name: SetTrickLinkStart :one
+UPDATE trick_links SET start_seconds = $3
+WHERE trick_id = $1 AND id = $2 AND kind = 'media'
+RETURNING id, trick_id, kind, url, label, created_at, created_by, start_seconds
+`
+
+type SetTrickLinkStartParams struct {
+	TrickID      pgtype.UUID `json:"trick_id"`
+	ID           pgtype.UUID `json:"id"`
+	StartSeconds pgtype.Int4 `json:"start_seconds"`
+}
+
+func (q *Queries) SetTrickLinkStart(ctx context.Context, arg SetTrickLinkStartParams) (TrickLink, error) {
+	row := q.db.QueryRow(ctx, setTrickLinkStart, arg.TrickID, arg.ID, arg.StartSeconds)
+	var i TrickLink
+	err := row.Scan(
+		&i.ID,
+		&i.TrickID,
+		&i.Kind,
+		&i.Url,
+		&i.Label,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.StartSeconds,
+	)
+	return i, err
 }

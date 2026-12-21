@@ -197,8 +197,17 @@ export const fetchTrickLinks = async (trickId: string, listId?: string): Promise
 
 export const addTrickLink = async (
   trickId: string,
-  link: { id: string; kind: LinkKind; url: string; label?: string },
+  link: { id: string; kind: LinkKind; url: string; label?: string; startSeconds?: number },
 ): Promise<TrickLink> => apiClient.post(`tricks/${trickId}/links`, { json: link }).json<TrickLink>()
+
+export const setTrickLinkStart = async (
+  trickId: string,
+  linkId: string,
+  startSeconds: number | null,
+): Promise<TrickLink> =>
+  apiClient
+    .put(`tricks/${trickId}/links/${linkId}/start`, { json: { startSeconds } })
+    .json<TrickLink>()
 
 export const removeTrickLink = async (trickId: string, linkId: string): Promise<void> => {
   await apiClient.delete(`tricks/${trickId}/links/${linkId}`)

@@ -1263,13 +1263,14 @@ type TrickLibraryUsage struct {
 }
 
 type TrickLink struct {
-	ID        pgtype.UUID        `json:"id"`
-	TrickID   pgtype.UUID        `json:"trick_id"`
-	Kind      LinkKind           `json:"kind"`
-	Url       string             `json:"url"`
-	Label     pgtype.Text        `json:"label"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
+	ID           pgtype.UUID        `json:"id"`
+	TrickID      pgtype.UUID        `json:"trick_id"`
+	Kind         LinkKind           `json:"kind"`
+	Url          string             `json:"url"`
+	Label        pgtype.Text        `json:"label"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedBy    pgtype.UUID        `json:"created_by"`
+	StartSeconds pgtype.Int4        `json:"start_seconds"`
 }
 
 type TrickList struct {

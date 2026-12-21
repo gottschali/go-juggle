@@ -2487,6 +2487,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/links/{linkId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear a media link's start time */
+        put: operations["set-trick-link-start"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/lists": {
         parameters: {
             query?: never;
@@ -2982,6 +2999,8 @@ export interface components {
             /** @enum {string} */
             kind: "source" | "media";
             label?: string;
+            /** Format: int32 */
+            startSeconds?: number;
             /** Format: uri */
             url: string;
         };
@@ -4517,6 +4536,8 @@ export interface components {
              */
             kind: "source" | "media";
             label: string | null;
+            /** Format: int32 */
+            startSeconds?: number;
             url: string;
         };
         ListBody: {
@@ -5677,6 +5698,16 @@ export interface components {
              * @description Client-generated UUIDv7, used when the bar is new
              */
             id: string;
+        };
+        SetTrickLinkStartRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetTrickLinkStartRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            startSeconds: number | null;
         };
         SetTrickNoteRequest: {
             /**
@@ -12892,6 +12923,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-trick-link-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTrickLinkStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkBody"];
+                };
             };
             /** @description Error */
             default: {

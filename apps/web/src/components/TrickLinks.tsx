@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Anchor,
+  Button,
   Group,
   Image,
   Select,
@@ -15,16 +16,63 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { AddButton } from './AddButton'
 import { ErrorText } from './ErrorAlert'
-import { addTrickLink, removeTrickLink, trickQueries } from '../api/tricks'
+import { addTrickLink, setTrickLinkStart, removeTrickLink, trickQueries } from '../api/tricks'
 import type { LinkKind, Trick, TrickLink } from '../api/types'
 import mediaClasses from './TrickMedia.module.css'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
 import { InstagramEmbed } from './InstagramEmbed'
-import { instagramMedia, isImageUrl, isOnWhite } from '../lib/media'
+import { formatClock } from '../lib/duration'
+import { parseVideoStart, videoStartUrl, instagramMedia, isImageUrl, isOnWhite } from '../lib/media'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
+
+function supportsStart({ kind, url }: { kind: LinkKind; url: string }) {
+  return kind === 'media' && (instagramMedia(url.trim()) != null || !isImageUrl(url.trim()))
+}
+
+function EditStart({ trickId, link }: { trickId: string; link: TrickLink }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const initial = link.startSeconds == null ? '' : formatClock(link.startSeconds)
+  const [value, setValue] = useState(initial)
+  const seconds = parseVideoStart(value)
+  const invalid = !!value.trim() && seconds == null
+  const changed = seconds !== link.startSeconds
+  const save = useMutation({
+    mutationFn: () => setTrickLinkStart(trickId, link.id, seconds ?? null),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey }),
+    meta: { showsError: true },
+  })
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (changed && !invalid && !save.isPending) save.mutate()
+      }}
+    >
+      <Group gap={4} align="flex-start">
+        <TextInput
+          size="xs"
+          w={145}
+          aria-label={t('tricks.links.startTime')}
+          placeholder={t('tricks.links.startTime')}
+          value={value}
+          onChange={(e) => setValue(e.currentTarget.value)}
+          error={invalid && t('tricks.links.invalidTime')}
+        />
+        {changed && (
+          <Button size="xs" type="submit" disabled={invalid} loading={save.isPending}>
+            {t('common.save')}
+          </Button>
+        )}
+      </Group>
+      <ErrorText error={save.error} />
+    </form>
+  )
+}
 
 function LinkItem({
   trickId,
@@ -54,20 +102,7 @@ function LinkItem({
     </ActionIcon>
   ) : null
 
-  const instagram = link.kind === 'media' && instagramMedia(link.url)
-  if (instagram) {
-    return (
-      <Stack gap={2}>
-        <InstagramEmbed
-          kind={instagram.kind}
-          postId={instagram.postId}
-          title={link.label ?? t('help.jugglingInstagram')}
-        />
-        {removeButton}
-      </Stack>
-    )
-  }
-  if (link.kind === 'media' && isImageUrl(link.url)) {
+  if (link.kind === 'media' && !supportsStart(link)) {
     return (
       <Stack gap={2}>
         <Image
@@ -87,13 +122,43 @@ function LinkItem({
       </Stack>
     )
   }
+  const media = link.kind === 'media'
+  const instagram = media && instagramMedia(link.url)
+  const cue = link.startSeconds == null ? null : formatClock(link.startSeconds)
+  const title = link.label ?? (instagram ? t('help.jugglingInstagram') : link.url)
+  const displayTitle = cue ? t('tricks.links.atTime', { title, time: cue }) : title
+  const external = (
+    <Anchor
+      href={media ? videoStartUrl(link.url, link.startSeconds) : link.url}
+      target="_blank"
+      rel="nofollow noopener noreferrer"
+      size="sm"
+      truncate
+    >
+      {displayTitle}
+    </Anchor>
+  )
+  if (!media)
+    return (
+      <Group gap={4} wrap="nowrap">
+        {external}
+        {removeButton}
+      </Group>
+    )
   return (
-    <Group gap={4} wrap="nowrap">
-      <Anchor href={link.url} target="_blank" rel="nofollow noopener noreferrer" size="sm" truncate>
-        {link.label ?? link.url}
-      </Anchor>
-      {removeButton}
-    </Group>
+    <Stack gap={2}>
+      {instagram ? (
+        <InstagramEmbed kind={instagram.kind} postId={instagram.postId} title={displayTitle} />
+      ) : (
+        external
+      )}
+      {editable && (
+        <Group gap={4} justify="space-between">
+          <EditStart key={link.startSeconds} trickId={trickId} link={link} />
+          {removeButton}
+        </Group>
+      )}
+    </Stack>
   )
 }
 
@@ -101,24 +166,28 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const form = useForm({
-    mode: 'uncontrolled',
-    initialValues: { kind: 'source' as LinkKind, url: '', label: '' },
+    initialValues: { kind: 'source' as LinkKind, url: '', label: '', start: '' },
     validate: {
+      start: (value, values) =>
+        supportsStart(values) && value.trim() && parseVideoStart(value) == null
+          ? t('tricks.links.invalidTime')
+          : null,
       url: matches(/^\s*https?:\/\//, t('tricks.links.linkStartsHttp')),
     },
   })
 
   const add = useMutation({
-    mutationFn: ({ kind, url, label }: typeof form.values) =>
+    mutationFn: ({ kind, url, label, start }: typeof form.values) =>
       addTrickLink(trickId, {
         id: uuidv7(),
         kind,
         url: (kind === 'media' ? instagramMedia(url.trim())?.url : undefined) ?? url.trim(),
+        startSeconds: supportsStart({ kind, url }) ? parseVideoStart(start) : undefined,
         label: label.trim() || undefined,
       }),
     onSuccess: () => {
       // The kind stays: links often come in a run of one kind.
-      form.setValues({ url: '', label: '' })
+      form.setValues({ url: '', label: '', start: '' })
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
     },
     meta: { showsError: true },
@@ -127,13 +196,11 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   return (
     <form onSubmit={form.onSubmit((values) => add.mutate(values))}>
       <Stack gap={4}>
-        {/* Wraps on a phone: four controls do not fit one row there. */}
         <Group gap={4} align="flex-start">
           <Select
             size="xs"
             w={110}
             aria-label={t('tricks.links.linkKind')}
-            key={form.key('kind')}
             {...form.getInputProps('kind')}
             allowDeselect={false}
             data={[
@@ -145,7 +212,6 @@ function AddLinkForm({ trickId }: { trickId: string }) {
             size="xs"
             placeholder="https://..."
             aria-label={t('tricks.links.linkURL')}
-            key={form.key('url')}
             {...form.getInputProps('url')}
             flex={2}
             miw={180}
@@ -154,11 +220,19 @@ function AddLinkForm({ trickId }: { trickId: string }) {
             size="xs"
             placeholder={t('tricks.links.labelOptional')}
             aria-label={t('tricks.links.linkLabel')}
-            key={form.key('label')}
             {...form.getInputProps('label')}
             flex={1}
             miw={120}
           />
+          {supportsStart(form.values) && (
+            <TextInput
+              size="xs"
+              w={145}
+              aria-label={t('tricks.links.startTime')}
+              placeholder={t('tricks.links.startTime')}
+              {...form.getInputProps('start')}
+            />
+          )}
           <AddButton
             label={t('tricks.links.addLink')}
             size="xs"

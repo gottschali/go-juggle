@@ -14,3 +14,31 @@ export function instagramMedia(url: string) {
   const postId = match[2]
   return { kind, postId, url: `https://www.instagram.com/${kind}/${postId}/` } as const
 }
+
+/** Seconds, m:ss or h:mm:ss. Blank means no cue, distinct from 0:00. */
+export function parseVideoStart(value: string): number | undefined {
+  const input = value.trim()
+  if (!/^\d+(?::[0-5]\d){0,2}$/.test(input)) return undefined
+  const seconds = input.split(':').reduce((sum, part) => sum * 60 + Number(part), 0)
+  return seconds <= 2147483647 ? seconds : undefined
+}
+
+/** Keep the stored link intact. Only add a seek position to supported playback URLs. */
+export function videoStartUrl(raw: string, seconds?: number): string {
+  if (seconds == null || !URL.canParse(raw)) return raw
+  const url = new URL(raw)
+  if (
+    (url.hostname === 'youtu.be' && url.pathname.length > 1) ||
+    (/^(www\.|m\.)?youtube\.com$/.test(url.hostname) &&
+      url.pathname === '/watch' &&
+      url.searchParams.has('v'))
+  ) {
+    url.searchParams.set('t', `${seconds}s`)
+    return url.href
+  }
+  if (/\.(mp4|webm|ogv)$/i.test(url.pathname) && (!url.hash || url.hash.startsWith('#t='))) {
+    url.hash = `t=${seconds}`
+    return url.href
+  }
+  return raw
+}
