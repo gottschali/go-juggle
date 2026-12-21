@@ -64,7 +64,7 @@ export const CopyOneSide: Story = {
     ],
   },
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Right hand onto left' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Right onto left' }))
     const [doc] = (args.onChange as ReturnType<typeof fn>).mock.calls[0]
     expect(doc.events[1][0].carryVia).toEqual([[-22, 0, 90]])
   },

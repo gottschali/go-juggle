@@ -15,7 +15,7 @@ import {
   type ChoreoPointRef,
   type ViaPath,
 } from '@gojuggle/animator-react'
-import { Button, Group, NumberInput, Stack, Switch, Text } from '@mantine/core'
+import { Button, Group, NumberInput, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { dangerColor } from '../colors'
 import { midpoint, mirrorHandOnto, mirrorShift, pointLabel, withMirror } from '../lib/choreoEditing'
 import { AddIcon, CopyIcon, DeleteIcon, SimplifyIcon, SpreadEventsIcon } from '../icons'
@@ -149,11 +149,7 @@ export function ChoreoEditorPanel({
             ) : null}
           </Group>
         </Stack>
-      ) : (
-        <Text size="xs" c="dimmed">
-          Click or drag a point to select it, then add points to shape its way or remove them.
-        </Text>
-      )}
+      ) : null}
       <Switch
         size="xs"
         checked={mirror}
@@ -169,62 +165,71 @@ export function ChoreoEditorPanel({
           </Group>
         }
       />
-      {throws ? (
-        <Group gap={6}>
-          {(['Right', 'Left'] as const).map((name, from) => (
-            <Button
-              key={name}
-              size="xs"
-              variant="default"
-              leftSection={<CopyIcon size={12} />}
-              disabled={shift === null}
-              onClick={() =>
-                shift !== null && onChange(mirrorHandOnto(doc, from as 0 | 1, shift), null)
-              }
-            >
-              {name} hand onto {name === 'Right' ? 'left' : 'right'}
-            </Button>
-          ))}
-        </Group>
-      ) : null}
       <Group gap={6}>
         {fullPeriod ? (
-          <Button
-            size="xs"
-            variant="default"
-            leftSection={<SpreadEventsIcon size={12} />}
-            disabled={spread === doc.period}
-            onClick={() => onChange(expandChoreo(doc, spread), null)}
+          <Tooltip
+            label="Gives each of the pattern's events its own points, where the props that share one need different ways"
+            multiline
+            w={240}
           >
-            A slot per event
-          </Button>
+            <Button
+              size="compact-xs"
+              variant="default"
+              leftSection={<SpreadEventsIcon size={12} />}
+              disabled={spread === doc.period}
+              onClick={() => onChange(expandChoreo(doc, spread), null)}
+            >
+              A slot per event
+            </Button>
+          </Tooltip>
         ) : null}
-        <Button
-          size="xs"
-          variant="default"
-          leftSection={<SimplifyIcon size={12} />}
-          onClick={() => onChange(simplifyChoreo(doc), null)}
+        <Tooltip
+          label={`Drops the points within ${SIMPLIFY_TOLERANCE_CM} cm of the line between their neighbours and rounds the rest to the centimetre`}
+          multiline
+          w={240}
         >
-          Simplify
-        </Button>
+          <Button
+            size="compact-xs"
+            variant="default"
+            leftSection={<SimplifyIcon size={12} />}
+            onClick={() => onChange(simplifyChoreo(doc), null)}
+          >
+            Simplify
+          </Button>
+        </Tooltip>
       </Group>
-      <Text size="xs" c="dimmed">
-        A slot per event gives each of the pattern&apos;s events its own points, where the props
-        that share one need different ways. Simplify drops the points within {SIMPLIFY_TOLERANCE_CM}{' '}
-        cm of the line between their neighbours and rounds the rest to the centimetre.
-        {throws ? (
-          <>
-            {' '}
-            Right hand onto left (or back) copies one side over the other, symmetrically, where the
-            pattern is symmetric: for a trick right on one side only.
-            {shift === null
+      {throws ? (
+        <Tooltip
+          label={
+            'Copies one side over the other, symmetrically: for a trick right on one side only.' +
+            (shift === null
               ? ' This movement needs a slot per event first, or the pattern is not symmetric.'
               : shift
                 ? ` The sides are ${shift} slot${shift === 1 ? '' : 's'} apart.`
-                : ''}
-          </>
-        ) : null}
-      </Text>
+                : '')
+          }
+          multiline
+          w={240}
+        >
+          {/* a wrapper, so the tooltip shows on disabled buttons too */}
+          <Group gap={6}>
+            {(['Right', 'Left'] as const).map((name, from) => (
+              <Button
+                key={name}
+                size="compact-xs"
+                variant="default"
+                leftSection={<CopyIcon size={12} />}
+                disabled={shift === null}
+                onClick={() =>
+                  shift !== null && onChange(mirrorHandOnto(doc, from as 0 | 1, shift), null)
+                }
+              >
+                {name} onto {name === 'Right' ? 'left' : 'right'}
+              </Button>
+            ))}
+          </Group>
+        </Tooltip>
+      ) : null}
     </Stack>
   )
 }
