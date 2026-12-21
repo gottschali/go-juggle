@@ -1,4 +1,4 @@
-import { drawPaths, handPaths, type Sim } from '@gojuggle/animator-core'
+import type { Sim } from '@gojuggle/animator-core'
 import {
   Center,
   Group,
@@ -14,14 +14,18 @@ import { useTranslation } from 'react-i18next'
 import { SearchIcon } from '../icons'
 import { handPathColors } from '../colors'
 import { LIBRARY_TILES } from '../lib/libraryTiles'
+import { moveThumb, type MoveThumb } from '../lib/moveThumb'
 
-const W = 72
-const H = 44
+const W = 96
+const H = 56
 
-/** A sim's hands' paths from the front, small: what a move does to them at a glance. */
-const PathThumb = memo(function PathThumb({ sim, tempo }: { sim: Sim; tempo: number }) {
-  const drawing = drawPaths(handPaths(sim, 1 / (tempo * (sim.unit ?? 1))), 'front')
-  const { x0, y0, x1, y1 } = drawing.box
+/**
+ * A move's picture, small: the hands' paths (solid holding, dashed empty)
+ * and the props' paths behind them, what the move changes drawn strong
+ * with arrows for the way the hands go, and the rest faint.
+ */
+const PathThumb = memo(function PathThumb({ thumb }: { thumb: MoveThumb }) {
+  const { x0, y0, x1, y1 } = thumb.box
   const pt = ([x, y]: [number, number]) => `${(x - x0).toFixed(1)},${(y1 - y).toFixed(1)}`
   return (
     <svg
@@ -29,16 +33,38 @@ const PathThumb = memo(function PathThumb({ sim, tempo }: { sim: Sim; tempo: num
       width={W}
       height={H}
       aria-hidden
-      style={{ display: 'block' }}
+      style={{ display: 'block', overflow: 'hidden' }}
     >
-      {drawing.hands.map((hand, i) => (
+      <g stroke={handPathColors.props} fill="none">
+        {thumb.props.flatMap((runs, i) =>
+          runs.map((run, j) => (
+            <polyline
+              key={`${i} ${j}`}
+              points={run.pts.map(pt).join(' ')}
+              strokeWidth={0.75}
+              opacity={run.moved ? 0.6 : 0.25}
+              vectorEffect="non-scaling-stroke"
+            />
+          )),
+        )}
+      </g>
+      {thumb.hands.map((hand, i) => (
         <g key={i} stroke={handPathColors.hands[i]} fill="none" strokeWidth={1.5}>
           {hand.runs.map((run, j) => (
             <polyline
               key={j}
               points={run.pts.map(pt).join(' ')}
               strokeDasharray={run.holding ? undefined : '3 2'}
+              opacity={run.moved ? 1 : 0.3}
               vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {hand.arrows.map((arrow, j) => (
+            <polygon
+              key={`a${j}`}
+              points={arrow.map(pt).join(' ')}
+              fill={handPathColors.hands[i]}
+              stroke="none"
             />
           ))}
         </g>
@@ -49,8 +75,10 @@ const PathThumb = memo(function PathThumb({ sim, tempo }: { sim: Sim; tempo: num
 
 /**
  * The library's moves and modifiers as a grid of tiles, each with the
- * hands' paths it gives (`preview`: the animation with it added where it
- * would go), to pick one at a glance rather than by name from a long list.
+ * hands' and props' paths it gives (`preview`: the animation with it added
+ * where it would go), set against the animation without it, to pick one at a
+ * glance rather than by name from a long list. A tile whose move changes no
+ * path (a hand pose, an elbow) shows its icon.
  * The previews are built one after another, so the grid shows at once and
  * fills in. For applying a whole style or modifier to the trick, use the
  * animator's own chips; this picks a move for chosen throws.
@@ -64,39 +92,50 @@ export function MoveGrid({
   /** The picked tile's id. */
   value: string
   onChange: (id: string) => void
-  /** The animation with the entry added, or null where it can't be built; leave out for no pictures. */
-  preview?: (id: string) => Sim | null
+  /**
+   * The animation with the entry added, or without one for `null`; null
+   * where it can't be built. Leave out for no pictures.
+   */
+  preview?: (id: string | null) => Sim | null
   /** Beats per second the previews' sims were built for. */
   tempo?: number
 }) {
   const { t: translate } = useTranslation()
   const [query, setQuery] = useState('')
-  const [sims, setSims] = useState<Record<string, Sim | null>>({})
+  const [thumbs, setThumbs] = useState<Record<string, MoveThumb | null>>({})
   useEffect(() => {
     if (!preview) return
     let cancelled = false
+    const build = (id: string | null) => {
+      try {
+        return preview(id)
+      } catch {
+        return null
+      }
+    }
     const run = async () => {
-      setSims({})
+      setThumbs({})
+      const base = build(null)
       for (const t of LIBRARY_TILES) {
-        // Hand orientation and prop spacing do not show in a hand path.
-        if (['claw', 'penguin', 'split'].includes(t.id)) continue
         // a turn of the event loop between each, so the page stays responsive
         await new Promise((r) => setTimeout(r))
         if (cancelled) return
-        let sim: Sim | null = null
-        try {
-          sim = preview(t.id)
-        } catch {
-          sim = null
-        }
-        setSims((s) => ({ ...s, [t.id]: sim }))
+        const sim = build(t.id)
+        const thumb = sim
+          ? moveThumb(sim, base, {
+              beatDur: 1 / (tempo * (sim.unit ?? 1)),
+              view: t.view,
+              aspect: W / H,
+            })
+          : null
+        setThumbs((s) => ({ ...s, [t.id]: thumb }))
       }
     }
     void run()
     return () => {
       cancelled = true
     }
-  }, [preview])
+  }, [preview, tempo])
 
   return (
     <Stack gap="xs">
@@ -113,7 +152,8 @@ export function MoveGrid({
           tile.label.toLowerCase().includes(query.trim().toLowerCase()),
         ).map((t) => {
           const on = t.id === value
-          const sim = preview && sims[t.id]
+          const thumb = preview && thumbs[t.id]
+          const drawn = thumb && thumb.moved
           return (
             <Tooltip key={t.id} label={t.note} multiline w={260} disabled={!t.note} openDelay={400}>
               <UnstyledButton
@@ -130,11 +170,11 @@ export function MoveGrid({
                 <Stack gap={4} align="center">
                   {preview && (
                     <Center h={H}>
-                      {sim ? <PathThumb sim={sim} tempo={tempo} /> : <t.Icon size={28} />}
+                      {drawn ? <PathThumb thumb={thumb} /> : <t.Icon size={28} />}
                     </Center>
                   )}
                   <Group gap={4} justify="center" wrap="nowrap">
-                    {(!preview || sim) && <t.Icon size={18} />}
+                    {(!preview || drawn) && <t.Icon size={18} />}
                     <Text component="span" size="xs" fw={500} ta="center" lh={1.2}>
                       {t.label}
                     </Text>

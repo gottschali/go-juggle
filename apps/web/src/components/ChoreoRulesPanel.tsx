@@ -357,10 +357,12 @@ export function ChoreoRulesPanel({
 }) {
   const { t } = useTranslation()
   const [picking, setPicking] = useState<number | null>(() => (preview && !rules.length ? 0 : null))
+  // the rules with the picked entry in the rule being picked for, or without that rule for null
   const candidate = useCallback(
-    (id: string) => {
-      const next = [...rules]
+    (id: string | null) => {
       const index = picking ?? rules.length
+      if (id === null) return rules.filter((_, j) => j !== index)
+      const next = [...rules]
       const current = rules[index]
       if (current?.mods?.[0]?.id !== id)
         next[index] = current ? { ...current, mods: [{ id }] } : { select: {}, mods: [{ id }] }
@@ -369,7 +371,7 @@ export function ChoreoRulesPanel({
     [rules, picking],
   )
   const previewTile = useCallback(
-    (id: string) => preview?.(candidate(id)) ?? null,
+    (id: string | null) => preview?.(candidate(id)) ?? null,
     [preview, candidate],
   )
   // which rules show as JSON, by index: those the form can't show, and any the user switched
