@@ -202,6 +202,11 @@ export interface EditorState {
   windowBeats?: number
   /** Id of the currently-selected point (from the host's editor panel); rendered enlarged/haloed. */
   selectedId?: string | null
+  /**
+   * A grid's cell in cm: drawn in the plane points are dragged in, and the
+   * drags snap to it. Left out or 0, no grid.
+   */
+  grid?: number
   /** Fired once on drag start (pos unchanged, acts as selection) and on every drag move. */
   onMove(id: string, pos: Vec3): void
   /**

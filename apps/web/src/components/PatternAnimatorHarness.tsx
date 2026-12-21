@@ -100,6 +100,7 @@ import {
   TrailsIcon,
   UploadIcon,
   VeryFastIcon,
+  WarningIcon,
   HintIcon,
   ThrowMovesIcon,
   type Icon,
@@ -711,9 +712,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // Reach and collision warnings are problems with the choreography; a dwell
   // held short is only how the dwell setting works (see dwellCapped below).
   const problems = useMemo(() => warnings.filter((w) => w.kind !== 'dwell-clamped'), [warnings])
-  const warningSig = useMemo(() => JSON.stringify(problems), [problems])
-  const [dismissedSig, setDismissedSig] = useState<string | null>(null)
-  const warningsDismissed = warningSig === dismissedSig
   // Video recording (#4): a MediaRecorder driven off the animator's live canvas.
   const [recording, setRecording] = useState(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -725,6 +723,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const [editDoc, setEditDoc] = useState<EventChoreo | null>(null)
   // The editor's panel folded to its title, to see the stage while dragging points.
   const [editorCollapsed, setEditorCollapsed] = useState(false)
+  // The grid points snap to while editing, its cell in cm (0: none).
+  const [grid, setGrid] = useLocalStorage({ key: 'animator-grid', defaultValue: 5 })
   const [editSel, setEditSel] = useState<ChoreoPointRef | null>(null)
   // Named choreographies saved to localStorage, and which one (if any) is
   // currently loaded into the editor.
@@ -771,8 +771,9 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       if (!e) return
       const [from, to] =
         spot.part === 'carryVia' ? [e.cat, e.thr] : [e.thr, slots[(slot + 1) % slots.length].cat]
-      // to the centimetre, as Simplify leaves points
-      const pos = spot.pos.map((c) => Math.round(c)) as Vec3
+      // on the grid, or to the centimetre as Simplify leaves points
+      const step = grid > 0 ? grid : 1
+      const pos = spot.pos.map((c) => Math.round(c / step) * step) as Vec3
       const index = viaIndexAt(from, e[spot.part], to, pos)
       handleEditChange(insertChoreoVia(editDoc, { hand: spot.hand, slot }, spot.part, index, pos), {
         hand: spot.hand,
@@ -781,14 +782,20 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
         index,
       })
     },
-    [editDoc, simInput, handleEditChange],
+    [editDoc, simInput, handleEditChange, grid],
   )
   const choreoEdit = useMemo<ChoreoEditState | undefined>(
     () =>
       editDoc
-        ? { doc: editDoc, selected: editSel, onChange: handleEditChange, onAdd: handleEditAdd }
+        ? {
+            doc: editDoc,
+            selected: editSel,
+            onChange: handleEditChange,
+            onAdd: handleEditAdd,
+            grid,
+          }
         : undefined,
-    [editDoc, editSel, handleEditChange, handleEditAdd],
+    [editDoc, editSel, handleEditChange, handleEditAdd, grid],
   )
   // The doc a fresh/reset editor should show: a loaded saved preset if one is
   // active, otherwise the pattern's own movement or the code preset, with
@@ -1791,39 +1798,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             {error}
           </Alert>
         ) : null}
-
-        {!error && problems.length > 0 && !warningsDismissed ? (
-          <Alert
-            color={warningColor}
-            title={t('animator.harness.choreographyWarningsWarningSummary', { warningSummary })}
-            withCloseButton
-            closeButtonLabel={t('animator.harness.dismissWarnings')}
-            onClose={() => setDismissedSig(warningSig)}
-            style={{ maxWidth: 360, alignSelf: 'flex-start' }}
-          >
-            <Stack gap={8}>
-              {[...new Set(problems.map((w) => w.kind))].map((kind) => {
-                const info = WARNING_INFO[kind]
-                const details = problems.filter((w) => w.kind === kind)
-                return (
-                  <Stack key={kind} gap={2}>
-                    <Text size="xs" fw={600}>
-                      {info?.label ?? kind} · {details.length}
-                    </Text>
-                    {info ? (
-                      <Text size="xs" c="dimmed" lh={1.4}>
-                        {info.explain}
-                      </Text>
-                    ) : null}
-                  </Stack>
-                )
-              })}
-              <Text size="xs" c="dimmed" fs="italic">
-                {t('animator.harness.markerScenePoints')}
-              </Text>
-            </Stack>
-          </Alert>
-        ) : null}
       </Stack>
 
       <Flex style={{ flex: 1, minHeight: 0 }} direction={{ base: 'column', sm: 'row' }}>
@@ -2010,6 +1984,23 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       fullPeriod={fullPeriod}
                       throws={patternThrows}
                     />
+                    <Tooltip label="Points snap to a grid of this cell in the plane they are dragged in">
+                      <Group gap={6} wrap="nowrap">
+                        <Text size="xs" style={{ whiteSpace: 'nowrap' }}>
+                          Grid, cm
+                        </Text>
+                        <SegmentedControl
+                          size="xs"
+                          aria-label="Grid, cm"
+                          value={String(grid)}
+                          onChange={(v) => setGrid(Number(v))}
+                          data={[
+                            { value: '0', label: 'Off' },
+                            ...[2, 5, 10, 20].map((n) => ({ value: String(n), label: String(n) })),
+                          ]}
+                        />
+                      </Group>
+                    </Tooltip>
                     <Divider />
                     <Group gap="xs" wrap="nowrap">
                       <TextInput
@@ -2256,6 +2247,58 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   <CompareClipIcon size={18} />
                 </ActionIcon>
               </Tooltip>
+              {!error && problems.length > 0 ? (
+                // the choreography's warnings over the stage, on demand, so they never move it
+                <Popover position="top" width={360} withinPortal={false}>
+                  <Tooltip
+                    label={t('animator.harness.choreographyWarningsWarningSummary', {
+                      warningSummary,
+                    })}
+                  >
+                    <Popover.Target>
+                      <ActionIcon
+                        size="lg"
+                        color={warningColor}
+                        aria-label={t('animator.harness.choreographyWarningsWarningSummary', {
+                          warningSummary,
+                        })}
+                      >
+                        <WarningIcon size={18} />
+                      </ActionIcon>
+                    </Popover.Target>
+                  </Tooltip>
+                  <Popover.Dropdown>
+                    <Stack gap={6}>
+                      <Text size="sm" fw={600}>
+                        {t('animator.harness.choreographyWarningsWarningSummary', {
+                          warningSummary,
+                        })}
+                      </Text>
+                      <Stack gap={8}>
+                        {[...new Set(problems.map((w) => w.kind))].map((kind) => {
+                          const info = WARNING_INFO[kind]
+                          const details = problems.filter((w) => w.kind === kind)
+                          return (
+                            <Stack key={kind} gap={2}>
+                              <Text size="xs" fw={600}>
+                                {info?.label ?? kind} · {details.length}
+                              </Text>
+                              {info ? (
+                                <Text size="xs" c="dimmed" lh={1.4}>
+                                  {info.explain}
+                                </Text>
+                              ) : null}
+                            </Stack>
+                          )
+                        })}
+                        <Text size="xs" c="dimmed" fs="italic">
+                          {t('animator.harness.markerScenePoints')}
+                        </Text>
+                      </Stack>
+                    </Stack>
+                  </Popover.Dropdown>
+                </Popover>
+              ) : null}
               <Divider orientation="vertical" />
               <Group gap={0} wrap="nowrap">
                 <Tooltip label="Back one frame (,)">

@@ -60,6 +60,8 @@ export interface ChoreoEditState {
    * Left out, the paths offer none.
    */
   onAdd?: (spot: EditorPathSpot) => void
+  /** A grid's cell in cm, drawn in the drag plane, that drags snap to; left out or 0, none. */
+  grid?: number
 }
 
 const MARKED_KINDS = new Set(['reach', 'collision', 'arms'])
@@ -451,6 +453,9 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     const selectedId = editSelected ? pointId(editSelected) : null
     const selectedIdRef = useRef(selectedId)
     selectedIdRef.current = selectedId
+    const grid = choreoEdit?.grid ?? 0
+    const gridRef = useRef(grid)
+    gridRef.current = grid
 
     useEffect(() => {
       if (!parsed) return
@@ -520,7 +525,11 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
             onAddPoint: (spot: EditorPathSpot) => callbacks.current.editOnAdd?.(spot),
           }),
         }
-        handle?.setEditor({ ...editorRef.current, selectedId: selectedIdRef.current })
+        handle?.setEditor({
+          ...editorRef.current,
+          selectedId: selectedIdRef.current,
+          grid: gridRef.current,
+        })
       } else {
         editorRef.current = null
         handle?.setEditor(null)
@@ -536,8 +545,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
 
     useEffect(() => {
       const editor = editorRef.current
-      if (editor) handleRef.current?.setEditor({ ...editor, selectedId })
-    }, [selectedId])
+      if (editor) handleRef.current?.setEditor({ ...editor, selectedId, grid })
+    }, [selectedId, grid])
 
     useImperativeHandle(
       ref,
