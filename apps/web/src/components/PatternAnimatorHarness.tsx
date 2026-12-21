@@ -27,7 +27,7 @@ import { readJugglingGif } from '../lib/gifChoreo'
 import { trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
 import { TrickAnimationBar } from './TrickAnimationBar'
-import { symmetryOf, withMirror } from '../lib/choreoEditing'
+import { symmetryOf, viaIndexAt, withMirror } from '../lib/choreoEditing'
 import { LIBRARY_TILES, MODIFIER_ICONS, previewMotion } from '../lib/libraryTiles'
 import { ChoreoRulesPanel } from './ChoreoRulesPanel'
 import { MoveGrid } from './MoveGrid'
@@ -105,6 +105,7 @@ import {
   type Icon,
 } from '../icons'
 import {
+  insertChoreoVia,
   PatternAnimator,
   type ChoreoEditState,
   type ChoreoPointRef,
@@ -113,8 +114,10 @@ import {
 } from '@gojuggle/animator-react'
 import { MODIFIERS, PRESETS, type MotionSettings } from '@gojuggle/animator-presets'
 import {
+  choreoSlotOf,
   dwellBeatsToPct,
   type Sim,
+  type Vec3,
   type ThrowStyle,
   type EventChoreo,
   type SimInput,
@@ -125,6 +128,7 @@ import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import {
   PROP_TYPES,
   type CameraView,
+  type EditorPathSpot,
   type FigureStyle,
   type Layers,
   type PropOverride,
@@ -730,7 +734,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
 
   // Keeping the hands symmetric while editing (on by default where the
   // pattern and its movement are, null until the user says otherwise), and
-  // the pattern's full period and throws, for a slot per event and the
+  // the pattern's full period and throws, for points for each event and the
   // symmetric edits (ChoreoEditorPanel).
   const [mirror, setMirror] = useState<boolean | null>(null)
   const [simInput, setSimInput] = useState<SimInput>()
@@ -755,9 +759,36 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     },
     [symmetry.on, symmetry.shift],
   )
+  // A click on a hand path: a point there, on the way of the event it is on
+  // (all the events sharing its slot, or that event alone with points for
+  // each event), between the points it falls between.
+  const handleEditAdd = useCallback(
+    (spot: EditorPathSpot) => {
+      if (!editDoc || !simInput) return
+      const slot = choreoSlotOf(editDoc, simInput, spot.hand, spot.beat)
+      const slots = editDoc.events[spot.hand]
+      const e = slots[slot]
+      if (!e) return
+      const [from, to] =
+        spot.part === 'carryVia' ? [e.cat, e.thr] : [e.thr, slots[(slot + 1) % slots.length].cat]
+      // to the centimetre, as Simplify leaves points
+      const pos = spot.pos.map((c) => Math.round(c)) as Vec3
+      const index = viaIndexAt(from, e[spot.part], to, pos)
+      handleEditChange(insertChoreoVia(editDoc, { hand: spot.hand, slot }, spot.part, index, pos), {
+        hand: spot.hand,
+        slot,
+        kind: spot.part,
+        index,
+      })
+    },
+    [editDoc, simInput, handleEditChange],
+  )
   const choreoEdit = useMemo<ChoreoEditState | undefined>(
-    () => (editDoc ? { doc: editDoc, selected: editSel, onChange: handleEditChange } : undefined),
-    [editDoc, editSel, handleEditChange],
+    () =>
+      editDoc
+        ? { doc: editDoc, selected: editSel, onChange: handleEditChange, onAdd: handleEditAdd }
+        : undefined,
+    [editDoc, editSel, handleEditChange, handleEditAdd],
   )
   // The doc a fresh/reset editor should show: a loaded saved preset if one is
   // active, otherwise the pattern's own movement or the code preset, with

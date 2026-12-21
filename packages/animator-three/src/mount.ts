@@ -25,6 +25,7 @@ import { STICK_PALM, buildHandShape, buildJuggler, poseHandShape } from './rig'
 import type {
   AnimatorThreeHandle,
   CamState,
+  EditorPathSpot,
   EditorPointKind,
   EditorState,
   MountOpts,
@@ -34,6 +35,7 @@ import type {
   SpinAxis,
   SpinSpec,
   ThreeState,
+  ViaPart,
 } from './types'
 
 // Default per-orbit prop palette; also the seed host apps should reuse when
@@ -71,6 +73,8 @@ const UNSELECTED_OPACITY = 0.25
 const PICK_RADIUS_PX = 28
 // A press that moves further than this is a drag (orbiting), not a click.
 const CLICK_SLOP_PX = 6
+/** How near (px) the pointer must be to a hand path for a click to add a point there. */
+const PATH_PICK_PX = 8
 
 // Floor grid palette (the figure's matte gray materials in rig.ts already
 // read fine against either background). `opts.background` carries the exact
@@ -660,6 +664,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   )
   const handleMeshes = new Map<string, THREE.Mesh>()
   let pathLines: THREE.Line[] = []
+  // The hand paths' samples, to find the spot under the pointer: a click
+  // there adds a point (EditorState.onAddPoint), shown first as a ghost.
+  let pathSamples: { hand: 0 | 1; beat: number; part: ViaPart; pts: Float32Array }[] = []
+  const ghostMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.55,
+    depthTest: false,
+    depthWrite: false,
+  })
+  const ghost = new THREE.Mesh(handleGeo, ghostMat)
+  ghost.renderOrder = 12
+  ghost.visible = false
+  editorGroup.add(ghost)
   const raycaster = new THREE.Raycaster()
   let drag: { id: string; mesh: THREE.Mesh; plane: THREE.Plane; pointerId: number } | null = null
 
@@ -782,6 +800,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     handleMeshes.clear()
   }
   const clearPaths = () => {
+    pathSamples = []
+    ghost.visible = false
     for (const l of pathLines) {
       editorGroup.remove(l)
       l.geometry.dispose()
@@ -812,6 +832,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         }
         const geo = new THREE.BufferGeometry()
         geo.setAttribute('position', new THREE.BufferAttribute(arr, 3))
+        // a holding stretch ends with its event's throw, an empty one starts with it
+        pathSamples.push({
+          hand,
+          beat: holding ? seg.t1 : seg.t0,
+          part: holding ? 'carryVia' : 'emptyVia',
+          pts: arr,
+        })
         const line = new THREE.Line(geo, pathMats[hand][holding ? 0 : 1])
         line.renderOrder = 9
         line.frustumCulled = false
@@ -826,6 +853,37 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1,
     )
+  }
+  // The spot of a hand path within PATH_PICK_PX of the pointer, nearest
+  // first, where the host can add a point; null where none is near.
+  const pathSpotAt = (e: PointerEvent): EditorPathSpot | null => {
+    if (!editorState?.onAddPoint || pathSamples.length === 0) return null
+    const rect = domEl.getBoundingClientRect()
+    const v = new THREE.Vector3()
+    let best: EditorPathSpot | null = null
+    let bestD = PATH_PICK_PX
+    for (const s of pathSamples) {
+      for (let i = 0; i < s.pts.length; i += 3) {
+        v.set(s.pts[i], s.pts[i + 1], s.pts[i + 2]).project(camera)
+        const x = ((v.x + 1) / 2) * rect.width + rect.left
+        const y = ((1 - v.y) / 2) * rect.height + rect.top
+        const d = Math.hypot(x - e.clientX, y - e.clientY)
+        if (d < bestD) {
+          bestD = d
+          best = {
+            hand: s.hand,
+            beat: s.beat,
+            part: s.part,
+            pos: [s.pts[i], s.pts[i + 1], s.pts[i + 2]],
+          }
+        }
+      }
+    }
+    return best
+  }
+  const showGhost = (spot: EditorPathSpot | null) => {
+    ghost.visible = spot !== null
+    if (spot) ghost.position.set(spot.pos[0], spot.pos[1], spot.pos[2])
   }
   const pickHandle = (e: PointerEvent): THREE.Mesh | null => {
     if (!editorState || handleMeshes.size === 0) return null
@@ -940,10 +998,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const p = pointers.get(e.pointerId)
     if (!p) {
       if (pointers.size === 0 && !drag) {
-        const pointing =
-          (editorState && pickHandle(e)) ||
-          (opts.onPickProp && propNear(e.clientX, e.clientY) !== null)
-        domEl.style.cursor = pointing ? 'pointer' : 'grab'
+        const handle = editorState ? pickHandle(e) : null
+        // off a handle, a spot on a hand path offers a new point there
+        const spot = handle ? null : pathSpotAt(e)
+        showGhost(spot)
+        const pointing = handle || (opts.onPickProp && propNear(e.clientX, e.clientY) !== null)
+        domEl.style.cursor = spot ? 'copy' : pointing ? 'pointer' : 'grab'
       }
       return
     }
@@ -990,7 +1050,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     if (pointers.size === 0) domEl.style.cursor = 'grab'
     const click = press?.id === e.pointerId && e.type === 'pointerup'
     press = null
-    if (click) opts.onPickProp?.(propNear(e.clientX, e.clientY))
+    if (!click) return
+    // a click on a hand path adds a point there; elsewhere it picks a prop
+    const spot = pathSpotAt(e)
+    if (spot) {
+      showGhost(null)
+      editorState?.onAddPoint?.(spot)
+    } else opts.onPickProp?.(propNear(e.clientX, e.clientY))
   }
   const wheel = (e: WheelEvent) => {
     e.preventDefault()
@@ -1498,6 +1564,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       dbgCpGeo.dispose()
       dbgCpMat.dispose()
       handleGeo.dispose()
+      ghostMat.dispose()
       handleRimGeo.dispose()
       handleRimMat.dispose()
       selectedPathMat.dispose()

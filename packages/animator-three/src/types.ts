@@ -204,6 +204,23 @@ export interface EditorState {
   selectedId?: string | null
   /** Fired once on drag start (pos unchanged, acts as selection) and on every drag move. */
   onMove(id: string, pos: Vec3): void
+  /**
+   * Fired on a click on a hand path, where the host may add a point; left
+   * out, the paths offer none.
+   */
+  onAddPoint?(spot: EditorPathSpot): void
+}
+
+/** The way a point added on a hand path shapes: the hold before a throw, or the empty way after it. */
+export type ViaPart = 'carryVia' | 'emptyVia'
+
+/** A spot on a hand path the pointer picked (EditorState.onAddPoint). */
+export interface EditorPathSpot {
+  hand: 0 | 1
+  /** The sim beat of the throw of the event whose way it is on. */
+  beat: number
+  part: ViaPart
+  pos: Vec3
 }
 
 /** One scene-space warning marker (a billboarded caution icon) the editor overlay can pin. */

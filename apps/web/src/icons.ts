@@ -281,7 +281,6 @@ export { ArrowArcRightIcon as OutsideMoveIcon } from '@phosphor-icons/react/dist
 export { PathIcon as ThrowMovesIcon } from '@phosphor-icons/react/dist/icons/Path'
 export { ShuffleIcon as CrossedArmsModifierIcon } from '@phosphor-icons/react/dist/icons/Shuffle'
 export { BroomIcon as SimplifyIcon } from '@phosphor-icons/react/dist/icons/Broom'
-export { ArrowsLeftRightIcon as SpreadEventsIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
 
 // The glossary's concepts: a term's `icon` (src/content/glossary) names one
 // of these, shown in its tooltip, on its page and its Lexicon card. The

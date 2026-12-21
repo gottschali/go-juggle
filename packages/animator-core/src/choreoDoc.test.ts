@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  choreoSlotOf,
   compileChoreo,
   parseAnchor,
   type Anchor,
@@ -13,7 +14,8 @@ import {
   type Library,
   type Rule,
 } from './choreoDoc'
-import { CASCADE_3, MULTIPLEX_34_1, P531, SPLIT_32 } from './testInputs'
+import type { EventChoreo } from './eventChoreo'
+import { CASCADE_3, CROSSING_4X, MULTIPLEX_34_1, P531, SPLIT_32 } from './testInputs'
 import type { Vec3 } from './types'
 
 // The rules of doc/adr/0015-choreography-model.md, on small docs.
@@ -471,5 +473,35 @@ describe('the library and the doc', () => {
       carryVia: [],
       emptyVia: [],
     })
+  })
+})
+
+describe('the movement slot an event is moved by', () => {
+  // a movement of `slots` events a hand, its points told apart by nothing but slot
+  const movement = (slots: number): EventChoreo => ({
+    period: slots * 2,
+    events: [0, 1].map(() =>
+      Array.from({ length: slots }, () => ({
+        thr: [0, 0, 100] as Vec3,
+        cat: [20, 0, 100] as Vec3,
+        carryVia: [],
+        emptyVia: [],
+      })),
+    ),
+  })
+
+  it('is the one slot of a movement every event shares', () => {
+    for (const beat of [0, 2, 4, 6]) expect(choreoSlotOf(movement(1), P531, 0, beat)).toBe(0)
+  })
+
+  it("counts a hand's events on an async pattern, round the movement's slots", () => {
+    expect([0, 2, 4, 6].map((b) => choreoSlotOf(movement(3), P531, 0, b))).toEqual([0, 1, 2, 0])
+    expect([1, 3, 5, 7].map((b) => choreoSlotOf(movement(3), P531, 1, b))).toEqual([0, 1, 2, 0])
+  })
+
+  it("counts the left hand's sync throws on the odd beat after them", () => {
+    // both hands throw on beats 0 and 4, the right hand on 2 and 6 too
+    expect(choreoSlotOf(movement(4), CROSSING_4X, 0, 2)).toBe(1)
+    expect(choreoSlotOf(movement(4), CROSSING_4X, 1, 4)).toBe(2)
   })
 })
