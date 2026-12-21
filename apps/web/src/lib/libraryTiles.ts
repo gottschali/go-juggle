@@ -29,6 +29,7 @@ import {
   SwitcharmsMoveIcon,
   WimpyMoveIcon,
   OutsideMoveIcon,
+  ReverseThrowMoveIcon,
 } from '../icons'
 import { MODIFIERS, MOVES, specFor, type MotionSettings } from '@gojuggle/animator-presets'
 
@@ -57,7 +58,8 @@ const MOVE_ICONS: Record<string, ComponentType<{ size?: number }>> = {
   millsthrow: MillsthrowMoveIcon,
   switcharms: SwitcharmsMoveIcon,
   wimpy: WimpyMoveIcon,
-  outside: OutsideMoveIcon,
+  outside: ReverseThrowMoveIcon,
+  overthetop: OutsideMoveIcon,
 }
 
 export function previewMotion(
