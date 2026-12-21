@@ -199,10 +199,7 @@ function makePropGeometry(type: PropType): THREE.BufferGeometry {
       CLUB_PROFILE.map(([r, h]) => new THREE.Vector2(r, h)),
       24,
     )
-    // Shift the origin (the tracked hand-grip / spin point) up from the club's
-    // geometric center to ~1/4 of the total length above the handle end, where
-    // a club is actually held. Profile spans -24..+24 (length 48), so the grip
-    // sits 12 above the -24 handle knob; the club then spins about the grip.
+    // Keep the mesh origin at the grip, 12 cm above the handle knob.
     geo.translate(0, 12, 0)
     // Lathe revolves around y; stand the club upright along z, flipped 180°
     // end-for-end so it's held the right way up (handle in the hand, body up)
@@ -290,7 +287,7 @@ function clubPose(axis: SpinAxis): THREE.Quaternion {
 }
 
 /** Resolves one ball's shape, color and spin behaviour from the PropStyle (global + per-id override). */
-function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
+export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
   const ov = prop.overrides[ball.id]
   const type = ov?.type ?? prop.type
   const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
@@ -341,12 +338,11 @@ const dipHump = (u: number): number => Math.sin(Math.PI * Math.min(1, u * 1.5))
  * the sim.
  */
 function styledSpin(
-  segs: Segment[],
+  seg: Segment | undefined,
   tB: number,
   rp: ResolvedProp,
   out: THREE.Quaternion,
 ): THREE.Quaternion {
-  const seg = segmentAt(segs, tB)
   if (!seg) return out.identity()
   const u = segmentU(seg, tB)
   if (seg.kind === 'flight') {
@@ -359,6 +355,27 @@ function styledSpin(
   // motion in the hand is the catch dip continuing the spin a little further.
   if (turns === 0 && rp.catchDip === 0) return out.identity()
   return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * (turns + rp.catchDip * dipHump(u)))
+}
+
+// Treat the profile as a shell of uniform thickness. Its surface centroid is
+// 4.5 cm toward the bulb from the midpoint, along local -Z after rotateX.
+const CLUB_BALANCE_Z = -16.5
+const offset = new THREE.Vector3()
+
+/** The mesh starts at the sampled grip position. In flight, keep the balance
+ * point on the parabola offset by its release pose. Whole turns bring the
+ * grip back to the track at the catch, where the hand takes over the pivot. */
+export function poseProp(
+  mesh: THREE.Object3D,
+  seg: Segment | undefined,
+  tB: number,
+  rp: ResolvedProp,
+) {
+  styledSpin(seg, tB, rp, mesh.quaternion).multiply(rp.pose)
+  if (rp.type === 'club' && seg?.kind === 'flight') {
+    mesh.position.add(offset.set(0, 0, CLUB_BALANCE_Z).applyQuaternion(rp.pose))
+    mesh.position.sub(offset.set(0, 0, CLUB_BALANCE_Z).applyQuaternion(mesh.quaternion))
+  }
 }
 
 /**
@@ -512,7 +529,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // Per-ball resolved appearance (shape/color/spin), parallel to T.balls;
   // recomputed on setSim and whenever the PropStyle changes.
   let propResolved: ResolvedProp[] = []
-  const spinScratch = new THREE.Quaternion()
 
   // ── choreography-editor overlay (setEditor) ──
   // Handles share one geometry + per-kind materials; path lines share
@@ -1026,8 +1042,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.balls[i].visible = opts.layers.props
       const rp = propResolved[i]
       if (rp?.oriented) {
-        styledSpin(currentSim.ballSegs[i], tB, rp, spinScratch)
-        T.balls[i].quaternion.copy(spinScratch).multiply(rp.pose)
+        poseProp(T.balls[i], segmentAt(currentSim.ballSegs[i], tB), tB, rp)
       }
     })
 
