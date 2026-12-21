@@ -69,7 +69,10 @@ const v = (a: readonly [number, number, number]) => new THREE.Vector3(a[0], a[1]
  */
 export async function loadRiggedModel(url: string): Promise<RiggedModel> {
   const gltf = await new GLTFLoader().loadAsync(url)
-  const root = gltf.scene
+  return rigMannequin(gltf.scene)
+}
+
+export function rigMannequin(root: THREE.Group): RiggedModel {
   const bones = new Map<string, THREE.Object3D>()
   let skinned: THREE.SkinnedMesh | undefined
   root.traverse((o) => {
@@ -210,6 +213,9 @@ export async function loadRiggedModel(url: string): Promise<RiggedModel> {
       neutral.multiply(rest.transpose()),
     )
     return {
+      // The shoulder at rest in the torso's frame, before any reach rotates
+      // the clavicle or moves the arm bone.
+      shoulder: bone(BONE.clavicle(s)).parent!.worldToLocal(rp(BONE.arm(s)).clone()),
       fore: toNeutral.clone().multiply(rq(BONE.fore(s))),
       hand: toNeutral.clone().multiply(rq(BONE.hand(s))),
     }
@@ -249,9 +255,10 @@ export async function loadRiggedModel(url: string): Promise<RiggedModel> {
           v(skeletonRest[side('shoulder', s)]).applyQuaternion(new THREE.Quaternion(...cl.rot)),
         )
         const pull = v(shoulder).sub(restShoulder)
-        const armHere = bone(BONE.arm(s)).getWorldPosition(new THREE.Vector3())
-        const shoulderGoal = armHere.add(pull)
         const clavicle = bone(BONE.clavicle(s))
+        const shoulderGoal = clavicle
+          .parent!.localToWorld(calibration[s].shoulder.clone())
+          .add(pull)
         turn(
           BONE.clavicle(s),
           BONE.arm(s),
