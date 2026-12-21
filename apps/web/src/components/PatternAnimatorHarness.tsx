@@ -28,6 +28,7 @@ import {
   Flex,
   Group,
   Drawer,
+  Menu,
   Modal,
   Paper,
   Popover,
@@ -49,6 +50,7 @@ import {
   BirdViewIcon,
   ColdPotatoIcon,
   DeleteIcon,
+  DropdownIcon,
   DwellIcon,
   EditIcon,
   ExitFullscreenIcon,
@@ -120,6 +122,7 @@ import {
   cleanModifiers,
   fromTrickAnimation,
   movementOf,
+  notationKey,
   readAnimatorSettings,
   throwStylesOf,
   writeAnimatorSettings,
@@ -478,6 +481,9 @@ export default function PatternAnimatorHarness() {
   const resetCamView = () => setCamView('front')
   const applyPattern = (ss: string) => {
     resetCamView()
+    const required = PRESETS[preset].auto?.pattern
+    if (required && notationKey(required) !== notationKey(ss))
+      choosePreset(ANIMATOR_DEFAULTS.preset)
     setSsText(ss)
     setApplied(ss)
   }
@@ -743,7 +749,7 @@ export default function PatternAnimatorHarness() {
     })
   }, [settings, setExtraParams])
 
-  const choices = useMemo(() => choreographyChoices(preset), [preset])
+  const choices = useMemo(() => choreographyChoices(), [])
   const choosePreset = (key: string) => {
     const auto = PRESETS[key].auto
     if (auto?.pattern) {
@@ -961,6 +967,32 @@ export default function PatternAnimatorHarness() {
                   {t.label}
                 </Button>
               ))}
+              <Menu position="bottom-end">
+                <Menu.Target>
+                  <Button
+                    size="compact-xs"
+                    variant="light"
+                    rightSection={<DropdownIcon size={12} />}
+                  >
+                    {t('animator.harness.moreExamples')}
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown mah="50dvh" style={{ overflowY: 'auto' }}>
+                  {choices.examples.map(({ value, label }) => (
+                    <Menu.Item
+                      key={value}
+                      onClick={() => choosePreset(value)}
+                      rightSection={
+                        <Text size="xs" c="dimmed">
+                          {PRESETS[value].auto?.pattern}
+                        </Text>
+                      }
+                    >
+                      {label}
+                    </Menu.Item>
+                  ))}
+                </Menu.Dropdown>
+              </Menu>
             </Group>
 
             <Divider orientation="vertical" />
@@ -974,22 +1006,14 @@ export default function PatternAnimatorHarness() {
                   aria-label={t('animator.harness.choreography')}
                   size="xs"
                   w={220}
-                  renderOption={({ option, checked }) => {
-                    const named = choices.tricks.some((trick) => trick.value === option.value)
-                    return (
-                      <Group gap={4} justify="space-between" flex={1}>
-                        <Text size="xs" fw={checked ? 700 : undefined}>
-                          {option.label}
-                        </Text>
-                        {named && (
-                          <Text size="xs" c="dimmed">
-                            {PRESETS[option.value].auto?.pattern}
-                          </Text>
-                        )}
-                      </Group>
-                    )
-                  }}
-                  value={savedSel ? `${SAVED_PREFIX}${savedSel}` : preset}
+                  placeholder={PRESETS[preset].label}
+                  value={
+                    savedSel
+                      ? `${SAVED_PREFIX}${savedSel}`
+                      : choices.styles.some((s) => s.value === preset)
+                        ? preset
+                        : null
+                  }
                   onChange={(v) => {
                     if (!v) return
                     if (v.startsWith(SAVED_PREFIX)) loadSavedPreset(v.slice(SAVED_PREFIX.length))
@@ -998,11 +1022,6 @@ export default function PatternAnimatorHarness() {
                   allowDeselect={false}
                   data={[
                     { group: t('animator.harness.styles'), items: choices.styles },
-                    { group: t('animator.harness.namedTricks'), items: choices.tricks },
-                    { group: t('animator.harness.examples'), items: choices.examples },
-                    ...(choices.legacy.length
-                      ? [{ group: t('animator.harness.currentPreset'), items: choices.legacy }]
-                      : []),
                     ...(Object.keys(savedPresets).length > 0
                       ? [
                           {
