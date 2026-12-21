@@ -1,4 +1,4 @@
-import { buildSim, compileChoreo } from '@gojuggle/animator-core'
+import { buildSim, compileChoreo, type ResolvedEvent, type Rule } from '@gojuggle/animator-core'
 import { describe, expect, it } from 'vitest'
 import { docOf, LIBRARY, specFor } from './library'
 import { MOVES, POSITIONS, RAISED_CM } from './moves'
@@ -74,6 +74,38 @@ describe('moves', () => {
     )
     expect(loop({ during: 'empty' }).emptyVia).toHaveLength(4)
     expect(loop({ turn: 'inward' }).carryVia[0][0]).toBeGreaterThan(loop({}).carryVia[0][0])
+  })
+
+  describe("the style's ways follow the ends a move changes", () => {
+    const P3 = PATTERNS['3']
+    // the right hand's events of 3 with a move on the throws of prop 0, the first of them
+    const right = (rules: Rule[] = [], modifiers: string[] = []) =>
+      specFor(P3, { preset: 'cascade', rules, modifiers }).events[0]
+    const plain = right()
+    const via = (e: ResolvedEvent) => e.emptyVia[0]
+
+    it('an outside throw keeps the catch, and the hand follows through above it', () => {
+      const [tennis, , before] = right([{ select: { prop: 0 }, mods: [{ id: 'overthetop' }] }])
+      expect(tennis.cat).toEqual(plain[0].cat)
+      expect(tennis.thr).toEqual(POSITIONS.outer.v)
+      // out past the throw and the next catch, and above both
+      expect(via(tennis)[0]).toBeGreaterThan(tennis.thr[0])
+      expect(via(tennis)[2]).toBeGreaterThan(tennis.thr[2])
+      expect(via(before)).toEqual(via(plain[2]))
+    })
+
+    it('a reverse throw on one prop turns the ways round it too', () => {
+      const [reversed, , before] = right([{ select: { prop: 0 }, mods: [{ id: 'outside' }] }])
+      // up from the outside throw and back onto the outside catch after it
+      expect(via(reversed)[0]).toBeGreaterThan(plain[0].cat[0])
+      // and from the inside throw before it up onto the inside catch
+      expect(via(before)[0]).toBeLessThan(plain[0].cat[0] / 2)
+      expect(via(before)[2]).toBe(via(plain[2])[2])
+    })
+
+    it('a reverse of the whole trick leaves them as the style has them', () => {
+      expect(right([], ['reverse']).map(via)).toEqual(plain.map(via))
+    })
   })
 
   it('come after the movement, the modifiers and the styles, so they win', () => {

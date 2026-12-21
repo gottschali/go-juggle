@@ -20,6 +20,8 @@ export const POSITIONS: Record<string, { label: string; v: Vec3 }> = {
   middlehigh: { label: 'Middle, at the shoulder', v: [0, 4, 140] },
   // behind the back, a hand's width behind the body, low on its own side
   behind: { label: 'Behind the back', v: [8, BODY.planeY - 18, 95] },
+  // about where the cascade catches, a little higher: an outside throw leaves from here
+  outer: { label: 'Outside, a little high', v: [34, 0, 106] },
 }
 
 const at = (anchor: Rule['at'], ...ops: NonNullable<Rule['ops']>): Rule => ({
@@ -145,9 +147,15 @@ export const MOVES: Record<string, LibraryEntry> = {
     note: 'Two props crossing at once pass one a little above the other, not one in front: a wimpy cross, as in the Rainbow Arches.',
     rules: [{ select: {}, ops: [{ op: 'part', axis: 'height' }] }],
   },
+  // `outside` is the id stored tricks use for the reverse throw
   outside: {
-    label: 'Outside throw',
-    note: 'Thrown from the outside, over the top: the hand throws where it catches (a reverse throw).',
+    label: 'Reverse throw',
+    note: 'Caught where the style throws and thrown where it catches: the event turned round, as in a reverse cascade.',
     rules: [{ select: {}, ops: [{ op: 'transform', kind: 'reverse' }] }],
+  },
+  overthetop: {
+    label: 'Outside throw',
+    note: "Thrown from the outside, over the top, from about where the hand caught it; the catch stays as it was: the tennis ball of Juggler's Tennis.",
+    rules: [at('throw', { op: 'place', position: 'outer' })],
   },
 }

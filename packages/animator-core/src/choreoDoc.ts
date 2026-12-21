@@ -389,6 +389,8 @@ interface Ctx {
   caught?: { height: number; crossing: boolean; tossed: boolean }[]
   /** How many props the event throws. */
   throws?: number
+  /** The hand's next event, whose catch ends this one's empty way. */
+  next?: Ctx
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
@@ -479,11 +481,27 @@ function replaces(next: Step, cur: Held<unknown>): boolean {
 // ---------------------------------------------------------------------------
 // Resolving one throw's event.
 
+/**
+ * A via point of a part of the event. `frame` is where the part's two ends
+ * were when the rule that set it was done (the catch and throw for the
+ * dwell, the throw and the next catch for the empty way): where a later
+ * rule moves an end, the point moves with it, by as much of that as its `t`
+ * is near that end. So a style's ways follow a move that changes a catch or
+ * a throw, the way into a moved catch too, instead of passing where the
+ * style had them.
+ */
+interface Key {
+  part: 'dwell' | 'empty'
+  t: number
+  set: Held<Vec3>
+  frame?: [Vec3, Vec3]
+}
+
 interface State {
   cat: Held<Vec3>
   thr: Held<Vec3>
   /** Vias by part and t. */
-  keys: Map<string, { part: 'dwell' | 'empty'; t: number; set: Held<Vec3> }>
+  keys: Map<string, Key>
   catchPose: Held<HandStyle>
   throwPose: Held<HandStyle>
   multiplex: Held<MultiplexStyle>
@@ -536,19 +554,43 @@ class Resolver {
     this.problems = problems
   }
 
-  /** The state of ctx's event after the first n steps. */
-  stateAt(ctx: Ctx, n = this.steps.length): State {
-    const key = `${n}|${ctx.hand}|${ctx.beat}|${ctx.slotBeat}|${ctx.index}`
+  /**
+   * The state of ctx's event after the first n steps. `framed`: its vias
+   * take their frames (Key) at the end of each of the doc's rules; off,
+   * the state as the rules leave it, all an end needs.
+   */
+  stateAt(ctx: Ctx, n = this.steps.length, framed = true): State {
+    const key = `${framed ? 'f' : 'p'}|${n}|${ctx.hand}|${ctx.beat}|${ctx.slotBeat}|${ctx.index}`
     const hit = this.memo.get(key)
     if (hit) return hit
     let s = initial(ctx.hand)
     for (let i = 0; i < n; i++) {
       const step = this.steps[i]
+      if (framed && i > 0 && step.path[0] !== this.steps[i - 1].path[0]) s = this.frame(s, ctx, i)
       if (!step.chain.every((sel) => matches(sel, ctx))) continue
-      s = this.apply(s, step, ctx, i)
+      s = this.apply(s, step, ctx, i, framed)
     }
     this.memo.set(key, s)
     return s
+  }
+
+  /** The vias without a frame given one: the ends as they are after the first n steps. */
+  private frame(s: State, ctx: Ctx, n: number): State {
+    let out: State | null = null
+    for (const [k, key] of s.keys) {
+      // a point measured from what moves follows that instead
+      if (key.frame || key.set.rel) continue
+      const frame: [Vec3, Vec3] | null =
+        key.part === 'dwell'
+          ? [s.cat.v, s.thr.v]
+          : ctx.next
+            ? [s.thr.v, this.stateAt(ctx.next, n, false).cat.v]
+            : null
+      if (!frame) continue
+      out ??= cloneState(s)
+      out.keys.set(k, { ...key, frame })
+    }
+    return out ?? s
   }
 
   private position(op: { v: Vec3 } | { position: string }): Vec3 | null {
@@ -558,7 +600,7 @@ class Resolver {
     return p ?? null
   }
 
-  private apply(prev: State, step: Step, ctx: Ctx, i: number): State {
+  private apply(prev: State, step: Step, ctx: Ctx, i: number, framed: boolean): State {
     const s = cloneState(prev)
     const at = parseAnchor(step.rule.at)
     if (step.rule.at !== undefined && !at) this.problems.push(`not an anchor: ${step.rule.at}`)
@@ -592,7 +634,9 @@ class Resolver {
                   own: step.own,
                   ...(rel && { rel }),
                 }
-            s.keys.set(k, { part: at.part, t: at.t, set: next })
+            // a point that stays keeps its frame; a new one takes one when its rule is done
+            const frame = next === cur?.set ? cur.frame : undefined
+            s.keys.set(k, { part: at.part, t: at.t, set: next, ...(frame && { frame }) })
           }
           break
         }
@@ -679,21 +723,36 @@ class Resolver {
             s.keys = new Map(
               [...s.keys.values()].map((k) => [
                 keyOf(k.part, 1 - k.t),
-                { ...k, t: 1 - k.t, set: by(k.set) },
+                {
+                  ...k,
+                  t: 1 - k.t,
+                  set: by(k.set),
+                  ...(k.frame && { frame: [k.frame[1], k.frame[0]] as [Vec3, Vec3] }),
+                },
               ]),
             )
           } else if (op.kind === 'crossed') {
             // On the other side, and narrower: a hand reaching across can't
             // make its full scoop, so its catch and throw come closer together.
             const mid = (s.cat.v[0] + s.thr.v[0]) / 2
+            const flipV = (v: Vec3): Vec3 => [-(mid + (v[0] - mid) * CROSSED_WIDTH), v[1], v[2]]
             const flip = (p: Held<Vec3>): Held<Vec3> => ({
               ...by(p),
-              v: [-(mid + (p.v[0] - mid) * CROSSED_WIDTH), p.v[1], p.v[2]],
+              v: flipV(p.v),
               ...(p.rel && { rel: { ...p.rel, v: [-p.rel.v[0], p.rel.v[1], p.rel.v[2]] } }),
             })
             s.cat = flip(s.cat)
             s.thr = flip(s.thr)
-            s.keys = new Map([...s.keys].map(([k, v]) => [k, { ...v, set: flip(v.set) }]))
+            s.keys = new Map(
+              [...s.keys].map(([k, v]) => [
+                k,
+                {
+                  ...v,
+                  set: flip(v.set),
+                  ...(v.frame && { frame: [flipV(v.frame[0]), flipV(v.frame[1])] as [Vec3, Vec3] }),
+                },
+              ]),
+            )
           } else {
             // the hands swap parts: this hand does what the other did on the
             // beat beside, on its own side, which in the mirrored frame is
@@ -703,7 +762,7 @@ class Resolver {
               hand: 1 - ctx.hand,
               slotBeat: ctx.hand === 0 ? ctx.slotBeat + 1 : ctx.slotBeat - 1,
             }
-            const o = this.stateAt(other, i)
+            const o = this.stateAt(other, i, framed)
             s.cat = o.cat
             s.thr = o.thr
             s.keys = new Map(o.keys)
@@ -722,8 +781,29 @@ class Resolver {
   }
 }
 
-function resolved(s: State, hand: number, beat: number): Omit<ResolvedEvent, 'multiplex'> {
-  const keys = [...s.keys.values()].sort((a, b) => a.t - b.t)
+/**
+ * Where a via is once the ends of its part are where the rules leave them:
+ * moved with each end by as much as it is near that end (Key).
+ */
+function viaAt(k: Key, s: State, nextCat: Vec3 | undefined): Vec3 {
+  if (!k.frame) return k.set.v
+  const [a0, b0] = k.frame
+  const [a, b] = k.part === 'dwell' ? [s.cat.v, s.thr.v] : [s.thr.v, nextCat ?? b0]
+  return k.set.v.map((v, i) => v + (1 - k.t) * (a[i] - a0[i]) + k.t * (b[i] - b0[i])) as Vec3
+}
+
+function resolved(
+  s: State,
+  hand: number,
+  beat: number,
+  /** The catch of the hand's next event, where its empty way ends. */
+  nextCat?: Vec3,
+  /** The state as the rules left it, before the engine's passes: where the vias' ends are. */
+  ruled: State = s,
+): Omit<ResolvedEvent, 'multiplex'> {
+  const keys = [...s.keys.values()]
+    .sort((a, b) => a.t - b.t)
+    .map((k) => ({ ...k, set: { ...k.set, v: viaAt(k, ruled, nextCat) } }))
   const from: Record<string, RuleRef> = {
     cat: s.cat.path,
     thr: s.thr.path,
@@ -915,42 +995,58 @@ export function compileChoreo(doc: ChoreoDoc, input: SimInput, library: Library)
         byBeat.set(beat, [...(byBeat.get(beat) ?? []), { ...t, beat }])
       }
     }
-    for (const [beat, throws] of [...byBeat].sort((a, b) => a[0] - b[0])) {
-      const slotBeat = slotBeatOf(hand, beat, slots[hand])
-      const ctxOf = (t: SimThrow): Ctx => ({
-        hand,
-        beat,
-        slotBeat,
-        height: t.height / unit,
-        crossing: t.to !== t.hand,
-        tossed: t.tossed ?? false,
-        index: t.index,
-        prop: t.prop,
-        caught: landing[hand].get(beat) ?? [],
-        throws: throws.length,
+    const evs = [...byBeat]
+      .sort((a, b) => a[0] - b[0])
+      .map(([beat, throws]) => {
+        const slotBeat = slotBeatOf(hand, beat, slots[hand])
+        const ctxOf = (t: SimThrow): Ctx => ({
+          hand,
+          beat,
+          slotBeat,
+          height: t.height / unit,
+          crossing: t.to !== t.hand,
+          tossed: t.tossed ?? false,
+          index: t.index,
+          prop: t.prop,
+          caught: landing[hand].get(beat) ?? [],
+          throws: throws.length,
+        })
+        // the throw that stands for the event: the highest, the one on top
+        const lead = throws.reduce((a, b) => (b.height > a.height ? b : a), throws[0])
+        return { beat, throws, lead, ctxOf, ctx: ctxOf(lead) }
       })
-      // the throw that stands for the event: the highest, the one on top
-      const lead = throws.reduce((a, b) => (b.height > a.height ? b : a), throws[0])
+    // each event's empty way ends at the next one's catch, the last's at the first's
+    evs.forEach((e, i) => (e.ctx.next = evs[(i + 1) % evs.length].ctx))
+    for (const { beat, throws, lead, ctxOf, ctx } of evs) {
       const multiplex: MultiplexStyle[] = []
-      for (const t of throws) multiplex[t.index] = r.stateAt(ctxOf(t)).multiplex.v
+      for (const t of throws) {
+        multiplex[t.index] = r.stateAt(
+          t === lead ? ctx : { ...ctxOf(t), next: ctx.next },
+        ).multiplex.v
+      }
       pending[hand].set(beat, {
         hand,
         beat,
         lead,
         throws,
-        state: r.stateAt(ctxOf(lead)),
+        state: r.stateAt(ctx),
         multiplex,
         defaults: [],
       })
     }
   }
+  // the vias follow the ends as the rules leave them, not the engine's
+  // passes below, which keep the ways they had
+  const ruled = new Map(pending.flatMap((m) => [...m.values()].map((p) => [p, p.state] as const)))
   handOffs(pending, cycle, unit)
   splitSelfCatches(pending, cycle)
   const events: [ResolvedEvent[], ResolvedEvent[]] = [[], []]
   for (let hand = 0; hand < 2; hand++) {
-    for (const p of [...pending[hand].values()].sort((a, b) => a.beat - b.beat)) {
+    const ps = [...pending[hand].values()].sort((a, b) => a.beat - b.beat)
+    for (const [i, p] of ps.entries()) {
+      const next = ps[(i + 1) % ps.length]
       events[hand].push({
-        ...resolved(p.state, hand, p.beat),
+        ...resolved(p.state, hand, p.beat, ruled.get(next)!.cat.v, ruled.get(p)),
         multiplex: p.multiplex,
         ...(p.defaults.length && { defaults: p.defaults }),
       })
@@ -982,10 +1078,14 @@ export function movementOfDoc(doc: ChoreoDoc, library: Library): EventChoreo {
   )
   const { period } = periodsOf(steps, 1)
   const r = new Resolver(steps, library, problems)
-  const events = [0, 1].map((hand) =>
-    Array.from({ length: period / 2 }, (_, slot): ChoreoEvent => {
+  const events = [0, 1].map((hand) => {
+    const ctxs = Array.from({ length: period / 2 }, (_, slot): Ctx => {
       const slotBeat = hand + 2 * slot
-      const e = resolved(r.stateAt({ hand, beat: slotBeat, slotBeat }), hand, slotBeat)
+      return { hand, beat: slotBeat, slotBeat }
+    })
+    ctxs.forEach((c, i) => (c.next = ctxs[(i + 1) % ctxs.length]))
+    return ctxs.map((ctx): ChoreoEvent => {
+      const e = resolved(r.stateAt(ctx), hand, ctx.slotBeat, r.stateAt(ctx.next!).cat.v)
       return {
         thr: e.thr,
         cat: e.cat,
@@ -994,8 +1094,8 @@ export function movementOfDoc(doc: ChoreoDoc, library: Library): EventChoreo {
         ...(e.catchPose !== 'normal' && { catchPose: e.catchPose }),
         ...(e.throwPose !== 'normal' && { throwPose: e.throwPose }),
       }
-    }),
-  )
+    })
+  })
   return { period, events }
 }
 

@@ -262,6 +262,14 @@ is part of the model, not of one preset:
   hands meet and the prop passes, without a flight of its own to speak of.
   Any other 1 flies to the other hand; a hand-off there is asked for with
   the handover move (amended 2026-12-03, the owner's call).
+- **The ways follow their ends** (amended 2026-12-21): a via keeps its
+  place between the two ends of its part (the catch and throw for the
+  dwell, the throw and the next catch for the empty way) as the rule that
+  set it left them. A later rule that moves an end moves the via with it,
+  by as much as its `t` is near that end, so a style's ways follow a move
+  on one throw, the way into a moved catch too. Transforms carry the ends
+  with the via, so a reverse of the whole trick changes nothing; the
+  engine's own passes (hand-offs, split catches) do not move them.
 - **The elbow hangs**: with no `elbow` key, the arm's pole points down and a
   little out, not to the side.
 - **A multiplex leaves together**: the props of a stacked multiplex share
