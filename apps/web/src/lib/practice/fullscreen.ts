@@ -26,11 +26,4 @@ export function useFullscreen(
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [element, wanted, onLeave])
-  // Leaving the page leaves full screen.
-  useEffect(
-    () => () => {
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    },
-    [],
-  )
 }

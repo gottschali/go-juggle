@@ -1,8 +1,10 @@
 import { ActionIcon, Anchor, Button, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import classes from './InstagramEmbed.module.css'
 import { useInstagramAutoLoad } from '../hooks/useInstagramAutoLoad'
-import { useState } from 'react'
-import { CropIcon, PlayIcon } from '../icons'
+import { useRef, useState } from 'react'
+import { useDisclosure } from '@mantine/hooks'
+import { useFullscreen } from '../lib/practice/fullscreen'
+import { CropIcon, ExitFullscreenIcon, FullscreenIcon, PlayIcon } from '../icons'
 import { useTranslation } from 'react-i18next'
 
 type InstagramEmbedProps = {
@@ -41,32 +43,54 @@ function InstagramPlayer({
   const { t } = useTranslation()
   const [loaded, setLoaded] = useState(autoLoad)
   const [cropped, setCropped] = useState(true)
+  const root = useRef<HTMLDivElement>(null)
+  const [expanded, { close, toggle }] = useDisclosure(false)
+  useFullscreen(root, expanded, close)
+  const fullscreenLabel = expanded ? t('common.exitFullScreen') : t('common.fullScreen')
   return (
-    <Paper p="sm" maw={420}>
-      <Stack gap="xs" align="flex-start">
-        <Text fw={500}>{title}</Text>
+    <Paper
+      ref={root}
+      p="sm"
+      maw={expanded ? undefined : 420}
+      className={expanded ? classes.expanded : undefined}
+      onKeyDown={(event) => {
+        if (expanded && event.key === 'Escape') {
+          event.stopPropagation()
+          close()
+        }
+      }}
+    >
+      <Stack gap="xs" align={expanded ? 'center' : 'flex-start'} h={expanded ? '100%' : undefined}>
+        <Text fw={500} maw="100%" truncate={expanded}>
+          {title}
+        </Text>
         {loaded ? (
-          <div className={cropped ? classes.cropped : classes.full}>
-            <iframe
-              src={`${postUrl}embed/`}
-              title={title}
-              scrolling={cropped ? 'no' : 'auto'}
-              allow="encrypted-media; picture-in-picture"
-            />
+          <div className={classes.stage}>
+            <div className={cropped ? classes.cropped : classes.full}>
+              <iframe
+                src={`${postUrl}embed/`}
+                title={title}
+                scrolling={cropped ? 'no' : 'auto'}
+                allow="autoplay 'none'; encrypted-media; picture-in-picture"
+              />
+            </div>
           </div>
         ) : (
           <Text size="sm" c="dimmed">
             {t('help.videoInstagramWhich')}
           </Text>
         )}
-        <Group gap="sm" w="100%">
+        <Group gap={loaded ? 6 : 'sm'} w="100%" justify={expanded ? 'center' : 'flex-start'}>
           <Button
             size="xs"
             variant={loaded ? 'subtle' : 'filled'}
             px={loaded ? 4 : undefined}
             leftSection={loaded ? undefined : <PlayIcon size={14} />}
             aria-expanded={loaded}
-            onClick={() => setLoaded(!loaded)}
+            onClick={() => {
+              close()
+              setLoaded(!loaded)
+            }}
           >
             {loaded ? t('help.hideVideo') : t('help.loadVideoInstagram')}
           </Button>
@@ -79,16 +103,23 @@ function InstagramPlayer({
             {t('help.openInstagram')}
           </Anchor>
           {loaded && (
-            <Tooltip label={t('help.cropInstagram')}>
-              <ActionIcon
-                variant={cropped ? 'light' : 'subtle'}
-                aria-label={t('help.cropInstagram')}
-                aria-pressed={cropped}
-                onClick={() => setCropped(!cropped)}
-              >
-                <CropIcon size={16} />
-              </ActionIcon>
-            </Tooltip>
+            <>
+              <Tooltip withinPortal={!expanded} label={t('help.cropInstagram')}>
+                <ActionIcon
+                  variant={cropped ? 'light' : 'subtle'}
+                  aria-label={t('help.cropInstagram')}
+                  aria-pressed={cropped}
+                  onClick={() => setCropped(!cropped)}
+                >
+                  <CropIcon size={16} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip withinPortal={!expanded} label={fullscreenLabel}>
+                <ActionIcon aria-label={fullscreenLabel} onClick={toggle}>
+                  {expanded ? <ExitFullscreenIcon size={16} /> : <FullscreenIcon size={16} />}
+                </ActionIcon>
+              </Tooltip>
+            </>
           )}
         </Group>
       </Stack>
