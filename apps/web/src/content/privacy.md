@@ -16,7 +16,7 @@ Siteswap tools (Info, Generator, Graph, and the others) run in your browser and 
 
 Go Juggle can embed content from external providers, but only if you accept it.
 This lets me show videos without hosting them myself.
-If you decline, embedded videos won't be shown.
+You can load an Instagram video once or allow Instagram videos to load automatically in this browser. Change this choice under Profile → Settings → Privacy.
 Third-party content providers:
 
 - Instagram ([Instagram's privacy policy](https://privacycenter.instagram.com/policy))
