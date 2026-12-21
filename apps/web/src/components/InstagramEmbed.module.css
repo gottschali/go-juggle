@@ -23,3 +23,37 @@
   top: -54px;
   height: calc(100% + 360px);
 }
+
+.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+}
+
+.stage {
+  width: 100%;
+}
+
+/* Keep the same iframe mounted while sizing the video between the title and controls. */
+.expanded .stage {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+
+.expanded .cropped {
+  height: min(125cqw, 100cqh);
+  width: min(100cqw, 80cqh);
+}
+
+.expanded .full {
+  width: min(100cqw, 80cqh);
+  height: 100cqh;
+}
+
+.expanded .full iframe {
+  height: 100%;
+}
