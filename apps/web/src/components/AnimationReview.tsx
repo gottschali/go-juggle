@@ -442,7 +442,7 @@ function TrickAnimationView({
     return () => window.removeEventListener('keydown', onKey)
   }, [compareOn, step])
   const [selected, setSelected] = useState<ChoreoPointRef | null>(null)
-  // Editing both hands as mirror images (ChoreoEditorPanel), and the
+  // Keeping the hands symmetric (ChoreoEditorPanel), and the
   // pattern's full period, for giving each event a slot of its own.
   // on by default where the pattern is symmetric; null until the user says otherwise
   const [mirror, setMirror] = useState<boolean | null>(null)

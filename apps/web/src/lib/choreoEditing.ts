@@ -68,10 +68,12 @@ export function withMirror(
 }
 
 /**
- * Whether the editors mirror each change onto the other hand, and how far
- * apart its events are: `mirror` as the user set it, or, where they
- * haven't (null), on wherever the pattern's two hands throw the same
- * sequence.
+ * Whether the editors keep the hands symmetric, making each change on both
+ * (mirrored onto the other hand), and how far apart the hands' events are:
+ * `mirror` as the user set it, or, where they haven't (null), on wherever
+ * the pattern's two hands throw the same sequence and the movement is
+ * already symmetric. A one-sided movement (the Factory, a statue) starts
+ * off, so a change to one side doesn't spoil it.
  */
 export function symmetryOf(
   doc: EventChoreo | null,
@@ -79,7 +81,39 @@ export function symmetryOf(
   mirror: boolean | null,
 ): { on: boolean; shift: number; symmetric: boolean } {
   const shift = doc && throws ? mirrorShift(doc, throws) : null
-  return { on: mirror ?? shift !== null, shift: shift ?? 0, symmetric: shift !== null }
+  const symmetric = shift !== null
+  return {
+    on: mirror ?? (symmetric && handsMirrored(doc!, shift)),
+    shift: shift ?? 0,
+    symmetric,
+  }
+}
+
+/** How far (cm) a point may be from its mirror image on the other hand and still count as one. */
+const MIRROR_TOLERANCE_CM = 0.5
+
+/**
+ * Whether the left hand's events are the right hand's mirrored, `shift`
+ * slots apart (mirrorShift): every catch, throw and via point within
+ * MIRROR_TOLERANCE_CM.
+ */
+export function handsMirrored(doc: EventChoreo, shift: number): boolean {
+  const [right, left] = doc.events
+  const n = right.length
+  if (n !== left.length) return false
+  const near = (a: Vec3, b: Vec3) =>
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= MIRROR_TOLERANCE_CM
+  const allNear = (a: Vec3[], b: Vec3[]) =>
+    a.length === b.length && a.every((p, i) => near(p, b[i]))
+  return left.every((l, i) => {
+    const r = mirrorEvent(right[(i + shift) % n])
+    return (
+      near(l.cat, r.cat) &&
+      near(l.thr, r.thr) &&
+      allNear(l.carryVia, r.carryVia) &&
+      allNear(l.emptyVia, r.emptyVia)
+    )
+  })
 }
 
 /** A hand's events in order, each as the throws it makes (4x, 2T, a multiplex as [43]). */
@@ -93,6 +127,15 @@ function handEvents(throws: SimThrow[], hand: number): string[] {
   return [...byBeat.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l.sort().join(','))
 }
 
+/** The shortest start of a hand's events that they repeat (3x 3x 3x is 3x), so a movement of fewer slots than the full period fits. */
+function shortestRepeat(events: string[]): string[] {
+  const n = events.length
+  for (let p = 1; p < n; p++) {
+    if (n % p === 0 && events.every((e, i) => e === events[i % p])) return events.slice(0, p)
+  }
+  return events
+}
+
 /**
  * How many slots on the left hand's events are the right hand's mirrored:
  * the left hand's slot i throws what the right hand's slot i + shift does.
@@ -101,7 +144,10 @@ function handEvents(throws: SimThrow[], hand: number): string[] {
  * pattern has events (A slot per event gives it them).
  */
 export function mirrorShift(doc: EventChoreo, throws: SimThrow[]): number | null {
-  const [right, left] = [handEvents(throws, 0), handEvents(throws, 1)]
+  const [right, left] = [
+    shortestRepeat(handEvents(throws, 0)),
+    shortestRepeat(handEvents(throws, 1)),
+  ]
   const n = doc.events[0].length
   if (!right.length || !left.length || n !== doc.events[1].length) return null
   if (n % right.length !== 0 || n % left.length !== 0) return null

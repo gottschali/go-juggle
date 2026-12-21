@@ -18,7 +18,7 @@ import {
 import { Button, Group, NumberInput, Stack, Switch, Text } from '@mantine/core'
 import { dangerColor } from '../colors'
 import { midpoint, mirrorHandOnto, mirrorShift, pointLabel, withMirror } from '../lib/choreoEditing'
-import { AddIcon, DeleteIcon, MirrorIcon, SimplifyIcon, SpreadEventsIcon } from '../icons'
+import { AddIcon, CopyIcon, DeleteIcon, SimplifyIcon, SpreadEventsIcon } from '../icons'
 
 /** The beats a movement takes to give every event of a pattern of `fullPeriod` beats its own slot. */
 const eventPeriod = (doc: EventChoreo, fullPeriod: number) => lcm(lcm(doc.period, fullPeriod), 2)
@@ -26,7 +26,7 @@ const eventPeriod = (doc: EventChoreo, fullPeriod: number) => lcm(lcm(doc.period
 /**
  * The choreography editor's tools beside the scene, where points are
  * dragged: the selected point's place in numbers, adding a point to the
- * way it is on or removing it, editing both hands as mirror images, giving
+ * way it is on or removing it, keeping the hands symmetric, giving
  * every event of the pattern its own slot, and dropping the points that
  * don't shape the way. The host keeps the document and the selection; the
  * scene (PatternAnimator's choreoEdit) is where they are dragged.
@@ -44,9 +44,9 @@ export function ChoreoEditorPanel({
   selected: ChoreoPointRef | null
   onChange: (doc: EventChoreo, selected: ChoreoPointRef | null) => void
   /**
-   * Whether a change to one hand is made to the other too, mirrored, onto
-   * the same event of the other hand (symmetryOf: on by default for a
-   * symmetric pattern).
+   * Whether the hands are kept symmetric: a change to one hand is made to
+   * the same event of the other too (symmetryOf: on by default for a
+   * symmetric pattern moved symmetrically).
    */
   mirror: boolean
   onMirrorChange: (on: boolean) => void
@@ -160,8 +160,7 @@ export function ChoreoEditorPanel({
         onChange={(e) => onMirrorChange(e.currentTarget.checked)}
         label={
           <Group gap={4} wrap="nowrap">
-            <MirrorIcon size={14} />
-            Both hands as mirror images
+            Keep the hands symmetric
             {shift !== null ? (
               <Text span size="xs" c="dimmed">
                 (the pattern is symmetric)
@@ -177,7 +176,7 @@ export function ChoreoEditorPanel({
               key={name}
               size="xs"
               variant="default"
-              leftSection={<MirrorIcon size={12} />}
+              leftSection={<CopyIcon size={12} />}
               disabled={shift === null}
               onClick={() =>
                 shift !== null && onChange(mirrorHandOnto(doc, from as 0 | 1, shift), null)
@@ -216,7 +215,7 @@ export function ChoreoEditorPanel({
         {throws ? (
           <>
             {' '}
-            Right hand onto left (or back) copies one side over the other, mirrored, where the
+            Right hand onto left (or back) copies one side over the other, symmetrically, where the
             pattern is symmetric: for a trick right on one side only.
             {shift === null
               ? ' This movement needs a slot per event first, or the pattern is not symmetric.'
