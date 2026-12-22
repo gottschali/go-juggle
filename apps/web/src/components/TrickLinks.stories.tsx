@@ -41,7 +41,7 @@ export const InstagramMedia: Story = {
       ),
     )
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByRole('link', { name: 'Tutorial' })).toHaveAttribute(
       'href',
       'https://instagram.com/p/Dbk8tuHool_/',
@@ -50,10 +50,10 @@ export const InstagramMedia: Story = {
     await expect(
       canvas.getAllByRole('button', { name: autoLoad ? /Hide video/ : /Load the video/ }),
     ).toHaveLength(2)
-    await expect(canvas.getAllByRole('link', { name: /Open on Instagram/ })[0]).toHaveAttribute(
-      'href',
-      'https://www.instagram.com/reel/DPTqhTwDEeb/',
-    )
+    await userEvent.click((await canvas.findAllByRole('button', { name: /Video options for/ }))[0])
+    await expect(
+      await within(document.body).findByRole('menuitem', { name: 'Open on Instagram' }),
+    ).toHaveAttribute('href', 'https://www.instagram.com/reel/DPTqhTwDEeb/')
     if (autoLoad) {
       await expect(canvas.getByTitle('Reel')).toHaveAttribute(
         'src',
@@ -96,10 +96,10 @@ export const EditVideoStart: Story = {
     await userEvent.type(field, '1:25')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByText('1:25 · Tutorial')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'Open on example.org' })).toHaveAttribute(
-      'href',
-      'https://example.org/video.mp4#t=85',
-    )
+    await userEvent.click((await canvas.findAllByRole('button', { name: /Video options for/ }))[0])
+    await expect(
+      await within(document.body).findByRole('menuitem', { name: 'Open on example.org' }),
+    ).toHaveAttribute('href', 'https://example.org/video.mp4#t=85')
   },
 }
 
@@ -137,10 +137,10 @@ export const YouTubeMedia: Story = {
     await userEvent.paste('https://youtu.be/klfMQs0rLos?si=example&t=2')
     await expect(canvas.getByLabelText('Start time (m:ss)')).toHaveValue('0:02')
     await userEvent.click(canvas.getByRole('button', { name: 'Add link' }))
-    await expect(await canvas.findByRole('link', { name: 'Open on YouTube' })).toHaveAttribute(
-      'href',
-      'https://www.youtube.com/watch?v=klfMQs0rLos&t=2s',
-    )
+    await userEvent.click((await canvas.findAllByRole('button', { name: /Video options for/ }))[0])
+    await expect(
+      await within(document.body).findByRole('menuitem', { name: 'Open on YouTube' }),
+    ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=klfMQs0rLos&t=2s')
   },
 }
 
@@ -161,9 +161,10 @@ export const LinkedVideo: Story = {
       ),
     )
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole('button', { name: /Video options for/ }))[0])
     await expect(
-      await canvas.findByRole('link', { name: 'Open on media.example.org' }),
+      await within(document.body).findByRole('menuitem', { name: 'Open on media.example.org' }),
     ).toHaveAttribute('href', 'https://media.example.org/watch/123?key=example')
     await expect(canvas.queryByLabelText('0:02 · Cascade')).toBeNull()
   },

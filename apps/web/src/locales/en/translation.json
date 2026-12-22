@@ -1285,7 +1285,8 @@
     "take": "Take me there",
     "tapAgain": "Tap again for more.",
     "thatsCore": "That's the core of it",
-    "videoCookies": "The video is on {{provider}}, which may set cookies once it loads.",
+    "videoCookies": "{{provider}} may set cookies when you load the video.",
+    "videoOptions": "Video options for {{title}}",
     "welcomeGoJuggle": "Welcome to Go Juggle"
   },
   "landing": {
@@ -2770,6 +2771,9 @@
       "linkLabel": "Link label",
       "startTime": "Start time (m:ss)",
       "invalidTime": "Enter seconds or m:ss",
+      "demonstration": "Demonstration",
+      "juggledexSource": "Via Juggledex",
+      "juggledexCredit": "Added to Juggledex by {{contributor}}",
       "atTime": "{{time}} · {{title}}",
       "linkStartsHttp": "A link starts with http:// or https://",
       "linkURL": "Link URL",

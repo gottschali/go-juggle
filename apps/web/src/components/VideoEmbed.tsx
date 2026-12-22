@@ -1,32 +1,47 @@
-import { ActionIcon, Anchor, Button, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Menu, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import classes from './VideoEmbed.module.css'
 import { useVideoAutoLoad } from '../hooks/useVideoAutoLoad'
 import { youtubeEmbedUrl, videoStartUrl } from '../lib/media'
 import { useRef, useState } from 'react'
 import { useDisclosure } from '@mantine/hooks'
 import { useFullscreen } from '../lib/practice/fullscreen'
-import { CropIcon, ExitFullscreenIcon, FullscreenIcon, PortraitVideoIcon, PlayIcon } from '../icons'
+import {
+  CropIcon,
+  HideVideoIcon,
+  ExitFullscreenIcon,
+  FullscreenIcon,
+  PortraitVideoIcon,
+  ShowVideoIcon,
+  MoreIcon,
+} from '../icons'
 import { useTranslation } from 'react-i18next'
 
+type VideoCredit = { url: string; label: string }
+
 type InstagramEmbedProps = {
+  credit?: VideoCredit
   postId: string
   kind?: 'p' | 'reel'
   title: string
 }
 
 /** Contact Instagram only after a one-time request or a saved browser opt-in. */
-export function InstagramEmbed({ postId, kind = 'p', title }: InstagramEmbedProps) {
+export function InstagramEmbed({ postId, kind = 'p', title, credit }: InstagramEmbedProps) {
   const url = `https://www.instagram.com/${kind}/${postId}/`
-  return <VideoEmbed provider="Instagram" title={title} url={url} src={`${url}embed/`} />
+  return (
+    <VideoEmbed provider="Instagram" credit={credit} title={title} url={url} src={`${url}embed/`} />
+  )
 }
 
 export function YouTubeEmbed({
   id,
+  credit,
   title,
   short,
   startSeconds,
 }: {
   id: string
+  credit?: VideoCredit
   title: string
   short: boolean
   startSeconds?: number
@@ -35,6 +50,7 @@ export function YouTubeEmbed({
   return (
     <VideoEmbed
       provider="YouTube"
+      credit={credit}
       title={title}
       url={url}
       src={youtubeEmbedUrl(id, startSeconds)}
@@ -57,6 +73,7 @@ export function DirectVideoEmbed({
 }
 
 type VideoProps = {
+  credit?: VideoCredit
   provider: 'Instagram' | 'YouTube'
   url: string
   src: string
@@ -78,6 +95,7 @@ function VideoEmbed(props: VideoProps) {
 
 function VideoPlayer({
   provider,
+  credit,
   title,
   url,
   src,
@@ -93,7 +111,23 @@ function VideoPlayer({
   const [failed, setFailed] = useState(false)
   const instagram = provider === 'Instagram'
   const { t } = useTranslation()
-  const [loaded, setLoaded] = useState(autoLoad)
+  const focusToggle = useRef(false)
+  function toggleRef(button: HTMLButtonElement | null) {
+    if (button && focusToggle.current) {
+      focusToggle.current = false
+      button.focus({ preventScroll: true })
+    }
+  }
+  function toggleVideo() {
+    focusToggle.current = true
+    close()
+    setFailed(false)
+    setPlayback(loaded ? 'hidden' : 'loaded')
+  }
+  const [playback, setPlayback] = useState<'initial' | 'loaded' | 'hidden'>(
+    autoLoad ? 'loaded' : 'initial',
+  )
+  const loaded = playback === 'loaded'
   const [portrait, setPortrait] = useState(instagram || !!short)
   const cropped = instagram && portrait
   const layoutLabel = instagram ? t('help.cropInstagram') : t('help.portraitVideo')
@@ -101,6 +135,57 @@ function VideoPlayer({
   const [expanded, { close, toggle }] = useDisclosure(false)
   useFullscreen(root, expanded, close)
   const fullscreenLabel = expanded ? t('common.exitFullScreen') : t('common.fullScreen')
+  const openLabel = t('help.openVideo', { provider })
+  const options = (
+    <Menu position="bottom-end" withinPortal={!expanded}>
+      <Menu.Target>
+        <ActionIcon aria-label={t('help.videoOptions', { title })}>
+          <MoreIcon size={16} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item component="a" href={url} target="_blank" rel="nofollow noopener noreferrer">
+          {openLabel}
+        </Menu.Item>
+        {credit && (
+          <Menu.Item component="a" href={credit.url} target="_blank" rel="noopener noreferrer">
+            {credit.label}
+          </Menu.Item>
+        )}
+        {onAllow && !autoLoad && (
+          <Menu.Item onClick={onAllow}>{t('help.alwaysLoadVideo')}</Menu.Item>
+        )}
+      </Menu.Dropdown>
+    </Menu>
+  )
+  if (!loaded) {
+    const loadLabel = t('help.loadVideo', { provider })
+    return (
+      <Stack gap={2}>
+        <Group gap={6} wrap="nowrap">
+          <Text size="sm" fw={500} truncate>
+            {title}
+          </Text>
+          <Tooltip label={loadLabel}>
+            <ActionIcon
+              ref={toggleRef}
+              aria-label={loadLabel}
+              aria-expanded={false}
+              onClick={toggleVideo}
+            >
+              <ShowVideoIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
+          {options}
+        </Group>
+        {playback === 'initial' && (
+          <Text size="xs" c="dimmed">
+            {t('help.videoCookies', { provider })}
+          </Text>
+        )}
+      </Stack>
+    )
+  }
   return (
     <Paper
       ref={root}
@@ -118,7 +203,7 @@ function VideoPlayer({
         <Text fw={500} maw="100%" truncate={expanded} style={{ overflowWrap: 'anywhere' }}>
           {title}
         </Text>
-        {loaded && direct ? (
+        {direct ? (
           failed ? (
             <Text role="status" size="sm">
               {t('help.videoUnavailable')}
@@ -135,7 +220,7 @@ function VideoPlayer({
               onError={() => setFailed(true)}
             />
           )
-        ) : loaded ? (
+        ) : (
           <div className={classes.stage}>
             <div
               className={
@@ -157,35 +242,10 @@ function VideoPlayer({
               />
             </div>
           </div>
-        ) : (
-          <Text size="sm" c="dimmed">
-            {t('help.videoCookies', { provider })}
-          </Text>
         )}
-        <Group gap={loaded ? 6 : 'sm'} w="100%" justify={expanded ? 'center' : 'flex-start'}>
-          <Button
-            size="xs"
-            variant={loaded ? 'subtle' : 'filled'}
-            px={loaded ? 4 : undefined}
-            leftSection={loaded ? undefined : <PlayIcon size={14} />}
-            aria-expanded={loaded}
-            onClick={() => {
-              close()
-              setFailed(false)
-              setLoaded(!loaded)
-            }}
-          >
-            {loaded ? t('help.hideVideo') : t('help.loadVideo', { provider })}
-          </Button>
-          {!loaded && onAllow && !autoLoad && (
-            <Button size="xs" variant="subtle" onClick={onAllow}>
-              {t('help.alwaysLoadVideo')}
-            </Button>
-          )}
-          <Anchor href={url} target="_blank" rel="nofollow noopener noreferrer" size="sm">
-            {t('help.openVideo', { provider })}
-          </Anchor>
-          {loaded && !direct && (
+        <Group gap={6} w="100%" justify={expanded ? 'center' : 'flex-start'}>
+          {options}
+          {!direct && (
             <>
               {(instagram || !expanded) && (
                 <Tooltip withinPortal={!expanded} label={layoutLabel}>
@@ -206,6 +266,16 @@ function VideoPlayer({
               </Tooltip>
             </>
           )}
+          <Tooltip withinPortal={!expanded} label={t('help.hideVideo')}>
+            <ActionIcon
+              ref={toggleRef}
+              aria-label={t('help.hideVideo')}
+              aria-expanded
+              onClick={toggleVideo}
+            >
+              <HideVideoIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
         </Group>
       </Stack>
     </Paper>
