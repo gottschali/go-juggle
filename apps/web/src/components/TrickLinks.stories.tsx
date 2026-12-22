@@ -174,11 +174,27 @@ export const AddVideo: Story = {
   beforeEach: ({ msw }) => msw.use(signedIn),
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Add video' }))
-    await userEvent.click(await body.findByRole('menuitem', { name: 'Paste video link' }))
-    const dialog = within(await body.findByRole('dialog', { name: 'Paste video link' }))
-    await expect(dialog.getByLabelText('Link URL')).toBeVisible()
-    await expect(dialog.getByLabelText('Start time (m:ss)')).toBeVisible()
-    await userEvent.keyboard('{Escape}')
+    const add = await canvas.findByRole('button', { name: 'Add video' })
+    for (const name of ['Paste YouTube link', 'Paste Instagram link', 'Paste video link']) {
+      await userEvent.click(add)
+      await userEvent.click(await body.findByRole('menuitem', { name }))
+      const dialog = within(await body.findByRole('dialog', { name }))
+      const url = dialog.getByLabelText('Link URL')
+      const cue = dialog.getByLabelText('Start time (m:ss)')
+      if (name === 'Paste YouTube link') {
+        await userEvent.click(url)
+        await userEvent.paste('https://youtu.be/abcdefghijk?t=2')
+        await expect(cue).toHaveValue('0:02')
+      }
+      if (name === 'Paste Instagram link') {
+        await userEvent.click(url)
+        await userEvent.paste('https://example.org/video')
+        await userEvent.keyboard('{Enter}')
+        await expect(await dialog.findByText(/direct Instagram post/)).toBeVisible()
+      }
+      await userEvent.keyboard('{Escape}')
+    }
+    await userEvent.click(add)
+    await expect(await body.findByRole('menuitem', { name: 'Paste Instagram link' })).toBeVisible()
   },
 }

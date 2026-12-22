@@ -174,6 +174,8 @@ export { AsteriskIcon as ManyPropsIcon } from '@phosphor-icons/react/dist/icons/
 
 // Practice plans, criteria, and spaced repetition
 export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/ClipboardText'
+export { YoutubeLogoIcon as YouTubeIcon } from '@phosphor-icons/react/dist/icons/YoutubeLogo'
+export { InstagramLogoIcon as InstagramIcon } from '@phosphor-icons/react/dist/icons/InstagramLogo'
 export { ClipboardIcon as PasteIcon } from '@phosphor-icons/react/dist/icons/Clipboard'
 export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
 export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'
