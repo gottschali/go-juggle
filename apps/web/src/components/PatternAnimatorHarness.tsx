@@ -28,6 +28,7 @@ import { trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
 import { TrickAnimationBar } from './TrickAnimationBar'
 import { symmetryOf, withMirror } from '../lib/choreoEditing'
+import { throwsRepeat } from '../lib/eventTimeline'
 import {
   editorHandles,
   moveHandle,
@@ -745,7 +746,13 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // symmetric edits (ChoreoEditorPanel).
   const [mirror, setMirror] = useState<boolean | null>(null)
   const [simInput, setSimInput] = useState<SimInput>()
-  const fullPeriod = simInput?.fullPeriod
+  // The timeline folded to the beats the holds repeat in (its Unfold button),
+  // which is also what "points for each event" spreads the movement over.
+  const [timelineUnfolded, setTimelineUnfolded] = useLocalStorage({
+    key: 'animator-timeline-unfolded',
+    defaultValue: false,
+  })
+  const fullPeriod = simInput && !timelineUnfolded ? throwsRepeat(simInput) : simInput?.fullPeriod
   const patternThrows = simInput?.throws
   const symmetry = symmetryOf(editDoc, patternThrows, mirror)
   // The sim the animator built, for the timeline; the hands' period and a
@@ -2531,6 +2538,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             {showTimeline ? (
               <div style={{ flex: 1, minWidth: 0, maxHeight: '32dvh', overflowY: 'auto' }}>
                 <EventTimelinePanel
+                  folded={!timelineUnfolded}
+                  onFoldedChange={(f) => setTimelineUnfolded(!f)}
                   sim={sim}
                   input={simInput}
                   motion={motion}

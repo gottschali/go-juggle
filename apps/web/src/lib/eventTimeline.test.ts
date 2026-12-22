@@ -2,7 +2,7 @@ import { buildSim, simInputFromLadder } from '@gojuggle/animator-core'
 import { specFor } from '@gojuggle/animator-presets'
 import { describe, expect, it } from 'vitest'
 import { fetchLadder } from '../api/siteswap'
-import { eventAt, timelineFromSim } from './eventTimeline'
+import { eventAt, throwsRepeat, timelineFromSim } from './eventTimeline'
 
 const model = async (pattern: string) => {
   const input = simInputFromLadder(await fetchLadder(pattern, 'full'))
@@ -42,5 +42,18 @@ describe('the event timeline', () => {
     const { m } = await model('3')
     const e = m.events.find((x) => x.lane === 0 && x.at !== null)!
     expect(eventAt(m, 0, (e.start + e.end) / 2)?.id).toBe(e.id)
+  })
+})
+
+describe('the timeline folded to the beats its holds repeat in', () => {
+  it('shows [35]1231 over its 10 beats, not the 30 its props take to come back', async () => {
+    const input = simInputFromLadder(await fetchLadder('[35]1231', 'full'))
+    expect(input.fullPeriod).toBe(30)
+    expect(throwsRepeat(input)).toBe(10)
+  })
+
+  it('leaves a pattern whose throws only repeat with its props as it is', async () => {
+    const input = simInputFromLadder(await fetchLadder('531', 'full'))
+    expect(throwsRepeat(input)).toBe(input.fullPeriod)
   })
 })
