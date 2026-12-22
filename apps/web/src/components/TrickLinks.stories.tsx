@@ -143,3 +143,28 @@ export const YouTubeMedia: Story = {
     )
   },
 }
+
+/** A host can serve video without a file extension. Keep the original share link available. */
+export const LinkedVideo: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/{id}/links', ({ response }) =>
+        response(200).json([
+          {
+            id: '01960000-0000-7000-8000-000000000205',
+            kind: 'media',
+            label: 'Cascade',
+            url: 'https://media.example.org/watch/123?key=example',
+            startSeconds: 2,
+          },
+        ]),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole('link', { name: 'Open on media.example.org' }),
+    ).toHaveAttribute('href', 'https://media.example.org/watch/123?key=example')
+    await expect(canvas.queryByLabelText('0:02 · Cascade')).toBeNull()
+  },
+}

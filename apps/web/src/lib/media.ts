@@ -70,7 +70,11 @@ export function youtubeEmbedUrl(id: string, startSeconds?: number) {
 
 const videoFile = /\.(mp4|webm|ogv|m4v|mov)$/i
 
-/** Polybox shares are HTML pages. Only use their download endpoint for playback. */
+/**
+ * A signed or redirected video may have no file extension. Let the browser
+ * try any HTTPS media URL after activation, without probing it beforehand.
+ * Keep the original page as a fallback for unknown hosts and share links.
+ */
 export function directVideo(raw: string, seconds?: number) {
   if (!URL.canParse(raw)) return null
   const url = new URL(raw)
@@ -80,9 +84,9 @@ export function directVideo(raw: string, seconds?: number) {
     /^\/(?:index\.php\/)?s\/[\w-]+(?:\/download)?\/?$/.test(url.pathname)
   if (share) {
     url.pathname = url.pathname.replace(/(?:\/download)?\/?$/, '/download')
-  } else if (!videoFile.test(url.pathname)) return null
+  }
   if (seconds != null) url.hash = `t=${seconds}`
-  return { host: url.host, src: url.href, url: share ? raw : url.href }
+  return { host: url.host, src: url.href, url: videoStartUrl(raw, seconds) }
 }
 
 /** Keep the stored link intact. Only add a seek position to supported playback URLs. */

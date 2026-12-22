@@ -106,11 +106,15 @@ describe('directVideo', () => {
     )
   })
   it.each([
-    'http://example.org/a.mp4',
     'https://example.org/?file=a.mp4',
+    'https://cdn.example.org/stream/123?signature=a%2Bb&expires=1234',
     'https://polybox.ethz.ch.example.org/s/test',
     'https://polybox.ethz.ch/s/test/extra',
-    'https://user@example.org/a.mov',
-    'bad',
-  ])('leaves %s external', (url) => expect(directVideo(url)).toBeNull())
+  ])('tries %s unchanged without applying a provider rewrite', (url) => {
+    expect(directVideo(url, 12)).toEqual({ host: new URL(url).host, url, src: url + '#t=12' })
+  })
+  it.each(['http://example.org/a.mp4', 'https://user@example.org/a.mov', 'bad'])(
+    'leaves %s external',
+    (url) => expect(directVideo(url)).toBeNull(),
+  )
 })
