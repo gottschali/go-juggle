@@ -4,6 +4,7 @@ import {
   Button,
   Group,
   Image,
+  Modal,
   Select,
   SimpleGrid,
   Stack,
@@ -14,6 +15,8 @@ import { matches, useForm } from '@mantine/form'
 import { DeleteIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { LocalClips } from './LocalClips'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { AddButton } from './AddButton'
 import { ErrorText } from './ErrorAlert'
 import { addTrickLink, setTrickLinkStart, removeTrickLink, trickQueries } from '../api/tricks'
@@ -195,11 +198,16 @@ function LinkItem({
   )
 }
 
-function AddLinkForm({ trickId }: { trickId: string }) {
+function AddLinkForm({ trickId, onVideoAdded }: { trickId: string; onVideoAdded?: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const form = useForm({
-    initialValues: { kind: 'source' as LinkKind, url: '', label: '', start: '' },
+    initialValues: {
+      kind: (onVideoAdded ? 'media' : 'source') as LinkKind,
+      url: '',
+      label: '',
+      start: '',
+    },
     onValuesChange: (values, previous) => {
       if (values.url === previous.url) return
       const prior = youtubeMedia(previous.url.trim())?.startSeconds
@@ -233,6 +241,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
       })
     },
     onSuccess: () => {
+      onVideoAdded?.()
       // The kind stays: links often come in a run of one kind.
       form.setValues({ url: '', label: '', start: '' })
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
@@ -244,19 +253,22 @@ function AddLinkForm({ trickId }: { trickId: string }) {
     <form onSubmit={form.onSubmit((values) => add.mutate(values))}>
       <Stack gap={4}>
         <Group gap={4} align="flex-start">
-          <Select
-            size="xs"
-            w={110}
-            aria-label={t('tricks.links.linkKind')}
-            {...form.getInputProps('kind')}
-            allowDeselect={false}
-            data={[
-              { value: 'source', label: t('tricks.links.source') },
-              { value: 'media', label: t('tricks.links.media') },
-            ]}
-          />
+          {!onVideoAdded && (
+            <Select
+              size="xs"
+              w={110}
+              aria-label={t('tricks.links.linkKind')}
+              {...form.getInputProps('kind')}
+              allowDeselect={false}
+              data={[
+                { value: 'source', label: t('tricks.links.source') },
+                { value: 'media', label: t('tricks.links.media') },
+              ]}
+            />
+          )}
           <TextInput
             size="xs"
+            data-autofocus={onVideoAdded ? true : undefined}
             placeholder="https://..."
             aria-label={t('tricks.links.linkURL')}
             {...form.getInputProps('url')}
@@ -310,10 +322,12 @@ export function TrickLinks({
   const { t } = useTranslation()
   const linksQuery = useQuery(trickQueries.links(trick.id, listId))
   const [adding, setAdding] = useState(false)
+  const [pasting, setPasting] = useState(false)
+  const user = useCurrentUser().data
   const links = linksQuery.data ?? []
   const media = links.filter((l) => l.kind === 'media')
   const sources = links.filter((l) => l.kind === 'source')
-  if (links.length === 0 && !trick.owned) return null
+  if (links.length === 0 && !trick.owned && !user) return null
   const editable = trick.owned && editing
 
   return (
@@ -329,6 +343,22 @@ export function TrickLinks({
         </EditableSectionTitle>
       ) : (
         <SectionTitle>{noun('link', 2, 'title')}</SectionTitle>
+      )}
+      {user && (
+        <LocalClips
+          key={user.id + trick.id}
+          userId={user.id}
+          trickId={trick.id}
+          onPaste={trick.owned ? () => setPasting(true) : undefined}
+        />
+      )}
+      {pasting && trick.owned && (
+        <Modal opened onClose={() => setPasting(false)} title={t('clips.paste')} centered>
+          <Stack gap="xs">
+            <Text size="sm">{t('clips.linkVisibility')}</Text>
+            <AddLinkForm trickId={trick.id} onVideoAdded={() => setPasting(false)} />
+          </Stack>
+        </Modal>
       )}
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">

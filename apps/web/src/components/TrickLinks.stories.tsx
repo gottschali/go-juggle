@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { TrickLink } from '../api/types'
 import { expect, within } from 'storybook/test'
-import { http, trick441 } from '../../.storybook/msw-handlers'
+import { http, signedIn, trick441 } from '../../.storybook/msw-handlers'
 import { TrickLinks } from './TrickLinks'
 
 const meta = {
@@ -166,5 +166,19 @@ export const LinkedVideo: Story = {
       await canvas.findByRole('link', { name: 'Open on media.example.org' }),
     ).toHaveAttribute('href', 'https://media.example.org/watch/123?key=example')
     await expect(canvas.queryByLabelText('0:02 · Cascade')).toBeNull()
+  },
+}
+
+/** The owner can keep a video locally or add a URL visible to other readers. */
+export const AddVideo: Story = {
+  beforeEach: ({ msw }) => msw.use(signedIn),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Add video' }))
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Paste video link' }))
+    const dialog = within(await body.findByRole('dialog', { name: 'Paste video link' }))
+    await expect(dialog.getByLabelText('Link URL')).toBeVisible()
+    await expect(dialog.getByLabelText('Start time (m:ss)')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
   },
 }

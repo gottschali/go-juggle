@@ -12,6 +12,12 @@ Why is it free then? Because I like juggling. You are, however, free to [buy me 
 
 Siteswap tools (Info, Generator, Graph, and the others) run in your browser and send nothing to the server.
 
+## Practice videos on this device
+
+Videos you choose or record on a trick page stay in your browser. Saving a copy uses device storage. Sharing a trick does not share those copies. You can delete a video from the trick or clear your account’s local videos in Profile → Settings. Clearing site data also removes them.
+
+When you share a file from another app, the installed app’s service worker handles it locally. If the worker is unavailable, the browser may send the share request to the server, which does not save it. To avoid that possibility, choose the video from the trick page.
+
 ## Third-party providers
 
 Go Juggle can embed content from external providers, but only if you accept it.

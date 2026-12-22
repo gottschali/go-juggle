@@ -387,6 +387,12 @@ export default defineConfig(({ mode }) => {
           theme_color: '#228be6',
           background_color: '#ffffff',
           display: 'standalone',
+          share_target: {
+            action: base + 'receive-video',
+            method: 'POST',
+            enctype: 'multipart/form-data',
+            params: { files: [{ name: 'video', accept: ['video/*'] }] },
+          },
           icons: [
             {
               src: 'pwa-192x192.png',
@@ -449,7 +455,7 @@ export default defineConfig(({ mode }) => {
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick (#224), and the periodic sync that
           // keeps the app icon's badge current (#226).
-          importScripts: ['push-sw.js', 'badge-sw.js'],
+          importScripts: ['push-sw.js', 'badge-sw.js', 'share-video-sw.js'],
           // The biggest precached file is the Mantine stylesheet, a few
           // hundred KB; this is headroom over workbox's 2 MB default for a
           // chunk that grows, not a licence to precache something huge.

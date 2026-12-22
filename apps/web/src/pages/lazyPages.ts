@@ -24,4 +24,5 @@ export const NotFoundPage = lazy(() => import('./NotFoundPage'))
 
 export const PublicProfilePage = lazy(() => import('./PublicProfilePage'))
 
+export const ReceiveVideoPage = lazy(() => import('./ReceiveVideoPage'))
 export const SharedAchievementPage = lazy(() => import('./SharedAchievementPage'))
