@@ -153,7 +153,22 @@ function LinkItem({
         : direct
           ? t('help.linkedVideo')
           : link.url)
-  const displayTitle = cue ? t('tricks.links.atTime', { title, time: cue }) : title
+  // The local Juggledex seed credits the person who submitted the link.
+  const juggledex =
+    import.meta.env.DEV && (instagram || youtube) && link.label?.match(/^Juggledex(?: · (.+))?$/)
+  const credit = juggledex
+    ? {
+        url: 'https://skilldex.org/home',
+        label: juggledex[1]
+          ? t('tricks.links.juggledexCredit', { contributor: juggledex[1] })
+          : t('tricks.links.juggledexSource'),
+      }
+    : undefined
+  const displayTitle = credit
+    ? t('tricks.links.demonstration')
+    : cue
+      ? t('tricks.links.atTime', { title, time: cue })
+      : title
   const external = (
     <Anchor
       href={media ? videoStartUrl(link.url, link.startSeconds) : link.url}
@@ -175,9 +190,15 @@ function LinkItem({
   return (
     <Stack gap={2}>
       {instagram ? (
-        <InstagramEmbed kind={instagram.kind} postId={instagram.postId} title={displayTitle} />
+        <InstagramEmbed
+          credit={credit}
+          kind={instagram.kind}
+          postId={instagram.postId}
+          title={displayTitle}
+        />
       ) : youtube ? (
         <YouTubeEmbed
+          credit={credit}
           id={youtube.id}
           short={youtube.short}
           startSeconds={startSeconds}
