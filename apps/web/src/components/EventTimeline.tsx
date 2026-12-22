@@ -1,5 +1,5 @@
 import { Box, Text } from '@mantine/core'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type PointerEvent } from 'react'
 import { animatorPropColors, warningColor } from '../colors'
 import type { TimelineEvent, TimelineModel } from '../lib/eventTimeline'
 
@@ -27,6 +27,8 @@ export function EventTimeline({
   highlighted,
   marked,
   onRetime,
+  badges,
+  onBadge,
 }: {
   model: TimelineModel
   /** Where the animation is, in beats from its loop's start, read each frame; none for no playhead. */
@@ -44,6 +46,10 @@ export function EventTimeline({
    * timeline's) before its throw. Left out, the catch can't be dragged.
    */
   onRetime?: (event: TimelineEvent, dwell: number) => void
+  /** The moves on each event (by the model's event ids), drawn as their icons on its hold. */
+  badges?: ReadonlyMap<string, TimelineBadge[]>
+  /** A move's icon clicked: the host opens that move (its index among the trick's rules). */
+  onBadge?: (rule: number) => void
 }) {
   const height = AXIS_H + model.lanes.length * LANE_H + 6
   const x = (beat: number) => LEFT + (beat / model.length) * (W - LEFT - 8)
@@ -185,6 +191,31 @@ export function EventTimeline({
                   {e.label ? `throws ${e.label} at beat ${fmt(e.at)}` : 'holds a prop on'}
                 </title>
               </rect>
+              {(badges?.get(e.id) ?? []).slice(0, BADGES_SHOWN).map((b, k) => {
+                const bx = x(e.start) + 7 + k * 15
+                if (bx + 12 > x(e.end) - (e.label ? 22 : 2)) return null
+                return (
+                  <g
+                    key={b.rule}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${b.label}: edit the move`}
+                    style={{ cursor: 'pointer', color: 'var(--mantine-color-text)' }}
+                    onPointerDown={(ev) => {
+                      ev.stopPropagation()
+                      onBadge?.(b.rule)
+                    }}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') onBadge?.(b.rule)
+                    }}
+                  >
+                    <title>{`${b.label}: click to edit the move`}</title>
+                    <svg x={bx} y={y + (LANE_H - 10 - 12) / 2} width={12} height={12}>
+                      <b.Icon size={12} />
+                    </svg>
+                  </g>
+                )
+              })}
               {marked?.has(e.id) && e.at !== null ? (
                 <circle
                   cx={x(e.at) - 2}
@@ -286,6 +317,17 @@ export function EventTimeline({
       </Text>
     </Box>
   )
+}
+
+/** How many of a hold's moves show as icons on it. */
+const BADGES_SHOWN = 3
+
+/** A move on an event, as the timeline shows it on the event's hold. */
+export interface TimelineBadge {
+  /** Its index among the trick's rules. */
+  rule: number
+  label: string
+  Icon: ComponentType<{ size?: number }>
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n

@@ -343,6 +343,7 @@ export function ChoreoRulesPanel({
   onChange,
   onHover,
   touches,
+  focused = null,
   preview,
   tempo,
 }: {
@@ -354,6 +355,8 @@ export function ChoreoRulesPanel({
   onHover?: (rule: number | null) => void
   /** How many events the hovered rule touches, to say so when it touches none. */
   touches?: { rule: number; count: number } | null
+  /** A rule opened from elsewhere (its index), such as from the timeline: scrolled to and outlined. */
+  focused?: number | null
 }) {
   const { t } = useTranslation()
   const [picking, setPicking] = useState<number | null>(() => (preview && !rules.length ? 0 : null))
@@ -419,6 +422,14 @@ export function ChoreoRulesPanel({
           // rules have no ids; the JSON of the rule keeps a row's text in step with it
           <Paper
             key={`${i} ${form ? '' : JSON.stringify(rule)}`}
+            ref={
+              i === focused
+                ? (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'nearest' })
+                : undefined
+            }
+            style={
+              i === focused ? { borderColor: 'var(--mantine-primary-color-filled)' } : undefined
+            }
             p="xs"
             onMouseEnter={() => onHover?.(i)}
             onMouseLeave={() => onHover?.(null)}
