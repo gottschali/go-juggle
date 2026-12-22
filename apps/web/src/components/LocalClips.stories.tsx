@@ -18,6 +18,6 @@ export const CommunityTrick: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByRole('menuitem', { name: 'Choose from gallery' })).toBeVisible()
     await expect(body.getByRole('menuitem', { name: 'Record video' })).toBeVisible()
-    await expect(body.queryByRole('menuitem', { name: 'Paste video link' })).toBeNull()
+    await expect(body.queryByRole('menuitem', { name: /^Paste / })).toBeNull()
   },
 }

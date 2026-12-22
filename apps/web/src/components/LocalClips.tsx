@@ -6,6 +6,8 @@ import {
   CameraIcon,
   GalleryIcon,
   PasteIcon,
+  YouTubeIcon,
+  InstagramIcon,
   DeleteIcon,
   PlayIcon,
   VideoTrackerIcon,
@@ -16,6 +18,8 @@ import { formatClock } from '../lib/duration'
 import { ClipEditor } from './ClipEditor'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 
+export type PasteAction = 'pasteYouTube' | 'pasteInstagram' | 'paste'
+
 /** Personal clips stay separate from links that other readers of the trick can see. */
 export function LocalClips({
   userId,
@@ -24,7 +28,7 @@ export function LocalClips({
 }: {
   userId: string
   trickId: string
-  onPaste?: () => void
+  onPaste?: (action: PasteAction) => void
 }) {
   const { t } = useTranslation()
   const client = useQueryClient()
@@ -75,9 +79,24 @@ export function LocalClips({
             {t('clips.record')}
           </Menu.Item>
           {onPaste && (
-            <Menu.Item leftSection={<PasteIcon size={16} />} onClick={onPaste}>
-              {t('clips.paste')}
-            </Menu.Item>
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<YouTubeIcon size={16} weight="fill" />}
+                onClick={() => onPaste('pasteYouTube')}
+              >
+                {t('clips.pasteYouTube')}
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<InstagramIcon size={16} />}
+                onClick={() => onPaste('pasteInstagram')}
+              >
+                {t('clips.pasteInstagram')}
+              </Menu.Item>
+              <Menu.Item leftSection={<PasteIcon size={16} />} onClick={() => onPaste('paste')}>
+                {t('clips.paste')}
+              </Menu.Item>
+            </>
           )}
         </Menu.Dropdown>
       </Menu>
