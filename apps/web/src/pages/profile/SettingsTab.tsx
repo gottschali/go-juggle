@@ -12,6 +12,8 @@ import {
   Title,
   useMantineColorScheme,
 } from '@mantine/core'
+import { DeleteConfirmModal } from '../../components/DeleteConfirmModal'
+import { clearClips, clipQueries } from '../../lib/localClips'
 import { LogOutIcon, TourIcon } from '../../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -104,6 +106,7 @@ export function SettingsTab() {
           />
         </Stack>
       </Paper>
+      {meQuery.data && <LocalClipSettings key={meQuery.data.id} userId={meQuery.data.id} />}
       <ReminderSettings
         device={pushDevice}
         settings={settings}
@@ -198,6 +201,8 @@ function AccountSettings() {
     mutationFn: async () => {
       await forgetSubscription()
       await logout()
+      // A guest cannot sign in again. Regular accounts keep their copies.
+      if (me?.isGuest) await clearClips(me.id).catch(() => undefined)
     },
     onSuccess: async () => {
       await clearPersistedQueries(queryClient)
@@ -277,6 +282,33 @@ function AccountSettings() {
           </Group>
         </Stack>
       </Modal>
+    </Paper>
+  )
+}
+
+function LocalClipSettings({ userId }: { userId: string }) {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  const { data: count } = useQuery(clipQueries.count(userId))
+  const [confirm, setConfirm] = useState(false)
+  if (!count) return null
+  return (
+    <Paper p="md">
+      <Stack gap="xs" align="flex-start">
+        <Title order={5}>{t('clips.onDevice')}</Title>
+        <Button variant="subtle" color={dangerColor} onClick={() => setConfirm(true)}>
+          {t('clips.clear', { count })}
+        </Button>
+        <DeleteConfirmModal
+          opened={confirm}
+          onClose={() => setConfirm(false)}
+          what={t('clips.all')}
+          onConfirm={async () => {
+            await clearClips(userId)
+            await client.invalidateQueries({ queryKey: clipQueries.all(userId) })
+          }}
+        />
+      </Stack>
     </Paper>
   )
 }
