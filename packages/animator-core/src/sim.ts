@@ -516,7 +516,10 @@ function buildSimOnce(
     e.throws.push(t)
   }
   for (const e of events.values()) {
-    let d = wantedDwell
+    // the event's own dwell (a dwell op), else the animation's
+    const own = choreoAt(e.hand, e.beat).dwell
+    const wanted = own === undefined ? wantedDwell : own * unit
+    let d = wanted
     // The hand must have caught what lands in it a quarter beat before it
     // throws it on.
     for (const t of e.throws) {
@@ -527,11 +530,11 @@ function buildSimOnce(
     // Advisory: flag beats where an incoming throw forced a shorter dwell
     // than requested.
     const beatInPattern = `${e.hand}|${e.beat % input.fullPeriod}`
-    if (e.dwell < wantedDwell - 1e-9 && !clampedBeats.has(beatInPattern)) {
+    if (e.dwell < wanted - 1e-9 && !clampedBeats.has(beatInPattern)) {
       clampedBeats.add(beatInPattern)
       dwellWarnings.push({
         kind: 'dwell-clamped',
-        detail: `beat ${e.beat % input.fullPeriod}: dwell ${e.dwell.toFixed(2)} < requested ${wantedDwell.toFixed(2)}`,
+        detail: `beat ${e.beat % input.fullPeriod}: dwell ${e.dwell.toFixed(2)} < requested ${wanted.toFixed(2)}`,
       })
     }
   }

@@ -93,6 +93,14 @@ export const ENGINE_DEFAULT_LABELS: Record<EngineDefault, { label: string; note:
 const cm = (v: readonly number[]) => v.map((x) => Math.round(x)).join(', ')
 
 /** The spec's event for a timeline event, and what the inspector shows of it. */
+/** How long a hand holds before its throw at sim beat `at` (the hold may cross the loop's start). */
+function heldFor(sim: Sim, hand: number, at: number): number {
+  const seg = sim.handSegs[hand]?.find(
+    (g) => g.kind === 'carry' && (g.props?.length ?? 0) > 0 && Math.abs(g.t1 - at) < 1e-6,
+  )
+  return seg ? seg.t1 - seg.t0 : 0
+}
+
 export function inspectEvent(
   e: TimelineEvent,
   {
@@ -153,6 +161,14 @@ export function inspectEvent(
       value: `${cm(p)} cm`,
       ...from(`empty@${resolved.emptyT?.[i] ?? ''}`),
     })),
+    {
+      // as the animation has it: a rule's dwell can be held short of what it asks
+      label: 'Dwell',
+      value: `${Math.round((heldFor(sim, hand, sim.loop.start + e.at) / unit) * 100) / 100} beats`,
+      ...(resolved.dwell === undefined
+        ? { from: "the animation's dwell", own: false }
+        : from('dwell')),
+    },
     { label: 'Catch pose', value: resolved.catchPose, ...from('catchPose') },
     { label: 'Throw pose', value: resolved.throwPose, ...from('throwPose') },
   ]

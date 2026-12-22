@@ -2555,6 +2555,22 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       setEventFocus({ hand: e.lane, beat: sim.loop.start + e.at, pattern: applied })
                   }}
                   onAddRule={(rule) => setRules((r) => [...r, rule])}
+                  onSetDwell={(select, beats) =>
+                    // the event's dwell rule, replaced where it has one
+                    setRules((r) => {
+                      const key = JSON.stringify(select)
+                      const rule: Rule = { select, ops: [{ op: 'dwell', beats }] }
+                      const i = r.findIndex(
+                        (x) =>
+                          JSON.stringify(x.select) === key &&
+                          x.ops?.length === 1 &&
+                          x.ops[0].op === 'dwell' &&
+                          !x.mods?.length &&
+                          x.at === undefined,
+                      )
+                      return i < 0 ? [...r, rule] : r.map((x, j) => (j === i ? rule : x))
+                    })
+                  }
                   hoveredRule={hoveredRule}
                   onTouches={setTouches}
                   {...(review && {
