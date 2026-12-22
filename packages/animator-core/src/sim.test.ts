@@ -427,6 +427,38 @@ describe('buildSim switches the arm on top of crossed arms where the events ask'
     expect(switches).toBeGreaterThan(0)
   })
 
+  it('puts the other arm on top at a switch, and keeps it there until the next', () => {
+    // one switch a cycle, at the right hand's throw on beat 2 of 6
+    const one = build([
+      { select: { hand: 0, event: { cycle: 6, i: 2 } }, ops: [{ op: 'elbow', elbow: 'switch' }] },
+    ])
+    // the other arm is on top at a cycle's end: the loop is a whole number of two cycles
+    expect(one.loop.len % 12).toBe(0)
+    // the right hand's switch throws, from the loop's start
+    const at = (k: number) => one.loop.start + 2 + k * 6
+    const sign = (t: number) => Math.sign(sampleArmLift(one.handSegs[0], t))
+    // the arm on top where the arms come close (elsewhere neither lifts), from t0 to t1
+    const tops = (t0: number, t1: number) => {
+      const seen = new Set<number>()
+      for (let t = t0; t < t1; t += 0.05) if (sign(t) !== 0) seen.add(sign(t))
+      return [...seen]
+    }
+    const before = tops(one.loop.start, at(0) - 1)
+    expect(before).toHaveLength(1)
+    // from a beat after the switch to just before the next, the other arm
+    expect(tops(at(0) + 1, at(1) - 1)).toEqual([-before[0]])
+    // a cycle on, it switches back
+    expect(tops(at(1) + 1, at(2) - 1)).toEqual(before)
+  })
+
+  it('keeps the loop at one cycle where the switches come in pairs', () => {
+    const two = build([
+      { select: { hand: 0, event: { cycle: 6, i: 2 } }, ops: [{ op: 'elbow', elbow: 'switch' }] },
+      { select: { hand: 1, event: { cycle: 6, i: 5 } }, ops: [{ op: 'elbow', elbow: 'switch' }] },
+    ])
+    expect(two.loop.len % 12).toBe(6)
+  })
+
   it('the thrower above and the catcher below, switching at each throw', () => {
     const sim = build([{ select: {}, ops: [{ op: 'elbow', elbow: 'throwing' }] }])
     // the right hand throws on even beats, the left on odd ones

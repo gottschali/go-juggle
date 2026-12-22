@@ -275,6 +275,7 @@ export { HandArrowUpIcon as PeakcatchMoveIcon } from '@phosphor-icons/react/dist
 export { ArrowUUpLeftIcon as BehindbackMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
 export { InfinityIcon as MillsthrowMoveIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { SwapIcon as SwitcharmsMoveIcon } from '@phosphor-icons/react/dist/icons/Swap'
+export { ArrowsDownUpIcon as ArmswapMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowsDownUp'
 export { IntersectIcon as WimpyMoveIcon } from '@phosphor-icons/react/dist/icons/Intersect'
 export { ArrowCounterClockwiseIcon as ReverseThrowMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowCounterClockwise'
 export { ArrowArcRightIcon as OutsideMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowArcRight'
