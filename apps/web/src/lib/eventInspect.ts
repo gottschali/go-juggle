@@ -116,6 +116,11 @@ export function inspectEvent(
     doc: ChoreoDoc
     trickRules: number
   },
+  /**
+   * The beats "this event only" counts in: the spec's cycle by default, or
+   * a folded timeline's, where the event is every one of its repetitions.
+   */
+  eventCycle = spec.cycle,
 ): InspectedEvent | null {
   if (e.at === null) return null
   const hand = e.lane
@@ -195,7 +200,10 @@ export function inspectEvent(
       }
     : {}
   const throwWords = lead ? label(lead, unit, true) : 'throw'
-  const thisEvent: Selector = { hand: hand as 0 | 1, event: { cycle: spec.cycle, i: beat } }
+  const thisEvent: Selector = {
+    hand: hand as 0 | 1,
+    event: { cycle: eventCycle, i: mod(simBeat, eventCycle) },
+  }
   const defaults = (resolved.defaults ?? []).map((id) => ({
     id,
     ...ENGINE_DEFAULT_LABELS[id],

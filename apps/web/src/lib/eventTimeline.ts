@@ -52,15 +52,41 @@ function throwLabel(throws: SimThrow[], unit: number, sync: boolean): string {
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
 /**
+ * The beats after which the throws repeat, which prop each throw is aside:
+ * a divisor of the full period, which also waits for every prop to be back
+ * where it began ([35]1231 throws the same every 10 beats, its props are
+ * back after 30). Over these the holds look alike, each holding another prop.
+ */
+export function throwsRepeat(input: SimInput): number {
+  const n = input.fullPeriod
+  const key = (t: SimThrow, beat: number) =>
+    `${t.hand}|${beat}|${t.height}|${t.to}|${t.tossed ? 'T' : ''}`
+  const all = new Set(input.throws.map((t) => key(t, t.beat)))
+  for (let p = 1; p < n; p++) {
+    if (n % p !== 0) continue
+    if (input.throws.every((t) => all.has(key(t, (t.beat + p) % n)))) return p
+  }
+  return n
+}
+
+/**
  * The events of `sim` until they repeat, from its loop's start: each hand's holds, a block
  * from where it catches to where it throws, labelled with what it throws.
  * Built from the hands' carry segments that hold props, so a held 2 shows
  * as a hold running through to the next throw.
  */
-export function timelineFromSim(sim: Sim, input: SimInput): TimelineModel {
+export function timelineFromSim(
+  sim: Sim,
+  input: SimInput,
+  /** Over the beats the holds repeat in (throwsRepeat), not until the props are back where they began. */
+  folded = false,
+): TimelineModel {
   const { start } = sim.loop
   // the hands' paths and the pattern's throws both repeat after this, within the animation's loop
-  const len = Math.min(sim.loop.len, lcm(sim.pathLen, input.fullPeriod))
+  const len = Math.min(
+    sim.loop.len,
+    lcm(sim.pathLen, folded ? throwsRepeat(input) : input.fullPeriod),
+  )
   const unit = sim.unit ?? 1
   const events: TimelineEvent[] = []
   // sync: both hands throw on some beat

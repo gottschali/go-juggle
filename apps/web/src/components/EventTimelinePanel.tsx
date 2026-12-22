@@ -84,6 +84,8 @@ export function EventTimelinePanel({
   onSetDwell,
   onEditRule,
   onToggleArmSwitch,
+  folded = true,
+  onFoldedChange,
   hoveredRule = null,
   onTouches,
   remarks,
@@ -109,6 +111,13 @@ export function EventTimelinePanel({
    * out, the row isn't shown.
    */
   onToggleArmSwitch?: (select: Selector) => void
+  /**
+   * Over the beats the holds repeat in, "this event" each of its repetitions
+   * (the default), or until the props are back where they began, each
+   * repetition its own event.
+   */
+  folded?: boolean
+  onFoldedChange?: (folded: boolean) => void
   /** Adds a rule to the trick's own, from the inspector. */
   onAddRule: (rule: Rule) => void
   /**
@@ -131,7 +140,12 @@ export function EventTimelinePanel({
     key: 'animator-hand-paths',
     defaultValue: false,
   })
-  const timeline = useMemo(() => timelineFromSim(sim, input), [sim, input])
+  const timeline = useMemo(() => timelineFromSim(sim, input, folded), [sim, input, folded])
+  // whether folding shows fewer beats, so the switch is worth offering
+  const foldable = useMemo(
+    () => timelineFromSim(sim, input, true).length < timelineFromSim(sim, input, false).length,
+    [sim, input],
+  )
   // The spec as PatternAnimator builds it, with the doc it came from.
   const compiled = useMemo(
     () => ({
@@ -144,6 +158,8 @@ export function EventTimelinePanel({
     }),
     [sim, input, motion],
   )
+  // What "this event" is: on the folded timeline every repetition of the hold, else that one.
+  const eventCycle = folded ? timeline.length : compiled.spec.cycle
   // the animation with a rule added, for the inspector's move pictures
   const previewOf = useCallback(
     (rule: Rule | null) =>
@@ -157,8 +173,8 @@ export function EventTimelinePanel({
   )
   const picked = timeline.events.find((e) => e.id === selected)
   const inspected = useMemo(
-    () => (picked ? inspectEvent(picked, compiled) : null),
-    [picked, compiled],
+    () => (picked ? inspectEvent(picked, compiled, eventCycle) : null),
+    [picked, compiled, eventCycle],
   )
   const marked = useMemo(
     () =>
@@ -200,7 +216,7 @@ export function EventTimelinePanel({
   }, [hoveredRule, highlighted, onTouches])
 
   // The switches of the arm on top, at the throws they are on, in the timeline's beats.
-  const specBeat = (at: number) => mod(Math.round(sim.loop.start + at), compiled.spec.cycle)
+  const specBeat = (at: number) => mod(Math.round(sim.loop.start + at), eventCycle)
   const switchRules = useMemo(() => (motion.rules ?? []).filter(isArmSwitch), [motion.rules])
   const armSwitches = useMemo(() => {
     const cycle = compiled.spec.cycle
@@ -246,6 +262,21 @@ export function EventTimelinePanel({
           <Text size="xs" fw={600} tt="uppercase" c="dimmed">
             Timeline
           </Text>
+          {foldable && onFoldedChange ? (
+            <Tooltip
+              label={
+                folded
+                  ? 'Until the props are back where they began: each repetition of a hold its own event, for an edit that tells the props apart'
+                  : 'Only the beats the holds repeat in: an edit of a hold changes every repetition'
+              }
+              multiline
+              w={260}
+            >
+              <Button size="compact-xs" variant="subtle" onClick={() => onFoldedChange(!folded)}>
+                {folded ? 'Unfold' : 'Fold'}
+              </Button>
+            </Tooltip>
+          ) : null}
           {selected !== null ? (
             <Tooltip label="Show every hold again (Esc)">
               <CloseButton size="xs" aria-label="Deselect the hold" onClick={deselect} />
@@ -271,7 +302,7 @@ export function EventTimelinePanel({
           (armsCross || switchRules.length > 0) && {
             armSwitches,
             onToggleArmSwitch: (at: number) =>
-              onToggleArmSwitch({ event: { cycle: compiled.spec.cycle, i: specBeat(at) } }),
+              onToggleArmSwitch({ event: { cycle: eventCycle, i: specBeat(at) } }),
           })}
         onSelect={(e) => {
           // the selected hold again: deselected
@@ -292,10 +323,7 @@ export function EventTimelinePanel({
             onSetDwell(
               {
                 hand: e.lane as 0 | 1,
-                event: {
-                  cycle: compiled.spec.cycle,
-                  i: ((beat % compiled.spec.cycle) + compiled.spec.cycle) % compiled.spec.cycle,
-                },
+                event: { cycle: eventCycle, i: mod(beat, eventCycle) },
               },
               Math.round((dwell / unit) * 100) / 100,
             )
