@@ -562,9 +562,15 @@ export default defineConfig(({ mode }) => {
               storybookScript: 'pnpm run storybook --no-open',
             }),
           ],
-          // Found only once a story imports it, and re-bundled mid-run, which
-          // reloads the test iframes; a cold run (CI's every run) then fails.
-          optimizeDeps: { include: ['@mantine/hooks'] },
+          // Discovering these during a cold run reloads the test iframes.
+          optimizeDeps: {
+            include: [
+              '@mantine/hooks',
+              '@phosphor-icons/react/dist/icons/InstagramLogo',
+              '@phosphor-icons/react/dist/icons/YoutubeLogo',
+              '@phosphor-icons/react/dist/icons/EyeSlash',
+            ],
+          },
           test: {
             name: 'storybook',
             // One page runs many story files instead of a fresh one per
