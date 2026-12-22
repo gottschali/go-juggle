@@ -139,7 +139,7 @@ function LinkItem({
   const instagram = media && instagramMedia(link.url)
   const youtube = media ? youtubeMedia(link.url) : null
   const startSeconds = link.startSeconds ?? youtube?.startSeconds
-  const direct = media ? directVideo(link.url, startSeconds) : null
+  const direct = media && !instagram && !youtube ? directVideo(link.url, startSeconds) : null
   const cue = startSeconds == null ? null : formatClock(startSeconds)
   const title =
     link.label ??
