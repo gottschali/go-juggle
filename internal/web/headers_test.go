@@ -29,6 +29,8 @@ func TestCacheHeaders(t *testing.T) {
 		assert.Equal(t, want, got, "%s: Cache-Control = %q, want %q", path, got, want)
 		csp := w.Header().Get("Content-Security-Policy")
 		assert.NotEmpty(t, csp, "%s: no Content-Security-Policy", path)
+		assert.Contains(t, csp, "media-src 'self' blob: https:;", path)
+		assert.Contains(t, csp, "https://www.youtube-nocookie.com", path)
 		assert.Contains(t, csp, "https://ko-fi.com", "%s: CSP missing ko-fi frame-src", path)
 	}
 }

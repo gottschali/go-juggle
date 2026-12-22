@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { instagramMedia, parseVideoStart, videoStartUrl } from './media'
+import {
+  directVideo,
+  instagramMedia,
+  youtubeMedia,
+  youtubeEmbedUrl,
+  parseVideoStart,
+  videoStartUrl,
+} from './media'
 
 describe('instagramMedia', () => {
   it.each([
@@ -44,9 +51,11 @@ describe('video start times', () => {
     expect(parseVideoStart(time)).toBeUndefined()
   })
   it('uses timed links only for known players', () => {
-    expect(videoStartUrl('https://youtu.be/abc?t=22s', 0)).toBe('https://youtu.be/abc?t=0s')
-    expect(videoStartUrl('https://www.youtube.com/watch?v=abc', 85)).toBe(
-      'https://www.youtube.com/watch?v=abc&t=85s',
+    expect(videoStartUrl('https://youtu.be/abcdefghijk?t=22s', 0)).toBe(
+      'https://www.youtube.com/watch?v=abcdefghijk&t=0s',
+    )
+    expect(videoStartUrl('https://www.youtube.com/watch?v=abcdefghijk', 85)).toBe(
+      'https://www.youtube.com/watch?v=abcdefghijk&t=85s',
     )
     expect(videoStartUrl('https://example.org/video.mp4?x=1', 85)).toBe(
       'https://example.org/video.mp4?x=1#t=85',
@@ -54,9 +63,54 @@ describe('video start times', () => {
     for (const url of [
       'https://example.org/share',
       'https://instagram.com/p/abc/',
-      'https://notyoutube.com/watch?v=abc',
+      'https://notyoutube.com/watch?v=abcdefghijk',
     ]) {
       expect(videoStartUrl(url, 85)).toBe(url)
     }
   })
+})
+
+describe('youtubeMedia', () => {
+  it.each([
+    ['https://youtu.be/abc_12-3456?si=secret&t=2', 2],
+    ['https://www.youtube.com/shorts/abc_12-3456?t=1m25s', 85],
+    ['https://m.youtube.com/watch?v=abc_12-3456#t=2s', 2],
+    ['https://youtube.com/embed/abc_12-3456?start=0', 0],
+  ] as const)('reads %s', (raw, start) => {
+    const video = youtubeMedia(raw)
+    expect(video).toMatchObject({ id: 'abc_12-3456', startSeconds: start })
+    expect(video?.url).not.toContain('si=')
+    expect(youtubeEmbedUrl(video!.id, video!.startSeconds)).toBe(
+      `https://www.youtube-nocookie.com/embed/abc_12-3456?playsinline=1&mute=1&start=${start}`,
+    )
+  })
+  it.each([
+    'https://youtu.be/short',
+    'http://youtube.com/watch?v=abc_12-3456',
+    'https://youtube.com.example.com/watch?v=abc_12-3456',
+    'https://youtu.be@example.com/abc_12-3456',
+    'https://youtube.com/shorts/abc_12-3456/more',
+    'https://youtube.com/watch?v=abc_12-3456%2F',
+  ])('rejects %s', (raw) => expect(youtubeMedia(raw)).toBeNull())
+})
+
+describe('directVideo', () => {
+  it('keeps the Polybox page as a fallback and seeks on its download endpoint', () => {
+    const url = 'https://polybox.ethz.ch/index.php/s/testShare/'
+    expect(directVideo(url, 2)).toEqual({ host: 'polybox.ethz.ch', url, src: url + 'download#t=2' })
+    expect(directVideo(url + 'download')?.src).toBe(url + 'download')
+  })
+  it('preserves signed queries and lets zero override a cue', () => {
+    expect(directVideo('https://example.org/a.MP4?key=abc#t=9', 0)?.src).toBe(
+      'https://example.org/a.MP4?key=abc#t=0',
+    )
+  })
+  it.each([
+    'http://example.org/a.mp4',
+    'https://example.org/?file=a.mp4',
+    'https://polybox.ethz.ch.example.org/s/test',
+    'https://polybox.ethz.ch/s/test/extra',
+    'https://user@example.org/a.mov',
+    'bad',
+  ])('leaves %s external', (url) => expect(directVideo(url)).toBeNull())
 })

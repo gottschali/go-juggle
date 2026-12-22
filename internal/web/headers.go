@@ -16,9 +16,8 @@ import (
 //   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter, and
 //     storage.googleapis.com, where the video tracker's pose model comes
 //     from (once, then it is cached).
-//   - frame-src: Instagram and Ko-fi, for the video and donation embeds on
-//     the About page (and the support popup), which load only once the
-//     visitor asks for them (InstagramEmbed, KofiEmbed).
+//   - media-src: user-linked HTTPS videos, loaded only on request.
+//   - frame-src: opt-in video players and the Ko-fi donation embed.
 //   - frame-ancestors: no one embeds the app (with X-Frame-Options for
 //     older browsers).
 var contentSecurityPolicy = strings.Join([]string{
@@ -28,9 +27,9 @@ var contentSecurityPolicy = strings.Join([]string{
 	"img-src 'self' data: blob: https://*.tile.openstreetmap.org",
 	"font-src 'self' data:",
 	"connect-src 'self' https://api3.geo.admin.ch https://storage.googleapis.com",
-	"media-src 'self' blob:",
+	"media-src 'self' blob: https:",
 	"worker-src 'self'",
-	"frame-src https://www.instagram.com https://ko-fi.com",
+	"frame-src https://www.instagram.com https://www.youtube-nocookie.com https://ko-fi.com",
 	"object-src 'none'",
 	"base-uri 'self'",
 	"form-action 'self'",

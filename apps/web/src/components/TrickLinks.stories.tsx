@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import type { TrickLink } from '../api/types'
+import { expect, within } from 'storybook/test'
 import { http, trick441 } from '../../.storybook/msw-handlers'
 import { TrickLinks } from './TrickLinks'
 
@@ -87,12 +88,58 @@ export const EditVideoStart: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     const field = await canvas.findByDisplayValue('0:00')
+    await expect(
+      canvas.getByRole('button', { name: 'Load the video from example.org' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByLabelText('0:00 · Tutorial')).toBeNull()
     await userEvent.clear(field)
     await userEvent.type(field, '1:25')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await expect(await canvas.findByRole('link', { name: '1:25 · Tutorial' })).toHaveAttribute(
+    await expect(await canvas.findByText('1:25 · Tutorial')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Open on example.org' })).toHaveAttribute(
       'href',
       'https://example.org/video.mp4#t=85',
+    )
+  },
+}
+
+/** Add a timed YouTube link. The pasted cue is editable and share tokens stay out of the saved link. */
+export const YouTubeMedia: Story = {
+  args: { editing: true },
+  beforeEach: ({ msw }) => {
+    const links: TrickLink[] = []
+    msw.use(
+      http.get('/tricks/{id}/links', ({ response }) => response(200).json(links)),
+      http.post('/tricks/{id}/links', async ({ request, response }) => {
+        const input = await request.json()
+        const link = { ...input, label: input.label ?? null }
+        links.push(link)
+        return response(201).json(link)
+      }),
+      http.put('/tricks/{id}/links/{linkId}/start', async ({ params, request, response }) => {
+        const link = links.find((item) => item.id === params.linkId)!
+        link.startSeconds = (await request.json()).startSeconds ?? undefined
+        return response(200).json(link)
+      }),
+      http.delete('/tricks/{id}/links/{linkId}', ({ params, response }) => {
+        links.splice(
+          links.findIndex((item) => item.id === params.linkId),
+          1,
+        )
+        return response(204).empty()
+      }),
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByLabelText('Link kind'))
+    await userEvent.click(await within(document.body).findByRole('option', { name: 'Media' }))
+    await userEvent.click(canvas.getByLabelText('Link URL'))
+    await userEvent.paste('https://youtu.be/klfMQs0rLos?si=example&t=2')
+    await expect(canvas.getByLabelText('Start time (m:ss)')).toHaveValue('0:02')
+    await userEvent.click(canvas.getByRole('button', { name: 'Add link' }))
+    await expect(await canvas.findByRole('link', { name: 'Open on YouTube' })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=klfMQs0rLos&t=2s',
     )
   },
 }

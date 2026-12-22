@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { InstagramEmbed } from './InstagramEmbed'
+import { InstagramEmbed } from './VideoEmbed'
 
 const meta = {
   component: InstagramEmbed,
