@@ -81,14 +81,14 @@ export const OwnedOnAPhone: Story = {
 }
 
 /**
- * On a phone, with the swipe view experiment wired in: "Swipe through"
+ * On a phone, with the swipe view experiment wired in: "Swipe"
  * above the layout controls opens the list as full-screen cards.
  */
 export const SwipeThroughOnAPhone: Story = {
   args: { onSwipe: fn() },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Swipe through' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Swipe' }))
     await expect(args.onSwipe).toHaveBeenCalledOnce()
   },
 }

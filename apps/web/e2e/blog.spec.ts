@@ -24,7 +24,7 @@ test('the index is searched and narrowed to a tag', async ({ page }) => {
   await page.goto('/blog')
 
   await page.getByRole('textbox', { name: 'Search posts' }).fill('no such post anywhere')
-  await expect(page.getByText('No post matches.')).toBeVisible()
+  await expect(page.getByText('No posts match.')).toBeVisible()
   await page.getByRole('textbox', { name: 'Search posts' }).fill('')
 
   await page.getByRole('link', { name: 'news', exact: true }).first().click()
