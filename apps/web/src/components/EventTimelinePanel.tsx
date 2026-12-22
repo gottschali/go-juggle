@@ -11,10 +11,28 @@ import {
   type EventAddress,
 } from '../lib/eventInspect'
 import { timelineFromSim, type TimelineEvent } from '../lib/eventTimeline'
-import { previewMotion } from '../lib/libraryTiles'
+import { LIBRARY_TILES, previewMotion } from '../lib/libraryTiles'
+import { DwellIcon, ThrowMovesIcon } from '../icons'
 import { EventInspector } from './EventInspector'
-import { EventTimeline } from './EventTimeline'
+import { EventTimeline, type TimelineBadge } from './EventTimeline'
 import { HandPathPlot } from './HandPathPlot'
+
+/** A move's icon and name: its library entry's, or for ops of its own the first one's. */
+function ruleLook(rule: Rule): Omit<TimelineBadge, 'rule'> {
+  const tile =
+    rule.mods?.length === 1 ? LIBRARY_TILES.find((t) => t.id === rule.mods![0].id) : undefined
+  if (tile) return { label: tile.label, Icon: tile.Icon }
+  if (rule.ops?.some((o) => o.op === 'dwell')) return { label: 'Its own dwell', Icon: DwellIcon }
+  const at = rule.at?.startsWith('dwell')
+    ? 'in the hold'
+    : rule.at?.startsWith('empty')
+      ? 'on the empty way'
+      : rule.at
+        ? `at the ${rule.at}`
+        : ''
+  const ops = (rule.ops ?? []).map((o) => o.op).join(', ') || 'a move'
+  return { label: `${ops[0].toUpperCase()}${ops.slice(1)} ${at}`.trim(), Icon: ThrowMovesIcon }
+}
 
 /** A review remark on one event of the animation, picked on the timeline. */
 export interface Remark {
@@ -44,6 +62,7 @@ export function EventTimelinePanel({
   onPick,
   onAddRule,
   onSetDwell,
+  onEditRule,
   hoveredRule = null,
   onTouches,
   remarks,
@@ -70,6 +89,8 @@ export function EventTimelinePanel({
    * held `beats` of the pattern before its throw. Left out, catches can't be dragged.
    */
   onSetDwell?: (select: Selector, beats: number) => void
+  /** A move's icon clicked on a hold: open that move (its index among the trick's rules). */
+  onEditRule?: (rule: number) => void
   /** A rule hovered in the rules panel (its index), whose events the timeline lights. */
   hoveredRule?: number | null
   /** How many events the hovered rule touches. */
@@ -133,6 +154,16 @@ export function EventTimelinePanel({
       hoveredRule !== null ? eventsTouchedBy(hoveredRule, timeline.events, compiled) : undefined,
     [hoveredRule, timeline, compiled],
   )
+  // each event's moves, as their icons on its hold
+  const badges = useMemo(() => {
+    const out = new Map<string, TimelineBadge[]>()
+    ;(motion.rules ?? []).forEach((rule, i) => {
+      const badge = { rule: i, ...ruleLook(rule) }
+      for (const id of eventsTouchedBy(i, timeline.events, compiled))
+        out.set(id, [...(out.get(id) ?? []), badge])
+    })
+    return out
+  }, [motion.rules, timeline, compiled])
   useEffect(() => {
     onTouches?.(
       hoveredRule !== null && highlighted ? { rule: hoveredRule, count: highlighted.size } : null,
@@ -166,6 +197,8 @@ export function EventTimelinePanel({
           onPick(timeline.events.find((x) => `${x.id}~` === e.id) ?? e)
         }}
         onSeek={onSeek}
+        badges={badges}
+        onBadge={onEditRule}
         {...(onSetDwell && {
           onRetime: (e: TimelineEvent, dwell: number) => {
             if (e.at === null) return

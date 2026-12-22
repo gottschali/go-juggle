@@ -933,6 +933,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // A rule hovered in the moves drawer, whose events the timeline lights, and how many.
   const [hoveredRule, setHoveredRule] = useState<number | null>(null)
   const [touches, setTouches] = useState<{ rule: number; count: number } | null>(null)
+  // A move opened from its icon on the timeline, outlined in the moves panel.
+  const [focusedRule, setFocusedRule] = useState<number | null>(null)
   // The movement as the animator plays it, for the timeline to say what set each value.
   const motion = useMemo<MotionSettings>(
     () =>
@@ -1519,23 +1521,35 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                     const Icon = MODIFIER_ICONS[key]
                     const on = modifiers.includes(key)
                     return (
-                      <Tooltip key={key} label={`${m.label}: ${m.note}`} multiline w={240}>
-                        <ActionIcon
-                          size="lg"
-                          variant={on ? 'filled' : 'default'}
-                          aria-label={m.label}
-                          aria-pressed={on}
-                          disabled={editDoc !== null}
-                          onClick={() =>
-                            setModifiers(
-                              cleanModifiers(
-                                on ? modifiers.filter((k) => k !== key) : [...modifiers, key],
-                              ),
-                            )
-                          }
-                        >
-                          <Icon size={18} />
-                        </ActionIcon>
+                      <Tooltip
+                        key={key}
+                        label={
+                          editDoc
+                            ? `${m.label}: close the movement editor to turn it on or off. Its movement has the modifiers drawn in; open it again and this one is drawn in too.`
+                            : `${m.label}: ${m.note}`
+                        }
+                        multiline
+                        w={240}
+                      >
+                        {/* a wrapper, so the tooltip shows while the button is disabled */}
+                        <span>
+                          <ActionIcon
+                            size="lg"
+                            variant={on ? 'filled' : 'default'}
+                            aria-label={m.label}
+                            aria-pressed={on}
+                            disabled={editDoc !== null}
+                            onClick={() =>
+                              setModifiers(
+                                cleanModifiers(
+                                  on ? modifiers.filter((k) => k !== key) : [...modifiers, key],
+                                ),
+                              )
+                            }
+                          >
+                            <Icon size={18} />
+                          </ActionIcon>
+                        </span>
                       </Tooltip>
                     )
                   })}
@@ -2513,7 +2527,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
           moves on chosen throws beside them, whose events the timeline lights. */}
       {showTimeline || rulesOpen ? (
         <Paper p="xs" radius={0} style={{ flexShrink: 0 }}>
-          <Flex gap="md" direction={{ base: 'column', md: 'row' }} align="stretch">
+          <Flex gap="md" direction={{ base: 'column', lg: 'row' }} align="stretch">
             {showTimeline ? (
               <div style={{ flex: 1, minWidth: 0, maxHeight: '32dvh', overflowY: 'auto' }}>
                 <EventTimelinePanel
@@ -2555,6 +2569,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       setEventFocus({ hand: e.lane, beat: sim.loop.start + e.at, pattern: applied })
                   }}
                   onAddRule={(rule) => setRules((r) => [...r, rule])}
+                  onEditRule={(i) => {
+                    setRulesOpen(true)
+                    setFocusedRule(i)
+                  }}
                   onSetDwell={(select, beats) =>
                     // the event's dwell rule, replaced where it has one
                     setRules((r) => {
@@ -2583,7 +2601,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             {rulesOpen ? (
               <Stack
                 gap={4}
-                w={{ base: '100%', md: showTimeline ? 460 : '100%' }}
+                w={{ base: '100%', lg: showTimeline ? '40%' : '100%' }}
                 style={{ flexShrink: 0, maxHeight: '32dvh', overflowY: 'auto' }}
               >
                 <Group justify="space-between" wrap="nowrap">
@@ -2593,7 +2611,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   <CloseButton
                     size="sm"
                     aria-label="Close the moves"
-                    onClick={() => setRulesOpen(false)}
+                    onClick={() => {
+                      setRulesOpen(false)
+                      setFocusedRule(null)
+                    }}
                   />
                 </Group>
                 <ChoreoRulesPanel
@@ -2603,6 +2624,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   tempo={tempo}
                   onHover={setHoveredRule}
                   touches={touches}
+                  focused={focusedRule}
                 />
               </Stack>
             ) : null}
