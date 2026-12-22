@@ -1,7 +1,7 @@
 // Web Share Target delivers a multipart navigation. Never pass it to fetch or
-// cache it. Hand the file to one page, identified by a fresh fragment that
+// cache it. Hand the share to one page, identified by a fresh fragment that
 // stays out of HTTP requests. Expire abandoned shares, including closed tabs.
-const pendingVideos = new Map()
+const pendingShares = new Map()
 const receiveVideo = new URL('receive-video', self.registration.scope)
 
 self.addEventListener('fetch', (event) => {
@@ -12,25 +12,33 @@ self.addEventListener('fetch', (event) => {
     .then((form) => {
       const files = form.getAll('video')
       const video = files[0]
+      // A file share may also include a caption. Keep the local file flow
+      // separate so a caption can never turn it into a synced link.
+      const fields = ['url', 'text', 'title'].flatMap((key) =>
+        form.getAll(key).filter((value) => typeof value === 'string' && value.trim()),
+      )
+      const payload = files.length ? video : fields
       if (
-        files.length !== 1 ||
-        !(video instanceof File) ||
-        !video.size ||
-        !video.type.startsWith('video/')
+        files.length
+          ? files.length !== 1 ||
+            !(video instanceof File) ||
+            !video.size ||
+            !video.type.startsWith('video/')
+          : !fields.length
       ) {
         return Response.redirect(receiveVideo, 303)
       }
       const id = crypto.randomUUID()
       const done = new Promise((resolve) => {
         const timer = setTimeout(() => {
-          pendingVideos.delete(id)
+          pendingShares.delete(id)
           resolve()
         }, 60000)
-        pendingVideos.set(id, {
-          video,
+        pendingShares.set(id, {
+          payload,
           release() {
             clearTimeout(timer)
-            pendingVideos.delete(id)
+            pendingShares.delete(id)
             resolve()
           },
         })
@@ -44,7 +52,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type !== 'take-shared-video' || !event.ports[0]) return
-  const pending = pendingVideos.get(event.data.id)
-  event.ports[0].postMessage(pending?.video)
+  const pending = pendingShares.get(event.data.id)
+  event.ports[0].postMessage(pending?.payload)
   pending?.release()
 })

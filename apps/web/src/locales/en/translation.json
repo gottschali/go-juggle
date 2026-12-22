@@ -374,6 +374,16 @@
     "withThrow": "{{arrival}} to {{departure}}, throw",
     "withoutThrow": "{{arrival}} to {{departure}}, no throw"
   },
+  "instagramShare": {
+    "title": "Add Instagram link",
+    "choose": "Which post or reel?",
+    "invalid": "No Instagram post or reel found. Copy a direct post or reel link, then use Add video → Paste video link on your trick.",
+    "empty": "You need a trick you own. Create one in your library, then paste the link on its page.",
+    "private": "This trick is private. Only you can see the link.",
+    "shared": "Anyone with a shared list containing this trick can see the link.",
+    "public": "This trick is public. Anyone can see the link.",
+    "duplicate": "This video is already on this trick."
+  },
   "clips": {
     "add": "Add video",
     "gallery": "Choose from gallery",

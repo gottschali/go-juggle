@@ -15,6 +15,20 @@ export function instagramMedia(url: string) {
   return { kind, postId, url: `https://www.instagram.com/${kind}/${postId}/` } as const
 }
 
+/** Share targets can receive a URL, a caption, or both. Never follow redirects
+ * or search inside an unrelated URL for a nested Instagram address. */
+export function sharedInstagramLinks(fields: string[]) {
+  const links = new Set<string>()
+  for (const field of fields) {
+    for (const match of field.matchAll(/(?:^|[\s(<"'“])(https:\/\/[^\s<>"'”]+)/gi)) {
+      const url = match[1].replace(/[.,!;:)\]]+$/, '')
+      const media = instagramMedia(url)
+      if (media) links.add(media.url)
+    }
+  }
+  return [...links]
+}
+
 /** Seconds, m:ss or h:mm:ss. Blank means no cue, distinct from 0:00. */
 export function parseVideoStart(value: string): number | undefined {
   const input = value.trim()

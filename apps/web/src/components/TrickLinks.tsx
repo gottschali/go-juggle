@@ -198,13 +198,21 @@ function LinkItem({
   )
 }
 
-function AddLinkForm({ trickId, onVideoAdded }: { trickId: string; onVideoAdded?: () => void }) {
+export function AddLinkForm({
+  trickId,
+  onVideoAdded,
+  sharedUrl,
+}: {
+  trickId: string
+  onVideoAdded?: () => void
+  sharedUrl?: string
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const form = useForm({
     initialValues: {
       kind: (onVideoAdded ? 'media' : 'source') as LinkKind,
-      url: '',
+      url: sharedUrl ?? '',
       label: '',
       start: '',
     },
@@ -229,6 +237,7 @@ function AddLinkForm({ trickId, onVideoAdded }: { trickId: string; onVideoAdded?
   })
 
   const add = useMutation({
+    mutationKey: ['add-trick-link', trickId],
     mutationFn: ({ kind, url, label, start }: typeof form.values) => {
       const clean = url.trim()
       const video = kind === 'media' ? (instagramMedia(clean) ?? youtubeMedia(clean)) : null
@@ -243,14 +252,18 @@ function AddLinkForm({ trickId, onVideoAdded }: { trickId: string; onVideoAdded?
     onSuccess: () => {
       onVideoAdded?.()
       // The kind stays: links often come in a run of one kind.
-      form.setValues({ url: '', label: '', start: '' })
+      if (!onVideoAdded) form.setValues({ url: '', label: '', start: '' })
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
     },
     meta: { showsError: true },
   })
 
   return (
-    <form onSubmit={form.onSubmit((values) => add.mutate(values))}>
+    <form
+      onSubmit={form.onSubmit((values) => {
+        if (!add.isPending) add.mutate(values)
+      })}
+    >
       <Stack gap={4}>
         <Group gap={4} align="flex-start">
           {!onVideoAdded && (
@@ -266,15 +279,17 @@ function AddLinkForm({ trickId, onVideoAdded }: { trickId: string; onVideoAdded?
               ]}
             />
           )}
-          <TextInput
-            size="xs"
-            data-autofocus={onVideoAdded ? true : undefined}
-            placeholder="https://..."
-            aria-label={t('tricks.links.linkURL')}
-            {...form.getInputProps('url')}
-            flex={2}
-            miw={180}
-          />
+          {!sharedUrl && (
+            <TextInput
+              size="xs"
+              data-autofocus={onVideoAdded ? true : undefined}
+              placeholder="https://..."
+              aria-label={t('tricks.links.linkURL')}
+              {...form.getInputProps('url')}
+              flex={2}
+              miw={180}
+            />
+          )}
           <TextInput
             size="xs"
             placeholder={t('tricks.links.labelOptional')}
@@ -292,12 +307,18 @@ function AddLinkForm({ trickId, onVideoAdded }: { trickId: string; onVideoAdded?
               {...form.getInputProps('start')}
             />
           )}
-          <AddButton
-            label={t('tricks.links.addLink')}
-            size="xs"
-            variant="light"
-            loading={add.isPending}
-          />
+          {sharedUrl ? (
+            <Button fullWidth type="submit" loading={add.isPending}>
+              {t('tricks.links.addLink')}
+            </Button>
+          ) : (
+            <AddButton
+              label={t('tricks.links.addLink')}
+              size="xs"
+              variant="light"
+              loading={add.isPending}
+            />
+          )}
         </Group>
         <ErrorText error={add.error} />
       </Stack>
