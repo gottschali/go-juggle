@@ -2543,6 +2543,12 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       : animatorRef.current?.seekBeats(beat)
                   }
                   onPick={(e) => {
+                    // deselected: every event's points and every prop again
+                    if (e === null) {
+                      setEventFocus(null)
+                      setTimelineProp(null)
+                      return
+                    }
                     if (clipDrives) clipRef.current?.pause()
                     else setPlaying(false)
                     if (!sim) return
@@ -2569,6 +2575,21 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       setEventFocus({ hand: e.lane, beat: sim.loop.start + e.at, pattern: applied })
                   }}
                   onAddRule={(rule) => setRules((r) => [...r, rule])}
+                  onToggleArmSwitch={(select) =>
+                    // a switch of the arm on top at that beat: added, or the one there removed
+                    setRules((r) => {
+                      const key = JSON.stringify(select)
+                      const i = r.findIndex(
+                        (x) =>
+                          JSON.stringify(x.select) === key &&
+                          x.mods?.length === 1 &&
+                          x.mods[0].id === 'armswap',
+                      )
+                      return i < 0
+                        ? [...r, { select, mods: [{ id: 'armswap' }] }]
+                        : r.filter((_, j) => j !== i)
+                    })
+                  }
                   onEditRule={(i) => {
                     setRulesOpen(true)
                     setFocusedRule(i)
