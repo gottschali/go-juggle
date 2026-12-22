@@ -7,7 +7,7 @@ import { FeedbackSection } from '../components/FeedbackForm'
 import { KofiSection } from '../components/KofiEmbed'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { SupportedBy } from '../components/SupportedBy'
-import { InstagramEmbed } from '../components/InstagramEmbed'
+import { InstagramEmbed } from '../components/VideoEmbed'
 import { useTranslation } from 'react-i18next'
 
 /**

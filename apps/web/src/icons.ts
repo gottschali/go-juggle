@@ -319,6 +319,7 @@ export { ChartScatterIcon as AnalyseIcon } from '@phosphor-icons/react/dist/icon
 export { PaintBrushIcon as PaintIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
 /** Marking the part of a picture to keep. */
 export { CropIcon } from '@phosphor-icons/react/dist/icons/Crop'
+export { DeviceMobileIcon as PortraitVideoIcon } from '@phosphor-icons/react/dist/icons/DeviceMobile'
 /** Taking a colour from a picture by pointing at it. */
 export { EyedropperIcon as PickColorIcon } from '@phosphor-icons/react/dist/icons/Eyedropper'
 export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/icons/CardsThree'

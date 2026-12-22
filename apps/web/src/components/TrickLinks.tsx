@@ -22,14 +22,27 @@ import mediaClasses from './TrickMedia.module.css'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
-import { InstagramEmbed } from './InstagramEmbed'
+import { DirectVideoEmbed, InstagramEmbed, YouTubeEmbed } from './VideoEmbed'
 import { formatClock } from '../lib/duration'
-import { parseVideoStart, videoStartUrl, instagramMedia, isImageUrl, isOnWhite } from '../lib/media'
+import {
+  directVideo,
+  parseVideoStart,
+  videoStartUrl,
+  youtubeMedia,
+  instagramMedia,
+  isImageUrl,
+  isOnWhite,
+} from '../lib/media'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 
 function supportsStart({ kind, url }: { kind: LinkKind; url: string }) {
-  return kind === 'media' && (instagramMedia(url.trim()) != null || !isImageUrl(url.trim()))
+  return (
+    kind === 'media' &&
+    (!isImageUrl(url.trim()) ||
+      instagramMedia(url.trim()) != null ||
+      youtubeMedia(url.trim()) != null)
+  )
 }
 
 function EditStart({ trickId, link }: { trickId: string; link: TrickLink }) {
@@ -124,8 +137,19 @@ function LinkItem({
   }
   const media = link.kind === 'media'
   const instagram = media && instagramMedia(link.url)
-  const cue = link.startSeconds == null ? null : formatClock(link.startSeconds)
-  const title = link.label ?? (instagram ? t('help.jugglingInstagram') : link.url)
+  const youtube = media ? youtubeMedia(link.url) : null
+  const startSeconds = link.startSeconds ?? youtube?.startSeconds
+  const direct = media ? directVideo(link.url, startSeconds) : null
+  const cue = startSeconds == null ? null : formatClock(startSeconds)
+  const title =
+    link.label ??
+    (instagram
+      ? t('help.jugglingInstagram')
+      : youtube
+        ? t('help.jugglingYouTube')
+        : direct
+          ? t('help.linkedVideo')
+          : link.url)
   const displayTitle = cue ? t('tricks.links.atTime', { title, time: cue }) : title
   const external = (
     <Anchor
@@ -149,6 +173,15 @@ function LinkItem({
     <Stack gap={2}>
       {instagram ? (
         <InstagramEmbed kind={instagram.kind} postId={instagram.postId} title={displayTitle} />
+      ) : youtube ? (
+        <YouTubeEmbed
+          id={youtube.id}
+          short={youtube.short}
+          startSeconds={startSeconds}
+          title={displayTitle}
+        />
+      ) : direct ? (
+        <DirectVideoEmbed {...direct} title={displayTitle} />
       ) : (
         external
       )}
@@ -167,6 +200,17 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
   const form = useForm({
     initialValues: { kind: 'source' as LinkKind, url: '', label: '', start: '' },
+    onValuesChange: (values, previous) => {
+      if (values.url === previous.url) return
+      const prior = youtubeMedia(previous.url.trim())?.startSeconds
+      const next = youtubeMedia(values.url.trim())?.startSeconds
+      if (
+        next === prior ||
+        (values.start && values.start !== (prior == null ? '' : formatClock(prior)))
+      )
+        return
+      form.setFieldValue('start', next == null ? '' : formatClock(next))
+    },
     validate: {
       start: (value, values) =>
         supportsStart(values) && value.trim() && parseVideoStart(value) == null
@@ -177,14 +221,17 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   })
 
   const add = useMutation({
-    mutationFn: ({ kind, url, label, start }: typeof form.values) =>
-      addTrickLink(trickId, {
+    mutationFn: ({ kind, url, label, start }: typeof form.values) => {
+      const clean = url.trim()
+      const video = kind === 'media' ? (instagramMedia(clean) ?? youtubeMedia(clean)) : null
+      return addTrickLink(trickId, {
         id: uuidv7(),
         kind,
-        url: (kind === 'media' ? instagramMedia(url.trim())?.url : undefined) ?? url.trim(),
+        url: video?.url ?? clean,
         startSeconds: supportsStart({ kind, url }) ? parseVideoStart(start) : undefined,
         label: label.trim() || undefined,
-      }),
+      })
+    },
     onSuccess: () => {
       // The kind stays: links often come in a run of one kind.
       form.setValues({ url: '', label: '', start: '' })
@@ -247,7 +294,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
 }
 
 /**
- * Sources are listed as links; images and Instagram media render inline.
+ * Sources are listed as links; images and supported videos render inline.
  * Removing a link and the add form are for edit mode (or the add button),
  * so a tap while reading cannot delete one.
  */

@@ -17,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { logout } from '../../api/auth'
 import { ReminderSettings } from '../../components/ReminderSettings'
-import { useInstagramAutoLoad } from '../../hooks/useInstagramAutoLoad'
+import { useVideoAutoLoad } from '../../hooks/useVideoAutoLoad'
 import { usePushDevice } from '../../hooks/usePushDevice'
 import { forgetSubscription } from '../../lib/push'
 import { useOutboxEntries } from '../../hooks/useOutboxEntries'
@@ -48,7 +48,8 @@ export function SettingsTab() {
   })
   const { setColorScheme } = useMantineColorScheme()
   const meQuery = useCurrentUser()
-  const [autoLoad, setAutoLoad] = useInstagramAutoLoad()
+  const [instagram, setInstagram] = useVideoAutoLoad('Instagram')
+  const [youtube, setYoutube] = useVideoAutoLoad('YouTube')
   const pushDevice = usePushDevice()
   const settings = settingsQuery.data
   if (!settings) return <Loader />
@@ -90,10 +91,16 @@ export function SettingsTab() {
         <Stack gap="sm">
           <Title order={5}>{t('profile.settings.privacy')}</Title>
           <Switch
-            label={t('profile.settings.autoLoadInstagram')}
-            description={t('profile.settings.instagramCookies')}
-            checked={autoLoad}
-            onChange={(event) => setAutoLoad(event.currentTarget.checked)}
+            label={t('profile.settings.autoLoadVideo', { provider: 'Instagram' })}
+            description={t('profile.settings.videoCookies', { provider: 'Instagram' })}
+            checked={instagram}
+            onChange={(event) => setInstagram(event.currentTarget.checked)}
+          />
+          <Switch
+            label={t('profile.settings.autoLoadVideo', { provider: 'YouTube' })}
+            description={t('profile.settings.videoCookies', { provider: 'YouTube' })}
+            checked={youtube}
+            onChange={(event) => setYoutube(event.currentTarget.checked)}
           />
         </Stack>
       </Paper>
