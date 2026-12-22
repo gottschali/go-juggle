@@ -15,7 +15,7 @@ import { matches, useForm } from '@mantine/form'
 import { DeleteIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { LocalClips } from './LocalClips'
+import { LocalClips, type PasteAction } from './LocalClips'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { AddButton } from './AddButton'
 import { ErrorText } from './ErrorAlert'
@@ -202,10 +202,12 @@ export function AddLinkForm({
   trickId,
   onVideoAdded,
   sharedUrl,
+  pasteAction,
 }: {
   trickId: string
   onVideoAdded?: () => void
   sharedUrl?: string
+  pasteAction?: PasteAction
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -232,7 +234,12 @@ export function AddLinkForm({
         supportsStart(values) && value.trim() && parseVideoStart(value) == null
           ? t('tricks.links.invalidTime')
           : null,
-      url: matches(/^\s*https?:\/\//, t('tricks.links.linkStartsHttp')),
+      url:
+        pasteAction === 'pasteYouTube'
+          ? (value) => (youtubeMedia(value.trim()) ? null : t('clips.invalidYouTube'))
+          : pasteAction === 'pasteInstagram'
+            ? (value) => (instagramMedia(value.trim()) ? null : t('clips.invalidInstagram'))
+            : matches(/^\s*https?:\/\//, t('tricks.links.linkStartsHttp')),
     },
   })
 
@@ -283,7 +290,13 @@ export function AddLinkForm({
             <TextInput
               size="xs"
               data-autofocus={onVideoAdded ? true : undefined}
-              placeholder="https://..."
+              placeholder={
+                pasteAction === 'pasteYouTube'
+                  ? 'https://youtu.be/...'
+                  : pasteAction === 'pasteInstagram'
+                    ? 'https://www.instagram.com/reel/...'
+                    : 'https://...'
+              }
               aria-label={t('tricks.links.linkURL')}
               {...form.getInputProps('url')}
               flex={2}
@@ -343,7 +356,7 @@ export function TrickLinks({
   const { t } = useTranslation()
   const linksQuery = useQuery(trickQueries.links(trick.id, listId))
   const [adding, setAdding] = useState(false)
-  const [pasting, setPasting] = useState(false)
+  const [pasting, setPasting] = useState<PasteAction>()
   const user = useCurrentUser().data
   const links = linksQuery.data ?? []
   const media = links.filter((l) => l.kind === 'media')
@@ -370,14 +383,18 @@ export function TrickLinks({
           key={user.id + trick.id}
           userId={user.id}
           trickId={trick.id}
-          onPaste={trick.owned ? () => setPasting(true) : undefined}
+          onPaste={trick.owned ? setPasting : undefined}
         />
       )}
       {pasting && trick.owned && (
-        <Modal opened onClose={() => setPasting(false)} title={t('clips.paste')} centered>
+        <Modal opened onClose={() => setPasting(undefined)} title={t(`clips.${pasting}`)} centered>
           <Stack gap="xs">
             <Text size="sm">{t('clips.linkVisibility')}</Text>
-            <AddLinkForm trickId={trick.id} onVideoAdded={() => setPasting(false)} />
+            <AddLinkForm
+              trickId={trick.id}
+              pasteAction={pasting}
+              onVideoAdded={() => setPasting(undefined)}
+            />
           </Stack>
         </Modal>
       )}
