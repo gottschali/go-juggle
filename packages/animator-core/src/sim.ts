@@ -169,6 +169,8 @@ function armCrossing(
   horizon: number,
   steady: { start: number; len: number },
   prefer: (hand: number, t: number) => 'over' | 'under' | undefined = () => undefined,
+  /** Times (in order) at which the other arm goes on top, and stays there until the next. */
+  switches: number[] = [],
 ): ((hand: number, t: number) => number) | null {
   const n = Math.ceil(horizon * CROSS_SAMPLES_PER_BEAT) + 1
   const order = new Int8Array(n) // which arm is over: the right (1), the left (-1), none (0)
@@ -185,8 +187,19 @@ function armCrossing(
   let over = 0
   // what the events asked for when `over` was decided
   let asked = ''
+  // the arm last on top, and, once a switch has been, that it stays on top
+  // where the arms cross again
+  let top = 0
+  let switched = false
+  let nextSwitch = 0
   for (let i = 0; i < n; i++) {
     const t = i / CROSS_SAMPLES_PER_BEAT
+    while (nextSwitch < switches.length && switches[nextSwitch] <= t + 1e-9) {
+      nextSwitch++
+      switched = true
+      if (over !== 0) over = -over
+      top = -top
+    }
     const past = sampleTrack(handSegs[1], t, beatDur)[0] - sampleTrack(handSegs[0], t, beatDur)[0]
     if (past <= CROSSED_CM) {
       over = 0
@@ -204,11 +217,13 @@ function armCrossing(
       // the hand that threw last goes over
       if (pr === 'over' || pl === 'under') over = 1
       else if (pr === 'under' || pl === 'over') over = -1
+      else if (over === 0 && switched && top !== 0) over = top
       else if (over === 0) {
         const [right, left] = throwBeats.map((beats) => lastThrow(beats, t))
         over = left > right ? -1 : 1
       }
     }
+    top = over
     order[i] = over
   }
   if (!crossed) return null
@@ -463,7 +478,6 @@ function buildSimOnce(
   const slots = [slotBeats(input, 0), slotBeats(input, 1)]
   const choreoCycles = slots.map((s) => (spec.period / 2) * s)
   const pathLen = choreoCycles.reduce(lcm, lcm(lcm(input.period, 2 * unit), spec.eventCycle))
-  const L = choreoCycles.reduce(lcm, lcm(input.fullPeriod, spec.cycle))
   // the spec's events by beat, which repeat every spec.cycle sim beats
   const specEvents = spec.events.map((es) => new Map(es.map((e) => [e.beat, e])))
   const choreoAt = (hand: number, beat: number): ResolvedEvent => {
@@ -471,6 +485,16 @@ function buildSimOnce(
     if (!e) throw new Error(`the spec has no event for hand ${hand} at beat ${beat}`)
     return e
   }
+  const cycle = choreoCycles.reduce(lcm, lcm(input.fullPeriod, spec.cycle))
+  // An odd number of switches of the arm on top in a cycle leaves the other
+  // arm on top at its end: the animation's loop is two cycles then.
+  let switchesPerCycle = 0
+  for (let k = 0; k * input.fullPeriod < cycle; k++)
+    for (const key of new Set(input.throws.map((t) => `${t.hand}|${t.beat}`))) {
+      const [hand, beat] = key.split('|').map(Number)
+      if (choreoAt(hand, beat + k * input.fullPeriod).elbow === 'switch') switchesPerCycle++
+    }
+  const L = switchesPerCycle % 2 === 1 ? 2 * cycle : cycle
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
   const horizon = simBeats + maxT
@@ -918,6 +942,8 @@ function buildSimOnce(
       else hi = mid - 1
     }
     const elbow = choreoAt(hand, es[lo].beat).elbow
+    // a switch is no lasting wish, but a change at its throw (armCrossing's `switches`)
+    if (elbow === 'switch') return undefined
     if (elbow !== 'throwing') return elbow
     // over while this hand throws next of the two; where both throw at once
     // (a sync pattern), each in turn: the right on every other sync throw
@@ -926,6 +952,11 @@ function buildSimOnce(
     const rightsTurn = Math.round(mine / (2 * unit)) % 2 === 0
     return rightsTurn === (hand === 0) ? 'over' : 'under'
   }
+  // the throws at which the other arm goes on top, in order
+  const switches = [...events.values()]
+    .filter((e) => choreoAt(e.hand, e.beat).elbow === 'switch')
+    .map((e) => e.beat)
+    .sort((a, b) => a - b)
   const cross = armCrossing(
     plain.handSegs,
     throwBeats,
@@ -933,6 +964,7 @@ function buildSimOnce(
     horizon,
     { start, len: pathLen },
     prefer,
+    switches,
   )
   const crossed = cross ? build(cross) : plain
   const depth = partFlights(

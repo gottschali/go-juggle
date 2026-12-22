@@ -142,6 +142,11 @@ export const MOVES: Record<string, LibraryEntry> = {
     note: 'With the arms crossed, the arm that throws next is on top and the one that catches below, switching at each throw: the Frantic Cascade.',
     rules: [{ select: {}, ops: [{ op: 'elbow', elbow: 'throwing' }] }],
   },
+  armswap: {
+    label: 'Other arm on top',
+    note: 'With the arms crossed, the other arm goes on top at this throw and stays there until the next switch. Switching arms does it at every throw.',
+    rules: [{ select: {}, ops: [{ op: 'elbow', elbow: 'switch' }] }],
+  },
   wimpy: {
     label: 'Wimpy cross',
     note: 'Two props crossing at once pass one a little above the other, not one in front: a wimpy cross, as in the Rainbow Arches.',

@@ -159,9 +159,11 @@ export const RELS: readonly Rel[] = ['otherHand', 'prop', 'otherProp']
  * Over or under the other arm where they cross. `throwing` is over while
  * this hand is the next of the two to throw and under once the other is,
  * switching at each throw: the arms of the Frantic Cascade, the thrower
- * above and the catcher below.
+ * above and the catcher below. `switch`: at this event's throw the other
+ * arm goes on top, and stays there until the next switch (buildSim makes
+ * the loop two cycles where a cycle has an odd number of them).
  */
-export type Elbow = 'over' | 'under' | 'throwing'
+export type Elbow = 'over' | 'under' | 'throwing' | 'switch'
 
 /** How two flights that would meet pass each other: one in front of the other, or above it. */
 export type PartAxis = 'depth' | 'height'
