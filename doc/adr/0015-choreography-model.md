@@ -148,7 +148,7 @@ type Op =
   | { op: 'circle'; radius: number; turn: 'outward' | 'inward' } // a loop in the dwell or empty way, from where it starts
   | { op: 'peak' }                                             // at a catch: where the prop stops rising (buildSim places it)
   | { op: 'multiplex'; style: MultiplexStyle }                // set
-  | { op: 'dwell'; frac: number }                             // set
+  | { op: 'dwell'; beats: number }                           // set; how long before its throw the event catches
   | { op: 'spin'; turns: number; beats: number }              // root track
   | { op: 'transform'; kind: 'reverse' | 'crossed' | 'mirror' }
 ```
@@ -262,6 +262,12 @@ is part of the model, not of one preset:
   hands meet and the prop passes, without a flight of its own to speak of.
   Any other 1 flies to the other hand; a hand-off there is asked for with
   the handover move (amended 2026-12-03, the owner's call).
+- **An event's own dwell** (amended 2026-12-22): `dwell` gives the events it
+  selects their own time in the hand, in the pattern's beats, in place of
+  the animation's dwell: the catch comes that long before the throw. It is
+  in beats rather than a fraction, as the timeline shows and drags it.
+  buildSim keeps it a quarter beat short of what the landing throw leaves,
+  as it does the animation's, and warns where it has to.
 - **The ways follow their ends** (amended 2026-12-21): a via keeps its
   place between the two ends of its part (the catch and throw for the
   dwell, the throw and the next catch for the empty way) as the rule that

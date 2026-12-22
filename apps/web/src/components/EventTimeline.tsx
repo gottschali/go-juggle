@@ -1,5 +1,5 @@
 import { Box, Text } from '@mantine/core'
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { animatorPropColors, warningColor } from '../colors'
 import type { TimelineEvent, TimelineModel } from '../lib/eventTimeline'
 
@@ -26,6 +26,7 @@ export function EventTimeline({
   onSelect,
   highlighted,
   marked,
+  onRetime,
 }: {
   model: TimelineModel
   /** Where the animation is, in beats from its loop's start, read each frame; none for no playhead. */
@@ -38,6 +39,11 @@ export function EventTimeline({
   highlighted?: ReadonlySet<string>
   /** Events with a review remark (ids of the model's events), marked with a dot at their throw. */
   marked?: ReadonlySet<string>
+  /**
+   * The selected hold's catch dragged: it is held `dwell` beats (the
+   * timeline's) before its throw. Left out, the catch can't be dragged.
+   */
+  onRetime?: (event: TimelineEvent, dwell: number) => void
 }) {
   const height = AXIS_H + model.lanes.length * LANE_H + 6
   const x = (beat: number) => LEFT + (beat / model.length) * (W - LEFT - 8)
@@ -45,6 +51,27 @@ export function EventTimeline({
   const svgRef = useRef<SVGSVGElement>(null)
   const headRef = useRef<SVGLineElement>(null)
   const dragging = useRef(false)
+  // The selected hold's catch while it is dragged: the dwell it would have.
+  const [retime, setRetimeState] = useState<number | null>(null)
+  // read by the pointer handlers between renders
+  const retimeRef = useRef<number | null>(null)
+  const setRetime = (d: number | null) => {
+    retimeRef.current = d
+    setRetimeState(d)
+  }
+  const sel = model.events.find((x) => x.id === selected && x.at !== null)
+  // a hold across the loop's start has its catch on its piece at the loop's end
+  const catchPiece = sel && (model.events.find((x) => x.id === `${sel.id}~`) ?? sel)
+  const dwellNow = sel && catchPiece ? mod(sel.at! - catchPiece.start, model.length) : null
+  const dwellAt = (e: PointerEvent<SVGElement>) => {
+    const svg = svgRef.current
+    if (!svg || !sel) return null
+    const r = svg.getBoundingClientRect()
+    const b = beatOf(((e.clientX - r.left) / r.width) * W)
+    const step = model.unit / 20
+    const d = Math.round(mod(sel.at! - b, model.length) / step) * step
+    return Math.min(Math.max(d, model.unit / 10), model.length - model.unit / 10)
+  }
 
   // the playhead follows the animation, moved each frame without a render
   useEffect(() => {
@@ -184,6 +211,64 @@ export function EventTimeline({
             </g>
           )
         })}
+        {onRetime && sel && catchPiece && dwellNow !== null ? (
+          // the selected hold's catch, dragged earlier or later
+          <g>
+            {retime !== null ? (
+              <line
+                x1={x(mod(sel.at! - retime, model.length))}
+                x2={x(mod(sel.at! - retime, model.length))}
+                y1={AXIS_H + sel.lane * LANE_H + 2}
+                y2={AXIS_H + (sel.lane + 1) * LANE_H - 2}
+                stroke="var(--mantine-color-text)"
+                strokeWidth={2}
+                strokeDasharray="3 2"
+                pointerEvents="none"
+              />
+            ) : null}
+            <rect
+              x={x(catchPiece.start) - 4}
+              y={AXIS_H + sel.lane * LANE_H + 3}
+              width={8}
+              height={LANE_H - 6}
+              rx={2}
+              fill="var(--mantine-color-text)"
+              style={{ cursor: 'ew-resize' }}
+              role="slider"
+              aria-label="Catch of the selected hold"
+              aria-valuenow={Math.round((dwellNow / model.unit) * 100) / 100}
+              aria-valuetext={`held ${Math.round((dwellNow / model.unit) * 100) / 100} beats`}
+              tabIndex={0}
+              onKeyDown={(ev) => {
+                const by = ev.key === 'ArrowLeft' ? 1 : ev.key === 'ArrowRight' ? -1 : 0
+                if (!by) return
+                ev.preventDefault()
+                onRetime(sel, Math.max(model.unit / 10, dwellNow + (by * model.unit) / 20))
+              }}
+              onPointerDown={(ev) => {
+                ev.stopPropagation()
+                setRetime(dwellNow)
+                try {
+                  ev.currentTarget.setPointerCapture(ev.pointerId)
+                } catch {
+                  // a pointer the browser no longer tracks: the drag goes on without capture
+                }
+              }}
+              onPointerMove={(ev) => {
+                if (retimeRef.current === null) return
+                const d = dwellAt(ev)
+                if (d !== null) setRetime(d)
+              }}
+              onPointerUp={() => {
+                const d = retimeRef.current
+                if (d !== null && Math.abs(d - dwellNow) > 1e-9) onRetime(sel, d)
+                setRetime(null)
+              }}
+            >
+              <title>Drag to catch earlier or later</title>
+            </rect>
+          </g>
+        ) : null}
         {beatNow ? (
           <line
             ref={headRef}
@@ -203,4 +288,5 @@ export function EventTimeline({
   )
 }
 
+const mod = (a: number, n: number) => ((a % n) + n) % n
 const fmt = (b: number | null) => (b === null ? '' : String(Math.round(b * 100) / 100))

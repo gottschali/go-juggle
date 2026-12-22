@@ -119,6 +119,13 @@ export type Op =
    * EngineDefault): the hand catches where the rules put it.
    */
   | { op: 'nodefault'; default: EngineDefault }
+  /**
+   * How long the hand holds before it throws, in the pattern's beats: the
+   * events it selects catch that long before their throw, in place of the
+   * animation's dwell. buildSim keeps it a quarter beat short of what the
+   * landing throw leaves (a dwell-clamped warning where it can't).
+   */
+  | { op: 'dwell'; beats: number }
 
 /**
  * What the engine does where no rule says otherwise (ADR 0015, the paths
@@ -226,6 +233,8 @@ export interface ResolvedEvent {
   catchAtPeak?: true
   /** How the throw passes another it would meet in the air; buildSim parts them in depth when unset. */
   part?: PartAxis
+  /** How long before its throw it catches, in the pattern's beats; the animation's dwell when unset. */
+  dwell?: number
   /** The engine's defaults applied to it (EngineDefault), where a rule did not leave them out. */
   defaults?: EngineDefault[]
   /** When each of carryVia and emptyVia is passed, as the fraction of its part its anchor says. */
@@ -237,7 +246,7 @@ export interface ResolvedEvent {
    * be without, which buildSim replaces.
    */
   relative?: RelativePoint[]
-  /** What set each value: cat, thr, catchPose, throwPose, elbow, catchAtPeak, part, nodefault, a via as `dwell@t` or `empty@t`. */
+  /** What set each value: cat, thr, catchPose, throwPose, elbow, catchAtPeak, part, dwell, nodefault, a via as `dwell@t` or `empty@t`. */
   from: Record<string, RuleRef>
   /** The rules that moved a value by an offset after it was set, by the same keys as `from`. */
   movedBy?: Record<string, RuleRef[]>
@@ -508,6 +517,8 @@ interface State {
   elbow: Held<Elbow | undefined>
   peak: Held<boolean>
   part: Held<PartAxis | undefined>
+  /** Its own dwell, in the pattern's beats; undefined for the animation's. */
+  dwell: Held<number | undefined>
   /** The engine's defaults a rule left out for this event. */
   off: Held<EngineDefault[]>
 }
@@ -536,6 +547,7 @@ function initial(hand: number): State {
     elbow: d(undefined),
     peak: d(false),
     part: d(undefined),
+    dwell: d(undefined),
     off: d([]),
   }
 }
@@ -671,6 +683,10 @@ class Resolver {
           break
         case 'part':
           s.part = set(s.part, op.axis)
+          break
+        case 'dwell':
+          if (op.beats > 0) s.dwell = set(s.dwell, op.beats)
+          else this.problems.push(`a dwell needs a length above 0 (${step.path.join('.')})`)
           break
         case 'nodefault':
           if (!s.off.v.includes(op.default)) s.off = set(s.off, [...s.off.v, op.default])
@@ -812,6 +828,7 @@ function resolved(
     ...(s.elbow.v && { elbow: s.elbow.path }),
     ...(s.peak.v && { catchAtPeak: s.peak.path }),
     ...(s.part.v && { part: s.part.path }),
+    ...(s.dwell.v !== undefined && { dwell: s.dwell.path }),
     ...(s.off.v.length && { nodefault: s.off.path }),
   }
   for (const k of keys) from[keyOf(k.part, k.t)] = k.set.path
@@ -854,6 +871,7 @@ function resolved(
     ...(s.elbow.v && { elbow: s.elbow.v }),
     ...(s.peak.v && { catchAtPeak: true }),
     ...(s.part.v && { part: s.part.v }),
+    ...(s.dwell.v !== undefined && { dwell: s.dwell.v }),
     ...(Object.keys(movedBy).length && { movedBy }),
     carryT: times('dwell'),
     emptyT: times('empty'),

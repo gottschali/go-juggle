@@ -1,6 +1,6 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
-import type { Rule, Sim, SimInput } from '@gojuggle/animator-core'
+import type { Rule, Selector, Sim, SimInput } from '@gojuggle/animator-core'
 import { docOf, specFor, type MotionSettings } from '@gojuggle/animator-presets'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -30,10 +30,8 @@ export interface Remark {
  * `onSeek`). The motion is the one the animator plays, to say what set each
  * value and which events a hovered rule touches.
  *
- * Later: dragging a hold's catch or throw end to change that event's dwell.
- * The model can't say that yet: the dwell is one `dwellPct` for every event,
- * and a rule moves where a hand catches and throws, not when. It needs a
- * timing op in animator-core's choreography and the sim.
+ * The selected hold's catch can be dragged (`onSetDwell`) to hold that
+ * event longer or shorter: a dwell rule for it alone (ADR 0015).
  */
 export function EventTimelinePanel({
   sim,
@@ -45,6 +43,7 @@ export function EventTimelinePanel({
   onSeek,
   onPick,
   onAddRule,
+  onSetDwell,
   hoveredRule = null,
   onTouches,
   remarks,
@@ -66,6 +65,11 @@ export function EventTimelinePanel({
   onPick: (event: TimelineEvent) => void
   /** Adds a rule to the trick's own, from the inspector. */
   onAddRule: (rule: Rule) => void
+  /**
+   * A hold's catch dragged on the timeline: that event alone (`select`) is
+   * held `beats` of the pattern before its throw. Left out, catches can't be dragged.
+   */
+  onSetDwell?: (select: Selector, beats: number) => void
   /** A rule hovered in the rules panel (its index), whose events the timeline lights. */
   hoveredRule?: number | null
   /** How many events the hovered rule touches. */
@@ -162,6 +166,23 @@ export function EventTimelinePanel({
           onPick(timeline.events.find((x) => `${x.id}~` === e.id) ?? e)
         }}
         onSeek={onSeek}
+        {...(onSetDwell && {
+          onRetime: (e: TimelineEvent, dwell: number) => {
+            if (e.at === null) return
+            const unit = sim.unit ?? 1
+            const beat = Math.round(sim.loop.start + e.at)
+            onSetDwell(
+              {
+                hand: e.lane as 0 | 1,
+                event: {
+                  cycle: compiled.spec.cycle,
+                  i: ((beat % compiled.spec.cycle) + compiled.spec.cycle) % compiled.spec.cycle,
+                },
+              },
+              Math.round((dwell / unit) * 100) / 100,
+            )
+          },
+        })}
       />
       {inspected || handPathsOn ? (
         <Group gap="xs" align="flex-start" wrap="wrap">

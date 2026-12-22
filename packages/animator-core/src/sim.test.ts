@@ -4,7 +4,8 @@ import { buildSim, slotBeats } from './sim'
 import { CASCADE_3, CROSSING_4X, FOUNTAIN_4_3, ONE, P531 } from './testInputs'
 import { flightVel, sampleArmLift, sampleTrack } from './curve'
 import { BODY } from './body'
-import type { ChoreoEvent, ChoreoFn, FlightSeg, SimInput } from './types'
+import type { Rule } from './choreoDoc'
+import type { ChoreoEvent, ChoreoFn, FlightSeg, Sim, SimInput } from './types'
 import {
   checkBallisticResidual,
   checkContinuity,
@@ -434,5 +435,47 @@ describe('buildSim switches the arm on top of crossed arms where the events ask'
       expect(sampleArmLift(sim.handSegs[thrower], beat)).toBeGreaterThan(0.5)
       expect(sampleArmLift(sim.handSegs[1 - thrower], beat)).toBeLessThan(-0.3)
     }
+  })
+})
+
+describe('buildSim holds an event as long as its own dwell says', () => {
+  // 531: the right hand throws the 5 on beat 0 of 6, the 1 on 2, the 3 on 4
+  const simWith = (rules: Rule[]) =>
+    buildSim(P531, {
+      dwellBeats: 1,
+      spec: compileChoreo(
+        docFromSettings({ movement: cascadeChoreo, movementPeriod: 2, rules }, P531.fullPeriod),
+        P531,
+        {},
+      ),
+      tempo: 4,
+    })
+  // each hold of the right hand that ends with its throw on a beat of the pattern, by that beat
+  const holds = (sim: Sim) =>
+    new Map(
+      sim.handSegs[0]
+        .filter((g) => g.kind === 'carry' && (g.props?.length ?? 0) > 0)
+        .map((g) => [g.t1 % P531.fullPeriod, g.t1 - g.t0]),
+    )
+
+  it('catches that long before the throw, the other events as the animation has it', () => {
+    // the 3 on beat 4 catches the 3 thrown on beat 1, which leaves it up to 2.75 beats
+    const { sim } = simWith([
+      { select: { hand: 0, event: { cycle: 6, i: 4 } }, ops: [{ op: 'dwell', beats: 1.5 }] },
+    ])
+    const h = holds(sim)
+    expect(h.get(4)).toBeCloseTo(1.5, 6)
+    expect(h.get(2)).toBeCloseTo(1, 6)
+  })
+
+  it('is kept a quarter beat short of what the landing throw leaves, with a warning', () => {
+    // the 5 on beat 0 catches the 1 thrown on beat 5: at most 0.75 beats
+    const { sim, warnings } = simWith([
+      { select: { hand: 0, event: { cycle: 6, i: 0 } }, ops: [{ op: 'dwell', beats: 1.5 }] },
+    ])
+    expect(holds(sim).get(0)).toBeCloseTo(0.75, 6)
+    expect(warnings.some((w) => w.kind === 'dwell-clamped' && w.detail?.includes('1.50'))).toBe(
+      true,
+    )
   })
 })
