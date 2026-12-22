@@ -488,12 +488,14 @@ function buildSimOnce(
   const cycle = choreoCycles.reduce(lcm, lcm(input.fullPeriod, spec.cycle))
   // An odd number of switches of the arm on top in a cycle leaves the other
   // arm on top at its end: the animation's loop is two cycles then.
-  let switchesPerCycle = 0
+  // (a beat both hands throw on and ask to switch at switches once)
+  const switchBeats = new Set<number>()
   for (let k = 0; k * input.fullPeriod < cycle; k++)
-    for (const key of new Set(input.throws.map((t) => `${t.hand}|${t.beat}`))) {
-      const [hand, beat] = key.split('|').map(Number)
-      if (choreoAt(hand, beat + k * input.fullPeriod).elbow === 'switch') switchesPerCycle++
+    for (const t of input.throws) {
+      const beat = t.beat + k * input.fullPeriod
+      if (choreoAt(t.hand, beat).elbow === 'switch') switchBeats.add(beat)
     }
+  const switchesPerCycle = switchBeats.size
   const L = switchesPerCycle % 2 === 1 ? 2 * cycle : cycle
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
@@ -953,10 +955,13 @@ function buildSimOnce(
     return rightsTurn === (hand === 0) ? 'over' : 'under'
   }
   // the throws at which the other arm goes on top, in order
-  const switches = [...events.values()]
-    .filter((e) => choreoAt(e.hand, e.beat).elbow === 'switch')
-    .map((e) => e.beat)
-    .sort((a, b) => a - b)
+  const switches = [
+    ...new Set(
+      [...events.values()]
+        .filter((e) => choreoAt(e.hand, e.beat).elbow === 'switch')
+        .map((e) => e.beat),
+    ),
+  ].sort((a, b) => a - b)
   const cross = armCrossing(
     plain.handSegs,
     throwBeats,

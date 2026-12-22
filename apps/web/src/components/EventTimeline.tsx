@@ -1,6 +1,7 @@
 import { Box, Text } from '@mantine/core'
 import { useEffect, useRef, useState, type ComponentType, type PointerEvent } from 'react'
 import { animatorPropColors, warningColor } from '../colors'
+import { ArmswapMoveIcon } from '../icons'
 import type { TimelineEvent, TimelineModel } from '../lib/eventTimeline'
 
 const W = 1000
@@ -29,6 +30,8 @@ export function EventTimeline({
   onRetime,
   badges,
   onBadge,
+  armSwitches,
+  onToggleArmSwitch,
 }: {
   model: TimelineModel
   /** Where the animation is, in beats from its loop's start, read each frame; none for no playhead. */
@@ -50,8 +53,22 @@ export function EventTimeline({
   badges?: ReadonlyMap<string, TimelineBadge[]>
   /** A move's icon clicked: the host opens that move (its index among the trick's rules). */
   onBadge?: (rule: number) => void
+  /**
+   * Where the arm on top of crossed arms switches, in the timeline's beats:
+   * shown in an Arms row under the hands. Left out, the row isn't shown.
+   */
+  armSwitches?: readonly number[]
+  /** A beat clicked in the Arms row (a throw's, the nearest): add or remove a switch there. */
+  onToggleArmSwitch?: (beat: number) => void
 }) {
-  const height = AXIS_H + model.lanes.length * LANE_H + 6
+  const lanesBottom = AXIS_H + model.lanes.length * LANE_H
+  const height = lanesBottom + (armSwitches ? ARMS_H : 0) + 6
+  // the beats a switch can go on: where a hand throws
+  const throwBeats = [
+    ...new Set(
+      model.events.flatMap((e) => (e.at === null ? [] : [Math.round(e.at * 1000) / 1000])),
+    ),
+  ].sort((a, b) => a - b)
   const x = (beat: number) => LEFT + (beat / model.length) * (W - LEFT - 8)
   const beatOf = (px: number) => ((px - LEFT) / (W - LEFT - 8)) * model.length
   const svgRef = useRef<SVGSVGElement>(null)
@@ -149,6 +166,68 @@ export function EventTimeline({
             </g>
           ))}
         </g>
+        {armSwitches ? (
+          <g>
+            <text
+              x={4}
+              y={lanesBottom + ARMS_H / 2 + 4}
+              fontSize="12"
+              fill="var(--mantine-color-text)"
+            >
+              Arms
+            </text>
+            {/* a click in the row adds or removes a switch at the nearest throw */}
+            <rect
+              x={LEFT}
+              y={lanesBottom + 2}
+              width={W - LEFT - 8}
+              height={ARMS_H - 4}
+              fill="transparent"
+              style={{ cursor: 'copy' }}
+              onPointerDown={(ev) => {
+                ev.stopPropagation()
+                const svg = svgRef.current
+                if (!svg || !throwBeats.length || !onToggleArmSwitch) return
+                const r = svg.getBoundingClientRect()
+                const b = beatOf(((ev.clientX - r.left) / r.width) * W)
+                const near = throwBeats.reduce((a, c) =>
+                  Math.abs(c - b) < Math.abs(a - b) ? c : a,
+                )
+                onToggleArmSwitch(near)
+              }}
+            >
+              <title>
+                Click at a throw to switch the arm on top there, or on a switch to remove it
+              </title>
+            </rect>
+            {throwBeats.map((b) => (
+              <circle
+                key={b}
+                cx={x(b)}
+                cy={lanesBottom + ARMS_H / 2}
+                r={2}
+                fill="var(--mantine-color-dimmed)"
+                pointerEvents="none"
+              />
+            ))}
+            {armSwitches.map((b) => (
+              <g key={b} pointerEvents="none" style={{ color: 'var(--mantine-color-text)' }}>
+                <line
+                  x1={x(b)}
+                  x2={x(b)}
+                  y1={AXIS_H}
+                  y2={lanesBottom}
+                  stroke="var(--mantine-color-text)"
+                  strokeOpacity={0.35}
+                  strokeDasharray="2 3"
+                />
+                <svg x={x(b) - 6} y={lanesBottom + ARMS_H / 2 - 6} width={12} height={12}>
+                  <ArmswapMoveIcon size={12} />
+                </svg>
+              </g>
+            ))}
+          </g>
+        ) : null}
         {model.lanes.map((lane, l) => (
           <text
             key={lane.id}
@@ -318,6 +397,9 @@ export function EventTimeline({
     </Box>
   )
 }
+
+/** The Arms row's height, under the hands' rows. */
+const ARMS_H = 22
 
 /** How many of a hold's moves show as icons on it. */
 const BADGES_SHOWN = 3

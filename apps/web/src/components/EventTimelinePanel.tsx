@@ -1,6 +1,12 @@
-import { Button, Group, Stack, Text } from '@mantine/core'
+import { Button, CloseButton, Group, Stack, Text, Tooltip } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
-import type { Rule, Selector, Sim, SimInput } from '@gojuggle/animator-core'
+import {
+  sampleTrack,
+  type Rule,
+  type Selector,
+  type Sim,
+  type SimInput,
+} from '@gojuggle/animator-core'
 import { docOf, specFor, type MotionSettings } from '@gojuggle/animator-presets'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -16,6 +22,20 @@ import { DwellIcon, ThrowMovesIcon } from '../icons'
 import { EventInspector } from './EventInspector'
 import { EventTimeline, type TimelineBadge } from './EventTimeline'
 import { HandPathPlot } from './HandPathPlot'
+
+/** A switch of the arm on top at a beat of either hand: what the Arms row shows. */
+const isArmSwitch = (
+  rule: Rule,
+): rule is Rule & { select: { event: { cycle: number; i: number } } } =>
+  rule.select.event !== undefined &&
+  rule.select.hand === undefined &&
+  ((rule.mods?.length === 1 && rule.mods[0].id === 'armswap' && !rule.ops?.length) ||
+    (rule.ops?.length === 1 &&
+      rule.ops[0].op === 'elbow' &&
+      rule.ops[0].elbow === 'switch' &&
+      !rule.mods?.length))
+
+const mod = (a: number, n: number) => ((a % n) + n) % n
 
 /** A move's icon and name: its library entry's, or for ops of its own the first one's. */
 function ruleLook(rule: Rule): Omit<TimelineBadge, 'rule'> {
@@ -63,6 +83,7 @@ export function EventTimelinePanel({
   onAddRule,
   onSetDwell,
   onEditRule,
+  onToggleArmSwitch,
   hoveredRule = null,
   onTouches,
   remarks,
@@ -81,7 +102,13 @@ export function EventTimelinePanel({
    * The event is the hold picked, its piece before the loop's start given
    * as the rest of it.
    */
-  onPick: (event: TimelineEvent) => void
+  onPick: (event: TimelineEvent | null) => void
+  /**
+   * A beat clicked in the Arms row: add a switch of the arm on top there
+   * (`select`, that beat of either hand), or remove the one there. Left
+   * out, the row isn't shown.
+   */
+  onToggleArmSwitch?: (select: Selector) => void
   /** Adds a rule to the trick's own, from the inspector. */
   onAddRule: (rule: Rule) => void
   /**
@@ -158,6 +185,8 @@ export function EventTimelinePanel({
   const badges = useMemo(() => {
     const out = new Map<string, TimelineBadge[]>()
     ;(motion.rules ?? []).forEach((rule, i) => {
+      // a switch at a beat shows in the Arms row instead
+      if (isArmSwitch(rule)) return
       const badge = { rule: i, ...ruleLook(rule) }
       for (const id of eventsTouchedBy(i, timeline.events, compiled))
         out.set(id, [...(out.get(id) ?? []), badge])
@@ -170,12 +199,59 @@ export function EventTimelinePanel({
     )
   }, [hoveredRule, highlighted, onTouches])
 
+  // The switches of the arm on top, at the throws they are on, in the timeline's beats.
+  const specBeat = (at: number) => mod(Math.round(sim.loop.start + at), compiled.spec.cycle)
+  const switchRules = useMemo(() => (motion.rules ?? []).filter(isArmSwitch), [motion.rules])
+  const armSwitches = useMemo(() => {
+    const cycle = compiled.spec.cycle
+    const ats = [...new Set(timeline.events.flatMap((e) => (e.at === null ? [] : [e.at])))]
+    return ats.filter((at) => {
+      const b = mod(Math.round(sim.loop.start + at), cycle)
+      return switchRules.some((r) => mod(b - r.select.event.i, r.select.event.cycle) === 0)
+    })
+  }, [timeline, switchRules, compiled.spec.cycle, sim.loop.start])
+  // the Arms row, where the arms cross at all or a switch is set
+  const armsCross = useMemo(() => {
+    // the left hand on the right's side, as buildSim tells crossed arms
+    const beatDur = 1 / (tempo * (sim.unit ?? 1))
+    for (let i = 0; i < 200; i++) {
+      const t = sim.loop.start + (i / 200) * timeline.length
+      if (
+        sampleTrack(sim.handSegs[1], t, beatDur)[0] - sampleTrack(sim.handSegs[0], t, beatDur)[0] >
+        0
+      )
+        return true
+    }
+    return false
+  }, [sim, timeline.length, tempo])
+  const deselect = () => {
+    setSelected(null)
+    onPick(null)
+  }
+  useEffect(() => {
+    if (selected === null) return
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target instanceof Element ? e.target : null
+      if (el?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (e.key === 'Escape') deselect()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   return (
     <Stack gap={4}>
       <Group gap="xs" justify="space-between">
-        <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-          Timeline
-        </Text>
+        <Group gap={4} wrap="nowrap">
+          <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+            Timeline
+          </Text>
+          {selected !== null ? (
+            <Tooltip label="Show every hold again (Esc)">
+              <CloseButton size="xs" aria-label="Deselect the hold" onClick={deselect} />
+            </Tooltip>
+          ) : null}
+        </Group>
         <Button
           size="compact-xs"
           variant={handPathsOn ? 'filled' : 'default'}
@@ -191,7 +267,16 @@ export function EventTimelinePanel({
         selected={selected}
         highlighted={highlighted}
         marked={marked}
+        {...(onToggleArmSwitch &&
+          (armsCross || switchRules.length > 0) && {
+            armSwitches,
+            onToggleArmSwitch: (at: number) =>
+              onToggleArmSwitch({ event: { cycle: compiled.spec.cycle, i: specBeat(at) } }),
+          })}
         onSelect={(e) => {
+          // the selected hold again: deselected
+          if (e.id === selected || e.id === `${selected}~` || `${e.id}~` === selected)
+            return deselect()
           setSelected(e.id)
           // a hold across the loop's start: its piece with the throw
           onPick(timeline.events.find((x) => `${x.id}~` === e.id) ?? e)
