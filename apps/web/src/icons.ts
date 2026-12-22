@@ -307,6 +307,7 @@ export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
 export { InfinityIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 export { VideoCameraIcon as VideoTrackerIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+export { ImageSquareIcon as GalleryIcon } from '@phosphor-icons/react/dist/icons/ImageSquare'
 /** Turning the camera on, in the video app's practice mode. */
 export { CameraIcon } from '@phosphor-icons/react/dist/icons/Camera'
 /** Showing a picture the other way round, as a mirror does. */

@@ -38,6 +38,7 @@ import {
   ProfilePage,
   PublicProfilePage,
   SharedAchievementPage,
+  ReceiveVideoPage,
   StaticPage,
 } from './pages/lazyPages'
 import { lexiconHref } from './lib/routes'
@@ -132,6 +133,7 @@ const router = createBrowserRouter(
       errorElement: <RouterErrorPage />,
       children: [
         { index: true, element: <HomePage /> },
+        { path: 'receive-video', element: <ReceiveVideoPage /> },
         { path: 'profile', element: <ProfilePage /> },
         { path: 'u/:username', element: <PublicProfilePage /> },
         { path: 'achievements/:token', element: <SharedAchievementPage /> },

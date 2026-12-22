@@ -3,6 +3,7 @@ import { isEmail, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { mergeGuest } from '../api/auth'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { clearClips, moveGuestClips } from '../lib/localClips'
 import { practiceOutbox } from '../lib/outbox/instance'
 import { clearPersistedQueries } from '../lib/persistedQueries'
 import { ErrorAlert } from './ErrorAlert'
@@ -33,8 +34,13 @@ export function MergeGuestForm({ onDone }: { onDone?: () => void }) {
       try {
         // What waits in the outbox follows the practice, or goes with it.
         if (guest) {
-          if (values.keep === 'keep') await practiceOutbox.reassignUser(guest.id, account.id)
-          else await practiceOutbox.discardUser(guest.id)
+          if (values.keep === 'keep') {
+            await practiceOutbox.reassignUser(guest.id, account.id)
+            await moveGuestClips(guest.id, account.id)
+          } else {
+            await practiceOutbox.discardUser(guest.id)
+            await clearClips(guest.id)
+          }
         }
       } finally {
         // The guest is gone either way: what was read for it must go too.
