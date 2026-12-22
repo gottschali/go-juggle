@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 import { authQueries } from '../api/auth'
 import { practiceQueries } from '../api/practice'
@@ -51,17 +51,27 @@ describe('isPersistedQuery', () => {
 describe('the cap on kept tricks', () => {
   it('drops the least recently fetched trick, but not one on screen', () => {
     const client = new QueryClient()
-    keepPersistedQueries(client)
     const id = (n: number) => `0190a1b2-c3d4-7e5f-8a6b-${String(n).padStart(12, '0')}`
-    for (let n = 0; n <= MAX_KEPT_TRICKS; n++) {
+    const insert = (n: number) => {
       client.setQueryData(trickQueries.detail(id(n)).queryKey, {} as never, { updatedAt: 1000 + n })
     }
+    // Fill the cache before subscribing so setup doesn't rescan every previous entry.
+    for (let n = 0; n < MAX_KEPT_TRICKS; n++) insert(n)
+    keepPersistedQueries(client)
+    const visible = new QueryObserver(client, { ...trickQueries.detail(id(0)), enabled: false })
+    const unsubscribe = visible.subscribe(() => {})
+    insert(MAX_KEPT_TRICKS)
+    unsubscribe()
     const keys = client
       .getQueryCache()
       .getAll()
       .map((q) => q.queryKey[1])
     expect(keys).toHaveLength(MAX_KEPT_TRICKS)
-    expect(keys).not.toContain(id(0))
+    expect(keys).toContain(id(0))
+    expect(keys).not.toContain(id(1))
     expect(keys).toContain(id(MAX_KEPT_TRICKS))
+
+    insert(MAX_KEPT_TRICKS + 1)
+    expect(client.getQueryData(trickQueries.detail(id(0)).queryKey)).toBeUndefined()
   })
 })
