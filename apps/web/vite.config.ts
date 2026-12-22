@@ -391,7 +391,12 @@ export default defineConfig(({ mode }) => {
             action: base + 'receive-video',
             method: 'POST',
             enctype: 'multipart/form-data',
-            params: { files: [{ name: 'video', accept: ['video/*'] }] },
+            params: {
+              url: 'url',
+              text: 'text',
+              title: 'title',
+              files: [{ name: 'video', accept: ['video/*'] }],
+            },
           },
           icons: [
             {

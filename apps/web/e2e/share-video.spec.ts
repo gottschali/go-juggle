@@ -104,3 +104,90 @@ test('saved practice video survives removal of the original and stays out of lin
   ).toHaveJSProperty('videoWidth', 300)
   expect(await (await context.request.get('/api/v1/tricks/' + id + '/links')).json()).toEqual([])
 })
+
+test('Instagram share waits for login and review, cancels and rejects repeats', async ({
+  page,
+  context,
+}) => {
+  test.skip(!process.env.DATABASE_URL, 'needs the database')
+  test.setTimeout(90000)
+  const stamp = Date.now()
+  const email = 'share-' + stamp + '@example.com'
+  const password = 'instagram-test-pass'
+  expect(
+    (
+      await context.request.post('/api/v1/auth/register', {
+        data: { email, password, username: 'share_' + stamp },
+      })
+    ).ok(),
+  ).toBe(true)
+  const id = uuidv7()
+  expect(
+    (await context.request.post('/api/v1/tricks', { data: { id, name: 'Share practice' } })).ok(),
+  ).toBe(true)
+  const endpoint = '/api/v1/tricks/' + id
+  await context.clearCookies()
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  const target = (await (await context.request.get('/manifest.webmanifest')).json()).share_target
+  expect(target.params).toMatchObject({ url: 'url', text: 'text', title: 'title' })
+  const share = async (text: string, url = '') => {
+    await page.evaluate(
+      ({ target, text, url }) => {
+        const form = document.createElement('form')
+        form.method = target.method
+        form.action = target.action
+        form.enctype = target.enctype
+        for (const [name, value] of Object.entries({ text, url })) {
+          const field = document.createElement('input')
+          field.type = 'hidden'
+          field.name = name
+          field.value = value
+          form.append(field)
+        }
+        document.body.append(form)
+        form.requestSubmit()
+      },
+      { target, text, url },
+    )
+    await expect(page.getByRole('heading', { name: 'Add Instagram link' })).toBeVisible()
+  }
+  const reel = 'https://www.instagram.com/reel/Example1/'
+  const pick = async () => {
+    await page.getByPlaceholder('Which trick?').click()
+    await page.getByRole('option', { name: 'Share practice' }).click()
+    await expect(page.getByText(/This trick is private/)).toBeVisible()
+  }
+  const links = async () => (await context.request.get(endpoint + '/links')).json()
+  await share('https://example.com/')
+  await expect(page.getByText(/No Instagram post/)).toBeVisible()
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true })
+  await cancel.click()
+  await expect(page).not.toHaveURL(/receive-video/)
+  await share('Check out https://instagram.com/p/Second/', reel + '?igsh=private')
+  await page.getByRole('radio', { name: reel }).check()
+  await page.getByLabel(/^Email/).fill(email)
+  await page.getByLabel(/^Password/).fill(password)
+  await page.getByLabel(/^Password/).press('Enter')
+  await pick()
+  await cancel.click()
+  await expect(page).not.toHaveURL(/receive-video/)
+  expect(await links()).toEqual([])
+  await share('Watch ' + reel + '?igsh=test')
+  await pick()
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await expect(page).toHaveURL(new RegExp(id))
+  expect(await links()).toMatchObject([{ kind: 'media', url: reel }])
+  await share('', reel)
+  await pick()
+  await expect(page.getByText(/already on this trick/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add link' })).toHaveCount(0)
+  expect(await links()).toHaveLength(1)
+  const trick = await (await context.request.get(endpoint)).json()
+  expect(trick.owned).toBe(true)
+  expect(trick.community).toBeFalsy()
+})

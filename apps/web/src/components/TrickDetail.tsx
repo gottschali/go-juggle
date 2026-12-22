@@ -1,3 +1,4 @@
+import { useTrickVisibility } from '../hooks/useTrickVisibility'
 import { TrickNotationInput } from './TrickNotationInput'
 import {
   ActionIcon,
@@ -220,11 +221,7 @@ function trickShareContent(trick: Trick, listId?: string) {
 /** Shares the public URL or the list link that makes a trick readable. */
 function TrickShareButton({ trick, listId }: { trick: Trick; listId?: string }) {
   const { t } = useTranslation()
-  const containing = useQuery({ ...trickQueries.lists(trick.id), enabled: trick.owned })
-  const lists = useQuery({ ...listQueries.list(), enabled: trick.owned })
-  const memberships = lists.data?.filter((list) => containing.data?.includes(list.id)) ?? []
-  const publicLink = trick.community || memberships.some((list) => list.visibility === 'public')
-  const sharedListId = memberships.find((list) => list.visibility === 'shared')?.id
+  const { publicLink, sharedListId } = useTrickVisibility(trick)
   if (publicLink || sharedListId || !trick.owned) {
     const fromList = publicLink ? undefined : (sharedListId ?? listId)
     return <ShareButton size={16} content={() => trickShareContent(trick, fromList)} />

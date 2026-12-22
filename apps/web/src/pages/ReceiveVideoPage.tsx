@@ -2,6 +2,8 @@ import { Button, Container, Loader, Stack, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { InstagramShare } from '../components/InstagramShare'
+import { sharedInstagramLinks } from '../lib/media'
 import { ClipEditor } from '../components/ClipEditor'
 import { libraryHref, trickHref } from '../lib/routes'
 
@@ -14,14 +16,16 @@ function ReceivedClip({ id }: { id: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const worker = navigator.serviceWorker?.controller
-  const [video, setVideo] = useState<File | null | undefined>(id && worker ? undefined : null)
+  const [video, setVideo] = useState<File | string[] | null | undefined>(
+    id && worker ? undefined : null,
+  )
   useEffect(() => {
     if (!id || !worker) return
     const channel = new MessageChannel()
     const timeout = setTimeout(() => setVideo(null), 5000)
     channel.port1.onmessage = (event) => {
       clearTimeout(timeout)
-      setVideo(event.data instanceof File ? event.data : null)
+      setVideo(event.data instanceof File || Array.isArray(event.data) ? event.data : null)
     }
     // Wait past React's development-only setup/cleanup pair before consuming
     // the worker's single-use entry.
@@ -39,9 +43,15 @@ function ReceivedClip({ id }: { id: string }) {
   return (
     <Container size="xs">
       <Stack>
-        <Title order={2}>{t('clips.add')}</Title>
+        <Title order={2}>{t(Array.isArray(video) ? 'instagramShare.title' : 'clips.add')}</Title>
         {video === undefined ? (
           <Loader />
+        ) : Array.isArray(video) ? (
+          <InstagramShare
+            links={sharedInstagramLinks(video)}
+            onCancel={close}
+            onSaved={(trickId) => void navigate(trickHref(trickId), { replace: true })}
+          />
         ) : video ? (
           <ClipEditor
             video={video}
