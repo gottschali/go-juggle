@@ -7,7 +7,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { useFullscreen } from '../lib/practice/fullscreen'
 import {
   CropIcon,
-  HideVideoIcon,
+  CollapseIcon,
   ExitFullscreenIcon,
   FullscreenIcon,
   PortraitVideoIcon,
@@ -136,7 +136,10 @@ function VideoPlayer({
   const options = (
     <Menu position="bottom-end" withinPortal={!expanded}>
       <Menu.Target>
-        <ActionIcon aria-label={t('help.videoOptions', { title })}>
+        <ActionIcon
+          ml={loaded && !expanded ? 'auto' : undefined}
+          aria-label={t('help.videoOptions', { title })}
+        >
           <MoreIcon size={16} />
         </ActionIcon>
       </Menu.Target>
@@ -258,7 +261,6 @@ function VideoPlayer({
           </div>
         )}
         <Group gap={6} w="100%" justify={expanded ? 'center' : 'flex-start'}>
-          {options}
           {!direct && (
             <>
               {(instagram || !expanded) && (
@@ -280,16 +282,17 @@ function VideoPlayer({
               </Tooltip>
             </>
           )}
-          <Tooltip withinPortal={!expanded} label={t('help.hideVideo')}>
+          <Tooltip withinPortal={!expanded} label={t('help.collapseVideo')}>
             <ActionIcon
               ref={toggleRef}
-              aria-label={t('help.hideVideo')}
+              aria-label={t('help.collapseVideo')}
               aria-expanded
               onClick={toggleVideo}
             >
-              <HideVideoIcon size={16} />
+              <CollapseIcon size={16} />
             </ActionIcon>
           </Tooltip>
+          {options}
         </Group>
       </Stack>
     </Paper>
