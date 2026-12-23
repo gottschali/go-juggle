@@ -1,8 +1,16 @@
 import { queryOptions } from '@tanstack/react-query'
 import { HTTPError, isNetworkError } from 'ky'
 import { apiClient } from './client'
-import type { User } from './types'
+import type { Passkey, PasskeyList, User } from './types'
 import i18next from 'i18next'
+import { uuidv7 } from '../lib/uuid'
+import {
+  createPasskey,
+  getPasskey,
+  optionsRpId,
+  signalUnknownPasskey,
+  type WebAuthnJSON,
+} from '../lib/passkeys'
 
 /**
  * Fetches the current session's user, or null if not logged in, which the
@@ -45,6 +53,78 @@ export const register = async (input: {
   password: string
   newsEmails?: boolean
 }): Promise<User> => apiClient.post('auth/register', { json: input }).json<User>()
+
+/** A passkey ceremony from the server, for the browser to answer. */
+type Ceremony = { ceremony: string; options: WebAuthnJSON }
+
+/**
+ * Sends the browser's answer to a ceremony. One the server answers 404 is a
+ * passkey it no longer has, which the password manager is told to forget.
+ */
+async function answerCeremony<T>(
+  path: string,
+  c: Ceremony,
+  credential: WebAuthnJSON,
+  extra: Record<string, unknown> = {},
+): Promise<T> {
+  try {
+    return await apiClient
+      .post(path, { json: { ceremony: c.ceremony, credential, ...extra } })
+      .json<T>()
+  } catch (err) {
+    if (err instanceof HTTPError && err.response.status === 404)
+      await signalUnknownPasskey(optionsRpId(c.options), credential.id)
+    throw err
+  }
+}
+
+/**
+ * Logs in with a passkey the user picks: in the browser's prompt, or with
+ * `mediation: 'conditional'` from the email field's autofill. Throws
+ * `PasskeyCancelled` when the user closes the prompt.
+ */
+export async function loginWithPasskey(
+  opts: { mediation?: CredentialMediationRequirement; signal?: AbortSignal } = {},
+): Promise<User> {
+  const c = await apiClient.post('auth/passkey/login-options').json<Ceremony>()
+  return answerCeremony('auth/passkey/login', c, await getPasskey(c.options, opts))
+}
+
+/** `mergeGuest` with a passkey instead of an email and password. */
+export async function mergeGuestWithPasskey(keep: boolean): Promise<User> {
+  const c = await apiClient.post('auth/passkey/login-options').json<Ceremony>()
+  return answerCeremony('auth/passkey/merge-guest', c, await getPasskey(c.options), { keep })
+}
+
+/**
+ * Creates an account whose sign-in is a passkey, logged in. Signed in as a
+ * guest, the guest becomes the account, as with `upgradeGuest`.
+ */
+export async function signUpWithPasskey(input: {
+  email: string
+  username: string
+  newsEmails?: boolean
+}): Promise<User> {
+  const c = await apiClient.post('auth/passkey/signup-options', { json: input }).json<Ceremony>()
+  return answerCeremony('auth/passkey/signup', c, await createPasskey(c.options), { id: uuidv7() })
+}
+
+/** Makes another passkey for the signed-in account. */
+export async function addPasskey(): Promise<Passkey> {
+  const c = await apiClient.post('auth/passkeys/options').json<Ceremony>()
+  return answerCeremony('auth/passkeys', c, await createPasskey(c.options), { id: uuidv7() })
+}
+
+export const fetchPasskeys = (): Promise<PasskeyList> =>
+  apiClient.get('auth/passkeys').json<PasskeyList>()
+
+export const renamePasskey = (id: string, name: string): Promise<Passkey> =>
+  apiClient.patch(`auth/passkeys/${id}`, { json: { name } }).json<Passkey>()
+
+/** Removes a passkey; the server refuses the account's only way to sign in. */
+export const deletePasskey = async (id: string): Promise<void> => {
+  await apiClient.delete(`auth/passkeys/${id}`)
+}
 
 /** The format the server accepts for a username (users_username_format). */
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{4,20}$/
@@ -97,4 +177,6 @@ export const authQueries = {
    * fetch (see main.tsx's retry) still applies.
    */
   me: () => queryOptions({ queryKey: key, queryFn: fetchCurrentUser, retryOnMount: false }),
+  /** The signed-in account's passkeys. */
+  passkeys: () => queryOptions({ queryKey: [...key, 'passkeys'] as const, queryFn: fetchPasskeys }),
 }

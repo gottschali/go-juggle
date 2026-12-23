@@ -75,7 +75,7 @@ func (s *MediaService) Upload(ctx context.Context, owner, id pgtype.UUID, purpos
 	}
 
 	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
-		if _, err := q.LockMediaOwner(ctx, owner); err != nil {
+		if _, err := q.LockUser(ctx, owner); err != nil {
 			return err
 		}
 		existing, err := q.GetOwnedMedia(ctx, dbgen.GetOwnedMediaParams{ID: id, OwnerID: owner})

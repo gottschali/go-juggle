@@ -165,6 +165,20 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	return i, err
 }
 
+const lockUser = `-- name: LockUser :one
+SELECT id FROM users WHERE id = $1 FOR UPDATE
+`
+
+// Holds the user's row until the transaction ends, so checks of what the
+// account has (its media quota, its ways to sign in) and the change they
+// allow happen one request at a time.
+func (q *Queries) LockUser(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, lockUser, id)
+	var id_2 pgtype.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const setSystemUsername = `-- name: SetSystemUsername :exec
 UPDATE users SET username = $2, updated_at = now() WHERE id = $1 AND is_system
 `

@@ -93,6 +93,7 @@ type Querier interface {
 	// A replay of a create (the id is there) returns no row; the service reads
 	// the stored one.
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
+	CreatePasskey(ctx context.Context, arg CreatePasskeyParams) (Passkey, error)
 	CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) (PlanItem, error)
 	// A plan: no start time yet, optionally for a given day. The "Up next"
 	// queue is the one with no scheduled_for, which practice_session_up_next_idx
@@ -113,6 +114,7 @@ type Querier interface {
 	CreateTrickReviewEvent(ctx context.Context, arg CreateTrickReviewEventParams) (TrickReviewEvent, error)
 	CreateTrivia(ctx context.Context, arg CreateTriviaParams) (Trivia, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	CreateWebauthnCeremony(ctx context.Context, arg CreateWebauthnCeremonyParams) error
 	// Per local day (in time zone tz) between from_time and to_time: how many
 	// logs and sessions there were and roughly how long was practiced. Time
 	// is whichever is larger of the ended sessions' lengths and the logged
@@ -124,12 +126,16 @@ type Querier interface {
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteEdgeAttendanceNotIn(ctx context.Context, arg DeleteEdgeAttendanceNotInParams) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
+	DeleteExpiredWebauthnCeremonies(ctx context.Context) error
 	// Only a guest: an account is never deleted through the guest flows.
 	DeleteGuest(ctx context.Context, id pgtype.UUID) (int64, error)
 	// Guests nobody came back to: the cookie is their only key, so one unused
 	// for this long is out of reach. Everything they own goes with them.
 	DeleteInactiveGuests(ctx context.Context, lastSeenAt pgtype.Timestamptz) (int64, error)
 	DeleteOwnPushSubscription(ctx context.Context, arg DeleteOwnPushSubscriptionParams) (int64, error)
+	// Only while the account keeps a way to sign in: a password or another
+	// passkey.
+	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	// A subscription the push service says is gone (404 or 410).
 	DeletePushSubscription(ctx context.Context, id pgtype.UUID) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
@@ -193,6 +199,7 @@ type Querier interface {
 	// use the same pattern. Backs saving patterns to lists without
 	// duplicating a trick the user already has.
 	GetOwnedTrickForSiteswap(ctx context.Context, arg GetOwnedTrickForSiteswapParams) (Trick, error)
+	GetPasskeyByCredentialID(ctx context.Context, credentialID []byte) (Passkey, error)
 	GetPlanItem(ctx context.Context, id pgtype.UUID) (PlanItem, error)
 	GetPracticeCriterion(ctx context.Context, arg GetPracticeCriterionParams) (PracticeCriterion, error)
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
@@ -410,6 +417,7 @@ type Querier interface {
 	// the data's order of notation), then admins' oldest first.
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
 	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
+	ListUserPasskeys(ctx context.Context, userID pgtype.UUID) ([]Passkey, error)
 	ListUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) ([]PushSubscription, error)
 	ListUsersWithMergedGoals(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
 	// A merge can leave both a public and personal copy. Show the viewer's
@@ -430,7 +438,6 @@ type Querier interface {
 	LockListsForTrickMerge(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
 	LockLiveTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	LockMediaObject(ctx context.Context, objectKey string) (string, error)
-	LockMediaOwner(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LockOwnedTrick(ctx context.Context, arg LockOwnedTrickParams) (Trick, error)
 	// Hold the visibility and ownership check until the import commits.
 	LockPracticeImportTrick(ctx context.Context, arg LockPracticeImportTrickParams) (Trick, error)
@@ -439,6 +446,10 @@ type Querier interface {
 	LockReportableTrick(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	// Serializes writes to a list's membership and order.
 	LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
+	// Holds the user's row until the transaction ends, so checks of what the
+	// account has (its media quota, its ways to sign in) and the change they
+	// allow happen one request at a time.
+	LockUser(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]PracticeLog, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
@@ -487,6 +498,7 @@ type Querier interface {
 	// The located edition of a series closest in time to the given date, used
 	// to infer where an edition without a known place was held.
 	NearestSeriesEdition(ctx context.Context, arg NearestSeriesEditionParams) (NearestSeriesEditionRow, error)
+	PasskeyExists(ctx context.Context, arg PasskeyExistsParams) (bool, error)
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	PendingBadgeAnnouncements(ctx context.Context, userID pgtype.UUID) ([]string, error)
 	PendingBadgeRecalculations(ctx context.Context) ([]BadgeRecalculation, error)
@@ -513,6 +525,9 @@ type Querier interface {
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	// A sign-in with the passkey: its sign count and backup state as the
+	// authenticator now reports them.
+	RecordPasskeyUse(ctx context.Context, arg RecordPasskeyUseParams) error
 	RecordTrickPublication(ctx context.Context, arg RecordTrickPublicationParams) error
 	RegisterMediaObject(ctx context.Context, objectKey string) error
 	// Existing practice and lists that previously used a shared private trick
@@ -534,6 +549,7 @@ type Querier interface {
 	// Takes an item, a trick or a note, off a list.
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) (int64, error)
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (Passkey, error)
 	// Moves a row to its pattern's canonical notation, while no row has it.
 	RenameSiteswap(ctx context.Context, arg RenameSiteswapParams) error
 	// The reference belongs to the trick that names the source.
@@ -634,6 +650,8 @@ type Querier interface {
 	SoftDeleteTrickReferencesOf(ctx context.Context, arg SoftDeleteTrickReferencesOfParams) error
 	// Turns a plan into the running session.
 	StartPlannedSession(ctx context.Context, arg StartPlannedSessionParams) (PracticeSession, error)
+	// A ceremony is answered once: taking it removes it.
+	TakeWebauthnCeremony(ctx context.Context, id pgtype.UUID) (WebauthnCeremony, error)
 	TickListItem(ctx context.Context, arg TickListItemParams) error
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error

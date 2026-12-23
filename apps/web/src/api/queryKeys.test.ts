@@ -39,7 +39,7 @@ const domains = {
     adminQueries.announcements(),
   ],
   announcements: [announcementQueries.all(), announcementQueries.live()],
-  auth: [authQueries.all(), authQueries.me()],
+  auth: [authQueries.all(), authQueries.me(), authQueries.passkeys()],
   push: [pushQueries.all(), pushQueries.key()],
   criteria: [
     criterionQueries.all(),

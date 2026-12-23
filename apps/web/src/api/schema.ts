@@ -323,6 +323,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/passkey/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a passkey
+         * @description Checks the browser's answer to `/auth/passkey/login-options` and logs its account in. A 404 is a passkey the server no longer has.
+         */
+        post: operations["passkey-login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkey/login-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start signing in with a passkey
+         * @description Options for a sign-in with any passkey: the user picks one, so no email is needed. Answer with `/auth/passkey/login`.
+         */
+        post: operations["passkey-login-options"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkey/merge-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a guest into an existing account with a passkey
+         * @description `/auth/merge-guest` with a passkey instead of a password: answers `/auth/passkey/login-options`.
+         */
+        post: operations["passkey-merge-guest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkey/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an account with a passkey
+         * @description Checks the passkey made for `/auth/passkey/signup-options` and makes the account with it, logged in.
+         */
+        post: operations["passkey-signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkey/signup-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start creating an account with a passkey
+         * @description Checks the email and username and returns options for making the account's passkey. Signed in as a guest, the guest becomes the account, as with `/auth/upgrade`. The account is made by `/auth/passkey/signup`, once the passkey is.
+         */
+        post: operations["passkey-signup-options"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the account's passkeys */
+        get: operations["list-passkeys"];
+        put?: never;
+        /**
+         * Add a passkey
+         * @description Checks the passkey made for `/auth/passkeys/options` and adds it to the account.
+         */
+        post: operations["add-passkey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start adding a passkey
+         * @description Options for making another passkey for the account. Answer with `POST /auth/passkeys`. Not for a guest, who signs up instead.
+         */
+        post: operations["passkey-add-options"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a passkey
+         * @description Refused (409) for the account's only way to sign in: its last passkey when it has no password.
+         */
+        delete: operations["delete-passkey"];
+        options?: never;
+        head?: never;
+        /** Rename a passkey */
+        patch: operations["rename-passkey"];
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -2991,6 +3153,28 @@ export interface components {
              */
             trickId?: string;
         };
+        AddPasskeyRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddPasskeyRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The ceremony answered
+             */
+            ceremony: string;
+            /** @description The PublicKeyCredential's toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description The new passkey's id
+             */
+            id: string;
+        };
         AddSiteswapsBody: {
             /**
              * Format: uri
@@ -3234,6 +3418,23 @@ export interface components {
             publishAt?: string;
             title: string;
         };
+        AnswerBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AnswerBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The ceremony answered
+             */
+            ceremony: string;
+            /** @description The PublicKeyCredential's toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+        };
         AttachSessionLogsRequest: {
             /**
              * Format: uri
@@ -3323,6 +3524,23 @@ export interface components {
             col: number;
             /** Format: int64 */
             row: number;
+        };
+        CeremonyBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CeremonyBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The ceremony to answer, within 10 minutes
+             */
+            ceremony: string;
+            /** @description WebAuthn options in their JSON form, for PublicKeyCredential.parseCreationOptionsFromJSON (adding a passkey) or parseRequestOptionsFromJSON (signing in) */
+            options: {
+                [key: string]: unknown;
+            };
         };
         Choreo: {
             /** @description The right hand's slots, then the left's */
@@ -5065,6 +5283,105 @@ export interface components {
             /** Format: date-time */
             updatedAt: string | null;
         };
+        PasskeyBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeyBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When it was added
+             */
+            createdAt: string;
+            /** @description The credential id, base64url, for the WebAuthn signal API */
+            credentialId: string;
+            /**
+             * Format: uuid
+             * @description Passkey id
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When it last signed in
+             */
+            lastUsedAt?: string;
+            /** @description What the user calls it; starts as its provider's name */
+            name: string;
+        };
+        PasskeyListBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeyListBody.json
+             */
+            readonly $schema?: string;
+            /** @description The account's passkeys, oldest first */
+            passkeys: components["schemas"]["PasskeyBody"][];
+            /** @description The relying party the passkeys belong to, for the WebAuthn signal API */
+            rpId: string;
+            /** @description The account's user handle, base64url, for the WebAuthn signal API */
+            userId: string;
+        };
+        PasskeyMergeGuestRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeyMergeGuestRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The ceremony answered
+             */
+            ceremony: string;
+            /** @description The PublicKeyCredential's toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+            /** @description Move what the guest made to the account, rather than dropping it */
+            keep: boolean;
+        };
+        PasskeySignupOptionsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeySignupOptionsRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: email
+             * @description Account email
+             */
+            email: string;
+            /** @description Email the user about news such as new features */
+            newsEmails?: boolean;
+            /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
+            username: string;
+        };
+        PasskeySignupRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PasskeySignupRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The ceremony answered
+             */
+            ceremony: string;
+            /** @description The PublicKeyCredential's toJSON() */
+            credential: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description The new passkey's id
+             */
+            id: string;
+        };
         PasswordBody: {
             /**
              * Format: uri
@@ -5736,6 +6053,16 @@ export interface components {
             password: string;
             /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
             username: string;
+        };
+        RenamePasskeyRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RenamePasskeyRequest.json
+             */
+            readonly $schema?: string;
+            /** @description New name */
+            name: string;
         };
         RenameTrickRequest: {
             /**
@@ -7677,6 +8004,339 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "passkey-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "passkey-login-options": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The page's origin, which the browser sends; passkeys work on the public address and on localhost */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CeremonyBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "passkey-merge-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyMergeGuestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "passkey-signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeySignupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "passkey-signup-options": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The page's origin, which the browser sends; passkeys work on the public address and on localhost */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeySignupOptionsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CeremonyBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-passkeys": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The page's origin, which the browser sends; passkeys work on the public address and on localhost */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPasskeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "passkey-add-options": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The page's origin, which the browser sends; passkeys work on the public address and on localhost */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CeremonyBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "rename-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenamePasskeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyBody"];
                 };
             };
             /** @description Error */

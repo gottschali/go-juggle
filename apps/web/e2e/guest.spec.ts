@@ -29,6 +29,8 @@ test('a guest keeps its practice when it adds an email', async ({ page, context 
   const dialog = page.getByRole('dialog', { name: 'Keep your practice' })
   await dialog.getByRole('textbox', { name: /^Email/ }).fill(`guest-${stamp}@example.com`)
   await dialog.getByRole('textbox', { name: /^Username/ }).fill(`guest_${stamp}`.slice(0, 20))
+  // A passkey is the default; passkeys.spec.ts makes one.
+  await dialog.getByRole('button', { name: 'Use a password instead' }).click()
   const password = dialog.getByLabel(/^Password/)
   await password.fill('guest-pass-123')
   // Submit with Enter rather than a click on "Keep my practice": on a phone

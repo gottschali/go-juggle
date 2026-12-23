@@ -99,6 +99,26 @@ func loginErr(err error) error {
 	return huma.Error500InternalServerError("failed to log in", err)
 }
 
+// mergeGuest hands what guest made to the account it just logged in to,
+// with keep, or drops it. The login made a session of its own; one left
+// behind by a merge that fails expires unused, which is harmless.
+func mergeGuest(ctx context.Context, guests guestMerger, guest, account dbgen.User, keep bool) error {
+	var err error
+	if keep {
+		err = guests.Adopt(ctx, guest.ID, account.ID)
+	} else {
+		err = guests.Discard(ctx, guest.ID)
+	}
+	switch {
+	case errors.Is(err, service.ErrNotGuest), errors.Is(err, service.ErrGuestMergeSelf):
+		// A double submit: the first request already took the guest.
+		return huma.Error409Conflict("this account is not a guest")
+	case err != nil:
+		return serviceErrStatus(err)
+	}
+	return nil
+}
+
 // saveNewsEmails opts a new account in to news emails, as it asked.
 func saveNewsEmails(ctx context.Context, settings settingsService, user pgtype.UUID) error {
 	yes := true
@@ -204,19 +224,8 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		if err != nil {
 			return nil, loginErr(err)
 		}
-		// The login above made a session of its own; one left behind by a
-		// merge that fails expires unused, which is harmless.
-		if input.Body.Keep {
-			err = guests.Adopt(ctx, guest.ID, user.ID)
-		} else {
-			err = guests.Discard(ctx, guest.ID)
-		}
-		switch {
-		case errors.Is(err, service.ErrNotGuest), errors.Is(err, service.ErrGuestMergeSelf):
-			// A double submit: the first request already took the guest.
-			return nil, huma.Error409Conflict("this account is not a guest")
-		case err != nil:
-			return nil, serviceErrStatus(err)
+		if err := mergeGuest(ctx, guests, guest, user, input.Body.Keep); err != nil {
+			return nil, err
 		}
 		return loginResponse(user, token), nil
 	})

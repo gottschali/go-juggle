@@ -184,17 +184,6 @@ func (q *Queries) LockMediaObject(ctx context.Context, objectKey string) (string
 	return object_key, err
 }
 
-const lockMediaOwner = `-- name: LockMediaOwner :one
-SELECT id FROM users WHERE id = $1 FOR UPDATE
-`
-
-func (q *Queries) LockMediaOwner(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, lockMediaOwner, id)
-	var id_2 pgtype.UUID
-	err := row.Scan(&id_2)
-	return id_2, err
-}
-
 const mediaObjectHasLiveReferences = `-- name: MediaObjectHasLiveReferences :one
 SELECT EXISTS (SELECT 1 FROM media WHERE object_key = $1 AND deleted_at IS NULL)
 `

@@ -1011,6 +1011,16 @@ type MediaObject struct {
 	UnreferencedSince pgtype.Timestamptz `json:"unreferenced_since"`
 }
 
+type Passkey struct {
+	ID           pgtype.UUID        `json:"id"`
+	UserID       pgtype.UUID        `json:"user_id"`
+	CredentialID []byte             `json:"credential_id"`
+	Credential   []byte             `json:"credential"`
+	Name         string             `json:"name"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	LastUsedAt   pgtype.Timestamptz `json:"last_used_at"`
+}
+
 type PatternRecord struct {
 	SiteswapID    pgtype.UUID        `json:"siteswap_id"`
 	Source        string             `json:"source"`
@@ -1457,4 +1467,13 @@ type UserSetting struct {
 	TimeZone          string             `json:"time_zone"`
 	PushAnnouncements bool               `json:"push_announcements"`
 	RemindedAt        pgtype.Timestamptz `json:"reminded_at"`
+}
+
+type WebauthnCeremony struct {
+	ID        pgtype.UUID        `json:"id"`
+	Origin    string             `json:"origin"`
+	Session   []byte             `json:"session"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Signup    []byte             `json:"signup"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 }
