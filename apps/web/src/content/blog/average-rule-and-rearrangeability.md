@@ -6,28 +6,46 @@ author: alig
 visibility: private
 ---
 
-#The Average Rule & Rearrangeability#
+## The Average Rule
 
-##The Average Rule##
+The “Average Rule” is a siteswap principle known to most jugglers: the number of objects in a pattern is equal to its average throw.
+That is, the sum of all its throws, divided by the period.
+Usually, we just take that fact for granted, but why is it true?
+We’ll take a little tangent to demonstrate.
+In any siteswap, you can swap the starting positions of two throws, while keeping their end points the same, and receive another valid siteswap.
+We can write this slightly more formally as:
 
-	The “Average Rule” is a siteswap principle known to most jugglers: the number of objects in a pattern is equal to its average throw. That is, the sum of all its throws, divided by the period. Usually, we just take that fact for granted, but why is it true?  
-We’ll take a little tangent to demonstrate. In any siteswap, you can swap the starting positions of two throws, while keeping their end points the same, and receive another valid siteswap. We can write this slightly more formally as:
+For two throws $a$ and $b$ that are $k$ places apart, written as $(\dots a \dots b \dots)$, you may create $(\dots b+k \dots a-k \dots)$.
 
-	For two throws ‘a’ and ‘b’ that are ‘k’ places apart, written as (…a…b…), you may create (…b+k…a-k…)
+For example, when you swap the second and third throws of [97531](siteswap:97531), you end up with [96631](siteswap:96631).
+One important fact is that using only this transformation, you can change any siteswap into any other siteswap that has the same period and number of objects.
 
-For example, when you swap the second and third throws of 97531, you end up with 96631. One important fact is that using only this transformation, you can change any siteswap into any other siteswap that has the same period and number of objects.
+```swaps
+97531
+```
 
-\[Siteswap Explorer\](app:siteswap explorer)  
-(Could the explorer be embedded, or will a link be fine?)
+So, logically, since swapping throws never changes the pattern’s average (one throw increases and the other decreases, always by the same amount), we know that every pattern with the same period and number of objects must also have the same average.
+Since the average of the base pattern is always the same as the number of objects (111 averages to 1, 33 averages to 3, and so on), we know that the average of a pattern must be the same as the number of objects it has.
 
-	So, logically, since swapping throws never changes the pattern’s average (one throw increases and the other decreases, always by the same amount), we know that every pattern with the same period and number of objects must also have the same average. Since the average of the base pattern is always the same as the number of objects, ( 111 averages to 1, 33 averages to 3, so on,) we know that the average of a pattern must be the same as the number of objects it has.
+There are, of course, multiple ways to show this.
+One way to derive the rule algebraically is shown [here](https://drive.google.com/file/d/1QXS119KGfnqTpkDyh_LUrlNfwpufG27e/view?usp=sharing).
+We should also note that the rule isn’t a way to test validity.
+If a set of numbers doesn’t average nicely (to a non-decimal number), then it definitely isn’t valid.
+But some sets can average nicely and still be invalid.
+Which brings us to our next idea:
 
-	There are, of course, multiple ways to show this. One way to derive the rule algebraically is shown \[here\](https://drive.google.com/file/d/1QXS119KGfnqTpkDyh_LUrlNfwpufG27e/view?usp=sharing ). We should also note that the rule isn’t a way to test validity. If a set of numbers doesn’t average nicely (to a non-decimal number), then it definitely isn’t valid. But some sets can average nicely and still be invalid. Which brings us to our next idea:
+## Rearrangeability
 
-##Rearrangeability##
+There’s a principle related to the average that isn’t quite as well-known: any set of numbers that averages nicely (ie. to an integer) can be rearranged into a valid pattern.
+This one is a little harder to justify, but there are a few different proofs showing that it’s true.
+Interestingly, one of them was made by a mathematician who didn’t even know it could apply to juggling.
+In fact, it was written before siteswap had even been conceived of!
+[Marshall Hall Jr.’s proof](https://ww2.ams.org/journals/proc/1952-003-04/S0002-9939-1952-0050579-7/S0002-9939-1952-0050579-7.pdf).
 
-	There’s a principle related to the average that isn’t quite as well-known: any set of numbers that averages nicely (ie. to an integer) can be rearranged into a valid pattern. This one is a little harder to justify, but there are a few different proofs showing that it’s true. Interestingly, one of them was made by a mathematician who didn’t even know it could apply to juggling. In fact, it was written before siteswap had even been conceived of! \[Marshall Hall Jr.’s Proof.\](https://ww2.ams.org/journals/proc/1952-003-04/S0002-9939-1952-0050579-7/S0002-9939-1952-0050579-7.pdf)
+<!-- TODO: an interactive rearranging embed here. Until then, the link below. -->
+[Rearrange throws into a siteswap](app:transform/rearrange)
 
-(Interactive siteswap-rearranging here)
-
-	Knowing that some invalid patterns can be reorganized into valid ones, we can categorize them: not all invalid patterns are equally invalid. Some sets of throws are actually valid in multiple arrangements, like the three-ball patterns 630 and 603. Should we consider these patterns ‘more valid’ than others? You can decide for yourself.
+Knowing that some invalid patterns can be reorganized into valid ones, we can categorize them: not all invalid patterns are equally invalid.
+Some sets of throws are actually valid in multiple arrangements, like the three-ball patterns [630](siteswap:630) and [603](siteswap:603).
+Should we consider these patterns ‘more valid’ than others?
+You can decide for yourself.
