@@ -8,6 +8,8 @@ import { CommunityLists } from '../components/landing/CommunityLists'
 import {
   AboutProjectSection,
   ElsewhereSection,
+  ExperimentalSection,
+  MakerNoteSection,
   OrganizeSection,
   PillarsSection,
   TrainingSection,
@@ -60,11 +62,15 @@ function LandingPage() {
         <TrickOfTheWeek />
         <CommunityLists />
         <PillarsSection />
-        <YourWaySection />
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+          <YourWaySection />
+          <ExperimentalSection />
+        </SimpleGrid>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           <OrganizeSection />
           <TrainingSection />
         </SimpleGrid>
+        <MakerNoteSection />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           <AboutProjectSection />
           <ElsewhereSection />
