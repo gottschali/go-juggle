@@ -121,10 +121,11 @@ const mathExtensions = (render: MathRenderer): MarkedExtension['extensions'] => 
  *   can set its start, as the Pattern Animator's URL does: ```animator
  *   prop=club dwell=90 (prop, dwell, tempo, speed, preset).
  * - ladder: its ladder diagram, with the diagram's controls.
+ * - causal: its causal diagram, likewise.
  * - siteswap-info: an input starting on the pattern, and the info table
  *   for whatever the reader types into it.
  */
-export const embedKinds = ['animation', 'animator', 'ladder', 'siteswap-info'] as const
+export const embedKinds = ['animation', 'animator', 'ladder', 'causal', 'siteswap-info'] as const
 export type EmbedKind = (typeof embedKinds)[number]
 
 /**

@@ -93,8 +93,8 @@ export default function MarkdownEmbed({
         <AnimationEmbed pattern={pattern} />
       ) : kind === 'animator' ? (
         <AnimatorEmbed pattern={pattern} options={options} />
-      ) : kind === 'ladder' ? (
-        <SiteswapDiagramCard pattern={pattern} />
+      ) : kind === 'ladder' || kind === 'causal' ? (
+        <SiteswapDiagramCard pattern={pattern} kind={kind} />
       ) : (
         <SiteswapInfoEmbed pattern={pattern} />
       )}
