@@ -324,7 +324,7 @@ export default function SiteswapInfoPanel() {
                 </Term>
               </StatusMark>
               {/* The usual case goes without saying; the table below gives the normalized form. */}
-              {info.normalized && info.normalized !== info.notation ? (
+              {info.normalized && !info.is_normalized ? (
                 <StatusMark>
                   {t('siteswap.info.not')}{' '}
                   <Term id="normalized">{lowercaseFirst(t('common.normalized'))}</Term>

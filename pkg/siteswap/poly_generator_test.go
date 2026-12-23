@@ -31,10 +31,9 @@ func bruteForcePolyrhythms(t *testing.T, r Polyrhythm, props, cycles int, maxVal
 			}
 		}
 	}
-	// the ways each site can throw: 0, or a value landing where a hand throws
+	// the ways each site can throw: a value landing where a hand throws
 	options := make([][]string, len(sites))
 	for i, s := range sites {
-		options[i] = []string{"0"}
 		for h := 1; h <= int(maxValue)*unit; h++ {
 			for to := range 2 {
 				if (s.at+h)%period%every[to] == 0 {
@@ -67,7 +66,7 @@ func bruteForcePolyrhythms(t *testing.T, r Polyrhythm, props, cycles int, maxVal
 			}
 			sb.WriteString(")")
 		}
-		if s, err := New(sb.String()); err == nil && s.Props == props {
+		if s, err := New(sb.String()); err == nil && s.Props == props && !s.IsRepeated {
 			found[s.Normalized] = true
 		}
 		i := 0

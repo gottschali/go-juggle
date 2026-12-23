@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 )
@@ -12,9 +13,11 @@ import (
 //
 // It searches the rhythm's grid as the vanilla generator searches beats: in
 // time order every site (a beat a hand throws on) sends its prop to a site
-// no other prop lands on, of either hand, at most the maximum value later,
-// or is empty (a 0), landing on itself; the heights add up to the props
-// times the period. Each pattern is reported once, in its canonical form.
+// no other prop lands on, of either hand, at most the maximum value later;
+// the heights add up to the props times the period. No site is empty: a 0
+// is a beat its hand leaves out, and the hands throw in another rhythm.
+// Each pattern is reported once, in its canonical form, and a pattern of
+// fewer cycles repeated is left to its own number of cycles.
 type PolyGenerator struct {
 	rhythm      Polyrhythm
 	props       int
@@ -41,8 +44,8 @@ func (pg PolyGenerator) WithCycleRange(cyclesMin, cyclesMax int) PolyGenerator {
 	return pg
 }
 
-// WithHeights sets the whole values a pattern may use, 0 for an empty
-// hand; a value that is a fraction is not a height and always allowed.
+// WithHeights sets the whole values a pattern may use; a value that is a
+// fraction is not a height and always allowed.
 func (pg PolyGenerator) WithHeights(heights []Height) PolyGenerator {
 	pg.allowed = heights
 	return pg
@@ -156,19 +159,12 @@ func (pg PolyGenerator) generate(cycles int, yield func(*Siteswap) bool) bool {
 			return
 		}
 		if i == len(sites) {
-			if budget == 0 {
+			if budget == 0 && firstRotation(sites, heights, targets, cycles) {
 				running = pg.emit(sites, heights, targets, period, cycle, unit, seen, yield)
 			}
 			return
 		}
 		s := sites[i]
-		// empty: a 0 lands on its own site
-		if !covered[i] && ok(0) {
-			covered[i] = true
-			heights[i], targets[i] = 0, i
-			search(i+1, budget)
-			covered[i] = false
-		}
 		for h := 1; h <= maxGrid && h <= budget; h++ {
 			for hand := range 2 {
 				j, isSite := index[polySite{(s.at + h) % period, hand}]
@@ -184,6 +180,26 @@ func (pg PolyGenerator) generate(cycles int, yield func(*Siteswap) bool) bool {
 	}
 	search(0, pg.props*period)
 	return running
+}
+
+// firstRotation reports whether the throws the search found are, of all
+// their rotations by whole cycles, the first in the order of the search, so
+// that each pattern goes on as one of them; a pattern of fewer cycles
+// repeated, whose rotations include itself, does not.
+func firstRotation(sites []polySite, heights, targets []int, cycles int) bool {
+	n := len(sites)
+	key := func(i int) int { return 2*heights[i%n] + sites[targets[i%n]].hand }
+	for d := 1; d < cycles; d++ {
+		shift := d * n / cycles
+		c := 0
+		for i := 0; i < n && c == 0; i++ {
+			c = cmp.Compare(key(i+shift), key(i))
+		}
+		if c <= 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // emit builds the pattern the search found and hands it to yield, the

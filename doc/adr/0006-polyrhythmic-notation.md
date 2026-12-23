@@ -276,7 +276,10 @@ learnt from the sound of the catches:
    empty-hand times are left for later.
 4. Generation from a rhythm (done: `PolyGenerator`, the generator's
    Rhythm, `--rhythm`, the API's `rhythm`). Height filters apply to whole
-   values; a fraction is always allowed.
+   values; a fraction is always allowed. Every site of the rhythm throws:
+   a 0 is a beat its hand leaves out, and the hands no longer throw in the
+   rhythm asked for (#365). A pattern of fewer cycles repeated is left to
+   its own number of cycles.
 5. The transformations page: slide (and sync generation from it), re-time to
    a polyrhythm (done: `Retime`, `Slide`, the API's `/retime` and `/slide`,
    the CLI's `retime` and `slide`, the Siteswap Transformations page).

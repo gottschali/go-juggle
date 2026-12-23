@@ -6123,6 +6123,11 @@ export interface components {
              */
             is_excited?: boolean;
             /**
+             * @description Is the pattern written in its canonical form, however spelled: ({444},{66}) is ({4,4,4},{6,6}) without the commas, so it is; 144 and (4,2x)(2x,4), which is (4,2x)* written out, are not
+             * @example false
+             */
+            is_normalized?: boolean;
+            /**
              * @description Is the pattern prime
              * @example false
              */
@@ -6230,7 +6235,7 @@ export interface components {
              */
             rows?: (string[] | null)[] | null;
             /**
-             * @description The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands
+             * @description The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A sync, passing or polyrhythmic pattern's orbit is the pattern with only its throws, the other hands empty: (4,0)(0,0), (0,2x)* and (0,0)(0,4) for (4,2x)*. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands
              * @example [
              *       "51",
              *       "3"

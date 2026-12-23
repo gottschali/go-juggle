@@ -3,7 +3,6 @@ package siteswap
 import (
 	"cmp"
 	"slices"
-	"strings"
 )
 
 // This file follows the props of a pattern: which prop is thrown at every
@@ -159,19 +158,18 @@ func (p *pattern) singleOrbit() bool {
 	return orbits+len(cycles) == 1
 }
 
-// orbitNotations writes each site orbit as the heights of its throws in
-// the rotation that starts highest, 51 for the 5 and the 1 of 531.
+// orbitNotations writes each site orbit of a solo async pattern as the
+// heights of its throws in the rotation that starts highest, 51 for the 5
+// and the 1 of 531. Any other pattern's orbit is the pattern with only that
+// orbit's throws, the rest of its hands empty, where the heights alone
+// would not say which hand throws what: (4,0)(0,0), (0,2x)* and (0,0)(0,4)
+// for (4,2x)*, ({4,4,4},{0,0}) for the 4s of ({4,4,4},{6,6}).
 func (p *pattern) orbitNotations() []string {
 	_, cycles := p.siteOrbits()
 	out := make([]string, len(cycles))
-	if p.poly() {
-		// a polyrhythm's values, in order round the orbit
+	if p.handsPer != 1 || p.jugglers() > 1 {
 		for i, cycle := range cycles {
-			values := make([]string, len(cycle))
-			for j, s := range cycle {
-				values[j] = formatValue(p.valueOf(p.throwAt(s).height))
-			}
-			out[i] = strings.Join(values, ",")
+			out[i] = p.only(cycle).String()
 		}
 		return out
 	}
@@ -189,6 +187,25 @@ func (p *pattern) orbitNotations() []string {
 		out[i] = joinHeights(best)
 	}
 	return out
+}
+
+// only is the pattern with just the throws of the given slots, its other
+// hands empty: on the same beats, so it lines up with the pattern. A
+// multiplex keeps the order it is written in, which decides where its
+// props go next and so its orbits.
+func (p *pattern) only(slots []slot) *pattern {
+	q := p.part(p.throwingBeats())
+	for _, beat := range q.throws {
+		for hand := range beat {
+			beat[hand] = nil
+		}
+	}
+	slots = slices.Clone(slots)
+	slices.SortFunc(slots, func(a, b slot) int { return cmp.Compare(a.index, b.index) })
+	for _, s := range slots {
+		q.throws[s.beat][s.hand] = append(q.throws[s.beat][s.hand], p.throwAt(s))
+	}
+	return q
 }
 
 // inAir is a prop in the air at the moment a window of the pattern starts,

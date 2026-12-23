@@ -2036,6 +2036,13 @@
             "format": "double",
             "type": "number"
           },
+          "dual": {
+            "description": "For a solo async pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. A multiplex catching m props at a time has each beat filled up to m throws with 0s and 2b/m-t in place of 2b-t: [41][42]1 for [43]23. None for a sync or passing pattern, nor when a throw is higher than 2b (2b/m)",
+            "examples": [
+              "633"
+            ],
+            "type": "string"
+          },
           "entry": {
             "description": "Entry sequence for an excited siteswap, e.g., 5 for 561",
             "examples": [
@@ -2098,6 +2105,13 @@
             "description": "Is the pattern excited",
             "examples": [
               true
+            ],
+            "type": "boolean"
+          },
+          "is_normalized": {
+            "description": "Is the pattern written in its canonical form, however spelled: ({444},{66}) is ({4,4,4},{6,6}) without the commas, so it is; 144 and (4,2x)(2x,4), which is (4,2x)* written out, are not",
+            "examples": [
+              false
             ],
             "type": "boolean"
           },
@@ -2264,7 +2278,7 @@
             ]
           },
           "site_orbits": {
-            "description": "The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands",
+            "description": "The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A sync, passing or polyrhythmic pattern's orbit is the pattern with only its throws, the other hands empty: (4,0)(0,0), (0,2x)* and (0,0)(0,4) for (4,2x)*. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands",
             "examples": [
               [
                 "51",
