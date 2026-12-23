@@ -47,10 +47,10 @@ In fact, it was written before siteswap had even been conceived of![^hall]
 
 > [!TIP] Try it
 > Input a sequence of numbers and see how they can be rearranged to a siteswap if their average is a whole number.
->
-> ```rearrange
-> 456
-> ```
+
+```rearrange
+456
+```
 
 Knowing that some invalid patterns can be reorganized into valid ones, we can categorize them: not all invalid patterns are equally invalid.
 Some sets of throws are actually valid in multiple arrangements, like the three-ball patterns [630](siteswap:630) and [603](siteswap:603).
