@@ -9,6 +9,7 @@ import { dangerColor } from '../colors'
 import { parseVanillaThrows, throwToChar } from '../lib/siteswapNotation'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
+import { TransformResultCard } from './TransformResultCard'
 
 /** The width of one throw's column: its digit above, its arrow, its beat below. */
 const CELL = 34
@@ -30,32 +31,6 @@ const throwRow: CSSProperties = {
 }
 
 /**
- * The field for the throws SiteswapRearrange orders, on a page that places
- * it apart: one throw a beat, spaced apart so that each digit reads as a
- * throw of its own.
- */
-export function RearrangeThrowsInput({
-  value,
-  onChange,
-}: {
-  value: string
-  onChange: (value: string) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <TextInput
-      label={t('siteswap.rearrange.throws')}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value)}
-      size="lg"
-      autoComplete="off"
-      spellCheck={false}
-      styles={{ input: { letterSpacing: '0.35em', fontVariantNumeric: 'tabular-nums' } }}
-    />
-  )
-}
-
-/**
  * Throws whose average is a whole number, put in an order that juggles: the
  * throws as given, their average beside them, and below an arrow from each
  * throw to the beat it takes in the siteswap, which links to its page. Such
@@ -63,14 +38,18 @@ export function RearrangeThrowsInput({
  * theorem). It says why when the throws have none.
  *
  * With `onChange` the throws on top are the field to type them into, as a
- * document's embed has it; without, a page places RearrangeThrowsInput apart.
+ * document's embed has it; without, the page has its own field. `framed`
+ * puts the diagram in a TransformResultCard, as the Transformations page frames
+ * every tool's answer.
  */
 export function SiteswapRearrange({
   throws,
   onChange,
+  framed = false,
 }: {
   throws: string
   onChange?: (throws: string) => void
+  framed?: boolean
 }) {
   const { t } = useTranslation()
   const typed = throws.replace(/\s+/g, '')
@@ -94,51 +73,54 @@ export function SiteswapRearrange({
       : undefined
 
   if (typed === '' && !onChange) return null
+  const diagram = (
+    <Box style={{ overflowX: 'auto' }}>
+      <Box
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'auto auto',
+          columnGap: 'var(--mantine-spacing-sm)',
+          alignItems: 'end',
+          width: 'fit-content',
+          margin: '0 auto',
+        }}
+      >
+        {onChange ? (
+          <TextInput
+            aria-label={t('siteswap.rearrange.throws')}
+            value={typed}
+            onChange={(e) => onChange(e.currentTarget.value.replace(/\s+/g, ''))}
+            autoComplete="off"
+            spellCheck={false}
+            styles={{
+              input: { ...throwRow, height: 48, width: typed.length * CELL + CELL / 2 },
+            }}
+          />
+        ) : (
+          <Text component="div" style={throwRow}>
+            {typed}
+          </Text>
+        )}
+        {heights && heights.length > 0 ? <Average heights={heights} sum={sum} /> : <span />}
+        {result ? (
+          <>
+            <RearrangeArrows result={result} />
+            <span />
+            <SiteswapLink pattern={result.siteswap.notation}>
+              <Tooltip label={t('siteswap.transform.asSiteswap')}>
+                <Text component="span" display="block" style={throwRow}>
+                  {result.siteswap.notation}
+                </Text>
+              </Tooltip>
+            </SiteswapLink>
+          </>
+        ) : null}
+      </Box>
+    </Box>
+  )
   return (
     <Stack gap="sm">
-      <Box style={{ overflowX: 'auto' }}>
-        <Box
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'auto auto',
-            columnGap: 'var(--mantine-spacing-sm)',
-            alignItems: 'end',
-            width: 'fit-content',
-            margin: '0 auto',
-          }}
-        >
-          {onChange ? (
-            <TextInput
-              aria-label={t('siteswap.rearrange.throws')}
-              value={typed}
-              onChange={(e) => onChange(e.currentTarget.value.replace(/\s+/g, ''))}
-              autoComplete="off"
-              spellCheck={false}
-              styles={{
-                input: { ...throwRow, height: 48, width: typed.length * CELL + CELL / 2 },
-              }}
-            />
-          ) : (
-            <Text component="div" style={throwRow}>
-              {typed}
-            </Text>
-          )}
-          {heights && heights.length > 0 ? <Average heights={heights} sum={sum} /> : <span />}
-          {result ? (
-            <>
-              <RearrangeArrows result={result} />
-              <span />
-              <SiteswapLink pattern={result.siteswap.notation}>
-                <Tooltip label={t('siteswap.transform.asSiteswap')}>
-                  <Text component="span" display="block" style={throwRow}>
-                    {result.siteswap.notation}
-                  </Text>
-                </Tooltip>
-              </SiteswapLink>
-            </>
-          ) : null}
-        </Box>
-      </Box>
+      {framed ? <TransformResultCard>{diagram}</TransformResultCard> : diagram}
       {typed === '' ? null : heights === null ? (
         <Alert color={dangerColor} title={t('siteswap.rearrange.notThrows')}>
           {t('siteswap.rearrange.notThrowsHelp')}
