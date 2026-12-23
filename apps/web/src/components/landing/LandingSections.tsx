@@ -360,11 +360,7 @@ function Planned({ children }: { children: ReactNode }) {
 export function ElsewhereSection() {
   const { t } = useTranslation()
   return (
-    <LandingSection
-      icon={ElsewhereIcon}
-      title={t('landing.sections.whatNot')}
-      intro={t('landing.sections.goJuggleFew')}
-    >
+    <LandingSection icon={ElsewhereIcon} title={t('landing.sections.whatNot')}>
       <List.Item>
         <Trans i18nKey="landing.sections.forumTryJuggling">
           <b>A forum</b>: try the{' '}
