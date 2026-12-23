@@ -6,10 +6,13 @@ import { useState } from 'react'
 import { fetchLadderText, siteswapQueries, type LadderRepeat } from '../api/siteswap'
 import { CopyIcon } from '../icons'
 import { BEAT_WIDTH, MARGIN, type DiagramHands } from '../lib/ladderLayout'
+import { CAUSAL_BEAT_WIDTH } from '../lib/causalLayout'
 import { notifyFailure } from '../lib/notify'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapDiagram, type DiagramColorBy, type DiagramShape } from './SiteswapDiagram'
+import { CausalDiagram } from './CausalDiagram'
+import { useDiagramKind, type DiagramKind } from '../hooks/useDiagramKind'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 
@@ -22,12 +25,14 @@ const LENGTHS: Record<Exclude<Length, 'endless'>, LadderRepeat> = {
 }
 
 /** How many beats fill a row of this width, for an endless diagram. */
-const beatsAcross = (width: number) =>
-  Math.min(60, Math.max(8, Math.floor((width - 2 * MARGIN) / BEAT_WIDTH) + 1))
+const beatsAcross = (width: number, beatWidth: number) =>
+  Math.min(60, Math.max(8, Math.floor((width - 2 * MARGIN) / beatWidth) + 1))
 
 /**
- * A valid pattern's diagram with the controls for what it shows: a line or a
- * circle, the hands (a single axis or a ladder), how long (a period, two, the
+ * A valid pattern's diagram with the controls for what it shows: a ladder,
+ * where each throw lands, or a causal diagram, which throw each one causes
+ * (the last one picked in this browser, for passing and solo patterns
+ * apart: at first causal for passing, else the ladder); for a ladder a line or a circle, the hands (a single axis or a ladder), how long (a period, two, the
  * full period until every prop is back in its hand, or endless: as wide as the
  * space, with throws coming in from the left and going on to the right) and what
  * the throws are coloured by, and a button to copy it as text. It asks the library for the ladder; use
@@ -35,18 +40,24 @@ const beatsAcross = (width: number) =>
  */
 export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
   const { t } = useTranslation()
-  const [shape, setShape] = useState<DiagramShape>('line')
+  const [chosenShape, setShape] = useState<DiagramShape>('line')
   const [hands, setHands] = useState<DiagramHands>(2)
   const [length, setLength] = useState<Length>('period')
   const [colorBy, setColorBy] = useState<DiagramColorBy>('orbit')
   const [copied, setCopied] = useState(false)
 
   const { ref, width } = useElementSize()
+  // the period's ladder says how many jugglers there are, for the default
+  // diagram; the default length asks for the same, so it costs nothing more
+  const period = useQuery(siteswapQueries.ladder(pattern, 'period'))
+  const [kind, setKind] = useDiagramKind((period.data?.jugglers ?? 1) > 1)
+  // a causal diagram is always a line
+  const shape: DiagramShape = kind === 'causal' ? 'line' : chosenShape
   // a circle goes once round, so it needs a whole round of the hands, and cannot be endless
   const shown: Length = shape === 'circle' && length === 'endless' ? 'period' : length
   const repeat: LadderRepeat =
     shown === 'endless'
-      ? { beats: beatsAcross(width) }
+      ? { beats: beatsAcross(width, kind === 'causal' ? CAUSAL_BEAT_WIDTH : BEAT_WIDTH) }
       : shape === 'circle' && hands === 2 && shown === 'period'
         ? 'span'
         : LENGTHS[shown]
@@ -72,25 +83,39 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
         settings={
           <Stack gap="xs">
             <SegmentedControl
-              aria-label={t('siteswap.diagram.shape')}
-              value={shape}
-              onChange={(v) => setShape(v as DiagramShape)}
+              aria-label={t('siteswap.diagram.kind')}
+              value={kind}
+              onChange={(v) => setKind(v as DiagramKind)}
               data={[
-                { value: 'line', label: t('common.line') },
-                { value: 'circle', label: capitalizeFirst(t('common.circle')) },
+                { value: 'ladder', label: t('siteswap.diagram.ladder') },
+                { value: 'causal', label: t('siteswap.diagram.causal') },
               ]}
               size="xs"
             />
-            <SegmentedControl
-              aria-label={t('siteswap.diagram.rows')}
-              value={String(hands)}
-              onChange={(v) => setHands(Number(v) as DiagramHands)}
-              data={[
-                { value: '2', label: t('siteswap.diagram.ladder') },
-                { value: '1', label: t('siteswap.diagram.axis') },
-              ]}
-              size="xs"
-            />
+            {kind === 'ladder' ? (
+              <>
+                <SegmentedControl
+                  aria-label={t('siteswap.diagram.shape')}
+                  value={shape}
+                  onChange={(v) => setShape(v as DiagramShape)}
+                  data={[
+                    { value: 'line', label: t('common.line') },
+                    { value: 'circle', label: capitalizeFirst(t('common.circle')) },
+                  ]}
+                  size="xs"
+                />
+                <SegmentedControl
+                  aria-label={t('siteswap.diagram.rows')}
+                  value={String(hands)}
+                  onChange={(v) => setHands(Number(v) as DiagramHands)}
+                  data={[
+                    { value: '2', label: t('siteswap.diagram.hands') },
+                    { value: '1', label: t('siteswap.diagram.axis') },
+                  ]}
+                  size="xs"
+                />
+              </>
+            ) : null}
             <Stack gap={4}>
               <Text size="xs" c="dimmed">
                 {t('common.show')}
@@ -126,21 +151,32 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
                 size="xs"
               />
             </Stack>
-            <Button size="xs" variant="default" leftSection={<CopyIcon size={14} />} onClick={copy}>
-              {copied ? t('common.copied') : t('siteswap.diagram.copyText')}
-            </Button>
+            {kind === 'ladder' ? (
+              <Button
+                size="xs"
+                variant="default"
+                leftSection={<CopyIcon size={14} />}
+                onClick={copy}
+              >
+                {copied ? t('common.copied') : t('siteswap.diagram.copyText')}
+              </Button>
+            ) : null}
           </Stack>
         }
       >
         {query.data ? (
           <div ref={ref}>
-            <SiteswapDiagram
-              model={query.data}
-              shape={shape}
-              hands={hands}
-              colorBy={colorBy}
-              endless={shown === 'endless'}
-            />
+            {kind === 'causal' ? (
+              <CausalDiagram model={query.data} colorBy={colorBy} endless={shown === 'endless'} />
+            ) : (
+              <SiteswapDiagram
+                model={query.data}
+                shape={shape}
+                hands={hands}
+                colorBy={colorBy}
+                endless={shown === 'endless'}
+              />
+            )}
           </div>
         ) : query.isError ? (
           <Text size="sm" c="dimmed">

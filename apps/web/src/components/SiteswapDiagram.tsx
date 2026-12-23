@@ -1,9 +1,6 @@
 import { useId, useState } from 'react'
-import { dangerColor, themeVar } from '../colors'
-import { edgeColor } from '../graph/renderers/edgePath'
 import type { Ladder, LadderThrow } from '../api/types'
-import { orbitColor, propColor } from '../lib/orbitColors'
-import { isDraftLadder } from '../lib/ladderDraft'
+import { coloringOf, throwColor, type DiagramColorBy } from '../lib/throwColor'
 import {
   BEAT_WIDTH,
   layoutCircle,
@@ -33,8 +30,7 @@ export interface SwapAnimation {
   key: string
 }
 
-/** What the throws of a diagram are told apart by. */
-export type DiagramColorBy = 'orbit' | 'prop' | 'height' | 'none'
+export type { DiagramColorBy }
 
 /** The shape the beats are laid out in. */
 export type DiagramShape = 'line' | 'circle'
@@ -119,40 +115,6 @@ function rowName(line: number, hands: DiagramHands, jugglers: number): string {
   const juggler = hands === 2 ? Math.floor(line / 2) : line
   const side = hands === 2 ? (line % 2 === 0 ? 'R' : 'L') : ''
   return jugglers > 1 ? `${side}${juggler + 1}` : side
-}
-
-interface Coloring {
-  colorBy: DiagramColorBy
-  draft: boolean
-  /** Sites whose throws clash, drawn in red whatever the colouring. */
-  badSites: Set<number>
-  period: number
-  danger: string
-}
-
-function throwColor(
-  t: LadderThrow,
-  { colorBy, draft, badSites, period, danger }: Coloring,
-): string {
-  if (badSites.has(t.beat % period)) return danger
-  if (colorBy === 'prop') return draft ? orbitColor(t.orbit) : propColor(t.prop)
-  if (colorBy === 'height') return edgeColor(t.height)
-  if (colorBy === 'orbit') return orbitColor(t.orbit)
-  return NEUTRAL
-}
-
-function coloringOf(
-  model: Ladder,
-  colorBy: DiagramColorBy,
-  problems?: Partial<ArcProblems>,
-): Coloring {
-  return {
-    colorBy,
-    draft: isDraftLadder(model),
-    badSites: new Set(problems?.arcs ?? []),
-    period: Math.max(1, model.period),
-    danger: themeVar(dangerColor),
-  }
 }
 
 /**
