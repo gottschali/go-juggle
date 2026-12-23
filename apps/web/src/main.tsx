@@ -143,6 +143,7 @@ const router = createBrowserRouter(
         { path: 'privacy', element: <StaticPage name="privacy" /> },
         { path: 'changelog', element: <StaticPage name="changelog" /> },
         { path: 'jif', element: <StaticPage name="jif" /> },
+        { path: 'watch', element: <StaticPage name="watch" /> },
         { path: 'help', element: <HelpPage /> },
         { path: 'help/:topic', element: <HelpPage /> },
         // The glossary's index is the Lexicon; its terms are filed under help.

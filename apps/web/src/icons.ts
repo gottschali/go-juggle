@@ -38,6 +38,7 @@ import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
 import { TrophyIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 import { TriangleIcon } from '@phosphor-icons/react/dist/icons/Triangle'
 import { UsersThreeIcon } from '@phosphor-icons/react/dist/icons/UsersThree'
+import { WatchIcon } from '@phosphor-icons/react/dist/icons/Watch'
 import { WindowsLogoIcon } from '@phosphor-icons/react/dist/icons/WindowsLogo'
 import { FirefoxIcon } from './components/FirefoxIcon'
 import {
@@ -415,6 +416,7 @@ export const markdownIcons = new Map<string, Icon>([
   ['chrome', GoogleChromeLogoIcon],
   ['firefox', FirefoxIcon],
   ['windows', WindowsLogoIcon],
+  ['watch', WatchIcon],
 ])
 
 /**
