@@ -20,7 +20,7 @@ SET trick_id = sqlc.arg(target)::uuid
 WHERE l.trick_id = sqlc.arg(source)::uuid
   AND NOT EXISTS (
       SELECT 1 FROM trick_links o
-      WHERE o.trick_id = sqlc.arg(target)::uuid AND o.kind = l.kind AND o.url = l.url
+      WHERE o.trick_id = sqlc.arg(target)::uuid AND o.kind = l.kind AND o.url = l.url AND o.is_public = l.is_public AND (l.is_public OR o.created_by = l.created_by)
   );
 
 -- name: DeleteTrickLinksOf :exec
@@ -281,7 +281,7 @@ DELETE FROM trick_rate WHERE trick_id = $1;
 -- name: CountCommunityMergeImpact :one
 -- Counts live source rows only. A matching list item folds into the target's.
 SELECT
-    (SELECT count(*) FROM trick_links WHERE trick_id = sqlc.arg(source)::uuid) AS links,
+    (SELECT count(*) FROM trick_links WHERE is_public AND trick_id = sqlc.arg(source)::uuid) AS links,
     (SELECT count(*) FROM trick_references WHERE deleted_at IS NULL
       AND (from_trick_id = sqlc.arg(source)::uuid OR to_trick_id = sqlc.arg(source)::uuid)) AS trick_references,
     (SELECT count(*) FROM trick_list_items i JOIN trick_lists l ON l.id = i.trick_list_id

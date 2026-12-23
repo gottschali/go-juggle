@@ -199,7 +199,7 @@ func TestTrickService_ForkOwnTrickPicksAFreeName(t *testing.T) {
 	assert.Equal(t, "531 (copy)", fork.Name.String)
 }
 
-func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
+func TestTrickService_ForkCopiesMetadataButNotPrivateLinksOrReferences(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
 	lists := NewListService(q, pool)
@@ -236,8 +236,7 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	assert.NotNil(t, fork.Animation, "the source was given an animation to copy")
 	links, err := tricks.ListLinks(ctx, forker.ID, fork.ID)
 	require.NoError(t, err, "ListLinks")
-	assert.Len(t, links, 1)
-	assert.Equal(t, "https://example.com/mills.gif", links[0].Url)
+	assert.Empty(t, links)
 	refs, err := tricks.ListReferences(ctx, forker.ID, fork.ID)
 	require.NoError(t, err, "ListReferences")
 	assert.Empty(t, refs)
@@ -532,7 +531,7 @@ func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 	scoped := WithTrickListAccess(ctx, shared.ID)
 	assert.Equal(t, private, must.OK(s.GetDetail(scoped, pgtype.UUID{}, private.ID))(t))
-	assert.Len(t, must.OK(s.ListLinks(scoped, pgtype.UUID{}, private.ID))(t), 1)
+	assert.Empty(t, must.OK(s.ListLinks(scoped, pgtype.UUID{}, private.ID))(t))
 	_, err = s.GetDetail(scoped, reader.ID, another.ID)
 	require.ErrorIs(t, err, ErrNotFound)
 	_, err = s.GetDetail(WithTrickListAccess(ctx, hidden.ID), reader.ID, another.ID)
@@ -551,7 +550,7 @@ func TestTrickService_SharedListGrantsScopedReadAndCopy(t *testing.T) {
 	copied := must.OK(s.Fork(scoped, reader.ID, private.ID, newTestUUID(t)))(t)
 	assert.Equal(t, reader.ID, copied.OwnerID)
 	assert.Equal(t, dbgen.TrickVisibilityPrivate, copied.Visibility)
-	assert.Len(t, must.OK(s.ListLinks(ctx, reader.ID, copied.ID))(t), 1)
+	assert.Empty(t, must.OK(s.ListLinks(ctx, reader.ID, copied.ID))(t))
 	assert.False(t, must.OK(s.GetNote(ctx, reader.ID, copied.ID))(t).Note.Valid)
 
 	require.NoError(t, lists.Delete(ctx, owner.ID, shared.ID))

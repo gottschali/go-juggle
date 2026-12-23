@@ -17,16 +17,21 @@ JOIN pattern_record r ON r.siteswap_id = t.siteswap_id
 WHERE t.id = $1 AND t.deleted_at IS NULL
   AND (t.name IS NULL OR EXISTS (
       SELECT 1 FROM trick_links l
-      WHERE l.trick_id = t.id AND starts_with(l.url, 'https://www.juggling-records.com/pattern?')
+      WHERE l.trick_id = t.id AND (l.is_public OR l.created_by = $2::uuid) AND starts_with(l.url, 'https://www.juggling-records.com/pattern?')
   ))
 ORDER BY r.source, r.prop, r.metric
 `
 
+type ListPatternRecordsForTrickParams struct {
+	TrickID pgtype.UUID `json:"trick_id"`
+	Viewer  pgtype.UUID `json:"viewer"`
+}
+
 // A siteswap alone doesn't say how it is juggled (Mills Mess writes 3 too),
 // so records show only on a trick that is the plain pattern: one linking to
 // its records page, or one with no name.
-func (q *Queries) ListPatternRecordsForTrick(ctx context.Context, trickID pgtype.UUID) ([]PatternRecord, error) {
-	rows, err := q.db.Query(ctx, listPatternRecordsForTrick, trickID)
+func (q *Queries) ListPatternRecordsForTrick(ctx context.Context, arg ListPatternRecordsForTrickParams) ([]PatternRecord, error) {
+	rows, err := q.db.Query(ctx, listPatternRecordsForTrick, arg.TrickID, arg.Viewer)
 	if err != nil {
 		return nil, err
 	}

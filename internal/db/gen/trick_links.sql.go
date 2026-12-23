@@ -12,9 +12,9 @@ import (
 )
 
 const createTrickLink = `-- name: CreateTrickLink :one
-INSERT INTO trick_links (id, trick_id, kind, url, label, created_at, created_by, start_seconds)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, trick_id, kind, url, label, created_at, created_by, start_seconds
+INSERT INTO trick_links (id, trick_id, kind, url, label, created_at, created_by, start_seconds, is_public)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, trick_id, kind, url, label, created_at, created_by, start_seconds, is_public
 `
 
 type CreateTrickLinkParams struct {
@@ -26,6 +26,7 @@ type CreateTrickLinkParams struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	CreatedBy    pgtype.UUID        `json:"created_by"`
 	StartSeconds pgtype.Int4        `json:"start_seconds"`
+	IsPublic     bool               `json:"is_public"`
 }
 
 func (q *Queries) CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams) (TrickLink, error) {
@@ -38,6 +39,7 @@ func (q *Queries) CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams
 		arg.CreatedAt,
 		arg.CreatedBy,
 		arg.StartSeconds,
+		arg.IsPublic,
 	)
 	var i TrickLink
 	err := row.Scan(
@@ -49,6 +51,7 @@ func (q *Queries) CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.StartSeconds,
+		&i.IsPublic,
 	)
 	return i, err
 }
@@ -63,7 +66,7 @@ func (q *Queries) DeleteTrickLink(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getTrickLink = `-- name: GetTrickLink :one
-SELECT id, trick_id, kind, url, label, created_at, created_by, start_seconds FROM trick_links WHERE id = $1
+SELECT id, trick_id, kind, url, label, created_at, created_by, start_seconds, is_public FROM trick_links WHERE id = $1
 `
 
 func (q *Queries) GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, error) {
@@ -78,12 +81,13 @@ func (q *Queries) GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, 
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.StartSeconds,
+		&i.IsPublic,
 	)
 	return i, err
 }
 
 const listTrickLinks = `-- name: ListTrickLinks :many
-SELECT id, trick_id, kind, url, label, created_at, created_by, start_seconds FROM trick_links WHERE trick_id = $1 ORDER BY kind, created_at, id
+SELECT id, trick_id, kind, url, label, created_at, created_by, start_seconds, is_public FROM trick_links WHERE trick_id = $1 ORDER BY kind, created_at, id
 `
 
 func (q *Queries) ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error) {
@@ -104,6 +108,54 @@ func (q *Queries) ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]Tr
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.StartSeconds,
+			&i.IsPublic,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listVisibleTrickLinks = `-- name: ListVisibleTrickLinks :many
+SELECT l.id, l.trick_id, l.kind, l.url, l.label, l.created_at, l.created_by, l.start_seconds, l.is_public FROM trick_links l
+WHERE l.trick_id = $1 AND (l.created_by = $2 OR (l.is_public AND NOT EXISTS (
+    SELECT FROM trick_links mine
+    WHERE mine.trick_id = l.trick_id AND mine.created_by = $2 AND NOT mine.is_public
+      AND mine.kind = l.kind AND mine.url = l.url
+)))
+ORDER BY l.kind, l.created_at, l.id
+`
+
+type ListVisibleTrickLinksParams struct {
+	TrickID   pgtype.UUID `json:"trick_id"`
+	CreatedBy pgtype.UUID `json:"created_by"`
+}
+
+// A merge can leave both a public and personal copy. Show the viewer's
+// own label and cue once, including when copying the visible links.
+func (q *Queries) ListVisibleTrickLinks(ctx context.Context, arg ListVisibleTrickLinksParams) ([]TrickLink, error) {
+	rows, err := q.db.Query(ctx, listVisibleTrickLinks, arg.TrickID, arg.CreatedBy)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TrickLink{}
+	for rows.Next() {
+		var i TrickLink
+		if err := rows.Scan(
+			&i.ID,
+			&i.TrickID,
+			&i.Kind,
+			&i.Url,
+			&i.Label,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.StartSeconds,
+			&i.IsPublic,
 		); err != nil {
 			return nil, err
 		}
@@ -118,7 +170,7 @@ func (q *Queries) ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]Tr
 const setTrickLinkStart = `-- name: SetTrickLinkStart :one
 UPDATE trick_links SET start_seconds = $3
 WHERE trick_id = $1 AND id = $2 AND kind = 'media'
-RETURNING id, trick_id, kind, url, label, created_at, created_by, start_seconds
+RETURNING id, trick_id, kind, url, label, created_at, created_by, start_seconds, is_public
 `
 
 type SetTrickLinkStartParams struct {
@@ -139,6 +191,7 @@ func (q *Queries) SetTrickLinkStart(ctx context.Context, arg SetTrickLinkStartPa
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.StartSeconds,
+		&i.IsPublic,
 	)
 	return i, err
 }

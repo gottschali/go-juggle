@@ -10,8 +10,10 @@ import {
   Stack,
   Text,
   TextInput,
+  Tooltip,
 } from '@mantine/core'
 import { matches, useForm } from '@mantine/form'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { DeleteIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -101,21 +103,35 @@ function LinkItem({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const [confirm, setConfirm] = useState(false)
   const remove = useMutation({
     mutationFn: () => removeTrickLink(trickId, link.id),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey }),
   })
   const removeButton = editable ? (
-    <ActionIcon
-      size="sm"
-      color={dangerColor}
-      aria-label={t('tricks.links.removeLink')}
-      onClick={() => remove.mutate()}
-      loading={remove.isPending}
-    >
-      <DeleteIcon size={14} />
-    </ActionIcon>
+    <>
+      <Tooltip label={t('tricks.links.removeLink')}>
+        <ActionIcon
+          size="lg"
+          color={dangerColor}
+          aria-label={t('tricks.links.removeLink')}
+          onClick={() => setConfirm(true)}
+          loading={remove.isPending}
+        >
+          <DeleteIcon size={14} />
+        </ActionIcon>
+      </Tooltip>
+      {confirm && (
+        <DeleteConfirmModal
+          opened
+          verb="remove"
+          what={link.label || link.url}
+          onClose={() => setConfirm(false)}
+          onConfirm={() => remove.mutateAsync()}
+        />
+      )}
+    </>
   ) : null
 
   if (link.kind === 'media' && !supportsStart(link)) {
@@ -219,6 +235,10 @@ function LinkItem({
   )
 }
 
+function formatSharedStart(url: string) {
+  const start = youtubeMedia(url)?.startSeconds
+  return start == null ? '' : formatClock(start)
+}
 export function AddLinkForm({
   trickId,
   onVideoAdded,
@@ -237,7 +257,7 @@ export function AddLinkForm({
       kind: (onVideoAdded ? 'media' : 'source') as LinkKind,
       url: sharedUrl ?? '',
       label: '',
-      start: '',
+      start: sharedUrl ? formatSharedStart(sharedUrl) : '',
     },
     onValuesChange: (values, previous) => {
       if (values.url === previous.url) return
@@ -362,8 +382,8 @@ export function AddLinkForm({
 
 /**
  * Sources are listed as links; images and supported videos render inline.
- * Removing a link and the add form are for edit mode (or the add button),
- * so a tap while reading cannot delete one.
+ * Personal links have their own controls, including on community tricks,
+ * and removal asks for confirmation.
  */
 export function TrickLinks({
   trick,
@@ -384,6 +404,7 @@ export function TrickLinks({
   const sources = links.filter((l) => l.kind === 'source')
   if (links.length === 0 && !trick.owned && !user) return null
   const editable = trick.owned && editing
+  const canPaste = trick.owned || trick.community
 
   return (
     <Stack gap={4}>
@@ -404,10 +425,10 @@ export function TrickLinks({
           key={user.id + trick.id}
           userId={user.id}
           trickId={trick.id}
-          onPaste={trick.owned ? setPasting : undefined}
+          onPaste={canPaste ? setPasting : undefined}
         />
       )}
-      {pasting && trick.owned && (
+      {pasting && canPaste && (
         <Modal opened onClose={() => setPasting(undefined)} title={t(`clips.${pasting}`)} centered>
           <Stack gap="xs">
             <Text size="sm">{t('clips.linkVisibility')}</Text>
@@ -422,12 +443,12 @@ export function TrickLinks({
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
           {media.map((l) => (
-            <LinkItem key={l.id} trickId={trick.id} link={l} editable={editable} />
+            <LinkItem key={l.id} trickId={trick.id} link={l} editable={!!l.private || editable} />
           ))}
         </SimpleGrid>
       ) : null}
       {sources.map((l) => (
-        <LinkItem key={l.id} trickId={trick.id} link={l} editable={editable} />
+        <LinkItem key={l.id} trickId={trick.id} link={l} editable={!!l.private || editable} />
       ))}
       {links.length === 0 && editable ? (
         <Text size="xs" c="dimmed">

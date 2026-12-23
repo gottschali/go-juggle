@@ -57,7 +57,7 @@ func (q *Queries) CopyTrickTagsTo(ctx context.Context, arg CopyTrickTagsToParams
 
 const countCommunityMergeImpact = `-- name: CountCommunityMergeImpact :one
 SELECT
-    (SELECT count(*) FROM trick_links WHERE trick_id = $1::uuid) AS links,
+    (SELECT count(*) FROM trick_links WHERE is_public AND trick_id = $1::uuid) AS links,
     (SELECT count(*) FROM trick_references WHERE deleted_at IS NULL
       AND (from_trick_id = $1::uuid OR to_trick_id = $1::uuid)) AS trick_references,
     (SELECT count(*) FROM trick_list_items i JOIN trick_lists l ON l.id = i.trick_list_id
@@ -589,7 +589,7 @@ SET trick_id = $1::uuid
 WHERE l.trick_id = $2::uuid
   AND NOT EXISTS (
       SELECT 1 FROM trick_links o
-      WHERE o.trick_id = $1::uuid AND o.kind = l.kind AND o.url = l.url
+      WHERE o.trick_id = $1::uuid AND o.kind = l.kind AND o.url = l.url AND o.is_public = l.is_public AND (l.is_public OR o.created_by = l.created_by)
   )
 `
 

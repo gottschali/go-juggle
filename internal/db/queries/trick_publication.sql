@@ -36,9 +36,14 @@ SET owner_id = sqlc.arg(community), created_by = sqlc.arg(community), updated_by
 WHERE id = sqlc.arg(id) AND owner_id = sqlc.arg(author) AND visibility = 'private' AND deleted_at IS NULL
 RETURNING *;
 
--- name: SetTrickLinkCreator :exec
-UPDATE trick_links SET created_by = sqlc.arg(creator)
-WHERE trick_id = sqlc.arg(trick_id);
+-- name: PublishTrickLinks :exec
+UPDATE trick_links SET created_by = sqlc.arg(community), is_public = true
+WHERE trick_id = sqlc.arg(trick_id) AND created_by = sqlc.arg(author)
+  AND id = ANY(sqlc.arg(selected)::uuid[]);
+
+-- name: WithdrawTrickLinks :exec
+UPDATE trick_links SET created_by = sqlc.arg(author), is_public = false
+WHERE trick_id = sqlc.arg(trick_id) AND is_public;
 
 -- name: SetTrickReferenceCreator :exec
 UPDATE trick_references SET created_by = sqlc.arg(creator)

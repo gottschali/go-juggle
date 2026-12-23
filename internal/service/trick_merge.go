@@ -212,6 +212,12 @@ func mergeTrickData(ctx context.Context, q *dbgen.Queries, owner, target pgtype.
 		return err
 	}
 	for _, src := range sources {
+		if err := q.MoveTrickLinks(ctx, dbgen.MoveTrickLinksParams{Target: target, Source: src}); err != nil {
+			return fmt.Errorf("trick merge: move links: %w", err)
+		}
+		if err := q.DeleteTrickLinksOf(ctx, src); err != nil {
+			return fmt.Errorf("trick merge: drop duplicate links: %w", err)
+		}
 		if moveRelationships {
 			if err := moveTrickRelationships(ctx, q, owner, target, src, now); err != nil {
 				return err
@@ -251,12 +257,6 @@ func compareUUIDs(a, b pgtype.UUID) int {
 }
 
 func moveTrickRelationships(ctx context.Context, q *dbgen.Queries, owner, target, source pgtype.UUID, now pgtype.Timestamptz) error {
-	if err := q.MoveTrickLinks(ctx, dbgen.MoveTrickLinksParams{Target: target, Source: source}); err != nil {
-		return fmt.Errorf("trick merge: move links: %w", err)
-	}
-	if err := q.DeleteTrickLinksOf(ctx, source); err != nil {
-		return fmt.Errorf("trick merge: drop duplicate links: %w", err)
-	}
 	if err := q.MoveTrickReferences(ctx, dbgen.MoveTrickReferencesParams{Target: target, Source: source}); err != nil {
 		return fmt.Errorf("trick merge: move references: %w", err)
 	}

@@ -31,7 +31,8 @@ import {
 } from '@gojuggle/video-tracker-react'
 import { DownloadIcon, LayersIcon, PlayIcon, RemoveIcon, UploadIcon, WarningIcon } from '../icons'
 import { span, stamp } from '../lib/practice/format'
-import { downloadBlob, loadLogo } from '../lib/practice/save'
+import { ClipExportModal } from './ClipExportModal'
+import { loadLogo } from '../lib/practice/save'
 import { FULL_CROP, type PracticeClip } from '../lib/practice/usePractice'
 import {
   dangerColor,
@@ -432,14 +433,15 @@ export default function VideoTrackerPanel({
     }
   }, [known, url, file, thumbCount])
 
-  const fullscreen = active && !!known && fullscreenChoice
+  const [exported, setExported] = useState<File>()
+  const fullscreen = active && !!known && fullscreenChoice && !exported
   const leaveFullscreen = useCallback(() => setFullscreenChoice(false), [])
   useFullscreen(root, fullscreen, leaveFullscreen)
   const setEditing = (editing: boolean) => {
     if (editing && !cropEditing && !isCropped(crop)) setCrop({ x: 0.15, y: 0.1, w: 0.7, h: 0.7 })
     setCropEditing(editing)
   }
-  usePracticeKeys('stopped', active && !phone && !!known, (action) => {
+  usePracticeKeys('stopped', active && !phone && !!known && !exported, (action) => {
     if (runReplayAction(action, player)) return
     if (action === 'crop') setEditing(!cropEditing)
     else if (action === 'draw') paint.setOn(!paint.on)
@@ -482,7 +484,7 @@ export default function VideoTrackerPanel({
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string>()
   // The analysed stretch with what was found drawn over it and the watermark, as the user sees it.
-  const downloadAnnotated = async () => {
+  const saveAnnotated = async () => {
     if (!result || !video.current) return
     setExporting(true)
     setExportError(undefined)
@@ -504,7 +506,9 @@ export default function VideoTrackerPanel({
             ink: overlayHandInk,
           }),
       })
-      downloadBlob(blob, `juggling-analysis-${stamp(new Date())}.mp4`)
+      setExported(
+        new File([blob], `juggling-analysis-${stamp(new Date())}.mp4`, { type: 'video/mp4' }),
+      )
     } catch (error) {
       setExportError(error instanceof Error ? error.message : String(error))
     } finally {
@@ -513,6 +517,7 @@ export default function VideoTrackerPanel({
   }
   return (
     <Stack gap="md">
+      {exported && <ClipExportModal clip={exported} onClose={() => setExported(undefined)} />}
       <Text maw={860}>{t('video.tracker.tracksBallsRecorded')}</Text>
       {clip && url === clip.url && (
         <Paper p="sm" maw={860}>
@@ -842,9 +847,9 @@ export default function VideoTrackerPanel({
                     variant="default"
                     leftSection={<DownloadIcon />}
                     loading={exporting}
-                    onClick={() => void downloadAnnotated()}
+                    onClick={() => void saveAnnotated()}
                   >
-                    {t('video.tracker.downloadVideo')}
+                    {t('common.save')}
                   </Button>
                 </Tooltip>
               </Group>

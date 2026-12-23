@@ -114,7 +114,7 @@ func (s *TrickService) publicationMatches(ctx context.Context, trick dbgen.Trick
 
 // Publish transfers the trick to the system account and records the
 // publication in the same transaction as the transfer and quota checks.
-func (s *TrickService) Publish(ctx context.Context, author dbgen.User, id pgtype.UUID, name, description string) (dbgen.Trick, error) {
+func (s *TrickService) Publish(ctx context.Context, author dbgen.User, id pgtype.UUID, name, description string, selected ...pgtype.UUID) (dbgen.Trick, error) {
 	if err := canPublish(author); err != nil {
 		return dbgen.Trick{}, err
 	}
@@ -150,6 +150,9 @@ func (s *TrickService) Publish(ctx context.Context, author dbgen.User, id pgtype
 		})
 		if err != nil {
 			return dbError("publication: transfer trick", err)
+		}
+		if err := q.PublishTrickLinks(ctx, dbgen.PublishTrickLinksParams{TrickID: id, Author: author.ID, Community: community, Selected: selected}); err != nil {
+			return err
 		}
 		if err := transferTrickCredits(ctx, q, id, community); err != nil {
 			return err
@@ -212,6 +215,9 @@ func (s *TrickService) WithdrawPublication(ctx context.Context, author pgtype.UU
 		if err != nil {
 			return dbError("publication: restore private owner", err)
 		}
+		if err := q.WithdrawTrickLinks(ctx, dbgen.WithdrawTrickLinksParams{TrickID: id, Author: author}); err != nil {
+			return err
+		}
 		return transferTrickCredits(ctx, q, id, author)
 	})
 	if err != nil {
@@ -233,9 +239,6 @@ func lockPublicationCommunity(ctx context.Context, q *dbgen.Queries) (pgtype.UUI
 }
 
 func transferTrickCredits(ctx context.Context, q *dbgen.Queries, id, creator pgtype.UUID) error {
-	if err := q.SetTrickLinkCreator(ctx, dbgen.SetTrickLinkCreatorParams{TrickID: id, Creator: creator}); err != nil {
-		return fmt.Errorf("publication: transfer links: %w", err)
-	}
 	if err := q.SetTrickReferenceCreator(ctx, dbgen.SetTrickReferenceCreatorParams{TrickID: id, Creator: creator}); err != nil {
 		return fmt.Errorf("publication: transfer references: %w", err)
 	}

@@ -18,9 +18,11 @@ On a trick, choose **Add video** to pick a clip from your gallery or record one 
 
 On Android, you can also [install Go Juggle](/help/install), select a video in your gallery and choose **Share → Go Juggle** when available. Pick the trick and save the clip. If Go Juggle isn’t listed, use **Choose from gallery** on the trick page.
 
-On Android, share an Instagram post or reel to the installed Go Juggle app. Choose a link if several are shown, select a trick you own and check who can see the link. **Add link** saves it without changing the trick’s visibility. If sharing isn’t available, copy the link and use **Add video → Paste video link**.
+On Android, share a YouTube video, Short, Instagram post or reel to Go Juggle. Pick a trick from your library and choose **Add link**. You can also use **Add video → Paste video link** on a trick.
 
-On a trick you own, **Paste video link** saves the URL with the trick. Everyone who can view the trick can read that URL.
+Links you add are private, even on community tricks. To remove one, tap the trash icon beside it and confirm. When publishing your trick, select only the links you want everyone to see. Anyone can open a selected link, including an unlisted video.
+
+In the Video tool, stop the replay, select a stretch and choose **Save**. Choose **Add to trick** to keep the clip on this device or **Download MP4** for a separate file. The camera keeps a rolling history in memory.
 
 ## Archive
 

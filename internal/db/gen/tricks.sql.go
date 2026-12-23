@@ -76,11 +76,11 @@ func (q *Queries) CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick
 
 const getBuiltinTrickForSeed = `-- name: GetBuiltinTrickForSeed :one
 SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop FROM tricks t
-LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
-    AND source.url = $1::text
+LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source' AND (source.is_public OR source.created_by = $1::uuid)
+    AND source.url = $2::text
 WHERE t.deleted_at IS NULL AND t.published_at IS NULL
   AND (
-    (t.owner_id = $2::uuid AND (t.name = $3::text OR source.id IS NOT NULL))
+    (t.owner_id = $1::uuid AND (t.name = $3::text OR source.id IS NOT NULL))
     OR (t.owner_id = $4::uuid AND t.visibility = 'public' AND source.id IS NOT NULL)
   )
 ORDER BY (source.id IS NOT NULL) DESC, t.visibility DESC, t.id
@@ -88,8 +88,8 @@ LIMIT 1
 `
 
 type GetBuiltinTrickForSeedParams struct {
-	SourceUrl string      `json:"source_url"`
 	OwnerID   pgtype.UUID `json:"owner_id"`
+	SourceUrl string      `json:"source_url"`
 	Name      string      `json:"name"`
 	Community pgtype.UUID `json:"community"`
 }
@@ -97,8 +97,8 @@ type GetBuiltinTrickForSeedParams struct {
 // User publications have a publication time even if the author deletes their account.
 func (q *Queries) GetBuiltinTrickForSeed(ctx context.Context, arg GetBuiltinTrickForSeedParams) (Trick, error) {
 	row := q.db.QueryRow(ctx, getBuiltinTrickForSeed,
-		arg.SourceUrl,
 		arg.OwnerID,
+		arg.SourceUrl,
 		arg.Name,
 		arg.Community,
 	)

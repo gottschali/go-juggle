@@ -86,11 +86,6 @@
   gap: var(--mantine-spacing-xs);
 }
 
-.saved {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
 
 .session {
   display: flex;

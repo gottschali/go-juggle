@@ -22,6 +22,7 @@ var constraintErrors = map[string]error{
 	"trick_withdrawn_from_community":            ErrCommunityWithdrawn,
 	"tricks_community_name_idx":                 ErrCommunityNameTaken,
 	"tricks_community_nameless_idx":             ErrCommunityPatternTaken,
+	"trick_links_personal_key":                  ErrLinkExists,
 	"trick_links_trick_id_kind_url_key":         ErrLinkExists,
 	"trick_references_unique_idx":               ErrReferenceExists,
 	"tags_owner_name_unique_idx":                ErrTagNameTaken,

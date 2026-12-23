@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { trickLabel, trickQueries } from '../api/tricks'
 import type { Trick } from '../api/types'
-import { useTrickVisibility } from '../hooks/useTrickVisibility'
-import { instagramMedia } from '../lib/media'
+import { instagramMedia, youtubeMedia } from '../lib/media'
 import { noun } from '../lib/noun'
 import { ErrorText } from './ErrorAlert'
 import { RequireSession } from './RequireSession'
@@ -54,8 +53,6 @@ export function InstagramShare({ links, onCancel, onSaved }: Props) {
   )
 }
 
-// Restrict the picker to existing editable tricks. Creating a trick or
-// picking a read-only community entry here would bypass the review step.
 function Destination({
   url,
   saving,
@@ -68,11 +65,11 @@ function Destination({
   const { t } = useTranslation()
   const tricks = useQuery(trickQueries.list())
   const [id, setId] = useState<string | null>(null)
-  const owned = tricks.data?.filter((trick) => trick.owned) ?? []
-  const selected = owned.find((trick) => trick.id === id)
+  const choices = tricks.data?.filter((trick) => trick.owned || trick.community) ?? []
+  const selected = choices.find((trick) => trick.id === id)
   if (tricks.error) return <ErrorText error={tricks.error} />
   if (!tricks.data) return <Loader />
-  if (!owned.length) return <Text>{t('instagramShare.empty')}</Text>
+  if (!choices.length) return <Text>{t('instagramShare.empty')}</Text>
   return (
     <>
       <Select
@@ -82,7 +79,7 @@ function Destination({
         disabled={saving}
         value={id}
         onChange={setId}
-        data={owned.map((trick) => ({ value: trick.id, label: trickLabel(trick) }))}
+        data={choices.map((trick) => ({ value: trick.id, label: trickLabel(trick) }))}
       />
       {selected && <Review key={selected.id + url} trick={selected} url={url} onSaved={onSaved} />}
     </>
@@ -91,24 +88,21 @@ function Destination({
 
 function Review({ trick, url, onSaved }: { trick: Trick; url: string; onSaved: Props['onSaved'] }) {
   const { t } = useTranslation()
-  const visibility = useTrickVisibility(trick)
   const links = useQuery({ ...trickQueries.links(trick.id), refetchOnMount: 'always' })
-  const error = visibility.error ?? links.error
+  const error = links.error
   if (error) return <ErrorText error={error} />
-  if (!visibility.ready || !links.data || links.isFetching) return <Loader />
+  if (!links.data || links.isFetching) return <Loader />
+  const yt = youtubeMedia(url)
   const duplicate = links.data.some(
     (link) =>
-      link.kind === 'media' && instagramMedia(link.url)?.postId === instagramMedia(url)?.postId,
+      link.kind === 'media' &&
+      (yt
+        ? youtubeMedia(link.url)?.id === yt.id
+        : instagramMedia(link.url)?.postId === instagramMedia(url)?.postId),
   )
   return (
     <>
-      <Text size="sm">
-        {visibility.publicLink
-          ? t('instagramShare.public')
-          : visibility.sharedListId
-            ? t('instagramShare.shared')
-            : t('instagramShare.private')}
-      </Text>
+      <Text size="sm">{t('clips.linkVisibility')}</Text>
       {duplicate ? (
         <Text role="status">{t('instagramShare.duplicate')}</Text>
       ) : (

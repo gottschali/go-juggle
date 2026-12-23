@@ -1,7 +1,14 @@
 import 'fake-indexeddb/auto'
 import { QueryClient } from '@tanstack/react-query'
 import { expect, it } from 'vitest'
-import { clearClips, moveGuestClips, clipQueries, deleteClip, saveClip } from './localClips'
+import {
+  clearClips,
+  moveGuestClips,
+  moveTrickClips,
+  clipQueries,
+  deleteClip,
+  saveClip,
+} from './localClips'
 import { isPersistedQuery } from './persistedQueries'
 
 const file = new File(['clip bytes'], 'camera-roll-42.webm', { type: 'video/webm' })
@@ -45,4 +52,14 @@ it('moves kept guest clips without replacing the account’s own copy', async ()
   await moveGuestClips('guest', 'member')
   expect(await read('guest', 't')).toEqual([])
   expect((await read('member', 't')).map((c) => c.label).sort()).toEqual(['Guest', 'Member'])
+})
+
+it('moves only this user’s clips to an existing community trick', async () => {
+  await saveClip('publisher', 'personal', file, 'A')
+  await saveClip('publisher', 'community', file, 'B')
+  await saveClip('reader', 'personal', file, 'C')
+  await moveTrickClips('publisher', 'personal', 'community')
+  expect(await read('publisher', 'personal')).toEqual([])
+  expect((await read('publisher', 'community')).map((c) => c.label).sort()).toEqual(['A', 'B'])
+  expect(await read('reader', 'personal')).toHaveLength(1)
 })

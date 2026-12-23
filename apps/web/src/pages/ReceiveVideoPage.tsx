@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { InstagramShare } from '../components/InstagramShare'
-import { sharedInstagramLinks } from '../lib/media'
+import { sharedVideoLinks } from '../lib/media'
 import { ClipEditor } from '../components/ClipEditor'
 import { libraryHref, trickHref } from '../lib/routes'
 
@@ -48,7 +48,7 @@ function ReceivedClip({ id }: { id: string }) {
           <Loader />
         ) : Array.isArray(video) ? (
           <InstagramShare
-            links={sharedInstagramLinks(video)}
+            links={sharedVideoLinks(video)}
             onCancel={close}
             onSaved={(trickId) => void navigate(trickHref(trickId), { replace: true })}
           />

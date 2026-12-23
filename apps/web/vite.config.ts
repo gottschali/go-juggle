@@ -395,7 +395,12 @@ export default defineConfig(({ mode }) => {
               url: 'url',
               text: 'text',
               title: 'title',
-              files: [{ name: 'video', accept: ['video/*'] }],
+              files: [
+                {
+                  name: 'video',
+                  accept: ['video/*', 'video/mp4', 'video/webm', 'video/quicktime', 'video/3gpp'],
+                },
+              ],
             },
           },
           icons: [

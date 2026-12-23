@@ -719,7 +719,9 @@ func (s *Seeder) animation(ctx context.Context, trick dbgen.Trick, want service.
 func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing, want []dbgen.TrickLink) (int, error) {
 	have := make(map[string]bool, len(existing))
 	for _, l := range existing {
-		have[string(l.Kind)+l.Url] = true
+		if l.IsPublic {
+			have[string(l.Kind)+l.Url] = true
+		}
 	}
 	added := 0
 	for _, l := range want {
@@ -728,7 +730,7 @@ func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing
 		}
 		id := NewUUID()
 		if _, err := s.Q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
-			ID: id, TrickID: trickID, Kind: l.Kind, Url: l.Url, Label: l.Label, CreatedAt: s.Now, CreatedBy: owner,
+			IsPublic: true, ID: id, TrickID: trickID, Kind: l.Kind, Url: l.Url, Label: l.Label, CreatedAt: s.Now, CreatedBy: owner,
 		}); err != nil {
 			return added, err
 		}

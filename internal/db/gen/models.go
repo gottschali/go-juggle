@@ -1271,6 +1271,7 @@ type TrickLink struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	CreatedBy    pgtype.UUID        `json:"created_by"`
 	StartSeconds pgtype.Int4        `json:"start_seconds"`
+	IsPublic     bool               `json:"is_public"`
 }
 
 type TrickList struct {

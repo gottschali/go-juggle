@@ -13,6 +13,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const privateLinks = http.get('/tricks/{id}/links', ({ response }) =>
+  response(200).json([
+    {
+      id: '01960000-0000-7000-8000-000000000204',
+      kind: 'media',
+      label: 'Practice',
+      url: 'https://youtube.com/shorts/abcdefghijk',
+      private: true,
+    },
+    {
+      id: '01960000-0000-7000-8000-000000000205',
+      kind: 'source',
+      label: 'Tutorial',
+      url: 'https://example.org/tutorial',
+      private: true,
+    },
+  ]),
+)
+
 const preview = http.get('/tricks/{id}/publication', ({ response }) =>
   response(200).json({
     name: 'Shower variation',
@@ -32,7 +51,7 @@ const dialogOf = async (canvasElement: HTMLElement) =>
 /** A suggested name and a nearby catalog entry help an author review a variation. */
 export const ReviewsCommunityMatch: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(preview)
+    msw.use(preview, privateLinks)
   },
   play: async ({ canvasElement }) => {
     const dialog = await dialogOf(canvasElement)
@@ -46,8 +65,10 @@ export const PublishesVariation: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
       preview,
+      privateLinks,
       http.post('/tricks/{id}/publication', async ({ request, response }) => {
         const body = await request.json()
+        await expect(body.publicLinkIds).toEqual(['01960000-0000-7000-8000-000000000205'])
         await expect(body.name).toBe('Shower variation')
         await expect(body.description).toBe('A higher third throw.')
         return response(200).json({
@@ -64,6 +85,10 @@ export const PublishesVariation: Story = {
   play: async ({ args, canvasElement, userEvent }) => {
     const dialog = await dialogOf(canvasElement)
     await dialog.findByDisplayValue('Shower variation')
+    const tutorial = await dialog.findByRole('checkbox', { name: /Tutorial/ })
+    await expect(tutorial).not.toBeChecked()
+    await expect(dialog.getByRole('checkbox', { name: /Practice/ })).not.toBeChecked()
+    await userEvent.click(tutorial)
     await userEvent.type(
       dialog.getByRole('textbox', { name: 'Public description' }),
       'A higher third throw.',

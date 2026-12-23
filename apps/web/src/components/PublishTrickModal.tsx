@@ -1,10 +1,23 @@
-import { Anchor, Button, Group, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import {
+  Anchor,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listQueries } from '../api/lists'
 import { publishTrick, trickLabel, trickQueries, mergeIntoCommunityTrick } from '../api/tricks'
 import type { PublicationPreview, Trick } from '../api/types'
+import { moveTrickClips } from '../lib/localClips'
+import { notifyFailure } from '../lib/notify'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { trickHref } from '../lib/routes'
 import { ErrorAlert } from './ErrorAlert'
 import { useTranslation } from 'react-i18next'
@@ -31,7 +44,10 @@ export function PublishTrickModal({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const user = useCurrentUser().data
   const preview = useQuery(trickQueries.publication(trick.id))
+  const links = useQuery({ ...trickQueries.links(trick.id), enabled: mode === 'publish' })
+  const [selected, setSelected] = useState<string[]>([])
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState(trick.description ?? '')
   const [target, setTarget] = useState<CommunityMatch | null>(null)
@@ -42,7 +58,12 @@ export function PublishTrickModal({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const publish = useMutation({
-    mutationFn: () => publishTrick(trick.id, { name: publicName, description }),
+    mutationFn: () =>
+      publishTrick(trick.id, {
+        name: publicName,
+        description,
+        ...(selected.length ? { publicLinkIds: selected } : {}),
+      }),
     onSuccess: (published) => {
       queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, published)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
@@ -53,7 +74,11 @@ export function PublishTrickModal({
   })
   const merge = useMutation({
     mutationFn: (targetId: string) => mergeIntoCommunityTrick(trick.id, targetId),
-    onSuccess: (merged) => {
+    onSuccess: async (merged) => {
+      if (user)
+        await moveTrickClips(user.id, trick.id, merged.id).catch((error) =>
+          notifyFailure(error, t('clips.moveFailed')),
+        )
       queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, merged)
       queryClient.setQueryData(trickQueries.detail(merged.id).queryKey, merged)
       queryClient.invalidateQueries()
@@ -162,6 +187,32 @@ export function PublishTrickModal({
                   maxLength={500}
                   autosize
                 />
+                {links.data?.some((link) => link.private) && (
+                  <Checkbox.Group
+                    label={t('tricks.publishTrick.shareLinks')}
+                    value={selected}
+                    onChange={setSelected}
+                  >
+                    <Stack mt="xs" gap="xs">
+                      {links.data
+                        .filter((link) => link.private)
+                        .map((link) => (
+                          <Checkbox
+                            key={link.id}
+                            disabled={publish.isPending}
+                            value={link.id}
+                            label={
+                              <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                                {link.label && <strong>{link.label} </strong>}
+                                {link.url}
+                              </Text>
+                            }
+                          />
+                        ))}
+                    </Stack>
+                  </Checkbox.Group>
+                )}
+                <ErrorAlert error={links.error} title={t('tricks.publishTrick.shareLinks')} />
                 <ErrorAlert
                   error={publish.error}
                   title={failedText('publish', t('tricks.theTrick'))}

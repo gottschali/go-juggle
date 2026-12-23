@@ -288,6 +288,29 @@ func (q *Queries) PublishTrick(ctx context.Context, arg PublishTrickParams) (Tri
 	return i, err
 }
 
+const publishTrickLinks = `-- name: PublishTrickLinks :exec
+UPDATE trick_links SET created_by = $1, is_public = true
+WHERE trick_id = $2 AND created_by = $3
+  AND id = ANY($4::uuid[])
+`
+
+type PublishTrickLinksParams struct {
+	Community pgtype.UUID   `json:"community"`
+	TrickID   pgtype.UUID   `json:"trick_id"`
+	Author    pgtype.UUID   `json:"author"`
+	Selected  []pgtype.UUID `json:"selected"`
+}
+
+func (q *Queries) PublishTrickLinks(ctx context.Context, arg PublishTrickLinksParams) error {
+	_, err := q.db.Exec(ctx, publishTrickLinks,
+		arg.Community,
+		arg.TrickID,
+		arg.Author,
+		arg.Selected,
+	)
+	return err
+}
+
 const recordTrickPublication = `-- name: RecordTrickPublication :exec
 INSERT INTO trick_publications (id, publisher_id, published_at) VALUES ($1, $2, $3)
 `
@@ -324,21 +347,6 @@ func (q *Queries) RememberPublishedTrickUse(ctx context.Context, arg RememberPub
 	return err
 }
 
-const setTrickLinkCreator = `-- name: SetTrickLinkCreator :exec
-UPDATE trick_links SET created_by = $1
-WHERE trick_id = $2
-`
-
-type SetTrickLinkCreatorParams struct {
-	Creator pgtype.UUID `json:"creator"`
-	TrickID pgtype.UUID `json:"trick_id"`
-}
-
-func (q *Queries) SetTrickLinkCreator(ctx context.Context, arg SetTrickLinkCreatorParams) error {
-	_, err := q.db.Exec(ctx, setTrickLinkCreator, arg.Creator, arg.TrickID)
-	return err
-}
-
 const setTrickReferenceCreator = `-- name: SetTrickReferenceCreator :exec
 UPDATE trick_references SET created_by = $1
 WHERE from_trick_id = $2 AND deleted_at IS NULL
@@ -351,6 +359,21 @@ type SetTrickReferenceCreatorParams struct {
 
 func (q *Queries) SetTrickReferenceCreator(ctx context.Context, arg SetTrickReferenceCreatorParams) error {
 	_, err := q.db.Exec(ctx, setTrickReferenceCreator, arg.Creator, arg.TrickID)
+	return err
+}
+
+const withdrawTrickLinks = `-- name: WithdrawTrickLinks :exec
+UPDATE trick_links SET created_by = $1, is_public = false
+WHERE trick_id = $2 AND is_public
+`
+
+type WithdrawTrickLinksParams struct {
+	Author  pgtype.UUID `json:"author"`
+	TrickID pgtype.UUID `json:"trick_id"`
+}
+
+func (q *Queries) WithdrawTrickLinks(ctx context.Context, arg WithdrawTrickLinksParams) error {
+	_, err := q.db.Exec(ctx, withdrawTrickLinks, arg.Author, arg.TrickID)
 	return err
 }
 

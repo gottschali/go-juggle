@@ -181,7 +181,7 @@ UPDATE tricks SET siteswap_id = $2 WHERE id = $1;
 -- name: GetBuiltinTrickForSeed :one
 -- User publications have a publication time even if the author deletes their account.
 SELECT t.* FROM tricks t
-LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source'
+LEFT JOIN trick_links source ON source.trick_id = t.id AND source.kind = 'source' AND (source.is_public OR source.created_by = sqlc.arg(owner_id)::uuid)
     AND source.url = sqlc.arg(source_url)::text
 WHERE t.deleted_at IS NULL AND t.published_at IS NULL
   AND (

@@ -155,7 +155,7 @@ type trickService interface {
 	PreviewPublication(ctx context.Context, author dbgen.User, id pgtype.UUID) (service.PublicationPreview, error)
 	UseCommunity(ctx context.Context, owner, source, target pgtype.UUID) (dbgen.Trick, error)
 	GetDetail(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
-	Publish(ctx context.Context, author dbgen.User, id pgtype.UUID, name, description string) (dbgen.Trick, error)
+	Publish(ctx context.Context, author dbgen.User, id pgtype.UUID, name, description string, selected ...pgtype.UUID) (dbgen.Trick, error)
 	WithdrawPublication(ctx context.Context, author, id pgtype.UUID) (dbgen.Trick, error)
 	Create(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
@@ -220,6 +220,7 @@ func toPublicationMatchBody(match service.PublicationMatch) publicationMatchBody
 }
 
 type linkBody struct {
+	Private      bool    `json:"private,omitempty"`
 	ID           ID      `json:"id"`
 	Kind         string  `json:"kind" enum:"source,media" doc:"source: where the trick is documented or taught; media: an animation or video of it"`
 	URL          string  `json:"url"`
@@ -228,7 +229,7 @@ type linkBody struct {
 }
 
 func toLinkBody(l dbgen.TrickLink) linkBody {
-	return linkBody{ID: ID(l.ID), Kind: string(l.Kind), URL: l.Url, Label: pgText(l.Label), StartSeconds: pgInt4Optional(l.StartSeconds)}
+	return linkBody{Private: !l.IsPublic, ID: ID(l.ID), Kind: string(l.Kind), URL: l.Url, Label: pgText(l.Label), StartSeconds: pgInt4Optional(l.StartSeconds)}
 }
 
 type referenceBody struct {
@@ -606,12 +607,13 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	}, func(ctx context.Context, input *struct {
 		ID   ID `path:"id"`
 		Body struct {
-			Name        string `json:"name" maxLength:"256" doc:"Proposed community name. Can be empty for a siteswap-only trick"`
-			Description string `json:"description" maxLength:"500" doc:"Public description. Required for a variation"`
+			PublicLinkIDs []ID   `json:"publicLinkIds,omitempty"`
+			Name          string `json:"name" maxLength:"256" doc:"Proposed community name. Can be empty for a siteswap-only trick"`
+			Description   string `json:"description" maxLength:"500" doc:"Public description. Required for a variation"`
 		}
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
-		trick, err := tricks.Publish(ctx, user, input.ID.UUID(), input.Body.Name, input.Body.Description)
+		trick, err := tricks.Publish(ctx, user, input.ID.UUID(), input.Body.Name, input.Body.Description, mapAll(input.Body.PublicLinkIDs, ID.UUID)...)
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 
