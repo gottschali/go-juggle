@@ -1,9 +1,9 @@
-import { Anchor, Button, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { goalQueries } from '../api/goals'
 import { openGoalColor } from '../colors'
-import { GoalIcon, PracticeLogIcon, TrickListsIcon } from '../icons'
+import { GoalIcon } from '../icons'
 import { goalSummary, sortGoals } from '../lib/goals'
 import { trickHref } from '../lib/routes'
 import { MilestoneMark } from './MilestoneMark'
@@ -61,36 +61,14 @@ function ClosestGoals() {
 }
 
 /**
- * The signed-in user's practice, first thing on their home page: the
- * streak and activity calendar, the goals closest to done, and the way to
- * log. Needs a session; signed out, the landing page shows a preview instead.
+ * The signed-in user's practice on their home page: the streak and
+ * activity calendar, and the goals closest to done. Needs a session.
  */
 export function YourPractice() {
   const { t } = useTranslation()
   return (
     <Stack gap="sm">
-      <Group justify="space-between">
-        <Title order={3}>{t('practice.practice')}</Title>
-        <Group gap="xs">
-          <Button
-            component={Link}
-            to="/apps/practice-log"
-            size="xs"
-            leftSection={<PracticeLogIcon size={14} />}
-          >
-            {t('common.logPractice')}
-          </Button>
-          <Button
-            component={Link}
-            to="/apps/lists"
-            size="xs"
-            variant="light"
-            leftSection={<TrickListsIcon size={14} />}
-          >
-            {t('common.trickLists')}
-          </Button>
-        </Group>
-      </Group>
+      <Title order={3}>{t('practice.practice')}</Title>
       <PracticeActivity />
       <ClosestGoals />
     </Stack>

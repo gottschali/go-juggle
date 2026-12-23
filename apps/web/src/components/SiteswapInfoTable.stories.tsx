@@ -1,7 +1,32 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within } from 'storybook/test'
-import { exampleInfo } from '../lib/landingExamples'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
+import type { SiteswapInfo } from '../api/types'
+
+/** Siteswap Info's result for 531. */
+const exampleInfo: SiteswapInfo = {
+  notation: '531',
+  name: '',
+  valid: true,
+  props: 3,
+  jugglers: 1,
+  period: 3,
+  max_height: 5,
+  is_prime: true,
+  is_excited: false,
+  states: ['111', '11001', '1011'],
+  normalized: '531',
+  is_normalized: true,
+  composition: ['531'],
+  site_orbits: ['51', '3'],
+  span: 6,
+  full_period: 6,
+  multiplex: 1,
+  inverse: '531',
+  dual: '531',
+  catches_per_period: 3,
+  difficulty: 2,
+}
 
 const meta = {
   component: SiteswapInfoTable,

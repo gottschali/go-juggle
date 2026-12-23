@@ -156,6 +156,8 @@ export { DotsThreeVerticalIcon as MoreIcon } from '@phosphor-icons/react/dist/ic
 // Practice
 export { HashIcon as CatchesIcon } from '@phosphor-icons/react/dist/icons/Hash'
 export { WatchIcon as DurationIcon } from '@phosphor-icons/react/dist/icons/Watch'
+/** A smartwatch, as the watch integration shows it. */
+export { WatchIcon as SmartwatchIcon } from '@phosphor-icons/react/dist/icons/Watch'
 // A trick's tempo: catches per unit of time, which converts one metric into the other.
 export { GaugeIcon as RateIcon } from '@phosphor-icons/react/dist/icons/Gauge'
 export { TimerIcon } from '@phosphor-icons/react/dist/icons/Timer'

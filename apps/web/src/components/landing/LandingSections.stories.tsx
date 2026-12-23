@@ -1,20 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
-import { ElsewhereSection, LearnSection } from './LandingSections'
+import { ElsewhereSection, PillarsSection, TrainingSection } from './LandingSections'
 
 const meta = {
-  component: LearnSection,
+  component: PillarsSection,
   tags: ['ai-generated'],
-} satisfies Meta<typeof LearnSection>
+} satisfies Meta<typeof PillarsSection>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** On the signed-in home page: the section's links, without a preview. */
-export const WithoutPreview: Story = {}
+/** The three things Go Juggle is made of, each feature a link to its app. */
+export const Pillars: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Smartwatch integration' })).toHaveAttribute(
+      'href',
+      '/watch',
+    )
+  },
+}
 
-/** On the landing page: the links with the tools' preview beside them. */
-export const WithPreview: Story = { args: { withPreview: true } }
+/** A titled list of features, some with two icons. */
+export const Training: Story = { render: () => <TrainingSection /> }
 
 /** What Go Juggle leaves to other sites, with what is planned behind a toggle. */
 export const WhatItIsNot: Story = {
