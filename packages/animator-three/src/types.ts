@@ -1,7 +1,9 @@
 import type * as THREE from 'three'
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import type { Sim, Vec3 } from '@gojuggle/animator-core'
-import type { Rig } from './rig'
+import type { PropType } from './props'
+
+export type { PropType } from './props'
 
 /**
  * One orbit trace, drawn as a wide `Line2` (screen-space linewidth, unlike the
@@ -21,8 +23,6 @@ export interface ThreeState {
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
-  grid: THREE.GridHelper
-  rig: Rig
   hands: THREE.Mesh[]
   balls: THREE.Mesh[]
   traces: TraceEntry[]
@@ -33,54 +33,63 @@ export interface Layers {
   hands: boolean
   traces: boolean
   body: boolean
-  floor: boolean
 }
 
-/** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
-export type PropType = 'ball' | 'ring' | 'club' | 'teapot'
+/**
+ * An axis in the throwing hand's frame, as in Varkor's rotation notation:
+ * `x` points out to the throwing hand's side, `y` up, `z` forward. Being the
+ * hand's, a left hand's throw is the right hand's mirrored.
+ */
+export type SpinAxis = 'x' | 'y' | 'z'
+
+/** A direction along a SpinAxis: `+z` forward, `-z` back to the juggler. */
+export type SpinDirection = `${'+' | '-'}${SpinAxis}`
 
 /**
- * Rotation axis in juggling terms (Varkor's notation axes):
- * `x` = left-right, `y` = up-down, `z` = front-back, `none` = no spin (flat).
- * The renderer maps these to scene axes and derives a sensible rest pose per
- * prop type, so e.g. a club spinning about `y` is drawn as a helicopter. A
- * plain ball is symmetric and ignores the axis entirely.
+ * How a prop leaves the hand and turns in the air (Varkor's notation:
+ * `{ orient: '+z', axis: 'x' }` is `zx`, a club's normal throw).
+ *
+ * - `orient`: where the prop's symmetry axis points at release: a club's
+ *   body, the face of a ring.
+ * - `axis`: what it turns around; none for a flat (no spin).
+ * - Normal turning is the top toward the juggler (`x`), the inner side toward
+ *   the juggler (`y`), or the top inward (`z`). `reverse` turns the other
+ *   way, and so does a negative `orient` (both cancel out, as in Varkor's).
+ * - `turns`: whole or half turns in the air, the same for every throw of
+ *   height 2 or more; `'auto'` (the default) from the throw's height, a 3 a
+ *   single and a 5 a double.
  */
-export type SpinAxis = 'x' | 'y' | 'z' | 'none'
-
-/**
- * One prop's spin: which axis it rotates about and whether the direction is
- * reversed (Varkor's `-` second letter). Turn count follows the throw height
- * (a 3 single, a 5 double). Global per prop type today; per-throw-event later.
- */
-export interface SpinSpec {
-  axis: SpinAxis
-  reverse: boolean
+export interface Spin {
+  orient: SpinDirection
+  axis?: SpinAxis
+  reverse?: boolean
+  turns?: number | 'auto'
 }
 
 /** Per-prop override of the global defaults, keyed by ball id in PropStyle.overrides. */
 export interface PropOverride {
   type?: PropType
-  /** CSS color string; overrides the ball's orbit-derived default color. */
+  /** CSS color string; overrides the ball's default color (PropStyle.colorBy). */
   color?: string
-  /** Rotation axis + direction for just this prop; overrides the type's global spin. */
-  spin?: SpinSpec
+  /** Spin for just this prop; overrides the one for its type. */
+  spin?: Spin
 }
 
 /**
  * Appearance of the props (and their orbit traces). `type` is the global
- * default shape and `colors` the default per-orbit palette (cycled by a ball's
- * orbit index so same-orbit balls match by default); `overrides` swaps the
- * shape and/or color of an individual ball by id. `ringSpin`/`clubSpin` pick
- * the rotation axis + direction for whichever balls resolve to that type.
- * Non-'ball' props are drawn oriented from the sim's spin channel; balls stay
- * unoriented.
+ * default shape and `colors` the default palette, cycled by a ball's orbit
+ * index so same-orbit balls match (or by its id, `colorBy: 'prop'`, so each
+ * prop has its own color); `overrides` swaps the
+ * shape and/or color of an individual ball by id. `spins` picks the spin for
+ * whichever balls resolve to a type, the type's own default (PROPS) where it
+ * has none. A ball is symmetric and never turned.
  */
 export interface PropStyle {
   type: PropType
-  ringSpin: SpinSpec
-  clubSpin: SpinSpec
+  spins?: Partial<Record<PropType, Spin>>
   colors: string[]
+  /** What picks a prop's default color from `colors`: its orbit (the default), or the prop itself. */
+  colorBy?: 'orbit' | 'prop'
   overrides: Record<number, PropOverride>
 }
 
@@ -101,10 +110,6 @@ export interface CamState {
  * the app; DEFAULT_PALETTE otherwise.
  */
 export interface ScenePalette {
-  /** The juggler's clothes. */
-  clothes: string
-  /** The juggler's head, forearms and feet. */
-  skin: string
   /** The hand pads, seen while a hand is empty. */
   hands: string
   /** Choreography-editor handles, by kind. */
@@ -118,18 +123,16 @@ export interface MountOpts {
   tempo: number
   /** Wall-clock playback multiplier, independent of `tempo`'s physical pace. */
   speed: number
-  walk: number
   playing: boolean
   layers: Layers
   /** Prop shape + per-orbit color palette; re-read on setOpts (geometry rebuilt only on a type change). */
   prop: PropStyle
   /** The scene's colors; re-read on setOpts. */
   palette: ScenePalette
-  follow: boolean
   overlay: boolean
   /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */
   background: string
-  /** Selects the floor grid's light/dark palette; independent of `background` since the grid has no page-level equivalent to match. */
+  /** Selects the editor's light/dark rim and grid color; independent of `background`. */
   dark: boolean
   /**
    * Debug overlays: a scene-origin coordinate-axes gizmo, plus each dwell
@@ -144,10 +147,31 @@ export interface MountOpts {
    * input's beat.
    */
   onBeat?: (beat: number) => void
+  /**
+   * URL of the rigged humanoid glTF the juggler is drawn with (a Mixamo-style
+   * bone set, see mannequin.ts). Read once at mount. Until it has loaded, or
+   * without one, only the hand pads are drawn.
+   */
+  figureUrl?: string
+  /**
+   * The prop shown as selected, by its ball id: its whole path over the loop
+   * is drawn and the other props and their traces fade. Null or left out for none.
+   */
+  selectedProp?: number | null
+  /**
+   * The stretch of the selected prop's path to draw, from and to sim beats
+   * (one hold and the throw after it, say); null or left out for its whole loop.
+   */
+  selectedSpan?: [number, number] | null
+  /**
+   * Called when the scene is clicked or tapped without a drag, with the prop
+   * nearest the pointer, or null where none is near. Left out, a click picks nothing.
+   */
+  onPickProp?: (id: number | null) => void
 }
 
 /** Fixed camera viewpoints a host can cycle through. 'front' re-frames to fit the sim. */
-export type CameraView = 'front' | 'bird' | 'frog' | 'pov'
+export type CameraView = 'front' | 'side' | 'bird' | 'frog' | 'pov'
 
 export type EditorPointKind = 'thr' | 'cat' | 'carryVia' | 'emptyVia'
 
@@ -175,8 +199,32 @@ export interface EditorState {
   windowBeats?: number
   /** Id of the currently-selected point (from the host's editor panel); rendered enlarged/haloed. */
   selectedId?: string | null
+  /**
+   * A grid's cell in cm: drawn in the plane points are dragged in, and the
+   * drags snap to it. Left out or 0, no grid.
+   */
+  grid?: number
   /** Fired once on drag start (pos unchanged, acts as selection) and on every drag move. */
   onMove(id: string, pos: Vec3): void
+  /**
+   * Fired on a click on a hand path, where the host may add a point; left
+   * out, the paths offer none.
+   */
+  onAddPoint?(spot: EditorPathSpot): void
+}
+
+/** The way a point added on a hand path shapes: the hold before a throw, or the empty way after it. */
+export type ViaPart = 'carryVia' | 'emptyVia'
+
+/** A spot on a hand path the pointer picked (EditorState.onAddPoint). */
+export interface EditorPathSpot {
+  hand: 0 | 1
+  /** The sim beat of the throw of the event whose way it is on. */
+  beat: number
+  part: ViaPart
+  pos: Vec3
+  /** When the hand passes it, as a fraction of its part's time (ChoreoEvent's carryT, emptyT). */
+  t: number
 }
 
 /** One scene-space warning marker (a billboarded caution icon) the editor overlay can pin. */
@@ -184,6 +232,16 @@ export interface WarningMarker {
   pos: Vec3
   /** Violation kind (reach/collision/...); shown as a legend, not rendered per-glyph. */
   kind: string
+}
+
+/** The playback clock against the sim's loop, in beats. */
+export interface AnimatorTiming {
+  /** The clock, from the loop's start: 0 to loopBeats. */
+  beat: number
+  /** The whole loop, after which every prop is back where it began. */
+  loopBeats: number
+  /** One period of the hands' movement: the shortest stretch that repeats with the props told apart by nothing but place. */
+  pathBeats: number
 }
 
 export interface AnimatorThreeHandle {
@@ -203,9 +261,16 @@ export interface AnimatorThreeHandle {
   /** Resets every ball's trace buffer without touching the current sim. */
   clearTraces(): void
   /** Nudges the playback clock by one beat; a no-op while playing. */
-  stepBeats(dir: 1 | -1, tempo: number): void
+  stepBeats(dir: 1 | -1): void
   /** Nudges the playback clock by a fixed small time step; a no-op while playing. */
   stepFrame(dir: 1 | -1): void
+  /**
+   * Puts the playback clock at a beat of the loop (taken modulo its length),
+   * for a host that drives the time itself; playing on moves it from there.
+   */
+  seekBeats(beats: number): void
+  /** Where the clock is, and the loop's lengths; null before there is a sim. */
+  timing(): AnimatorTiming | null
   /** Re-frames the camera on the current sim, same as the built-in double-click reset. */
   resetCamera(): void
   /** Moves the camera (damped) to a fixed preset viewpoint; 'front' re-frames on the sim like resetCamera. */

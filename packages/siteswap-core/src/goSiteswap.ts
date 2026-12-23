@@ -59,6 +59,8 @@ export interface GoSiteswapApi {
   slide(pattern: string): RawResult | Promise<RawResult>
   sprung(pattern: string, filler: number): RawResult | Promise<RawResult>
   desprung(pattern: string, filler: number): RawResult | Promise<RawResult>
+  /** The throws, a siteswap or not, in an order that juggles, with where each came from. */
+  rearrange(throws: string): RawResult | Promise<RawResult>
   /** Valid patterns that begin with a typed prefix, within some constraints. */
   complete(paramsJson: string): RawResult | Promise<RawResult>
   /** A vanilla siteswap in Prechac notation for some jugglers, or a Prechac pattern as a siteswap. */
@@ -111,6 +113,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   slide: true,
   sprung: true,
   desprung: true,
+  rearrange: true,
   complete: true,
   prechac: true,
   derive: true,

@@ -24,8 +24,62 @@ func TestEncodeAnimation(t *testing.T) {
 		"a tempo too fast":        {Tempo: new(9.0)},
 		"a negative dwell":        {DwellPct: new(-1.0)},
 		"no speed at all":         {Speed: new(0.0)},
+		"an unknown multiplex":    {Multiplex: new("diagonal")},
+		"a throw that is no key":  {Throws: map[string]BeatStyle{"first": {Throw: new("claw")}}},
+		"a throw in no style":     {Throws: map[string]BeatStyle{"2.1": {Throw: new("flip")}}},
+		"an unknown catch style":  {CatchStyle: new("flip")},
 	} {
 		_, err := EncodeAnimation(&bad)
+		assert.ErrorIs(t, err, ErrInvalidAnimation, name)
+	}
+}
+
+func TestEncodeAnimationMultiplex(t *testing.T) {
+	a := &TrickAnimation{Multiplex: new("side"), CatchStyle: new("claw"), Throws: map[string]BeatStyle{"0.1": {Multiplex: new("stacked"), Throw: new("penguin")}}}
+	raw := must.OK(EncodeAnimation(a))(t)
+	assert.JSONEq(t, `{"multiplex":"side","catchStyle":"claw","throws":{"0.1":{"multiplex":"stacked","throw":"penguin"}}}`, string(raw))
+	assert.Equal(t, a, DecodeAnimation(raw))
+	assert.NotNil(t, must.OK(EncodeAnimation(&TrickAnimation{Throws: map[string]BeatStyle{"2.0": {Catch: new("claw")}}}))(t),
+		"styled throws alone are settings")
+	inverted := &TrickAnimation{Throws: map[string]BeatStyle{"1.0": {Throw: new("inverted"), Catch: new("inverted")}}}
+	assert.Equal(t, inverted, DecodeAnimation(must.OK(EncodeAnimation(inverted))(t)), "an inverted throw and catch are kept")
+}
+
+// cascadeChoreo is the cascade's hands as a choreography of the trick's own.
+func cascadeChoreo() *Choreo {
+	slot := func(s float64) ChoreoSlot {
+		return ChoreoSlot{
+			Thr: []float64{s * 7, 0, 100}, Cat: []float64{s * 33, 0, 100},
+			CarryVia: [][]float64{}, EmptyVia: [][]float64{{s * 22, 0, 108}},
+		}
+	}
+	return &Choreo{Period: 2, Events: [][]ChoreoSlot{{slot(1)}, {slot(-1)}}}
+}
+
+func TestEncodeAnimationModifiersAndChoreo(t *testing.T) {
+	a := &TrickAnimation{Modifiers: []string{"reverse", "inverted"}, Choreo: cascadeChoreo()}
+	a.Choreo.Events[0][0].CatchPose = new("claw")
+	a.Choreo.Events[0][0].EmptyT = []float64{0.4}
+	raw := must.OK(EncodeAnimation(a))(t)
+	assert.Equal(t, a, DecodeAnimation(raw))
+	assert.NotNil(t, must.OK(EncodeAnimation(&TrickAnimation{Modifiers: []string{"claw"}}))(t), "modifiers alone are settings")
+
+	bad := map[string]func(c *TrickAnimation){
+		"a modifier that is no key": func(c *TrickAnimation) { c.Modifiers = []string{"Reverse!"} },
+		"a modifier twice":          func(c *TrickAnimation) { c.Modifiers = []string{"claw", "claw"} },
+		"an odd period":             func(c *TrickAnimation) { c.Choreo.Period = 3 },
+		"one hand":                  func(c *TrickAnimation) { c.Choreo.Events = c.Choreo.Events[:1] },
+		"slots not period/2":        func(c *TrickAnimation) { c.Choreo.Period = 4 },
+		"a point of two numbers":    func(c *TrickAnimation) { c.Choreo.Events[0][0].Thr = []float64{1, 2} },
+		"a point out of reach":      func(c *TrickAnimation) { c.Choreo.Events[1][0].EmptyVia = [][]float64{{0, 0, 9000}} },
+		"an unknown pose":           func(c *TrickAnimation) { c.Choreo.Events[1][0].ThrowPose = new("flip") },
+		"a time for no point":       func(c *TrickAnimation) { c.Choreo.Events[0][0].CarryT = []float64{0.5} },
+		"a time past the end":       func(c *TrickAnimation) { c.Choreo.Events[0][0].EmptyT = []float64{1} },
+	}
+	for name, spoil := range bad {
+		c := &TrickAnimation{Choreo: cascadeChoreo()}
+		spoil(c)
+		_, err := EncodeAnimation(c)
 		assert.ErrorIs(t, err, ErrInvalidAnimation, name)
 	}
 }

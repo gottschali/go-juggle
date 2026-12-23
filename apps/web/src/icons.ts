@@ -10,6 +10,11 @@ import type { Icon } from '@phosphor-icons/react'
 import { AndroidLogoIcon } from '@phosphor-icons/react/dist/icons/AndroidLogo'
 import { AppleLogoIcon } from '@phosphor-icons/react/dist/icons/AppleLogo'
 import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
+import { BirdIcon } from '@phosphor-icons/react/dist/icons/Bird'
+import { BugIcon } from '@phosphor-icons/react/dist/icons/Bug'
+import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
+import { VideoCameraIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+import { cameraViewIcon, FrontFigureIcon, SideFigureIcon } from './components/CameraViewIcons'
 import { CompassIcon } from '@phosphor-icons/react/dist/icons/Compass'
 import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
 import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/icons/GoogleChromeLogo'
@@ -242,20 +247,43 @@ export { SparkleIcon as FillIcon } from '@phosphor-icons/react/dist/icons/Sparkl
 
 // The pattern animator's controls
 export { SpeedometerIcon as SpeedIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
-export { PersonSimpleWalkIcon as SlowMotionIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
-export { LightningIcon as VeryFastIcon } from '@phosphor-icons/react/dist/icons/Lightning'
 export { HandGrabbingIcon as DwellIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
-export { ThermometerHotIcon as HotPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
-export { ThermometerColdIcon as ColdPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
 export { StackIcon as LayersIcon } from '@phosphor-icons/react/dist/icons/Stack'
-export { PaletteIcon as PropColorsIcon } from '@phosphor-icons/react/dist/icons/Palette'
-export { PaintBrushIcon as TrailsIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
+// Phosphor's brush alone doesn't say what is painted, so this one is drawn.
+export { TrailsIcon } from './components/TrailsIcon'
 export { CrosshairIcon as ResetCameraIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
-export { CameraIcon as SnapshotIcon } from '@phosphor-icons/react/dist/icons/Camera'
-export { VideoCameraIcon as FrontViewIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
-export { BirdIcon as BirdViewIcon } from '@phosphor-icons/react/dist/icons/Bird'
-export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
-export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
+// The animator's expert panels: the events on a timeline, a clip beside the animation.
+export { ChartBarHorizontalIcon as TimelineIcon } from '@phosphor-icons/react/dist/icons/ChartBarHorizontal'
+export { SquareSplitHorizontalIcon as CompareClipIcon } from '@phosphor-icons/react/dist/icons/SquareSplitHorizontal'
+export { LinkSimpleIcon as ClipLinkIcon } from '@phosphor-icons/react/dist/icons/LinkSimple'
+// The animator's camera views: what the camera sees, with a camera in the corner.
+export const FrontViewIcon = cameraViewIcon('FrontViewIcon', FrontFigureIcon, VideoCameraIcon)
+export const SideViewIcon = cameraViewIcon('SideViewIcon', SideFigureIcon, VideoCameraIcon)
+export const JugglersViewIcon = cameraViewIcon('JugglersViewIcon', EyeIcon, VideoCameraIcon)
+export const FrogViewIcon = cameraViewIcon('FrogViewIcon', BugIcon, VideoCameraIcon)
+export const BirdViewIcon = cameraViewIcon('BirdViewIcon', BirdIcon, VideoCameraIcon)
+export { ArrowsCounterClockwiseIcon as ReverseModifierIcon } from '@phosphor-icons/react/dist/icons/ArrowsCounterClockwise'
+export { ArrowBendRightDownIcon as CrossunderMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowBendRightDown'
+export { ArrowLineUpIcon as MiddlecolumnMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowLineUp'
+export { ArrowBendRightUpIcon as CrossoverMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowBendRightUp'
+export { ArrowLineDownIcon as SlamMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowLineDown'
+export { HandTapIcon as TapMoveIcon } from '@phosphor-icons/react/dist/icons/HandTap'
+export { HandSwipeLeftIcon as DragMoveIcon } from '@phosphor-icons/react/dist/icons/HandSwipeLeft'
+export { ArrowsSplitIcon as SplitMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowsSplit'
+export { CircleIcon as CircleMoveIcon } from '@phosphor-icons/react/dist/icons/Circle'
+export { CircleDashedIcon as CircleroundMoveIcon } from '@phosphor-icons/react/dist/icons/CircleDashed'
+export { HandDepositIcon as HandoverMoveIcon } from '@phosphor-icons/react/dist/icons/HandDeposit'
+export { HandArrowUpIcon as PeakcatchMoveIcon } from '@phosphor-icons/react/dist/icons/HandArrowUp'
+export { ArrowUUpLeftIcon as BehindbackMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
+export { InfinityIcon as MillsthrowMoveIcon } from '@phosphor-icons/react/dist/icons/Infinity'
+export { SwapIcon as SwitcharmsMoveIcon } from '@phosphor-icons/react/dist/icons/Swap'
+export { ArrowsDownUpIcon as ArmswapMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowsDownUp'
+export { IntersectIcon as WimpyMoveIcon } from '@phosphor-icons/react/dist/icons/Intersect'
+export { ArrowCounterClockwiseIcon as ReverseThrowMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowCounterClockwise'
+export { ArrowArcRightIcon as OutsideMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowArcRight'
+export { PathIcon as ThrowMovesIcon } from '@phosphor-icons/react/dist/icons/Path'
+export { ShuffleIcon as CrossedArmsModifierIcon } from '@phosphor-icons/react/dist/icons/Shuffle'
+export { BroomIcon as SimplifyIcon } from '@phosphor-icons/react/dist/icons/Broom'
 
 // The glossary's concepts: a term's `icon` (src/content/glossary) names one
 // of these, shown in its tooltip, on its page and its Lexicon card. The
@@ -356,6 +384,12 @@ export {
   TriangleIcon as OtherPropIcon,
 }
 
+// A prop's named spins, drawn in Phosphor's style (src/components/SpinIcons.tsx),
+// turning the other way, and the finer settings of a spin.
+export { spinIcon } from './components/spinIcon'
+export { ArrowsCounterClockwiseIcon as ReverseSpinIcon } from '@phosphor-icons/react/dist/icons/ArrowsCounterClockwise'
+export { SlidersHorizontalIcon as SpinDetailsIcon } from '@phosphor-icons/react/dist/icons/SlidersHorizontal'
+
 /** Each kind of prop's icon, for the prop picker and wherever a prop is shown. */
 export const propIcons: Record<PropKind, Icon> = {
   balls: BallPropIcon,
@@ -416,3 +450,8 @@ export { ArchiveIcon } from '@phosphor-icons/react/dist/icons/Archive'
 export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
 export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'
+export { HandFistIcon as BeatStylesIcon } from '@phosphor-icons/react/dist/icons/HandFist'
+export { HandPalmIcon as NormalHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
+export { HandGrabbingIcon as ClawHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
+export { PenguinIcon as PenguinHandStyleIcon } from './components/PenguinIcon'
+export { HandArrowUpIcon as InvertedHandStyleIcon } from '@phosphor-icons/react/dist/icons/HandArrowUp'

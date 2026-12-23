@@ -104,7 +104,7 @@ func (p *parser) polyPattern() (*pattern, error) {
 		if height == 0 && t.crossed {
 			return nil, fmt.Errorf("%s: an empty hand, 0, does not cross", where)
 		}
-		pat.add(at, from, patternThrow{height: height, to: to})
+		pat.add(at, from, patternThrow{height: height, to: to, tossed: t.tossed})
 	}
 	return pat, nil
 }
@@ -428,7 +428,7 @@ func (p *pattern) syncNotation() string {
 	for t, beat := range p.throws {
 		for hand, throws := range beat {
 			for _, th := range throws {
-				q.add(t*scale, hand, patternThrow{height: th.height * Height(scale), to: th.to})
+				q.add(t*scale, hand, patternThrow{height: th.height * Height(scale), to: th.to, tossed: th.tossed})
 			}
 		}
 	}

@@ -7,7 +7,6 @@ import {
   Popover,
   SegmentedControl,
   Select,
-  Slider,
   Stack,
   Text,
   Title,
@@ -27,12 +26,13 @@ import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import {
   ANIMATOR_DEFAULTS,
-  ANIMATOR_RANGES,
+  AVATAR_URL,
   patternAnimatorHref,
   presetsFor,
   withPreset,
   type AnimatorSettings,
 } from '../lib/animatorSettings'
+import { DwellSlider, SpeedSlider, TempoSlider } from './AnimatorSliders'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
@@ -41,7 +41,7 @@ import { noun } from '../lib/noun'
 
 // The embed shows the whole scene; layers and the camera are the full
 // animator's to change.
-const LAYERS: Layers = { props: true, hands: true, traces: true, body: true, floor: true }
+const LAYERS: Layers = { props: true, hands: true, traces: true, body: true }
 const STAGE_HEIGHT = 340
 
 /** The props the animator draws, as the log form's prop picker shows them. */
@@ -68,8 +68,6 @@ const PROP_OPTIONS = PROP_KINDS.map(({ value, kind }) => {
 
 const propStyle = (type: PropType): PropStyle => ({
   type,
-  ringSpin: { axis: 'x', reverse: false },
-  clubSpin: { axis: 'x', reverse: false },
   colors: animatorPropColors,
   overrides: {},
 })
@@ -132,13 +130,9 @@ function AnimatorSettingsMenu({
                 tempo: settings.tempo.toFixed(1),
               })}
             </Text>
-            <Slider
-              size="xs"
-              {...ANIMATOR_RANGES.tempo}
-              step={0.1}
+            <TempoSlider
               value={settings.tempo}
               onChange={(tempo) => set({ tempo })}
-              label={null}
               thumbLabel={t('animator.slot.tempo')}
             />
           </Stack>
@@ -148,13 +142,9 @@ function AnimatorSettingsMenu({
                 dwellPct: settings.dwellPct.toFixed(0),
               })}
             </Text>
-            <Slider
-              size="xs"
-              {...ANIMATOR_RANGES.dwellPct}
-              step={1}
+            <DwellSlider
               value={settings.dwellPct}
               onChange={(dwellPct) => set({ dwellPct })}
-              label={null}
               thumbLabel={t('common.dwell')}
             />
           </Stack>
@@ -164,13 +154,9 @@ function AnimatorSettingsMenu({
                 speed: settings.speed.toFixed(2),
               })}
             </Text>
-            <Slider
-              size="xs"
-              {...ANIMATOR_RANGES.speed}
-              step={0.05}
+            <SpeedSlider
               value={settings.speed}
               onChange={(speed) => set({ speed })}
-              label={null}
               thumbLabel={t('common.playbackSpeed')}
             />
           </Stack>
@@ -230,8 +216,10 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
         <Box className={classes.stage} h={STAGE_HEIGHT}>
           <PatternAnimator
             key={pattern}
+            figureUrl={AVATAR_URL}
             pattern={pattern}
             preset={preset}
+            modifiers={settings.modifiers}
             dwellPct={settings.dwellPct}
             tempo={settings.tempo}
             speed={settings.speed}
@@ -239,7 +227,6 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
             layers={LAYERS}
             prop={prop}
             palette={animatorPalette}
-            follow
             overlay={false}
             background={bodyColor}
             dark={colorScheme === 'dark'}

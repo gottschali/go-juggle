@@ -35,6 +35,7 @@ type Flight struct {
 	Prop   int    `json:"prop" doc:"Which prop it is, 0 to props-1, in the order the props are caught from beat 0 on"`
 	Orbit  int    `json:"orbit" doc:"The site orbit of the throw"`
 	Label  string `json:"label,omitempty" doc:"The throw as written, where its height is not: a polyrhythm's value, 5¹⁄₃, its height being on a finer grid"`
+	Tossed bool   `json:"tossed,omitempty" doc:"Written with a T: thrown and caught again where its height alone would have it held, a 2T rather than a 2"`
 }
 
 // slot is a throw of the pattern in time: the beat, the pattern's hand
@@ -262,6 +263,7 @@ func (p *pattern) flights(beats int) []Flight {
 				To:     p.physicalHand(at+int(th.height), th.to),
 				Prop:   prop,
 				Orbit:  orbitOf[slot{cur.beat % p.period, cur.hand, cur.index}],
+				Tossed: th.tossed,
 			})
 			at += int(th.height)
 			cur = next[cur]
@@ -288,6 +290,7 @@ func (p *pattern) incoming() []Flight {
 			To:     p.physicalHand(air.at+int(th.height), th.to),
 			Prop:   prop,
 			Orbit:  orbitOf[slot{air.from.beat % p.period, air.from.hand, air.from.index}],
+			Tossed: th.tossed,
 		})
 	}
 	slices.SortFunc(out, func(a, b Flight) int {

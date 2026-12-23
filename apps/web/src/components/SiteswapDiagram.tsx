@@ -1,9 +1,6 @@
 import { useId, useState } from 'react'
-import { dangerColor, themeVar } from '../colors'
-import { edgeColor } from '../graph/renderers/edgePath'
 import type { Ladder, LadderThrow } from '../api/types'
-import { orbitColor, propColor } from '../lib/orbitColors'
-import { isDraftLadder } from '../lib/ladderDraft'
+import { coloringOf, throwColor, type DiagramColorBy } from '../lib/throwColor'
 import {
   BEAT_WIDTH,
   layoutCircle,
@@ -19,6 +16,8 @@ import { formatBeats } from '../lib/polyrhythm'
 import { throwToChar } from '../lib/siteswapNotation'
 import type { ArcProblems } from '../lib/siteswapExplorer'
 import { useTranslation } from 'react-i18next'
+import { NODE_FILL, GHOST_FILL, NODE_TEXT, DIMMED, AXIS, MONO } from '../lib/diagramStyle'
+import { EdgeFade } from './EdgeFade'
 
 /**
  * Animation of a landing-site swap: the arrows of `from` and `to` glide from
@@ -33,8 +32,7 @@ export interface SwapAnimation {
   key: string
 }
 
-/** What the throws of a diagram are told apart by. */
-export type DiagramColorBy = 'orbit' | 'prop' | 'height' | 'none'
+export type { DiagramColorBy }
 
 /** The shape the beats are laid out in. */
 export type DiagramShape = 'line' | 'circle'
@@ -68,7 +66,7 @@ export interface SiteswapDiagramProps {
   colorBy?: DiagramColorBy
   /** Ordered picked sites (at most two), marked with their pick order. */
   selection?: number[]
-  /** When set, the beats are clickable; omit for a read-only view. */
+  /** When set, the beats are clickable, and on a line their throws too; omit for a read-only view. */
   onPickSite?: (site: number) => void
   /** Animation of a landing-site swap: the arcs glide between the old and new heights (one row only). */
   anim?: SwapAnimation | null
@@ -88,15 +86,7 @@ export interface SiteswapDiagramProps {
   align?: 'start' | 'center'
 }
 
-const NODE_FILL = 'var(--mantine-color-body)'
-const GHOST_FILL = 'var(--mantine-color-default)'
-const DIMMED = 'var(--mantine-color-dimmed)'
-const AXIS = 'var(--mantine-color-default-border)'
 const NEUTRAL = 'var(--mantine-color-dimmed)'
-const MONO = 'var(--mantine-font-family-monospace, ui-monospace, monospace)'
-
-/** How far in from the edges an endless diagram fades out, in pixels. */
-const FADE = 36
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
@@ -119,40 +109,6 @@ function rowName(line: number, hands: DiagramHands, jugglers: number): string {
   const juggler = hands === 2 ? Math.floor(line / 2) : line
   const side = hands === 2 ? (line % 2 === 0 ? 'R' : 'L') : ''
   return jugglers > 1 ? `${side}${juggler + 1}` : side
-}
-
-interface Coloring {
-  colorBy: DiagramColorBy
-  draft: boolean
-  /** Sites whose throws clash, drawn in red whatever the colouring. */
-  badSites: Set<number>
-  period: number
-  danger: string
-}
-
-function throwColor(
-  t: LadderThrow,
-  { colorBy, draft, badSites, period, danger }: Coloring,
-): string {
-  if (badSites.has(t.beat % period)) return danger
-  if (colorBy === 'prop') return draft ? orbitColor(t.orbit) : propColor(t.prop)
-  if (colorBy === 'height') return edgeColor(t.height)
-  if (colorBy === 'orbit') return orbitColor(t.orbit)
-  return NEUTRAL
-}
-
-function coloringOf(
-  model: Ladder,
-  colorBy: DiagramColorBy,
-  problems?: Partial<ArcProblems>,
-): Coloring {
-  return {
-    colorBy,
-    draft: isDraftLadder(model),
-    badSites: new Set(problems?.arcs ?? []),
-    period: Math.max(1, model.period),
-    danger: themeVar(dangerColor),
-  }
 }
 
 /**
@@ -254,37 +210,7 @@ function LineDiagram({
         }}
         onPointerLeave={() => setHovered(null)}
       >
-        {endless ? (
-          <defs>
-            <linearGradient
-              id={`${maskId}-fade`}
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              x2={layout.width}
-            >
-              <stop offset="0" stopColor="black" />
-              <stop offset={FADE / layout.width} stopColor="white" />
-              <stop offset={1 - FADE / layout.width} stopColor="white" />
-              <stop offset="1" stopColor="black" />
-            </linearGradient>
-            <mask
-              id={maskId}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width={layout.width}
-              height={layout.height}
-            >
-              <rect
-                x="0"
-                y="0"
-                width={layout.width}
-                height={layout.height}
-                fill={`url(#${maskId}-fade)`}
-              />
-            </mask>
-          </defs>
-        ) : null}
+        {endless ? <EdgeFade id={maskId} width={layout.width} height={layout.height} /> : null}
         <g mask={endless ? `url(#${maskId})` : undefined}>
           {layout.lineY.map((y, line) => {
             const travel = line === slide?.hand ? slideBeatOffset(model.step) * BEAT_WIDTH : 0
@@ -320,11 +246,19 @@ function LineDiagram({
             const height =
               slide?.progress === 1 ? slidHeight(t, slide.hand, model.step) : Math.round(p.height)
             const cross = slide?.progress === 1 && model.step === 1 && t.hand !== t.to
+            // A throw picks its beat's site too, a bigger target than the beat
+            // (the beat's own button is the one for the keyboard).
+            const pick =
+              interactive && t.beat >= 0 && t.beat < model.beats
+                ? () => onPickSite(t.beat % period)
+                : undefined
             return (
               <g
                 key={`throw-${p.index}`}
                 opacity={lit ? 1 : 0.18}
                 onPointerEnter={() => setHovered(t.orbit)}
+                onClick={pick}
+                style={pick ? { cursor: 'pointer' } : undefined}
               >
                 <path d={path} fill="none" stroke="transparent" strokeWidth="14" />
                 <path
@@ -500,7 +434,6 @@ function LineDiagram({
 }
 
 const RING = 'var(--mantine-color-default-border)'
-const NODE_TEXT = 'var(--mantine-color-text)'
 
 /** The ladder wrapped around: beats on rings, a throw an arrow to where it lands. */
 function CircleDiagram({

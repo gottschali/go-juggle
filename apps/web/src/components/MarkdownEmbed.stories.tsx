@@ -21,8 +21,18 @@ export const Animation: Story = {
   },
 }
 
-/** A ```ladder fence: the pattern's ladder diagram. */
+/** A ```ladder fence: the pattern's ladder diagram, whichever diagram the reader picked elsewhere. */
 export const Ladder: Story = { args: { kind: 'ladder', pattern: '441' } }
+
+/** A ```causal fence: the pattern's causal diagram, for an article on passing. */
+export const Causal: Story = {
+  args: { kind: 'causal', pattern: '<3p33|3p33>' },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole('img', { name: 'Causal diagram of <3p33|3p33>' }),
+    ).toBeVisible()
+  },
+}
 
 /** A ```siteswap-info fence: the info table, with an input to try another pattern. */
 export const SiteswapInfo: Story = {
@@ -32,6 +42,9 @@ export const SiteswapInfo: Story = {
     await expect(await canvas.findByText('Full period')).toBeVisible()
   },
 }
+
+/** A ```swaps frozen=true fence: a diagram to swap landing sites in, without a field to change the pattern. */
+export const Swaps: Story = { args: { kind: 'swaps', pattern: '3', options: 'frozen=true' } }
 
 /** An ```animator prop=club fence: the 3D animator with its controls, started on clubs. */
 export const Animator: Story = {

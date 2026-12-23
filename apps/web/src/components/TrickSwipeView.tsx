@@ -22,7 +22,7 @@ import type { ListEntry, Trick } from '../api/types'
 import { likeColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { NextIcon, PreviousIcon, SaveTrickIcon } from '../icons'
-import { fromTrickAnimation } from '../lib/animatorSettings'
+import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { isImageUrl, isOnWhite } from '../lib/media'
 import { trickHref } from '../lib/routes'
@@ -124,6 +124,8 @@ function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
       <PatternPreview
         pattern={trick.siteswap}
         motion={fromTrickAnimation(trick.animation, trick.prop)}
+        prop={trickAnimatorProp(trick.animation, trick.prop)}
+        figure
         size={260}
       />
     </Group>

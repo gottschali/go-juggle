@@ -216,6 +216,14 @@ export const orbitPalette = orbitShades.map((c) => themeVar(c))
 /** orbitPalette as literal colors: the pattern animator's props, so an orbit there reads as it does elsewhere. */
 export const animatorPropColors = orbitShades.map(themeHex)
 
+/** The hand-path plot (HandPathPlot): the right hand's path and the left's, where a hand stands still, and where each is now; and the props' paths behind them (MoveGrid). */
+export const handPathColors = {
+  hands: [themeVar('blue'), themeVar('orange')] as [string, string],
+  still: themeVar('red'),
+  now: 'var(--mantine-color-text)',
+  props: 'var(--mantine-color-text)',
+}
+
 /** orbitPalette's fallback where no themed DOM resolves it (tests): Mantine gray-6. */
 export const orbitFallbackColor = '#868e96'
 
@@ -306,13 +314,11 @@ export const canvasAnimationColors = {
 }
 
 /**
- * The pattern animator's scene: the juggler and hand pads in the app's
- * grays, and the choreography editor's handles and hand paths (which keep
- * clear of the orbit colors, so they stay apart from the props' traces).
+ * The pattern animator's scene: the hand pads in the app's grays, and the
+ * choreography editor's handles and hand paths (which keep clear of the
+ * orbit colors, so they stay apart from the props' traces).
  */
 export const animatorPalette: ScenePalette = {
-  clothes: themeHex('gray.7'),
-  skin: themeHex('gray.6'),
   hands: themeHex('gray.3'),
   editor: { thr: '#4ade80', cat: '#ef5350', carryVia: '#ffb300', emptyVia: '#90a4ae' },
   handPaths: ['#0fd6b0', '#ff2ec4'],

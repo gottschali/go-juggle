@@ -23,8 +23,9 @@ import {
   type PatternStep,
 } from '../api/siteswap'
 import { rootGraph, withEdge, withNode, type PatternGraph } from '../lib/patternGraph'
-import { formatThrows, parseVanillaThrows } from '../lib/siteswapNotation'
-import { SiteswapDiagram, type SwapAnimation } from './SiteswapDiagram'
+import { expandBareThrow, formatThrows, parseVanillaThrows } from '../lib/siteswapNotation'
+import { SiteswapDiagram } from './SiteswapDiagram'
+import { SWAP_ANIM_MS, useSwapAnimation } from '../hooks/useSwapAnimation'
 import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapExplorerGraph } from './SiteswapExplorerGraph'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -44,7 +45,6 @@ interface Playback {
   playing: boolean
 }
 
-const SWAP_ANIM_MS = 460
 const SWAP_SETTLE_MS = 560
 const REPEAT_STEP_MS = 680
 
@@ -61,14 +61,6 @@ function describeStep(step: PatternStep): string {
     before: step.before,
     after: step.after,
   })
-}
-
-// A bare single throw (e.g. "3") is a period-1 pattern with only one site,
-// so there's nothing to swap. Expand it to a period-N pattern of N identical
-// throws instead, giving N sites around the circle.
-function expandBareThrow(pattern: string): string {
-  const throws = parseVanillaThrows(pattern)
-  return throws?.length === 1 && throws[0] > 1 ? pattern.repeat(throws[0]) : pattern
 }
 
 // The workbench draws and swaps plain async patterns of one-character throws.
@@ -91,8 +83,7 @@ export default function SiteswapExplorerPanel() {
   const [startError, setStartError] = useState('')
   const [message, setMessage] = useState('')
   const [view, setView] = useState<ViewMode>('circle')
-  const [anim, setAnim] = useState<SwapAnimation | null>(null)
-  const [animT, setAnimT] = useState(0)
+  const { anim, animT, setAnim } = useSwapAnimation()
   const [playback, setPlayback] = useState<Playback | null>(null)
   // The last derive or fill, to show as a temporary list (#92).
   const [result, setResult] = useState<Pick<
@@ -100,25 +91,6 @@ export default function SiteswapExplorerPanel() {
     'title' | 'description' | 'patterns'
   > | null>(null)
   const navigate = useNavigate()
-
-  // Drive the swap animation with requestAnimationFrame.
-  useEffect(() => {
-    if (!anim) return
-    let raf: number
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / SWAP_ANIM_MS)
-      setAnimT(t)
-      if (t < 1) {
-        raf = requestAnimationFrame(tick)
-      } else {
-        setAnim(null)
-        setAnimT(0)
-      }
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [anim])
 
   // A target is derived from the start by repeats and swaps: the same props,
   // a period that is a multiple of the start's. Whether one is reached the

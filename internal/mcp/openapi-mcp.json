@@ -1,6 +1,37 @@
 {
   "components": {
     "schemas": {
+      "BeatStyle": {
+        "additionalProperties": false,
+        "properties": {
+          "catch": {
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          },
+          "multiplex": {
+            "enum": [
+              "stacked",
+              "side"
+            ],
+            "type": "string"
+          },
+          "throw": {
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BeatToken": {
         "additionalProperties": false,
         "properties": {
@@ -56,6 +87,485 @@
         "required": [
           "row",
           "col"
+        ],
+        "type": "object"
+      },
+      "Choreo": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "The right hand's slots, then the left's",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ChoreoSlot"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "period": {
+            "description": "Beats until the movement repeats, even: each hand has Period/2 slots",
+            "format": "int64",
+            "maximum": 64,
+            "minimum": 2,
+            "multipleOf": 2,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "events"
+        ],
+        "type": "object"
+      },
+      "ChoreoCaught": {
+        "additionalProperties": false,
+        "properties": {
+          "crossing": {
+            "description": "Whether the caught throw came from the other hand",
+            "type": "boolean"
+          },
+          "height": {
+            "description": "The caught throw's height, in the pattern's beats",
+            "format": "double",
+            "maximum": 64,
+            "minimum": 0,
+            "type": "number"
+          },
+          "tossed": {
+            "description": "Whether the caught throw was tossed (2T), not held (2)",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ChoreoCycleAt": {
+        "additionalProperties": false,
+        "properties": {
+          "i": {
+            "format": "int64",
+            "maximum": 511,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "period": {
+            "format": "int64",
+            "maximum": 512,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "i"
+        ],
+        "type": "object"
+      },
+      "ChoreoEventAt": {
+        "additionalProperties": false,
+        "properties": {
+          "cycle": {
+            "format": "int64",
+            "maximum": 512,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "i": {
+            "format": "int64",
+            "maximum": 511,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cycle",
+          "i"
+        ],
+        "type": "object"
+      },
+      "ChoreoModRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9]{1,32}$",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {},
+            "description": "Values for the entry's parameters, a choice by name or a number",
+            "type": "object"
+          },
+          "v": {
+            "description": "A pinned version of the entry",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ChoreoOp": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "description": "How this throw passes another it would meet in the air: in front or above",
+            "enum": [
+              "depth",
+              "height"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "description": "A number parameter of the entry to scale an offset or a circle by",
+            "pattern": "^[a-z0-9]{1,32}$",
+            "type": "string"
+          },
+          "default": {
+            "description": "For nodefault: the engine's default to leave out for these events: a 1 handed over with the arms crossed, or a split multiplex's prop caught near where it left",
+            "enum": [
+              "handoff",
+              "splitcatch"
+            ],
+            "type": "string"
+          },
+          "elbow": {
+            "description": "Whether this hand's arm goes over or under the other where they cross; throwing: over while it throws next, switching at each throw",
+            "enum": [
+              "over",
+              "under",
+              "throwing"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "reverse",
+              "crossed",
+              "mirror"
+            ],
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "offset",
+              "place",
+              "via",
+              "pose",
+              "multiplex",
+              "transform",
+              "elbow",
+              "circle",
+              "peak",
+              "part",
+              "nodefault"
+            ],
+            "type": "string"
+          },
+          "pose": {
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          },
+          "position": {
+            "description": "A library position by name, in place of V",
+            "pattern": "^[a-z0-9]{1,32}$",
+            "type": "string"
+          },
+          "radius": {
+            "description": "A circle's radius, cm",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 60,
+            "type": "number"
+          },
+          "rel": {
+            "description": "For place and via: what the point is measured from, where not the body: the other hand, this event's prop, or the prop the other hand threw last",
+            "enum": [
+              "otherHand",
+              "prop",
+              "otherProp"
+            ],
+            "type": "string"
+          },
+          "round": {
+            "description": "For a circle: what it goes round, as rel",
+            "enum": [
+              "otherHand",
+              "prop",
+              "otherProp"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "stacked",
+              "side"
+            ],
+            "type": "string"
+          },
+          "turn": {
+            "description": "Which way a circle turns: outward is out at the top",
+            "enum": [
+              "outward",
+              "inward"
+            ],
+            "type": "string"
+          },
+          "v": {
+            "description": "cm: out from the body's middle for the hand, forward, up",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "type": "object"
+      },
+      "ChoreoRule": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Where in the event: catch, throw, or a fraction of the dwell or the empty way after the throw, dwell@0.5",
+            "pattern": "^(catch|throw|(dwell|empty)@(0(\\.[0-9]+)?|1(\\.0+)?))$",
+            "type": "string"
+          },
+          "mods": {
+            "description": "Library entries applied at the selector",
+            "items": {
+              "$ref": "#/components/schemas/ChoreoModRef"
+            },
+            "maxItems": 8,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "ops": {
+            "description": "What the rule does there",
+            "items": {
+              "$ref": "#/components/schemas/ChoreoOp"
+            },
+            "maxItems": 8,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "select": {
+            "$ref": "#/components/schemas/ChoreoSelector",
+            "description": "The events the rule applies to: every field set must match"
+          },
+          "when": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "In a library entry: the values of its choice parameters the rule applies for",
+            "type": "object"
+          }
+        },
+        "required": [
+          "select"
+        ],
+        "type": "object"
+      },
+      "ChoreoSelector": {
+        "additionalProperties": false,
+        "properties": {
+          "beat": {
+            "$ref": "#/components/schemas/ChoreoCycleAt",
+            "description": "A beat of the pattern, as its presets count them: i of every period"
+          },
+          "caught": {
+            "$ref": "#/components/schemas/ChoreoCaught",
+            "description": "The throw the event catches: an event that catches one with these values"
+          },
+          "crossing": {
+            "description": "Whether that throw goes to the other hand",
+            "type": "boolean"
+          },
+          "event": {
+            "$ref": "#/components/schemas/ChoreoEventAt",
+            "description": "One event of the sim's cycle: i of every cycle"
+          },
+          "hand": {
+            "description": "0 the right hand, 1 the left",
+            "format": "int64",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "height": {
+            "description": "The height of the throw the event makes, in the pattern's beats",
+            "format": "double",
+            "maximum": 64,
+            "minimum": 0,
+            "type": "number"
+          },
+          "index": {
+            "description": "Which of a multiplex's throws",
+            "format": "int64",
+            "maximum": 15,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "juggler": {
+            "description": "The juggler, for passing; one for now",
+            "format": "int64",
+            "maximum": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "multiplex": {
+            "description": "Whether the event throws several props at once, or one",
+            "type": "boolean"
+          },
+          "prop": {
+            "description": "The throws one prop makes",
+            "format": "int64",
+            "maximum": 63,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tossed": {
+            "description": "Whether that throw is written tossed (2T), not held (2)",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ChoreoSlot": {
+        "additionalProperties": false,
+        "properties": {
+          "carryT": {
+            "description": "When the hand passes each carryVia, as a fraction of the hold, rising; left out, their spacing times them",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 8,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "carryVia": {
+            "description": "Points the hand passes holding the prop, from the catch to the throw",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "cat": {
+            "description": "Where the hand catches, x y z in cm",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "catchPose": {
+            "description": "How the hand catches here",
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          },
+          "emptyT": {
+            "description": "When the hand passes each emptyVia, as a fraction of the empty way, rising; left out, their spacing times them",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 8,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "emptyVia": {
+            "description": "Points the hand passes empty, from the throw to its next catch",
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "thr": {
+            "description": "Where the hand throws, x y z in cm",
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "throwPose": {
+            "description": "How the hand throws here",
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "thr",
+          "cat",
+          "carryVia",
+          "emptyVia"
         ],
         "type": "object"
       },
@@ -489,6 +999,10 @@
             "description": "Hand that catches it",
             "format": "int64",
             "type": "integer"
+          },
+          "tossed": {
+            "description": "Written with a T: thrown and caught again where its height alone would have it held, a 2T rather than a 2",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1881,12 +2395,46 @@
             "readOnly": true,
             "type": "string"
           },
+          "catchStyle": {
+            "description": "How the hand catches",
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          },
+          "choreo": {
+            "$ref": "#/components/schemas/Choreo",
+            "description": "The trick's own hand movement, in place of the preset's"
+          },
           "dwellPct": {
-            "description": "How long a hand holds a prop, 0-100% of what the animator supports",
+            "description": "How long a hand holds a prop: the share of its time, in percent (the animator plays 20-95%, 1.3 beats is 65%)",
             "format": "double",
             "maximum": 100,
             "minimum": 0,
             "type": "number"
+          },
+          "modifiers": {
+            "description": "Keys of the animator's modifiers, applied to the hand movement: reverse, inverted, ...",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true
+          },
+          "multiplex": {
+            "description": "How a multiplex's props sit in the hand: stacked (the highest on top) or side by side",
+            "enum": [
+              "stacked",
+              "side"
+            ],
+            "type": "string"
           },
           "preset": {
             "description": "Key of the animator's hand movement preset, e.g. millsmess",
@@ -1903,6 +2451,17 @@
             ],
             "type": "string"
           },
+          "rules": {
+            "description": "Rules of the choreography model applied after the movement, modifiers and styles: a crossunder on every 4x, a slam on one beat (doc/adr/0015)",
+            "items": {
+              "$ref": "#/components/schemas/ChoreoRule"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "speed": {
             "description": "Playback speed, independent of the pace",
             "format": "double",
@@ -1916,6 +2475,23 @@
             "maximum": 6,
             "minimum": 2,
             "type": "number"
+          },
+          "throwStyle": {
+            "description": "How the hand throws",
+            "enum": [
+              "normal",
+              "claw",
+              "penguin",
+              "inverted"
+            ],
+            "type": "string"
+          },
+          "throws": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BeatStyle"
+            },
+            "description": "The throws that are made differently, keyed by beat and index in the hand (\"2.1\")",
+            "type": "object"
           }
         },
         "type": "object"

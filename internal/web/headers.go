@@ -15,7 +15,9 @@ import (
 //     and blob: for generated images and downloads.
 //   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter, and
 //     storage.googleapis.com, where the video tracker's pose model comes
-//     from (once, then it is cached).
+//     from (once, then it is cached); blob: for the textures packed into
+//     the 3D animator's mannequin model, which three.js's GLTF loader
+//     fetches from blob URLs it makes for them.
 //   - media-src: user-linked HTTPS videos, loaded only on request.
 //   - frame-src: opt-in video players and the Ko-fi donation embed.
 //   - frame-ancestors: no one embeds the app (with X-Frame-Options for
@@ -26,7 +28,7 @@ var contentSecurityPolicy = strings.Join([]string{
 	"style-src 'self' 'unsafe-inline'",
 	"img-src 'self' data: blob: https://*.tile.openstreetmap.org",
 	"font-src 'self' data:",
-	"connect-src 'self' https://api3.geo.admin.ch https://storage.googleapis.com",
+	"connect-src 'self' blob: https://api3.geo.admin.ch https://storage.googleapis.com",
 	"media-src 'self' blob: https:",
 	"worker-src 'self'",
 	"frame-src https://www.instagram.com https://www.youtube-nocookie.com https://ko-fi.com",

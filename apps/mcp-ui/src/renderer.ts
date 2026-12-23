@@ -9,7 +9,7 @@ import {
   type Sim,
   type Vec3,
 } from '@gojuggle/animator-core'
-import { PRESETS } from '@gojuggle/animator-presets'
+import { PRESETS, specFor } from '@gojuggle/animator-presets'
 
 export interface PatternInfo {
   notation: string
@@ -97,8 +97,7 @@ export function createPlayerState(payload: PatternPayload, presetKey = 'cascade'
   const input = simInputFromLadder(payload.ladder)
   const { sim } = buildSim(input, {
     dwellBeats,
-    choreo: preset.fn,
-    choreoPeriod: preset.period,
+    spec: specFor(input, { preset: validPreset }),
     tempo,
   })
 

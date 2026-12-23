@@ -20,6 +20,7 @@ import (
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
@@ -148,6 +149,26 @@ func TestTriviaDataIsCurrent(t *testing.T) {
 			t.Errorf("duplicate key %q", tr.Key)
 		}
 		seen[tr.Key] = true
+	}
+}
+
+// TestBuiltinSiteswapsAreValid checks that every Library of Juggling
+// siteswap is a valid pattern, so the seed links each trick to its
+// siteswap instead of logging it as invalid (#498). A wrong one gets a
+// fix in scripts/gen-libraryofjuggling.py's SITESWAP_FIXES.
+func TestBuiltinSiteswapsAreValid(t *testing.T) {
+	var data struct {
+		Tricks []lojTrick `json:"tricks"`
+	}
+	require.NoError(t, json.Unmarshal(libraryOfJugglingJSON, &data))
+	for _, tr := range data.Tricks {
+		if tr.Siteswap == nil {
+			continue
+		}
+		notation := service.CanonicalNotation(*tr.Siteswap)
+		if _, err := siteswap.New(notation); err != nil {
+			t.Errorf("%s: invalid siteswap %q: %v", tr.Name, notation, err)
+		}
 	}
 }
 

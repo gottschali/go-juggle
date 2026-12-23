@@ -117,6 +117,20 @@ func NewVanilla(notation string) (*VanillaSiteswap, error) {
 	return v, nil
 }
 
+// ParseHeights reads vanilla notation's throws without checking that they
+// make a siteswap, as for Rearrange.
+func ParseHeights(notation string) ([]Height, error) {
+	p, err := parse(notation)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := p.vanilla()
+	if !ok {
+		return nil, fmt.Errorf("%s is not a sequence of plain throws, one a beat", notation)
+	}
+	return v.heights, nil
+}
+
 // parse reads a notation's syntax: its throws, by juggler, hand and beat.
 // Whether they make a siteswap is for vanilla and pattern to tell.
 func parse(notation string) (*parser, error) {
@@ -153,12 +167,13 @@ func parse(notation string) (*parser, error) {
 // plain vanilla: one juggler, one throw a beat.
 //
 // A throw too high for VanillaState's bits leaves it to pattern, whose
-// states have no such limit.
+// states have no such limit, and so does a tossed throw (T), which a
+// VanillaSiteswap's heights cannot record.
 func (p *parser) vanilla() (*VanillaSiteswap, bool) {
 	if p.flags != vanillaFlags {
 		return nil, false
 	}
-	if slices.ContainsFunc(p.throws, func(t generalThrow) bool { return t.height > maxVanillaHeight }) {
+	if slices.ContainsFunc(p.throws, func(t generalThrow) bool { return t.height > maxVanillaHeight || t.tossed }) {
 		return nil, false
 	}
 	return Vanilla(prelude.Map(p.throws, generalThrow.Height)...), true
@@ -228,10 +243,10 @@ func (p *parser) pattern() (*pattern, error) {
 			side = p.hands[juggler] - 1 - side
 		}
 		to := first[juggler] + side
-		pat.add(t.beat*scale, from, patternThrow{height: t.height, to: to})
+		pat.add(t.beat*scale, from, patternThrow{height: t.height, to: to, tossed: t.tossed})
 		if halves == 2 {
 			// the mirrored half: each juggler's two hands swapped
-			pat.add((p.numBeats+t.beat)*scale, from^1, patternThrow{height: t.height, to: to ^ 1})
+			pat.add((p.numBeats+t.beat)*scale, from^1, patternThrow{height: t.height, to: to ^ 1, tossed: t.tossed})
 		}
 	}
 	return pat, nil

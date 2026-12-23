@@ -8,6 +8,7 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
+import { trickAnimatorProp } from '../lib/animatorSettings'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
@@ -343,7 +344,12 @@ export function TrickTable({
           />
         )}
         renderCardAside={({ trick }) =>
-          trick.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
+          trick.siteswap ? (
+            <PatternPreview
+              pattern={trick.siteswap}
+              prop={trickAnimatorProp(trick.animation, trick.prop)}
+            />
+          ) : null
         }
         idAccessor={(r) => r.trick.id}
         records={shown}

@@ -24,7 +24,8 @@ func (s *VanillaSiteswap) CatchesPerPeriod() int {
 // catchesPerPeriod is the number of catches in one period of the pattern
 // (one "round"), counting every prop of a multiplex throw: [43]14 makes 4
 // a round, (4,4) makes 2, (4,2x)(2x,4) makes 4. Gaps (0) and holds (a 2
-// back into the hand it left) are left out.
+// back into the hand it left) are left out; a tossed 2 (2T) is caught, so
+// it counts.
 //
 // A polyrhythm's hands throw at rates of their own, so its hold is a prop
 // back into the hand it left on that hand's next throw, whatever its
@@ -41,7 +42,7 @@ func (p *pattern) catchesPerPeriod() int {
 				if p.poly() {
 					hold = th.to == hand && int(th.height) == p.nextSite(t, hand)
 				}
-				if !hold {
+				if !hold || th.tossed {
 					n++
 				}
 			}

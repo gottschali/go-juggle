@@ -16,6 +16,7 @@ import {
   PlzIcon,
   PracticeIcon,
   PracticeLogIcon,
+  ReviewIcon,
   SiteswapInfoIcon,
   SiteswapToolsIcon,
   StateGraphIcon,
@@ -160,7 +161,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: TransformIcon,
     pattern: { supports: ['sync'] },
     // A tool each; prechac takes PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2
-    viewRoutes: ['retime', 'slide', 'sprung', 'prechac'],
+    viewRoutes: ['retime', 'slide', 'sprung', 'prechac', 'rearrange'],
     load: () => import('./components/SiteswapTransformPanel'),
   }),
   translated({
@@ -231,6 +232,13 @@ export const devApps: AppMeta[] = [
     to: '/apps/audio',
     Icon: AudioCounterIcon,
     load: () => import('./components/AudioCounterPanel'),
+  }),
+  translated({
+    id: 'animation-review',
+    to: '/apps/dev/animation-review',
+    Icon: ReviewIcon,
+    load: () => import('./components/AnimationReview'),
+    fullBleed: true,
   }),
   translated({
     id: 'pattern-animator',

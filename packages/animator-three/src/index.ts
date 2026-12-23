@@ -1,19 +1,22 @@
-export { mount, DEFAULT_PALETTE, DEFAULT_PROP_COLORS, PROP_TYPES } from './mount'
+export { mount, DEFAULT_PALETTE, DEFAULT_PROP_COLORS } from './mount'
+export { PROPS, PROP_TYPES, defaultSpin } from './props'
 export type {
   AnimatorThreeHandle,
+  AnimatorTiming,
   MountOpts,
   Layers,
   PropType,
+  Spin,
   SpinAxis,
-  SpinSpec,
+  SpinDirection,
   PropOverride,
   PropStyle,
   ScenePalette,
+  EditorPathSpot,
   EditorPoint,
   EditorPointKind,
   EditorState,
+  ViaPart,
   WarningMarker,
   CameraView,
 } from './types'
-export { buildJuggler, solveElbow, setLimb } from './rig'
-export type { Rig } from './rig'

@@ -1,15 +1,19 @@
 import {
+  autoSpinTurns,
+  BODY,
   buildSim,
   dwellPctToBeats,
   G,
   lcm,
   sampleTrack,
+  segmentAt,
+  segmentU,
   simInputFromLadder,
   type Preset,
   type Sim,
   type SimInput,
 } from '@gojuggle/animator-core'
-import { PRESETS } from '@gojuggle/animator-presets'
+import { PRESETS, specFor } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
@@ -21,13 +25,14 @@ import { ANIMATOR_DEFAULTS, type AnimatorSettings } from './animatorSettings'
 // choreography, dwell and tempo (ANIMATOR_DEFAULTS), so a preview moves like
 // the pattern does there.
 /** What a preview takes of the animator's settings: how the hands move, and how fast. */
-export type PreviewMotion = Pick<AnimatorSettings, 'preset' | 'dwellPct' | 'tempo'>
+export type PreviewMotion = Pick<AnimatorSettings, 'preset' | 'dwellPct' | 'tempo'> &
+  Partial<Pick<AnimatorSettings, 'modifiers' | 'choreo'>>
 
 const DEFAULT_MOTION: PreviewMotion = ANIMATOR_DEFAULTS
 
 /** A motion as a query key: the one preview per pattern and motion. */
-const motionKey = ({ preset, dwellPct, tempo }: PreviewMotion) =>
-  `${preset}/${Math.round(dwellPct)}/${Math.round(tempo * 10) / 10}`
+const motionKey = ({ preset, modifiers, choreo, dwellPct, tempo }: PreviewMotion) =>
+  `${preset}/${(modifiers ?? []).join(',')}/${choreo ? JSON.stringify(choreo) : ''}/${Math.round(dwellPct)}/${Math.round(tempo * 10) / 10}`
 
 // Samples a beat when looking for how low and how wide the pattern goes,
 // and the slack (cm) for an extreme that falls between two samples.
@@ -44,6 +49,11 @@ export const HAND_ROOM = 1.5
 // Half a hand's width, in ball radii: the room either side of the widest
 // ball or hand.
 export const HAND_HALF_WIDTH = 1.4
+
+// The view spreads the pattern across by this much: balls drawn as large as
+// a preview draws them would run into each other in a cascade's narrow
+// middle, its hands too close together for them.
+export const SPREAD = 1.5
 
 // The time a still of the pattern stands at (a reduced-motion preview, a
 // shared image): a moment into the loop, when the balls are spread over
@@ -159,13 +169,12 @@ export function buildPreview(
 ): PreviewModel | null {
   const n = input.period
   if (input.throws.length === 0) return null
-  const preset = PRESETS[motion.preset] ?? PRESETS[ANIMATOR_DEFAULTS.preset]
+  const preset = motion.preset in PRESETS ? motion.preset : ANIMATOR_DEFAULTS.preset
   const { tempo } = motion
   const beatDur = 1 / tempo
   const { sim, warnings } = buildSim(input, {
     dwellBeats: dwellPctToBeats(motion.dwellPct),
-    choreo: preset.fn,
-    choreoPeriod: preset.period,
+    spec: specFor(input, { preset, choreo: motion.choreo, modifiers: motion.modifiers }),
     tempo,
   })
   if (warnings.some((w) => w.kind === 'reach')) return null
@@ -192,7 +201,7 @@ export function buildPreview(
     for (let k = 0; k < 2 * n * SAMPLES_PER_BEAT; k++) {
       const p = sampleTrack(segs, sim.loop.start + k / SAMPLES_PER_BEAT, beatDur)
       low = Math.min(low, p[2])
-      side = Math.max(side, Math.abs(p[0]))
+      side = Math.max(side, SPREAD * Math.abs(p[0]))
     }
   }
   low -= SAMPLE_SLACK_CM
@@ -213,7 +222,7 @@ export function buildPreview(
     ballR,
     orbits: sim.balls.map((b) => b.orbit),
     tempo,
-    preset,
+    preset: PRESETS[preset],
   }
 }
 
@@ -233,7 +242,7 @@ export function orbitPaths(model: PreviewModel, samplesPerBeat = 12): [number, n
     paths.push(
       Array.from({ length: n + 1 }, (_, k) => {
         const p = sampleTrack(ballSegs[i], loop.start + (k / n) * loop.len, 1 / model.tempo)
-        return [p[0], -p[2]]
+        return [SPREAD * p[0], -p[2]]
       }),
     )
   })
@@ -244,27 +253,62 @@ export function orbitPaths(model: PreviewModel, samplesPerBeat = 12): [number, n
 export const loopSeconds = (model: PreviewModel) => model.sim.loop.len / model.tempo
 
 /**
+ * A stick figure's body in the view, as wide as the juggler's (the pattern
+ * is spread wider): its shoulders (hand 0's, then hand 1's), the base of its
+ * neck, its head (centre and radius), and its upper arm's length.
+ */
+export const FIGURE = (() => {
+  const [r, l] = BODY.shoulders.map(([x, , z]) => [x, -z] as const)
+  const head = (BODY.topZ - BODY.chinZ) / 2
+  return {
+    shoulders: [r, l] as const,
+    neck: [0, -BODY.shoulderZ] as const,
+    head: { x: 0, y: -(BODY.chinZ + head), r: head },
+    upperArm: BODY.upperArm,
+  }
+})()
+
+/** The sim's beat at `seconds`, wrapped around its seamless loop. */
+const loopBeat = ({ sim: { loop }, tempo }: PreviewModel, seconds: number) =>
+  loop.start + ((((seconds * tempo) % loop.len) + loop.len) % loop.len)
+
+/**
  * Writes the balls' and then the two hands' (x, y) view positions at
  * `seconds` into `out`, which holds 2 * (balls + 2) numbers. The time wraps
  * around the sim's seamless loop.
  */
 export function sampleFrame(model: PreviewModel, seconds: number, out: Float64Array) {
-  const { loop, ballSegs, handSegs } = model.sim
+  const { ballSegs, handSegs } = model.sim
   const { tempo, preset } = model
   const beatDur = 1 / tempo
-  const tB = loop.start + ((((seconds * tempo) % loop.len) + loop.len) % loop.len)
+  const tB = loopBeat(model, seconds)
   let i = 0
   for (const segs of ballSegs) {
     const p = sampleTrack(segs, tB, beatDur)
-    out[i++] = p[0]
+    out[i++] = SPREAD * p[0]
     out[i++] = -p[2]
   }
   for (const [hand, segs] of handSegs.entries()) {
     // A hand that never throws (one of 4000's) waits at its catch point.
     const p = segs.length > 0 ? sampleTrack(segs, tB, beatDur) : preset.fn(hand, 0).cat
-    out[i++] = p[0]
+    out[i++] = SPREAD * p[0]
     out[i++] = -p[2]
   }
+}
+
+/**
+ * Writes each ball's turn at `seconds` into `out` (one number a ball, in
+ * radians): how far a club thrown end over end has turned from pointing
+ * forward, as the animator turns it by default (a 3 a single, a 5 a double),
+ * and none while it is held.
+ */
+export function sampleSpins(model: PreviewModel, seconds: number, out: Float64Array) {
+  const tB = loopBeat(model, seconds)
+  model.sim.ballSegs.forEach((segs, i) => {
+    const seg = segmentAt(segs, tB)
+    out[i] =
+      seg?.kind === 'flight' ? 2 * Math.PI * autoSpinTurns(seg.height) * segmentU(seg, tB) : 0
+  })
 }
 
 // Builds wait their turn, one per task, so a page of cards scrolling into

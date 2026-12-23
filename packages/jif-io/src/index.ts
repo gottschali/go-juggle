@@ -25,3 +25,21 @@ export {
   type JlChoreo,
   type JlBeatLike,
 } from './jlChoreo'
+export {
+  parseJml,
+  jmlTimeline,
+  jmlToChoreo,
+  siteswapSlots,
+  JmlError,
+  JML_HAND_HEIGHT,
+  type JmlPattern,
+  type JmlEvent,
+  type JmlHand,
+  type JmlSymmetry,
+  type JmlTransition,
+  type JmlTransitionType,
+  type JmlTimeline,
+  type JmlChoreo,
+  type SiteswapSlots,
+  type SlotKind,
+} from './jml'

@@ -1956,6 +1956,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rearrange/{throws}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Put throws in an order that juggles
+         * @description Orders throws whose average is a whole number into a siteswap, which Marshall Hall's theorem says is always possible: 57391 becomes 97531. The permutation says which throw goes to which beat.
+         */
+        get: operations["rearrange-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/retime/{pattern}": {
         parameters: {
             query?: never;
@@ -3270,6 +3290,14 @@ export interface components {
              */
             target: number;
         };
+        BeatStyle: {
+            /** @enum {string} */
+            catch?: "normal" | "claw" | "penguin" | "inverted";
+            /** @enum {string} */
+            multiplex?: "stacked" | "side";
+            /** @enum {string} */
+            throw?: "normal" | "claw" | "penguin" | "inverted";
+        };
         BeatToken: {
             /**
              * @description The heights thrown on this beat, without zeros
@@ -3295,6 +3323,178 @@ export interface components {
             col: number;
             /** Format: int64 */
             row: number;
+        };
+        Choreo: {
+            /** @description The right hand's slots, then the left's */
+            events: (components["schemas"]["ChoreoSlot"][] | null)[] | null;
+            /**
+             * Format: int64
+             * @description Beats until the movement repeats, even: each hand has Period/2 slots
+             */
+            period: number;
+        };
+        ChoreoCaught: {
+            /** @description Whether the caught throw came from the other hand */
+            crossing?: boolean;
+            /**
+             * Format: double
+             * @description The caught throw's height, in the pattern's beats
+             */
+            height?: number;
+            /** @description Whether the caught throw was tossed (2T), not held (2) */
+            tossed?: boolean;
+        };
+        ChoreoCycleAt: {
+            /** Format: int64 */
+            i: number;
+            /** Format: int64 */
+            period: number;
+        };
+        ChoreoEventAt: {
+            /** Format: int64 */
+            cycle: number;
+            /** Format: int64 */
+            i: number;
+        };
+        ChoreoModRef: {
+            id: string;
+            /** @description Values for the entry's parameters, a choice by name or a number */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description A pinned version of the entry
+             */
+            v?: number;
+        };
+        ChoreoOp: {
+            /**
+             * @description How this throw passes another it would meet in the air: in front or above
+             * @enum {string}
+             */
+            axis?: "depth" | "height";
+            /** @description A number parameter of the entry to scale an offset or a circle by */
+            by?: string;
+            /**
+             * @description For nodefault: the engine's default to leave out for these events: a 1 handed over with the arms crossed, or a split multiplex's prop caught near where it left
+             * @enum {string}
+             */
+            default?: "handoff" | "splitcatch";
+            /**
+             * @description Whether this hand's arm goes over or under the other where they cross; throwing: over while it throws next, switching at each throw
+             * @enum {string}
+             */
+            elbow?: "over" | "under" | "throwing";
+            /** @enum {string} */
+            kind?: "reverse" | "crossed" | "mirror";
+            /** @enum {string} */
+            op: "offset" | "place" | "via" | "pose" | "multiplex" | "transform" | "elbow" | "circle" | "peak" | "part" | "nodefault";
+            /** @enum {string} */
+            pose?: "normal" | "claw" | "penguin" | "inverted";
+            /** @description A library position by name, in place of V */
+            position?: string;
+            /**
+             * Format: double
+             * @description A circle's radius, cm
+             */
+            radius?: number;
+            /**
+             * @description For place and via: what the point is measured from, where not the body: the other hand, this event's prop, or the prop the other hand threw last
+             * @enum {string}
+             */
+            rel?: "otherHand" | "prop" | "otherProp";
+            /**
+             * @description For a circle: what it goes round, as rel
+             * @enum {string}
+             */
+            round?: "otherHand" | "prop" | "otherProp";
+            /** @enum {string} */
+            style?: "stacked" | "side";
+            /**
+             * @description Which way a circle turns: outward is out at the top
+             * @enum {string}
+             */
+            turn?: "outward" | "inward";
+            /** @description cm: out from the body's middle for the hand, forward, up */
+            v?: number[] | null;
+        };
+        ChoreoRule: {
+            /** @description Where in the event: catch, throw, or a fraction of the dwell or the empty way after the throw, dwell@0.5 */
+            at?: string;
+            /** @description Library entries applied at the selector */
+            mods?: components["schemas"]["ChoreoModRef"][] | null;
+            /** @description What the rule does there */
+            ops?: components["schemas"]["ChoreoOp"][] | null;
+            /** @description The events the rule applies to: every field set must match */
+            select: components["schemas"]["ChoreoSelector"];
+            /** @description In a library entry: the values of its choice parameters the rule applies for */
+            when?: {
+                [key: string]: string;
+            };
+        };
+        ChoreoSelector: {
+            /** @description A beat of the pattern, as its presets count them: i of every period */
+            beat?: components["schemas"]["ChoreoCycleAt"];
+            /** @description The throw the event catches: an event that catches one with these values */
+            caught?: components["schemas"]["ChoreoCaught"];
+            /** @description Whether that throw goes to the other hand */
+            crossing?: boolean;
+            /** @description One event of the sim's cycle: i of every cycle */
+            event?: components["schemas"]["ChoreoEventAt"];
+            /**
+             * Format: int64
+             * @description 0 the right hand, 1 the left
+             */
+            hand?: number;
+            /**
+             * Format: double
+             * @description The height of the throw the event makes, in the pattern's beats
+             */
+            height?: number;
+            /**
+             * Format: int64
+             * @description Which of a multiplex's throws
+             */
+            index?: number;
+            /**
+             * Format: int64
+             * @description The juggler, for passing; one for now
+             */
+            juggler?: number;
+            /** @description Whether the event throws several props at once, or one */
+            multiplex?: boolean;
+            /**
+             * Format: int64
+             * @description The throws one prop makes
+             */
+            prop?: number;
+            /** @description Whether that throw is written tossed (2T), not held (2) */
+            tossed?: boolean;
+        };
+        ChoreoSlot: {
+            /** @description When the hand passes each carryVia, as a fraction of the hold, rising; left out, their spacing times them */
+            carryT?: number[] | null;
+            /** @description Points the hand passes holding the prop, from the catch to the throw */
+            carryVia: (number[] | null)[];
+            /** @description Where the hand catches, x y z in cm */
+            cat: number[] | null;
+            /**
+             * @description How the hand catches here
+             * @enum {string}
+             */
+            catchPose?: "normal" | "claw" | "penguin" | "inverted";
+            /** @description When the hand passes each emptyVia, as a fraction of the empty way, rising; left out, their spacing times them */
+            emptyT?: number[] | null;
+            /** @description Points the hand passes empty, from the throw to its next catch */
+            emptyVia: (number[] | null)[];
+            /** @description Where the hand throws, x y z in cm */
+            thr: number[] | null;
+            /**
+             * @description How the hand throws here
+             * @enum {string}
+             */
+            throwPose?: "normal" | "claw" | "penguin" | "inverted";
         };
         ClaimBadgeAnnouncementsRequest: {
             /**
@@ -4063,6 +4263,8 @@ export interface components {
              * @description Hand that catches it
              */
             to: number;
+            /** @description Written with a T: thrown and caught again where its height alone would have it held, a 2T rather than a 2 */
+            tossed?: boolean;
         };
         ForkListRequest: {
             /**
@@ -5471,6 +5673,38 @@ export interface components {
             /** Format: int32 */
             hardcoreBest: number;
         };
+        RearrangeResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RearrangeResult.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Where each beat's throw comes from: beat i of the siteswap throws throws[permutation[i]]
+             * @example [
+             *       3,
+             *       1,
+             *       0,
+             *       2,
+             *       4
+             *     ]
+             */
+            permutation: number[];
+            /** @description The throws in an order that juggles, in its canonical rotation: 97531 for 57391 */
+            siteswap: components["schemas"]["Siteswap"];
+            /**
+             * @description The throws as given
+             * @example [
+             *       5,
+             *       7,
+             *       3,
+             *       9,
+             *       1
+             *     ]
+             */
+            throws: number[];
+        };
         ReferenceBody: {
             /**
              * @description outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one
@@ -6225,10 +6459,24 @@ export interface components {
              */
             readonly $schema?: string;
             /**
+             * @description How the hand catches
+             * @enum {string}
+             */
+            catchStyle?: "normal" | "claw" | "penguin" | "inverted";
+            /** @description The trick's own hand movement, in place of the preset's */
+            choreo?: components["schemas"]["Choreo"];
+            /**
              * Format: double
-             * @description How long a hand holds a prop, 0-100% of what the animator supports
+             * @description How long a hand holds a prop: the share of its time, in percent (the animator plays 20-95%, 1.3 beats is 65%)
              */
             dwellPct?: number;
+            /** @description Keys of the animator's modifiers, applied to the hand movement: reverse, inverted, ... */
+            modifiers?: string[] | null;
+            /**
+             * @description How a multiplex's props sit in the hand: stacked (the highest on top) or side by side
+             * @enum {string}
+             */
+            multiplex?: "stacked" | "side";
             /** @description Key of the animator's hand movement preset, e.g. millsmess */
             preset?: string;
             /**
@@ -6236,6 +6484,8 @@ export interface components {
              * @enum {string}
              */
             prop?: "ball" | "ring" | "club" | "teapot";
+            /** @description Rules of the choreography model applied after the movement, modifiers and styles: a crossunder on every 4x, a slam on one beat (doc/adr/0015) */
+            rules?: components["schemas"]["ChoreoRule"][] | null;
             /**
              * Format: double
              * @description Playback speed, independent of the pace
@@ -6246,6 +6496,15 @@ export interface components {
              * @description Juggling pace in beats per second
              */
             tempo?: number;
+            /**
+             * @description How the hand throws
+             * @enum {string}
+             */
+            throwStyle?: "normal" | "claw" | "penguin" | "inverted";
+            /** @description The throws that are made differently, keyed by beat and index in the hand ("2.1") */
+            throws?: {
+                [key: string]: components["schemas"]["BeatStyle"];
+            };
         };
         TrickBody: {
             /**
@@ -11489,6 +11748,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushTestBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "rearrange-siteswap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Vanilla throws, one a beat, not necessarily a siteswap */
+                throws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RearrangeResult"];
                 };
             };
             /** @description Error */

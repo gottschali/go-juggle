@@ -173,6 +173,7 @@ export type TransformResult = Omit<Schemas['TransformResult'], '$schema'>
 
 /** A symmetric passing pattern in Prechac notation and as a siteswap. */
 export type PrechacResult = Omit<Schemas['PrechacResult'], '$schema'>
+export type RearrangeResult = Omit<Schemas['RearrangeResult'], '$schema'>
 
 /** One beat of a pattern, as the reel, the metronome and the card builder read it. */
 export type BeatToken = Schemas['BeatToken']
