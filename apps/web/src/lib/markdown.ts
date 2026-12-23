@@ -124,8 +124,18 @@ const mathExtensions = (render: MathRenderer): MarkedExtension['extensions'] => 
  * - causal: its causal diagram, likewise.
  * - siteswap-info: an input starting on the pattern, and the info table
  *   for whatever the reader types into it.
+ * - swaps: its line diagram, whose landing sites the reader swaps by
+ *   picking two throws, with an input to start from another pattern;
+ *   ```swaps frozen=true leaves the input out.
  */
-export const embedKinds = ['animation', 'animator', 'ladder', 'causal', 'siteswap-info'] as const
+export const embedKinds = [
+  'animation',
+  'animator',
+  'ladder',
+  'causal',
+  'siteswap-info',
+  'swaps',
+] as const
 export type EmbedKind = (typeof embedKinds)[number]
 
 /**

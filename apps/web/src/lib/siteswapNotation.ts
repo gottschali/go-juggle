@@ -30,6 +30,16 @@ export function parseVanillaThrows(notation: string): number[] | null {
 }
 
 /**
+ * A bare single throw (e.g. "3") is a period-1 pattern with only one site,
+ * so there is nothing to swap. Expand it to a period-N pattern of N identical
+ * throws instead ("333"), giving N sites.
+ */
+export function expandBareThrow(pattern: string): string {
+  const throws = parseVanillaThrows(pattern)
+  return throws?.length === 1 && throws[0] > 1 ? pattern.repeat(throws[0]) : pattern
+}
+
+/**
  * The pairs of throws of a solo sync notation, written as the state graph
  * labels its edges: lowercase, without spaces, and an asterisk's mirrored
  * half spelled out, so (4,2X)* is (4,2x) then (2x,4). Returns null for

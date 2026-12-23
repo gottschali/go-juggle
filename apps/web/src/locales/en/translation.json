@@ -2673,6 +2673,11 @@
       "notWhole": "The average is not a whole number",
       "notWholeHelp": "A siteswap's average is its number of props, so no order of these throws juggles.",
       "throws": "Throws"
+    },
+    "swaps": {
+      "backTo": "Back to {{pattern}}",
+      "pickSecond": "Pick a second throw.",
+      "pickTwo": "Pick two throws to swap where they land."
     }
   },
   "tricks": {

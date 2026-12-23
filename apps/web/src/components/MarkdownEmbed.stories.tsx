@@ -43,6 +43,9 @@ export const SiteswapInfo: Story = {
   },
 }
 
+/** A ```swaps frozen=true fence: a diagram to swap landing sites in, without a field to change the pattern. */
+export const Swaps: Story = { args: { kind: 'swaps', pattern: '3', options: 'frozen=true' } }
+
 /** An ```animator prop=club fence: the 3D animator with its controls, started on clubs. */
 export const Animator: Story = {
   args: { kind: 'animator', pattern: '5', options: 'prop=club' },
