@@ -5,6 +5,9 @@ export interface PathResult {
   d: string
   labelX: number
   labelY: number
+  /** Where a line or curve ends, and the unit direction it ends in: for an arrowhead drawn there. */
+  tip?: { x: number; y: number }
+  dir?: { x: number; y: number }
 }
 
 /**
@@ -54,7 +57,13 @@ export function straightPath(
   const len = Math.sqrt(dx * dx + dy * dy) || 1
   const ex = tx - (dx / len) * clearance
   const ey = ty - (dy / len) * clearance
-  return { d: `M ${sx} ${sy} L ${ex} ${ey}`, labelX: (sx + ex) / 2, labelY: (sy + ey) / 2 - 8 }
+  return {
+    d: `M ${sx} ${sy} L ${ex} ${ey}`,
+    labelX: (sx + ex) / 2,
+    labelY: (sy + ey) / 2 - 8,
+    tip: { x: ex, y: ey },
+    dir: { x: dx / len, y: dy / len },
+  }
 }
 
 export function curvePath(
@@ -79,6 +88,8 @@ export function curvePath(
     d: `M ${sx} ${sy} Q ${cpx} ${cpy} ${ex} ${ey}`,
     labelX: 0.25 * sx + 0.5 * cpx + 0.25 * tx,
     labelY: 0.25 * sy + 0.5 * cpy + 0.25 * ty,
+    tip: { x: ex, y: ey },
+    dir: { x: tdx / tlen, y: tdy / tlen },
   }
 }
 

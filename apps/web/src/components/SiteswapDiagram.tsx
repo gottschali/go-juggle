@@ -16,6 +16,8 @@ import { formatBeats } from '../lib/polyrhythm'
 import { throwToChar } from '../lib/siteswapNotation'
 import type { ArcProblems } from '../lib/siteswapExplorer'
 import { useTranslation } from 'react-i18next'
+import { NODE_FILL, GHOST_FILL, NODE_TEXT, DIMMED, AXIS, MONO } from '../lib/diagramStyle'
+import { EdgeFade } from './EdgeFade'
 
 /**
  * Animation of a landing-site swap: the arrows of `from` and `to` glide from
@@ -84,15 +86,7 @@ export interface SiteswapDiagramProps {
   align?: 'start' | 'center'
 }
 
-const NODE_FILL = 'var(--mantine-color-body)'
-const GHOST_FILL = 'var(--mantine-color-default)'
-const DIMMED = 'var(--mantine-color-dimmed)'
-const AXIS = 'var(--mantine-color-default-border)'
 const NEUTRAL = 'var(--mantine-color-dimmed)'
-const MONO = 'var(--mantine-font-family-monospace, ui-monospace, monospace)'
-
-/** How far in from the edges an endless diagram fades out, in pixels. */
-const FADE = 36
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
@@ -216,37 +210,7 @@ function LineDiagram({
         }}
         onPointerLeave={() => setHovered(null)}
       >
-        {endless ? (
-          <defs>
-            <linearGradient
-              id={`${maskId}-fade`}
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              x2={layout.width}
-            >
-              <stop offset="0" stopColor="black" />
-              <stop offset={FADE / layout.width} stopColor="white" />
-              <stop offset={1 - FADE / layout.width} stopColor="white" />
-              <stop offset="1" stopColor="black" />
-            </linearGradient>
-            <mask
-              id={maskId}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width={layout.width}
-              height={layout.height}
-            >
-              <rect
-                x="0"
-                y="0"
-                width={layout.width}
-                height={layout.height}
-                fill={`url(#${maskId}-fade)`}
-              />
-            </mask>
-          </defs>
-        ) : null}
+        {endless ? <EdgeFade id={maskId} width={layout.width} height={layout.height} /> : null}
         <g mask={endless ? `url(#${maskId})` : undefined}>
           {layout.lineY.map((y, line) => {
             const travel = line === slide?.hand ? slideBeatOffset(model.step) * BEAT_WIDTH : 0
@@ -462,7 +426,6 @@ function LineDiagram({
 }
 
 const RING = 'var(--mantine-color-default-border)'
-const NODE_TEXT = 'var(--mantine-color-text)'
 
 /** The ladder wrapped around: beats on rings, a throw an arrow to where it lands. */
 function CircleDiagram({

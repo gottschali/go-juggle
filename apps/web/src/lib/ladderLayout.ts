@@ -101,6 +101,25 @@ function arcsAbove(line: number, hands: DiagramHands): boolean {
   return hands === 1 || line % 2 === 0
 }
 
+/**
+ * The hands that throw on a beat: in a sync pattern every hand on the even
+ * beats, else each juggler's hands taking turns, the right on even beats.
+ */
+export function handsOn(model: Ladder, beat: number): number[] {
+  if (model.step === 2) {
+    return beat % 2 === 0 ? Array.from({ length: model.jugglers * 2 }, (_, hand) => hand) : []
+  }
+  const side = ((beat % 2) + 2) % 2
+  return Array.from({ length: model.jugglers }, (_, j) => j * 2 + side)
+}
+
+/** A triangle with its tip at `tip`, pointing along the unit vector `dir`, as an SVG points list. */
+export function arrowHead(tip: Point, dir: Point, back: number, wide: number): string {
+  const p1 = { x: tip.x - dir.x * back - dir.y * wide, y: tip.y - dir.y * back + dir.x * wide }
+  const p2 = { x: tip.x - dir.x * back + dir.y * wide, y: tip.y - dir.y * back - dir.x * wide }
+  return `${tip.x},${tip.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`
+}
+
 function xOfBeat(beat: number): number {
   return MARGIN + beat * BEAT_WIDTH
 }
@@ -207,12 +226,7 @@ export function layoutLadder(
     nodes.set(key, node)
   }
   for (let beat = 0; beat < model.beats; beat++) {
-    if (model.step === 2) {
-      if (beat % 2 === 0)
-        for (let hand = 0; hand < model.jugglers * 2; hand++) addNode(beat, lineOf(hand, hands))
-    } else {
-      for (let j = 0; j < model.jugglers; j++) addNode(beat, lineOf(j * 2 + (beat % 2), hands))
-    }
+    for (const hand of handsOn(model, beat)) addNode(beat, lineOf(hand, hands))
   }
   for (const p of placed) {
     addNode(p.throw.beat, lineOf(p.throw.hand, hands), p.throw)
@@ -339,13 +353,9 @@ function bowedArrow(a: Point, b: Point) {
   const ux = dx / len
   const uy = dy / len
   const tip = { x: b.x - ux * 9, y: b.y - uy * 9 }
-  const back = 13
-  const wide = 5.5
-  const p1 = { x: tip.x - ux * back - uy * wide, y: tip.y - uy * back + ux * wide }
-  const p2 = { x: tip.x - ux * back + uy * wide, y: tip.y - uy * back - ux * wide }
   return {
     path: `M ${a.x} ${a.y} Q ${ctrl.x} ${ctrl.y} ${b.x} ${b.y}`,
-    head: `${tip.x},${tip.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`,
+    head: arrowHead(tip, { x: ux, y: uy }, 13, 5.5),
     // the middle of a quadratic arc, at t = 1/2
     mid: { x: 0.25 * a.x + 0.5 * ctrl.x + 0.25 * b.x, y: 0.25 * a.y + 0.5 * ctrl.y + 0.25 * b.y },
   }
@@ -407,12 +417,7 @@ export function layoutCircle(
     nodes.set(key, node)
   }
   for (let beat = 0; beat < beats; beat++) {
-    if (model.step === 2) {
-      if (beat % 2 === 0)
-        for (let hand = 0; hand < model.jugglers * 2; hand++) addNode(beat, lineOf(hand, hands))
-    } else {
-      for (let j = 0; j < model.jugglers; j++) addNode(beat, lineOf(j * 2 + (beat % 2), hands))
-    }
+    for (const hand of handsOn(model, beat)) addNode(beat, lineOf(hand, hands))
   }
 
   const placed: CircleThrow[] = model.throws.map((t, index) => {

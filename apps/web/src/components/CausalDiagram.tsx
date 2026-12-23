@@ -5,6 +5,9 @@ import { layoutCausal } from '../lib/causalLayout'
 import { formatBeats } from '../lib/polyrhythm'
 import { throwToChar } from '../lib/siteswapNotation'
 import { coloringOf, throwColor, type DiagramColorBy } from '../lib/throwColor'
+import { NODE_FILL, GHOST_FILL, NODE_TEXT, DIMMED, AXIS, MONO } from '../lib/diagramStyle'
+import { EdgeFade } from './EdgeFade'
+import { jugglerName, sideOf } from '../lib/jugglerSheets'
 
 export interface CausalDiagramProps {
   /** The throws to draw, the library's ladder (siteswapQueries.ladder). */
@@ -16,14 +19,6 @@ export interface CausalDiagramProps {
   /** What the diagram shows, for a screen reader. */
   label?: string
 }
-
-const NODE_FILL = 'var(--mantine-color-body)'
-const GHOST_FILL = 'var(--mantine-color-default)'
-const NODE_TEXT = 'var(--mantine-color-text)'
-const DIMMED = 'var(--mantine-color-dimmed)'
-const AXIS = 'var(--mantine-color-default-border)'
-const MONO = 'var(--mantine-font-family-monospace, ui-monospace, monospace)'
-const FADE = 36
 
 /**
  * A pattern as a causal diagram, the way passers often read it: a row per
@@ -64,37 +59,7 @@ export function CausalDiagram({
         style={{ display: 'block', margin: '0 auto', userSelect: 'none' }}
         onPointerLeave={() => setHovered(null)}
       >
-        {endless ? (
-          <defs>
-            <linearGradient
-              id={`${maskId}-fade`}
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              x2={layout.width}
-            >
-              <stop offset="0" stopColor="black" />
-              <stop offset={FADE / layout.width} stopColor="white" />
-              <stop offset={1 - FADE / layout.width} stopColor="white" />
-              <stop offset="1" stopColor="black" />
-            </linearGradient>
-            <mask
-              id={maskId}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width={layout.width}
-              height={layout.height}
-            >
-              <rect
-                x="0"
-                y="0"
-                width={layout.width}
-                height={layout.height}
-                fill={`url(#${maskId}-fade)`}
-              />
-            </mask>
-          </defs>
-        ) : null}
+        {endless ? <EdgeFade id={maskId} width={layout.width} height={layout.height} /> : null}
         <g mask={endless ? `url(#${maskId})` : undefined}>
           {layout.rowY.map((y, row) => (
             <line
@@ -182,7 +147,7 @@ export function CausalDiagram({
                   fontSize="9"
                   fill={DIMMED}
                 >
-                  {n.hand % 2 === 0 ? 'R' : 'L'}
+                  {sideOf(n.hand)}
                 </text>
               </g>
             )
@@ -199,7 +164,7 @@ export function CausalDiagram({
                 fontWeight="700"
                 fill={DIMMED}
               >
-                {String.fromCharCode(65 + row)}
+                {jugglerName(row)}
               </text>
             ))
           : null}
