@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { TrickLink } from '../api/types'
 import { expect, within } from 'storybook/test'
-import { http, signedIn, trick441 } from '../../.storybook/msw-handlers'
+import { http, signedIn, signedInUser, trick441 } from '../../.storybook/msw-handlers'
+import { saveClip, deleteClip } from '../lib/localClips'
 import { TrickLinks } from './TrickLinks'
 
 const meta = {
@@ -198,5 +199,51 @@ export const AddVideo: Story = {
     }
     await userEvent.click(add)
     await expect(await body.findByRole('menuitem', { name: 'Paste Instagram link' })).toBeVisible()
+  },
+}
+
+/** A community trick can have catalog links, a personal video and a device-only clip. */
+export const Visibility: Story = {
+  args: { trick: { ...trick441, owned: false, community: true } },
+  beforeEach: async ({ msw }) => {
+    msw.use(
+      signedIn,
+      http.get('/tricks/{id}/links', ({ response }) =>
+        response(200).json([
+          {
+            id: '01960000-0000-7000-8000-000000000208',
+            kind: 'media',
+            label: 'My practice session',
+            url: 'https://youtube.com/shorts/abcdefghijk',
+            private: true,
+          },
+          {
+            id: '01960000-0000-7000-8000-000000000209',
+            kind: 'media',
+            label: 'Demonstration',
+            url: 'https://example.org/demo.mp4',
+          },
+          {
+            id: '01960000-0000-7000-8000-000000000210',
+            kind: 'source',
+            label: 'Tutorial',
+            url: 'https://example.org/tutorial',
+          },
+        ]),
+      ),
+    )
+    const clip = await saveClip(
+      signedInUser.id,
+      trick441.id,
+      new Blob(['sample'], { type: 'video/mp4' }),
+      'Evening practice at the gym',
+      12,
+    )
+    return () => deleteClip(signedInUser.id, trick441.id, clip.id)
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Private')).toBeVisible()
+    await expect(canvas.getAllByText('Public')).toHaveLength(2)
+    await expect(await canvas.findByText('On this device')).toBeVisible()
   },
 }

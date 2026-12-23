@@ -324,6 +324,7 @@ export { PaintBrushIcon as PaintIcon } from '@phosphor-icons/react/dist/icons/Pa
 export { VideoCameraIcon as ShowVideoIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
 export { EyeSlashIcon as HideVideoIcon } from '@phosphor-icons/react/dist/icons/EyeSlash'
 export { CropIcon } from '@phosphor-icons/react/dist/icons/Crop'
+export { DeviceMobileIcon as LocalDeviceIcon } from '@phosphor-icons/react/dist/icons/DeviceMobile'
 export { DeviceMobileIcon as PortraitVideoIcon } from '@phosphor-icons/react/dist/icons/DeviceMobile'
 /** Taking a colour from a picture by pointing at it. */
 export { EyedropperIcon as PickColorIcon } from '@phosphor-icons/react/dist/icons/Eyedropper'

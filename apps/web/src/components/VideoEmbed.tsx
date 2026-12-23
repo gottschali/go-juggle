@@ -2,7 +2,7 @@ import { ActionIcon, Menu, Group, Paper, Stack, Text, Tooltip } from '@mantine/c
 import classes from './VideoEmbed.module.css'
 import { useVideoAutoLoad } from '../hooks/useVideoAutoLoad'
 import { youtubeEmbedUrl, videoStartUrl } from '../lib/media'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useDisclosure } from '@mantine/hooks'
 import { useFullscreen } from '../lib/practice/fullscreen'
 import {
@@ -18,31 +18,28 @@ import { useTranslation } from 'react-i18next'
 
 type VideoCredit = { url: string; label: string }
 
-type InstagramEmbedProps = {
+type VideoTitle = { title: string; status?: ReactNode }
+
+type InstagramEmbedProps = VideoTitle & {
   credit?: VideoCredit
   postId: string
   kind?: 'p' | 'reel'
-  title: string
 }
 
 /** Contact Instagram only after a one-time request or a saved browser opt-in. */
-export function InstagramEmbed({ postId, kind = 'p', title, credit }: InstagramEmbedProps) {
+export function InstagramEmbed({ postId, kind = 'p', ...props }: InstagramEmbedProps) {
   const url = `https://www.instagram.com/${kind}/${postId}/`
-  return (
-    <VideoEmbed provider="Instagram" credit={credit} title={title} url={url} src={`${url}embed/`} />
-  )
+  return <VideoEmbed provider="Instagram" {...props} url={url} src={`${url}embed/`} />
 }
 
 export function YouTubeEmbed({
   id,
-  credit,
-  title,
   short,
   startSeconds,
-}: {
+  ...props
+}: VideoTitle & {
   id: string
   credit?: VideoCredit
-  title: string
   short: boolean
   startSeconds?: number
 }) {
@@ -50,8 +47,7 @@ export function YouTubeEmbed({
   return (
     <VideoEmbed
       provider="YouTube"
-      credit={credit}
-      title={title}
+      {...props}
       url={url}
       src={youtubeEmbedUrl(id, startSeconds)}
       short={short}
@@ -63,21 +59,19 @@ export function YouTubeEmbed({
 export function DirectVideoEmbed({
   host,
   ...props
-}: {
+}: VideoTitle & {
   host: string
-  title: string
   url: string
   src: string
 }) {
   return <VideoPlayer key={props.src} {...props} provider={host} autoLoad={false} />
 }
 
-type VideoProps = {
+type VideoProps = VideoTitle & {
   credit?: VideoCredit
   provider: 'Instagram' | 'YouTube'
   url: string
   src: string
-  title: string
   short?: boolean
 }
 
@@ -97,6 +91,7 @@ function VideoPlayer({
   provider,
   credit,
   title,
+  status,
   url,
   src,
   short,
@@ -166,6 +161,7 @@ function VideoPlayer({
           <Text size="sm" fw={500} truncate>
             {title}
           </Text>
+          {status}
           <Tooltip label={loadLabel}>
             <ActionIcon
               ref={toggleRef}
@@ -200,9 +196,12 @@ function VideoPlayer({
       }}
     >
       <Stack gap="xs" align={expanded ? 'center' : 'flex-start'} h={expanded ? '100%' : undefined}>
-        <Text fw={500} maw="100%" truncate={expanded} style={{ overflowWrap: 'anywhere' }}>
-          {title}
-        </Text>
+        <Group gap={6} maw="100%">
+          <Text fw={500} maw="100%" truncate={expanded} style={{ overflowWrap: 'anywhere' }}>
+            {title}
+          </Text>
+          {status}
+        </Group>
         {direct ? (
           failed ? (
             <Text role="status" size="sm">

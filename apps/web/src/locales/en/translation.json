@@ -396,6 +396,7 @@
     "save": "Save on this device",
     "localCopy": "This copy ({{size}}) stays in this browser. Clearing site data deletes it.",
     "onDevice": "Videos on this device",
+    "device": "On this device",
     "failed": "Couldn’t save this video. Check your available storage and try again.",
     "unsupported": "This browser couldn’t play the video. Choose another file.",
     "tooLate": "Choose a time before the end of the video.",
