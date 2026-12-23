@@ -338,9 +338,17 @@ const blog = (): Plugin => {
   }
 }
 
-// Cache-name prefix for the on-demand WASM cache; the app clears the
-// caches older builds left behind (src/lib/appUpdate.ts).
-const WASM_CACHE_PREFIX = 'wasm-'
+// The build's identity at /version.json, for a running page to compare
+// with its own (src/lib/appUpdate.ts) and for troubleshooting. Kept out of
+// the service worker's caches, so it is always the deployed build's.
+const VERSION_FILE = 'version.json'
+const versionFile = (info: { version: string; commit: string; builtAt: string }): Plugin => ({
+  name: 'version-file',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: VERSION_FILE, source: JSON.stringify(info) })
+  },
+})
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -348,13 +356,14 @@ export default defineConfig(({ mode }) => {
   const commit = env.GIT_SHA || git('rev-parse HEAD')
   const version =
     env.APP_VERSION || git('describe --tags --always --dirty') || commit.slice(0, 7) || 'dev'
+  const builtAt = new Date().toISOString()
 
   return {
     base,
     define: {
       __APP_VERSION__: JSON.stringify(version),
       __APP_COMMIT__: JSON.stringify(commit),
-      __APP_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+      __APP_BUILD_TIME__: JSON.stringify(builtAt),
     },
     // Mantine's PostCSS setup (mantine.dev/guides/vite): rem()/em(), the
     // light-dark and smaller-than/larger-than mixins, and the theme's
@@ -370,6 +379,7 @@ export default defineConfig(({ mode }) => {
       glossary(),
       help(),
       blog(),
+      versionFile({ version, commit, builtAt }),
       VitePWA({
         registerType: 'autoUpdate',
         // Register the service worker from a registerSW.js file at the app
@@ -442,21 +452,20 @@ export default defineConfig(({ mode }) => {
           // route (no hashed workbox-*.js sibling to whitelist).
           inlineWorkboxRuntime: true,
           sourcemap: false,
-          // Precache the app shell: every chunk, so a mini app opened
-          // offline still has its code. The Go WASM artifact is explicitly
-          // not in here (see runtimeCaching below).
-          globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
+          // Online, the app is the deployed version; offline, the one this
+          // worker cached. So the precache holds only what is safe to serve
+          // without asking the server: the hashed /assets/ (every chunk, so
+          // a mini app opened offline still has its code), whose names
+          // change with their content, and the root's shell and icons.
+          // index.html is in it as the offline fallback for page loads,
+          // which go to the network first, like the other files a page
+          // fetches (runtimeCaching below): a cached copy could be older
+          // than the page asking for it.
+          globPatterns: ['*.{html,js,svg,png}', 'assets/**/*.{js,css,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           // The blog's images are a post's, not the app's: fetched when
           // the post is read (runtimeCaching below).
-          // BLOG_PREVIEWS is the server's, not the app's.
-          globIgnores: [
-            'flags/**',
-            'mockServiceWorker.js',
-            `${BLOG_ASSETS}**`,
-            BLOG_PREVIEWS,
-            '**/vision_wasm_internal*',
-          ],
+          globIgnores: ['mockServiceWorker.js', `${BLOG_ASSETS}**`, '**/vision_wasm_internal*'],
           // Handlers the generated worker has no place for: web push's
           // push and notificationclick (#224), and the periodic sync that
           // keeps the app icon's badge current (#226).
@@ -465,9 +474,56 @@ export default defineConfig(({ mode }) => {
           // hundred KB; this is headroom over workbox's 2 MB default for a
           // chunk that grows, not a licence to precache something huge.
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-          navigateFallback: `${base}index.html`,
-          navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/static\//],
+          // Page loads have their own route (runtimeCaching below): no
+          // precached index.html for every page (vite-plugin-pwa's default
+          // without this), and not even for "/".
+          navigateFallback: null,
+          directoryIndex: null,
+          // The page's request starts while the worker is still starting up.
+          navigationPreload: true,
           runtimeCaching: [
+            {
+              // Page loads come from the server, so a link to a new page
+              // or feature opens the deployed version. Offline, or with no
+              // answer within the timeout, the precached index.html runs
+              // the cached version instead. Not the API's or media's URLs:
+              // those are never the app.
+              urlPattern: ({ request, url }) =>
+                request.mode === 'navigate' && !/^\/(api|media|static)\//.test(url.pathname),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'pages',
+                networkTimeoutSeconds: 3,
+                // The functions are copied into sw.js as source, so they
+                // can use nothing from here: sw.js sits beside index.html.
+                plugins: [
+                  {
+                    // No page is kept, so the "cached" answer on a timeout
+                    // or a network error is always the precached index.html.
+                    cacheWillUpdate: async () => null,
+                    cachedResponseWillBeUsed: async () =>
+                      caches.match(new URL('index.html', location.href).href, {
+                        ignoreSearch: true,
+                      }),
+                  },
+                ],
+              },
+            },
+            {
+              // The files a page fetches that carry no content hash: the
+              // Go WASM module and its loader (fetched on first real use,
+              // not precached: ~1.4 MB a visitor who never opens a siteswap
+              // tool never needs), the mini apps' data and the landing
+              // page's images. From the server, which costs a 304 when
+              // unchanged, so a page never gets an older copy than its own
+              // code expects; from the cache offline.
+              urlPattern: /\/(wasm|data|landing|brand)\//,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'app-files',
+                expiration: { maxEntries: 20 },
+              },
+            },
             {
               // A post's images, kept once seen so the post reads offline.
               // Hashed names, so a cached one is never stale.
@@ -486,24 +542,6 @@ export default defineConfig(({ mode }) => {
               options: {
                 cacheName: 'flags',
                 expiration: { maxEntries: 400 },
-              },
-            },
-            {
-              // The Go WASM module is ~1.4 MB, and a visitor who never opens
-              // a siteswap tool never needs it, so it is fetched on first
-              // real use (siteswap-core instantiates it in a worker) rather
-              // than precached, and kept for offline use afterwards.
-              //
-              // siteswap.wasm carries no content hash, so the build's version
-              // is in the cache name instead: a new deployment fetches the
-              // module it shipped with rather than reusing the old one.
-              // `clearStaleWasmCaches` (src/lib/appUpdate.ts) drops the
-              // caches earlier versions left behind.
-              urlPattern: /\/wasm\/.*\.wasm$/,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: `${WASM_CACHE_PREFIX}${version}`,
-                expiration: { maxEntries: 1 },
               },
             },
           ],

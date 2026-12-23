@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateForMissingPage } from './appUpdate'
 
-/** A service worker registration with or without a newer version waiting after update(). */
+/**
+ * A server deploying this page's version or a newer one, and a service
+ * worker registration that has the newer one waiting after update().
+ */
 function stubServiceWorker(newer: boolean) {
   const postMessage = vi.fn()
   const registration = {
-    installing: null,
     waiting: null as { postMessage: typeof postMessage } | null,
     update: vi.fn(async () => {
       if (newer) registration.waiting = { postMessage }
@@ -16,7 +18,11 @@ function stubServiceWorker(newer: boolean) {
     addEventListener: vi.fn(),
   }
   vi.stubGlobal('navigator', { serviceWorker: container })
-  return { registration, postMessage }
+  const fetch = vi.fn(async () =>
+    Response.json({ version: newer ? `${__APP_VERSION__}-next` : __APP_VERSION__ }),
+  )
+  vi.stubGlobal('fetch', fetch)
+  return { registration, postMessage, fetch }
 }
 
 describe('updateForMissingPage', () => {
@@ -51,16 +57,24 @@ describe('updateForMissingPage', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('leaves the page alone when it is already the deployed version, though a worker waits', async () => {
+    const { registration, postMessage } = stubServiceWorker(false)
+    registration.waiting = { postMessage }
+    await expect(updateForMissingPage('/apps/new-tool')).resolves.toBe(false)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('tries a path once, so a page no version has cannot reload for ever', async () => {
-    const { registration } = stubServiceWorker(true)
+    const { fetch } = stubServiceWorker(true)
     await expect(updateForMissingPage('/apps/nowhere')).resolves.toBe(true)
     await expect(updateForMissingPage('/apps/nowhere')).resolves.toBe(false)
-    expect(registration.update).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('leaves the page alone when the check fails (offline)', async () => {
-    const { registration } = stubServiceWorker(true)
+    const { registration, fetch } = stubServiceWorker(true)
     registration.update.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await expect(updateForMissingPage('/apps/new-tool')).resolves.toBe(false)
   })
 
