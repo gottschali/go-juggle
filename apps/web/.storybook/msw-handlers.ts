@@ -587,7 +587,7 @@ export const signedIn = http.get('/auth/me', ({ response }) => response(200).jso
 /** A guest: signed in with no email yet (ADR 0004), a week old. */
 export const guestUser: User = {
   ...signedInUser,
-  username: 'guest-k3j9x2ab',
+  username: 'Lazy-Tennis-Killerbunny',
   email: '',
   isGuest: true,
   createdAt: new Date(Date.now() - 8 * 24 * 3_600_000).toISOString(),
