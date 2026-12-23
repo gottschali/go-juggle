@@ -2734,6 +2734,7 @@
       "notThrowsHelp": "Type one throw a beat: 0 to 9, then a for 10, b for 11 and so on.",
       "notWhole": "The average is not a whole number",
       "notWholeHelp": "A siteswap's average is its number of props, so no order of these throws juggles.",
+      "randomThrows": "Random throws",
       "throws": "Throws"
     },
     "swaps": {
