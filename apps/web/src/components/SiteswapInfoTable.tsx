@@ -160,7 +160,7 @@ function Row({
 
 /**
  * A siteswap's properties as a label/value grid, plus (with details) its
- * slide results, entry/exit, states, decomposition, orbits, and inverse. Shared by the
+ * slide results, entry/exit, states, decomposition, orbits, inverse and dual. Shared by the
  * Siteswap Info page and the trick page.
  */
 export function SiteswapInfoTable({
@@ -289,6 +289,11 @@ export function SiteswapInfoTable({
           {info.inverse ? (
             <Row label={t('siteswap.info.inverse')} term="inverse">
               <SiteswapLink pattern={info.inverse} />
+            </Row>
+          ) : null}
+          {info.dual ? (
+            <Row label={t('siteswap.info.dual')} term="dual">
+              <SiteswapLink pattern={info.dual} />
             </Row>
           ) : null}
           {passing ? <PassingInfo info={info} /> : null}

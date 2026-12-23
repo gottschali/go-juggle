@@ -2428,6 +2428,7 @@
       "countCycles_one": "{{count}} cycle",
       "countCycles_other": "{{count}} cycles",
       "decomposition": "Decomposition",
+      "dual": "Dual",
       "entry": "Entry",
       "exit": "Exit",
       "findCompatiblePatterns": "Find the compatible patterns",

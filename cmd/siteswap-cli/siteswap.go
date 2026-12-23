@@ -137,6 +137,9 @@ func printInfo(o *printer, result *siteswap.Siteswap) error {
 	if result.Inverse != "" {
 		line("Inverse:", "%s", result.Inverse)
 	}
+	if result.Dual != "" {
+		line("Dual:", "%s", result.Dual)
+	}
 	return o.err
 }
 

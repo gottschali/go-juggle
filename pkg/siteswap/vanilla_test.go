@@ -350,6 +350,53 @@ func TestDumpInverseIsNormalized(t *testing.T) {
 	}
 }
 
+func TestDual(t *testing.T) {
+	tt := []struct{ pattern, dual string }{
+		{"552", "633"},
+		{"633", "552"},
+		// self-dual: the high flash, 62340 and arithmetic progressions
+		{"666000", "666000"},
+		{"62340", "62340"},
+		{"12345", "45123"},
+		{"741", "741"},
+		{"714", "714"},
+		{"9753", "9753"},
+		{"3", "3"},
+		{"0", "0"},
+		// a throw higher than 2b has none
+		{"900", ""},
+		{"8000", ""},
+	}
+	for _, test := range tt {
+		t.Run(test.pattern, func(t *testing.T) {
+			s := must.OK(NewVanilla(test.pattern))(t, "unexpected parsing err")
+			assert.Equal(t, test.dual, s.Dump().Dual)
+		})
+	}
+}
+
+// The dual is a pattern for as many props, ground state and prime exactly
+// when the pattern is, and taking it twice gives the pattern back.
+func TestDualProperties(t *testing.T) {
+	eachVanilla(func(s *VanillaSiteswap) {
+		if s.Validate() != nil {
+			return
+		}
+		d, ok := s.Dual()
+		if !ok {
+			assert.Greater(t, int(s.Height()), 2*s.Props(), "%v", s.heights)
+			return
+		}
+		require.NoError(t, d.Validate(), "%v: dual %v", s.heights, d.heights)
+		assert.Equal(t, s.Props(), d.Props(), "%v: props", s.heights)
+		assert.Equal(t, s.Excited(), d.Excited(), "%v: excited", s.heights)
+		assert.Equal(t, s.Prime(), d.Prime(), "%v: prime", s.heights)
+		dd, ok := d.Dual()
+		require.True(t, ok, "%v", s.heights)
+		assert.Equal(t, s.heights, dd.heights, "%v: involution", s.heights)
+	})
+}
+
 func TestScramblable(t *testing.T) {
 	tests := []struct {
 		name        string
