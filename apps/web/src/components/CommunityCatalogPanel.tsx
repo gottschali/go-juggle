@@ -128,11 +128,6 @@ export function CommunityCatalogPanel({
       {results && results.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} aria-busy={catalog.isPlaceholderData}>
           {results.map(({ trick, inLibrary, archived }) => {
-            const label = archived ? t('tricks.restoreLibrary') : t('common.add')
-            const actionLabel = t('tricks.communityCatalog.valTrickLabelLibrary', {
-              val: archived ? t('tricks.restore') : t('common.add'),
-              trickLabel: trickLabel(trick),
-            })
             const unavailable = selection?.unavailable?.has(trick.id)
             const selectionLabel = unavailable ? 'Already added' : 'Select'
             return (
@@ -154,25 +149,15 @@ export function CommunityCatalogPanel({
                       >
                         {selectionLabel}
                       </Button>
-                    ) : inLibrary && !archived ? (
-                      // As tall as the button it replaces, so the card keeps its size.
-                      <Group gap={4} h={30} wrap="nowrap" c="dimmed" style={{ flexShrink: 0 }}>
-                        <DoneIcon size={14} aria-hidden />
-                        <Text size="xs">{t('tricks.communityCatalog.library')}</Text>
-                      </Group>
                     ) : (
-                      <Button
-                        size="xs"
-                        variant="default"
-                        leftSection={archived ? null : <AddIcon size={14} />}
-                        style={{ flexShrink: 0 }}
-                        aria-label={actionLabel}
+                      <CommunityLibraryAction
+                        trick={trick}
+                        inLibrary={inLibrary}
+                        archived={archived}
                         disabled={add.isPending || catalog.isPlaceholderData}
                         loading={add.isPending && add.variables === trick.id}
-                        onClick={() => add.mutate(trick.id)}
-                      >
-                        {label}
-                      </Button>
+                        onAdd={() => add.mutate(trick.id)}
+                      />
                     )
                   }
                 />
@@ -200,5 +185,50 @@ export function CommunityCatalogPanel({
         </Group>
       )}
     </Stack>
+  )
+}
+
+/** A community trick's way into the library: Add, Restore when archived, or a mark once it is there. */
+export function CommunityLibraryAction({
+  trick,
+  inLibrary,
+  archived,
+  disabled,
+  loading,
+  onAdd,
+}: {
+  trick: Trick
+  inLibrary: boolean
+  archived: boolean
+  disabled?: boolean
+  loading?: boolean
+  onAdd: () => void
+}) {
+  const { t } = useTranslation()
+  if (inLibrary && !archived) {
+    return (
+      // As tall as the button it replaces, so the card keeps its size.
+      <Group gap={4} h={30} wrap="nowrap" c="dimmed" style={{ flexShrink: 0 }}>
+        <DoneIcon size={14} aria-hidden />
+        <Text size="xs">{t('tricks.communityCatalog.library')}</Text>
+      </Group>
+    )
+  }
+  return (
+    <Button
+      size="xs"
+      variant="default"
+      leftSection={archived ? null : <AddIcon size={14} />}
+      style={{ flexShrink: 0 }}
+      aria-label={t('tricks.communityCatalog.valTrickLabelLibrary', {
+        val: archived ? t('tricks.restore') : t('common.add'),
+        trickLabel: trickLabel(trick),
+      })}
+      disabled={disabled}
+      loading={loading}
+      onClick={onAdd}
+    >
+      {archived ? t('tricks.restoreLibrary') : t('common.add')}
+    </Button>
   )
 }
