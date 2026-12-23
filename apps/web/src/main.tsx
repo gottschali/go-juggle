@@ -42,7 +42,7 @@ import {
   StaticPage,
 } from './pages/lazyPages'
 import { lexiconHref } from './lib/routes'
-import { clearOldWasmCaches } from './lib/appUpdate'
+import { clearOldWasmCaches, reloadOnMissingChunk } from './lib/appUpdate'
 import { trackKeyboardInset } from './lib/keyboardInset'
 import { startPwaInstall } from './lib/pwaInstall'
 import { reportMutationError } from './lib/notify'
@@ -165,6 +165,10 @@ const router = createBrowserRouter(
 
 // Earlier builds left a WASM module cache (~7 MB) per version behind.
 void clearOldWasmCaches()
+
+// A page that stayed open across a deploy may ask for code the server no
+// longer has: reload into the deployed version.
+reloadOnMissingChunk()
 
 // Every page reads who is signed in, and the home page shows only a loader
 // until it knows. index.html preloads the answer, so it is usually here by

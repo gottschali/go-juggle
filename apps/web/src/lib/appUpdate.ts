@@ -125,6 +125,33 @@ export async function updateForMissingPage(path: string): Promise<boolean> {
   return true
 }
 
+/** sessionStorage key: the version that last reloaded for a missing chunk. */
+const missingChunkKey = 'reload-for-missing-chunk'
+
+/**
+ * Reloads when a chunk of the app's code fails to load (Vite's
+ * vite:preloadError): a page that stayed open across a deploy asking for a
+ * lazily loaded page the server no longer has, once the service worker's
+ * cache has moved on too. The reload loads the deployed version.
+ *
+ * Once per version in a tab: if the reloaded page is this version again
+ * and still misses the chunk (offline, say), the error stands and the error
+ * page shows.
+ */
+export function reloadOnMissingChunk(): void {
+  window.addEventListener('vite:preloadError', (event) => {
+    try {
+      if (sessionStorage.getItem(missingChunkKey) === __APP_VERSION__) return
+      sessionStorage.setItem(missingChunkKey, __APP_VERSION__)
+    } catch {
+      // Storage blocked: no reloading, rather than risk reloading for ever.
+      return
+    }
+    event.preventDefault()
+    window.location.reload()
+  })
+}
+
 /** How often an open app looks for a newer version on its own. */
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
