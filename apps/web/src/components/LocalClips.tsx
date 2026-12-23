@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Menu, Modal, Stack, Text, Tooltip } from '@mantine/core'
+import { Anchor, Button, Group, Menu, Modal, Stack, Text, Tooltip } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +16,8 @@ import {
 import { clipQueries, deleteClip, type LocalClip } from '../lib/localClips'
 import { formatSessionDateTime } from '../lib/practiceSession'
 import { formatClock } from '../lib/duration'
-import { StatusMark } from './StatusMark'
+import { MoreActionsMenu } from './MoreActionsMenu'
+import { dangerMenuItemProps } from '../colors'
 import { ClipEditor } from './ClipEditor'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 
@@ -108,29 +109,37 @@ export function LocalClips({
         const remove = t('clips.delete', { label })
         return (
           <Group key={clip.id} w="100%" gap={4} wrap="nowrap">
-            <Button
-              variant="subtle"
+            <Anchor
+              component="button"
+              type="button"
               size="sm"
-              px={4}
               miw={0}
-              leftSection={<PlayIcon size={16} />}
               onClick={() => setSelected({ video: clip.video, previous: clip })}
             >
-              <Text inherit truncate>
-                {clip.startSeconds == null
-                  ? label
-                  : t('tricks.links.atTime', {
-                      title: label,
-                      time: formatClock(clip.startSeconds),
-                    })}
-              </Text>
-            </Button>
-            <StatusMark icon={LocalDeviceIcon}>{t('clips.device')}</StatusMark>
-            <Tooltip label={remove}>
-              <ActionIcon aria-label={remove} onClick={() => setRemoving(clip)}>
-                <DeleteIcon size={16} />
-              </ActionIcon>
+              <Group component="span" gap={6} wrap="nowrap">
+                <PlayIcon size={16} />
+                <Text span inherit truncate>
+                  {label}
+                </Text>
+              </Group>
+            </Anchor>
+            <Tooltip label={t('clips.device')}>
+              <LocalDeviceIcon size={16} role="img" aria-label={t('clips.device')} tabIndex={0} />
             </Tooltip>
+            <MoreActionsMenu label={label}>
+              {clip.startSeconds != null && (
+                <Menu.Label>
+                  {t('tricks.links.cue', { time: formatClock(clip.startSeconds) })}
+                </Menu.Label>
+              )}
+              <Menu.Item
+                {...dangerMenuItemProps}
+                leftSection={<DeleteIcon size={16} />}
+                onClick={() => setRemoving(clip)}
+              >
+                {remove}
+              </Menu.Item>
+            </MoreActionsMenu>
           </Group>
         )
       })}

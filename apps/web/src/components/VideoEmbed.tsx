@@ -1,4 +1,4 @@
-import { ActionIcon, Menu, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Anchor, Menu, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import classes from './VideoEmbed.module.css'
 import { useVideoAutoLoad } from '../hooks/useVideoAutoLoad'
 import { youtubeEmbedUrl, videoStartUrl } from '../lib/media'
@@ -11,14 +11,14 @@ import {
   ExitFullscreenIcon,
   FullscreenIcon,
   PortraitVideoIcon,
-  ShowVideoIcon,
+  PlayIcon,
   MoreIcon,
 } from '../icons'
 import { useTranslation } from 'react-i18next'
 
 type VideoCredit = { url: string; label: string }
 
-type VideoTitle = { title: string; status?: ReactNode }
+type VideoTitle = { title: string; status?: ReactNode; actions?: ReactNode; cue?: string | null }
 
 type InstagramEmbedProps = VideoTitle & {
   credit?: VideoCredit
@@ -92,6 +92,8 @@ function VideoPlayer({
   credit,
   title,
   status,
+  actions,
+  cue,
   url,
   src,
   short,
@@ -147,9 +149,11 @@ function VideoPlayer({
             {credit.label}
           </Menu.Item>
         )}
+        {cue && <Menu.Label>{t('tricks.links.cue', { time: cue })}</Menu.Label>}
         {onAllow && !autoLoad && (
           <Menu.Item onClick={onAllow}>{t('help.alwaysLoadVideo')}</Menu.Item>
         )}
+        {!expanded && actions}
       </Menu.Dropdown>
     </Menu>
   )
@@ -157,24 +161,30 @@ function VideoPlayer({
     const loadLabel = t('help.loadVideo', { provider })
     return (
       <Stack gap={2}>
-        <Group gap={6} wrap="nowrap">
-          <Text size="sm" fw={500} truncate>
-            {title}
-          </Text>
-          {status}
+        <Group gap={4} wrap="nowrap">
           <Tooltip label={loadLabel}>
-            <ActionIcon
+            <Anchor
+              component="button"
+              type="button"
               ref={toggleRef}
-              aria-label={loadLabel}
+              size="sm"
+              aria-label={title + ' · ' + loadLabel}
               aria-expanded={false}
               onClick={toggleVideo}
+              miw={0}
             >
-              <ShowVideoIcon size={16} />
-            </ActionIcon>
+              <Group component="span" wrap="nowrap" gap={6}>
+                <PlayIcon size={16} />
+                <Text span inherit truncate>
+                  {title}
+                </Text>
+              </Group>
+            </Anchor>
           </Tooltip>
+          {status}
           {options}
         </Group>
-        {playback === 'initial' && (
+        {!status && playback === 'initial' && (
           <Text size="xs" c="dimmed">
             {t('help.videoCookies', { provider })}
           </Text>
@@ -201,6 +211,11 @@ function VideoPlayer({
             {title}
           </Text>
           {status}
+          {cue && (
+            <Text size="xs" c="dimmed">
+              {t('tricks.links.cue', { time: cue })}
+            </Text>
+          )}
         </Group>
         {direct ? (
           failed ? (
