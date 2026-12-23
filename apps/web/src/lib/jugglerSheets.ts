@@ -33,7 +33,7 @@ export interface JugglerSheet {
 }
 
 /** Each juggler has two hands in a ladder, right (even) then left. */
-const sideOf = (hand: number): Side => (hand % 2 === 0 ? 'R' : 'L')
+export const sideOf = (hand: number): Side => (hand % 2 === 0 ? 'R' : 'L')
 
 /**
  * Each juggler's start position and throws, read off a ladder (best one

@@ -9,7 +9,8 @@
 // back to the beat before. An arrow between rows is a pass.
 
 import type { Ladder, LadderThrow } from '../api/types'
-import type { Point } from './ladderLayout'
+import { edgePath } from '../graph/renderers/edgePath'
+import { arrowHead, handsOn, type Point } from './ladderLayout'
 
 export const CAUSAL_BEAT_WIDTH = 44
 /** Room on the left for the jugglers' names. */
@@ -83,9 +84,9 @@ const evenRhythm = (model: Ladder) => model.unit === undefined && model.step <= 
  */
 export function causedBeat(model: Ladder, hand: number, landing: number): number | null {
   if (evenRhythm(model)) {
-    const parity = model.step === 2 ? 0 : hand % 2
-    const before = landing - 1
-    return ((before % 2) + 2) % 2 === parity ? before : before - 1
+    for (let beat = landing - 1; beat >= landing - 2; beat--)
+      if (handsOn(model, beat).includes(hand)) return beat
+    return null
   }
   const span = Math.max(1, model.span)
   const mod = (beat: number) => ((beat % span) + span) % span
@@ -101,30 +102,16 @@ interface Options {
   endless?: boolean
 }
 
-function unit(from: Point, to: Point): Point {
-  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
-  return { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
-}
+const head = (tip: Point, dir: Point) => arrowHead(tip, dir, 9, 4.5)
 
-/** A triangle with its tip at `tip`, pointing along `dir`. */
-function headAt(tip: Point, dir: Point): string {
-  const back = 9
-  const wide = 4.5
-  const p1 = { x: tip.x - dir.x * back - dir.y * wide, y: tip.y - dir.y * back + dir.x * wide }
-  const p2 = { x: tip.x - dir.x * back + dir.y * wide, y: tip.y - dir.y * back - dir.x * wide }
-  return `${tip.x},${tip.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`
-}
-
-/** A quadratic curve from one node to another through `ctrl`, cut back to the nodes' rims. */
-function curve(a: Point, ctrl: Point, b: Point, r: number) {
-  const out = unit(a, ctrl)
-  const into = unit(ctrl, b)
-  const start = { x: a.x + out.x * r, y: a.y + out.y * r }
-  const tip = { x: b.x - into.x * (r + 1), y: b.y - into.y * (r + 1) }
-  return {
-    path: `M ${start.x} ${start.y} Q ${ctrl.x} ${ctrl.y} ${tip.x} ${tip.y}`,
-    head: headAt(tip, into),
-  }
+/**
+ * An arrow from one node to another, its middle bowed `bow` off the straight
+ * line (edgePath's offset; straight for 0), stopping at the rim of the node
+ * it points to. It starts under the node it leaves, which is drawn over it.
+ */
+function arrowTo(from: Point, to: Point, bow: number, r: number) {
+  const p = edgePath(from.x, from.y, to.x, to.y, bow, false, r + 1)
+  return { path: p.d, head: head(p.tip!, p.dir!) }
 }
 
 /** A loop out of a node and back into it, for a hold, on the side `sign` says (-1 above). */
@@ -135,9 +122,11 @@ function loop(at: Point, r: number, sign: number) {
   const c1 = { x: at.x - 20, y: at.y + sign * (r + 26) }
   const c2 = { x: at.x + 20, y: at.y + sign * (r + 26) }
   const tip = { x: end.x + 0.6, y: end.y + sign * 1 }
+  // a cubic ends heading from its last control point
+  const length = Math.hypot(tip.x - c2.x, tip.y - c2.y)
   return {
     path: `M ${start.x} ${start.y} C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${tip.x} ${tip.y}`,
-    head: headAt(tip, unit(c2, tip)),
+    head: head(tip, { x: (tip.x - c2.x) / length, y: (tip.y - c2.y) / length }),
     rise: r + 20,
   }
 }
@@ -235,12 +224,7 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
   // every beat a hand could throw on, so an empty hand shows too, and the
   // beats out to the farthest an arrow points
   for (let beat = firstBeat; beat <= lastBeat; beat++) {
-    for (let j = 0; j < jugglers; j++) {
-      if (!evenRhythm(model)) continue
-      if (sync) {
-        if (beat % 2 === 0) for (const side of [0, 1]) addNode(beat, j * 2 + side)
-      } else addNode(beat, j * 2 + (beat % 2))
-    }
+    if (evenRhythm(model)) for (const hand of handsOn(model, beat)) addNode(beat, hand)
   }
   for (const t of model.throws) addNode(t.beat, t.hand, t)
   for (const c of targets) addNode(c.beat, c.hand)
@@ -269,14 +253,12 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
     else if (s.kind === 'pass') {
       // a pass to a row further off bows a little, clear of the rows between
       const rows = Math.abs(jugglerOf(c.hand) - jugglerOf(t.hand))
-      const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-      const n = unit(from, to)
-      const bow = rows > 1 ? 24 : 0
-      drawnArrow = curve(from, { x: mid.x - n.y * bow, y: mid.y + n.x * bow }, to, r)
+      drawnArrow = arrowTo(from, to, rows > 1 ? 24 : 0, r)
     } else {
-      // a straight arrow is a curve through its own middle
-      const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + s.sign * 2 * s.rise }
-      drawnArrow = curve(from, mid, to, r)
+      // an arc peaks at its rise when bowed twice as far, over the row or
+      // under it whichever way it runs
+      const way = to.x >= from.x ? 1 : -1
+      drawnArrow = arrowTo(from, to, s.sign * way * 2 * s.rise, r)
     }
     arrows.push({
       throw: t,
