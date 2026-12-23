@@ -134,15 +134,16 @@ import {
 import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import {
   PROP_TYPES,
+  defaultSpin,
   type CameraView,
   type EditorPathSpot,
   type Layers,
   type PropOverride,
   type PropStyle,
   type PropType,
-  type SpinAxis,
-  type SpinSpec,
+  type Spin,
 } from '@gojuggle/animator-three'
+import { SpinPicker } from './SpinPicker'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import {
   ANIMATOR_DEFAULTS,
@@ -217,89 +218,6 @@ const PROP_LABELS_ONE: Record<PropType, string> = {
   club: 'Club',
   teapot: 'Teapot',
 }
-// Generic rotation-axis menu (for props with no throw-specific naming, e.g. teapots).
-const AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  {
-    value: 'x',
-    get label() {
-      return i18next.t('animator.harness.leftRight')
-    },
-  },
-  {
-    value: 'y',
-    get label() {
-      return i18next.t('animator.harness.down')
-    },
-  },
-  {
-    value: 'z',
-    get label() {
-      return i18next.t('animator.harness.frontBack')
-    },
-  },
-  {
-    value: 'none',
-    get label() {
-      return i18next.t('animator.harness.noSpin')
-    },
-  },
-]
-
-// Rotation-axis menu, labeled by juggling meaning with the throw each maps to
-// per prop type. Varkor axes: x=left-right, y=up-down, z=front-back.
-const RING_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  {
-    value: 'x',
-    get label() {
-      return i18next.t('animator.harness.leftRightNormal')
-    },
-  },
-  {
-    value: 'y',
-    get label() {
-      return i18next.t('animator.harness.downWheel')
-    },
-  },
-  {
-    value: 'z',
-    get label() {
-      return i18next.t('animator.harness.frontBackSpins')
-    },
-  },
-  {
-    value: 'none',
-    get label() {
-      return i18next.t('animator.harness.noSpinFlat')
-    },
-  },
-]
-const CLUB_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  {
-    value: 'x',
-    get label() {
-      return i18next.t('animator.harness.leftRightNormal')
-    },
-  },
-  {
-    value: 'y',
-    get label() {
-      return i18next.t('animator.harness.downHelicopter')
-    },
-  },
-  {
-    value: 'z',
-    get label() {
-      return i18next.t('animator.harness.frontBackWindmill')
-    },
-  },
-  {
-    value: 'none',
-    get label() {
-      return i18next.t('animator.harness.noSpinFlat')
-    },
-  },
-]
-
 const TEMPO_HINT =
   'How fast the juggler juggles, in throws per second. A higher tempo is a different, quicker juggling: lower throws, less time in the hand.'
 const SPEED_HINT =
@@ -580,8 +498,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // per-prop rows are driven by `propInfos`, which the animator reports for
   // the current pattern (so we show exactly one row per prop).
   const [propType, setPropType] = useUrlState('animatorProp')
-  const [ringSpin, setRingSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
-  const [clubSpin, setClubSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
+  const [spins, setSpins] = useState<Partial<Record<PropType, Spin>>>({})
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
   const [propInfos, setPropInfos] = useState<PropInfo[]>([])
   // How the throws are made: one style for all, and the throws that differ.
@@ -598,14 +515,13 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const prop = useMemo<PropStyle>(
     () => ({
       type: propType,
-      ringSpin,
-      clubSpin,
+      spins,
       colors: animatorPropColors,
       // a color of its own for each prop, so a prop can be told by its color (and picked by it)
       colorBy: 'prop',
       overrides: propOverrides,
     }),
-    [propType, ringSpin, clubSpin, propOverrides],
+    [propType, spins, propOverrides],
   )
   // The prop picked in the scene or from the chips over it, by id: its path
   // shown, its look and the moves on its throws in a card. A new pattern
@@ -636,16 +552,11 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     setPropOverrides((cur) => ({ ...cur, [id]: { ...cur[id], ...patch } }))
   // Which spin-style pickers to show: only for prop types actually on screen.
   const anyType = (t: PropType) => propInfos.some((info) => propTypeOf(info) === t)
-  // Effective spin for a prop: its own override, else the type's global spin.
-  const propSpinOf = (info: PropInfo): SpinSpec => {
-    const ov = propOverrides[info.id]?.spin
-    if (ov) return ov
-    const t = propTypeOf(info)
-    return t === 'ring' ? ringSpin : t === 'club' ? clubSpin : { axis: 'x', reverse: false }
-  }
-  // Axis menu appropriate to a prop's type (rings/clubs get throw names).
-  const axisOptsFor = (t: PropType) =>
-    t === 'ring' ? RING_AXIS_OPTS : t === 'club' ? CLUB_AXIS_OPTS : AXIS_OPTS
+  // A type's spin: the one picked for it, else its default (none for a ball).
+  const spinOf = (t: PropType): Spin | undefined => spins[t] ?? defaultSpin(t)
+  // Effective spin for a prop: its own override, else its type's.
+  const propSpinOf = (info: PropInfo): Spin | undefined =>
+    propOverrides[info.id]?.spin ?? spinOf(propTypeOf(info))
   // One prop's shape, color and spin: a row of the Props popover (labelled
   // with its number) and the selected prop's card (titled with it).
   const propRow = (info: PropInfo, labelled: boolean) => {
@@ -679,31 +590,15 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             aria-label={t('animator.harness.propColor', { i: n })}
           />
         </Group>
-        {type !== 'ball' ? (
-          <Group gap={6} wrap="nowrap" pl={labelled ? 54 : 0}>
-            <Select
-              size="xs"
-              flex={1}
-              value={spin.axis}
-              onChange={(v) =>
-                v && setOverride(info.id, { spin: { ...spin, axis: v as SpinAxis } })
-              }
-              allowDeselect={false}
-              data={axisOptsFor(type)}
-              aria-label={t('animator.harness.propSpinAxis', { i: n })}
+        {spin ? (
+          <div style={{ paddingLeft: labelled ? 54 : 0 }}>
+            <SpinPicker
+              type={type}
+              value={spin}
+              name={t('animator.harness.propNumber', { i: n })}
+              onChange={(s) => setOverride(info.id, { spin: s })}
             />
-            <Switch
-              size="xs"
-              label={t('animator.harness.rev')}
-              pt={4}
-              checked={spin.reverse}
-              disabled={spin.axis === 'none'}
-              onChange={(e) =>
-                setOverride(info.id, { spin: { ...spin, reverse: e.currentTarget.checked } })
-              }
-              aria-label={t('animator.harness.propReverseSpin', { i: n })}
-            />
-          </Group>
+          </div>
         ) : null}
       </Stack>
     )
@@ -1633,56 +1528,19 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                         })}
                       />
 
-                      {anyType('ring') ? (
-                        <Group gap={6} align="flex-end" wrap="nowrap">
-                          <Select
-                            size="xs"
-                            label={t('animator.harness.ringSpin')}
-                            flex={1}
-                            value={ringSpin.axis}
-                            onChange={(v) =>
-                              v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))
-                            }
-                            allowDeselect={false}
-                            data={RING_AXIS_OPTS}
+                      {PROP_TYPES.map((pt) => {
+                        const spin = spinOf(pt)
+                        return spin && anyType(pt) ? (
+                          <SpinPicker
+                            key={pt}
+                            type={pt}
+                            value={spin}
+                            name={PROP_LABELS_ONE[pt]}
+                            labelled
+                            onChange={(s) => setSpins((cur) => ({ ...cur, [pt]: s }))}
                           />
-                          <Switch
-                            size="xs"
-                            label={t('animator.harness.reverse')}
-                            pt={4}
-                            checked={ringSpin.reverse}
-                            disabled={ringSpin.axis === 'none'}
-                            onChange={(e) =>
-                              setRingSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))
-                            }
-                          />
-                        </Group>
-                      ) : null}
-                      {anyType('club') ? (
-                        <Group gap={6} align="flex-end" wrap="nowrap">
-                          <Select
-                            size="xs"
-                            label={t('animator.harness.clubSpin')}
-                            flex={1}
-                            value={clubSpin.axis}
-                            onChange={(v) =>
-                              v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))
-                            }
-                            allowDeselect={false}
-                            data={CLUB_AXIS_OPTS}
-                          />
-                          <Switch
-                            size="xs"
-                            label={t('animator.harness.reverse')}
-                            pt={4}
-                            checked={clubSpin.reverse}
-                            disabled={clubSpin.axis === 'none'}
-                            onChange={(e) =>
-                              setClubSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))
-                            }
-                          />
-                        </Group>
-                      ) : null}
+                        ) : null
+                      })}
 
                       <Text size="xs" c="dimmed" lh={1.4}>
                         Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop

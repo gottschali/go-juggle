@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
   gripAt,
+  HAND_POSES,
   sampleArmLift,
   sampleHandPose,
   solvePose,
@@ -19,6 +19,7 @@ import {
   type Vec3,
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
+import { PROPS, PROP_COLOR, PROP_TYPES, poseProp, propMotion, type PropMotion } from './props'
 import type {
   AnimatorThreeHandle,
   CamState,
@@ -29,8 +30,6 @@ import type {
   PropStyle,
   PropType,
   ScenePalette,
-  SpinAxis,
-  SpinSpec,
   ThreeState,
   ViaPart,
 } from './types'
@@ -49,8 +48,7 @@ export const DEFAULT_PROP_COLORS = [
 ]
 const ORBIT_COLORS = DEFAULT_PROP_COLORS
 
-// The prop shapes the renderer knows how to draw, in menu order.
-export const PROP_TYPES: PropType[] = ['ball', 'ring', 'club', 'teapot']
+export { PROP_TYPES }
 const TRACE_CAP = 6000
 // Orbit-trace line width in screen pixels. Line2 honours this on every backend
 // (a plain THREE.Line's `linewidth` is clamped to 1 by most WebGL/ANGLE drivers).
@@ -147,231 +145,38 @@ function makeAxisLabel(text: string, color: string): THREE.Sprite {
   return sprite
 }
 
-// Club silhouette (a LatheGeometry profile, cm) revolved around the club's
-// long axis: a knobbed handle tapering up into a fat body and a rounded tip.
-// Points are [radius, height] centered on 0; makePropGeometry then shifts the
-// origin to the hand-grip point (~1/4 above the handle) and stands the club
-// upright, so a lateral (x) spin tumbles it end-over-end in the juggling
-// plane, matching the sim's SPIN_AXIS_LATERAL flight channel.
-const CLUB_PROFILE: [number, number][] = [
-  [0.0, -24],
-  [1.4, -23],
-  [1.1, -20],
-  [1.0, -6],
-  [1.6, 4],
-  [2.8, 14],
-  [2.9, 18],
-  [2.2, 22],
-  [0.0, 24],
-]
-
-/**
- * Builds the mesh geometry for one prop type at juggling scale (cm). Balls are
- * spheres (radius 4.2, matching the hand/carry invariant sizing); rings and
- * clubs are built in their rest pose standing upright in +Z (club body up,
- * ring disc in the xz juggling plane). The per-prop spin axis and any held
- * tilt are applied as an orientation quaternion at draw time (see
- * resolveProp/styledSpin), not baked into the geometry.
- */
-export function makePropGeometry(type: PropType): THREE.BufferGeometry {
-  if (type === 'ring') {
-    // A flat disc with a hole (a real juggling ring), not a fat torus:
-    // extrude a thin annulus. ExtrudeGeometry builds the disc in the xy plane
-    // (extruded along z); stand it up so it lives in the xz plane with its thin
-    // axis along y. Any throw orientation is then applied as a pose quaternion.
-    const shape = new THREE.Shape()
-    shape.absarc(0, 0, 9.6, 0, Math.PI * 2, false)
-    const hole = new THREE.Path()
-    hole.absarc(0, 0, 7.9, 0, Math.PI * 2, true)
-    shape.holes.push(hole)
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.7,
-      bevelEnabled: false,
-      curveSegments: 48,
-    })
-    geo.translate(0, 0, -0.35) // center the thin extrusion on its mid-plane
-    geo.rotateX(Math.PI / 2)
-    return geo
-  }
-  if (type === 'club') {
-    const geo = new THREE.LatheGeometry(
-      CLUB_PROFILE.map(([r, h]) => new THREE.Vector2(r, h)),
-      24,
-    )
-    // Keep the mesh origin at the grip, 12 cm above the handle knob.
-    geo.translate(0, 12, 0)
-    // Map the bulb at +Y to scene up (+Z).
-    geo.rotateX(Math.PI / 2)
-    return geo
-  }
-  if (type === 'teapot') {
-    // Novelty prop. TeapotGeometry stands up in +y at unit-ish size; scale to
-    // roughly ball scale and stand it upright in +z like the other props.
-    const geo = new TeapotGeometry(5.5, 8)
-    geo.rotateX(Math.PI / 2)
-    geo.center()
-    return geo
-  }
-  return new THREE.SphereGeometry(4.2, 20, 14)
-}
-
-// Juggling rotation axes (Varkor: x=left-right, y=up-down, z=front-back) mapped
-// to scene axes. The scene is z-up, y-depth (toward the viewer/front), x-lateral
-// -- so up-down -> scene z, front-back -> scene y, left-right -> scene x.
-const AXIS_LATERAL = new THREE.Vector3(1, 0, 0) // scene x
-const AXIS_VERTICAL = new THREE.Vector3(0, 0, 1) // scene z
-const AXIS_DEPTH = new THREE.Vector3(0, 1, 0) // scene y
-const SCENE_AXIS: Record<Exclude<SpinAxis, 'none'>, THREE.Vector3> = {
-  x: AXIS_LATERAL,
-  y: AXIS_VERTICAL,
-  z: AXIS_DEPTH,
-}
-
-// Spin-count convention (owner's call, matching standard club juggling): a 3 is
-// a single spin, a 5 a double, a 7 a triple -- one extra rotation every two
-// heights. Independent of the core sim's siteswap `h-2` channel, which we only
-// read to recover the throw height h = storedTurns + 2.
-const spinCount = (h: number): number => (h < 3 ? 0 : Math.floor((h - 1) / 2))
-
-// Measure pitch from straight forward (+Y). The bulb rises a little for a
-// quick 1 and dips below horizontal as the hand absorbs a spinning catch.
-const CLUB_HANDOFF_PITCH = Math.PI / 18
-const CLUB_CATCH_DIP = Math.PI / 4
-
 /** Fully resolved per-ball appearance, recomputed when the sim or PropStyle changes. */
 interface ResolvedProp {
   type: PropType
   color: string
-  /** Balls are symmetric: skip orientation sampling and any held pose. */
-  oriented: boolean
-  /** Scene-space rotation axis (unused when !oriented or spinning is off). */
-  axis: THREE.Vector3
-  /** +1 normal, -1 reversed (Varkor's `-`). */
-  dir: number
-  /** Turns for a throw of height h; the 'none' axis returns 0 (flat, no spin). */
-  turnsForHeight: (h: number) => number
-  /** Rest/held orientation (club forward tilt, club-flat lie-down); spin composes on top. */
-  pose: THREE.Quaternion
-  endOverEndClub?: boolean
+  /** How it turns; none for a ball, which is symmetric. */
+  motion: PropMotion | null
 }
 
-// Lays an upright club (+z long axis) down horizontal along +x, for helicopters
-// and flats -- otherwise a vertical club spun about the vertical axis is
-// invisible.
-const clubLiePose = new THREE.Quaternion().setFromAxisAngle(AXIS_DEPTH, Math.PI / 2)
-const clubForwardPose = new THREE.Quaternion().setFromAxisAngle(AXIS_LATERAL, -Math.PI / 2)
-const IDENTITY_POSE = new THREE.Quaternion()
-// Rings sit turned a quarter-turn about the vertical from the built disc, which
-// stands them correctly for the throw rather than flat-on.
-const ringPose = new THREE.Quaternion().setFromAxisAngle(AXIS_VERTICAL, Math.PI / 2)
-// Teapots (novelty) default to a basic end-over-end spin; overridable per prop.
-const TEAPOT_SPIN: SpinSpec = { axis: 'x', reverse: false }
-
-// Rest pose for a club given its spin axis (rings keep their upright disc for
-// every axis, so they always use identity). 'y' (helicopter) and 'none' (flat)
-// lie the club horizontal; 'x' (end-over-end) tips it forward; 'z' (the frontal
-// windmill) stays upright.
-function clubPose(axis: SpinAxis): THREE.Quaternion {
-  if (axis === 'y' || axis === 'none') return clubLiePose
-  if (axis === 'x') return clubForwardPose
-  return IDENTITY_POSE
+// The trim a prop's parts are drawn in when they are not its color (a club's
+// knob, collar and top), as on most clubs sold.
+const PROP_TRIM_COLOR = '#f2f2ee'
+// A prop's materials: its color (PROP_COLOR) and the trim (PROP_TRIM).
+const propMaterials = (mesh: THREE.Mesh) => mesh.material as THREE.MeshStandardMaterial[]
+// A prop's mesh, drawn whole in its color unless its geometry marks parts as trim.
+const propGeometry = (type: PropType) => {
+  const geo = PROPS[type].geometry()
+  if (!geo.groups.length) geo.addGroup(0, Infinity, PROP_COLOR)
+  return geo
 }
 
-/** Resolves one ball's shape, color and spin behaviour from the PropStyle (global + per-id override). */
+// A ring gripped from the side turns the hand from palm up to palm in, thumb
+// up: the inverted hand style's turn (animator-core's HAND_POSES).
+const SIDE_GRIP_TWIST = HAND_POSES.inverted.twist
+
+/** Resolves one ball's shape, color and spin from the PropStyle (global + per-id override). */
 export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
   const ov = prop.overrides[ball.id]
   const type = ov?.type ?? prop.type
   const palette = prop.colors.length ? prop.colors : ORBIT_COLORS
   const color =
     ov?.color ?? palette[(prop.colorBy === 'prop' ? ball.id : ball.orbit) % palette.length]
-  const base = { type, color, dir: 1, turnsForHeight: spinCount, pose: IDENTITY_POSE }
-  if (type === 'ball') return { ...base, oriented: false, axis: AXIS_LATERAL }
-
-  // Spin: a per-prop override wins, else the type's global spin (teapots have
-  // no global control, just a fixed default).
-  const spec =
-    prop.overrides[ball.id]?.spin ??
-    (type === 'ring' ? prop.ringSpin : type === 'club' ? prop.clubSpin : TEAPOT_SPIN)
-  const dir = spec.reverse ? -1 : 1
-  const turnsForHeight = spec.axis === 'none' ? () => 0 : spinCount
-  const axis = spec.axis === 'none' ? AXIS_LATERAL : SCENE_AXIS[spec.axis]
-  if (type === 'ring') {
-    // Ring disc keeps its standing pose for every axis; only the rotation axis
-    // changes -- left-right = pancake flip, up-down = wheel/flash, front-back
-    // = its own axis (no visible flip).
-    return { ...base, oriented: true, axis, dir, turnsForHeight, pose: ringPose }
-  }
-  if (type === 'teapot') {
-    return { ...base, oriented: true, axis, dir, turnsForHeight, pose: IDENTITY_POSE }
-  }
-  // Clubs: end-over-end (x) tips forward and rides the catch down; helicopter
-  // (y) and flats lie horizontal; frontal windmill (z) stays upright.
-  return {
-    ...base,
-    oriented: true,
-    axis,
-    // Around +X, negative rotation takes the forward bulb down at contact.
-    dir: spec.axis === 'x' ? -dir : dir,
-    turnsForHeight,
-    pose: clubPose(spec.axis),
-    endOverEndClub: spec.axis === 'x',
-  }
-}
-
-/** Rotation relative to the grip pose. Spinning flights make whole turns. */
-function styledSpin(
-  seg: Segment | undefined,
-  tB: number,
-  rp: ResolvedProp,
-  out: THREE.Quaternion,
-): THREE.Quaternion {
-  if (!seg) return out.identity()
-  const u = segmentU(seg, tB)
-  if (rp.endOverEndClub) {
-    if (seg.kind === 'carry') {
-      const to = seg.flightOut?.height === 1 ? CLUB_HANDOFF_PITCH : 0
-      if (rp.turnsForHeight(seg.flightIn?.height ?? 0) > 0) {
-        // Follow the incoming spin, slowing to a stop a third of the way
-        // through the hold. Then ease back to the next release angle.
-        const dip = rp.dir * CLUB_CATCH_DIP
-        const bottom = 1 / 3
-        const pitch =
-          u < bottom
-            ? dip * (1 - (1 - u / bottom) ** 2)
-            : THREE.MathUtils.lerp(dip, to, THREE.MathUtils.smoothstep(u, bottom, 1))
-        return out.setFromAxisAngle(rp.axis, pitch)
-      }
-      const from = seg.flightIn?.height === 1 ? CLUB_HANDOFF_PITCH : 0
-      return out.setFromAxisAngle(
-        rp.axis,
-        THREE.MathUtils.lerp(from, to, THREE.MathUtils.smoothstep(u, 0, 1)),
-      )
-    }
-    if (seg.height === 1) return out.setFromAxisAngle(rp.axis, CLUB_HANDOFF_PITCH)
-  }
-  if (seg.kind === 'carry') return out.identity()
-  return out.setFromAxisAngle(rp.axis, rp.dir * 2 * Math.PI * rp.turnsForHeight(seg.height) * u)
-}
-
-// Treat the profile as a shell of uniform thickness. Its surface centroid is
-// 4.5 cm toward the bulb from the midpoint, along local +Z after rotateX.
-const CLUB_BALANCE_Z = 16.5
-const offset = new THREE.Vector3()
-
-/** The mesh starts at the sampled grip position. In flight, keep the balance
- * point on the parabola offset by its release pose. Whole turns bring the
- * grip back to the track at the catch, where the hand takes over the pivot. */
-export function poseProp(
-  mesh: THREE.Object3D,
-  seg: Segment | undefined,
-  tB: number,
-  rp: ResolvedProp,
-) {
-  styledSpin(seg, tB, rp, mesh.quaternion).multiply(rp.pose)
-  if (rp.type === 'club' && seg?.kind === 'flight' && rp.turnsForHeight(seg.height) > 0) {
-    mesh.position.add(offset.set(0, 0, CLUB_BALANCE_Z).applyQuaternion(rp.pose))
-    mesh.position.sub(offset.set(0, 0, CLUB_BALANCE_Z).applyQuaternion(mesh.quaternion))
-  }
+  return { type, color, motion: propMotion(type, ov?.spin ?? prop.spins?.[type]) }
 }
 
 /**
@@ -507,6 +312,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // Per-ball resolved appearance (shape/color/spin), parallel to T.balls;
   // recomputed on setSim and whenever the PropStyle changes.
   let propResolved: ResolvedProp[] = []
+  // How a hand holds a prop (PropKind.hold), and which prop each flight is,
+  // so an empty hand can turn from the one it threw to the one it catches.
+  const holdOf = (id: number) => (propResolved[id] ? PROPS[propResolved[id].type].hold : undefined)
+  const flightProps = new WeakMap<Sim, Map<Segment, number>>()
+  const sideOf = (f: Segment | undefined) => {
+    if (!f || !sim) return 0
+    let owners = flightProps.get(sim)
+    if (!owners) {
+      owners = new Map(sim.ballSegs.flatMap((segs, id) => segs.map((g) => [g, id] as const)))
+      flightProps.set(sim, owners)
+    }
+    const id = owners.get(f)
+    return id !== undefined && holdOf(id) === 'side' ? 1 : 0
+  }
 
   // Shows opts.selectedProp: its path drawn in its color, the other props and
   // their traces faded, or every prop as it is with none selected. Called
@@ -516,12 +335,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const id = opts.selectedProp ?? null
     const on = s !== null && id !== null && id >= 0 && id < T.balls.length
     T.balls.forEach((mesh, i) => {
-      const m = mesh.material as THREE.MeshStandardMaterial
       const faded = on && i !== id
-      m.transparent = faded
-      m.opacity = faded ? UNSELECTED_OPACITY : 1
-      m.depthWrite = !faded
-      m.needsUpdate = true
+      for (const m of propMaterials(mesh)) {
+        m.transparent = faded
+        m.opacity = faded ? UNSELECTED_OPACITY : 1
+        m.depthWrite = !faded
+        m.needsUpdate = true
+      }
       T.traces[i].line.material.opacity = faded ? UNSELECTED_OPACITY : 0.97
     })
     if (!on) {
@@ -1294,8 +1114,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.balls[i].position.set(p[0], p[1], p[2])
       T.balls[i].visible = opts.layers.props
       const rp = propResolved[i]
-      if (rp?.oriented) {
-        poseProp(T.balls[i], segmentAt(currentSim.ballSegs[i], tB), tB, rp)
+      if (rp?.motion) {
+        poseProp(T.balls[i], segmentAt(currentSim.ballSegs[i], tB), tB, rp.motion)
       }
     })
 
@@ -1312,12 +1132,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     ]
     for (const hand of [0, 1] as const) {
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
-      // A narrow handle needs a firmer grip than the default cupped palm.
+      // A handle or a band needs a firmer grip than the default cupped palm,
+      // and a band gripped from the side the hand turned thumb up.
       const seg = segmentAt(currentSim.handSegs[hand], tB)
-      if (seg?.kind === 'carry' && seg.props?.some((id) => propResolved[id]?.type === 'club')) {
+      if (seg?.kind === 'carry') {
+        const u = segmentU(seg, tB)
+        const holds = (seg.props ?? []).map((id) => holdOf(id))
+        const side = seg.props
+          ? +holds.includes('side')
+          : THREE.MathUtils.smoothstep(u, 0, 1) *
+              (sideOf(seg.caughtAtEnd) - sideOf(seg.thrownAtStart)) +
+            sideOf(seg.thrownAtStart)
         hold[hand] = {
-          ...hold[hand],
-          curl: Math.max(hold[hand].curl, gripAt(1, segmentU(seg, tB))),
+          twist: hold[hand].twist + SIDE_GRIP_TWIST * side,
+          curl: holds.some(Boolean) ? Math.max(hold[hand].curl, gripAt(1, u)) : hold[hand].curl,
         }
       }
       palms[hand] = p
@@ -1379,7 +1207,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       for (const m of T.balls) {
         T.scene.remove(m)
         m.geometry.dispose()
-        ;(m.material as THREE.Material).dispose()
+        for (const mat of propMaterials(m)) mat.dispose()
       }
       for (const tr of T.traces) {
         T.scene.remove(tr.line)
@@ -1399,10 +1227,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       propResolved = next.balls.map((b) => resolveProp(opts.prop, b))
       T.balls = next.balls.map((_b, i) => {
         const rp = propResolved[i]
-        const mesh = new THREE.Mesh(
-          makePropGeometry(rp.type),
+        const mesh = new THREE.Mesh(propGeometry(rp.type), [
           new THREE.MeshStandardMaterial({ color: rp.color, roughness: 0.35 }),
-        )
+          new THREE.MeshStandardMaterial({ color: PROP_TRIM_COLOR, roughness: 0.35 }),
+        ])
         T.scene.add(mesh)
         return mesh
       })
@@ -1532,13 +1360,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           const cur = propResolved[i]
           if (!cur || nr.type !== cur.type) {
             T.balls[i].geometry.dispose()
-            T.balls[i].geometry = makePropGeometry(nr.type)
+            T.balls[i].geometry = propGeometry(nr.type)
             // Leaving a tumbled orientation on a switch to an unoriented ball
             // is invisible (spheres are symmetric) but would linger, so reset.
-            if (!nr.oriented) T.balls[i].quaternion.identity()
+            if (!nr.motion) T.balls[i].quaternion.identity()
           }
           if (!cur || nr.color !== cur.color) {
-            ;(T.balls[i].material as THREE.MeshStandardMaterial).color.set(nr.color)
+            propMaterials(T.balls[i])[PROP_COLOR].color.set(nr.color)
             T.traces[i].line.material.color.set(nr.color)
           }
         })

@@ -68,8 +68,6 @@ const PROP_OPTIONS = PROP_KINDS.map(({ value, kind }) => {
 
 const propStyle = (type: PropType): PropStyle => ({
   type,
-  ringSpin: { axis: 'x', reverse: false },
-  clubSpin: { axis: 'x', reverse: false },
   colors: animatorPropColors,
   overrides: {},
 })
