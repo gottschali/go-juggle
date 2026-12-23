@@ -16,6 +16,7 @@ import { JugglerSheets } from './JugglerSheets'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { RearrangeThrowsInput, SiteswapRearrange } from './SiteswapRearrange'
 import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 import { SiteswapSlidePreview } from './SiteswapSlidePreview'
 import { Term } from './Term'
@@ -24,7 +25,7 @@ import i18next from 'i18next'
 import { countOf } from '../lib/noun'
 import { propsPerJuggler } from '../lib/passingInterface'
 
-type Tool = 'retime' | 'slide' | 'sprung' | 'prechac'
+type Tool = 'retime' | 'slide' | 'sprung' | 'prechac' | 'rearrange'
 
 /** What each transformation does, said under its choice. */
 const TOOL_HELP: Record<Tool, string> = {
@@ -40,9 +41,12 @@ const TOOL_HELP: Record<Tool, string> = {
   get prechac() {
     return i18next.t('siteswap.transform.prechacHelp')
   },
+  get rearrange() {
+    return i18next.t('siteswap.transform.rearrangeHelp')
+  },
 }
 
-const TOOLS: Tool[] = ['retime', 'slide', 'sprung', 'prechac']
+const TOOLS: Tool[] = ['retime', 'slide', 'sprung', 'prechac', 'rearrange']
 
 /** How many jugglers a Prechac pattern can be shared by. */
 const JUGGLER_COUNTS = ['2', '3', '4', '5', '6', '7', '8', '9', '10']
@@ -57,7 +61,8 @@ const isTool = (value: string | undefined): value is Tool => TOOLS.includes(valu
 /**
  * The Siteswap Transformations page: a pattern turned into others, onto a
  * polyrhythm's beats (re-time), between async and sync (slide), or to and
- * from Prechac notation. Every result links to Siteswap Info. Sliding also
+ * from Prechac notation, or throws put in an order that juggles (rearrange).
+ * Every result links to Siteswap Info. Sliding also
  * shows the ladders before and after the change in hand timing.
  *
  * Each tool has its own path, /apps/transform/slide; the page's own path
@@ -75,7 +80,8 @@ export default function SiteswapTransformPanel() {
   const tool: Tool = isTool(toolInPath) ? toolInPath : urlTool
   const [pattern, setPattern] = useUrlState(
     'pattern',
-    { prechac: '966', sprung: '423' }[tool as string] ?? '(6x,2x)(4,6x)(4x,0)(6,4)',
+    { prechac: '966', sprung: '423', rearrange: '57391' }[tool as string] ??
+      '(6x,2x)(4,6x)(4x,0)(6,4)',
   )
   const [rhythm, setRhythm] = useUrlState('rhythm', '4:3')
   const [jugglers, setJugglers] = useUrlState('prechacJugglers')
@@ -99,7 +105,7 @@ export default function SiteswapTransformPanel() {
       : tool === 'sprung'
         ? sprungQuery(debounced, filler)
         : siteswapQueries.slide(debounced)),
-    enabled: tool !== 'prechac' && debounced.length > 0,
+    enabled: tool !== 'prechac' && tool !== 'rearrange' && debounced.length > 0,
     retry: false,
   })
   const prechac = useQuery({
@@ -164,6 +170,7 @@ export default function SiteswapTransformPanel() {
     { value: 'slide', label: t('siteswap.transform.slideAsyncSync') },
     { value: 'sprung', label: t('siteswap.transform.sprung') },
     { value: 'prechac', label: t('siteswap.transform.prechac') },
+    { value: 'rearrange', label: t('siteswap.transform.rearrange') },
   ]
   const results = transform.data?.siteswaps ?? []
 
@@ -195,6 +202,9 @@ export default function SiteswapTransformPanel() {
             }}
           />
         </Group>
+      ) : tool === 'rearrange' ? (
+        // Throws that need not juggle yet: a plain field, not the pattern one
+        <RearrangeThrowsInput value={pattern} onChange={(v) => void setPattern(v)} />
       ) : (
         <SiteswapPatternInput
           appId="transform"
@@ -264,6 +274,7 @@ export default function SiteswapTransformPanel() {
           {query.error.message}
         </Alert>
       ) : null}
+      {tool === 'rearrange' ? <SiteswapRearrange throws={pattern} /> : null}
       {tool === 'prechac' && prechac.isSuccess ? <PrechacCard result={prechac.data} /> : null}
       {/* Jugglers throwing together are a passing siteswap, whose ladder
           says who holds and throws what. Jugglers taking turns show as a

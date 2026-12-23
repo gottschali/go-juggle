@@ -117,6 +117,20 @@ func NewVanilla(notation string) (*VanillaSiteswap, error) {
 	return v, nil
 }
 
+// ParseHeights reads vanilla notation's throws without checking that they
+// make a siteswap, as for Rearrange.
+func ParseHeights(notation string) ([]Height, error) {
+	p, err := parse(notation)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := p.vanilla()
+	if !ok {
+		return nil, fmt.Errorf("%s is not a sequence of plain throws, one a beat", notation)
+	}
+	return v.heights, nil
+}
+
 // parse reads a notation's syntax: its throws, by juggler, hand and beat.
 // Whether they make a siteswap is for vanilla and pattern to tell.
 func parse(notation string) (*parser, error) {

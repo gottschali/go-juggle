@@ -70,6 +70,10 @@ type transformOutput struct {
 	Body siteswapsvc.TransformResult
 }
 
+type rearrangeOutput struct {
+	Body siteswapsvc.RearrangeResult
+}
+
 type prechacOutput struct {
 	Body siteswapsvc.PrechacResult
 }
@@ -275,6 +279,22 @@ func registerSiteswapRoutes(api huma.API) {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		return &transformOutput{Body: *res}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "rearrange-siteswap",
+		Method:      http.MethodGet,
+		Path:        "/rearrange/{throws}",
+		Summary:     "Put throws in an order that juggles",
+		Description: "Orders throws whose average is a whole number into a siteswap, which Marshall Hall's theorem says is always possible: 57391 becomes 97531. The permutation says which throw goes to which beat.",
+	}, func(_ context.Context, input *struct {
+		Throws string `path:"throws" maxLength:"256" example:"57391" doc:"Vanilla throws, one a beat, not necessarily a siteswap"`
+	}) (*rearrangeOutput, error) {
+		res, err := sss.Rearrange(input.Throws)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &rearrangeOutput{Body: *res}, nil
 	})
 
 	huma.Register(api, huma.Operation{

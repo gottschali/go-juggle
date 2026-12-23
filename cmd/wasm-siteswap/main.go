@@ -180,6 +180,12 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// rearrange(throws) is the throws in an order that juggles.
+	"rearrange": func(args []js.Value) any {
+		res, err := svc.Rearrange(args[0].String())
+		return result(res, err)
+	},
+
 	// prechac(pattern, jugglers) is a vanilla siteswap in Prechac notation,
 	// or a Prechac pattern as a siteswap.
 	"prechac": func(args []js.Value) any {

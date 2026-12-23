@@ -50,6 +50,7 @@ interface GoSiteswapApi {
   slide(pattern: string): RawResult
   sprung(pattern: string, filler: number): RawResult
   desprung(pattern: string, filler: number): RawResult
+  rearrange(throws: string): RawResult
   complete(paramsJson: string): RawResult
   prechac(pattern: string, jugglers: string): RawResult
   derive(target: string, root: string): RawResult

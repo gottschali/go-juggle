@@ -161,7 +161,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: TransformIcon,
     pattern: { supports: ['sync'] },
     // A tool each; prechac takes PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2
-    viewRoutes: ['retime', 'slide', 'sprung', 'prechac'],
+    viewRoutes: ['retime', 'slide', 'sprung', 'prechac', 'rearrange'],
     load: () => import('./components/SiteswapTransformPanel'),
   }),
   translated({

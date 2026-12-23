@@ -36,6 +36,8 @@ var Functions = map[string]string{
 	// and its sprung version.
 	"sprung":   "Sprung",
 	"desprung": "Desprung",
+	// rearrange is the throws, a siteswap or not, in an order that juggles.
+	"rearrange": "Rearrange",
 	// complete is the pattern field's suggestions: valid patterns that begin
 	// with what was typed, within the field's constraints.
 	"complete": "CompletePattern",

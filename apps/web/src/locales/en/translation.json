@@ -2618,6 +2618,8 @@
       "prechacPattern": "Siteswap or Prechac pattern",
       "prechacProps": "{{props}}, {{each}} each, shared by {{jugglers}} jugglers",
       "reTime": "Re-time",
+      "rearrange": "Rearrange",
+      "rearrangeHelp": "Throws whose average is a whole number can always be put in an order that juggles. Each arrow shows where a throw goes.",
       "slideAsyncSync": "Slide async/sync",
       "sprung": "Sprung",
       "sprungFiller": "Extra prop",
@@ -2661,6 +2663,16 @@
       "straight": "straight",
       "throw": "Throw",
       "title": "Juggler by juggler"
+    },
+    "rearrange": {
+      "average": "Average",
+      "diagram": "{{throws}} rearranged into {{siteswap}}",
+      "failed": "No siteswap",
+      "notThrows": "Not a sequence of throws",
+      "notThrowsHelp": "Type one throw a beat: 0 to 9, then a for 10, b for 11 and so on.",
+      "notWhole": "The average is not a whole number",
+      "notWholeHelp": "A siteswap's average is its number of props, so no order of these throws juggles.",
+      "throws": "Throws"
     }
   },
   "tricks": {
