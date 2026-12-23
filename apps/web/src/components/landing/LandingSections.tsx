@@ -311,11 +311,7 @@ export function OrganizeSection() {
           label: t('landing.organize.profile'),
           to: helpHref('tricks', 'community'),
         },
-        {
-          icons: [TagIcon, FilterIcon],
-          label: t('landing.organize.advanced'),
-          to: helpHref('tags'),
-        },
+        { icons: [TagIcon, FilterIcon], label: t('landing.organize.advanced') },
         { icons: [UploadIcon, DownloadIcon], label: t('landing.organize.importExport') },
         { icons: [SearchIcon], label: t('landing.organize.find'), to: '/apps/tricks' },
         { icons: [TrickGraphIcon, ProgressionIcon], label: t('landing.organize.graphs') },
