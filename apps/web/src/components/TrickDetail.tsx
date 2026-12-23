@@ -506,6 +506,12 @@ export function TrickDetail({
   // A shared trick practised earlier keeps showing what was recorded on it.
   const showPersonal = canPractice || (loggedIn && Boolean(trickQuery.data?.hasMyData))
   const queryClient = useQueryClient()
+  // Using the community version needs a community trick it can become.
+  const publication = useQuery({
+    ...trickQueries.publication(trickId),
+    enabled: Boolean(trickQuery.data?.owned) && user?.isGuest === false,
+  })
+  const hasCommunityVersion = Boolean(publication.data?.matches.some((match) => match.canUse))
   const { data: membership, isPending: membershipPending } = useQuery({
     ...trickQueries.libraryEntry(trickId),
     enabled: canPractice && trickQuery.data?.id === trickId,
@@ -627,6 +633,7 @@ export function TrickDetail({
               </Menu.Item>
               <Menu.Item
                 leftSection={<UseCommunityVersionIcon size={14} />}
+                disabled={!hasCommunityVersion}
                 onClick={() => setCommunityAction('use')}
               >
                 {t('tricks.useCommunityVersion')}
