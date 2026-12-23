@@ -1318,6 +1318,13 @@
     "addTrickList": "Add a trick from a list",
     "aliases": "Also: {{aliases}}",
     "backText": "Back to the text",
+    "callout": {
+      "caution": "Caution",
+      "important": "Important",
+      "note": "Note",
+      "tip": "Tip",
+      "warning": "Warning"
+    },
     "click": "Click for more.",
     "copyChangeRename": "Your copy is yours to change. Rename it, or add a description or difficulty, and save.",
     "createTrick": "Create a trick",
