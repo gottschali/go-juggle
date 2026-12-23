@@ -1,4 +1,4 @@
-import { Box, Group, Paper, Stack, Text } from '@mantine/core'
+import { Box, Group, Paper, Stack, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addCommunityTrick, trickQueries } from '../../api/tricks'
 import { fromTrickAnimation, trickAnimatorProp } from '../../lib/animatorSettings'
@@ -33,41 +33,42 @@ export function TrickOfTheWeek() {
   if (!data) return null
   const { trick, inLibrary, archived } = data
   return (
-    <Paper p="md" className={stretched.card}>
-      <Group gap="md" align="center">
-        {trick.siteswap ? (
-          // Above the card on a phone, centred there.
-          <Box mx={{ base: 'auto', sm: 0 }}>
-            <PatternPreview
-              pattern={trick.siteswap}
-              motion={fromTrickAnimation(trick.animation, trick.prop)}
-              prop={trickAnimatorProp(trick.animation, trick.prop)}
-
-              size={140}
+    <Stack gap="sm">
+      <Title order={2} size="h3">
+        {t('landing.trickOfTheWeek')}
+      </Title>
+      <Paper p="md" className={stretched.card}>
+        <Group gap="md" align="center">
+          {trick.siteswap ? (
+            // Above the card on a phone, centred there.
+            <Box mx={{ base: 'auto', sm: 0 }}>
+              <PatternPreview
+                pattern={trick.siteswap}
+                motion={fromTrickAnimation(trick.animation, trick.prop)}
+                prop={trickAnimatorProp(trick.animation, trick.prop)}
+                size={140}
+              />
+            </Box>
+          ) : null}
+          <Box flex={1} miw={220}>
+            <TrickCard
+              row={{ trick, lastPracticedAt: null }}
+              linked
+              withoutLastPracticed
+              actions={
+                <CommunityLibraryAction
+                  trick={trick}
+                  inLibrary={inLibrary}
+                  archived={archived}
+                  disabled={add.isPending}
+                  loading={add.isPending}
+                  onAdd={() => add.mutate(trick.id)}
+                />
+              }
             />
           </Box>
-        ) : null}
-        <Stack gap="xs" flex={1} miw={220}>
-          <Text size="xs" tt="uppercase" fw={700} c="dimmed">
-            {t('landing.trickOfTheWeek')}
-          </Text>
-          <TrickCard
-            row={{ trick, lastPracticedAt: null }}
-            linked
-            withoutLastPracticed
-            actions={
-              <CommunityLibraryAction
-                trick={trick}
-                inLibrary={inLibrary}
-                archived={archived}
-                disabled={add.isPending}
-                loading={add.isPending}
-                onAdd={() => add.mutate(trick.id)}
-              />
-            }
-          />
-        </Stack>
-      </Group>
-    </Paper>
+        </Group>
+      </Paper>
+    </Stack>
   )
 }

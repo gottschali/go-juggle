@@ -14,7 +14,9 @@ test(
     await expect(nav.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
     // Dev is collapsed by default.
     await expect(nav.getByRole('link', { name: 'PLZ Siteswaps' })).toBeHidden()
-    await expect(page.getByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Go Juggle', exact: true }),
+    ).toBeVisible()
   },
 )
 
@@ -82,5 +84,7 @@ test('an unknown URL shows the not-found page inside the app', async ({ page }) 
     page.getByRole('navigation').getByRole('link', { name: 'Info', exact: true }),
   ).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'Home' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Go Juggle', exact: true }),
+  ).toBeVisible()
 })
