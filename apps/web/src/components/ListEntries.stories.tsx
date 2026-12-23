@@ -287,12 +287,11 @@ export const SharedListTrickLink: Story = {
   },
 }
 
-/** Making a list public hides its goals even while the previous entries are cached. */
+/** The owner's own public list keeps its goals and the Goals sort; visitors don't get them from the server. */
 export const PublicList: Story = {
   args: { list: { ...lists[0], visibility: 'public' } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('link', { name: '531' })).toBeVisible()
-    await expect(canvas.queryByText('Qualify 531 in front of the club')).not.toBeInTheDocument()
-    await expect(canvas.queryByRole('button', { name: /set a goal/i })).not.toBeInTheDocument()
+    await expect(await canvas.findByText('Qualify 531 in front of the club')).toBeVisible()
   },
 }
