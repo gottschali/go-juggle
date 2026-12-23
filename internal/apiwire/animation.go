@@ -15,7 +15,7 @@ package apiwire
 // its default.
 type TrickAnimation struct {
 	Preset   *string  `json:"preset,omitempty" pattern:"^[a-z0-9]{1,32}$" doc:"Key of the animator's hand movement preset, e.g. millsmess"`
-	DwellPct *float64 `json:"dwellPct,omitempty" minimum:"0" maximum:"100" doc:"How long a hand holds a prop, 0-100% of what the animator supports"`
+	DwellPct *float64 `json:"dwellPct,omitempty" minimum:"0" maximum:"100" doc:"How long a hand holds a prop: the share of its time, in percent (the animator plays 20-95%, 1.3 beats is 65%)"`
 	Tempo    *float64 `json:"tempo,omitempty" minimum:"2" maximum:"6" doc:"Juggling pace in beats per second"`
 	Speed    *float64 `json:"speed,omitempty" minimum:"0.1" maximum:"2" doc:"Playback speed, independent of the pace"`
 	Prop     *string  `json:"prop,omitempty" enum:"ball,ring,club,teapot" doc:"The props' shape"`

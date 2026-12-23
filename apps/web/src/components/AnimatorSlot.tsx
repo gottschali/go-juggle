@@ -7,7 +7,6 @@ import {
   Popover,
   SegmentedControl,
   Select,
-  Slider,
   Stack,
   Text,
   Title,
@@ -27,13 +26,13 @@ import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import {
   ANIMATOR_DEFAULTS,
-  ANIMATOR_RANGES,
   AVATAR_URL,
   patternAnimatorHref,
   presetsFor,
   withPreset,
   type AnimatorSettings,
 } from '../lib/animatorSettings'
+import { DwellSlider, SpeedSlider, TempoSlider } from './AnimatorSliders'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
@@ -133,13 +132,9 @@ function AnimatorSettingsMenu({
                 tempo: settings.tempo.toFixed(1),
               })}
             </Text>
-            <Slider
-              size="xs"
-              {...ANIMATOR_RANGES.tempo}
-              step={0.1}
+            <TempoSlider
               value={settings.tempo}
               onChange={(tempo) => set({ tempo })}
-              label={null}
               thumbLabel={t('animator.slot.tempo')}
             />
           </Stack>
@@ -149,13 +144,9 @@ function AnimatorSettingsMenu({
                 dwellPct: settings.dwellPct.toFixed(0),
               })}
             </Text>
-            <Slider
-              size="xs"
-              {...ANIMATOR_RANGES.dwellPct}
-              step={1}
+            <DwellSlider
               value={settings.dwellPct}
               onChange={(dwellPct) => set({ dwellPct })}
-              label={null}
               thumbLabel={t('common.dwell')}
             />
           </Stack>
@@ -165,13 +156,9 @@ function AnimatorSettingsMenu({
                 speed: settings.speed.toFixed(2),
               })}
             </Text>
-            <Slider
-              size="xs"
-              {...ANIMATOR_RANGES.speed}
-              step={0.05}
+            <SpeedSlider
               value={settings.speed}
               onChange={(speed) => set({ speed })}
-              label={null}
               thumbLabel={t('common.playbackSpeed')}
             />
           </Stack>

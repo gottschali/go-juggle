@@ -222,7 +222,7 @@ export interface PatternAnimatorProps {
    * drawn as it is edited.
    */
   modifiers?: string[]
-  /** Dwell as a 0-100% fraction of the available catch-to-throw window. */
+  /** Dwell: the share of its time a hand holds a prop, in percent (dwellPctToBeats). */
   dwellPct: number
   /** Physical juggling pace (beats/s); drives the sim's actual throw physics. */
   tempo: number

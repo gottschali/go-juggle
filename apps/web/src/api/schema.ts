@@ -6410,7 +6410,7 @@ export interface components {
             choreo?: components["schemas"]["Choreo"];
             /**
              * Format: double
-             * @description How long a hand holds a prop, 0-100% of what the animator supports
+             * @description How long a hand holds a prop: the share of its time, in percent (the animator plays 20-95%, 1.3 beats is 65%)
              */
             dwellPct?: number;
             /** @description Keys of the animator's modifiers, applied to the hand movement: reverse, inverted, ... */

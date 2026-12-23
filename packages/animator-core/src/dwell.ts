@@ -1,12 +1,16 @@
 import { DWELL_BEATS } from './sim'
 
-// Dwell is a UI-facing 0-100% control over the supported range (DWELL_BEATS,
-// which explains the bounds), converted to/from buildSim's beats-domain
-// `dwellBeats` only at the edges (PatternAnimator's buildSim call, the card
-// previews, and wherever a preset's beats-domain `auto.dwell` is shown as a
-// percent): the engine API itself stays in beats.
-export const dwellPctToBeats = (pct: number) =>
-  DWELL_BEATS.min + (pct / 100) * (DWELL_BEATS.max - DWELL_BEATS.min)
+// Dwell as the UI shows it: the share of its time a hand holds a prop. A
+// hand throws every second beat, so a dwell of 1.3 beats (Juggling Lab's
+// default) keeps it full 65% of the time; jugglers call this the dwell
+// ratio. buildSim's `dwellBeats` stays in beats: these convert at the edges
+// (PatternAnimator's buildSim call, the card previews, and wherever a
+// preset's beats-domain `auto.dwell` is shown as a percent).
 
-export const dwellBeatsToPct = (beats: number) =>
-  ((beats - DWELL_BEATS.min) / (DWELL_BEATS.max - DWELL_BEATS.min)) * 100
+/** The share the animator supports, in percent: DWELL_BEATS over a hand's two beats. */
+export const DWELL_PCT = { min: (DWELL_BEATS.min / 2) * 100, max: (DWELL_BEATS.max / 2) * 100 }
+
+export const dwellPctToBeats = (pct: number) =>
+  Math.min(DWELL_BEATS.max, Math.max(DWELL_BEATS.min, (pct / 100) * 2))
+
+export const dwellBeatsToPct = (beats: number) => (beats / 2) * 100
