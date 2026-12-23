@@ -1,4 +1,4 @@
-import { Button, Chip, Group, Modal, Stack, Text, UnstyledButton } from '@mantine/core'
+import { Button, Chip, Group, Modal, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { formatDuration, splitDuration } from '../lib/duration'
@@ -111,7 +111,8 @@ interface DurationPickerProps {
  * Duration entry for touch screens: a button showing the duration that
  * opens a dialog with reels for the hours, minutes and seconds, common
  * durations to pick with one tap, and five seconds more or less, instead
- * of small fields to type digits into.
+ * of small fields to type digits into. The duration at the top is one
+ * field too, taking the whole time in seconds from the keyboard.
  */
 export function DurationPicker({
   value,
@@ -126,6 +127,15 @@ export function DurationPicker({
   const [draft, setDraft] = useState(0)
   const { hours, minutes, seconds } = splitDuration(draft)
   const set = (h: number, m: number, s: number) => setDraft(Math.max(0, h * 3600 + m * 60 + s))
+  // The longest the reels can show.
+  const max = withHours ? 24 * 3600 - 1 : 600 * 60 - 1
+  // The seconds as typed while the field has focus, so "0" or "" stay as
+  // they are rather than turning into the formatted duration.
+  const [typed, setTyped] = useState<string | null>(null)
+  const done = () => {
+    onChange(draft === 0 ? '' : draft)
+    close()
+  }
 
   return (
     <>
@@ -159,9 +169,42 @@ export function DurationPicker({
         zIndex={400}
       >
         <Stack gap="md">
-          <Text ta="center" size="xl" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {formatDuration(draft)}
-          </Text>
+          <TextInput
+            variant="unstyled"
+            size="xl"
+            inputMode="numeric"
+            enterKeyHint="done"
+            aria-label={t('practice.durationPicker.inSeconds')}
+            placeholder={typed === null ? undefined : t('practice.durationPicker.seconds')}
+            value={
+              typed === null
+                ? formatDuration(draft)
+                : Number(typed || 0) === draft
+                  ? typed
+                  : String(draft)
+            }
+            onFocus={(e) => {
+              setTyped(draft === 0 ? '' : String(draft))
+              e.currentTarget.select()
+            }}
+            onBlur={() => setTyped(null)}
+            onChange={(e) => {
+              const digits = e.currentTarget.value.replace(/\D/g, '')
+              setTyped(digits)
+              setDraft(Math.min(max, Number(digits || 0)))
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') done()
+            }}
+            styles={{
+              input: {
+                textAlign: 'center',
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                borderBottom: '1px dashed var(--mantine-color-default-border)',
+              },
+            }}
+          />
           <div
             className={classes.reels}
             style={{ '--reel-item': `${ITEM_HEIGHT}px` } as CSSProperties}
@@ -218,14 +261,7 @@ export function DurationPicker({
             >
               {t('common.clear')}
             </Button>
-            <Button
-              onClick={() => {
-                onChange(draft === 0 ? '' : draft)
-                close()
-              }}
-            >
-              {t('common.done')}
-            </Button>
+            <Button onClick={done}>{t('common.done')}</Button>
           </Group>
         </Stack>
       </Modal>

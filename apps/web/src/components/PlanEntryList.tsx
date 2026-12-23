@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Anchor,
+  Box,
   Button,
   Group,
   Menu,
@@ -31,6 +32,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AchievedIcon,
   AddIcon,
   AlarmIcon,
   BarIcon,
@@ -46,7 +48,14 @@ import { barPresets, entryProgress, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { alarmColor, dangerMenuItemProps, dueColor, neutralColor, warningColor } from '../colors'
+import {
+  achievedColor,
+  alarmColor,
+  dangerMenuItemProps,
+  dueColor,
+  neutralColor,
+  warningColor,
+} from '../colors'
 import { BarMark, BarEditor } from './BarEditor'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
@@ -84,6 +93,11 @@ export interface PlanListEntry {
    * does not say "Alarm" as well.
    */
   ringsAt?: number | null
+  /**
+   * Whether a plan's entry is done: ticked off, or its target reached. The
+   * row crosses it off; a template entry is never done.
+   */
+  done?: boolean
 }
 
 /** What a plan entry asks for, as a new entry is created. */
@@ -124,13 +138,38 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   constraintsControl?: ReactNode
 }
 
+/** An entry's name; a done one crossed off behind a check, so the rest of the session stands out. */
 function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | undefined }) {
+  const { t } = useTranslation()
+  const done = entry.done === true
+  const crossed = done ? ({ td: 'line-through', c: 'dimmed' } as const) : {}
+  return (
+    <Group gap={4} wrap="nowrap" flex={1} miw={0}>
+      {done ? (
+        <Box c={achievedColor} style={{ display: 'inline-flex', flexShrink: 0 }}>
+          <AchievedIcon size={14} weight="bold" role="img" aria-label={t('common.done')} />
+        </Box>
+      ) : null}
+      <EntryLabel entry={entry} trick={trick} crossed={crossed} />
+    </Group>
+  )
+}
+
+function EntryLabel({
+  entry,
+  trick,
+  crossed,
+}: {
+  entry: PlanListEntry
+  trick: Trick | undefined
+  crossed: { td?: 'line-through'; c?: 'dimmed' }
+}) {
   const { t } = useTranslation()
   if (entry.kind === 'review_slot') {
     return (
       <Group gap={4} wrap="nowrap" flex={1} miw={0}>
         <ReviewSlotIcon size={14} />
-        <Text size="sm" c="dimmed">
+        <Text size="sm" c="dimmed" td={crossed.td}>
           {t('plans.entryList.reviewSlot')}
         </Text>
       </Group>
@@ -140,19 +179,21 @@ function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | unde
     return (
       <Group gap={4} wrap="nowrap" flex={1} miw={0}>
         <PlanNoteIcon size={14} />
-        <Text size="sm">{entry.note}</Text>
+        <Text size="sm" {...crossed}>
+          {entry.note}
+        </Text>
       </Group>
     )
   }
   if (!trick) {
     return (
-      <Text size="sm" c="dimmed" flex={1}>
+      <Text size="sm" c="dimmed" flex={1} td={crossed.td}>
         {noun('trick', 1, 'title')}
       </Text>
     )
   }
   return (
-    <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate>
+    <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate {...crossed}>
       {trickLabel(trick)}
     </Anchor>
   )

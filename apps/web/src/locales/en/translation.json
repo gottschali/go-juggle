@@ -2052,6 +2052,10 @@
       "pctWayCounting": "{{pct}}% of the way, counting progress on open {{noun}}",
       "progressOpenNoun": "Progress on open {{noun}}"
     },
+    "durationPicker": {
+      "inSeconds": "Duration in seconds",
+      "seconds": "Seconds"
+    },
     "durationTimer": {
       "countsMinimumSeconds": "Counts from {{minimumSeconds}}",
       "shorterRunsNot": "Shorter runs do not count",

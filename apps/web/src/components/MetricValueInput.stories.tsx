@@ -62,7 +62,13 @@ export const TimeTypedAsCatches: Story = {
 }
 
 /** A trick without a pattern: catches as a plain number. */
-export const Catches: Story = { args: { value: 42 } }
+export const Catches: Story = {
+  args: { value: 42 },
+  play: async ({ canvas }) => {
+    // The stopwatch is there on catches too; a time it takes switches to duration.
+    await expect(canvas.getByRole('button', { name: 'Timer' })).toBeVisible()
+  },
+}
 
 /** A duration trick: the same box holds the duration fields and the timer. */
 export const Duration: Story = { args: { metric: 'duration', value: 95 } }

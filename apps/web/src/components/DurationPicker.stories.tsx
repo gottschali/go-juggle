@@ -27,3 +27,18 @@ export const Empty: Story = { args: { value: '' } }
 
 /** Minutes and seconds only. */
 export const WithoutHours: Story = { args: { value: 600, withHours: false } }
+
+/** Typing the whole duration in seconds into the field at the top: the reels follow, Enter takes it. */
+export const TypedInSeconds: Story = {
+  args: { value: '' },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Duration' }))
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    const field = dialog.getByRole('textbox', { name: 'Duration in seconds' })
+    await userEvent.click(field)
+    await userEvent.type(field, '90')
+    await expect(field).toHaveValue('90')
+    await userEvent.type(field, '{Enter}')
+    await expect(args.onChange).toHaveBeenCalledWith(90)
+  },
+}
