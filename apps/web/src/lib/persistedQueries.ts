@@ -2,6 +2,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { partialMatchKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { del, get, set } from 'idb-keyval'
 import { authQueries } from '../api/auth'
+import type { User } from '../api/types'
 import { criterionQueries } from '../api/criteria'
 import { goalQueries } from '../api/goals'
 import { listQueries } from '../api/lists'
@@ -12,8 +13,8 @@ import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 
-/** How long a saved copy of the reads below is used: an account's session cookie's life. */
-export const PERSIST_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+/** How long a saved copy of the reads below is used: a guest's session cookie's life unused, the longest. */
+export const PERSIST_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000
 
 /** The longest delay a timer takes (2^31 - 1 ms, about 24.8 days): a longer gcTime would collect at once. */
 const MAX_TIMER_MS = 2_147_483_647
@@ -97,8 +98,44 @@ export function keepPersistedQueries(queryClient: QueryClient) {
   queryClient.getQueryCache().subscribe((event) => {
     if (event.type === 'updated' && event.action.type === 'success') {
       if (entityOf(event.query.queryKey)) trimKeptEntities(queryClient)
+      if (partialMatchKey(event.query.queryKey, meKey)) checkCacheOwner(queryClient)
     }
   })
+}
+
+const meKey = authQueries.me().queryKey
+
+/**
+ * Whose reads the cache holds, as far as this page knows: the saved copy's
+ * user on restore, then each answer of the session check. Null for nobody's.
+ */
+let cacheOwner: string | null = null
+
+/**
+ * Forgets the reads when the session check answers for another user or for
+ * nobody: a session ended elsewhere (logged out everywhere, expired) must not
+ * leave the account's data on this device for the next person.
+ */
+function checkCacheOwner(queryClient: QueryClient) {
+  const state = queryClient.getQueryState(meKey)
+  if (state?.status !== 'success') return
+  const user = state.data?.id ?? null
+  const owner = cacheOwner
+  cacheOwner = user
+  if (owner !== null && user !== owner) void clearPersistedQueries(queryClient)
+}
+
+/**
+ * Takes the saved copy's user as the cache's owner once it is restored, and
+ * checks it against the session check if that answered first (restoring
+ * leaves a newer answer in place, so the account's reads would sit beside a
+ * signed-out session).
+ */
+export async function checkRestoredOwner(queryClient: QueryClient) {
+  const saved = await queryPersister.restoreClient()
+  const me = saved?.clientState.queries.find((q) => partialMatchKey(q.queryKey, meKey))
+  cacheOwner = (me?.state.data as User | null | undefined)?.id ?? null
+  checkCacheOwner(queryClient)
 }
 
 /**
@@ -142,6 +179,7 @@ export function trimKeptEntities(queryClient: QueryClient) {
  * invalidating) empties the data first, so the persister cannot save it again.
  */
 export async function clearPersistedQueries(queryClient: QueryClient) {
+  cacheOwner = null
   await queryClient.resetQueries()
   await queryPersister.removeClient()
 }

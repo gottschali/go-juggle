@@ -267,6 +267,11 @@ func (f fakeAuthService) Logout(_ context.Context, token string) error {
 	return f.logoutErr
 }
 
+func (f fakeAuthService) LogoutEverywhere(_ context.Context, user dbgen.User) error {
+	f.record("LogoutEverywhere", ID(user.ID).String())
+	return f.logoutErr
+}
+
 func newAuthAPI(t *testing.T, f fakeAuthService) humatest.TestAPI {
 	return newTestAPI(t, func(api huma.API) {
 		registerAuthRoutes(api, f, fakeSettings{f.fakeAccount}, f)
@@ -334,6 +339,14 @@ func TestAuthRoutes(t *testing.T) {
 		{name: "logging out fails", method: http.MethodPost, path: "/auth/logout", status: http.StatusInternalServerError,
 			calls: []string{"Logout valid"}, f: fakeAuthService{logoutErr: errBoom}},
 		{name: "logging out signed out", method: http.MethodPost, path: "/auth/logout", noAuth: true, status: http.StatusUnauthorized},
+
+		{name: "logging out everywhere", method: http.MethodPost, path: "/auth/logout-everywhere", status: http.StatusNoContent,
+			calls: []string{"LogoutEverywhere " + ID(testUser).String()}},
+		{name: "logging out everywhere as a guest", method: http.MethodPost, path: "/auth/logout-everywhere", status: http.StatusForbidden,
+			calls: []string{"LogoutEverywhere " + ID(testUser).String()}, f: fakeAuthService{logoutErr: service.ErrGuestNotAllowed}},
+		{name: "logging out everywhere fails", method: http.MethodPost, path: "/auth/logout-everywhere", status: http.StatusInternalServerError,
+			calls: []string{"LogoutEverywhere " + ID(testUser).String()}, f: fakeAuthService{logoutErr: errBoom}},
+		{name: "logging out everywhere signed out", method: http.MethodPost, path: "/auth/logout-everywhere", noAuth: true, status: http.StatusUnauthorized},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := tc.f

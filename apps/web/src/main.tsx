@@ -49,6 +49,7 @@ import { reportMutationError } from './lib/notify'
 import { Toasts } from './components/lazyToasts'
 import { emitTourEvent } from './lib/tour'
 import {
+  checkRestoredOwner,
   isPersistedQuery,
   keepPersistedQueries,
   PERSIST_MAX_AGE_MS,
@@ -194,6 +195,7 @@ void knowUser.then(() =>
               query.state.status === 'success' && isPersistedQuery(query.queryKey),
           },
         }}
+        onSuccess={() => void checkRestoredOwner(queryClient)}
       >
         <MantineProvider
           theme={theme}

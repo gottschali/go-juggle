@@ -53,6 +53,11 @@ export const logout = async (): Promise<void> => {
   await apiClient.post('auth/logout')
 }
 
+/** Ends every session of the account, this one included, and its devices' reminders. Not for a guest. */
+export const logoutEverywhere = async (): Promise<void> => {
+  await apiClient.post('auth/logout-everywhere')
+}
+
 /**
  * The server's message for a failed request (huma's problem+json `detail`),
  * falling back to the HTTP status text; a request that never got an answer

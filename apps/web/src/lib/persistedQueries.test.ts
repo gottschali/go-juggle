@@ -1,5 +1,5 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { authQueries } from '../api/auth'
 import { practiceQueries } from '../api/practice'
 import { statsQueries } from '../api/stats'
@@ -9,6 +9,9 @@ import { listQueries } from '../api/lists'
 import { isPersistedQuery, keepPersistedQueries, MAX_KEPT_TRICKS } from './persistedQueries'
 
 const ID = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b'
+
+// The saved copy lives in IndexedDB, which node has not.
+vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }))
 
 describe('isPersistedQuery', () => {
   it('keeps who is signed in, the sessions and their logs, and what the trick picker reads', () => {
@@ -73,5 +76,28 @@ describe('the cap on kept tricks', () => {
 
     insert(MAX_KEPT_TRICKS + 1)
     expect(client.getQueryData(trickQueries.detail(id(0)).queryKey)).toBeUndefined()
+  })
+})
+
+describe('a session ended elsewhere', () => {
+  const me = authQueries.me().queryKey
+  const user = (id: string) => ({ id }) as never
+
+  it('forgets the reads when the session check answers for nobody', async () => {
+    const client = new QueryClient()
+    keepPersistedQueries(client)
+    client.setQueryData(me, user('ada'))
+    client.setQueryData(tagQueries.list().queryKey, [] as never)
+    client.setQueryData(me, null)
+    await vi.waitFor(() => expect(client.getQueryData(tagQueries.list().queryKey)).toBeUndefined())
+  })
+
+  it('keeps them when someone signs in', () => {
+    const client = new QueryClient()
+    keepPersistedQueries(client)
+    client.setQueryData(me, null)
+    client.setQueryData(tagQueries.list().queryKey, [] as never)
+    client.setQueryData(me, user('ada'))
+    expect(client.getQueryData(tagQueries.list().queryKey)).toEqual([])
   })
 })
