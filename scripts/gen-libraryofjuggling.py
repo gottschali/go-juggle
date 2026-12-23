@@ -45,6 +45,8 @@ SITESWAP_FIXES: dict[str, str | None] = {
     "3balltricks/Burke'sSlam": "52512",
     # Listed as 3; the GIF is 51, the 1 thrown inverted (the review, #366).
     "3balltricks/InvertedShower": "51",
+    # 432 collides; the page calls the Weave a variation of the 423 (#498).
+    "3balltricks/Weave": "423",
 }
 
 # A page that lists several siteswaps as one trick becomes a trick per
