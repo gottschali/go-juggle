@@ -1,6 +1,6 @@
 import { Box, Text } from '@mantine/core'
 import { Fragment } from 'react'
-import { jugglerLetter } from '../lib/passTable'
+import { jugglerName } from '../lib/jugglerSheets'
 
 /**
  * A passing pattern as passers write it: a row per juggler under its
@@ -24,7 +24,7 @@ export function JugglerRows({ rows }: { rows: readonly (readonly string[])[] }) 
       {rows.map((row, j) => (
         <Fragment key={j}>
           <Text span inherit c="dimmed">
-            {jugglerLetter(j)}
+            {jugglerName(j)}
           </Text>
           {row.map((th, i) => (
             <Text key={i} span inherit>

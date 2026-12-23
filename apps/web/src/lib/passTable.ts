@@ -3,6 +3,8 @@
 // Not the passing interface (passingInterface.ts), which says what lands on
 // one juggler's beats, for a vanilla pattern juggled four handed.
 
+import { jugglerName } from './jugglerSheets'
+
 /** One beat of a juggler: a self, a pass to the juggler named, or an empty hand. */
 export type PassCell = { kind: 'self' } | { kind: 'pass'; to: string } | { kind: 'empty' }
 
@@ -12,9 +14,6 @@ export interface PassTableRow {
   cells: PassCell[]
 }
 
-/** Names juggler j as passers do: A for the first. */
-export const jugglerLetter = (j: number) => String.fromCharCode(65 + j)
-
 /**
  * The pass table of juggler rows as the analysis writes them (`rows`): a
  * throw ending in a juggler's letter is a pass to them, 0 an empty hand,
@@ -22,7 +21,7 @@ export const jugglerLetter = (j: number) => String.fromCharCode(65 + j)
  */
 export function passTable(rows: readonly (readonly string[])[]): PassTableRow[] {
   return rows.map((row, j) => ({
-    juggler: jugglerLetter(j),
+    juggler: jugglerName(j),
     cells: row.map((th): PassCell => {
       const to = /[A-J]$/.exec(th)?.[0]
       if (to) return { kind: 'pass', to }
