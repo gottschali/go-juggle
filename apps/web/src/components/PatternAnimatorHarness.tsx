@@ -102,7 +102,7 @@ import {
   RingPropIcon,
   SaveIcon,
   SlowMotionIcon,
-  SnapshotIcon,
+  MoreIcon,
   SpeedIcon,
   StopIcon,
   TrailsIcon,
@@ -521,7 +521,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const [layers, setLayers] = useState<Layers>({
     props: true,
     hands: true,
-    traces: true,
+    // the orbits drawn in the air, off until asked for (O)
+    traces: false,
     body: true,
   })
   // Debug overlays (scene-origin coordinate-axes gizmo + per-carry Bezier
@@ -1176,7 +1177,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     Math.round(dwellPct) !== Math.round(defaultDwellPct) &&
     warnings.some((w) => w.kind === 'dwell-clamped')
 
-  // ── canvas snapshot / video recording ──
+  // ── video recording ──
   // A stem for downloaded files, tagged with the current pattern + preset.
   const captureStem = () => `juggle-${applied}-${preset}`.replace(/[^\w.-]+/g, '_')
   const downloadUrl = (url: string, name: string) => {
@@ -1184,10 +1185,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     a.href = url
     a.download = name
     a.click()
-  }
-  const takeSnapshot = () => {
-    const url = animatorRef.current?.snapshot()
-    if (url) downloadUrl(url, `${captureStem()}.png`)
   }
   // Best webm/mp4 codec the browser will record; '' lets MediaRecorder default.
   const pickRecMime = () =>
@@ -1247,11 +1244,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const togglePlay = () => (clipDrives ? clipRef.current?.togglePlay() : setPlaying((p) => !p))
   // Keyboard shortcuts, as a video player has them: space or K plays and
   // pauses, J and L step a beat, comma and full stop a frame, [ and ] slow
-  // down and speed up; M, O, V, P, R and F for the toolbar's other buttons.
+  // down and speed up; M, O, V, R and F for the toolbar's other buttons.
   // Not while a field has the keys.
   const keys = useRef({
     toggleRecording,
-    takeSnapshot,
     toggleFullscreen,
     cycleCamView,
     togglePlay,
@@ -1261,7 +1257,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   useEffect(() => {
     keys.current = {
       toggleRecording,
-      takeSnapshot,
       toggleFullscreen,
       cycleCamView,
       togglePlay,
@@ -1292,7 +1287,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
         m: toggleMetronome,
         o: toggleOrbits,
         v: () => k.cycleCamView(),
-        p: () => k.takeSnapshot(),
         r: () => k.toggleRecording(),
         f: () => k.toggleFullscreen(),
         escape: () => setSelectedProp(null),
@@ -2327,17 +2321,9 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                       size="lg"
                       aria-label={`Camera: ${cur.label}. Click for the next view.`}
                       onClick={cycleCamView}
-                      style={{ position: 'relative' }}
                     >
-                      <CamIcon size={18} />
-                      {/* a small camera in the corner says the icon is a view */}
-                      {cur.value === 'front' ? null : (
-                        <FrontViewIcon
-                          size={10}
-                          weight="fill"
-                          style={{ position: 'absolute', right: 2, bottom: 2 }}
-                        />
-                      )}
+                      {/* what the camera sees, a camera in the corner */}
+                      <CamIcon size={20} />
                     </ActionIcon>
                   </Tooltip>
                 )
@@ -2468,31 +2454,20 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                 </Tooltip>
               </Group>
               <Divider orientation="vertical" />
-              <Tooltip label="Snapshot, a PNG (P)">
-                <ActionIcon
-                  size="lg"
-                  aria-label={t('animator.harness.snapshotCanvasPNG')}
-                  onClick={takeSnapshot}
-                >
-                  <SnapshotIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip
-                label={`${recording ? 'Stop recording, download the video' : 'Record a video'} (R)`}
-              >
-                <ActionIcon
-                  size="lg"
-                  variant={recording ? 'filled' : 'subtle'}
-                  color={recording ? recordingColor : undefined}
-                  aria-label={
-                    recording ? t('common.stopRecording') : t('animator.harness.recordVideo')
-                  }
-                  aria-pressed={recording}
-                  onClick={toggleRecording}
-                >
-                  {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
-                </ActionIcon>
-              </Tooltip>
+              {/* recording starts from the menu; while it runs, its stop stays in sight */}
+              {recording ? (
+                <Tooltip label="Stop recording, download the video (R)">
+                  <ActionIcon
+                    size="lg"
+                    variant="filled"
+                    color={recordingColor}
+                    aria-label={t('common.stopRecording')}
+                    onClick={stopRecording}
+                  >
+                    <StopIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              ) : null}
               <Tooltip
                 label={`${isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')} (F)`}
               >
@@ -2504,6 +2479,31 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
                 </ActionIcon>
               </Tooltip>
+              {/* in the stage, not a portal, so it shows in full screen too */}
+              <Menu position="top-end" withinPortal={false}>
+                {/* below, clear of the menu that opens above */}
+                <Tooltip label={t('common.moreActions')} position="bottom">
+                  <Menu.Target>
+                    <ActionIcon size="lg" aria-label={t('common.moreActions')}>
+                      <MoreIcon size={18} />
+                    </ActionIcon>
+                  </Menu.Target>
+                </Tooltip>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    leftSection={<RecordIcon size={16} />}
+                    rightSection={
+                      <Text size="xs" c="dimmed">
+                        R
+                      </Text>
+                    }
+                    disabled={recording}
+                    onClick={startRecording}
+                  >
+                    {t('animator.harness.recordVideo')}
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
             </Group>
           </Paper>
         </div>

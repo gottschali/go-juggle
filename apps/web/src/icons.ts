@@ -10,6 +10,11 @@ import type { Icon } from '@phosphor-icons/react'
 import { AndroidLogoIcon } from '@phosphor-icons/react/dist/icons/AndroidLogo'
 import { AppleLogoIcon } from '@phosphor-icons/react/dist/icons/AppleLogo'
 import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
+import { BirdIcon } from '@phosphor-icons/react/dist/icons/Bird'
+import { BugIcon } from '@phosphor-icons/react/dist/icons/Bug'
+import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
+import { VideoCameraIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+import { cameraViewIcon, FrontFigureIcon, SideFigureIcon } from './components/CameraViewIcons'
 import { CompassIcon } from '@phosphor-icons/react/dist/icons/Compass'
 import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
 import { GoogleChromeLogoIcon } from '@phosphor-icons/react/dist/icons/GoogleChromeLogo'
@@ -248,18 +253,19 @@ export { HandGrabbingIcon as DwellIcon } from '@phosphor-icons/react/dist/icons/
 export { ThermometerHotIcon as HotPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
 export { ThermometerColdIcon as ColdPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
 export { StackIcon as LayersIcon } from '@phosphor-icons/react/dist/icons/Stack'
-export { PaintBrushIcon as TrailsIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
+// Phosphor's brush alone doesn't say what is painted, so this one is drawn.
+export { TrailsIcon } from './components/TrailsIcon'
 export { CrosshairIcon as ResetCameraIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
-export { CameraIcon as SnapshotIcon } from '@phosphor-icons/react/dist/icons/Camera'
 // The animator's expert panels: the events on a timeline, a clip beside the animation.
 export { ChartBarHorizontalIcon as TimelineIcon } from '@phosphor-icons/react/dist/icons/ChartBarHorizontal'
 export { SquareSplitHorizontalIcon as CompareClipIcon } from '@phosphor-icons/react/dist/icons/SquareSplitHorizontal'
 export { LinkSimpleIcon as ClipLinkIcon } from '@phosphor-icons/react/dist/icons/LinkSimple'
-export { VideoCameraIcon as FrontViewIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
-export { BirdIcon as BirdViewIcon } from '@phosphor-icons/react/dist/icons/Bird'
-export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
-export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
-export { PersonIcon as SideViewIcon } from '@phosphor-icons/react/dist/icons/Person'
+// The animator's camera views: what the camera sees, with a camera in the corner.
+export const FrontViewIcon = cameraViewIcon('FrontViewIcon', FrontFigureIcon, VideoCameraIcon)
+export const SideViewIcon = cameraViewIcon('SideViewIcon', SideFigureIcon, VideoCameraIcon)
+export const JugglersViewIcon = cameraViewIcon('JugglersViewIcon', EyeIcon, VideoCameraIcon)
+export const FrogViewIcon = cameraViewIcon('FrogViewIcon', BugIcon, VideoCameraIcon)
+export const BirdViewIcon = cameraViewIcon('BirdViewIcon', BirdIcon, VideoCameraIcon)
 export { ArrowsCounterClockwiseIcon as ReverseModifierIcon } from '@phosphor-icons/react/dist/icons/ArrowsCounterClockwise'
 export { ArrowBendRightDownIcon as CrossunderMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowBendRightDown'
 export { ArrowLineUpIcon as MiddlecolumnMoveIcon } from '@phosphor-icons/react/dist/icons/ArrowLineUp'
