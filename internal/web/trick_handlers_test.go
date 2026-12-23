@@ -78,7 +78,7 @@ func (f *fakeTricks) UseCommunity(_ context.Context, _ pgtype.UUID, source, targ
 	return dbgen.Trick{ID: target, Visibility: dbgen.TrickVisibilityPublic}, f.err
 }
 
-func (f *fakeTricks) Publish(_ context.Context, _ dbgen.User, id pgtype.UUID, name, description string) (dbgen.Trick, error) {
+func (f *fakeTricks) Publish(_ context.Context, _ dbgen.User, id pgtype.UUID, name, description string, selected ...pgtype.UUID) (dbgen.Trick, error) {
 	f.record("Publish", id, name, description)
 	return dbgen.Trick{ID: id, Visibility: dbgen.TrickVisibilityPublic}, f.err
 }

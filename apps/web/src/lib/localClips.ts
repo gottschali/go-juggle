@@ -78,15 +78,22 @@ export const clearClips = (userId: string) =>
 // Move the guest's copies in one transaction, just like its pending practice.
 // Only the guest's own choice to keep their data permits an account change.
 export const moveGuestClips = (guestId: string, accountId: string) =>
-  clips('readwrite', (store) => {
-    const cursor = store.openCursor(range(guestId))
+  moveClips([guestId], [accountId])
+
+export const moveTrickClips = (userId: string, source: string, target: string) =>
+  moveClips([userId, source], [userId, target])
+
+function moveClips(from: string[], to: string[]) {
+  return clips('readwrite', (store) => {
+    const cursor = store.openCursor(range(...from))
     cursor.onsuccess = () => {
       const row = cursor.result
       if (!row) return
-      const [, trickId, id] = row.key as string[]
-      store.add(row.value, [accountId, trickId, id])
+      const tail = (row.key as string[]).slice(from.length)
+      store.add(row.value, [...to, ...tail])
       row.delete()
       row.continue()
     }
     return promisifyRequest(store.transaction)
   })
+}

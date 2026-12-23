@@ -314,7 +314,7 @@ type Querier interface {
 	// A siteswap alone doesn't say how it is juggled (Mills Mess writes 3 too),
 	// so records show only on a trick that is the plain pattern: one linking to
 	// its records page, or one with no name.
-	ListPatternRecordsForTrick(ctx context.Context, trickID pgtype.UUID) ([]PatternRecord, error)
+	ListPatternRecordsForTrick(ctx context.Context, arg ListPatternRecordsForTrickParams) ([]PatternRecord, error)
 	// A session's plan in order. The tricks entries name are fetched in one
 	// go with ListTricksByIDs: a LEFT JOIN here would embed a half-empty
 	// trick row for every note and unfilled review slot.
@@ -410,6 +410,9 @@ type Querier interface {
 	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
 	ListUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) ([]PushSubscription, error)
 	ListUsersWithMergedGoals(ctx context.Context, sources []pgtype.UUID) ([]pgtype.UUID, error)
+	// A merge can leave both a public and personal copy. Show the viewer's
+	// own label and cue once, including when copying the visible links.
+	ListVisibleTrickLinks(ctx context.Context, arg ListVisibleTrickLinksParams) ([]TrickLink, error)
 	// Creates the counters of an account that has stored nothing yet, then holds
 	// them until commit so concurrent writers of one account queue up.
 	LockAccountUsage(ctx context.Context, userID pgtype.UUID) (LockAccountUsageRow, error)
@@ -501,6 +504,7 @@ type Querier interface {
 	// session IDs, dates, free-text names, and exact coordinates.
 	PublicSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]PublicSessionCoordinatesRow, error)
 	PublishTrick(ctx context.Context, arg PublishTrickParams) (Trick, error)
+	PublishTrickLinks(ctx context.Context, arg PublishTrickLinksParams) error
 	PutEdgeGeocode(ctx context.Context, arg PutEdgeGeocodeParams) error
 	// Props left out (NULL) keep the juggler's props: an older client's form
 	// doesn't send them.
@@ -593,7 +597,6 @@ type Querier interface {
 	// Sets how a trick is animated; NULL goes back to the defaults.
 	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
 	SetTrickLibraryArchived(ctx context.Context, arg SetTrickLibraryArchivedParams) (TrickLibrary, error)
-	SetTrickLinkCreator(ctx context.Context, arg SetTrickLinkCreatorParams) error
 	SetTrickLinkStart(ctx context.Context, arg SetTrickLinkStartParams) (TrickLink, error)
 	SetTrickListItemNote(ctx context.Context, arg SetTrickListItemNoteParams) (TrickListItem, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
@@ -742,6 +745,7 @@ type Querier interface {
 	UserBadges(ctx context.Context, userID pgtype.UUID) ([]UserBadgesRow, error)
 	UserSessionCoordinates(ctx context.Context, userID pgtype.UUID) ([]UserSessionCoordinatesRow, error)
 	UsernameTaken(ctx context.Context, username string) (bool, error)
+	WithdrawTrickLinks(ctx context.Context, arg WithdrawTrickLinksParams) error
 	// Keep the last publication time internally so a write based on stale
 	// public state cannot attach someone else's data to the private trick.
 	WithdrawTrickPublication(ctx context.Context, arg WithdrawTrickPublicationParams) (Trick, error)

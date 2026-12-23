@@ -375,13 +375,10 @@
     "withoutThrow": "{{arrival}} to {{departure}}, no throw"
   },
   "instagramShare": {
-    "title": "Add Instagram link",
-    "choose": "Which post or reel?",
-    "invalid": "No Instagram post or reel found. Copy a direct post or reel link, then use Add video → Paste video link on your trick.",
-    "empty": "You need a trick you own. Create one in your library, then paste the link on its page.",
-    "private": "This trick is private. Only you can see the link.",
-    "shared": "Anyone with a shared list containing this trick can see the link.",
-    "public": "This trick is public. Anyone can see the link.",
+    "title": "Add video link",
+    "choose": "Which video?",
+    "invalid": "No YouTube video or Instagram post found. Share a direct link or a video file.",
+    "empty": "Add a trick to your library first.",
     "duplicate": "This video is already on this trick."
   },
   "clips": {
@@ -393,7 +390,7 @@
     "pasteInstagram": "Paste Instagram link",
     "invalidYouTube": "Paste a YouTube video or Shorts link.",
     "invalidInstagram": "Paste a direct Instagram post or reel link.",
-    "linkVisibility": "Anyone who can view this trick can see the full link.",
+    "linkVisibility": "Only you can see this link.",
     "preview": "Practice video",
     "label": "Label (optional)",
     "save": "Save on this device",
@@ -404,6 +401,7 @@
     "tooLate": "Choose a time before the end of the video.",
     "unavailable": "Local videos are unavailable in this browser.",
     "delete": "Delete local video {{label}}",
+    "moveFailed": "Couldn’t move local videos to the community trick.",
     "thisClip": "this local video",
     "clear_one": "Delete {{count}} local video",
     "clear_other": "Delete {{count}} local videos",
@@ -2847,6 +2845,7 @@
       "trendShowsMIN": "A trend shows from {{TREND_MIN_DAYS}} days of practice over two weeks."
     },
     "publishTrick": {
+      "shareLinks": "Make selected links public",
       "anyoneSeeTrick": "Anyone can see the trick after you publish it. Moderators can edit it, and you keep credit for publishing it. Your practice and personal notes stay private.",
       "forCommunityMatches": "for community matches",
       "nameProps": "{{name}} ({{props}} props)",
@@ -2988,7 +2987,6 @@
       "cutWholeSeconds": "Cut on whole seconds.",
       "delaySBehind": "{{delay}} s delay",
       "delaySClockWhole": "{{delay}} s delay · {{clockWhole}} kept",
-      "download": "Download",
       "downloadMP4": "Download MP4",
       "laptop": "laptop",
       "needsSafari16": "It needs Safari 16.4 or later on iPhone and iPad, or a recent Chrome, Edge or Firefox. Please update, or open this page on another device. Analysing a video still works.",
@@ -2998,8 +2996,7 @@
       "propDeviceWhere": "Prop the {{device}} up where it sees you, start the camera and step back. When you drop, walk over and press Stop. The drop is still on its way.",
       "recordingNeverStopped": "Recording never stopped. This replay stays available until it is older than",
       "replaySpeed": "Replay {{speed}}×",
-      "savePhotos": "Save to Photos",
-      "saved": "{{saved}} saved",
+      "attach": "Add to trick",
       "select": "Select all",
       "startCamera": "Start camera",
       "stillRecording": "Still recording",
@@ -3060,7 +3057,6 @@
       "countCatchesHand": "Count the catches by hand",
       "cropped": "cropped",
       "distanceCloseEnough": "<0>Distance:</0> close enough that you fill most of the picture, with both hands and the top of the highest throw in it.",
-      "downloadVideo": "Download video",
       "drawnVideo": "Drawn over the video",
       "dropped": "dropped",
       "flightPaths": "Flight paths",

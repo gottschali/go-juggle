@@ -170,8 +170,9 @@ export const LinkedVideo: Story = {
   },
 }
 
-/** The owner can keep a video locally or add a URL visible to other readers. */
+/** A community reader can add a local clip or a personal video link. */
 export const AddVideo: Story = {
+  args: { trick: { ...trick441, owned: false, community: true } },
   beforeEach: ({ msw }) => msw.use(signedIn),
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body)

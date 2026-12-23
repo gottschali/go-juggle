@@ -52,7 +52,7 @@ func TestPublishTrickPreservesPersonalDataAndSurvivesAuthorDeletion(t *testing.T
 	assert.Empty(t, preview.Matches)
 	assert.Equal(t, "Cascade", preview.Name)
 
-	published := must.OK(s.Publish(ctx, author, trick.ID, " cascade! ", ""))(t)
+	published := must.OK(s.Publish(ctx, author, trick.ID, " cascade! ", "", link.ID))(t)
 	assert.Equal(t, trick.ID, published.ID)
 	assert.Equal(t, system.ID, published.OwnerID)
 	assert.Equal(t, system.ID, published.CreatedBy)
@@ -171,4 +171,39 @@ func TestPublishTrickSerializesTheRollingAccountLimit(t *testing.T) {
 	remaining := must.OK(q.ListTricksByOwner(ctx, author.ID))(t)
 	require.Len(t, remaining, 1)
 	must.OK(s.Publish(ctx, author, remaining[0].ID, remaining[0].Name.String, ""))(t)
+}
+
+func TestCommunityVideoPrivacy(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author, reader := createTestUser(t, q), createTestUser(t, q)
+	trick := must.OK(s.Create(ctx, author.ID, newTestUUID(t), named("Demo")))(t)
+	add := func(user dbgen.User, url string) dbgen.TrickLink {
+		return must.OK(s.AddLink(ctx, user.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, new("Demo clip"), new(int32(85))))(t)
+	}
+	private := add(author, "https://youtube.com/shorts/abcdefghijk")
+	public := add(author, "https://example.org/demo.mp4")
+	_, err := s.AddLink(ctx, author.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, "https://youtu.be/abcdefghijk?t=5", nil, nil)
+	require.ErrorIs(t, err, ErrLinkExists)
+	must.OK(s.Publish(ctx, author, trick.ID, "Demo", "", public.ID))(t)
+	assert.Len(t, must.OK(s.ListLinks(ctx, author.ID, trick.ID))(t), 2)
+	visible := must.OK(s.ListLinks(ctx, reader.ID, trick.ID))(t)
+	require.Len(t, visible, 1)
+	assert.True(t, visible[0].IsPublic)
+	assert.Equal(t, public.Url, visible[0].Url)
+	assert.Equal(t, public.Label, visible[0].Label)
+	assert.Equal(t, public.StartSeconds, visible[0].StartSeconds)
+	require.ErrorIs(t, s.RemoveLink(ctx, reader.ID, trick.ID, private.ID), ErrNotFound)
+	_, err = s.SetLinkStart(ctx, reader.ID, trick.ID, private.ID, nil)
+	require.ErrorIs(t, err, ErrNotFound)
+	own := add(reader, private.Url)
+	must.OK(s.SetLinkStart(ctx, reader.ID, trick.ID, own.ID, nil))(t)
+	require.NoError(t, s.RemoveLink(ctx, reader.ID, trick.ID, own.ID))
+	fork := must.OK(s.Fork(ctx, reader.ID, trick.ID, newTestUUID(t)))(t)
+	copied := must.OK(s.ListLinks(ctx, reader.ID, fork.ID))(t)
+	require.Len(t, copied, 1)
+	assert.Equal(t, public.Url, copied[0].Url)
+	require.NoError(t, s.RemoveLink(ctx, author.ID, trick.ID, private.ID))
 }

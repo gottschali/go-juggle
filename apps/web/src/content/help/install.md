@@ -30,6 +30,8 @@ Tap **Share** in the address bar, choose **Add to Home Screen**, then tap **Add*
 2. In the menu, look for **Install and create shortcut** or **Add to Home screen**, then choose **Install** and follow the prompts.
 3. Find Go Juggle on your home screen or in the app drawer.
 
+If Go Juggle is missing from the Android share menu, open `chrome://webapks` in Chrome and look for Go Juggle. A home screen shortcut alone cannot receive shares. You can always open a trick and use **Add video** to paste a link or choose a file.
+
 [Google’s Chrome instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en)
 
 ### ![](icon:firefox) Firefox

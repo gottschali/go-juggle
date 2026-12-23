@@ -1,18 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
-import { Alert, Anchor, Button, Divider, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Anchor, Modal, Button, Divider, Paper, Stack, Text } from '@mantine/core'
+import { ClipExportModal } from './ClipExportModal'
 import { exportClip } from '@gojuggle/video-tracker-react'
-import {
-  AnalyseIcon,
-  CameraIcon,
-  DownloadIcon,
-  DoneIcon,
-  PlayIcon,
-  ShareIcon,
-  WarningIcon,
-} from '../icons'
-import { achievedColor, dangerColor, recordingColor, warningColor } from '../colors'
+import { AnalyseIcon, CameraIcon, DownloadIcon, PlayIcon, WarningIcon } from '../icons'
+import { dangerColor, recordingColor, warningColor } from '../colors'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { downloadBlob, loadLogo } from '../lib/practice/save'
+import { loadLogo } from '../lib/practice/save'
 import { useFullscreen } from '../lib/practice/fullscreen'
 import { runReplayAction, usePracticeKeys, type PracticeAction } from '../lib/practice/keys'
 import { isCropped } from '../lib/practice/crop'
@@ -61,11 +54,12 @@ export function VideoPracticePanel({
     setCropEditingState(on)
   }
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState<string>()
+  const [clip, setClip] = useState<File>()
   const [saveError, setSaveError] = useState<string>()
 
   // A phone is full screen as soon as the camera is on; elsewhere it is the user's choice.
-  const fullscreen = active && phase !== 'idle' && (phone || fullscreenChoice)
+  const fullscreen =
+    active && !clip && !saveError && phase !== 'idle' && (phone || fullscreenChoice)
   const leaveFullscreen = useCallback(() => {
     setFullscreenChoice(false)
     setSettingsOpen(false)
@@ -91,8 +85,8 @@ export function VideoPracticePanel({
   const save = async () => {
     const replayNow = practice.replay
     if (!replayNow || saving) return
+    if (replay.playing) replay.togglePlay()
     setSaving(true)
-    setSaved(undefined)
     setSaveError(undefined)
     try {
       const [start, end] = replay.range
@@ -104,58 +98,51 @@ export function VideoPracticePanel({
         logo: await loadLogo(),
       })
       const name = `juggling-${stamp(new Date())}-${Math.round(end - start)}s.mp4`
-      const file = new File([blob], name, { type: 'video/mp4' })
-      // A phone's share sheet can put the video in the gallery; a download goes to Files.
-      if (phone && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] })
-      } else {
-        downloadBlob(blob, name)
-      }
-      setSaved(name)
+      setClip(new File([blob], name, { type: 'video/mp4' }))
     } catch (error) {
-      // Closing the share sheet is not a failure.
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setSaveError(error instanceof Error ? error.message : String(error))
-      }
+      setSaveError(error instanceof Error ? error.message : String(error))
     } finally {
       setSaving(false)
     }
   }
 
   const resume = () => {
-    setSaved(undefined)
     practice.resume()
   }
 
-  usePracticeKeys(phase, active && !phone && practice.supported, (action: PracticeAction) => {
-    if (runReplayAction(action, replay)) return
-    switch (action) {
-      case 'stop':
-        void practice.stop()
-        break
-      case 'live':
-        resume()
-        break
-      case 'mirror':
-        practice.setMirror(!practice.mirror)
-        break
-      case 'draw':
-        if (phase === 'stopped') paint.setOn(!paint.on)
-        break
-      case 'crop':
-        setCropEditing((editing) => !editing)
-        break
-      case 'fullscreen':
-        setFullscreenChoice((on) => !on)
-        setSettingsOpen(false)
-        break
-      case 'escape':
-        if (cropEditing) setCropEditing(false)
-        else if (paint.on) paint.setOn(false)
-        else leaveFullscreen()
-        break
-    }
-  })
+  usePracticeKeys(
+    phase,
+    active && !clip && !saveError && !phone && practice.supported,
+    (action: PracticeAction) => {
+      if (runReplayAction(action, replay)) return
+      switch (action) {
+        case 'stop':
+          void practice.stop()
+          break
+        case 'live':
+          resume()
+          break
+        case 'mirror':
+          practice.setMirror(!practice.mirror)
+          break
+        case 'draw':
+          if (phase === 'stopped') paint.setOn(!paint.on)
+          break
+        case 'crop':
+          setCropEditing((editing) => !editing)
+          break
+        case 'fullscreen':
+          setFullscreenChoice((on) => !on)
+          setSettingsOpen(false)
+          break
+        case 'escape':
+          if (cropEditing) setCropEditing(false)
+          else if (paint.on) paint.setOn(false)
+          else leaveFullscreen()
+          break
+      }
+    },
+  )
 
   if (!practice.supported) {
     return (
@@ -246,11 +233,11 @@ export function VideoPracticePanel({
                     size="compact-md"
                     variant="default"
                     className={classes.stageButton}
-                    leftSection={phone ? <ShareIcon /> : <DownloadIcon />}
+                    leftSection={<DownloadIcon />}
                     loading={saving}
                     onClick={() => void save()}
                   >
-                    {phone ? t('common.save') : t('video.practice.download')}
+                    {t('common.save')}
                   </Button>
                   <Button size="compact-md" leftSection={<AnalyseIcon />} onClick={analyse}>
                     {t('video.analyse')}
@@ -306,10 +293,7 @@ export function VideoPracticePanel({
           range={replay.range}
           duration={practice.replay?.duration ?? 0}
           keep={practice.keep}
-          phone={phone}
           saving={saving}
-          saved={saved}
-          saveError={saveError}
           onStartHere={replay.startHere}
           onEndHere={replay.endHere}
           onSelectAll={replay.selectAll}
@@ -345,6 +329,14 @@ export function VideoPracticePanel({
       className={fullscreen ? `${classes.root} ${classes.rootFull}` : classes.root}
       data-fullscreen={fullscreen || undefined}
     >
+      {clip && <ClipExportModal clip={clip} onClose={() => setClip(undefined)} />}
+      {saveError && (
+        <Modal opened onClose={() => setSaveError(undefined)} title={t('video.tracker.notSaved')}>
+          <Text role="alert" c={dangerColor}>
+            {saveError}
+          </Text>
+        </Modal>
+      )}
       <div className={classes.stageColumn}>{stage}</div>
       {fullscreen ? (
         settingsOpen && (
@@ -373,10 +365,7 @@ function ClipPanel({
   range,
   duration,
   keep,
-  phone,
   saving,
-  saved,
-  saveError,
   onStartHere,
   onEndHere,
   onSelectAll,
@@ -387,10 +376,7 @@ function ClipPanel({
   range: readonly [number, number]
   duration: number
   keep: number
-  phone: boolean
   saving: boolean
-  saved?: string
-  saveError?: string
   onStartHere: () => void
   onEndHere: () => void
   onSelectAll: () => void
@@ -431,24 +417,9 @@ function ClipPanel({
         <Button h={40} leftSection={<AnalyseIcon size={18} />} onClick={onAnalyse}>
           {t('video.practice.analyseClip')}
         </Button>
-        <Button
-          variant="default"
-          leftSection={phone ? <ShareIcon /> : <DownloadIcon />}
-          loading={saving}
-          onClick={onSave}
-        >
-          {phone ? t('video.practice.savePhotos') : t('video.practice.downloadMP4')}
+        <Button variant="default" leftSection={<DownloadIcon />} loading={saving} onClick={onSave}>
+          {t('common.save')}
         </Button>
-        {saved && (
-          <Text size="xs" c={achievedColor} role="status" className={classes.saved}>
-            <DoneIcon /> {t('video.practice.saved', { saved })}
-          </Text>
-        )}
-        {saveError && (
-          <Text size="xs" c={dangerColor} role="alert">
-            {saveError}
-          </Text>
-        )}
       </Stack>
       <Divider />
       <Stack gap={6}>

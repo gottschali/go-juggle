@@ -157,7 +157,7 @@ const fetchPublicationPreview = (id: string): Promise<PublicationPreview> =>
 
 export const publishTrick = (
   id: string,
-  fields: { name: string; description: string },
+  fields: { name: string; description: string; publicLinkIds?: string[] },
 ): Promise<Trick> => apiClient.post(`tricks/${id}/publication`, { json: fields }).json<Trick>()
 
 export const unpublishTrick = (id: string): Promise<Trick> =>

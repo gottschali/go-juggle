@@ -498,7 +498,7 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
-	links, err := s.q.ListTrickLinks(ctx, id)
+	links, err := s.q.ListVisibleTrickLinks(ctx, dbgen.ListVisibleTrickLinksParams{TrickID: id, CreatedBy: user})
 	if err != nil {
 		return dbgen.Trick{}, fmt.Errorf("trick: fork: list links: %w", err)
 	}
@@ -596,22 +596,66 @@ func (s *TrickService) ListLinks(ctx context.Context, user, trickID pgtype.UUID)
 	if _, err := s.GetReadable(ctx, user, trickID); err != nil {
 		return nil, err
 	}
-	links, err := s.q.ListTrickLinks(ctx, trickID)
+	links, err := s.q.ListVisibleTrickLinks(ctx, dbgen.ListVisibleTrickLinksParams{TrickID: trickID, CreatedBy: user})
 	if err != nil {
 		return nil, fmt.Errorf("trick: list links: %w", err)
 	}
 	return links, nil
 }
 
-// AddLink attaches a link to a trick owner owns.
+// Lock through publication or merge. Community readers can maintain only their own links.
+func lockLinkTarget(ctx context.Context, q *dbgen.Queries, owner, id, linkID pgtype.UUID) error {
+	trick, err := q.LockLiveTrick(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if trick.OwnerID != owner && trick.Visibility != dbgen.TrickVisibilityPublic {
+		if _, err := readableTrick(ctx, q, owner, id); err != nil {
+			return err
+		}
+		return ErrForbidden
+	}
+	if !linkID.Valid {
+		return nil
+	}
+	link, err := q.GetTrickLink(ctx, linkID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if link.TrickID != id || link.CreatedBy != owner || link.IsPublic {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// AddLink attaches a private link.
 func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string, startSeconds *int32) (dbgen.TrickLink, error) {
-	return writeOwnedTrick(ctx, s, owner, trickID, func(q *dbgen.Queries) (dbgen.TrickLink, error) {
+	var result dbgen.TrickLink
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if err := lockLinkTarget(ctx, q, owner, trickID, pgtype.UUID{}); err != nil {
+			return err
+		}
 		if startSeconds != nil && (*startSeconds < 0 || kind != dbgen.LinkKindMedia) {
-			return dbgen.TrickLink{}, ErrLinkStart
+			return ErrLinkStart
 		}
 		url, err := ValidateLinkURL(url)
 		if err != nil {
-			return dbgen.TrickLink{}, err
+			return err
+		}
+		if kind == dbgen.LinkKindMedia {
+			links, err := q.ListVisibleTrickLinks(ctx, dbgen.ListVisibleTrickLinksParams{TrickID: trickID, CreatedBy: owner})
+			if err != nil {
+				return err
+			}
+			if containsLink(links, url) {
+				return ErrLinkExists
+			}
 		}
 		link, err := q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
 			ID:           id,
@@ -624,43 +668,41 @@ func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UU
 			CreatedBy:    owner,
 		})
 		if err != nil {
-			return dbgen.TrickLink{}, dbError("trick: add link", err)
+			return dbError("trick: add link", err)
 		}
-		return link, nil
+		result = link
+		return nil
 	})
+	return result, err
 }
 
 var ErrLinkStart = errors.New("start time must be nonnegative and on a media link")
 
 // SetLinkStart changes or clears the cue on one media link.
 func (s *TrickService) SetLinkStart(ctx context.Context, owner, trickID, linkID pgtype.UUID, startSeconds *int32) (dbgen.TrickLink, error) {
-	return writeOwnedTrick(ctx, s, owner, trickID, func(q *dbgen.Queries) (dbgen.TrickLink, error) {
+	var result dbgen.TrickLink
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if err := lockLinkTarget(ctx, q, owner, trickID, linkID); err != nil {
+			return err
+		}
 		if startSeconds != nil && *startSeconds < 0 {
-			return dbgen.TrickLink{}, ErrLinkStart
+			return ErrLinkStart
 		}
 		link, err := q.SetTrickLinkStart(ctx, dbgen.SetTrickLinkStartParams{TrickID: trickID, ID: linkID, StartSeconds: optionalInt4(startSeconds)})
 		if errors.Is(err, pgx.ErrNoRows) {
-			return dbgen.TrickLink{}, ErrNotFound
+			return ErrNotFound
 		}
-		return link, err
+		result = link
+		return err
 	})
+	return result, err
 }
 
-// RemoveLink deletes a link from a trick owner owns.
+// RemoveLink deletes a link created by the caller.
 func (s *TrickService) RemoveLink(ctx context.Context, owner, trickID, linkID pgtype.UUID) error {
 	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
-		if _, err := lockOwnedTrick(ctx, q, owner, trickID); err != nil {
+		if err := lockLinkTarget(ctx, q, owner, trickID, linkID); err != nil {
 			return err
-		}
-		link, err := q.GetTrickLink(ctx, linkID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNotFound
-			}
-			return fmt.Errorf("trick: get link: %w", err)
-		}
-		if link.TrickID != trickID {
-			return ErrNotFound
 		}
 		if err := q.DeleteTrickLink(ctx, linkID); err != nil {
 			return fmt.Errorf("trick: remove link: %w", err)
@@ -1050,7 +1092,7 @@ func (s *TrickService) Records(ctx context.Context, user, id pgtype.UUID) ([]dbg
 	if _, err := s.GetReadable(ctx, user, id); err != nil {
 		return nil, err
 	}
-	rows, err := s.q.ListPatternRecordsForTrick(ctx, id)
+	rows, err := s.q.ListPatternRecordsForTrick(ctx, dbgen.ListPatternRecordsForTrickParams{TrickID: id, Viewer: user})
 	if err != nil {
 		return nil, fmt.Errorf("trick: records: %w", err)
 	}

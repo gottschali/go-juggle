@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   directVideo,
   instagramMedia,
-  sharedInstagramLinks,
+  sharedVideoLinks,
   youtubeMedia,
   youtubeEmbedUrl,
   parseVideoStart,
@@ -120,10 +120,15 @@ describe('directVideo', () => {
   )
 })
 
-describe('sharedInstagramLinks', () => {
+describe('sharedVideoLinks', () => {
+  it('keeps the cue on a shared Short and removes tracking parameters', () => {
+    expect(
+      sharedVideoLinks(['Watch https://youtube.com/shorts/abcdefghijk?si=secret&t=1m25s']),
+    ).toEqual(['https://www.youtube.com/shorts/abcdefghijk?t=85'])
+  })
   it('offers distinct permalinks in order across URL, caption and title', () => {
     expect(
-      sharedInstagramLinks([
+      sharedVideoLinks([
         'https://instagram.com/reel/ABC?igsh=private',
         'Watch (https://www.instagram.com/reel/ABC/).\nhttps://m.instagram.com/p/second_1/, https://example.com',
         'https://instagram.com/p/second_1',
@@ -132,7 +137,7 @@ describe('sharedInstagramLinks', () => {
   })
   it('does not extract links from redirects, lookalike hosts or unsupported paths', () => {
     expect(
-      sharedInstagramLinks([
+      sharedVideoLinks([
         'https://example.com/?next=https://instagram.com/p/ABC',
         'https://instagram.com.example.com/p/ABC',
         'https://instagram.com/share/reel/ABC',

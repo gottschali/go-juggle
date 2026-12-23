@@ -675,7 +675,7 @@ func importVideos(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.U
 	if len(videos) == 0 {
 		return 0, nil
 	}
-	links, err := q.ListTrickLinks(ctx, trickID)
+	links, err := q.ListVisibleTrickLinks(ctx, dbgen.ListVisibleTrickLinksParams{TrickID: trickID, CreatedBy: owner})
 	if err != nil {
 		return 0, fmt.Errorf("import: list links: %w", err)
 	}
@@ -709,15 +709,6 @@ func importVideos(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.U
 		added++
 	}
 	return added, nil
-}
-
-func containsLink(links []dbgen.TrickLink, url string) bool {
-	for _, l := range links {
-		if l.Url == url {
-			return true
-		}
-	}
-	return false
 }
 
 // importNotes appends notes to the user's private note on the trick,

@@ -73,7 +73,8 @@ func TestUseCommunityPreservesCatalogAndResolvesOldLinks(t *testing.T) {
 		_, err := s.GetReadable(ctx, author.ID, id)
 		require.ErrorIs(t, err, ErrNotFound, "old IDs cannot be used in a write")
 	}
-	assert.Empty(t, must.OK(s.ListLinks(ctx, author.ID, target.ID))(t))
+	assert.Len(t, must.OK(s.ListLinks(ctx, author.ID, target.ID))(t), 1)
+	assert.Empty(t, must.OK(s.ListLinks(ctx, publisher.ID, target.ID))(t))
 	assert.Empty(t, must.OK(s.ListReferences(ctx, author.ID, target.ID))(t))
 	refs := must.OK(s.ListReferences(ctx, reader.ID, related.ID))(t)
 	require.Len(t, refs, 2)
@@ -176,8 +177,8 @@ func TestModeratorMergeMovesPublicDataWithoutChangingTheTarget(t *testing.T) {
 		Siteswap: "441", Name: new("Variant name"),
 	}))(t)
 	const sourceLink = "https://example.test/source"
-	must.OK(s.AddLink(ctx, author.ID, src.ID, newTestUUID(t), dbgen.LinkKindSource, sourceLink, nil, nil))(t)
-	src = must.OK(s.Publish(ctx, author, src.ID, "Variant name", ""))(t)
+	sourceMedia := must.OK(s.AddLink(ctx, author.ID, src.ID, newTestUUID(t), dbgen.LinkKindSource, sourceLink, nil, nil))(t)
+	src = must.OK(s.Publish(ctx, author, src.ID, "Variant name", "", sourceMedia.ID))(t)
 	target := must.OK(s.Create(ctx, other.ID, newTestUUID(t), TrickFields{
 		Siteswap: "441", Name: new("Correct name"),
 	}))(t)

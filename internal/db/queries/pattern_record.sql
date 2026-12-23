@@ -16,6 +16,6 @@ JOIN pattern_record r ON r.siteswap_id = t.siteswap_id
 WHERE t.id = sqlc.arg(trick_id) AND t.deleted_at IS NULL
   AND (t.name IS NULL OR EXISTS (
       SELECT 1 FROM trick_links l
-      WHERE l.trick_id = t.id AND starts_with(l.url, 'https://www.juggling-records.com/pattern?')
+      WHERE l.trick_id = t.id AND (l.is_public OR l.created_by = sqlc.arg(viewer)::uuid) AND starts_with(l.url, 'https://www.juggling-records.com/pattern?')
   ))
 ORDER BY r.source, r.prop, r.metric;

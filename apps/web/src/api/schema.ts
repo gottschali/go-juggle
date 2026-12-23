@@ -4536,6 +4536,7 @@ export interface components {
              */
             kind: "source" | "media";
             label: string | null;
+            private?: boolean;
             /** Format: int32 */
             startSeconds?: number;
             url: string;
@@ -5371,6 +5372,7 @@ export interface components {
             description: string;
             /** @description Proposed community name. Can be empty for a siteswap-only trick */
             name: string;
+            publicLinkIds?: string[] | null;
         };
         PushKeyBody: {
             /**

@@ -16,14 +16,19 @@ export function instagramMedia(url: string) {
 }
 
 /** Share targets can receive a URL, a caption, or both. Never follow redirects
- * or search inside an unrelated URL for a nested Instagram address. */
-export function sharedInstagramLinks(fields: string[]) {
+ * or search inside an unrelated URL for a nested video address. */
+export function sharedVideoLinks(fields: string[]) {
   const links = new Set<string>()
   for (const field of fields) {
     for (const match of field.matchAll(/(?:^|[\s(<"'“])(https:\/\/[^\s<>"'”]+)/gi)) {
       const url = match[1].replace(/[.,!;:)\]]+$/, '')
       const media = instagramMedia(url)
       if (media) links.add(media.url)
+      const yt = youtubeMedia(url)
+      if (yt)
+        links.add(
+          yt.url + (yt.startSeconds == null ? '' : (yt.short ? '?' : '&') + 't=' + yt.startSeconds),
+        )
     }
   }
   return [...links]
