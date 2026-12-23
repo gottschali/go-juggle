@@ -235,7 +235,6 @@
       "selectedPointAxisLabel": "Selected point {{axisLabel}} (cm)",
       "showOrbits": "Show orbits",
       "slowMotion": "Slow motion",
-      "snapshotCanvasPNG": "Snapshot canvas as PNG",
       "snapshotDownloadPNG": "Snapshot (download PNG)",
       "speedX": "Speed: {{speed}}x",
       "spinFollowsThrow": "Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below can be its own shape and color.",
