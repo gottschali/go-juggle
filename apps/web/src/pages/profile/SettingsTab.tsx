@@ -28,6 +28,7 @@ import { clearPersistedQueries } from '../../lib/persistedQueries'
 import { settingsQueries, updateSettings } from '../../api/settings'
 import type { Settings } from '../../api/types'
 import { UpgradeForm } from '../../components/UpgradeForm'
+import { PasskeySettings } from '../../components/PasskeySettings'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { AppVersionSettings } from '../../components/AppVersionSettings'
 import { resetTourProgress } from '../../lib/tour'
@@ -226,9 +227,12 @@ function AccountSettings() {
             <UpgradeForm />
           </Stack>
         ) : me ? (
-          <Text size="sm">
-            {t('profile.settings.signed')} <b>{me.username}</b> ({me.email})
-          </Text>
+          <>
+            <Text size="sm">
+              {t('profile.settings.signed')} <b>{me.username}</b> ({me.email})
+            </Text>
+            <PasskeySettings />
+          </>
         ) : null}
         <Group>
           <Button

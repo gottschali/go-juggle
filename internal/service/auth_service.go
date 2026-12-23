@@ -161,18 +161,28 @@ func (s *AuthService) Upgrade(ctx context.Context, token string, guest pgtype.UU
 	if err != nil {
 		return dbgen.User{}, "", dbError("auth: upgrade guest", err)
 	}
-	// A new token for the account: the guest's cookie may have been seen
-	// (it lived for months), and must not become an account session.
-	newToken, err := s.startSession(ctx, user.ID, SessionTTL)
+	newToken, err := s.replaceGuestSession(ctx, token, user.ID)
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
+	return user, newToken, nil
+}
+
+// replaceGuestSession starts a session for the account a guest became and
+// ends the guest's session, the one of token. A new token: the guest's
+// cookie may have been seen (it lived for months), and must not become an
+// account session.
+func (s *AuthService) replaceGuestSession(ctx context.Context, token string, user pgtype.UUID) (string, error) {
+	newToken, err := s.startSession(ctx, user, SessionTTL)
+	if err != nil {
+		return "", err
+	}
 	if old, err := s.q.GetSessionByTokenHash(ctx, hashToken(token)); err == nil {
 		if err := s.q.DeleteSession(ctx, old.ID); err != nil {
-			return dbgen.User{}, "", fmt.Errorf("auth: drop guest session: %w", err)
+			return "", fmt.Errorf("auth: drop guest session: %w", err)
 		}
 	}
-	return user, newToken, nil
+	return newToken, nil
 }
 
 // Login checks an email/password pair and mints a session for it.
@@ -282,12 +292,16 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 	return user, nil
 }
 
-// PurgeExpiredSessions deletes sessions past their expires_at. Nothing else
-// clears out a session left unused, so callers (see cmd/server) run this
-// periodically in the background.
+// PurgeExpiredSessions deletes sessions, and passkey ceremonies, past their
+// expires_at. Nothing else clears out a session left unused, so callers
+// (see cmd/server) run this periodically in the background.
 func (s *AuthService) PurgeExpiredSessions(ctx context.Context) error {
 	if err := s.q.DeleteExpiredSessions(ctx); err != nil {
 		return fmt.Errorf("auth: purge expired sessions: %w", err)
+	}
+	// Passkey ceremonies left unanswered, likewise.
+	if err := s.q.DeleteExpiredWebauthnCeremonies(ctx); err != nil {
+		return fmt.Errorf("auth: purge expired passkey ceremonies: %w", err)
 	}
 	return nil
 }

@@ -164,7 +164,13 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 		plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
 		settings := service.NewSettingsService(deps.Queries)
 
-		registerAuthRoutes(api, auth, settings, service.NewGuestMergeService(deps.Queries, deps.DB))
+		guests := service.NewGuestMergeService(deps.Queries, deps.DB)
+		registerAuthRoutes(api, auth, settings, guests)
+		passkeys, err := service.NewPasskeyService(deps.Queries, deps.DB, auth, publicBaseURL())
+		if err != nil {
+			panic(err) // PUBLIC_URL is not a URL: nothing to start without.
+		}
+		registerPasskeyRoutes(api, passkeys, auth, settings, guests)
 		registerTrickRoutes(api, tricks, lists, auth)
 		registerRecordRoute(api, tricks, auth)
 		registerListRoutes(api, lists, tricks, auth)

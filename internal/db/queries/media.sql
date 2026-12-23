@@ -7,9 +7,6 @@ SELECT object_key FROM media_object WHERE object_key = $1 FOR UPDATE;
 -- name: MediaObjectHasLiveReferences :one
 SELECT EXISTS (SELECT 1 FROM media WHERE object_key = $1 AND deleted_at IS NULL);
 
--- name: LockMediaOwner :one
-SELECT id FROM users WHERE id = $1 FOR UPDATE;
-
 -- name: GetOwnedMedia :one
 SELECT sqlc.embed(m) FROM media m WHERE m.id = $1 AND m.owner_id = $2 AND m.deleted_at IS NULL;
 

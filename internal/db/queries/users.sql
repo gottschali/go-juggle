@@ -66,3 +66,9 @@ WITH moved AS (
 UPDATE tricks t SET owner_id = sqlc.arg(to_user), updated_at = now(), updated_by = sqlc.arg(to_user)
 WHERE t.owner_id = sqlc.arg(from_user) AND t.name IS NOT NULL AND t.visibility = 'private'
   AND t.id IN (SELECT i.trick_id FROM trick_list_items i JOIN moved m ON m.id = i.trick_list_id);
+
+-- name: LockUser :one
+-- Holds the user's row until the transaction ends, so checks of what the
+-- account has (its media quota, its ways to sign in) and the change they
+-- allow happen one request at a time.
+SELECT id FROM users WHERE id = $1 FOR UPDATE;

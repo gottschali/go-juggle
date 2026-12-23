@@ -24,6 +24,7 @@ import type {
   Trick,
   TrickGroup,
   TrickList,
+  PasskeyList,
   User,
 } from '../src/api/types'
 
@@ -739,8 +740,46 @@ export const nothingYet = [
   ),
 ]
 
+/**
+ * The account's passkeys: two, one used. Credential ids are base64url, as the
+ * browser's WebAuthn signals check.
+ */
+export const passkeyList: PasskeyList = {
+  rpId: 'localhost',
+  userId: 'AZAKXQAAcACAAAAAAAAAAA',
+  passkeys: [
+    {
+      id: '01890a5d-0000-7000-8000-0000000000a1',
+      name: 'iCloud Keychain',
+      createdAt: '2026-11-02T09:00:00Z',
+      lastUsedAt: '2026-12-20T18:30:00Z',
+      credentialId: 'dGVzdC1jcmVkLTE',
+    },
+    {
+      id: '01890a5d-0000-7000-8000-0000000000a2',
+      name: 'Google Password Manager',
+      createdAt: '2026-12-01T12:00:00Z',
+      credentialId: 'dGVzdC1jcmVkLTI',
+    },
+  ],
+}
+
 export const mswHandlers = [
   signedOut,
+
+  // The log-in form starts a passkey sign-in for the email field's autofill,
+  // which then waits for a passkey nobody picks.
+  http.post('/auth/passkey/login-options', ({ response }) =>
+    response(200).json({
+      ceremony: '01890a5d-0000-7000-8000-0000000000c1',
+      options: {
+        challenge: 'Y2hhbGxlbmdlLWZvci1zdG9yeWJvb2s',
+        rpId: 'localhost',
+        userVerification: 'preferred',
+      },
+    }),
+  ),
+  http.get('/auth/passkeys', ({ response }) => response(200).json(passkeyList)),
 
   // The siteswap module is the real one, served from public/wasm.
   rawHttp.get('/wasm/*', () => passthrough()),

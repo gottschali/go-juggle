@@ -26,4 +26,7 @@ type NetworkRule struct {
 var (
 	GuestCreation   = NetworkRule{Action: "starting guest accounts", PerIP: 20, PerServer: 500, Window: time.Hour}
 	VisitorFeedback = NetworkRule{Action: "sending feedback", PerIP: 50, PerServer: 1000, Window: FeedbackWindow, IncludeGuests: true}
+	// Each ceremony is a row for a few minutes. The log-in page starts one
+	// on every visit, for the passkey autofill.
+	PasskeyCeremonies = NetworkRule{Action: "starting passkey sign-ins", PerIP: 300, PerServer: 20_000, Window: time.Hour}
 )

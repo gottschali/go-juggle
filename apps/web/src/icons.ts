@@ -149,6 +149,7 @@ export { SignOutIcon as LogOutIcon } from '@phosphor-icons/react/dist/icons/Sign
 export { AirTrafficControlIcon as AdminIcon } from '@phosphor-icons/react/dist/icons/AirTrafficControl'
 export { ProhibitIcon as BanIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
 export { KeyIcon as PasswordIcon } from '@phosphor-icons/react/dist/icons/Key'
+export { FingerprintIcon as PasskeyIcon } from '@phosphor-icons/react/dist/icons/Fingerprint'
 export { DotsThreeVerticalIcon as MoreIcon } from '@phosphor-icons/react/dist/icons/DotsThreeVertical'
 
 // Practice

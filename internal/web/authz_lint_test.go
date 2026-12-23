@@ -34,8 +34,9 @@ import (
 var publicRoutes = map[string]string{
 	"GET /profiles/{username}": "only profiles explicitly published by their owners",
 	// Auth itself: these are how a caller gets a session.
-	"POST /auth/register": "creating an account cannot require one",
-	"POST /auth/login":    "logging in cannot require being logged in",
+	"POST /auth/register":      "creating an account cannot require one",
+	"POST /auth/login":         "logging in cannot require being logged in",
+	"POST /auth/passkey/login": "logging in cannot require being logged in",
 
 	// The siteswap library endpoints. They touch no user data and no
 	// database; they are the public API advertised in the README.
