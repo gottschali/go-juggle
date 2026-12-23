@@ -299,7 +299,6 @@
     "goJuggleSupported": "Go Juggle is supported by the ETH Student Project House, which helps ETH students build their own projects.",
     "invalidRegularExpression": "Invalid regular expression",
     "jIF": "JIF",
-    "jugglingAlgorithmsMath": "Juggling, Algorithms, and Math.",
     "k": "⌘K",
     "love": "love",
     "madeLoveAli": "Made with <love>love</love> by <author>@ali.g.juggles</author>",
@@ -676,6 +675,7 @@
     "stopRecording": "Stop recording",
     "sync": "Sync",
     "table": "Table",
+    "tagline": "Learn, practice, track.",
     "target": "Target",
     "theTag": "the tag \"{{name}}\"",
     "thisNoun": "this {{noun}}",
@@ -1374,7 +1374,6 @@
     "home": {
       "exploreSiteswaps": "Explore siteswaps",
       "goJuggleSwiss": "Go Juggle is the Swiss army knife for siteswaps and juggling. It lets you explore tricks, organize them in your library, track your training, and visualize the mathematics underneath. All in one place.",
-      "tagline": "Learn, practice, track.",
       "welcomeBack": "Welcome back, {{name}}",
       "welcomeBackGuest": "Welcome back",
       "exploreTricksLists": "Explore tricks and lists"
@@ -1383,12 +1382,13 @@
       "clubDirectorySee": "<0>A club directory</0>: see <3>Juggling Map</3> or <6>Juggling Edge</6>",
       "conventionCalendarSee": "<0>A convention calendar</0>: see <3>juggling-convention.com</3> or <6>Juggling Edge</6>",
       "focusedPassingSee": "<0>Focused on passing</0>: for that, see <3>The Passing Zone</3> or <6>Passist</6>",
+      "followingFriendsSharing": "Following friends, sharing progress and challenges are on the way.",
       "forumTryJuggling": "<0>A forum</0>: try the <3>Juggling Edge forum</3> or <6>r/juggling</6>",
-      "goJuggleKeeps": "Go Juggle keeps tracking and logging simple instead, and imports your records from Juggling Records. Syncing with it may follow.",
       "organize": "Organize",
-      "recordsDatabaseJuggling": "<0>A records database</0>: that is <3>Juggling Records</3>",
-      "socialFeaturesWay": "Some social features are on the way: following friends, sharing your progress, and challenging each other.",
-      "videoSharingInstagram": "<0>Video sharing</0>: Instagram, YouTube and <3>r/juggling</3> are where juggling videos live",
+      "passingNotationWorks": "Passing notation works in the siteswap tools; animating passing patterns is planned.",
+      "recordsDatabaseJuggling": "<0>A records database</0>: <3>Juggling Records</3> holds the records; Go Juggle imports yours",
+      "syncingMayFollow": "Syncing with it may follow.",
+      "videoHostingKeep": "<0>Video hosting</0>: keep your videos on Instagram or YouTube and link them on your tricks; Go Juggle does not host them",
       "whatNot": "What it's not",
       "whatsPlanned": "What's planned"
     },
@@ -1411,6 +1411,7 @@
       "smartwatch": "Smartwatch integration"
     },
     "yourWay": {
+      "title": "Use it your way",
       "beginnersAdvanced": "For beginners and advanced jugglers",
       "favoriteProp": "Use your favorite prop",
       "devicesSynced": "On all your devices, synced",
@@ -1419,6 +1420,7 @@
       "install": "Install to your home screen"
     },
     "organize": {
+      "videos": "Add your own video clips or save tricks you wanted to add from Instagram with one share",
       "profile": "Community: create a profile and share tricks",
       "map": "Create a map of all your juggling locations",
       "advanced": "Advanced organization features",

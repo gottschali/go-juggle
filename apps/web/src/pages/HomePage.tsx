@@ -40,7 +40,7 @@ function LandingPage() {
               {t('common.goJuggle')}
             </Title>
             <Text size="lg" c="dimmed">
-              {t('landing.home.tagline')}
+              {t('common.tagline')}
             </Text>
           </Stack>
           <Text size="lg" maw={720}>

@@ -25,6 +25,7 @@ import {
   DownloadIcon,
   ElsewhereIcon,
   FilterIcon,
+  GalleryIcon,
   GeneratorIcon,
   GoalIcon,
   GoJuggleIcon,
@@ -158,16 +159,14 @@ function FeatureLink({ to, href, label }: { to?: string; href?: string; label: R
   return external ? link : <HelpPreview topic={helpTopicOf(target) ?? ''}>{link}</HelpPreview>
 }
 
-/** A card of features, under a title where it has one. */
-function FeatureCard({ title, features }: { title?: string; features: Feature[] }) {
+/** A card of features under its title. */
+function FeatureCard({ title, features }: { title: string; features: Feature[] }) {
   return (
     <Paper p="lg" radius="lg">
       <Stack gap="sm">
-        {title ? (
-          <Title order={2} size="h3">
-            {title}
-          </Title>
-        ) : null}
+        <Title order={2} size="h3">
+          {title}
+        </Title>
         {features.map((feature, i) => (
           <FeatureLine key={i} {...feature} />
         ))}
@@ -235,6 +234,7 @@ export function YourWaySection() {
   const { t } = useTranslation()
   return (
     <FeatureCard
+      title={t('landing.yourWay.title')}
       features={[
         { icons: [ProgressionIcon], label: t('landing.yourWay.beginnersAdvanced') },
         {
@@ -262,11 +262,15 @@ export function OrganizeSection() {
       title={t('landing.sections.organize')}
       features={[
         {
+          icons: [GalleryIcon],
+          label: t('landing.organize.videos'),
+          to: helpHref('tricks', 'practice-videos'),
+        },
+        {
           icons: [ProfileIcon, PublicIcon],
           label: t('landing.organize.profile'),
           to: helpHref('tricks', 'community'),
         },
-        { icons: [PlzIcon], label: t('landing.organize.map'), to: blogPostHref('juggling-map') },
         {
           icons: [TagIcon, FilterIcon],
           label: t('landing.organize.advanced'),
@@ -275,6 +279,7 @@ export function OrganizeSection() {
         { icons: [UploadIcon, DownloadIcon], label: t('landing.organize.importExport') },
         { icons: [SearchIcon], label: t('landing.organize.find'), to: '/apps/tricks' },
         { icons: [TrickGraphIcon, ProgressionIcon], label: t('landing.organize.graphs') },
+        { icons: [PlzIcon], label: t('landing.organize.map'), to: blogPostHref('juggling-map') },
       ]}
     />
   )
@@ -369,19 +374,19 @@ export function ElsewhereSection() {
         </Trans>
       </List.Item>
       <List.Item>
-        <Trans i18nKey="landing.sections.videoSharingInstagram">
-          <b>Video sharing</b>: Instagram, YouTube and{' '}
-          <SectionLink to="https://www.reddit.com/r/juggling">r/juggling</SectionLink> are where
-          juggling videos live
+        <Trans i18nKey="landing.sections.videoHostingKeep">
+          <b>Video hosting</b>: keep your videos on Instagram or YouTube and link them on your
+          tricks; Go Juggle does not host them
         </Trans>
-        <Planned>{t('landing.sections.socialFeaturesWay')}</Planned>
+        <Planned>{t('landing.sections.followingFriendsSharing')}</Planned>
       </List.Item>
       <List.Item>
         <Trans i18nKey="landing.sections.recordsDatabaseJuggling">
-          <b>A records database</b>: that is{' '}
-          <SectionLink to="https://www.juggling-records.com">Juggling Records</SectionLink>
+          <b>A records database</b>:{' '}
+          <SectionLink to="https://www.juggling-records.com">Juggling Records</SectionLink> holds
+          the records; Go Juggle imports yours
         </Trans>
-        <Planned>{t('landing.sections.goJuggleKeeps')}</Planned>
+        <Planned>{t('landing.sections.syncingMayFollow')}</Planned>
       </List.Item>
       <List.Item>
         <Trans i18nKey="landing.sections.conventionCalendarSee">
@@ -403,6 +408,7 @@ export function ElsewhereSection() {
           <SectionLink to="https://passing.zone">The Passing Zone</SectionLink> or{' '}
           <SectionLink to="https://passist.org">Passist</SectionLink>
         </Trans>
+        <Planned>{t('landing.sections.passingNotationWorks')}</Planned>
       </List.Item>
     </LandingSection>
   )
