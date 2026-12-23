@@ -243,6 +243,8 @@ export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/B
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
 // How Go Juggle is built: with AI assistance, reviewed by people
 export { RobotIcon as AiAssistedIcon } from '@phosphor-icons/react/dist/icons/Robot'
+// Go Juggle's tools in an AI assistant, over MCP
+export { PlugsConnectedIcon as AiIntegrationIcon } from '@phosphor-icons/react/dist/icons/PlugsConnected'
 /** A life left in a hardcore game run. */
 export { HeartIcon as LifeIcon } from '@phosphor-icons/react/dist/icons/Heart'
 export { SignpostIcon as TourIcon } from '@phosphor-icons/react/dist/icons/Signpost'

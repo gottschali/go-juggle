@@ -1405,10 +1405,10 @@
       "transformations": "Transformations",
       "animation": "Animation",
       "notations": "Vanilla, sync, multiplex, passing and polyrhythm notation",
-      "modernTools": "Modern tools",
-      "videoAnalysis": "Video analysis",
-      "audioTracker": "Audio tracker",
-      "smartwatch": "Smartwatch integration"
+      "integrations": "Integrations",
+      "aiAssistants": "Use it from your AI assistant (MCP)",
+      "api": "API integration possible",
+      "cli": "Command line version available"
     },
     "yourWay": {
       "title": "Use it your way",
@@ -1445,9 +1445,19 @@
       "maintained": "Actively maintained",
       "love": "Built with love by a juggler",
       "ai": "Built AI assisted, reviewed & maintained by humans.",
-      "cli": "Command line version available",
-      "api": "API integration possible",
       "game": "Play the Siteswap Game"
+    },
+    "experimental": {
+      "title": "Experimental",
+      "videoAnalysis": "Video analysis",
+      "audioTracker": "Audio tracker",
+      "smartwatch": "Smartwatch integration (concept)"
+    },
+    "maker": {
+      "title": "Why I built Go Juggle",
+      "started": "I built Go Juggle because I love Juggling, Software, and Theory. It started as a small siteswap library in the Go programming language, hence the creative name. Over time, I added more and more features.",
+      "agents": "Now with the aid of coding agents implementing what I once dreamed of had become feasible.",
+      "community": "While the project is shaped by my vision and what I wanted to build for myself, I'm focusing on making in more accessible and hopefully useful for the juggling community."
     }
   },
   "lists": {

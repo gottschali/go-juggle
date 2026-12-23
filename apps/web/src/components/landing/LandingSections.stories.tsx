@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
-import { ElsewhereSection, PillarsSection, TrainingSection } from './LandingSections'
+import {
+  ElsewhereSection,
+  ExperimentalSection,
+  PillarsSection,
+  TrainingSection,
+} from './LandingSections'
 
 const meta = {
   component: PillarsSection,
@@ -10,13 +15,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The three things Go Juggle is made of, each feature a link to its app. */
+/** The three things Go Juggle is made of, each feature a link to its app or docs. */
 export const Pillars: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Smartwatch integration' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Generator' })).toHaveAttribute(
       'href',
-      '/watch',
+      '/apps/generator',
     )
+  },
+}
+
+/** The tools still in the lab: the smartwatch leads to its concept page. */
+export const Experimental: Story = {
+  render: () => <ExperimentalSection />,
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('link', { name: 'Smartwatch integration (concept)' }),
+    ).toHaveAttribute('href', '/watch')
   },
 }
 

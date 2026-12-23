@@ -17,6 +17,7 @@ import type { ReactNode } from 'react'
 import { apiDocsUrl } from '../../api/client'
 import {
   AiAssistedIcon,
+  AiIntegrationIcon,
   AnimatorIcon,
   ApiDocsIcon,
   AudioCounterIcon,
@@ -65,7 +66,8 @@ import {
   type Icon,
 } from '../../icons'
 import { helpTopicOf } from '../../lib/help'
-import { blogPostHref, helpHref } from '../../lib/routes'
+import { blogPostHref, helpHref, publicProfileHref } from '../../lib/routes'
+import { blogAuthors } from '../../content/blog/authors'
 import { HelpPreview } from '../HelpPreview'
 import { repoUrl } from '../BuildInfo'
 import { BallPropIcon, ClubPropIcon, RingPropIcon } from '../PropIcons'
@@ -210,22 +212,60 @@ export function PillarsSection() {
         ]}
       />
       <FeatureCard
-        title={t('landing.pillars.modernTools')}
+        title={t('landing.pillars.integrations')}
         features={[
-          {
-            icons: [VideoTrackerIcon],
-            label: t('landing.pillars.videoAnalysis'),
-            to: '/apps/video',
-          },
-          {
-            icons: [AudioCounterIcon],
-            label: t('landing.pillars.audioTracker'),
-            to: '/apps/audio',
-          },
-          { icons: [SmartwatchIcon], label: t('landing.pillars.smartwatch'), to: '/watch' },
+          { icons: [AiIntegrationIcon], label: t('landing.pillars.aiAssistants') },
+          { icons: [ApiDocsIcon], label: t('landing.pillars.api'), href: apiDocsUrl },
+          { icons: [KeyboardIcon], label: t('landing.pillars.cli') },
         ]}
       />
     </SimpleGrid>
+  )
+}
+
+/** The tools still in the lab, and one that is only an idea so far. */
+export function ExperimentalSection() {
+  const { t } = useTranslation()
+  return (
+    <FeatureCard
+      title={t('landing.experimental.title')}
+      features={[
+        {
+          icons: [VideoTrackerIcon],
+          label: t('landing.experimental.videoAnalysis'),
+          to: '/apps/video',
+        },
+        {
+          icons: [AudioCounterIcon],
+          label: t('landing.experimental.audioTracker'),
+          to: '/apps/audio',
+        },
+        { icons: [SmartwatchIcon], label: t('landing.experimental.smartwatch'), to: '/watch' },
+      ]}
+    />
+  )
+}
+
+/** Why Go Juggle exists, in its maker's words, signed with their profile. */
+export function MakerNoteSection() {
+  const { t } = useTranslation()
+  const [maker] = blogAuthors
+  return (
+    <Paper p="lg" radius="lg">
+      <Stack gap="sm" maw={720}>
+        <Title order={2} size="h3">
+          {t('landing.maker.title')}
+        </Title>
+        <Text>{t('landing.maker.started')}</Text>
+        <Text>{t('landing.maker.agents')}</Text>
+        <Text>{t('landing.maker.community')}</Text>
+        {maker?.profileUsername ? (
+          <Anchor component={Link} to={publicProfileHref(maker.profileUsername)} fw={500}>
+            {maker.name}
+          </Anchor>
+        ) : null}
+      </Stack>
+    </Paper>
   )
 }
 
@@ -333,8 +373,6 @@ export function AboutProjectSection() {
         { icons: [ChangelogIcon], label: t('landing.about.maintained'), to: '/changelog' },
         { icons: [LoveIcon], label: t('landing.about.love'), to: '/about' },
         { icons: [AiAssistedIcon], label: t('landing.about.ai') },
-        { icons: [KeyboardIcon], label: t('landing.about.cli') },
-        { icons: [ApiDocsIcon], label: t('landing.about.api'), href: apiDocsUrl },
         { icons: [SiteswapGameIcon], label: t('landing.about.game'), to: '/apps/game' },
         { icons: [], label: <KofiButton size="sm" /> },
       ]}
