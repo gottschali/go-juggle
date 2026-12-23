@@ -91,6 +91,7 @@ export function SiteswapSwaps({ pattern, frozen = false }: { pattern: string; fr
         <SiteswapDiagram
           model={draftLadder(throws)}
           hands={1}
+          fit
           selection={selection}
           onPickSite={valid ? (site) => void pick(site) : undefined}
           problems={valid ? undefined : cycleProblems(throws)}
