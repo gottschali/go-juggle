@@ -1,4 +1,4 @@
-import { DEFAULT_THROW_STYLE } from '@gojuggle/animator-core'
+import { DEFAULT_THROW_STYLE, DWELL_PCT } from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
 import type { AnimatorSettings } from './animatorSettings'
 
@@ -9,9 +9,10 @@ export const ANIMATOR_DEFAULTS: AnimatorSettings = {
   preset: 'cascade',
   modifiers: [],
   choreo: null,
-  dwellPct: 60,
+  // 1.3 beats, Juggling Lab's default
+  dwellPct: 65,
   tempo: 4,
-  speed: 0.75,
+  speed: 0.5,
   prop: 'ball',
   style: DEFAULT_THROW_STYLE,
   throwStyles: {},
@@ -20,9 +21,10 @@ export const ANIMATOR_DEFAULTS: AnimatorSettings = {
 
 /** The bounds of each numeric setting, as the controls offer them. */
 export const ANIMATOR_RANGES = {
-  dwellPct: { min: 0, max: 100 },
+  dwellPct: DWELL_PCT,
   tempo: { min: 2, max: 6 },
-  speed: { min: 0.1, max: 2 },
+  // a power of two either side of the default, the slider's middle
+  speed: { min: 0.125, max: 2 },
 } as const
 
 // animator-three's PROP_TYPES, listed again so that reading a URL does not

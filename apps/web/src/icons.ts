@@ -247,11 +247,7 @@ export { SparkleIcon as FillIcon } from '@phosphor-icons/react/dist/icons/Sparkl
 
 // The pattern animator's controls
 export { SpeedometerIcon as SpeedIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
-export { PersonSimpleWalkIcon as SlowMotionIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
-export { LightningIcon as VeryFastIcon } from '@phosphor-icons/react/dist/icons/Lightning'
 export { HandGrabbingIcon as DwellIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
-export { ThermometerHotIcon as HotPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
-export { ThermometerColdIcon as ColdPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
 export { StackIcon as LayersIcon } from '@phosphor-icons/react/dist/icons/Stack'
 // Phosphor's brush alone doesn't say what is painted, so this one is drawn.
 export { TrailsIcon } from './components/TrailsIcon'

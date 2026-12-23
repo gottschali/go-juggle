@@ -42,7 +42,7 @@ export interface AnimatorSettings {
    * the modifiers applied to it too; null for the preset's.
    */
   choreo: EventChoreo | null
-  /** Dwell, 0-100% of the range animator-core supports (dwellPctToBeats). */
+  /** Dwell: the share of its time a hand holds a prop, in percent (dwellPctToBeats). */
   dwellPct: number
   /** Juggling pace, beats per second. */
   tempo: number

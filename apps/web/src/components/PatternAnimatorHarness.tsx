@@ -22,6 +22,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalStorage } from '@mantine/hooks'
 import { ClipComparePanel } from './ClipCompare'
 import type { Clip, ClipControls } from '../hooks/useClipCompare'
+import { DwellSlider, SpeedSlider, TempoSlider } from './AnimatorSliders'
 import { EventTimelinePanel, type Remark } from './EventTimelinePanel'
 import { pixelsOf, type GifFrames } from '../lib/clipFrames'
 import { readJugglingGif } from '../lib/gifChoreo'
@@ -60,7 +61,6 @@ import {
   Popover,
   SegmentedControl,
   Select,
-  Slider,
   Stack,
   Switch,
   Text,
@@ -80,7 +80,6 @@ import {
   BeatForwardIcon,
   BirdViewIcon,
   ClubPropIcon,
-  ColdPotatoIcon,
   DeleteIcon,
   DropdownIcon,
   DwellIcon,
@@ -93,7 +92,6 @@ import {
   FrontViewIcon,
   SideViewIcon,
   FullscreenIcon,
-  HotPotatoIcon,
   JugglersViewIcon,
   LayersIcon,
   MetronomeIcon,
@@ -102,13 +100,11 @@ import {
   RecordIcon,
   RingPropIcon,
   SaveIcon,
-  SlowMotionIcon,
   MoreIcon,
   SpeedIcon,
   StopIcon,
   TrailsIcon,
   UploadIcon,
-  VeryFastIcon,
   WarningIcon,
   HintIcon,
   ThrowMovesIcon,
@@ -490,7 +486,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   }
 
   // Harness state is shareable via URL params (?ss=531&preset=factory&
-  // dwell=60&tempo=4&speed=1), the format the info page's embed links here
+  // dwell=65&tempo=4&speed=0.5), the format the info page's embed links here
   // with (lib/animatorSettings).
   const [applied, setApplied] = useUrlState('animatorPattern', DEFAULT_PATTERN)
   // Opened from a trick's page (?trick=<id>): its owner can save the
@@ -1271,10 +1267,11 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       const el = e.target instanceof Element ? e.target : null
       if (el?.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return
       const k = keys.current
+      // a step of the speed slider's doubling scale: a quarter of a doubling
       const faster = (by: number) => (v: number) =>
         Math.min(
           ANIMATOR_RANGES.speed.max,
-          Math.max(ANIMATOR_RANGES.speed.min, Math.round((v + by) * 100) / 100),
+          Math.max(ANIMATOR_RANGES.speed.min, Math.round(v * 2 ** by * 100) / 100),
         )
       const act: Record<string, () => void> = {
         ' ': () => k.togglePlay(),
@@ -1700,7 +1697,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
 
             <Divider orientation="vertical" />
 
-            <Stack gap={2} miw={110}>
+            <Stack gap={2} miw={130}>
               <Tooltip label={TEMPO_HINT} multiline w={260}>
                 <Group gap={4} wrap="nowrap">
                   <MetronomeIcon size={13} />
@@ -1710,18 +1707,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   <HintIcon size={12} />
                 </Group>
               </Tooltip>
-              <Slider
-                size="xs"
-                min={2}
-                max={6}
-                step={0.1}
-                value={tempo}
-                onChange={setTempo}
-                label={null}
-              />
+              <TempoSlider value={tempo} onChange={setTempo} />
             </Stack>
 
-            <Stack gap={2} miw={130}>
+            <Stack gap={2} miw={190}>
               <Tooltip label={SPEED_HINT} multiline w={260}>
                 <Group gap={4} wrap="nowrap">
                   <SpeedIcon size={13} />
@@ -1731,43 +1720,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   <HintIcon size={12} />
                 </Group>
               </Tooltip>
-              <Slider
-                size="xs"
-                min={0.1}
-                max={2}
-                step={0.05}
-                value={speed}
-                onChange={setSpeed}
-                label={null}
-              />
-              {/* the slider's ends, one click away, under them */}
-              <Group justify="space-between" wrap="nowrap">
-                <Tooltip label="Slow motion (a quarter speed)">
-                  <ActionIcon
-                    size="sm"
-                    variant={speed <= 0.25 ? 'filled' : 'subtle'}
-                    aria-label={t('animator.harness.slowMotion')}
-                    aria-pressed={speed <= 0.25}
-                    onClick={() => setSpeed(0.25)}
-                  >
-                    <SlowMotionIcon size={14} />
-                  </ActionIcon>
-                </Tooltip>
-                <Tooltip label="Very fast (double speed)">
-                  <ActionIcon
-                    size="sm"
-                    variant={speed >= 2 ? 'filled' : 'subtle'}
-                    aria-label={t('animator.harness.fast')}
-                    aria-pressed={speed >= 2}
-                    onClick={() => setSpeed(2)}
-                  >
-                    <VeryFastIcon size={14} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
+              <SpeedSlider value={speed} onChange={setSpeed} />
             </Stack>
 
-            <Stack gap={2} miw={90}>
+            <Stack gap={2} miw={190}>
               <Group gap={4} wrap="nowrap">
                 <DwellIcon size={13} />
                 <Tooltip label={DWELL_CAPPED_NOTE} multiline w={260} disabled={!dwellCapped}>
@@ -1777,39 +1733,7 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   </Text>
                 </Tooltip>
               </Group>
-              <Slider
-                size="xs"
-                min={0}
-                max={100}
-                step={1}
-                value={dwellPct}
-                onChange={changeDwell}
-                label={null}
-              />
-              <Group justify="space-between" wrap="nowrap">
-                <Tooltip label="Hot potato: a short dwell, the props barely held">
-                  <ActionIcon
-                    size="sm"
-                    variant={dwellPct <= 15 ? 'filled' : 'subtle'}
-                    aria-label={t('animator.harness.hotPotatoDwell')}
-                    aria-pressed={dwellPct <= 15}
-                    onClick={() => changeDwell(15)}
-                  >
-                    <HotPotatoIcon size={14} />
-                  </ActionIcon>
-                </Tooltip>
-                <Tooltip label="Cold potato: a long dwell, the props held most of the time">
-                  <ActionIcon
-                    size="sm"
-                    variant={dwellPct >= 90 ? 'filled' : 'subtle'}
-                    aria-label={t('animator.harness.coldPotatoDwell')}
-                    aria-pressed={dwellPct >= 90}
-                    onClick={() => changeDwell(90)}
-                  >
-                    <ColdPotatoIcon size={14} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
+              <DwellSlider value={dwellPct} onChange={changeDwell} />
             </Stack>
             <Popover width={280} position="bottom-end">
               <Tooltip label={t('common.layersView')}>

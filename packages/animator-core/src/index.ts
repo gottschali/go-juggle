@@ -28,7 +28,7 @@ export {
   type ThrowStyle,
   type ThrowStyles,
 } from './sim'
-export { dwellPctToBeats, dwellBeatsToPct } from './dwell'
+export { DWELL_PCT, dwellPctToBeats, dwellBeatsToPct } from './dwell'
 export { simInputFromLadder, type LadderInput } from './ladder'
 export {
   BODY,
