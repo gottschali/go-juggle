@@ -1,4 +1,4 @@
-import { Alert, Group, Paper, SegmentedControl, Select, Stack, Text } from '@mantine/core'
+import { Alert, Group, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useMemo } from 'react'
@@ -16,7 +16,8 @@ import { JugglerSheets } from './JugglerSheets'
 import { JugglingLoader } from './JugglingLoader'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
-import { RearrangeThrowsInput, SiteswapRearrange } from './SiteswapRearrange'
+import { SiteswapRearrange } from './SiteswapRearrange'
+import { TransformResultCard, TransformResultRow } from './TransformResultCard'
 import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 import { SiteswapSlidePreview } from './SiteswapSlidePreview'
 import { Term } from './Term'
@@ -62,8 +63,9 @@ const isTool = (value: string | undefined): value is Tool => TOOLS.includes(valu
  * The Siteswap Transformations page: a pattern turned into others, onto a
  * polyrhythm's beats (re-time), between async and sync (slide), or to and
  * from Prechac notation, or throws put in an order that juggles (rearrange).
- * Every result links to Siteswap Info. Sliding also
- * shows the ladders before and after the change in hand timing.
+ * Every result links to Siteswap Info, in a TransformResultCard, alike for
+ * every tool. Sliding also shows the ladders before and after the change in
+ * hand timing.
  *
  * Each tool has its own path, /apps/transform/slide; the page's own path
  * re-times, or opens the tool an older link's ?tool= names. The Prechac
@@ -203,8 +205,15 @@ export default function SiteswapTransformPanel() {
           />
         </Group>
       ) : tool === 'rearrange' ? (
-        // Throws that need not juggle yet: a plain field, not the pattern one
-        <RearrangeThrowsInput value={pattern} onChange={(v) => void setPattern(v)} />
+        // Throws that need not juggle yet: no siteswaps suggested, no
+        // validity check, which would call most of them wrong
+        <SiteswapPatternInput
+          label={t('siteswap.rearrange.throws')}
+          value={pattern}
+          onChange={(v) => void setPattern(v)}
+          assistance={false}
+          inputProps={{ rightSection: null }}
+        />
       ) : (
         <SiteswapPatternInput
           appId="transform"
@@ -274,7 +283,7 @@ export default function SiteswapTransformPanel() {
           {query.error.message}
         </Alert>
       ) : null}
-      {tool === 'rearrange' ? <SiteswapRearrange throws={pattern} /> : null}
+      {tool === 'rearrange' ? <SiteswapRearrange throws={pattern} framed /> : null}
       {tool === 'prechac' && prechac.isSuccess ? <PrechacCard result={prechac.data} /> : null}
       {/* Jugglers throwing together are a passing siteswap, whose ladder
           says who holds and throws what. Jugglers taking turns show as a
@@ -283,23 +292,20 @@ export default function SiteswapTransformPanel() {
         <JugglerSheets pattern={prechac.data.siteswap.notation} />
       ) : null}
       {tool !== 'prechac' && transform.isSuccess ? (
-        <Paper p="sm">
-          <Stack gap="xs">
-            <Text size="sm" c="dimmed">
-              {countOf('pattern', results.length)}
-            </Text>
-            {results.map((s) => (
-              <Group key={s.notation} justify="space-between" wrap="wrap" gap="xs">
-                <SiteswapLink pattern={s.notation} />
-                {tool === 'sprung' && s.props ? (
-                  <Text size="sm" c="dimmed">
-                    {countOf('prop', s.props)}
-                  </Text>
-                ) : null}
-              </Group>
-            ))}
-          </Stack>
-        </Paper>
+        <TransformResultCard>
+          <Text size="sm" c="dimmed">
+            {countOf('pattern', results.length)}
+          </Text>
+          {results.map((s) => (
+            <TransformResultRow key={s.notation} label={<SiteswapLink pattern={s.notation} />}>
+              {tool === 'sprung' && s.props ? (
+                <Text size="sm" c="dimmed">
+                  {countOf('prop', s.props)}
+                </Text>
+              ) : null}
+            </TransformResultRow>
+          ))}
+        </TransformResultCard>
       ) : null}
       {tool === 'slide' && (transform.isSuccess || transform.isError) ? (
         <SiteswapSlidePreview
@@ -318,39 +324,38 @@ function PrechacCard({ result }: { result: PrechacResult }) {
   const { t } = useTranslation()
   const siteswap = result.siteswap
   return (
-    <Paper p="sm">
-      <Stack gap="xs">
-        <Group justify="space-between" wrap="wrap" gap="xs">
+    <TransformResultCard>
+      <TransformResultRow
+        label={
           <Text size="sm">
             <Term id="prechac">{t('siteswap.transform.prechacNotation')}</Term>
           </Text>
-          {/* to its own Siteswap Info page, which a siteswap's page is when one writes it */}
-          <SiteswapLink pattern={result.prechac} />
-        </Group>
-        {result.words && result.words.length > 0 ? (
-          <Group justify="space-between" wrap="wrap" gap="xs">
-            <Text size="sm">{t('siteswap.info.prechacWords')}</Text>
-            <Text size="sm">{result.words.join(', ')}</Text>
-          </Group>
-        ) : null}
-        {siteswap ? (
-          <Group justify="space-between" wrap="wrap" gap="xs">
-            <Text size="sm">{t('siteswap.transform.asSiteswap')}</Text>
-            <SiteswapLink pattern={siteswap.notation} />
-          </Group>
-        ) : (
-          <Text size="sm" c="dimmed">
-            {t('siteswap.transform.prechacOnly')}
-          </Text>
-        )}
+        }
+      >
+        {/* to its own Siteswap Info page, which a siteswap's page is when one writes it */}
+        <SiteswapLink pattern={result.prechac} />
+      </TransformResultRow>
+      {result.words && result.words.length > 0 ? (
+        <TransformResultRow label={t('siteswap.info.prechacWords')}>
+          <Text size="sm">{result.words.join(', ')}</Text>
+        </TransformResultRow>
+      ) : null}
+      {siteswap ? (
+        <TransformResultRow label={t('siteswap.transform.asSiteswap')}>
+          <SiteswapLink pattern={siteswap.notation} />
+        </TransformResultRow>
+      ) : (
         <Text size="sm" c="dimmed">
-          {t('siteswap.transform.prechacProps', {
-            props: countOf('prop', result.props),
-            each: propsPerJuggler(result.props, result.jugglers),
-            jugglers: result.jugglers,
-          })}
+          {t('siteswap.transform.prechacOnly')}
         </Text>
-      </Stack>
-    </Paper>
+      )}
+      <Text size="sm" c="dimmed">
+        {t('siteswap.transform.prechacProps', {
+          props: countOf('prop', result.props),
+          each: propsPerJuggler(result.props, result.jugglers),
+          jugglers: result.jugglers,
+        })}
+      </Text>
+    </TransformResultCard>
   )
 }
