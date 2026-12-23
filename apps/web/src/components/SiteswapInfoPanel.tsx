@@ -386,13 +386,15 @@ export default function SiteswapInfoPanel() {
             <>
               <Divider />
               <Stack gap="xs">
-                <Title order={5}>{t('siteswap.info.diagram')}</Title>
                 {drawable ? (
-                  <SiteswapDiagramCard pattern={patternTrimmed} />
+                  <SiteswapDiagramCard pattern={patternTrimmed} withTitle />
                 ) : (
-                  <Text size="sm" c="dimmed">
-                    {t('siteswap.info.prechacNoLadder')}
-                  </Text>
+                  <>
+                    <Title order={5}>{t('siteswap.info.ladderDiagram')}</Title>
+                    <Text size="sm" c="dimmed">
+                      {t('siteswap.info.prechacNoLadder')}
+                    </Text>
+                  </>
                 )}
               </Stack>
             </>

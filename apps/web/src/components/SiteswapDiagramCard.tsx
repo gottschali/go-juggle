@@ -1,5 +1,5 @@
 import { capitalizeFirst, failedText } from '../lib/translationText'
-import { Button, SegmentedControl, Stack, Text } from '@mantine/core'
+import { Button, SegmentedControl, Stack, Text, Title } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -38,7 +38,17 @@ const beatsAcross = (width: number, beatWidth: number) =>
  * the throws are coloured by, and a button to copy it as text. It asks the library for the ladder; use
  * SiteswapDiagram to draw one you already have, or a draft from throw heights.
  */
-export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
+export function SiteswapDiagramCard({
+  pattern,
+  kind: pinned,
+  withTitle = false,
+}: {
+  pattern: string
+  /** Always this diagram, with no switch to the other: for a page that explains one of them. */
+  kind?: DiagramKind
+  /** Head it with the name of the diagram shown. */
+  withTitle?: boolean
+}) {
   const { t } = useTranslation()
   const [chosenShape, setShape] = useState<DiagramShape>('line')
   const [hands, setHands] = useState<DiagramHands>(2)
@@ -53,7 +63,8 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
     ...siteswapQueries.ladder(pattern, 'period'),
     placeholderData: keepPreviousData,
   })
-  const [kind, setKind] = useDiagramKind((period.data?.jugglers ?? 1) > 1)
+  const [remembered, setKind] = useDiagramKind((period.data?.jugglers ?? 1) > 1)
+  const kind = pinned ?? remembered
   // a causal diagram is always a line
   const shape: DiagramShape = kind === 'causal' ? 'line' : chosenShape
   // a circle goes once round, so it needs a whole round of the hands, and cannot be endless
@@ -81,20 +92,27 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
 
   return (
     <Stack gap="xs">
+      {withTitle ? (
+        <Title order={5}>
+          {kind === 'causal' ? t('siteswap.info.causalDiagram') : t('siteswap.info.ladderDiagram')}
+        </Title>
+      ) : null}
       <CornerSettingsPopover
         label={t('siteswap.diagram.settings')}
         settings={
           <Stack gap="xs">
-            <SegmentedControl
-              aria-label={t('siteswap.diagram.kind')}
-              value={kind}
-              onChange={(v) => setKind(v as DiagramKind)}
-              data={[
-                { value: 'ladder', label: t('siteswap.diagram.ladder') },
-                { value: 'causal', label: t('siteswap.diagram.causal') },
-              ]}
-              size="xs"
-            />
+            {pinned ? null : (
+              <SegmentedControl
+                aria-label={t('siteswap.diagram.kind')}
+                value={kind}
+                onChange={(v) => setKind(v as DiagramKind)}
+                data={[
+                  { value: 'ladder', label: t('siteswap.diagram.ladder') },
+                  { value: 'causal', label: t('siteswap.diagram.causal') },
+                ]}
+                size="xs"
+              />
+            )}
             {kind === 'ladder' ? (
               <>
                 <SegmentedControl
