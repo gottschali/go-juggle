@@ -41,8 +41,9 @@
 // names them. `updated`, `tags`, `pinned`, `image`, `termIcons`, `notify`
 // and `related` are optional. `termIcons: true` puts each glossary word's
 // icon before it in the text. `notify` makes the post a notice in the
-// header's bell for its first two weeks, saying that sentence; only a
-// public post can have one. `related` are pages to read next, in the app:
+// header's bell for its first two weeks, saying that sentence, once it is
+// public: a draft or unlisted post can carry one, ready for the day it goes
+// public, and is announced nowhere until then. `related` are pages to read next, in the app:
 // paths, or `app:` links. `visibility` is private
 // (the default: a draft, shown only by the dev server), unlisted (reached
 // by its link, listed nowhere) or public.
@@ -299,7 +300,6 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
     if (notify === '') fail('"notify" is empty')
     if (!isPlain(notify)) fail('"notify" is plain text: no Markdown, HTML or math')
     if (notify.length > MAX_NOTIFY) fail(`"notify" is longer than ${MAX_NOTIFY} characters`)
-    if (visibility !== 'public') fail('only a public post can "notify"')
   }
 
   const related = list(
