@@ -57,8 +57,35 @@ func TestAchievementShareFromPractice(t *testing.T) {
 	goalShare := must.OK(shares.Create(ctx, owner.ID, goal.ID, "goal"))(t)
 	assert.NotEqual(t, record.Token, goalShare.Token)
 	assert.NotContains(t, string(goalShare.Content), "checkpoints")
+	// A goal not reached yet links to its progress as it stands when opened.
+	far := must.OK(goals.Create(ctx, owner.ID, CreateGoalParams{
+		ID: newTestUUID(t), TrickID: trick.ID,
+		Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 100},
+	}))(t)
+	progressShare := must.OK(shares.Create(ctx, owner.ID, far.ID, "goal"))(t)
+	readProgress := func() AchievementContent {
+		t.Helper()
+		_, content, _, err := shares.Get(ctx, progressShare.Token)
+		require.NoError(t, err)
+		return content
+	}
+	progress := readProgress()
+	assert.Equal(t, "progress", progress.Kind)
+	require.NotNil(t, progress.Value)
+	assert.InDelta(t, 40, *progress.Value, 1e-6)
+	require.NotNil(t, progress.Target)
+	assert.InDelta(t, 100, *progress.Target, 1e-6)
+	recordRun(now.Add(time.Minute), 60)
+	progress = readProgress()
+	require.NotNil(t, progress.Value)
+	assert.InDelta(t, 60, *progress.Value, 1e-6)
+	recordRun(now.Add(2*time.Minute), 120)
+	assert.Equal(t, "goal", readProgress().Kind)
+	require.NoError(t, goals.Delete(ctx, owner.ID, far.ID))
+	_, _, _, err = shares.Get(ctx, progressShare.Token)
+	require.ErrorIs(t, err, ErrNotFound)
 	must.OK(goals.MarkAchieved(ctx, owner.ID, goal.ID, now))(t)
-	manual := must.OK(shares.ForMarkedGoal(ctx, owner.ID, goal.ID))(t)
+	manual := must.OK(shares.ForGoal(ctx, owner.ID, goal.ID))(t)
 	require.NotNil(t, manual.Journey)
 	assert.WithinDuration(t, now, manual.Journey.ReachedAt, time.Second)
 	_, content, linkedTrick, err := shares.Get(ctx, record.Token)

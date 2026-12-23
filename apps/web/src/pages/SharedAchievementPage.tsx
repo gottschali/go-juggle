@@ -1,11 +1,10 @@
-import { Anchor, Container, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Container, Loader, Paper, Stack, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { Link, useParams } from 'react-router-dom'
 import { achievementQueries } from '../api/achievements'
 import { ErrorAlert } from '../components/ErrorAlert'
-import { achievementText, achievementTitle } from '../lib/achievementText'
-import { MilestoneHighlight } from './profile/MilestoneCelebration'
+import { AchievementSnapshot } from './profile/AchievementSnapshot'
 import { trickHref } from '../lib/routes'
 import { useTranslation } from 'react-i18next'
 import { loadingText, failedText } from '../lib/translationText'
@@ -31,14 +30,7 @@ export default function SharedAchievementPage() {
       ) : (
         <Paper p="lg">
           <Stack align="flex-start">
-            {query.data.content.kind === 'milestone' ? (
-              <MilestoneHighlight milestone={query.data.content} />
-            ) : (
-              <>
-                <Title order={2}>{achievementTitle(query.data.content)}</Title>
-                <Text>{achievementText(query.data.content)}</Text>
-              </>
-            )}
+            <AchievementSnapshot achievement={query.data.content} />
             {query.data.trickId && (
               <Anchor component={Link} to={trickHref(query.data.trickId)}>
                 {t('goals.sharedAchievement.openTrick')}

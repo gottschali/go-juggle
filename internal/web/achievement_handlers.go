@@ -43,9 +43,9 @@ func registerAchievementRoutes(api huma.API, shares *service.AchievementShares, 
 	})
 	huma.Register(api, huma.Operation{
 		OperationID: "get-marked-goal-achievement", Method: http.MethodGet, Path: "/goals/{id}/achievement",
-		Summary: "Get the private celebration for your goal marked reached", Middlewares: requireAuth(api, auth),
+		Summary: "Get your goal as it would be shared: reached, or its progress so far", Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, in *idPath) (*profileResponse[AchievementCandidateBody], error) {
-		event, err := shares.ForMarkedGoal(ctx, currentUser(ctx).ID, in.ID.UUID())
+		event, err := shares.ForGoal(ctx, currentUser(ctx).ID, in.ID.UUID())
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}

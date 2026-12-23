@@ -1132,8 +1132,11 @@
       "reached": "Goal reached!",
       "run": "in one run",
       "setNewPersonal": "I just set a new personal record on Go Juggle (juggle.ch)! {{details}}.",
+      "soFarValueOfTarget": "So far: {{value}} of {{target}}.",
       "target": "Target: {{target}}.",
-      "trick": "for {{trick}}"
+      "trick": "for {{trick}}",
+      "workingOnGoal": "Working on a goal",
+      "workingTowardsSubject": "I'm working towards my goal of “{{subject}}”{{trick}} on Go Juggle (juggle.ch).{{progress}}"
     },
     "milestoneProgress": {
       "added": "Goal added",

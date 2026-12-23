@@ -12,9 +12,9 @@ import (
 )
 
 const createAchievementShare = `-- name: CreateAchievementShare :one
-INSERT INTO achievement_share (token, user_id, trick_id, content)
-VALUES ($1, $2, $3, $4)
-RETURNING token, user_id, trick_id, content
+INSERT INTO achievement_share (token, user_id, trick_id, content, goal_id)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING token, user_id, trick_id, content, goal_id
 `
 
 type CreateAchievementShareParams struct {
@@ -22,6 +22,7 @@ type CreateAchievementShareParams struct {
 	UserID  pgtype.UUID `json:"user_id"`
 	TrickID pgtype.UUID `json:"trick_id"`
 	Content []byte      `json:"content"`
+	GoalID  pgtype.UUID `json:"goal_id"`
 }
 
 func (q *Queries) CreateAchievementShare(ctx context.Context, arg CreateAchievementShareParams) (AchievementShare, error) {
@@ -30,6 +31,7 @@ func (q *Queries) CreateAchievementShare(ctx context.Context, arg CreateAchievem
 		arg.UserID,
 		arg.TrickID,
 		arg.Content,
+		arg.GoalID,
 	)
 	var i AchievementShare
 	err := row.Scan(
@@ -37,12 +39,13 @@ func (q *Queries) CreateAchievementShare(ctx context.Context, arg CreateAchievem
 		&i.UserID,
 		&i.TrickID,
 		&i.Content,
+		&i.GoalID,
 	)
 	return i, err
 }
 
 const getAchievementShare = `-- name: GetAchievementShare :one
-SELECT token, user_id, trick_id, content FROM achievement_share WHERE token = $1
+SELECT token, user_id, trick_id, content, goal_id FROM achievement_share WHERE token = $1
 `
 
 func (q *Queries) GetAchievementShare(ctx context.Context, token string) (AchievementShare, error) {
@@ -53,6 +56,7 @@ func (q *Queries) GetAchievementShare(ctx context.Context, token string) (Achiev
 		&i.UserID,
 		&i.TrickID,
 		&i.Content,
+		&i.GoalID,
 	)
 	return i, err
 }

@@ -21,6 +21,7 @@ import {
   CustomGoalIcon,
   DurationIcon,
   GoalIcon,
+  ShareIcon,
   TrickListsIcon,
   UndoIcon,
 } from '../icons'
@@ -50,6 +51,7 @@ import { invalidateGoals } from '../lib/invalidate'
 import { HandRequirementPicker } from './HandSide'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { EditGoalModal } from './EditGoalModal'
+import { GoalShareModal } from './GoalShareModal'
 import { EntityActions } from './entity/EntityActions'
 import { goalModel } from './entity/models'
 import { MilestoneMark } from './MilestoneMark'
@@ -188,6 +190,7 @@ export function GoalRow({ goal }: { goal: Goal }) {
     onSuccess: invalidate,
   })
   const [editing, setEditing] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   const { achieved } = goal
   const stat = isStatGoal(goal)
@@ -252,6 +255,11 @@ export function GoalRow({ goal }: { goal: Goal }) {
             compact
             editInMenu
             onEdit={() => setEditing(true)}
+            menuItems={() => (
+              <Menu.Item leftSection={<ShareIcon size={14} />} onClick={() => setSharing(true)}>
+                {t('common.share')}
+              </Menu.Item>
+            )}
             deleteNote={() => goalSummary(goal)}
           />
         </Group>
@@ -268,6 +276,7 @@ export function GoalRow({ goal }: { goal: Goal }) {
         </Group>
       ) : null}
       {editing ? <EditGoalModal goal={goal} opened onClose={() => setEditing(false)} /> : null}
+      {sharing ? <GoalShareModal goal={goal} onClose={() => setSharing(false)} /> : null}
     </Stack>
   )
 }
