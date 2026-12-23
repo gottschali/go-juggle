@@ -19,7 +19,8 @@ export function useDiagramKind(passing: boolean) {
     getInitialValueInEffect: false,
   })
   const group = passing ? 'passing' : 'solo'
-  const kind: DiagramKind = remembered[group] ?? (passing ? 'causal' : 'ladder')
+  // a value cleared in another tab comes back empty
+  const kind: DiagramKind = remembered?.[group] ?? (passing ? 'causal' : 'ladder')
   const setKind = (next: DiagramKind) => setRemembered((r) => ({ ...r, [group]: next }))
   return [kind, setKind] as const
 }

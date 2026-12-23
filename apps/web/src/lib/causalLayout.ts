@@ -32,8 +32,6 @@ export interface CausalNode {
   beat: number
   hand: number
   juggler: number
-  /** The site of the period the beat is. */
-  site: number
   /** A beat outside those drawn, shown only as where an arrow points. */
   ghost: boolean
   at: Point
@@ -73,6 +71,9 @@ export interface CausalLayout {
 
 const jugglerOf = (hand: number) => Math.floor(hand / 2)
 
+/** Whether the hands keep the async or sync rhythm, every other beat; a polyrhythm's keep their own. */
+const evenRhythm = (model: Ladder) => model.unit === undefined && model.step <= 2
+
 /**
  * The last beat before `landing` that `hand` throws on: what it throws then
  * is what makes room for the prop landing in it. Async hands take turns, so
@@ -81,7 +82,7 @@ const jugglerOf = (hand: number) => Math.floor(hand / 2)
  * off the throws they make.
  */
 export function causedBeat(model: Ladder, hand: number, landing: number): number | null {
-  if (!model.unit || model.unit <= 1) {
+  if (evenRhythm(model)) {
     const parity = model.step === 2 ? 0 : hand % 2
     const before = landing - 1
     return ((before % 2) + 2) % 2 === parity ? before : before - 1
@@ -146,7 +147,9 @@ const riseOf = (beats: number) => Math.min(MAX_RISE, 10 + beats * 9)
 
 export function layoutCausal(model: Ladder, { endless = false }: Options = {}): CausalLayout {
   const jugglers = Math.max(1, model.jugglers)
-  const sync = model.step === 2
+  // a sync juggler's hands (and a polyrhythm's) can throw on the same beat,
+  // so they are drawn apart, the right above the left
+  const sync = model.step !== 1
   const r = sync ? SYNC_NODE_RADIUS : NODE_RADIUS
   const drawn = endless ? [...model.incoming, ...model.throws] : model.throws
   const inWindow = (beat: number) => beat >= 0 && beat < model.beats
@@ -174,9 +177,12 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
     if (c.beat === t.beat && c.hand === t.hand) return { kind: 'hold', sign: outer, rise: r + 20 }
     const span = Math.abs(c.beat - t.beat)
     if (c.beat >= t.beat) {
-      // a step to the next beat a hand throws on needs no arc, nor does a
-      // sync 2x, to the other hand on the same beat
-      const straight = span <= model.step
+      // an arrow needs no arc when nothing lies in its way: on one row, only
+      // to the next beat; with the hands apart, when the hand it points to
+      // throws nothing in between (a sync 2x points to the other hand on the
+      // same beat)
+      const before = causedBeat(model, c.hand, c.beat)
+      const straight = sync ? before === null || before <= t.beat : span <= 1
       return { kind: 'forward', sign: outer, rise: straight ? 0 : riseOf(span) }
     }
     return { kind: 'back', sign: -outer, rise: riseOf(span) }
@@ -215,7 +221,6 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
       beat,
       hand,
       juggler: jugglerOf(hand),
-      site: model.period > 0 ? ((beat % model.period) + model.period) % model.period : beat,
       ghost: !inWindow(beat),
       at: at(beat, hand),
       throws: [],
@@ -231,9 +236,10 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
   // beats out to the farthest an arrow points
   for (let beat = firstBeat; beat <= lastBeat; beat++) {
     for (let j = 0; j < jugglers; j++) {
+      if (!evenRhythm(model)) continue
       if (sync) {
         if (beat % 2 === 0) for (const side of [0, 1]) addNode(beat, j * 2 + side)
-      } else if (!model.unit || model.unit <= 1) addNode(beat, j * 2 + (beat % 2))
+      } else addNode(beat, j * 2 + (beat % 2))
     }
   }
   for (const t of model.throws) addNode(t.beat, t.hand, t)
@@ -242,7 +248,7 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
   // throws a whole number of periods away
   const period = Math.max(1, model.period)
   for (const node of nodes.values()) {
-    if (!node.ghost || (model.unit && model.unit > 1)) continue
+    if (!node.ghost || !evenRhythm(model)) continue
     const same = (t: LadderThrow) =>
       jugglerOf(t.hand) === node.juggler &&
       (!sync || t.hand === node.hand) &&
@@ -268,8 +274,9 @@ export function layoutCausal(model: Ladder, { endless = false }: Options = {}): 
       const bow = rows > 1 ? 24 : 0
       drawnArrow = curve(from, { x: mid.x - n.y * bow, y: mid.y + n.x * bow }, to, r)
     } else {
+      // a straight arrow is a curve through its own middle
       const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 + s.sign * 2 * s.rise }
-      drawnArrow = curve(from, s.rise === 0 ? { x: (from.x + to.x) / 2, y: from.y } : mid, to, r)
+      drawnArrow = curve(from, mid, to, r)
     }
     arrows.push({
       throw: t,

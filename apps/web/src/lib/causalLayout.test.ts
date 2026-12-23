@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Ladder } from '../api/types'
 import { causedBeat, layoutCausal } from './causalLayout'
 import { draftLadder } from './ladderDraft'
 import {
@@ -8,12 +9,39 @@ import {
   ladderThreeCount,
 } from '../../.storybook/ladder-examples'
 
+const polyrhythm: Ladder = {
+  notation: '({444},{66})',
+  jugglers: 1,
+  props: 4,
+  orbits: 3,
+  period: 6,
+  step: 6,
+  unit: 1,
+  span: 6,
+  full_period: 12,
+  beats: 6,
+  throws: [
+    { beat: 0, hand: 0, height: 4, to: 0, prop: 0, orbit: 0, label: '4' },
+    { beat: 0, hand: 1, height: 6, to: 1, prop: 1, orbit: 1, label: '6' },
+    { beat: 2, hand: 0, height: 4, to: 0, prop: 2, orbit: 0, label: '4' },
+    { beat: 3, hand: 1, height: 6, to: 1, prop: 3, orbit: 2, label: '6' },
+    { beat: 4, hand: 0, height: 4, to: 0, prop: 0, orbit: 0, label: '4' },
+  ],
+  incoming: [],
+}
+
 describe('causedBeat', () => {
   it('points an async throw of height h to beat b + h - 2', () => {
     // 5 from the right on beat 0 lands in the left on beat 5
     expect(causedBeat(ladder531, 1, 5)).toBe(3)
     // a 1 lands in the other hand on the next beat: it causes the throw before it
     expect(causedBeat(ladder531, 1, 3)).toBe(1)
+  })
+
+  it('reads a polyrhythm hand’s own rhythm off its throws', () => {
+    // ({444},{66}): the right hand throws every 2 beats, the left every 3
+    expect(causedBeat(polyrhythm, 0, 4)).toBe(2)
+    expect(causedBeat(polyrhythm, 1, 6)).toBe(3)
   })
 
   it('points a sync throw to the even beat before it lands', () => {
@@ -73,6 +101,12 @@ describe('layoutCausal', () => {
     const layout = layoutCausal(ladder531, { endless: true })
     expect(layout.nodes.some((n) => n.ghost)).toBe(false)
     expect(layout.arrows.some((a) => a.incoming)).toBe(true)
+  })
+
+  it('draws a polyrhythm’s hands apart, as they throw on the same beat', () => {
+    const first = layoutCausal(polyrhythm).nodes.filter((n) => n.beat === 0)
+    expect(first.map((n) => n.hand)).toEqual([0, 1])
+    expect(first[0].at.y).toBeLessThan(first[1].at.y)
   })
 
   it('stacks a sync juggler’s hands, the right above the left', () => {
