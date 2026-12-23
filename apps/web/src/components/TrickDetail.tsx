@@ -71,7 +71,7 @@ import { invalidateTrickLibrary } from '../lib/invalidate'
 import { listHref, publicProfileHref, trickHref } from '../lib/routes'
 import { AccountAvatar } from './UserAvatar'
 import { accountName, GO_JUGGLE_USERNAME } from '../lib/accounts'
-import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
+import { fromTrickAnimation, patternAnimatorHref, trickAnimatorProp } from '../lib/animatorSettings'
 import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { SectionTitle } from './TrickSectionTitle'
@@ -693,6 +693,8 @@ export function TrickDetail({
             <WithPatternPreview
               pattern={trick.siteswap}
               motion={fromTrickAnimation(trick.animation, trick.prop)}
+              prop={trickAnimatorProp(trick.animation, trick.prop)}
+              figure
               size={144}
             >
               <TrickHeader trick={trick} loggedIn={showPersonal} listId={listId} />

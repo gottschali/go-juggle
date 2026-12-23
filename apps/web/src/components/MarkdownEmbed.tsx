@@ -28,7 +28,7 @@ function InfoLink({ pattern }: { pattern: string }) {
 function AnimationEmbed({ pattern }: { pattern: string }) {
   return (
     <Stack align="center" gap="xs">
-      <PatternPreview pattern={pattern} size={220} />
+      <PatternPreview pattern={pattern} size={220} figure />
       <InfoLink pattern={pattern} />
     </Stack>
   )

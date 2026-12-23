@@ -6,6 +6,7 @@ import { listQueries } from '../../api/lists'
 import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
 import { TrickCard } from '../../components/TrickTable'
 import { PatternPreview } from '../../components/PatternPreview'
+import { trickAnimatorProp } from '../../lib/animatorSettings'
 import { applyDirection, compareBy } from '../../lib/tableSort'
 import type { TrickRow } from '../../lib/trickFilter'
 import type { DataTableSortStatus } from 'mantine-datatable'
@@ -69,7 +70,12 @@ export function TricksTab() {
       verticalSpacing={4}
       renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}
       renderCardAside={({ trick }) =>
-        trick.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
+        trick.siteswap ? (
+          <PatternPreview
+            pattern={trick.siteswap}
+            prop={trickAnimatorProp(trick.animation, trick.prop)}
+          />
+        ) : null
       }
       columns={[
         {
