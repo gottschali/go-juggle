@@ -38,6 +38,9 @@ export interface FlightSeg {
   // The throw's height in the pattern's beats (a polyrhythm's grid height
   // over its unit): what a renderer reads a prop's spin from.
   height: number
+  // The hand that threw it (0 right, 1 left): a renderer mirrors a prop's
+  // spin and release pose by it.
+  hand?: number
   // Extra displacement (cm) at the flight's peak, none at either end: the
   // flight leans out by bow * 4u(1-u). A multiplex's props are thrown at
   // slightly different angles, so they fan out in the air.
@@ -48,6 +51,8 @@ export interface CarrySeg {
   t1: number
   kind: 'carry'
   pts: Vec3[]
+  // The hand holding the prop on a prop's own track (0 right, 1 left).
+  hand?: number
   // Adjacent flights (shared refs into the same track's segments), set by
   // buildSim on dwell carries: the flight that lands at this carry's catch
   // (flightIn) and the one launched by its throw (flightOut). When present,

@@ -1,6 +1,9 @@
 import type * as THREE from 'three'
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import type { Sim, Vec3 } from '@gojuggle/animator-core'
+import type { PropType } from './props'
+
+export type { PropType } from './props'
 
 /**
  * One orbit trace, drawn as a wide `Line2` (screen-space linewidth, unlike the
@@ -32,26 +35,35 @@ export interface Layers {
   body: boolean
 }
 
-/** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
-export type PropType = 'ball' | 'ring' | 'club' | 'teapot'
+/**
+ * An axis in the throwing hand's frame, as in Varkor's rotation notation:
+ * `x` points out to the throwing hand's side, `y` up, `z` forward. Being the
+ * hand's, a left hand's throw is the right hand's mirrored.
+ */
+export type SpinAxis = 'x' | 'y' | 'z'
+
+/** A direction along a SpinAxis: `+z` forward, `-z` back to the juggler. */
+export type SpinDirection = `${'+' | '-'}${SpinAxis}`
 
 /**
- * Rotation axis in juggling terms (Varkor's notation axes):
- * `x` = left-right, `y` = up-down, `z` = front-back, `none` = no spin (flat).
- * The renderer maps these to scene axes and derives a sensible rest pose per
- * prop type, so e.g. a club spinning about `y` is drawn as a helicopter. A
- * plain ball is symmetric and ignores the axis entirely.
+ * How a prop leaves the hand and turns in the air (Varkor's notation:
+ * `{ orient: '+z', axis: 'x' }` is `zx`, a club's normal throw).
+ *
+ * - `orient`: where the prop's symmetry axis points at release: a club's
+ *   body, the face of a ring.
+ * - `axis`: what it turns around; none for a flat (no spin).
+ * - Normal turning is the top toward the juggler (`x`), the inner side toward
+ *   the juggler (`y`), or the top inward (`z`). `reverse` turns the other
+ *   way, and so does a negative `orient` (both cancel out, as in Varkor's).
+ * - `turns`: whole or half turns in the air, the same for every throw of
+ *   height 2 or more; `'auto'` (the default) from the throw's height, a 3 a
+ *   single and a 5 a double.
  */
-export type SpinAxis = 'x' | 'y' | 'z' | 'none'
-
-/**
- * One prop's spin: which axis it rotates about and whether the direction is
- * reversed (Varkor's `-` second letter). Turn count follows the throw height
- * (a 3 single, a 5 double). Global per prop type today; per-throw-event later.
- */
-export interface SpinSpec {
-  axis: SpinAxis
-  reverse: boolean
+export interface Spin {
+  orient: SpinDirection
+  axis?: SpinAxis
+  reverse?: boolean
+  turns?: number | 'auto'
 }
 
 /** Per-prop override of the global defaults, keyed by ball id in PropStyle.overrides. */
@@ -59,8 +71,8 @@ export interface PropOverride {
   type?: PropType
   /** CSS color string; overrides the ball's default color (PropStyle.colorBy). */
   color?: string
-  /** Rotation axis + direction for just this prop; overrides the type's global spin. */
-  spin?: SpinSpec
+  /** Spin for just this prop; overrides the one for its type. */
+  spin?: Spin
 }
 
 /**
@@ -68,15 +80,13 @@ export interface PropOverride {
  * default shape and `colors` the default palette, cycled by a ball's orbit
  * index so same-orbit balls match (or by its id, `colorBy: 'prop'`, so each
  * prop has its own color); `overrides` swaps the
- * shape and/or color of an individual ball by id. `ringSpin`/`clubSpin` pick
- * the rotation axis + direction for whichever balls resolve to that type.
- * Non-'ball' props are drawn oriented from the sim's spin channel; balls stay
- * unoriented.
+ * shape and/or color of an individual ball by id. `spins` picks the spin for
+ * whichever balls resolve to a type, the type's own default (PROPS) where it
+ * has none. A ball is symmetric and never turned.
  */
 export interface PropStyle {
   type: PropType
-  ringSpin: SpinSpec
-  clubSpin: SpinSpec
+  spins?: Partial<Record<PropType, Spin>>
   colors: string[]
   /** What picks a prop's default color from `colors`: its orbit (the default), or the prop itself. */
   colorBy?: 'orbit' | 'prop'

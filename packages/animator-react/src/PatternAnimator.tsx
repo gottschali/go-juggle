@@ -188,8 +188,6 @@ const DEFAULT_PROP: PropStyle = {
   // Both default to the left-right (shoulder) axis so the spin actually reads
   // to an observer: a ring flips end-over-end, a club spins its basic single.
   // Front-back would spin a ring about its own face normal -- invisible.
-  ringSpin: { axis: 'x', reverse: false },
-  clubSpin: { axis: 'x', reverse: false },
   colors: DEFAULT_PROP_COLORS,
   overrides: {},
 }

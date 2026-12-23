@@ -799,6 +799,7 @@ function buildSimOnce(
           t0: t.beat,
           t1: catchBeat,
           kind: 'carry',
+          hand: t.hand,
           ...timedPts(betweenWay(eventAt(t.hand, t.beat), eventAt(next.hand, landBeat)), (p) =>
             shift(p, from),
           ),
@@ -814,6 +815,7 @@ function buildSimOnce(
           p0: shift(thrown.thr, offsetOf(t)),
           p1: shift(landed.cat, held),
           height: t.height / unit,
+          hand: t.hand,
           ...(eventAt(t.hand, t.beat).throws.length > 1 && bowOf(t) ? { bow: bowOf(t)! } : {}),
         })
       }
@@ -824,6 +826,7 @@ function buildSimOnce(
         t0: catchBeat,
         t1: landBeat,
         kind: 'carry',
+        hand: next.hand,
         ...timedPts(
           uncrossed(
             next.hand,
