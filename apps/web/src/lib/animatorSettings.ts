@@ -374,6 +374,15 @@ const ANIMATOR_PROPS: Partial<Record<PropKind, PropType>> = {
 }
 
 /**
+ * The prop a trick is animated with: its saved animation's, else its own
+ * prop's where the animator draws it; undefined for balls.
+ */
+export const trickAnimatorProp = (
+  stored?: TrickAnimation | null,
+  trickProp?: PropKind | null,
+): PropType | undefined => stored?.prop ?? (trickProp ? ANIMATOR_PROPS[trickProp] : undefined)
+
+/**
  * A trick's stored animation (#283) as the full settings: the defaults,
  * then its preset with the dwell and tempo that comes with, then whatever
  * else it sets. A preset the animator no longer has is left at the default.
