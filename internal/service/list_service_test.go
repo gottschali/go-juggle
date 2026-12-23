@@ -201,9 +201,9 @@ func TestListService_GoalVisibility(t *testing.T) {
 	shared, public := dbgen.ListVisibilityShared, dbgen.ListVisibilityPublic
 	for _, visibility := range []dbgen.ListVisibility{shared, public, shared} {
 		must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &visibility}))(t)
-		check := func(goals []GoalView, completion GoalCompletion) {
+		check := func(viewer pgtype.UUID, goals []GoalView, completion GoalCompletion) {
 			t.Helper()
-			if visibility == public {
+			if visibility == public && viewer != f.owner.ID {
 				assert.Empty(t, goals)
 				assert.Equal(t, GoalCompletion{}, completion)
 				return
@@ -215,15 +215,15 @@ func TestListService_GoalVisibility(t *testing.T) {
 		}
 		for _, viewer := range []pgtype.UUID{f.owner.ID, visitor.ID, {}} {
 			view := must.OK(f.lists.GetReadable(ctx, viewer, f.list.ID))(t)
-			check(view.Goals, view.Completion)
+			check(viewer, view.Goals, view.Completion)
 			entries := must.OK(f.lists.Entries(ctx, viewer, f.list.ID))(t)
 			require.Len(t, entries, 1)
-			check(entries[0].Goals, goalCompletion(entries[0].Goals))
+			check(viewer, entries[0].Goals, goalCompletion(entries[0].Goals))
 		}
 		library := must.OK(f.lists.Library(ctx, f.owner.ID))(t)
 		for _, list := range library {
 			if list.ID == f.list.ID {
-				check(list.Goals, list.Completion)
+				check(f.owner.ID, list.Goals, list.Completion)
 				break
 			}
 		}

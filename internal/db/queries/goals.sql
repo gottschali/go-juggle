@@ -18,22 +18,22 @@ SELECT * FROM goal WHERE user_id = $1 AND milestone AND deleted_at IS NULL;
 SELECT * FROM goal WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL ORDER BY created_at DESC;
 
 -- name: ListGoalsByTrickList :many
--- Goals visible on a private or link-shared list, oldest first.
+-- Goals the viewer sees on a list, oldest first: all of them for its owner,
+-- and on a link-shared list for anyone; a public list keeps them to its owner.
 SELECT g.* FROM goal g
 JOIN tricks t ON t.id = g.trick_id
 JOIN trick_lists l ON l.id = g.trick_list_id
 WHERE l.id = sqlc.arg(list_id) AND l.deleted_at IS NULL
-  AND (l.visibility = 'shared' OR (l.visibility = 'private' AND l.user_id = sqlc.arg(viewer_id)))
+  AND (l.visibility = 'shared' OR l.user_id = sqlc.arg(viewer_id))
   AND g.deleted_at IS NULL AND t.deleted_at IS NULL
 ORDER BY g.created_at, g.id;
 
 -- name: ListTrickListGoalsByUser :many
--- Goals on a user's private or link-shared lists, oldest first.
+-- Goals on a user's lists, oldest first.
 SELECT g.* FROM goal g
 JOIN tricks t ON t.id = g.trick_id
 JOIN trick_lists l ON l.id = g.trick_list_id
 WHERE g.user_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL AND l.deleted_at IS NULL
-  AND l.visibility <> 'public'
 ORDER BY g.created_at, g.id;
 
 -- name: UpdateGoal :one

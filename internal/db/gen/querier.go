@@ -272,7 +272,8 @@ type Querier interface {
 	ListEdgeEventsToPlace(ctx context.Context, attendedOnly bool) ([]EdgeEvent, error)
 	ListEdgePins(ctx context.Context, userID pgtype.UUID) ([]ListEdgePinsRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
-	// Goals visible on a private or link-shared list, oldest first.
+	// Goals the viewer sees on a list, oldest first: all of them for its owner,
+	// and on a link-shared list for anyone; a public list keeps them to its owner.
 	ListGoalsByTrickList(ctx context.Context, arg ListGoalsByTrickListParams) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	// Only the requesting viewer's live logs for tricks on this list.
@@ -389,7 +390,7 @@ type Querier interface {
 	// whose trick was deleted drops out rather than showing a dangling row.
 	// The notes between them are ListTrickListNotes.
 	ListTrickListEntries(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEntriesRow, error)
-	// Goals on a user's private or link-shared lists, oldest first.
+	// Goals on a user's lists, oldest first.
 	ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	// A list's live note items, in list order.

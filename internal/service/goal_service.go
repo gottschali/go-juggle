@@ -150,7 +150,7 @@ func (s *GoalService) ListByTrickList(ctx context.Context, viewer, listID pgtype
 	return list, nil
 }
 
-// ListOnLists loads the owner's private and link-shared list goals in one query.
+// ListOnLists loads the goals on all the owner's lists in one query.
 func (s *GoalService) ListOnLists(ctx context.Context, owner pgtype.UUID) ([]dbgen.Goal, error) {
 	list, err := s.q.ListTrickListGoalsByUser(ctx, owner)
 	if err != nil {

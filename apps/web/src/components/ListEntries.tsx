@@ -327,9 +327,7 @@ function EntryActions({
   const isNote = !isTrickEntry(entry)
   return (
     <Group gap={4} wrap="nowrap" justify="flex-end">
-      {isTrickEntry(entry) && list.visibility !== 'public' ? (
-        <AddEntryGoal list={list} entry={entry} />
-      ) : null}
+      {isTrickEntry(entry) ? <AddEntryGoal list={list} entry={entry} /> : null}
       <Menu position="bottom-end" withinPortal>
         <Tooltip label={t('common.moreActions')}>
           <Menu.Target>
@@ -810,12 +808,8 @@ export function ListEntries({
   })
   const columnVisible = (key: string) =>
     key === 'passingInterface' ? showPassingInterface : !hiddenColumns.includes(key)
-  const entries =
-    list.visibility === 'public'
-      ? (entriesQuery.data ?? []).map((entry) =>
-          entry.goals.length ? { ...entry, goals: [] } : entry,
-        )
-      : (entriesQuery.data ?? [])
+  // The server leaves a public list's goals out for everyone but its owner.
+  const entries = entriesQuery.data ?? []
   const hasPassingInterfaces = entries.some((entry) => Boolean(entry.passingInterface))
   const hasGoals = entries.some((e) => e.goals.length > 0)
   // Goals only on a list that sets some, Last practiced only for a viewer with practice.

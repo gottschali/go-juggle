@@ -302,7 +302,7 @@ SELECT g.id, g.user_id, g.trick_id, g.metric, g.stat, g.target, g.window_session
 JOIN tricks t ON t.id = g.trick_id
 JOIN trick_lists l ON l.id = g.trick_list_id
 WHERE l.id = $1 AND l.deleted_at IS NULL
-  AND (l.visibility = 'shared' OR (l.visibility = 'private' AND l.user_id = $2))
+  AND (l.visibility = 'shared' OR l.user_id = $2)
   AND g.deleted_at IS NULL AND t.deleted_at IS NULL
 ORDER BY g.created_at, g.id
 `
@@ -312,7 +312,8 @@ type ListGoalsByTrickListParams struct {
 	ViewerID pgtype.UUID `json:"viewer_id"`
 }
 
-// Goals visible on a private or link-shared list, oldest first.
+// Goals the viewer sees on a list, oldest first: all of them for its owner,
+// and on a link-shared list for anyone; a public list keeps them to its owner.
 func (q *Queries) ListGoalsByTrickList(ctx context.Context, arg ListGoalsByTrickListParams) ([]Goal, error) {
 	rows, err := q.db.Query(ctx, listGoalsByTrickList, arg.ListID, arg.ViewerID)
 	if err != nil {
@@ -454,11 +455,10 @@ SELECT g.id, g.user_id, g.trick_id, g.metric, g.stat, g.target, g.window_session
 JOIN tricks t ON t.id = g.trick_id
 JOIN trick_lists l ON l.id = g.trick_list_id
 WHERE g.user_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL AND l.deleted_at IS NULL
-  AND l.visibility <> 'public'
 ORDER BY g.created_at, g.id
 `
 
-// Goals on a user's private or link-shared lists, oldest first.
+// Goals on a user's lists, oldest first.
 func (q *Queries) ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error) {
 	rows, err := q.db.Query(ctx, listTrickListGoalsByUser, userID)
 	if err != nil {

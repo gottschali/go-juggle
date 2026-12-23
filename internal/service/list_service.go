@@ -90,8 +90,8 @@ type ListView struct {
 	OwnerProfilePublic bool
 	OwnerPictureURL    string
 	// Goals are the goals on the list's items, with their progress, in
-	// the order they were set. Goals belong to the list owner and appear
-	// on private and link-shared lists.
+	// the order they were set. Goals belong to the list owner, who always
+	// sees them; others see them on a link-shared list, not a public one.
 	Goals []GoalView
 	// Completion summarises Goals; its Goals count is 0 for a list with
 	// none, which is also how "not loaded" reads.
@@ -101,7 +101,7 @@ type ListView struct {
 // withGoals attaches a list's goals and completion, reading the owner's
 // progress on each.
 func (s *ListService) withGoals(ctx context.Context, viewer pgtype.UUID, view ListView) (ListView, error) {
-	if view.Visibility == dbgen.ListVisibilityPublic {
+	if view.Visibility == dbgen.ListVisibilityPublic && view.UserID != viewer {
 		return view, nil
 	}
 	goals, err := s.goals.ListByTrickList(ctx, viewer, view.ID)
@@ -230,7 +230,7 @@ func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView
 			OwnerName: r.OwnerUsername, OwnerProfilePublic: r.OwnerProfilePublic, OwnerPictureURL: r.OwnerPictureUrl,
 		}
 	}
-	// Load goals for the user's private and link-shared lists in one query.
+	// Load goals for the user's own lists in one query.
 	own, err := s.goals.ListOnLists(ctx, user)
 	if err != nil {
 		return nil, err
@@ -244,7 +244,7 @@ func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView
 		byList[g.TrickListID] = append(byList[g.TrickListID], g)
 	}
 	for i := range views {
-		if views[i].UserID != user || views[i].Visibility == dbgen.ListVisibilityPublic {
+		if views[i].UserID != user {
 			continue
 		}
 		views[i].Goals = byList[views[i].ID]
