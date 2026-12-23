@@ -179,6 +179,8 @@ export type RearrangeResult = Omit<Schemas['RearrangeResult'], '$schema'>
 export type BeatToken = Schemas['BeatToken']
 export type Trick = Schemas['TrickBody']
 export type CommunityCatalog = Schemas['CommunityCatalogBody']
+/** A community trick with whether the viewer has it in their library. */
+export type CommunityCatalogItem = Omit<Schemas['CommunityCatalogItem'], '$schema'>
 export type TrickLibraryEntry = Schemas['TrickLibraryBody']
 /** How a trick is animated: any of the animator's settings, the rest at their defaults. */
 export type TrickAnimation = Schemas['TrickAnimation']

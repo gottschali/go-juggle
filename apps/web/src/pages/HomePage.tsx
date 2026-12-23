@@ -1,6 +1,7 @@
 import { Button, Container, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import { FromTheBlog } from '../components/blog/FromTheBlog'
+import { FeedbackSection } from '../components/FeedbackForm'
 import { JugglingLoader } from '../components/JugglingLoader'
 import {
   ElsewhereSection,
@@ -9,6 +10,7 @@ import {
   PhilosophySection,
   PracticeSection,
 } from '../components/landing/LandingSections'
+import { TrickOfTheWeek } from '../components/landing/TrickOfTheWeek'
 import { TrySiteswap } from '../components/landing/TrySiteswap'
 import { LoginButton } from '../components/LoginButton'
 import { YourPractice } from '../components/YourPractice'
@@ -25,12 +27,18 @@ function LandingPage() {
   return (
     <Container size="lg">
       <Stack gap="xl">
-        <Stack gap="md" maw={720} py={{ base: 'md', sm: 'xl' }}>
-          <Title order={1} fz={{ base: 40, sm: 56 }}>
-            {t('landing.home.goJuggle')}
-          </Title>
-          <Text size="lg">{t('landing.home.goJuggleSwiss')}</Text>
-          <TrySiteswap />
+        <Stack gap="lg" py={{ base: 'md', sm: 'xl' }}>
+          <Stack gap={0}>
+            <Title order={1} fz={{ base: 40, sm: 56 }} lh={1.1}>
+              {t('common.goJuggle')}
+            </Title>
+            <Text size="lg" c="dimmed">
+              {t('landing.home.tagline')}
+            </Text>
+          </Stack>
+          <Text size="lg" maw={720}>
+            {t('landing.home.goJuggleSwiss')}
+          </Text>
           <Group gap="sm">
             <LoginButton
               label={t('landing.home.createFreeAccount')}
@@ -42,8 +50,10 @@ function LandingPage() {
               {t('landing.home.exploreSiteswaps')}
             </Button>
           </Group>
+          <TrySiteswap />
         </Stack>
 
+        <TrickOfTheWeek />
         <OrganizeSection withPreview />
         <PracticeSection withPreview />
         <LearnSection withPreview />
@@ -52,6 +62,7 @@ function LandingPage() {
           <PhilosophySection />
           <ElsewhereSection />
         </SimpleGrid>
+        <FeedbackSection />
       </Stack>
     </Container>
   )
@@ -64,6 +75,7 @@ function SignedInHome() {
       <Stack gap="xl">
         <TrySiteswap />
         <YourPractice />
+        <TrickOfTheWeek />
         <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
           <OrganizeSection />
           <PracticeSection />

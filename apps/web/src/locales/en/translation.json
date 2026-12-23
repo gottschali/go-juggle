@@ -1369,13 +1369,14 @@
     "info": "Info",
     "newSiteswapsStart": "New to <siteswap>siteswaps</siteswap>? Start with Siteswap Info and type in a pattern.",
     "preview": "preview",
+    "trickOfTheWeek": "Trick of the week",
     "siteswapWritesJuggling": "A siteswap writes a juggling pattern as numbers: how many beats each throw stays in the air. <pattern3>3</pattern3> is the three-ball cascade, and <pattern531>531</pattern531> throws a high one, a cascade throw and a quick pass across. These tools analyse, find and draw such patterns, all computed in your browser.",
     "trySiteswap": "Try a siteswap",
     "home": {
       "createFreeAccount": "Create a free account",
       "exploreSiteswaps": "Explore siteswaps",
-      "goJuggle": "Go Juggle!",
-      "goJuggleSwiss": "Go Juggle is the Swiss army knife for siteswaps and juggling. It lets you explore tricks, organize them in your library, track your training, and visualize the mathematics underneath. All in one place."
+      "goJuggleSwiss": "Go Juggle is the Swiss army knife for siteswaps and juggling. It lets you explore tricks, organize them in your library, track your training, and visualize the mathematics underneath. All in one place.",
+      "tagline": "Learn, practice, track."
     },
     "previews": {
       "3BallBasics": "3 ball basics",

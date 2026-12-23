@@ -14,6 +14,7 @@ import { fetchTrickRecords } from './records'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
   CommunityCatalog,
+  CommunityCatalogItem,
   CommunityMergePreview,
   LinkKind,
   PracticeFilter,
@@ -88,6 +89,16 @@ const fetchCommunityCatalog = (
       },
     })
     .json<CommunityCatalog>()
+
+/** The community's trick of the week, or null while it has no trick to pick. */
+const fetchWeeklyTrick = async (signal: AbortSignal): Promise<CommunityCatalogItem | null> => {
+  try {
+    return await apiClient.get('tricks/community/weekly', { signal }).json<CommunityCatalogItem>()
+  } catch (error) {
+    if (error instanceof HTTPError && error.response.status === 404) return null
+    throw error
+  }
+}
 
 export const addCommunityTrick = async (id: string): Promise<void> => {
   await apiClient.post(`tricks/${id}/library`)
@@ -300,6 +311,12 @@ export const trickQueries = {
     queryOptions({
       queryKey: [...key, 'community', filters, pageSize],
       queryFn: ({ signal }) => fetchCommunityCatalog(filters, pageSize, signal),
+    }),
+  weekly: () =>
+    queryOptions({
+      queryKey: [...key, 'community', 'weekly'],
+      queryFn: ({ signal }) => fetchWeeklyTrick(signal),
+      staleTime: 60 * 60 * 1000,
     }),
   archive: () =>
     queryOptions({ queryKey: [...key, 'archive'], queryFn: signedInRead([], fetchArchivedTricks) }),

@@ -28,8 +28,7 @@ import { AppBetaMark } from './components/ExperimentalRibbon'
 import { GuestMarker } from './components/GuestMarker'
 import { SyncIndicator } from './components/SyncIndicator'
 import { OwnAvatar } from './components/UserAvatar'
-import { BuildInfo } from './components/BuildInfo'
-import { SidebarFooter } from './components/SidebarFooter'
+import { PageFooter } from './components/PageFooter'
 import { ColorSchemeSync } from './components/ColorSchemeSync'
 import { ActiveSessionProvider } from './context/ActiveSessionProvider'
 import { GuidedTour } from './components/GuidedTour'
@@ -296,11 +295,6 @@ function App() {
               <NavGroupLink key={group.id} group={group} onNavigate={close} />
             ))}
           </AppShell.Section>
-          {/* Small print, left out of the phone's drawer: Settings links the pages too. */}
-          <AppShell.Section pt="xs" visibleFrom="sm">
-            <SidebarFooter onNavigate={close} />
-            <BuildInfo />
-          </AppShell.Section>
         </AppShell.Navbar>
 
         <AppShell.Main>
@@ -309,6 +303,7 @@ function App() {
           <JugglingLoaderSuspense message={t('common.loading')}>
             <Outlet />
           </JugglingLoaderSuspense>
+          <PageFooter />
           {meQuery.data ? <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} /> : null}
         </AppShell.Main>
       </AppShell>
