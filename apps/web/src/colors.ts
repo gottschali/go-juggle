@@ -345,6 +345,19 @@ export function difficultyLevelColor(level: number): string {
 }
 
 /**
+ * A Markdown callout's color by its kind (lib/markdown's calloutKinds), as
+ * GitHub colors its alerts: a note blue, a tip green, important purple, a
+ * warning yellow, a caution red.
+ */
+export const calloutColors = {
+  note: infoColor,
+  tip: validColor,
+  important: announcementColor,
+  warning: warningColor,
+  caution: dangerColor,
+} as const satisfies Record<string, MantineColor>
+
+/**
  * The semantic colors CSS files may use, as CSS variables on :root, e.g.
  * var(--color-danger). Registered with Mantine (main.tsx), so CSS takes its
  * colors from this file too.
@@ -383,6 +396,13 @@ export const cssColorVariables: Record<string, string> = {
   '--color-stage-tile-alt': '#333333',
   '--color-stage-idle-light': '#3b3b3b',
   '--color-stage-idle-dark': '#1f1f1f',
+  // A callout's background and its title's color, as Mantine's light Alert
+  ...Object.fromEntries(
+    Object.entries(calloutColors).flatMap(([kind, color]) => [
+      [`--color-callout-${kind}`, themeVar(color, 'light-color')],
+      [`--color-callout-${kind}-background`, themeVar(color, 'light')],
+    ]),
+  ),
 }
 
 /**

@@ -1,4 +1,10 @@
-import { Marked, type MarkedExtension, type Token, type TokenizerExtension } from 'marked'
+import {
+  Marked,
+  type MarkedExtension,
+  type Token,
+  type TokenizerAndRendererExtension,
+  type TokenizerExtension,
+} from 'marked'
 import markedFootnote from 'marked-footnote'
 import { appHref } from '../appRegistry'
 import { markdownIcons } from '../icons'
@@ -76,7 +82,69 @@ function walk(tokens: Token[], visit: (token: Token, plain: boolean) => void, pl
       ...('content' in token && Array.isArray(token.content) ? token.content : []),
     ] as Token[]
     walk(children, visit, inner)
+    // A callout's title, which reads as a heading.
+    if ('titleTokens' in token && Array.isArray(token.titleTokens))
+      walk(token.titleTokens as Token[], visit, true)
   }
+}
+
+/** The kinds of callout, as GitHub writes its alerts: `> [!TIP]`. */
+export const calloutKinds = ['note', 'tip', 'important', 'warning', 'caution'] as const
+export type CalloutKind = (typeof calloutKinds)[number]
+
+const calloutTitle = (kind: CalloutKind): string =>
+  ({
+    note: i18next.t('help.callout.note'),
+    tip: i18next.t('help.callout.tip'),
+    important: i18next.t('help.callout.important'),
+    warning: i18next.t('help.callout.warning'),
+    caution: i18next.t('help.callout.caution'),
+  })[kind]
+
+/**
+ * A callout: a block quote whose first line names its kind, as GitHub's
+ * alerts do, and optionally a title of its own in place of the kind's:
+ *
+ *   > [!TIP] Try it
+ *   > Type other throws into the field below.
+ *
+ * Its text is any Markdown, an embed included. Drawn as Mantine's light
+ * Alert, in the kind's color (calloutColors) and with its icon.
+ */
+const callout: TokenizerAndRendererExtension = {
+  name: 'callout',
+  level: 'block',
+  start: (src) => src.match(/^ {0,3}> ?\[!/m)?.index,
+  tokenizer(src) {
+    const match =
+      /^ {0,3}> ?\[!(note|tip|important|warning|caution)\][ \t]*([^\n]*)(?:\n|$)((?: {0,3}>[^\n]*(?:\n|$))*)/i.exec(
+        src,
+      )
+    if (!match) return undefined
+    const [raw, kind, title, rest] = match
+    const token = {
+      type: 'callout',
+      raw,
+      kind: kind.toLowerCase() as CalloutKind,
+      titleTokens: [] as Token[],
+      tokens: [] as Token[],
+    }
+    if (title.trim()) this.lexer.inline(title.trim(), token.titleTokens)
+    this.lexer.blockTokens(rest.replace(/^ {0,3}> ?/gm, ''), token.tokens)
+    return token
+  },
+  renderer(token) {
+    const kind = token.kind as CalloutKind
+    const title =
+      token.titleTokens.length > 0
+        ? this.parser.parseInline(token.titleTokens)
+        : escapeHtml(calloutTitle(kind))
+    return (
+      `<div data-callout="${kind}" role="note">` +
+      `<p data-callout-title><span data-markdown-icon="callout-${kind}" aria-hidden="true"></span>${title}</p>` +
+      `${this.parser.parse(token.tokens ?? [])}</div>\n`
+    )
+  },
 }
 
 /** Typesets TeX, in a line or (display) as a block of its own. */
@@ -251,6 +319,7 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
         },
       },
       extensions: [
+        callout,
         ...(options.math ? (mathExtensions(options.math) ?? []) : []),
         {
           ...glossaryTerm,

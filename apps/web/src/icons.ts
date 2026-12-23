@@ -13,6 +13,11 @@ import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
 import { BirdIcon } from '@phosphor-icons/react/dist/icons/Bird'
 import { BugIcon } from '@phosphor-icons/react/dist/icons/Bug'
 import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
+import { InfoIcon } from '@phosphor-icons/react/dist/icons/Info'
+import { LightbulbIcon } from '@phosphor-icons/react/dist/icons/Lightbulb'
+import { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
+import { WarningCircleIcon } from '@phosphor-icons/react/dist/icons/WarningCircle'
+import { WarningOctagonIcon } from '@phosphor-icons/react/dist/icons/WarningOctagon'
 import { VideoCameraIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
 import { cameraViewIcon, FrontFigureIcon, SideFigureIcon } from './components/CameraViewIcons'
 import { CompassIcon } from '@phosphor-icons/react/dist/icons/Compass'
@@ -413,6 +418,12 @@ export { GoJuggleIcon } from './components/GoJuggleIcon'
 
 /** The icons available to Markdown through `![](icon:apple)` and similar references. */
 export const markdownIcons = new Map<string, Icon>([
+  // A callout's kind (lib/markdown), before its title
+  ['callout-note', InfoIcon],
+  ['callout-tip', LightbulbIcon],
+  ['callout-important', WarningCircleIcon],
+  ['callout-warning', WarningIcon],
+  ['callout-caution', WarningOctagonIcon],
   ['apple', AppleLogoIcon],
   ['safari', CompassIcon],
   ['android', AndroidLogoIcon],

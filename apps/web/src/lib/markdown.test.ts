@@ -20,6 +20,36 @@ describe('renderMarkdown', () => {
   })
 })
 
+describe('renderMarkdown: callouts', () => {
+  it("draws a block quote naming a kind as a callout, the kind's name its title", () => {
+    const html = renderMarkdown('> [!WARNING]\n> Mind the *gap*.')
+    expect(html).toContain('<div data-callout="warning" role="note">')
+    expect(html).toContain('data-markdown-icon="callout-warning"')
+    expect(html).toContain('Warning</p>')
+    expect(html).toContain('<p>Mind the <em>gap</em>.</p>')
+    expect(html).not.toContain('<blockquote>')
+  })
+
+  it('takes a title of its own and any Markdown in it, an embed included', () => {
+    const html = renderMarkdown('> [!tip] Try it\n> Swap two throws:\n>\n> ```swaps\n> 531\n> ```')
+    expect(html).toContain('<div data-callout="tip" role="note">')
+    expect(html).toContain('Try it</p>')
+    expect(html).not.toContain('>Tip</p>')
+    expect(html).toContain('<div data-embed="swaps" data-pattern="531"></div>')
+  })
+
+  it('leaves a plain block quote, or an unknown kind, a block quote', () => {
+    expect(renderMarkdown('> A quote.')).toContain('<blockquote>')
+    expect(renderMarkdown('> [!BOGUS]\n> text')).toContain('<blockquote>')
+  })
+
+  it('does not mark a glossary word in its title', () => {
+    const html = renderMarkdown('> [!NOTE] Prime patterns\n> A prime siteswap.')
+    expect(html).toContain('Prime patterns</p>')
+    expect(html).toContain('<span data-term="prime">prime</span>')
+  })
+})
+
 describe('renderMarkdown: glossary terms', () => {
   it('marks the first mention of a term', () => {
     const html = renderMarkdown('A prime siteswap. Another prime one.')

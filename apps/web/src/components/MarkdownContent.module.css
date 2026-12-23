@@ -69,3 +69,47 @@
   font-variant-emoji: text;
   text-decoration: none;
 }
+
+/* A callout (lib/markdown, `> [!TIP]`): Mantine's light Alert, its title
+   and icon in its kind's color (colors.ts calloutColors). */
+.content [data-callout] {
+  --callout-color: var(--color-callout-note);
+  --callout-background: var(--color-callout-note-background);
+  margin-block: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--callout-background);
+}
+
+.content [data-callout='tip'] {
+  --callout-color: var(--color-callout-tip);
+  --callout-background: var(--color-callout-tip-background);
+}
+
+.content [data-callout='important'] {
+  --callout-color: var(--color-callout-important);
+  --callout-background: var(--color-callout-important-background);
+}
+
+.content [data-callout='warning'] {
+  --callout-color: var(--color-callout-warning);
+  --callout-background: var(--color-callout-warning-background);
+}
+
+.content [data-callout='caution'] {
+  --callout-color: var(--color-callout-caution);
+  --callout-background: var(--color-callout-caution-background);
+}
+
+.content [data-callout-title] {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-block: 0 var(--mantine-spacing-xs);
+  font-weight: 700;
+  color: var(--callout-color);
+}
+
+.content [data-callout] > :last-child {
+  margin-bottom: 0;
+}
