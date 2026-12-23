@@ -21,6 +21,9 @@ export function ShortcutHint({
 } & BoxProps &
   Omit<ComponentPropsWithRef<'span'>, 'children' | keyof BoxProps>) {
   const touch = useMediaQuery(media.coarsePointer)
+  // a comma or full stop sits on the baseline: larger and raised, its mark
+  // comes where the letters' tops are, rather than low and faint
+  const low = /^[,.;:]$/.test(shortcut)
   return (
     <Box component="span" pos="relative" display="inline-flex" {...rest}>
       {cloneElement(children, { 'aria-keyshortcuts': shortcut })}
@@ -29,11 +32,11 @@ export function ShortcutHint({
           component="span"
           aria-hidden
           c="dimmed"
-          fz={9}
-          fw={600}
+          fz={low ? 14 : 9}
+          fw={low ? 800 : 600}
           lh={1}
           pos="absolute"
-          top={1}
+          top={low ? -7 : 1}
           left={2}
           style={{ pointerEvents: 'none' }}
         >
