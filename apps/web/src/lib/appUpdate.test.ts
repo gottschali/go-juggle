@@ -134,3 +134,42 @@ describe('updateOnPageChange', () => {
     await expect(appUpdate.updateOnPageChange()).resolves.toBe(false)
   })
 })
+
+describe('reloadOnMissingChunk', () => {
+  let reload: ReturnType<typeof vi.fn>
+  let target: EventTarget
+  const missingChunk = () => {
+    const event = new Event('vite:preloadError', { cancelable: true })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  beforeEach(async () => {
+    vi.resetModules()
+    const { reloadOnMissingChunk } = await import('./appUpdate')
+    const store = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    })
+    reload = vi.fn()
+    target = Object.assign(new EventTarget(), { location: { reload } })
+    vi.stubGlobal('window', target)
+    reloadOnMissingChunk()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reloads into the deployed version, instead of failing', () => {
+    expect(missingChunk().defaultPrevented).toBe(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the error stand when the reloaded version misses it too', () => {
+    missingChunk()
+    expect(missingChunk().defaultPrevented).toBe(false)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
