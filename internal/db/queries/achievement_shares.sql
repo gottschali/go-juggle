@@ -7,8 +7,8 @@ WHERE source.id = $1 AND source.deleted_at IS NULL AND l.deleted_at IS NULL
 ORDER BY l.performed_at, l.id;
 
 -- name: CreateAchievementShare :one
-INSERT INTO achievement_share (token, user_id, trick_id, content)
-VALUES ($1, $2, $3, $4)
+INSERT INTO achievement_share (token, user_id, trick_id, content, goal_id)
+VALUES ($1, $2, $3, $4, sqlc.narg(goal_id))
 RETURNING *;
 
 -- name: GetAchievementShare :one

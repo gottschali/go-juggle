@@ -13,11 +13,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// AchievementContent is the snapshot someone explicitly shares.
+// AchievementContent is what someone explicitly shares: a snapshot of a
+// record or of a goal or milestone reached, or the progress on a goal not
+// reached yet, which a link reads live.
 type AchievementContent struct {
-	Kind        string   `json:"kind" enum:"record,goal,milestone"`
-	Trick       string   `json:"trick"`
-	Metric      string   `json:"metric,omitempty" enum:"catches,duration"`
+	Kind   string `json:"kind" enum:"record,goal,milestone,progress"`
+	Trick  string `json:"trick"`
+	Metric string `json:"metric,omitempty" enum:"catches,duration"`
+	// Value is a record's new best, or a goal's current figure for progress.
 	Value       *float64 `json:"value,omitempty"`
 	Previous    *float64 `json:"previous,omitempty"`
 	Stat        string   `json:"stat,omitempty" enum:"best,total,mean"`
@@ -141,22 +144,39 @@ func milestoneJourney(goal dbgen.Goal, reached time.Time, logs []dbgen.PracticeL
 	return journey
 }
 
-// ForMarkedGoal returns the private celebration for a goal explicitly marked reached.
-func (s *AchievementShares) ForMarkedGoal(ctx context.Context, owner, id pgtype.UUID) (AchievementCandidate, error) {
+// goalCandidate is what sharing a goal shows, without a milestone's
+// journey: the goal once marked reached or reached by its logs, and else
+// its progress so far.
+func (s *AchievementShares) goalCandidate(ctx context.Context, owner, id pgtype.UUID) (AchievementCandidate, dbgen.Goal, dbgen.Trick, error) {
 	goal, err := s.goals.getOwned(ctx, owner, id)
 	if err != nil {
-		return AchievementCandidate{}, err
-	}
-	if !goal.AchievedAt.Valid {
-		return AchievementCandidate{}, ErrNotFound
+		return AchievementCandidate{}, goal, dbgen.Trick{}, err
 	}
 	label, trick, err := s.trickLabel(ctx, owner, goal.TrickID)
 	if err != nil {
-		return AchievementCandidate{}, err
+		return AchievementCandidate{}, goal, trick, err
 	}
 	candidate := achievementGoal(goal, label)
-	if !goal.Milestone {
-		return candidate, nil
+	if goal.AchievedAt.Valid {
+		return candidate, goal, trick, nil
+	}
+	views, err := s.goals.WithProgress(ctx, owner, []dbgen.Goal{goal})
+	if err != nil {
+		return AchievementCandidate{}, goal, trick, err
+	}
+	if !views[0].Achieved {
+		candidate.Kind = "progress"
+		candidate.Value = views[0].Current
+	}
+	return candidate, goal, trick, nil
+}
+
+// ForGoal returns what sharing a goal shows, with the private journey of a
+// milestone marked reached.
+func (s *AchievementShares) ForGoal(ctx context.Context, owner, id pgtype.UUID) (AchievementCandidate, error) {
+	candidate, goal, trick, err := s.goalCandidate(ctx, owner, id)
+	if err != nil || !goal.AchievedAt.Valid || !goal.Milestone {
+		return candidate, err
 	}
 	logs, err := s.q.LogsThroughMarkedGoal(ctx, id)
 	if err != nil {
@@ -244,26 +264,21 @@ func (s *AchievementShares) ForLog(ctx context.Context, owner, id pgtype.UUID) (
 	return result, nil
 }
 
-// Create verifies ownership and the achievement before publishing its snapshot.
+// Create verifies ownership and the achievement before publishing its
+// snapshot. A goal not reached yet keeps its goal instead, so the link
+// shows the progress as it stands whenever it is opened.
 func (s *AchievementShares) Create(ctx context.Context, owner, source pgtype.UUID, kind string) (dbgen.AchievementShare, error) {
 	var candidate AchievementCandidate
+	var live pgtype.UUID
 	if kind == "goal" {
-		g, err := s.goals.getOwned(ctx, owner, source)
+		goal, _, _, err := s.goalCandidate(ctx, owner, source)
 		if err != nil {
 			return dbgen.AchievementShare{}, err
 		}
-		views, err := s.goals.WithProgress(ctx, owner, []dbgen.Goal{g})
-		if err != nil {
-			return dbgen.AchievementShare{}, err
+		candidate = goal
+		if goal.Kind == "progress" {
+			live = source
 		}
-		if !views[0].Achieved {
-			return dbgen.AchievementShare{}, ErrNotFound
-		}
-		label, _, err := s.trickLabel(ctx, owner, g.TrickID)
-		if err != nil {
-			return dbgen.AchievementShare{}, err
-		}
-		candidate = achievementGoal(g, label)
 	} else {
 		options, err := s.ForLog(ctx, owner, source)
 		if err != nil {
@@ -280,11 +295,13 @@ func (s *AchievementShares) Create(ctx context.Context, owner, source pgtype.UUI
 		return dbgen.AchievementShare{}, err
 	}
 	return s.q.CreateAchievementShare(ctx, dbgen.CreateAchievementShareParams{
-		Token: rand.Text(), UserID: owner, TrickID: candidate.TrickID, Content: content,
+		Token: rand.Text(), UserID: owner, TrickID: candidate.TrickID, Content: content, GoalID: live,
 	})
 }
 
-// Get reads one link and resolves its trick as an anonymous visitor.
+// Get reads one link and resolves its trick as an anonymous visitor. A
+// goal's progress is read afresh from its owner's logs, and reads as
+// reached once it is.
 func (s *AchievementShares) Get(ctx context.Context, token string) (dbgen.AchievementShare, AchievementContent, pgtype.UUID, error) {
 	row, err := s.q.GetAchievementShare(ctx, token)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -295,7 +312,13 @@ func (s *AchievementShares) Get(ctx context.Context, token string) (dbgen.Achiev
 	if err != nil {
 		return row, content, publicTrick, err
 	}
-	if err := json.Unmarshal(row.Content, &content); err != nil {
+	if row.GoalID.Valid {
+		candidate, _, _, err := s.goalCandidate(ctx, row.UserID, row.GoalID)
+		if err != nil {
+			return row, content, publicTrick, err
+		}
+		content = candidate.AchievementContent
+	} else if err := json.Unmarshal(row.Content, &content); err != nil {
 		return row, content, publicTrick, err
 	}
 	if row.TrickID.Valid {

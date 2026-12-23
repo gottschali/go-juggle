@@ -880,6 +880,7 @@ type AchievementShare struct {
 	UserID  pgtype.UUID `json:"user_id"`
 	TrickID pgtype.UUID `json:"trick_id"`
 	Content []byte      `json:"content"`
+	GoalID  pgtype.UUID `json:"goal_id"`
 }
 
 type Announcement struct {

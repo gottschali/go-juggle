@@ -9,7 +9,8 @@ type AchievementShare = components['schemas']['AchievementShareBody']
 export const fetchLogAchievements = (id: string) =>
   apiClient.get(`practice-logs/${id}/achievements`).json<AchievementCandidate[]>()
 
-export const fetchMarkedGoalAchievement = (id: string) =>
+/** A goal as sharing it would show it: reached, or its progress so far. */
+export const fetchGoalAchievement = (id: string) =>
   apiClient.get(`goals/${id}/achievement`).json<AchievementCandidate>()
 
 export const createAchievementShare = (candidate: AchievementCandidate) =>
@@ -25,6 +26,12 @@ export const createAchievementShare = (candidate: AchievementCandidate) =>
 const key = ['achievements'] as const
 export const achievementQueries = {
   all: () => key,
+  goal: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'goal', id],
+      queryFn: () => fetchGoalAchievement(id),
+      gcTime: 0,
+    }),
   share: (token: string) =>
     queryOptions({
       queryKey: [...key, 'share', token],

@@ -1,7 +1,7 @@
 import { Stack, Text } from '@mantine/core'
 import {
   fetchLogAchievements,
-  fetchMarkedGoalAchievement,
+  fetchGoalAchievement,
   type AchievementCandidate,
 } from '../api/achievements'
 import type { Goal } from '../api/types'
@@ -38,5 +38,5 @@ export async function celebrateLog(id: string) {
 }
 
 export async function celebrateGoal(goal: Goal) {
-  await showAchievements(goal.id, [await fetchMarkedGoalAchievement(goal.id)])
+  await showAchievements(goal.id, [await fetchGoalAchievement(goal.id)])
 }

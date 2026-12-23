@@ -633,7 +633,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the private celebration for your goal marked reached */
+        /** Get your goal as it would be shared: reached, or its progress so far */
         get: operations["get-marked-goal-achievement"];
         put?: never;
         post?: never;
@@ -2931,7 +2931,7 @@ export interface components {
         AchievementContent: {
             description?: string;
             /** @enum {string} */
-            kind: "record" | "goal" | "milestone";
+            kind: "record" | "goal" | "milestone" | "progress";
             /** @enum {string} */
             metric?: "catches" | "duration";
             /** Format: double */
