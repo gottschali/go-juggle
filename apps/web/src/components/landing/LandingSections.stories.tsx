@@ -30,6 +30,6 @@ export const WhatItIsNot: Story = {
     const [planned] = canvas.getAllByRole('button', { name: "What's planned" })
     await userEvent.click(planned)
     await expect(planned).toHaveAttribute('aria-expanded', 'true')
-    await expect(await canvas.findByText(/following friends/)).toBeVisible()
+    await expect(await canvas.findByText(/Following friends/)).toBeVisible()
   },
 }

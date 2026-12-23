@@ -236,7 +236,7 @@ function App() {
 
             <Group gap="md" wrap="nowrap">
               <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
-                {t('app.jugglingAlgorithmsMath')}
+                {t('common.tagline')}
               </Text>
               {/* Signed out too: a new version is news for everyone. */}
               <HeaderNotifications installActivity={Boolean(userId) || path.startsWith('/apps/')} />
