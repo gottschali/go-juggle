@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { siteswapQueries } from '../api/siteswap'
 import { AddIcon, JugglerRowsIcon, PlainTextIcon, RemoveIcon } from '../icons'
-import { jugglerLetter } from '../lib/passTable'
+import { jugglerName } from '../lib/jugglerSheets'
 import { describeFeatures, featuresOf } from '../lib/patternFeatures'
 import { withExample } from '../lib/translationText'
 import { PatternValidityIcon } from './PatternValidityIcon'
@@ -93,12 +93,12 @@ export function TrickNotationInput({
         {rows.map((row, j) => (
           <Group key={j} gap={6} wrap="nowrap">
             <Text size="sm" c="dimmed" ff="monospace" w="1.5ch" aria-hidden>
-              {jugglerLetter(j)}
+              {jugglerName(j)}
             </Text>
             <TextInput
               flex={1}
               value={row}
-              aria-label={t('siteswap.rowsInput.juggler', { juggler: jugglerLetter(j) })}
+              aria-label={t('siteswap.rowsInput.juggler', { juggler: jugglerName(j) })}
               styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
               autoComplete="off"
               autoCapitalize="characters"
@@ -124,10 +124,10 @@ export function TrickNotationInput({
               }
             />
             {rows.length > 2 ? (
-              <Tooltip label={t('siteswap.rowsInput.removeJuggler', { juggler: jugglerLetter(j) })}>
+              <Tooltip label={t('siteswap.rowsInput.removeJuggler', { juggler: jugglerName(j) })}>
                 <ActionIcon
                   aria-label={t('siteswap.rowsInput.removeJuggler', {
-                    juggler: jugglerLetter(j),
+                    juggler: jugglerName(j),
                   })}
                   onClick={() => write(rows.filter((_, i) => i !== j))}
                 >
