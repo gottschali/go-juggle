@@ -129,7 +129,7 @@ export function walkPattern(notation: string, data: StateGraphData): PatternWalk
   const syncBeats = parseSyncBeats(notation)
   const vanilla = syncBeats ? null : parseVanillaThrows(notation)
   const multiplexBeats = syncBeats || vanilla ? null : parseMultiplexBeats(notation)
-  const sorted = (heights: number[]) => [...heights].sort((a, b) => b - a).join(',')
+  const sorted = (heights: number[]) => heights.toSorted((a, b) => b - a).join(',')
   const steps = syncBeats ?? vanilla?.map(String) ?? multiplexBeats?.map(sorted)
   if (!steps) return null
 

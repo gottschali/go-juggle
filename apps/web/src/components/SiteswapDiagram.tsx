@@ -228,7 +228,7 @@ function LineDiagram({
   const inAirNow = beatState ? new Set(beatState.inAir) : null
 
   // the highlighted orbit last, so it lies over the rest
-  const ordered = [...layout.throws].sort(
+  const ordered = layout.throws.toSorted(
     (a, b) => Number(a.throw.orbit === hovered) - Number(b.throw.orbit === hovered),
   )
   const beatsShown =
@@ -527,7 +527,7 @@ function CircleDiagram({
     heightOf: (t) => (anim ? lerp(anim.fromThrows[t.beat % period], t.height, animT) : t.height),
   })
   const heightsInside = layout.nodeRadius >= 11
-  const ordered = [...layout.throws].sort(
+  const ordered = layout.throws.toSorted(
     (a, b) => Number(a.throw.orbit === hovered) - Number(b.throw.orbit === hovered),
   )
   const outerRing = Math.min(...layout.nodes.map((n) => n.line))

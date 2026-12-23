@@ -37,7 +37,7 @@ export function useCatchLabels(clip: string) {
     }
   }, [clip, marked])
   /** In the order they happen in the clip. */
-  const labels = useMemo(() => [...marked].sort((a, b) => a.t - b.t), [marked])
+  const labels = useMemo(() => marked.toSorted((a, b) => a.t - b.t), [marked])
   const add = useCallback((label: CatchLabel) => setMarked((all) => [...all, label]), [])
   /** Takes back the catch marked last. */
   const undo = useCallback(() => setMarked((all) => all.slice(0, -1)), [])

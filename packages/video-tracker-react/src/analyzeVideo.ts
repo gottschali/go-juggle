@@ -143,7 +143,7 @@ const CANDIDATES_EVERY = 10
 /** And this many of them have to be in before it is judged. */
 const CANDIDATE_SAMPLES = 20
 
-const middle = (values: number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1]
+const middle = (values: number[]): number => values.toSorted((a, b) => a - b)[values.length >> 1]
 
 /**
  * The clip itself cannot be analysed, however its frames are read: trying
@@ -266,8 +266,7 @@ async function seekShown(
   signal?: AbortSignal,
 ): Promise<number | undefined> {
   let shown: number | undefined
-  let arrived = () => {}
-  const frame = new Promise<void>((resolve) => (arrived = resolve))
+  const { promise: frame, resolve: arrived } = Promise.withResolvers<void>()
   const handle = video.requestVideoFrameCallback((_now, meta) => {
     shown = meta.mediaTime
     arrived()

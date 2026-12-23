@@ -158,5 +158,5 @@ export function applyToLogs(
   }
   return result === logs
     ? logs
-    : [...result].sort((a, b) => Date.parse(a.performedAt) - Date.parse(b.performedAt))
+    : result.toSorted((a, b) => Date.parse(a.performedAt) - Date.parse(b.performedAt))
 }

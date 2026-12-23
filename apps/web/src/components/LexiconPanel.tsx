@@ -53,4 +53,4 @@ export default function LexiconPanel() {
   )
 }
 
-const sortedTerms = [...glossaryTerms].sort((a, b) => a.title.localeCompare(b.title))
+const sortedTerms = glossaryTerms.toSorted((a, b) => a.title.localeCompare(b.title))

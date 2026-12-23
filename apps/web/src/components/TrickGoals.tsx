@@ -502,7 +502,11 @@ export function CreateGoalForm({
           maxLength={MAX_GOAL_DESCRIPTION}
           onChange={(e) => setDescription(e.currentTarget.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && ready) mutation.mutate()
+            // Not while an IME is composing: its Enter picks a character.
+            // Safari reports that Enter with isComposing already false, but
+            // with keyCode 229.
+            const composing = e.nativeEvent.isComposing || e.keyCode === 229
+            if (e.key === 'Enter' && !composing && ready) mutation.mutate()
           }}
           style={{ flex: 1, minWidth: 180 }}
         />

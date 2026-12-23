@@ -283,7 +283,7 @@ export function TrickProgressionChart({
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {[...days].reverse().map((d) => (
+              {days.toReversed().map((d) => (
                 <Table.Tr key={d.t.getTime()}>
                   <Table.Td>{dayFormat.format(d.t)}</Table.Td>
                   <Table.Td ta="right">{format(d.best)}</Table.Td>

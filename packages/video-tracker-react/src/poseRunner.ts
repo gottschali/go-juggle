@@ -44,7 +44,11 @@ function workerRunner(assets: PoseAssets): Promise<PoseRunner> {
     let failed: Error | undefined
     /** Called at every answer, by whoever waits for the worker to catch up. */
     let caughtUp = () => {}
-    const answer = (): Promise<void> => new Promise((done) => (caughtUp = done))
+    const answer = (): Promise<void> => {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      caughtUp = resolve
+      return promise
+    }
     const fail = (error: Error) => {
       failed = error
       worker.terminate()

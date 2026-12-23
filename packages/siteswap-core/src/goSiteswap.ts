@@ -247,9 +247,8 @@ function load(): Promise<GoHost> {
 
 async function loadNode(): Promise<GoHost> {
   const g = globalThis as GoGlobal
-  const ready = new Promise<void>((resolve) => {
-    g.__goSiteswapReady = resolve
-  })
+  const { promise: ready, resolve } = Promise.withResolvers<void>()
+  g.__goSiteswapReady = resolve
   const { go, instance } = await instantiateNode()
   // run() settles only when the Go program exits, which it never does.
   void go.run(instance)

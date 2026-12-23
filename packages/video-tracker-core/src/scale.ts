@@ -18,7 +18,7 @@ const PLENTY = 400
 /** More blobs than this in a frame and no path is started there. */
 const CROWD = 100
 
-const median = (values: number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1]
+const median = (values: number[]): number => values.toSorted((a, b) => a - b)[values.length >> 1]
 
 /**
  * Gravity as the camera sees it, pixels/s^2, from the detections alone:

@@ -50,7 +50,7 @@ export function jugglerSheets(ladder: Ladder): JugglerSheet[] {
   for (const flight of ladder.incoming) {
     sheets[Math.floor(flight.to / 2)].start[flight.to % 2]++
   }
-  const throws = [...ladder.throws].sort((a, b) => a.beat - b.beat || a.hand - b.hand)
+  const throws = ladder.throws.toSorted((a, b) => a.beat - b.beat || a.hand - b.hand)
   for (const flight of throws) {
     const juggler = Math.floor(flight.hand / 2)
     const catcher = Math.floor(flight.to / 2)

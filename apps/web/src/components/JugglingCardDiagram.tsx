@@ -325,7 +325,7 @@ export function JugglingCardsDiagram({
     onHoverCard?.(index)
   }
 
-  const segmentsOrdered = [...segments].sort(
+  const segmentsOrdered = segments.toSorted(
     (a, b) => Number(pathOf.get(a.node) === active) - Number(pathOf.get(b.node) === active),
   )
   const lit = (path: number | undefined) => active === null || path === active

@@ -130,9 +130,8 @@ function loadApi(): Promise<GoSiteswapApi> {
 
 async function load(): Promise<GoSiteswapApi> {
   const g = globalThis as GoGlobal
-  const ready = new Promise<void>((resolve) => {
-    g.__goSiteswapReady = resolve
-  })
+  const { promise: ready, resolve } = Promise.withResolvers<void>()
+  g.__goSiteswapReady = resolve
 
   const base = import.meta.env.BASE_URL
   // wasm_exec.js is a classic script (it only assigns globalThis.Go), which

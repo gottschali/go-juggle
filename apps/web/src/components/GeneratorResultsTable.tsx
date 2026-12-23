@@ -122,7 +122,7 @@ export function GeneratorResultsTable({
       passing_interface: (s) => s.passing_interface ?? '',
     }
     const key = keys[sortStatus.columnAccessor] ?? keys.notation
-    return [...siteswaps].sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
+    return siteswaps.toSorted((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [siteswaps, sortStatus])
 
   const records = useMemo(() => pageSliceOf(sorted, page, pageSize), [sorted, page, pageSize])
