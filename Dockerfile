@@ -34,7 +34,7 @@ COPY --from=wasm-builder /out ./apps/web/public/wasm
 RUN pnpm --filter @gojuggle/mcp-ui run build
 WORKDIR /app/apps/web
 ENV CI=true
-RUN pnpm run build
+RUN pnpm run build && pnpm run precompress
 # Build stage - backend
 FROM golang:1.27-alpine AS builder
 RUN apk add --no-cache git

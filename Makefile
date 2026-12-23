@@ -108,7 +108,7 @@ serve: frontend run
 
 frontend: wasm
 	pnpm install
-	cd apps/web && pnpm run build
+	cd apps/web && pnpm run build && pnpm run precompress
 	$(MAKE) mcp-ui
 
 # Compile the siteswap library to WebAssembly for the frontend, with TinyGo
