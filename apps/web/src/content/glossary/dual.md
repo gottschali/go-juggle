@@ -25,4 +25,12 @@ The dual of a ground state siteswap is always a ground state siteswap, and the d
 
 If a siteswap contains a number greater than twice the number of objects in the pattern, its dual will contain a negative number, which means the dual isn't actually jugglable, but you can turn it into a non-negative pattern for a higher number of objects by adding a certain number to each number in the siteswap.
 
+## Multiplex
+
+A multiplex siteswap has a dual too. If it throws at most $m$ props at once, fill each beat up to $m$ throws with 0s, subtract each throw from $2n/m$ instead of $2n$, and read the beats backwards. The dual is again a pattern for $n$ props, and its dual is the pattern you started with.
+
+The 4 prop [[43]23](siteswap:[43]23) throws at most 2 at once. Filled up it is [43][20][30], subtracting each throw from 4 gives [01][24][14], and read backwards that is [[41][42]1](siteswap:[41][42]1).
+
+A multiplex siteswap has no dual when $m$ does not divide $2n$, or when a throw is higher than $2n/m$.
+
 [^fandom]: Juggling Wiki, [Dual siteswaps](https://juggle.fandom.com/wiki/Dual_siteswaps), CC BY-SA.

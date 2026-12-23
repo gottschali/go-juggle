@@ -39,7 +39,7 @@ export interface SiteswapInfo {
   /** How fast the pattern runs, for converting between a duration and a catch count. */
   catches_per_minute?: number
   inverse?: string
-  /** Each throw t of a b prop pattern as 2b-t, read backwards: 633 for 552. */
+  /** Each throw t of a b prop pattern as 2b-t, read backwards: 633 for 552 (2b/m-t for a multiplex). */
   dual?: Schemas['Siteswap']['dual']
   /** Juggled four handed, an odd-period pattern's passes and selves: pss for 966. */
   passing_interface?: string

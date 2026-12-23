@@ -5821,7 +5821,7 @@ export interface components {
              */
             difficulty?: number;
             /**
-             * @description For a vanilla pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. None when a throw is higher than 2b
+             * @description For a solo async pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. A multiplex catching m props at a time has each beat filled up to m throws with 0s and 2b/m-t in place of 2b-t: [41][42]1 for [43]23. None for a sync or passing pattern, nor when a throw is higher than 2b (2b/m)
              * @example 633
              */
             dual?: string;
