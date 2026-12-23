@@ -1,9 +1,13 @@
 ---
 title: The Average Rule & Rearrangeability
-summary: TODO
+summary: The average test is a necessary condition to recognize siteswaps. What is less known is that any sequence with a whole average can be rearranged into a juggling pattern.
 published: 2026-12-23
-author: alig
-visibility: private
+author: excitedstate
+tags: [theory]
+pinned: false
+visibility: unlisted
+notify: Collaboration Blog Post with @ExcitedState about the Average theorem
+related: [app:explorer, app:transform, /help/glossary/average-theorem]
 ---
 
 ## The Average Rule
@@ -15,7 +19,7 @@ We’ll take a little tangent to demonstrate.
 In any siteswap, you can swap the starting positions of two throws, while keeping their end points the same, and receive another valid siteswap.
 We can write this slightly more formally as:
 
-For two throws $a$ and $b$ that are $k$ places apart, written as $(\dots a \dots b \dots)$, you may create $(\dots b+k \dots a-k \dots)$.
+For two throws $a$ and $b$ that are $k$ places apart, written as $(\dots, a, \dots, b, \dots)$, you may create $(\dots, b+k, \dots, a-k, \dots)$ (as long as $a-k \ge 0$).
 
 For example, when you swap the second and third throws of [97531](siteswap:97531), you end up with [96631](siteswap:96631).
 One important fact is that using only this transformation, you can change any siteswap into any other siteswap that has the same period and number of objects.
@@ -40,12 +44,15 @@ There’s a principle related to the average that isn’t quite as well-known: a
 This one is a little harder to justify, but there are a few different proofs showing that it’s true.
 Interestingly, one of them was made by a mathematician who didn’t even know it could apply to juggling.
 In fact, it was written before siteswap had even been conceived of!
-[Marshall Hall Jr.’s proof](https://ww2.ams.org/journals/proc/1952-003-04/S0002-9939-1952-0050579-7/S0002-9939-1952-0050579-7.pdf).
+Marshall Hall Jr.’s proof[^hall].
 
-<!-- TODO: an interactive rearranging embed here. Until then, the link below. -->
-[Rearrange throws into a siteswap](app:transform/rearrange)
+```rearrange
+456
+```
 
 Knowing that some invalid patterns can be reorganized into valid ones, we can categorize them: not all invalid patterns are equally invalid.
 Some sets of throws are actually valid in multiple arrangements, like the three-ball patterns [630](siteswap:630) and [603](siteswap:603).
 Should we consider these patterns ‘more valid’ than others?
 You can decide for yourself.
+
+[^hall]: Marshall Hall Jr., [A combinatorial problem on abelian groups](https://doi.org/10.1090/S0002-9939-1952-0050579-7), Proceedings of the American Mathematical Society 3(4), 584–587, 1952.
