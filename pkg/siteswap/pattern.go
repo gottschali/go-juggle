@@ -766,6 +766,16 @@ func newMultiplex(heights ...[]Height) *pattern {
 	return p
 }
 
+// respelled is the pattern as it was written, spelled as String spells it:
+// ({444},{66}) as ({4,4,4},{6,6}), [6,6][4,4] as [66][44]. A sync pattern
+// written out stays so: (4,2x)(2x,4), not (4,2x)*.
+func (p *pattern) respelled() string {
+	if p.notation != "" && !strings.HasSuffix(p.notation, "*") {
+		return p.writeOut()
+	}
+	return p.String()
+}
+
 // dump is the pattern and everything known about it, as Siteswap.
 func (p *pattern) dump() *Siteswap {
 	notation := p.notation
@@ -779,6 +789,7 @@ func (p *pattern) dump() *Siteswap {
 			composition = append(composition, part.String())
 		}
 	}
+	normalized := p.canonical().String()
 	s := &Siteswap{
 		Flags:         p.flags(),
 		Notation:      notation,
@@ -795,7 +806,8 @@ func (p *pattern) dump() *Siteswap {
 		IsExcited:     p.excited(),
 		IsSingleOrbit: p.singleOrbit(),
 		States:        p.multiplexStates(),
-		Normalized:    p.canonical().String(),
+		Normalized:    normalized,
+		IsNormalized:  p.respelled() == normalized,
 		Composition:   composition,
 		SiteOrbits:    p.orbitNotations(),
 		Span:          p.span(),

@@ -207,8 +207,8 @@ export function SiteswapInfoTable({
         <>
           {/* The usual way to write it, when this is another: a rotation (144
               for 441), a repeat (531531 for 531), a sync pattern spelled out
-              ((4,2x)(2x,4) for (4,2x)*). */}
-          {info.normalized && info.normalized !== info.notation ? (
+              ((4,2x)(2x,4) for (4,2x)*); not another spelling ({444},{66}). */}
+          {info.normalized && !info.is_normalized ? (
             <Row label={t('common.normalized')} term="normalized">
               <SiteswapLink pattern={info.normalized} />
             </Row>
@@ -269,20 +269,13 @@ export function SiteswapInfoTable({
               </Group>
             </Row>
           ) : null}
-          {/* An orbit of a vanilla pattern is a pattern of its own, 51 of 531;
-              a polyrhythm's is a list of values, which is not. */}
+          {/* An orbit is a pattern of its own: 51 of 531, (4,0)(0,0) of (4,2x)*. */}
           {info.site_orbits && info.site_orbits.length > 0 ? (
             <Row label={noun('orbit', 2, 'title')} term="orbit">
               <Group gap="xs" wrap="wrap" justify="flex-end">
-                {info.site_orbits.map((p, i) =>
-                  info.polyrhythm ? (
-                    <Text key={i} size="sm">
-                      {p}
-                    </Text>
-                  ) : (
-                    <SiteswapLink key={i} pattern={p} />
-                  ),
-                )}
+                {info.site_orbits.map((p, i) => (
+                  <SiteswapLink key={i} pattern={p} />
+                ))}
               </Group>
             </Row>
           ) : null}

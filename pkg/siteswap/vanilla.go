@@ -60,6 +60,7 @@ func (s *VanillaSiteswap) dump(pat *pattern, valid bool) *Siteswap {
 		IsScramblable:    s.Scramblable(),
 		States:           s.States(),
 		Normalized:       sn.String(),
+		IsNormalized:     s.String() == sn.String(),
 		Entry:            entry,
 		Exit:             exit,
 		Composition:      composition,

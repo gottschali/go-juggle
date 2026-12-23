@@ -32,7 +32,9 @@ import (
 // notation is read (ADR 0012).
 // 11: a pass may name its catcher (3pC), and a pattern of three or more
 // jugglers is the same with its jugglers named in any order (ADR 0013).
-const SiteswapAnalysisVersion = 11
+// 12: whether a pattern is written in its canonical form, and the orbits
+// of a sync, passing or polyrhythmic pattern written as patterns.
+const SiteswapAnalysisVersion = 12
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {

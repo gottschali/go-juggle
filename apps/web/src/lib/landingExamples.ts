@@ -27,6 +27,7 @@ export const exampleInfo: SiteswapInfo = {
   is_excited: false,
   states: ['111', '11001', '1011'],
   normalized: '531',
+  is_normalized: true,
   composition: ['531'],
   site_orbits: ['51', '3'],
   span: 6,

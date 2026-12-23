@@ -561,3 +561,27 @@ func TestSiteswapHeights(t *testing.T) {
 		assert.Equal(t, c.want, s.Heights, "Heights(%q) = %v, want %v", c.input, s.Heights, c.want)
 	}
 }
+
+// TestIsNormalized checks that a pattern in its canonical form is taken for
+// it however it is spelled, and one in another form is not.
+func TestIsNormalized(t *testing.T) {
+	for notation, want := range map[string]bool{
+		"531":                       true,
+		"5,3,1":                     true,
+		"144":                       false,
+		"531531":                    false,
+		"[6,6][4,4]":                true,
+		"[46]2":                     false,
+		"(4,2x)*":                   true,
+		"(4,2x)(2x,4)":              false,
+		"<3pB3|3pA3>":               true,
+		"4.5p 3 3":                  true,
+		"({4,4,4},{6,6})":           true,
+		"({444},{66})":              true,
+		"({6,6},{4,4,4})":           false,
+		"({4,4,4,4,4,4},{6,6,6,6})": false,
+	} {
+		s := must.OK(siteswap.New(notation))(t)
+		assert.Equal(t, want, s.IsNormalized, notation)
+	}
+}

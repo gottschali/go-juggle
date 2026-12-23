@@ -228,3 +228,31 @@ func TestIncomingFlights(t *testing.T) {
 		})
 	}
 }
+
+// A sync, passing or polyrhythmic pattern's orbits are patterns of their
+// own, lined up with it: each valid and a single orbit, and their props
+// adding up to its. A multiplex keeps the order it is written in.
+func TestOrbitsArePatterns(t *testing.T) {
+	for notation, want := range map[string][]string{
+		"(6,4x)*":         {"(6,4x)*"},
+		"(4,4)":           {"(4,0)", "(0,4)"},
+		"(4,2x)*":         {"(4,0)(0,0)", "(0,2x)*", "(0,0)(0,4)"},
+		"<3p3|3p3>":       {"<3p3|3p3>"},
+		"({4,4,4},{6,6})": {"({4,4,4},{0,0})", "({0,0,0},{6,0})", "({0,0,0},{0,6})"},
+		"({6,6},{4,4,4})": {"({6,0},{0,0,0})", "({0,0},{4,4,4})", "({0,6},{0,0,0})"},
+		"([4x4],2)*":      {"([4x4],2)*"},
+		"([44x],2)*":      {"(4,0)(0,0)", "(4x,2)*", "(0,0)(0,4)"},
+	} {
+		s, err := New(notation)
+		require.NoError(t, err, notation)
+		assert.Equal(t, want, s.SiteOrbits, notation)
+		props := 0
+		for _, o := range s.SiteOrbits {
+			orbit, err := New(o)
+			require.NoError(t, err, "%s: %s", notation, o)
+			assert.Equal(t, []string{o}, orbit.SiteOrbits, "%s: %s is one orbit", notation, o)
+			props += orbit.Props
+		}
+		assert.Equal(t, s.Props, props, notation)
+	}
+}

@@ -178,6 +178,7 @@ func (p *Prechac) dump(notation string) (*Siteswap, error) {
 		}
 		if err == nil {
 			ss.Notation, ss.Prechac, ss.AsSiteswap = notation, c.String(), ss.Normalized
+			ss.IsNormalized = false // its canonical form is in passing notation
 			ss.Flags.Prechac = true
 			return ss, nil
 		}
@@ -188,15 +189,16 @@ func (p *Prechac) dump(notation string) (*Siteswap, error) {
 		top = max(top, int(t.Height))
 	}
 	s := &Siteswap{
-		Notation:   notation,
-		Valid:      true,
-		Props:      sum / period,
-		Jugglers:   n,
-		Period:     period,
-		MaxHeight:  Height((top + n - 1) / n),
-		Normalized: c.String(),
-		Prechac:    c.String(),
-		Flags:      Flags{Passing: true, Prechac: true},
+		Notation:     notation,
+		Valid:        true,
+		Props:        sum / period,
+		Jugglers:     n,
+		Period:       period,
+		MaxHeight:    Height((top + n - 1) / n),
+		Normalized:   c.String(),
+		IsNormalized: p.String() == c.String(),
+		Prechac:      c.String(),
+		Flags:        Flags{Passing: true, Prechac: true},
 	}
 	if gcd(period, n) == 1 {
 		s.AsSiteswap = p.vanilla().Normalize().String()

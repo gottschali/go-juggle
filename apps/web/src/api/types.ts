@@ -18,6 +18,8 @@ export interface SiteswapInfo {
   is_single_orbit?: boolean
   is_scramble?: boolean
   normalized?: string
+  /** Written in its canonical form, however spelled: ({444},{66}) is ({4,4,4},{6,6}). */
+  is_normalized?: boolean
   states?: string[]
   composition?: string[]
   /** The cycles of the landing permutation, one notation each (531: 51, 3). */
