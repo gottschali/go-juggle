@@ -1455,9 +1455,9 @@
     },
     "maker": {
       "title": "Why I built Go Juggle",
-      "started": "I built Go Juggle because I love Juggling, Software, and Theory. It started as a small siteswap library in the Go programming language, hence the creative name. Over time, I added more and more features.",
-      "agents": "Now with the aid of coding agents implementing what I once dreamed of had become feasible.",
-      "community": "While the project is shaped by my vision and what I wanted to build for myself, I'm focusing on making in more accessible and hopefully useful for the juggling community."
+      "started": "I built Go Juggle because I love juggling, software, and theory. It started as a small siteswap library in the Go programming language, hence the creative name. Over time, I added more and more features.",
+      "agents": "Now, with the aid of coding agents, implementing what I once dreamed of has become feasible.",
+      "community": "While the project is shaped by my vision and what I wanted to build for myself, I'm focusing on making it more accessible and hopefully useful for the juggling community."
     }
   },
   "lists": {
