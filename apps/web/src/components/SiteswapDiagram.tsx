@@ -84,7 +84,16 @@ export interface SiteswapDiagramProps {
   slide?: LadderSlide
   /** Start-aligned ladders put beat zero at the same position for comparison. */
   align?: 'start' | 'center'
+  /**
+   * A line shrinks to the width there is, down to MIN_FIT of its size, before
+   * it scrolls: for a short pattern in a narrow frame, such as a document's
+   * embed on a phone. Otherwise it keeps its size and scrolls.
+   */
+  fit?: boolean
 }
+
+/** The smallest a line with `fit` is drawn, as a share of its size, before it scrolls instead. */
+const MIN_FIT = 0.7
 
 const NEUTRAL = 'var(--mantine-color-dimmed)'
 
@@ -145,6 +154,7 @@ function LineDiagram({
   label,
   slide,
   align = 'center',
+  fit = false,
 }: SiteswapDiagramProps) {
   const { t } = useTranslation()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -194,8 +204,9 @@ function LineDiagram({
   return (
     <div style={{ overflowX: 'auto' }}>
       <svg
-        width={layout.width}
-        height={layout.height}
+        {...(fit
+          ? { viewBox: `0 0 ${layout.width} ${layout.height}`, width: '100%' }
+          : { width: layout.width, height: layout.height })}
         role={interactive ? 'group' : 'img'}
         aria-label={
           label ??
@@ -207,6 +218,7 @@ function LineDiagram({
           display: 'block',
           margin: align === 'center' ? '0 auto' : undefined,
           userSelect: 'none',
+          ...(fit ? { maxWidth: layout.width, minWidth: layout.width * MIN_FIT } : {}),
         }}
         onPointerLeave={() => setHovered(null)}
       >
