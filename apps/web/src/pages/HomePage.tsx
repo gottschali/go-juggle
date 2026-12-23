@@ -1,14 +1,17 @@
 import { Button, Container, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { Link } from 'react-router-dom'
+import { apps } from '../appRegistry'
 import { FromTheBlog } from '../components/blog/FromTheBlog'
 import { FeedbackSection } from '../components/FeedbackForm'
 import { JugglingLoader } from '../components/JugglingLoader'
+import { CommunityLists } from '../components/landing/CommunityLists'
 import {
+  AboutProjectSection,
   ElsewhereSection,
-  LearnSection,
   OrganizeSection,
-  PhilosophySection,
-  PracticeSection,
+  PillarsSection,
+  TrainingSection,
+  YourWaySection,
 } from '../components/landing/LandingSections'
 import { TrickOfTheWeek } from '../components/landing/TrickOfTheWeek'
 import { TrySiteswap } from '../components/landing/TrySiteswap'
@@ -17,10 +20,15 @@ import { YourPractice } from '../components/YourPractice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useTranslation } from 'react-i18next'
 
+/** The apps a returning juggler starts from, first on their home. */
+const quickApps = ['tricks', 'lists', 'practice-log'].flatMap(
+  (id) => apps.find((app) => app.id === id) ?? [],
+)
+
 /**
- * The pitch to a first-time visitor: what Go Juggle is, what it offers in
- * three sections with a preview each, and what it leaves to other sites.
- * It mounts no tool: the previews are written-out examples.
+ * The pitch to a first-time visitor: what Go Juggle is, a siteswap to try,
+ * this week's trick and the community's lists, what it offers, who makes
+ * it, and what it leaves to other sites.
  */
 function LandingPage() {
   const { t } = useTranslation()
@@ -54,33 +62,55 @@ function LandingPage() {
         </Stack>
 
         <TrickOfTheWeek />
-        <OrganizeSection withPreview />
-        <PracticeSection withPreview />
-        <LearnSection withPreview />
-        <FromTheBlog />
+        <CommunityLists />
+        <PillarsSection />
+        <YourWaySection />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-          <PhilosophySection />
+          <OrganizeSection />
+          <TrainingSection />
+        </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+          <AboutProjectSection />
           <ElsewhereSection />
         </SimpleGrid>
+        <FromTheBlog />
         <FeedbackSection />
       </Stack>
     </Container>
   )
 }
 
-/** A signed-in juggler's start: their practice first, then the way to everything else. */
-function SignedInHome() {
+/**
+ * A signed-in juggler's start: a welcome and the apps they use most, their
+ * practice, then what is new: this week's trick, the lists, the blog.
+ */
+function SignedInHome({ name }: { name: string | null }) {
+  const { t } = useTranslation()
   return (
     <Container size="lg">
       <Stack gap="xl">
-        <TrySiteswap />
+        <Stack gap="sm" pt={{ base: 'xs', sm: 'md' }}>
+          <Title order={2}>
+            {name ? t('landing.home.welcomeBack', { name }) : t('landing.home.welcomeBackGuest')}
+          </Title>
+          <Group gap="xs">
+            {quickApps.map((app) => (
+              <Button
+                key={app.id}
+                component={Link}
+                to={app.to}
+                variant="light"
+                leftSection={<app.Icon size={16} />}
+              >
+                {app.label}
+              </Button>
+            ))}
+          </Group>
+        </Stack>
         <YourPractice />
         <TrickOfTheWeek />
-        <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
-          <OrganizeSection />
-          <PracticeSection />
-          <LearnSection />
-        </SimpleGrid>
+        <TrySiteswap />
+        <CommunityLists />
         <FromTheBlog />
       </Stack>
     </Container>
@@ -93,5 +123,6 @@ export function HomePage() {
   const me = useCurrentUser()
   // Briefly, rather than the pitch flashing up before a returning juggler's home.
   if (me.isLoading) return <JugglingLoader message={t('common.loading')} />
-  return me.data ? <SignedInHome /> : <LandingPage />
+  if (!me.data) return <LandingPage />
+  return <SignedInHome name={me.data.isGuest ? null : me.data.username} />
 }

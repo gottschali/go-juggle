@@ -1,12 +1,9 @@
-import { Anchor, Grid, Group, List, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Anchor, Group, List, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { OnwardIcon, type Icon } from '../../icons'
 import { helpTopicOf } from '../../lib/help'
 import { HelpPreview } from '../HelpPreview'
-import { JugglingLoader, JugglingLoaderSuspense } from '../JugglingLoader'
-import { useTranslation } from 'react-i18next'
-import { loadingText } from '../../lib/translationText'
 
 /**
  * A link inside a section's text: in-app through the router, anything else
@@ -31,10 +28,7 @@ export function SectionLink({ to, children }: { to: string; children: ReactNode 
 
 /**
  * One of the landing page's sections: an icon, a title (a link where the
- * section has a page), what it offers as a short list, and optionally a
- * preview of it beside the card, below it on a phone. The preview is
- * suspended on its own, so a lazily imported one does not hold up the text,
- * and mounted only once it comes near the screen (NearScreen).
+ * section has a page), and what it offers as a short list.
  *
  * For a mini app's own page use MiniAppPage; this is a pointer to it.
  */
@@ -45,7 +39,6 @@ export function LandingSection({
   intro,
   children,
   onward,
-  preview,
 }: {
   icon: Icon
   title: string
@@ -57,10 +50,8 @@ export function LandingSection({
   children: ReactNode
   /** A last link on to more, under the list. */
   onward?: { label: string; to: string }
-  preview?: ReactNode
 }) {
-  const { t } = useTranslation()
-  const card = (
+  return (
     <Paper p="lg" radius="lg">
       <Stack gap="sm">
         <Group gap="sm" wrap="nowrap">
@@ -95,50 +86,5 @@ export function LandingSection({
         ) : null}
       </Stack>
     </Paper>
-  )
-  if (!preview) return card
-  return (
-    <Grid>
-      <Grid.Col span={{ base: 12, md: 6 }}>{card}</Grid.Col>
-      <Grid.Col span={{ base: 12, md: 6 }}>
-        <NearScreen placeholder={<JugglingLoader message={loadingText(t('landing.preview'))} />}>
-          <JugglingLoaderSuspense message={loadingText(t('landing.preview'))}>
-            {preview}
-          </JugglingLoaderSuspense>
-        </NearScreen>
-      </Grid.Col>
-    </Grid>
-  )
-}
-
-/**
- * Its children, mounted once they come within a screen's reach and kept
- * from then on; the placeholder until then. The previews are the landing
- * page's heaviest part, and on a phone they are all below the fold: this
- * keeps them out of the page's first render, and its load.
- */
-function NearScreen({ placeholder, children }: { placeholder: ReactNode; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(false)
-  useEffect(() => {
-    if (near || !ref.current) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) setNear(true)
-      },
-      { rootMargin: '200px' },
-    )
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [near])
-  return <div ref={ref}>{near ? children : placeholder}</div>
-}
-
-/** A caption under a preview, saying what it is (and that it is an example). */
-export function PreviewCaption({ children }: { children: ReactNode }) {
-  return (
-    <Text size="xs" c="dimmed" ta="center">
-      {children}
-    </Text>
   )
 }

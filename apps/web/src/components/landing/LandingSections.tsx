@@ -1,174 +1,287 @@
-import { Anchor, Collapse, List, Text } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
-import { lazy, type ReactNode } from 'react'
 import {
+  Anchor,
+  Collapse,
+  Group,
+  List,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import type { ReactNode } from 'react'
+import { apiDocsUrl } from '../../api/client'
+import {
+  AnimatorIcon,
+  ApiDocsIcon,
+  AudioCounterIcon,
+  ChangelogIcon,
+  CodeIcon,
+  DownloadIcon,
   ElsewhereIcon,
-  PhilosophyIcon,
+  FilterIcon,
+  GeneratorIcon,
+  GoalIcon,
+  GoJuggleIcon,
+  KeyboardIcon,
+  LocalDeviceIcon,
+  LoveIcon,
+  MilestoneIcon,
+  OfflineIcon,
+  PendingSyncIcon,
+  PlanIcon,
+  PlzIcon,
   PracticeLogIcon,
-  SiteswapToolsIcon,
+  PrivacyIcon,
+  ProfileIcon,
+  ProgressionIcon,
+  PublicIcon,
+  ReviewIcon,
+  SearchIcon,
+  SiteswapGameIcon,
+  SiteswapIcon,
+  SmartwatchIcon,
+  StreakIcon,
+  TagIcon,
+  TemplateIcon,
+  TimerIcon,
+  TransformIcon,
+  TrickGraphIcon,
   TrickLibraryIcon,
+  TrickListsIcon,
+  UpNextIcon,
+  UploadIcon,
+  VideoTrackerIcon,
+  AboutIcon,
+  type Icon,
 } from '../../icons'
-import { helpHref, siteswapInfoHref } from '../../lib/routes'
+import { blogPostHref, helpHref } from '../../lib/routes'
+import { repoUrl } from '../BuildInfo'
+import { BallPropIcon, ClubPropIcon, RingPropIcon } from '../PropIcons'
+import { KofiButton } from '../KofiEmbed'
 import { LandingSection, SectionLink } from './LandingSection'
 import { useTranslation, Trans } from 'react-i18next'
 
-// The previews are pictures of the tools, not the tools, but they still
-// draw with Mantine components and the animator: their own chunk, after
-// the text.
-const OrganizePreview = lazy(() =>
-  import('./LandingPreviews').then((m) => ({ default: m.OrganizePreview })),
-)
-const PracticePreview = lazy(() =>
-  import('./LandingPreviews').then((m) => ({ default: m.PracticePreview })),
-)
-const LearnPreview = lazy(() =>
-  import('./LandingPreviews').then((m) => ({ default: m.LearnPreview })),
-)
-
-interface SectionProps {
-  /** Show the section's preview beside it (the signed-out landing page does). */
-  withPreview?: boolean
+/** One thing Go Juggle offers: its icons, what it is, and where to read on. */
+interface Feature {
+  icons: Icon[]
+  label: ReactNode
+  /** An in-app path, or an http(s) address opened in a new tab. */
+  to?: string
+  /** A plain link off the app, such as the API docs the server serves. */
+  href?: string
 }
 
-/** The trick library and lists. */
-export function OrganizeSection({ withPreview }: SectionProps) {
+/**
+ * A feature as a line: its icons in a column of their own, as wide as the
+ * card's most icons (iconSlots), then what it is.
+ */
+function FeatureLine({ icons, label, to, href, iconSlots }: Feature & { iconSlots: number }) {
+  return (
+    <Group gap="sm" wrap="nowrap" align="center">
+      <Group
+        gap={4}
+        wrap="nowrap"
+        w={iconSlots * 30 + (iconSlots - 1) * 4}
+        justify="flex-end"
+        style={{ flexShrink: 0 }}
+      >
+        {icons.map((FeatureIcon, i) => (
+          <ThemeIcon key={i} size={30} radius="md" variant="light">
+            <FeatureIcon size={18} />
+          </ThemeIcon>
+        ))}
+      </Group>
+      <Text size="sm">
+        {to ? (
+          <SectionLink to={to}>{label}</SectionLink>
+        ) : href ? (
+          <Anchor href={href} inherit>
+            {label}
+          </Anchor>
+        ) : (
+          label
+        )}
+      </Text>
+    </Group>
+  )
+}
+
+/** A card of features, under a title where it has one. */
+function FeatureCard({ title, features }: { title?: string; features: Feature[] }) {
+  const iconSlots = Math.max(...features.map((f) => f.icons.length))
+  return (
+    <Paper p="lg" radius="lg">
+      <Stack gap="sm">
+        {title ? (
+          <Title order={2} size="h3">
+            {title}
+          </Title>
+        ) : null}
+        {features.map((feature, i) => (
+          <FeatureLine key={i} {...feature} iconSlots={iconSlots} />
+        ))}
+      </Stack>
+    </Paper>
+  )
+}
+
+/** What Go Juggle is made of: the notebook, the siteswap tools and the newer tools. */
+export function PillarsSection() {
   const { t } = useTranslation()
   return (
-    <LandingSection
-      icon={TrickLibraryIcon}
+    <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
+      <FeatureCard
+        title={t('landing.pillars.notebook')}
+        features={[
+          { icons: [TrickListsIcon], label: t('common.trickLists'), to: '/apps/lists' },
+          {
+            icons: [TrickLibraryIcon],
+            label: t('landing.pillars.organizeLibrary'),
+            to: '/apps/tricks',
+          },
+          {
+            icons: [PracticeLogIcon],
+            label: t('landing.pillars.logPractice'),
+            to: '/apps/practice-log',
+          },
+        ]}
+      />
+      <FeatureCard
+        title={t('landing.pillars.siteswapTools')}
+        features={[
+          { icons: [GeneratorIcon], label: t('landing.pillars.generator'), to: '/apps/generator' },
+          {
+            icons: [TransformIcon],
+            label: t('landing.pillars.transformations'),
+            to: '/apps/transform',
+          },
+          { icons: [AnimatorIcon], label: t('landing.pillars.animation'), to: '/apps/animator' },
+          { icons: [SiteswapIcon], label: t('landing.pillars.notations'), to: '/apps/info' },
+        ]}
+      />
+      <FeatureCard
+        title={t('landing.pillars.modernTools')}
+        features={[
+          {
+            icons: [VideoTrackerIcon],
+            label: t('landing.pillars.videoAnalysis'),
+            to: '/apps/video',
+          },
+          {
+            icons: [AudioCounterIcon],
+            label: t('landing.pillars.audioTracker'),
+            to: '/apps/audio',
+          },
+          { icons: [SmartwatchIcon], label: t('landing.pillars.smartwatch'), to: '/watch' },
+        ]}
+      />
+    </SimpleGrid>
+  )
+}
+
+/** The many ways to use it: take the parts you need. */
+export function YourWaySection() {
+  const { t } = useTranslation()
+  return (
+    <FeatureCard
+      features={[
+        { icons: [ProgressionIcon], label: t('landing.yourWay.beginnersAdvanced') },
+        {
+          icons: [BallPropIcon, ClubPropIcon, RingPropIcon],
+          label: t('landing.yourWay.favoriteProp'),
+        },
+        { icons: [LocalDeviceIcon, PendingSyncIcon], label: t('landing.yourWay.devicesSynced') },
+        { icons: [PrivacyIcon], label: t('landing.yourWay.privacy'), to: '/privacy' },
+        { icons: [OfflineIcon], label: t('landing.yourWay.offline') },
+        { icons: [DownloadIcon], label: t('landing.yourWay.install'), to: helpHref('install') },
+      ]}
+    />
+  )
+}
+
+/** Keeping a library: sharing it, finding things again, and seeing it whole. */
+export function OrganizeSection() {
+  const { t } = useTranslation()
+  return (
+    <FeatureCard
       title={t('landing.sections.organize')}
-      to="/apps/tricks"
-      preview={withPreview ? <OrganizePreview /> : null}
-    >
-      <List.Item>
-        <Trans i18nKey="landing.sections.explorePublicLists">
-          Explore public <SectionLink to="/apps/lists">lists</SectionLink>, such as the Library of
-          Juggling, or create your own
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.createCopyShare">
-          Create, <SectionLink to={helpHref('tricks', 'copying-a-trick')}>copy</SectionLink> and
-          share <SectionLink to="/apps/tricks">tricks</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.filterSearchTag">
-          <SectionLink to={helpHref('tricks', 'searching-and-filtering')}>
-            Filter, search
-          </SectionLink>{' '}
-          and <SectionLink to={helpHref('tags')}>tag</SectionLink> your library
-        </Trans>
-      </List.Item>
-    </LandingSection>
+      features={[
+        {
+          icons: [ProfileIcon, PublicIcon],
+          label: t('landing.organize.profile'),
+          to: helpHref('tricks', 'community'),
+        },
+        { icons: [PlzIcon], label: t('landing.organize.map'), to: blogPostHref('juggling-map') },
+        {
+          icons: [TagIcon, FilterIcon],
+          label: t('landing.organize.advanced'),
+          to: helpHref('tags'),
+        },
+        { icons: [UploadIcon, DownloadIcon], label: t('landing.organize.importExport') },
+        { icons: [SearchIcon], label: t('landing.organize.find'), to: '/apps/tricks' },
+        { icons: [TrickGraphIcon, ProgressionIcon], label: t('landing.organize.graphs') },
+      ]}
+    />
   )
 }
 
-/** The practice log, plans, goals and spaced repetition. */
-export function PracticeSection({ withPreview }: SectionProps) {
+/** Training: goals, plans, timing and keeping every trick in shape. */
+export function TrainingSection() {
   const { t } = useTranslation()
   return (
-    <LandingSection
-      icon={PracticeLogIcon}
+    <FeatureCard
       title={t('common.practice')}
-      to="/apps/practice-log"
-      preview={withPreview ? <PracticePreview /> : null}
-    >
-      <List.Item>
-        <Trans i18nKey="landing.sections.logPracticeSessions">
-          <SectionLink to={helpHref('practice')}>Log</SectionLink> your practice sessions
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.createTrainingPlans">
-          Create <SectionLink to={helpHref('plans')}>training plans and routines</SectionLink> for
-          your sessions
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.workTowardsGoals">
-          Work towards your <SectionLink to={helpHref('goals')}>goals</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>{t('landing.sections.seeProgressYear')}</List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.playSiteswapGame">
-          <SectionLink to="/apps/game">Play the Siteswap Game</SectionLink>: juggle siteswaps with
-          your keyboard or fingers, no balls needed
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.spacedRepetitionKeeps">
-          <SectionLink to={helpHref('plans', 'spaced-repetition')}>Spaced repetition</SectionLink>{' '}
-          keeps your whole trick inventory in shape
-        </Trans>
-      </List.Item>
-    </LandingSection>
+      features={[
+        { icons: [GoalIcon], label: t('landing.training.goals'), to: helpHref('goals') },
+        { icons: [MilestoneIcon], label: t('landing.training.badges') },
+        {
+          icons: [PlanIcon, StreakIcon],
+          label: t('landing.training.streak'),
+          to: helpHref('plans'),
+        },
+        { icons: [TimerIcon], label: t('landing.training.endurance'), to: helpHref('practice') },
+        { icons: [ProgressionIcon], label: t('landing.training.progress') },
+        {
+          icons: [UpNextIcon],
+          label: t('landing.training.queue'),
+          to: helpHref('plans', 'up-next'),
+        },
+        {
+          icons: [ReviewIcon],
+          label: t('landing.training.suggests'),
+          to: helpHref('plans', 'spaced-repetition'),
+        },
+        {
+          icons: [TemplateIcon],
+          label: t('landing.training.templates'),
+          to: helpHref('plans', 'routines'),
+        },
+      ]}
+    />
   )
 }
 
-/** The siteswap tools. */
-export function LearnSection({ withPreview }: SectionProps) {
+/** Who makes Go Juggle and how, and the ways in beside the web app. */
+export function AboutProjectSection() {
   const { t } = useTranslation()
   return (
-    <LandingSection
-      icon={SiteswapToolsIcon}
-      title={t('landing.sections.learn')}
-      to="/apps/siteswap"
-      onward={{ label: t('landing.sections.siteswapTools'), to: '/apps/siteswap' }}
-      preview={withPreview ? <LearnPreview /> : null}
-    >
-      <List.Item>
-        <Trans i18nKey="landing.sections.seeWhatPattern">
-          See what a pattern is made of with{' '}
-          <SectionLink to="/apps/info">Siteswap Info</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.generatePatternsFew">
-          <SectionLink to="/apps/generator">Generate</SectionLink> patterns from a few constraints
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.animatePattern">
-          <SectionLink to={siteswapInfoHref('531')}>Animate</SectionLink> any pattern
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.walkStateGraph">
-          Walk its <SectionLink to="/apps/graph">state graph</SectionLink> or{' '}
-          <SectionLink to="/apps/transition-grid">transition grid</SectionLink>, or lay it out as{' '}
-          <SectionLink to="/apps/cards">juggling cards</SectionLink>
-        </Trans>
-      </List.Item>
-    </LandingSection>
-  )
-}
-
-/** Who makes Go Juggle, and how. */
-export function PhilosophySection() {
-  const { t } = useTranslation()
-  return (
-    <LandingSection icon={PhilosophyIcon} title={t('landing.sections.philosophy')} to="/about">
-      <List.Item>
-        <Trans i18nKey="landing.sections.builtJugglerOther">
-          Built <SectionLink to="/about">by a juggler</SectionLink> for other jugglers
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.respectsPrivacy">
-          Respects your <SectionLink to="/privacy">privacy</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.activelyDevelopedMany">
-          <SectionLink to="/changelog">Actively developed</SectionLink>, with many new features
-          planned
-        </Trans>
-      </List.Item>
-      <List.Item>{t('landing.sections.freeUse')}</List.Item>
-      <List.Item>{t('landing.sections.cleanFriendlyInterface')}</List.Item>
-    </LandingSection>
+    <FeatureCard
+      title={t('landing.about.title')}
+      features={[
+        { icons: [GoJuggleIcon], label: t('landing.about.free') },
+        { icons: [CodeIcon], label: t('landing.about.openSource'), to: repoUrl },
+        { icons: [ChangelogIcon], label: t('landing.about.maintained'), to: '/changelog' },
+        { icons: [LoveIcon], label: t('landing.about.love'), to: '/about' },
+        { icons: [AboutIcon], label: t('landing.about.ai') },
+        { icons: [KeyboardIcon], label: t('landing.about.cli'), to: repoUrl },
+        { icons: [ApiDocsIcon], label: t('landing.about.api'), href: apiDocsUrl },
+        { icons: [SiteswapGameIcon], label: t('landing.about.game'), to: '/apps/game' },
+        { icons: [], label: <KofiButton size="sm" /> },
+      ]}
+    />
   )
 }
 
