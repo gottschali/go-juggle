@@ -1,5 +1,6 @@
 import {
   Anchor,
+  Box,
   Collapse,
   Group,
   List,
@@ -11,9 +12,11 @@ import {
   Title,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { apiDocsUrl } from '../../api/client'
 import {
+  AiAssistedIcon,
   AnimatorIcon,
   ApiDocsIcon,
   AudioCounterIcon,
@@ -30,6 +33,8 @@ import {
   LoveIcon,
   MilestoneIcon,
   OfflineIcon,
+  OnwardIcon,
+  OpenInIcon,
   PendingSyncIcon,
   PlanIcon,
   PlzIcon,
@@ -54,10 +59,13 @@ import {
   UpNextIcon,
   UploadIcon,
   VideoTrackerIcon,
-  AboutIcon,
+  YouTubeIcon,
+  InstagramIcon,
   type Icon,
 } from '../../icons'
+import { helpTopicOf } from '../../lib/help'
 import { blogPostHref, helpHref } from '../../lib/routes'
+import { HelpPreview } from '../HelpPreview'
 import { repoUrl } from '../BuildInfo'
 import { BallPropIcon, ClubPropIcon, RingPropIcon } from '../PropIcons'
 import { KofiButton } from '../KofiEmbed'
@@ -75,43 +83,83 @@ interface Feature {
 }
 
 /**
- * A feature as a line: its icons in a column of their own, as wide as the
- * card's most icons (iconSlots), then what it is.
+ * A feature as a line: its icons, then what it is. The icons share one
+ * slot, so every line's text starts in the same place: one icon fills it,
+ * two or three sit in it smaller, side by side or as a triangle.
  */
-function FeatureLine({ icons, label, to, href, iconSlots }: Feature & { iconSlots: number }) {
+function FeatureLine({ icons, label, to, href }: Feature) {
+  const iconSize = icons.length > 1 ? 14 : 22
   return (
     <Group gap="sm" wrap="nowrap" align="center">
-      <Group
-        gap={4}
-        wrap="nowrap"
-        w={iconSlots * 30 + (iconSlots - 1) * 4}
-        justify="flex-end"
-        style={{ flexShrink: 0 }}
-      >
-        {icons.map((FeatureIcon, i) => (
-          <ThemeIcon key={i} size={30} radius="md" variant="light">
-            <FeatureIcon size={18} />
-          </ThemeIcon>
-        ))}
-      </Group>
+      <ThemeIcon size={32} variant="transparent" style={{ flexShrink: 0 }}>
+        <Box
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${Math.min(icons.length, 2)}, ${iconSize}px)`,
+            gap: 2,
+            justifyItems: 'center',
+          }}
+        >
+          {icons.map((FeatureIcon, i) => (
+            <Box
+              key={i}
+              component="span"
+              display="flex"
+              // A third icon sits centred under the first two.
+              style={i === 2 ? { gridColumn: '1 / span 2' } : undefined}
+            >
+              <FeatureIcon size={iconSize} />
+            </Box>
+          ))}
+        </Box>
+      </ThemeIcon>
       <Text size="sm">
-        {to ? (
-          <SectionLink to={to}>{label}</SectionLink>
-        ) : href ? (
-          <Anchor href={href} inherit>
-            {label}
-          </Anchor>
-        ) : (
-          label
-        )}
+        {label}
+        <FeatureLink to={to} href={href} label={label} />
       </Text>
     </Group>
   )
 }
 
+/**
+ * Where a feature line leads, as a small arrow after its text: on to an
+ * in-app page (previewing a help article on hover), or out to another site
+ * in a new tab. Named by the feature, since the arrow alone says nothing.
+ */
+function FeatureLink({ to, href, label }: { to?: string; href?: string; label: ReactNode }) {
+  const target = to ?? href
+  if (!target) return null
+  const name = typeof label === 'string' ? label : undefined
+  const external = /^https?:/.test(target) || Boolean(href)
+  const arrow = external ? <OpenInIcon size={14} /> : <OnwardIcon size={14} />
+  const link = external ? (
+    <Anchor
+      href={target}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={name}
+      className="no-external-indicator"
+      ml={6}
+      style={{ verticalAlign: 'middle' }}
+    >
+      {arrow}
+    </Anchor>
+  ) : (
+    <Anchor
+      component={Link}
+      to={target}
+      aria-label={name}
+      ml={6}
+      style={{ verticalAlign: 'middle' }}
+    >
+      {arrow}
+    </Anchor>
+  )
+  return external ? link : <HelpPreview topic={helpTopicOf(target) ?? ''}>{link}</HelpPreview>
+}
+
 /** A card of features, under a title where it has one. */
 function FeatureCard({ title, features }: { title?: string; features: Feature[] }) {
-  const iconSlots = Math.max(...features.map((f) => f.icons.length))
   return (
     <Paper p="lg" radius="lg">
       <Stack gap="sm">
@@ -121,7 +169,7 @@ function FeatureCard({ title, features }: { title?: string; features: Feature[] 
           </Title>
         ) : null}
         {features.map((feature, i) => (
-          <FeatureLine key={i} {...feature} iconSlots={iconSlots} />
+          <FeatureLine key={i} {...feature} />
         ))}
       </Stack>
     </Paper>
@@ -194,7 +242,11 @@ export function YourWaySection() {
           label: t('landing.yourWay.favoriteProp'),
         },
         { icons: [LocalDeviceIcon, PendingSyncIcon], label: t('landing.yourWay.devicesSynced') },
-        { icons: [PrivacyIcon], label: t('landing.yourWay.privacy'), to: '/privacy' },
+        {
+          icons: [PrivacyIcon, YouTubeIcon, InstagramIcon],
+          label: t('landing.yourWay.privacy'),
+          to: '/privacy',
+        },
         { icons: [OfflineIcon], label: t('landing.yourWay.offline') },
         { icons: [DownloadIcon], label: t('landing.yourWay.install'), to: helpHref('install') },
       ]}
@@ -275,8 +327,8 @@ export function AboutProjectSection() {
         { icons: [CodeIcon], label: t('landing.about.openSource'), to: repoUrl },
         { icons: [ChangelogIcon], label: t('landing.about.maintained'), to: '/changelog' },
         { icons: [LoveIcon], label: t('landing.about.love'), to: '/about' },
-        { icons: [AboutIcon], label: t('landing.about.ai') },
-        { icons: [KeyboardIcon], label: t('landing.about.cli'), to: repoUrl },
+        { icons: [AiAssistedIcon], label: t('landing.about.ai') },
+        { icons: [KeyboardIcon], label: t('landing.about.cli') },
         { icons: [ApiDocsIcon], label: t('landing.about.api'), href: apiDocsUrl },
         { icons: [SiteswapGameIcon], label: t('landing.about.game'), to: '/apps/game' },
         { icons: [], label: <KofiButton size="sm" /> },

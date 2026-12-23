@@ -15,7 +15,6 @@ import {
 } from '../components/landing/LandingSections'
 import { TrickOfTheWeek } from '../components/landing/TrickOfTheWeek'
 import { TrySiteswap } from '../components/landing/TrySiteswap'
-import { LoginButton } from '../components/LoginButton'
 import { YourPractice } from '../components/YourPractice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useTranslation } from 'react-i18next'
@@ -48,12 +47,9 @@ function LandingPage() {
             {t('landing.home.goJuggleSwiss')}
           </Text>
           <Group gap="sm">
-            <LoginButton
-              label={t('landing.home.createFreeAccount')}
-              mode="register"
-              size="md"
-              variant="filled"
-            />
+            <Button component={Link} to="/apps/lists" size="md" variant="light">
+              {t('landing.home.exploreTricksLists')}
+            </Button>
             <Button component={Link} to="/apps/siteswap" size="md" variant="light">
               {t('landing.home.exploreSiteswaps')}
             </Button>

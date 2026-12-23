@@ -17,7 +17,7 @@ export const AYear: Story = {
     await expect(
       await canvas.findByRole('img', { name: 'Practice activity calendar' }),
     ).toBeVisible()
-    await expect(canvas.getByText('4')).toBeVisible()
+    await expect(canvas.getByText('4 day streak')).toBeVisible()
   },
 }
 

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import { PracticeStreak } from './PracticeStreak'
 
 const meta = {
@@ -13,8 +13,10 @@ type Story = StoryObj<typeof meta>
 /** Practiced today: the streak is safe. */
 export const PracticedToday: Story = {
   args: { streak: { current: 4, longest: 21, practicedToday: true } },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText('Practiced today.', { exact: false })).toBeVisible()
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.hover(canvas.getByText('4 day streak'))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Practiced today. Longest: 21 days.')).toBeVisible()
   },
 }
 
@@ -23,7 +25,7 @@ export const AtRisk: Story = {
   args: { streak: { current: 3, longest: 21, practicedToday: false } },
 }
 
-/** No streak: the nudge to start one. */
+/** No streak: the flame is out, and the tooltip nudges to start one. */
 export const NoStreak: Story = {
   args: { streak: { current: 0, longest: 1, practicedToday: false } },
 }
