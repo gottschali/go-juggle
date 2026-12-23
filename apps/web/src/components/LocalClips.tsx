@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   CameraIcon,
+  LocalDeviceIcon,
   GalleryIcon,
   PasteIcon,
   YouTubeIcon,
@@ -15,6 +16,7 @@ import {
 import { clipQueries, deleteClip, type LocalClip } from '../lib/localClips'
 import { formatSessionDateTime } from '../lib/practiceSession'
 import { formatClock } from '../lib/duration'
+import { StatusMark } from './StatusMark'
 import { ClipEditor } from './ClipEditor'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 
@@ -101,11 +103,6 @@ export function LocalClips({
         </Menu.Dropdown>
       </Menu>
       {clips.isError && <Text size="sm">{t('clips.unavailable')}</Text>}
-      {!!clips.data?.length && (
-        <Text size="xs" c="dimmed">
-          {t('clips.onDevice')}
-        </Text>
-      )}
       {clips.data?.map((clip) => {
         const label = clip.label || formatSessionDateTime(clip.savedAt)
         const remove = t('clips.delete', { label })
@@ -115,7 +112,6 @@ export function LocalClips({
               variant="subtle"
               size="sm"
               px={4}
-              maw="calc(100% - 40px)"
               miw={0}
               leftSection={<PlayIcon size={16} />}
               onClick={() => setSelected({ video: clip.video, previous: clip })}
@@ -129,6 +125,7 @@ export function LocalClips({
                     })}
               </Text>
             </Button>
+            <StatusMark icon={LocalDeviceIcon}>{t('clips.device')}</StatusMark>
             <Tooltip label={remove}>
               <ActionIcon aria-label={remove} onClick={() => setRemoving(clip)}>
                 <DeleteIcon size={16} />

@@ -14,7 +14,9 @@ import {
 } from '@mantine/core'
 import { matches, useForm } from '@mantine/form'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
-import { DeleteIcon } from '../icons'
+import { DeleteIcon, PublicIcon } from '../icons'
+import { PrivateMark } from './PrivateMark'
+import { StatusMark } from './StatusMark'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { LocalClips, type PasteAction } from './LocalClips'
@@ -109,6 +111,11 @@ function LinkItem({
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey }),
   })
+  const status = link.private ? (
+    <PrivateMark />
+  ) : (
+    <StatusMark icon={PublicIcon}>{t('common.public')}</StatusMark>
+  )
   const removeButton = editable ? (
     <>
       <Tooltip label={t('tricks.links.removeLink')}>
@@ -149,6 +156,7 @@ function LinkItem({
           <Text size="xs" c="dimmed" truncate>
             {link.label ?? link.url}
           </Text>
+          {status}
           {removeButton}
         </Group>
       </Stack>
@@ -186,23 +194,21 @@ function LinkItem({
       ? t('tricks.links.atTime', { title, time: cue })
       : title
   const external = (
-    <Anchor
-      href={media ? videoStartUrl(link.url, link.startSeconds) : link.url}
-      target="_blank"
-      rel="nofollow noopener noreferrer"
-      size="sm"
-      truncate
-    >
-      {displayTitle}
-    </Anchor>
+    <Group gap={4} wrap="nowrap">
+      <Anchor
+        href={media ? videoStartUrl(link.url, link.startSeconds) : link.url}
+        target="_blank"
+        rel="nofollow noopener noreferrer"
+        size="sm"
+        truncate
+      >
+        {displayTitle}
+      </Anchor>
+      {status}
+      {!media && removeButton}
+    </Group>
   )
-  if (!media)
-    return (
-      <Group gap={4} wrap="nowrap">
-        {external}
-        {removeButton}
-      </Group>
-    )
+  if (!media) return external
   return (
     <Stack gap={2}>
       {instagram ? (
@@ -211,6 +217,7 @@ function LinkItem({
           kind={instagram.kind}
           postId={instagram.postId}
           title={displayTitle}
+          status={status}
         />
       ) : youtube ? (
         <YouTubeEmbed
@@ -219,9 +226,10 @@ function LinkItem({
           short={youtube.short}
           startSeconds={startSeconds}
           title={displayTitle}
+          status={status}
         />
       ) : direct ? (
-        <DirectVideoEmbed {...direct} title={displayTitle} />
+        <DirectVideoEmbed {...direct} title={displayTitle} status={status} />
       ) : (
         external
       )}
