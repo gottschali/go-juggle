@@ -199,7 +199,9 @@ func serveApp(files http.FileSystem) http.Handler {
 			return
 		}
 		if isFile(files, path) {
-			server.ServeHTTP(w, r)
+			if !serveBrotli(w, r, files, path) {
+				server.ServeHTTP(w, r)
+			}
 			return
 		}
 		if filepath.Ext(path) != "" || strings.HasPrefix(path, "/static/") || !isFile(files, "/index.html") {
