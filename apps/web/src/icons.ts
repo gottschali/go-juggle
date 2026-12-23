@@ -321,7 +321,6 @@ export { ChartScatterIcon as AnalyseIcon } from '@phosphor-icons/react/dist/icon
 /** Drawing on a picture, like a coach. */
 export { PaintBrushIcon as PaintIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
 /** Marking the part of a picture to keep. */
-export { EyeSlashIcon as HideVideoIcon } from '@phosphor-icons/react/dist/icons/EyeSlash'
 export { CropIcon } from '@phosphor-icons/react/dist/icons/Crop'
 export { DeviceMobileIcon as LocalDeviceIcon } from '@phosphor-icons/react/dist/icons/DeviceMobile'
 export { DeviceMobileIcon as PortraitVideoIcon } from '@phosphor-icons/react/dist/icons/DeviceMobile'

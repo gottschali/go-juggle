@@ -49,7 +49,7 @@ export const InstagramMedia: Story = {
     )
     const autoLoad = localStorage.getItem('instagram-auto-load') === 'true'
     await expect(
-      canvas.getAllByRole('button', { name: autoLoad ? /Hide video/ : /Load the video/ }),
+      canvas.getAllByRole('button', { name: autoLoad ? /Collapse video/ : /Load the video/ }),
     ).toHaveLength(2)
     await userEvent.click((await canvas.findAllByRole('button', { name: /Video options for/ }))[0])
     await expect(
