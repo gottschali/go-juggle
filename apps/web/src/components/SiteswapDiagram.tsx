@@ -66,7 +66,7 @@ export interface SiteswapDiagramProps {
   colorBy?: DiagramColorBy
   /** Ordered picked sites (at most two), marked with their pick order. */
   selection?: number[]
-  /** When set, the beats are clickable; omit for a read-only view. */
+  /** When set, the beats are clickable, and on a line their throws too; omit for a read-only view. */
   onPickSite?: (site: number) => void
   /** Animation of a landing-site swap: the arcs glide between the old and new heights (one row only). */
   anim?: SwapAnimation | null
@@ -246,11 +246,19 @@ function LineDiagram({
             const height =
               slide?.progress === 1 ? slidHeight(t, slide.hand, model.step) : Math.round(p.height)
             const cross = slide?.progress === 1 && model.step === 1 && t.hand !== t.to
+            // A throw picks its beat's site too, a bigger target than the beat
+            // (the beat's own button is the one for the keyboard).
+            const pick =
+              interactive && t.beat >= 0 && t.beat < model.beats
+                ? () => onPickSite(t.beat % period)
+                : undefined
             return (
               <g
                 key={`throw-${p.index}`}
                 opacity={lit ? 1 : 0.18}
                 onPointerEnter={() => setHovered(t.orbit)}
+                onClick={pick}
+                style={pick ? { cursor: 'pointer' } : undefined}
               >
                 <path d={path} fill="none" stroke="transparent" strokeWidth="14" />
                 <path

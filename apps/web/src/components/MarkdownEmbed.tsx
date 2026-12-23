@@ -12,6 +12,7 @@ import { PatternPreview } from './PatternPreview'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { SiteswapSwaps } from './SiteswapSwaps'
 import { useTranslation } from 'react-i18next'
 
 /** The link from an embed on to the pattern's full Siteswap Info page. */
@@ -74,7 +75,8 @@ function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
 /**
  * A siteswap shown live inside a Markdown document, where the document's
  * fence asked for one (lib/markdown's embedKinds): its animation, its
- * ladder diagram, or the info table with an input to try others. Framed,
+ * ladder diagram, the info table with an input to try others, or a diagram
+ * whose landing sites the reader swaps. Framed,
  * so it reads as something to look at or play with, not as text.
  */
 export default function MarkdownEmbed({
@@ -84,7 +86,7 @@ export default function MarkdownEmbed({
 }: {
   kind: EmbedKind
   pattern: string
-  /** The fence's `key=value` words as a query string, for the animator. */
+  /** The fence's `key=value` words as a query string, for the animator and swaps. */
   options?: string
 }) {
   return (
@@ -95,6 +97,11 @@ export default function MarkdownEmbed({
         <AnimatorEmbed pattern={pattern} options={options} />
       ) : kind === 'ladder' || kind === 'causal' ? (
         <SiteswapDiagramCard pattern={pattern} kind={kind} />
+      ) : kind === 'swaps' ? (
+        <SiteswapSwaps
+          pattern={pattern}
+          frozen={new URLSearchParams(options).get('frozen') === 'true'}
+        />
       ) : (
         <SiteswapInfoEmbed pattern={pattern} />
       )}
