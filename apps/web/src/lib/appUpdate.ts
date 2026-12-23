@@ -5,10 +5,14 @@
 // loaded, though, as does one the cache answered because the network did
 // not: an installed app resumed from the background may never be reloaded.
 // So the page compares its version with the deployed one (version.json,
-// written by the build) and offers to reload.
+// written by the build): it offers to reload, and switches by itself at the
+// next page change (updateOnPageChange).
 
 const container = () =>
   typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker : null
+
+/** The newer version a check found deployed, if one did. */
+let newerVersion: string | undefined
 
 /** The deployed build's version, asked of the server (never a cache). */
 async function deployedVersion(): Promise<string> {
@@ -34,7 +38,10 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
   const registration = await container()?.getRegistration()
   if (!registration) return 'no-service-worker'
   void registration.update().catch(() => {})
-  return (await deployedVersion()) === __APP_VERSION__ ? 'current' : 'available'
+  const deployed = await deployedVersion()
+  if (deployed === __APP_VERSION__) return 'current'
+  newerVersion = deployed
+  return 'available'
 }
 
 /** How long a waiting worker gets to take over before the page reloads regardless. */
@@ -63,6 +70,31 @@ export async function applyUpdate(): Promise<void> {
   sw.addEventListener('controllerchange', reload, { once: true })
   setTimeout(reload, TAKEOVER_TIMEOUT_MS)
   registration.waiting.postMessage({ type: 'SKIP_WAITING' })
+}
+
+/** sessionStorage key: the version updateOnPageChange last switched to. */
+const pageChangeKey = 'update-on-page-change'
+
+/**
+ * For the user moving to another page of the app: if a check found a newer
+ * version deployed, loads the new page from it (reloading, and resolving
+ * true) rather than from this one. Nothing is lost then: the page left is
+ * gone anyway, and the new one has nothing on it yet.
+ *
+ * Once per deployed version in a tab, so a reload the cache answered (a
+ * slow network) cannot repeat at every page change.
+ */
+export async function updateOnPageChange(): Promise<boolean> {
+  if (!newerVersion) return false
+  try {
+    if (sessionStorage.getItem(pageChangeKey) === newerVersion) return false
+    sessionStorage.setItem(pageChangeKey, newerVersion)
+  } catch {
+    // Storage blocked: no switching, rather than risk switching for ever.
+    return false
+  }
+  await applyUpdate()
+  return true
 }
 
 /** sessionStorage key prefix: the paths updateForMissingPage has already tried. */

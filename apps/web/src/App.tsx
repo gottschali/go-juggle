@@ -43,6 +43,7 @@ import { HeaderNotifications } from './components/NotificationsMenu'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
 import { useAppBadge } from './hooks/useAppBadge'
+import { useUpdateOnPageChange } from './hooks/useUpdateOnPageChange'
 import { startBadgeSync, stopBadgeSync } from './lib/badgeSync'
 import { renewSubscription } from './lib/push'
 import { useTranslation } from 'react-i18next'
@@ -160,6 +161,7 @@ function App() {
     else if (signedOut) stopBadgeSync().catch(() => {})
   }, [userId, signedOut])
   useAppBadge()
+  useUpdateOnPageChange()
 
   return (
     <ActiveSessionProvider>

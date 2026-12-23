@@ -83,3 +83,54 @@ describe('updateForMissingPage', () => {
     await expect(updateForMissingPage('/apps/new-tool')).resolves.toBe(false)
   })
 })
+
+describe('updateOnPageChange', () => {
+  let reload: ReturnType<typeof vi.fn>
+  // Fresh each test: the module remembers the newer version a check found.
+  let appUpdate: typeof import('./appUpdate')
+
+  beforeEach(async () => {
+    vi.resetModules()
+    appUpdate = await import('./appUpdate')
+    const store = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    })
+    reload = vi.fn()
+    vi.stubGlobal('window', { location: { reload } })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('stays on this version until a check finds a newer one', async () => {
+    stubServiceWorker(true)
+    await expect(appUpdate.updateOnPageChange()).resolves.toBe(false)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('loads the new page from the newer version a check found', async () => {
+    stubServiceWorker(false)
+    vi.stubGlobal('fetch', async () => Response.json({ version: 'next' }))
+    await appUpdate.checkForUpdate()
+    await expect(appUpdate.updateOnPageChange()).resolves.toBe(true)
+    expect(reload).toHaveBeenCalled()
+  })
+
+  it('switches once per version, so a reload the cache answered cannot repeat', async () => {
+    stubServiceWorker(false)
+    vi.stubGlobal('fetch', async () => Response.json({ version: 'next' }))
+    await appUpdate.checkForUpdate()
+    await appUpdate.updateOnPageChange()
+    await expect(appUpdate.updateOnPageChange()).resolves.toBe(false)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays when the check found this version deployed', async () => {
+    stubServiceWorker(false)
+    await appUpdate.checkForUpdate()
+    await expect(appUpdate.updateOnPageChange()).resolves.toBe(false)
+  })
+})
