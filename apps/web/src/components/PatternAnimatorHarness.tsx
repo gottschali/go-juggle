@@ -1,5 +1,6 @@
 import { lowercaseFirst } from '../lib/translationText'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { ShortcutHint } from './ShortcutHint'
 import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 // go-juggle animator -- dev harness
 // Dev-only route mounting @gojuggle/animator-react's <PatternAnimator> with a
@@ -2282,32 +2283,36 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             {/* one line: the view and sound on the left, the transport in the middle, keeping on the right */}
             <Group gap={4} wrap="nowrap">
               <Tooltip label={`${metronome ? 'Metronome off' : 'Metronome on'} (M)`}>
-                <ActionIcon
-                  size="lg"
-                  variant={metronome ? 'filled' : 'subtle'}
-                  aria-label={t('common.metronome')}
-                  aria-pressed={metronome}
-                  onClick={toggleMetronome}
-                >
-                  <MetronomeIcon size={18} />
-                </ActionIcon>
+                <ShortcutHint shortcut="M">
+                  <ActionIcon
+                    size="lg"
+                    variant={metronome ? 'filled' : 'subtle'}
+                    aria-label={t('common.metronome')}
+                    aria-pressed={metronome}
+                    onClick={toggleMetronome}
+                  >
+                    <MetronomeIcon size={18} />
+                  </ActionIcon>
+                </ShortcutHint>
               </Tooltip>
               <Tooltip
                 label={`${layers.traces ? t('animator.harness.hideOrbits') : t('animator.harness.showOrbits')} (O)`}
               >
-                <ActionIcon
-                  size="lg"
-                  variant={layers.traces ? 'filled' : 'subtle'}
-                  aria-label={
-                    layers.traces
-                      ? t('animator.harness.hideOrbits')
-                      : t('animator.harness.showOrbits')
-                  }
-                  aria-pressed={layers.traces}
-                  onClick={toggleOrbits}
-                >
-                  <TrailsIcon size={18} />
-                </ActionIcon>
+                <ShortcutHint shortcut="O">
+                  <ActionIcon
+                    size="lg"
+                    variant={layers.traces ? 'filled' : 'subtle'}
+                    aria-label={
+                      layers.traces
+                        ? t('animator.harness.hideOrbits')
+                        : t('animator.harness.showOrbits')
+                    }
+                    aria-pressed={layers.traces}
+                    onClick={toggleOrbits}
+                  >
+                    <TrailsIcon size={18} />
+                  </ActionIcon>
+                </ShortcutHint>
               </Tooltip>
               {(() => {
                 const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
@@ -2317,14 +2322,16 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   <Tooltip
                     label={`Camera: ${cur.label}. Click for ${next.label.toLowerCase()} (V)`}
                   >
-                    <ActionIcon
-                      size="lg"
-                      aria-label={`Camera: ${cur.label}. Click for the next view.`}
-                      onClick={cycleCamView}
-                    >
-                      {/* what the camera sees, a camera in the corner */}
-                      <CamIcon size={20} />
-                    </ActionIcon>
+                    <ShortcutHint shortcut="V">
+                      <ActionIcon
+                        size="lg"
+                        aria-label={`Camera: ${cur.label}. Click for the next view.`}
+                        onClick={cycleCamView}
+                      >
+                        {/* what the camera sees, a camera in the corner */}
+                        <CamIcon size={20} />
+                      </ActionIcon>
+                    </ShortcutHint>
                   </Tooltip>
                 )
               })()}
@@ -2405,79 +2412,93 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
               <Divider orientation="vertical" />
               <Group gap={0} wrap="nowrap">
                 <Tooltip label="Back one frame (,)">
-                  <ActionIcon
-                    size="sm"
-                    aria-label={t('animator.harness.stepBackFrame')}
-                    onClick={() => stepAnyFrame(-1)}
-                  >
-                    <FrameBackIcon size={14} />
-                  </ActionIcon>
+                  <ShortcutHint shortcut=",">
+                    <ActionIcon
+                      size="sm"
+                      aria-label={t('animator.harness.stepBackFrame')}
+                      onClick={() => stepAnyFrame(-1)}
+                    >
+                      <FrameBackIcon size={14} />
+                    </ActionIcon>
+                  </ShortcutHint>
                 </Tooltip>
                 <Tooltip label="Back one beat (J)">
-                  <ActionIcon
-                    size="lg"
-                    aria-label={t('animator.harness.stepBackBeat')}
-                    onClick={() => stepBeat(-1)}
-                  >
-                    <BeatBackIcon size={18} />
-                  </ActionIcon>
+                  <ShortcutHint shortcut="J">
+                    <ActionIcon
+                      size="lg"
+                      aria-label={t('animator.harness.stepBackBeat')}
+                      onClick={() => stepBeat(-1)}
+                    >
+                      <BeatBackIcon size={18} />
+                    </ActionIcon>
+                  </ShortcutHint>
                 </Tooltip>
               </Group>
               <Tooltip label={`${isPlaying ? t('common.pause') : t('common.play')} (Space or K)`}>
-                <ActionIcon
-                  size="lg"
-                  variant="filled"
-                  aria-label={isPlaying ? t('common.pause') : t('common.play')}
-                  onClick={togglePlay}
-                >
-                  {isPlaying ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
-                </ActionIcon>
+                <ShortcutHint shortcut="K">
+                  <ActionIcon
+                    size="lg"
+                    variant="filled"
+                    aria-label={isPlaying ? t('common.pause') : t('common.play')}
+                    onClick={togglePlay}
+                  >
+                    {isPlaying ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+                  </ActionIcon>
+                </ShortcutHint>
               </Tooltip>
               <Group gap={0} wrap="nowrap">
                 <Tooltip label="Forward one beat (L)">
-                  <ActionIcon
-                    size="lg"
-                    aria-label={t('animator.harness.stepForwardBeat')}
-                    onClick={() => stepBeat(1)}
-                  >
-                    <BeatForwardIcon size={18} />
-                  </ActionIcon>
+                  <ShortcutHint shortcut="L">
+                    <ActionIcon
+                      size="lg"
+                      aria-label={t('animator.harness.stepForwardBeat')}
+                      onClick={() => stepBeat(1)}
+                    >
+                      <BeatForwardIcon size={18} />
+                    </ActionIcon>
+                  </ShortcutHint>
                 </Tooltip>
                 <Tooltip label="Forward one frame (.)">
-                  <ActionIcon
-                    size="sm"
-                    aria-label={t('animator.harness.stepForwardFrame')}
-                    onClick={() => stepAnyFrame(1)}
-                  >
-                    <FrameForwardIcon size={14} />
-                  </ActionIcon>
+                  <ShortcutHint shortcut=".">
+                    <ActionIcon
+                      size="sm"
+                      aria-label={t('animator.harness.stepForwardFrame')}
+                      onClick={() => stepAnyFrame(1)}
+                    >
+                      <FrameForwardIcon size={14} />
+                    </ActionIcon>
+                  </ShortcutHint>
                 </Tooltip>
               </Group>
               <Divider orientation="vertical" />
               {/* recording starts from the menu; while it runs, its stop stays in sight */}
               {recording ? (
                 <Tooltip label="Stop recording, download the video (R)">
-                  <ActionIcon
-                    size="lg"
-                    variant="filled"
-                    color={recordingColor}
-                    aria-label={t('common.stopRecording')}
-                    onClick={stopRecording}
-                  >
-                    <StopIcon size={18} />
-                  </ActionIcon>
+                  <ShortcutHint shortcut="R">
+                    <ActionIcon
+                      size="lg"
+                      variant="filled"
+                      color={recordingColor}
+                      aria-label={t('common.stopRecording')}
+                      onClick={stopRecording}
+                    >
+                      <StopIcon size={18} />
+                    </ActionIcon>
+                  </ShortcutHint>
                 </Tooltip>
               ) : null}
               <Tooltip
                 label={`${isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')} (F)`}
               >
-                <ActionIcon
-                  size="lg"
-                  aria-label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
-                  onClick={toggleFullscreen}
-                >
-                  {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
-                </ActionIcon>
+                <ShortcutHint shortcut="F">
+                  <ActionIcon
+                    size="lg"
+                    aria-label={isFullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
+                    onClick={toggleFullscreen}
+                  >
+                    {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
+                  </ActionIcon>
+                </ShortcutHint>
               </Tooltip>
               {/* in the stage, not a portal, so it shows in full screen too */}
               <Menu position="top-end" withinPortal={false}>
