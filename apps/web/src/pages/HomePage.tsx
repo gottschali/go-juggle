@@ -9,6 +9,7 @@ import {
   AboutProjectSection,
   ElsewhereSection,
   ExperimentalSection,
+  IntegrationsSection,
   MakerNoteSection,
   OrganizeSection,
   PillarsSection,
@@ -70,6 +71,7 @@ function LandingPage() {
           <OrganizeSection />
           <TrainingSection />
         </SimpleGrid>
+        <IntegrationsSection />
         <MakerNoteSection />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           <AboutProjectSection />

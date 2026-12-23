@@ -179,11 +179,11 @@ function FeatureCard({ title, features }: { title: string; features: Feature[] }
   )
 }
 
-/** What Go Juggle is made of: the notebook, the siteswap tools and the newer tools. */
+/** What Go Juggle is made of: the notebook and the siteswap tools. */
 export function PillarsSection() {
   const { t } = useTranslation()
   return (
-    <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
       <FeatureCard
         title={t('landing.pillars.notebook')}
         features={[
@@ -213,15 +213,22 @@ export function PillarsSection() {
           { icons: [SiteswapIcon], label: t('landing.pillars.notations'), to: '/apps/info' },
         ]}
       />
-      <FeatureCard
-        title={t('landing.pillars.integrations')}
-        features={[
-          { icons: [AiIntegrationIcon], label: t('landing.pillars.aiAssistants') },
-          { icons: [ApiDocsIcon], label: t('landing.pillars.api'), href: apiDocsUrl },
-          { icons: [KeyboardIcon], label: t('landing.pillars.cli') },
-        ]}
-      />
     </SimpleGrid>
+  )
+}
+
+/** Go Juggle from elsewhere: an AI assistant, the API, the command line. */
+export function IntegrationsSection() {
+  const { t } = useTranslation()
+  return (
+    <FeatureCard
+      title={t('landing.pillars.integrations')}
+      features={[
+        { icons: [AiIntegrationIcon], label: t('landing.pillars.aiAssistants') },
+        { icons: [ApiDocsIcon], label: t('landing.pillars.api'), href: apiDocsUrl },
+        { icons: [KeyboardIcon], label: t('landing.pillars.cli') },
+      ]}
+    />
   )
 }
 
