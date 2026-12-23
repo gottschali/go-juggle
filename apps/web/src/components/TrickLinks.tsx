@@ -1,12 +1,11 @@
 import {
-  ActionIcon,
+  Menu,
   Anchor,
   Button,
   Group,
   Image,
   Modal,
   Select,
-  SimpleGrid,
   Stack,
   Text,
   TextInput,
@@ -14,11 +13,10 @@ import {
 } from '@mantine/core'
 import { matches, useForm } from '@mantine/form'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
-import { DeleteIcon, PublicIcon } from '../icons'
-import { PrivateMark } from './PrivateMark'
-import { StatusMark } from './StatusMark'
+import { DeleteIcon, PublicIcon, PrivateIcon, EditIcon } from '../icons'
+import { MoreActionsMenu } from './MoreActionsMenu'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { LocalClips, type PasteAction } from './LocalClips'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { AddButton } from './AddButton'
@@ -27,7 +25,7 @@ import { addTrickLink, setTrickLinkStart, removeTrickLink, trickQueries } from '
 import type { LinkKind, Trick, TrickLink } from '../api/types'
 import mediaClasses from './TrickMedia.module.css'
 import { uuidv7 } from '../lib/uuid'
-import { dangerColor } from '../colors'
+import { dangerMenuItemProps } from '../colors'
 import { EditableSectionTitle, SectionTitle } from './TrickSectionTitle'
 import { DirectVideoEmbed, InstagramEmbed, YouTubeEmbed } from './VideoEmbed'
 import { formatClock } from '../lib/duration'
@@ -52,7 +50,15 @@ function supportsStart({ kind, url }: { kind: LinkKind; url: string }) {
   )
 }
 
-function EditStart({ trickId, link }: { trickId: string; link: TrickLink }) {
+function EditStart({
+  trickId,
+  link,
+  onClose,
+}: {
+  trickId: string
+  link: TrickLink
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const initial = link.startSeconds == null ? '' : formatClock(link.startSeconds)
@@ -62,8 +68,10 @@ function EditStart({ trickId, link }: { trickId: string; link: TrickLink }) {
   const changed = seconds !== link.startSeconds
   const save = useMutation({
     mutationFn: () => setTrickLinkStart(trickId, link.id, seconds ?? null),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
+      onClose()
+    },
     meta: { showsError: true },
   })
   return (
@@ -78,7 +86,7 @@ function EditStart({ trickId, link }: { trickId: string; link: TrickLink }) {
           size="xs"
           w={145}
           aria-label={t('tricks.links.startTime')}
-          placeholder={t('tricks.links.startTime')}
+          data-autofocus
           value={value}
           onChange={(e) => setValue(e.currentTarget.value)}
           error={invalid && t('tricks.links.invalidTime')}
@@ -105,42 +113,60 @@ function LinkItem({
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [confirm, setConfirm] = useState(false)
-  const remove = useMutation({
-    mutationFn: () => removeTrickLink(trickId, link.id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey }),
-  })
-  const status = link.private ? (
-    <PrivateMark />
-  ) : (
-    <StatusMark icon={PublicIcon}>{t('common.public')}</StatusMark>
-  )
-  const removeButton = editable ? (
+  const [dialog, setDialog] = useState<'remove' | 'start'>()
+  const close = () => setDialog(undefined)
+  const actions = editable && (
     <>
-      <Tooltip label={t('tricks.links.removeLink')}>
-        <ActionIcon
-          size="lg"
-          color={dangerColor}
-          aria-label={t('tricks.links.removeLink')}
-          onClick={() => setConfirm(true)}
-          loading={remove.isPending}
-        >
-          <DeleteIcon size={14} />
-        </ActionIcon>
-      </Tooltip>
-      {confirm && (
+      {supportsStart(link) && (
+        <Menu.Item leftSection={<EditIcon size={16} />} onClick={() => setDialog('start')}>
+          {t('tricks.links.editTime')}
+        </Menu.Item>
+      )}
+      <Menu.Item
+        {...dangerMenuItemProps}
+        leftSection={<DeleteIcon size={16} />}
+        onClick={() => setDialog('remove')}
+      >
+        {t('tricks.links.removeLink')}
+      </Menu.Item>
+    </>
+  )
+  return (
+    <>
+      <LinkContent link={link} actions={actions} />
+      {dialog === 'start' && (
+        <Modal opened onClose={close} title={t('tricks.links.startTime')} size="xs" centered>
+          <EditStart trickId={trickId} link={link} onClose={close} />
+        </Modal>
+      )}
+      {dialog === 'remove' && (
         <DeleteConfirmModal
           opened
           verb="remove"
           what={link.label || link.url}
-          onClose={() => setConfirm(false)}
-          onConfirm={() => remove.mutateAsync()}
+          onClose={close}
+          onConfirm={async () => {
+            await removeTrickLink(trickId, link.id)
+            await queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
+          }}
         />
       )}
     </>
-  ) : null
+  )
+}
 
+function LinkContent({ link, actions }: { link: TrickLink; actions: ReactNode }) {
+  const { t } = useTranslation()
+  const Icon = link.private ? PrivateIcon : PublicIcon
+  const visibility = t(link.private ? 'common.private' : 'common.public')
+  const status = (
+    <Tooltip label={visibility}>
+      <Icon size={16} role="img" aria-label={visibility} tabIndex={0} />
+    </Tooltip>
+  )
+  const options = actions && (
+    <MoreActionsMenu label={link.label || link.url}>{actions}</MoreActionsMenu>
+  )
   if (link.kind === 'media' && !supportsStart(link)) {
     return (
       <Stack gap={2}>
@@ -152,12 +178,12 @@ function LinkItem({
           radius="sm"
           className={isOnWhite(link.url) ? mediaClasses.onWhite : undefined}
         />
-        <Group gap={4} justify="space-between" wrap="nowrap">
+        <Group gap={4} wrap="nowrap">
           <Text size="xs" c="dimmed" truncate>
             {link.label ?? link.url}
           </Text>
           {status}
-          {removeButton}
+          {options}
         </Group>
       </Stack>
     )
@@ -188,11 +214,8 @@ function LinkItem({
           : t('tricks.links.juggledexSource'),
       }
     : undefined
-  const displayTitle = credit
-    ? t('tricks.links.demonstration')
-    : cue
-      ? t('tricks.links.atTime', { title, time: cue })
-      : title
+  const displayTitle = credit ? t('tricks.links.demonstration') : title
+  const videoProps = { title: displayTitle, status, actions, cue }
   const external = (
     <Group gap={4} wrap="nowrap">
       <Anchor
@@ -205,7 +228,7 @@ function LinkItem({
         {displayTitle}
       </Anchor>
       {status}
-      {!media && removeButton}
+      {options}
     </Group>
   )
   if (!media) return external
@@ -216,8 +239,7 @@ function LinkItem({
           credit={credit}
           kind={instagram.kind}
           postId={instagram.postId}
-          title={displayTitle}
-          status={status}
+          {...videoProps}
         />
       ) : youtube ? (
         <YouTubeEmbed
@@ -225,19 +247,12 @@ function LinkItem({
           id={youtube.id}
           short={youtube.short}
           startSeconds={startSeconds}
-          title={displayTitle}
-          status={status}
+          {...videoProps}
         />
       ) : direct ? (
-        <DirectVideoEmbed {...direct} title={displayTitle} status={status} />
+        <DirectVideoEmbed {...direct} {...videoProps} />
       ) : (
         external
-      )}
-      {editable && (
-        <Group gap={4} justify="space-between">
-          <EditStart key={link.startSeconds} trickId={trickId} link={link} />
-          {removeButton}
-        </Group>
       )}
     </Stack>
   )
@@ -365,7 +380,7 @@ export function AddLinkForm({
               size="xs"
               w={145}
               aria-label={t('tricks.links.startTime')}
-              placeholder={t('tricks.links.startTime')}
+              data-autofocus
               {...form.getInputProps('start')}
             />
           )}
@@ -448,16 +463,17 @@ export function TrickLinks({
           </Stack>
         </Modal>
       )}
-      {media.length > 0 ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
-          {media.map((l) => (
-            <LinkItem key={l.id} trickId={trick.id} link={l} editable={!!l.private || editable} />
-          ))}
-        </SimpleGrid>
-      ) : null}
-      {sources.map((l) => (
+      {[...media, ...sources].map((l) => (
         <LinkItem key={l.id} trickId={trick.id} link={l} editable={!!l.private || editable} />
       ))}
+      {media.some(
+        (l) =>
+          supportsStart(l) && (instagramMedia(l.url) || youtubeMedia(l.url) || directVideo(l.url)),
+      ) && (
+        <Text size="xs" c="dimmed">
+          {t('tricks.links.cookies')}
+        </Text>
+      )}
       {links.length === 0 && editable ? (
         <Text size="xs" c="dimmed">
           {t('common.noEntityYet', { entity: noun('link', 0) })}

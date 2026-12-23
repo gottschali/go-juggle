@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { TrickLink } from '../api/types'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { http, signedIn, signedInUser, trick441 } from '../../.storybook/msw-handlers'
 import { saveClip, deleteClip } from '../lib/localClips'
 import { TrickLinks } from './TrickLinks'
@@ -88,19 +88,24 @@ export const EditVideoStart: Story = {
     )
   },
   play: async ({ canvas, userEvent }) => {
-    const field = await canvas.findByDisplayValue('0:00')
+    const body = within(document.body)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Video options for Tutorial' }))
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Edit start time' }))
+    const field = await body.findByDisplayValue('0:00')
     await expect(
-      canvas.getByRole('button', { name: 'Load the video from example.org' }),
+      canvas.getByRole('button', { name: /Tutorial.*Load the video from example.org/ }),
     ).toHaveAttribute('aria-expanded', 'false')
     await expect(canvas.queryByLabelText('0:00 · Tutorial')).toBeNull()
     await userEvent.clear(field)
     await userEvent.type(field, '1:25')
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await expect(await canvas.findByText('1:25 · Tutorial')).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(field).not.toBeInTheDocument())
+    await expect(canvas.getByText('Tutorial')).toBeVisible()
     await userEvent.click((await canvas.findAllByRole('button', { name: /Video options for/ }))[0])
     await expect(
       await within(document.body).findByRole('menuitem', { name: 'Open on example.org' }),
     ).toHaveAttribute('href', 'https://example.org/video.mp4#t=85')
+    await expect(await body.findByText('Starts at 1:25')).toBeVisible()
   },
 }
 
@@ -202,9 +207,15 @@ export const AddVideo: Story = {
   },
 }
 
+const exampleTrick = {
+  ...trick441,
+  id: '01960000-0000-7000-8000-000000000211',
+  owned: false,
+  community: true,
+}
 /** A community trick can have catalog links, a personal video and a device-only clip. */
 export const Visibility: Story = {
-  args: { trick: { ...trick441, owned: false, community: true } },
+  args: { trick: exampleTrick },
   beforeEach: async ({ msw }) => {
     msw.use(
       signedIn,
@@ -232,18 +243,31 @@ export const Visibility: Story = {
         ]),
       ),
     )
-    const clip = await saveClip(
-      signedInUser.id,
-      trick441.id,
-      new Blob(['sample'], { type: 'video/mp4' }),
-      'Evening practice at the gym',
-      12,
-    )
-    return () => deleteClip(signedInUser.id, trick441.id, clip.id)
+    // Reuse the fixture key when a preview reloads without running cleanup.
+    const video = new Blob(['sample'], { type: 'video/mp4' })
+    const label = 'Evening practice at the gym'
+    const clip = await saveClip(signedInUser.id, exampleTrick.id, video, label, 12, {
+      id: 'example-clip',
+      savedAt: '2026-01-01T00:00:00Z',
+      video,
+      label,
+    })
+    return () => deleteClip(signedInUser.id, exampleTrick.id, clip.id)
   },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText('Private')).toBeVisible()
-    await expect(canvas.getAllByText('Public')).toHaveLength(2)
-    await expect(await canvas.findByText('On this device')).toBeVisible()
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole('img', { name: 'Private' })).toBeVisible()
+    await expect(canvas.getAllByRole('img', { name: 'Public' })).toHaveLength(2)
+    await expect(await canvas.findByRole('img', { name: 'On this device' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Evening practice at the gym' })).toBeVisible()
+    await expect(canvas.queryByLabelText('Remove link')).toBeNull()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'More actions for Evening practice at the gym' }),
+    )
+    await expect(
+      await within(document.body).findByRole('menuitem', { name: /Delete local video/ }),
+    ).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'More actions for Evening practice at the gym' }),
+    )
   },
 }
