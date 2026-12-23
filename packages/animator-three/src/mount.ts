@@ -168,6 +168,15 @@ const propGeometry = (type: PropType) => {
 // A ring gripped from the side turns the hand from palm up to palm in, thumb
 // up: the inverted hand style's turn (animator-core's HAND_POSES).
 const SIDE_GRIP_TWIST = HAND_POSES.inverted.twist
+const band = new THREE.Vector3()
+/**
+ * How far a hand gripping a band from the side turns thumb up, 0 to 1, for a
+ * prop posed `q`: the band runs along the prop's x at the grip, and fingers
+ * close round it palm up where it runs across (a ring lying flat, or facing
+ * forward) and thumb up where it runs upright (a ring on its edge).
+ */
+const sideGrip = (q: THREE.Quaternion) =>
+  Math.asin(Math.min(1, Math.abs(band.set(1, 0, 0).applyQuaternion(q).z))) / (Math.PI / 2)
 
 /** Resolves one ball's shape, color and spin from the PropStyle (global + per-id override). */
 export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
@@ -316,7 +325,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // so an empty hand can turn from the one it threw to the one it catches.
   const holdOf = (id: number) => (propResolved[id] ? PROPS[propResolved[id].type].hold : undefined)
   const flightProps = new WeakMap<Sim, Map<Segment, number>>()
-  const sideOf = (f: Segment | undefined) => {
+  // How far the hand turns thumb up to throw or catch a flight's prop, by
+  // the prop's pose as this hand releases it.
+  const sideOf = (f: Segment | undefined, hand: 0 | 1) => {
     if (!f || !sim) return 0
     let owners = flightProps.get(sim)
     if (!owners) {
@@ -324,7 +335,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       flightProps.set(sim, owners)
     }
     const id = owners.get(f)
-    return id !== undefined && holdOf(id) === 'side' ? 1 : 0
+    if (id === undefined || holdOf(id) !== 'side') return 0
+    const release = propResolved[id].motion?.hands[hand].release
+    return release ? sideGrip(release) : 1
   }
 
   // Shows opts.selectedProp: its path drawn in its color, the other props and
@@ -1138,11 +1151,16 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       if (seg?.kind === 'carry') {
         const u = segmentU(seg, tB)
         const holds = (seg.props ?? []).map((id) => holdOf(id))
+        // A held band turns the hand as it is turned itself; an empty hand turns
+        // from the grip it threw with to the one it catches with.
+        const held = seg.props?.find((id) => holdOf(id) === 'side')
         const side = seg.props
-          ? +holds.includes('side')
+          ? held === undefined
+            ? 0
+            : sideGrip(T.balls[held].quaternion)
           : THREE.MathUtils.smoothstep(u, 0, 1) *
-              (sideOf(seg.caughtAtEnd) - sideOf(seg.thrownAtStart)) +
-            sideOf(seg.thrownAtStart)
+              (sideOf(seg.caughtAtEnd, hand) - sideOf(seg.thrownAtStart, hand)) +
+            sideOf(seg.thrownAtStart, hand)
         hold[hand] = {
           twist: hold[hand].twist + SIDE_GRIP_TWIST * side,
           curl: holds.some(Boolean) ? Math.max(hold[hand].curl, gripAt(1, u)) : hold[hand].curl,

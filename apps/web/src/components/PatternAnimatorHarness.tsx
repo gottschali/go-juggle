@@ -98,6 +98,7 @@ import {
   PauseIcon,
   PlayIcon,
   RecordIcon,
+  ResetIcon,
   RingPropIcon,
   SaveIcon,
   MoreIcon,
@@ -210,6 +211,12 @@ const PROP_ICONS: Record<PropType, Icon> = {
   ring: RingPropIcon,
   club: ClubPropIcon,
   teapot: BallPropIcon,
+}
+/** One prop's own settings in the props panel: its shape, color and a spin per shape. */
+interface PropSettings {
+  type?: PropType
+  color?: string
+  spins?: Partial<Record<PropType, Spin>>
 }
 // Per-prop type labels (singular, for the per-prop override dropdown).
 const PROP_LABELS_ONE: Record<PropType, string> = {
@@ -499,7 +506,9 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // the current pattern (so we show exactly one row per prop).
   const [propType, setPropType] = useUrlState('animatorProp')
   const [spins, setSpins] = useState<Partial<Record<PropType, Spin>>>({})
-  const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
+  // A prop's own shape and color, and a spin for each shape it is given: one
+  // set for it as a ring is not a club's.
+  const [propOverrides, setPropOverrides] = useState<Record<number, PropSettings>>({})
   const [propInfos, setPropInfos] = useState<PropInfo[]>([])
   // How the throws are made: one style for all, and the throws that differ.
   // Saved with a trick, URL-persisted.
@@ -519,7 +528,12 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       colors: animatorPropColors,
       // a color of its own for each prop, so a prop can be told by its color (and picked by it)
       colorBy: 'prop',
-      overrides: propOverrides,
+      overrides: Object.fromEntries(
+        Object.entries(propOverrides).map(([id, { type, color, spins: own }]) => [
+          id,
+          { type, color, spin: own?.[type ?? propType] } satisfies PropOverride,
+        ]),
+      ),
     }),
     [propType, spins, propOverrides],
   )
@@ -527,8 +541,20 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   // shown, its look and the moves on its throws in a card. A new pattern
   // without it clears it.
   const [selectedProp, setSelectedProp] = useState<number | null>(null)
-  // The props' own shape stands for them on the button that opens their settings.
+  // The props' own shape stands for all of them on the chip that opens their settings.
   const PropIcon = PROP_ICONS[propType]
+  // The props panel open on all the props at once (a prop selected opens it on that prop).
+  const [allPropsOpen, setAllPropsOpen] = useState(false)
+  // Whether any prop setting differs from the defaults, for the panel's reset.
+  const propsChanged =
+    propType !== ANIMATOR_DEFAULTS.prop ||
+    Object.keys(spins).length > 0 ||
+    Object.keys(propOverrides).length > 0
+  const resetProps = () => {
+    setPropType(ANIMATOR_DEFAULTS.prop)
+    setSpins({})
+    setPropOverrides({})
+  }
   const handleProps = useCallback((infos: PropInfo[]) => {
     setPropInfos(infos)
     setSelectedProp((id) => (infos.some((info) => info.id === id) ? id : null))
@@ -548,61 +574,91 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const propTypeOf = (info: PropInfo): PropType => propOverrides[info.id]?.type ?? propType
   const propColorOf = (info: PropInfo): string =>
     propOverrides[info.id]?.color ?? defaultPropColor(info.id)
-  const setOverride = (id: number, patch: PropOverride) =>
+  const setOverride = (id: number, patch: Omit<PropSettings, 'spins'>) =>
     setPropOverrides((cur) => ({ ...cur, [id]: { ...cur[id], ...patch } }))
+  const setPropSpin = (id: number, type: PropType, spin: Spin) =>
+    setPropOverrides((cur) => ({
+      ...cur,
+      [id]: { ...cur[id], spins: { ...cur[id]?.spins, [type]: spin } },
+    }))
   // Which spin-style pickers to show: only for prop types actually on screen.
   const anyType = (t: PropType) => propInfos.some((info) => propTypeOf(info) === t)
   // A type's spin: the one picked for it, else its default (none for a ball).
   const spinOf = (t: PropType): Spin | undefined => spins[t] ?? defaultSpin(t)
   // Effective spin for a prop: its own override, else its type's.
   const propSpinOf = (info: PropInfo): Spin | undefined =>
-    propOverrides[info.id]?.spin ?? spinOf(propTypeOf(info))
-  // One prop's shape, color and spin: a row of the Props popover (labelled
-  // with its number) and the selected prop's card (titled with it).
-  const propRow = (info: PropInfo, labelled: boolean) => {
+    propOverrides[info.id]?.spins?.[propTypeOf(info)] ?? spinOf(propTypeOf(info))
+  // The props panel's shape picker, for all the props or one of them.
+  const shapePicker = (value: PropType, onChange: (t: PropType) => void, label: string) => (
+    <SegmentedControl
+      size="xs"
+      fullWidth
+      aria-label={label}
+      value={value}
+      onChange={(v) => onChange(v as PropType)}
+      data={PROP_TYPES.map((pt) => {
+        const Icon = PROP_ICONS[pt]
+        return {
+          value: pt,
+          label: (
+            <Group gap={4} wrap="nowrap" justify="center">
+              <Icon size={14} />
+              {PROP_LABELS[pt]}
+            </Group>
+          ),
+        }
+      })}
+    />
+  )
+  // One prop's shape, color and spin, in the props panel opened on it.
+  const propEditor = (info: PropInfo) => {
     const n = info.id + 1
     const type = propTypeOf(info)
     const spin = propSpinOf(info)
     return (
-      <Stack key={info.id} gap={4}>
-        <Group gap={6} wrap="nowrap">
-          {labelled ? (
-            <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
-              {t('animator.harness.propNumber', { i: n })}
-            </Text>
-          ) : null}
-          <Select
-            aria-label={t('animator.harness.propType', { i: n })}
-            size="xs"
-            w={80}
-            value={type}
-            onChange={(v) => v && setOverride(info.id, { type: v as PropType })}
-            allowDeselect={false}
-            data={PROP_TYPES.map((pt) => ({ value: pt, label: PROP_LABELS_ONE[pt] }))}
-          />
-          <ColorInput
-            size="xs"
-            flex={1}
-            format="hex"
-            value={propColorOf(info)}
-            onChange={(v) => setOverride(info.id, { color: v })}
-            swatches={animatorPropColors}
-            aria-label={t('animator.harness.propColor', { i: n })}
-          />
-        </Group>
+      <Stack gap={8}>
+        {shapePicker(
+          type,
+          (pt) => setOverride(info.id, { type: pt }),
+          t('animator.harness.propType', { i: n }),
+        )}
+        <ColorInput
+          size="xs"
+          format="hex"
+          value={propColorOf(info)}
+          onChange={(v) => setOverride(info.id, { color: v })}
+          swatches={animatorPropColors}
+          aria-label={t('animator.harness.propColor', { i: n })}
+        />
         {spin ? (
-          <div style={{ paddingLeft: labelled ? 54 : 0 }}>
-            <SpinPicker
-              type={type}
-              value={spin}
-              name={t('animator.harness.propNumber', { i: n })}
-              onChange={(s) => setOverride(info.id, { spin: s })}
-            />
-          </div>
+          <SpinPicker
+            type={type}
+            value={spin}
+            name={t('animator.harness.propNumber', { i: n })}
+            onChange={(s) => setPropSpin(info.id, type, s)}
+          />
         ) : null}
       </Stack>
     )
   }
+  // All the props' shape, and the spin of each prop type on stage.
+  const allPropsEditor = (
+    <Stack gap={8}>
+      {shapePicker(propType, setPropType, t('animator.harness.propShape'))}
+      {PROP_TYPES.map((pt) => {
+        const spin = spinOf(pt)
+        return spin && anyType(pt) ? (
+          <SpinPicker
+            key={pt}
+            type={pt}
+            value={spin}
+            name={PROP_LABELS_ONE[pt]}
+            onChange={(s) => setSpins((cur) => ({ ...cur, [pt]: s }))}
+          />
+        ) : null
+      })}
+    </Stack>
+  )
   const [error, setError] = useState<string | null>(null)
   const [warnings, setWarnings] = useState<Violation[]>([])
   // Dismissible warnings (#2): the close button records the current warning
@@ -1481,75 +1537,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   throwStyles={throwStyles}
                   onThrowStylesChange={setThrowStyles}
                 />
-
-                <Popover width={320} position="bottom-end">
-                  <Tooltip label={t('animator.harness.propsShapesColors')}>
-                    <Popover.Target>
-                      <ActionIcon
-                        size="lg"
-                        variant="default"
-                        aria-label={t('animator.harness.propSettings')}
-                      >
-                        <PropIcon size={18} />
-                      </ActionIcon>
-                    </Popover.Target>
-                  </Tooltip>
-                  <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
-                    <Stack gap={8}>
-                      <Group justify="space-between" align="center">
-                        <Title order={5}>Props</Title>
-                        {Object.keys(propOverrides).length > 0 ? (
-                          <Button
-                            size="compact-xs"
-                            variant="subtle"
-                            color={neutralColor}
-                            onClick={() => setPropOverrides({})}
-                          >
-                            Reset props
-                          </Button>
-                        ) : null}
-                      </Group>
-                      <SegmentedControl
-                        size="xs"
-                        fullWidth
-                        value={propType}
-                        onChange={(v) => setPropType(v as PropType)}
-                        data={PROP_TYPES.map((t) => {
-                          const Icon = PROP_ICONS[t]
-                          return {
-                            value: t,
-                            label: (
-                              <Group gap={4} wrap="nowrap" justify="center">
-                                <Icon size={14} />
-                                {PROP_LABELS[t]}
-                              </Group>
-                            ),
-                          }
-                        })}
-                      />
-
-                      {PROP_TYPES.map((pt) => {
-                        const spin = spinOf(pt)
-                        return spin && anyType(pt) ? (
-                          <SpinPicker
-                            key={pt}
-                            type={pt}
-                            value={spin}
-                            name={PROP_LABELS_ONE[pt]}
-                            labelled
-                            onChange={(s) => setSpins((cur) => ({ ...cur, [pt]: s }))}
-                          />
-                        ) : null
-                      })}
-
-                      <Text size="xs" c="dimmed" lh={1.4}>
-                        Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop
-                        below can be its own shape and color.
-                      </Text>
-                      <Stack gap={8}>{propInfos.map((info) => propRow(info, true))}</Stack>
-                    </Stack>
-                  </Popover.Dropdown>
-                </Popover>
               </Group>
             </Stack>
 
@@ -1725,9 +1712,11 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
             // It steps aside while a drawer or dialog is open over the stage,
             // and comes back with the selection when that closes.
             <Popover
-              opened={selectedInfo !== undefined && !jmlOpen && pickingFor === null}
+              opened={
+                (selectedInfo !== undefined || allPropsOpen) && !jmlOpen && pickingFor === null
+              }
               position="bottom-end"
-              width={260}
+              width={300}
               withinPortal={false}
               trapFocus={false}
               closeOnEscape={false}
@@ -1739,6 +1728,23 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   aria-label={noun('prop', 2, 'title')}
                   style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}
                 >
+                  <Tooltip label={t('animator.harness.allProps')}>
+                    <ActionIcon
+                      size="lg"
+                      variant={allPropsOpen && selectedProp === null ? 'default' : 'subtle'}
+                      color={neutralColor}
+                      aria-label={t('animator.harness.allProps')}
+                      aria-pressed={allPropsOpen && selectedProp === null}
+                      onClick={() => {
+                        const on = allPropsOpen && selectedProp === null
+                        setSelectedProp(null)
+                        setAllPropsOpen(!on)
+                      }}
+                    >
+                      <PropIcon size={20} />
+                    </ActionIcon>
+                  </Tooltip>
+                  <Divider orientation="vertical" mx={2} />
                   {propInfos.map((info) => {
                     const Icon = PROP_ICONS[propTypeOf(info)]
                     const on = info.id === selectedProp
@@ -1750,7 +1756,10 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                           variant={on ? 'default' : 'subtle'}
                           aria-label={t('animator.harness.selectProp', { i: info.id + 1 })}
                           aria-pressed={on}
-                          onClick={() => setSelectedProp(on ? null : info.id)}
+                          onClick={() => {
+                            setAllPropsOpen(false)
+                            setSelectedProp(on ? null : info.id)
+                          }}
                         >
                           <Icon size={20} color={propColorOf(info)} />
                         </ActionIcon>
@@ -1759,20 +1768,38 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                   })}
                 </Group>
               </Popover.Target>
-              <Popover.Dropdown p="xs">
+              <Popover.Dropdown p="xs" mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
+                <Stack gap={8}>
+                  <Group justify="space-between" wrap="nowrap" gap={4}>
+                    <Text size="sm" fw={600} flex={1}>
+                      {selectedInfo
+                        ? t('animator.harness.propNumber', { i: selectedInfo.id + 1 })
+                        : t('animator.harness.allProps')}
+                    </Text>
+                    <Button
+                      size="compact-xs"
+                      variant="subtle"
+                      color={neutralColor}
+                      leftSection={<ResetIcon size={14} />}
+                      disabled={!propsChanged}
+                      onClick={resetProps}
+                    >
+                      {t('animator.harness.resetProps')}
+                    </Button>
+                    <CloseButton
+                      size="sm"
+                      aria-label={t('animator.harness.deselectProp')}
+                      onClick={() => {
+                        setSelectedProp(null)
+                        setAllPropsOpen(false)
+                      }}
+                    />
+                  </Group>
+                  {selectedInfo ? null : allPropsEditor}
+                </Stack>
                 {selectedInfo ? (
-                  <Stack gap={8}>
-                    <Group justify="space-between" wrap="nowrap">
-                      <Text size="sm" fw={600}>
-                        {t('animator.harness.propNumber', { i: selectedInfo.id + 1 })}
-                      </Text>
-                      <CloseButton
-                        size="sm"
-                        aria-label={t('animator.harness.deselectProp')}
-                        onClick={() => setSelectedProp(null)}
-                      />
-                    </Group>
-                    {propRow(selectedInfo, false)}
+                  <Stack gap={8} mt={8}>
+                    {propEditor(selectedInfo)}
                     <Text size="xs" fw={600} tt="uppercase" c="dimmed">
                       {t('animator.harness.propMoves')}
                     </Text>

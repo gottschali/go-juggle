@@ -139,11 +139,16 @@ describe('holding', () => {
     return (Math.atan2(v.z, v.y) * 180) / Math.PI
   }
 
-  it('catches pointing forward, follows through up and recovers for the release', () => {
+  it('catches pointing forward, drops the body and swings it up for the release', () => {
     expect(pitch(four, 0.99)).toBeLessThan(0)
     expect(pitch(dwell, 1)).toBeCloseTo(0)
-    expect(pitch(dwell, 1 + 1 / 3)).toBeCloseTo(45)
+    expect(pitch(dwell, 1 + 1 / 3)).toBeCloseTo(-54)
     expect(pitch(dwell, 2)).toBeCloseTo(pitch(out, 2))
+  })
+
+  it('drops the body after a reverse spin as well', () => {
+    const v = club({ ...NORMAL, reverse: true }, dwell, 1 + 1 / 3)
+    expect(v.z).toBeCloseTo(-Math.sin(Math.PI * 0.3))
   })
 
   it('turns a helicopter caught from the other hand out to the throwing side', () => {
@@ -151,6 +156,15 @@ describe('holding', () => {
     const caught = { ...dwell, hand: 1, flightIn: flight(3, 0), flightOut: { ...out, hand: 1 } }
     expect(club(heli, caught, 1).x).toBeCloseTo(1)
     expect(club(heli, caught, 2).x).toBeCloseTo(-1)
+  })
+
+  it('keeps a basic ring upright through a hold from the other hand', () => {
+    // thrown by the left hand facing out to the left, released by the right facing right:
+    // the same ring, so it stays on its edge and never lies flat
+    const caught: CarrySeg = { ...dwell, flightIn: flight(3, 1) }
+    for (const t of [1, 1.25, 1.5, 1.75, 2]) {
+      expect(Math.abs(pointing('ring', { orient: '+x' }, caught, t).x)).toBeCloseTo(1)
+    }
   })
 
   it('keeps a 1 just above horizontal', () => {

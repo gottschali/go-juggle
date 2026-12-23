@@ -29,6 +29,7 @@ export {
   type ThrowStyles,
 } from './sim'
 export { DWELL_PCT, dwellPctToBeats, dwellBeatsToPct } from './dwell'
+export { autoSpinTurns } from './spin'
 export { simInputFromLadder, type LadderInput } from './ladder'
 export {
   BODY,
