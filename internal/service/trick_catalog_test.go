@@ -3,8 +3,11 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/must"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -48,4 +51,39 @@ func TestCommunityCatalogAndLibrary(t *testing.T) {
 	assert.False(t, entry.ArchivedAt.Valid)
 	_, err = s.WithdrawPublication(ctx, author.ID, popular.ID)
 	require.ErrorIs(t, err, ErrCommunityInUse)
+}
+
+func TestWeeklyTrick(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author := createTestUser(t, q)
+	now := time.Now()
+	_, err := s.WeeklyTrick(ctx, author.ID, now)
+	require.ErrorIs(t, err, ErrNotFound)
+
+	nameOnly := must.OK(s.Create(ctx, author.ID, newTestUUID(t), named("Cascade")))(t)
+	shower := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{Siteswap: "51"}))(t)
+	box := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{Siteswap: "(4,2x)*"}))(t)
+	named := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{Name: new("Charley"), Siteswap: "3"}))(t)
+	animated := must.OK(s.Create(ctx, author.ID, newTestUUID(t), TrickFields{Siteswap: "441"}))(t)
+	animated = must.OK(s.SetAnimation(ctx, author.ID, animated.ID, &TrickAnimation{Preset: new("millsmess")}))(t)
+	for _, trick := range []dbgen.Trick{nameOnly, shower, box, named, animated} {
+		must.OK(s.Publish(ctx, author, trick.ID, trick.Name.String, ""))(t)
+	}
+	_, err = s.WeeklyTrick(ctx, author.ID, now)
+	require.ErrorIs(t, err, ErrNotFound, "a trick published this week waits for the next")
+
+	picked := map[pgtype.UUID]bool{}
+	for week := range 4 {
+		start := weekStart(now).AddDate(0, 0, 7*(week+1))
+		pick := must.OK(s.WeeklyTrick(ctx, author.ID, start))(t)
+		last := must.OK(s.WeeklyTrick(ctx, author.ID, start.Add(7*24*time.Hour-time.Second)))(t)
+		assert.Equal(t, pick.Trick.ID, last.Trick.ID, "the same trick all week")
+		assert.NotContains(t, []pgtype.UUID{nameOnly.ID, named.ID, animated.ID}, pick.Trick.ID,
+			"only an unnamed siteswap without an animation of its own is picked")
+		picked[pick.Trick.ID] = true
+	}
+	assert.Len(t, picked, 2, "with two candidates, the pick alternates week by week")
 }

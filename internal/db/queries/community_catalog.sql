@@ -19,6 +19,28 @@ ORDER BY t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick
          (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
 LIMIT sqlc.arg(row_limit)::int OFFSET sqlc.arg(row_offset)::int;
 
+-- name: GetWeeklyCommunityTrick :one
+-- The seed picks one of the public tricks that were public before the week
+-- began, so publishing during the week cannot change the pick. Only plain
+-- siteswaps for now: an unnamed trick without an animation of its own is just
+-- its pattern. A named trick may need hand movements its animation does not
+-- show yet (a Library of Juggling trick without one, even "5551"). Relax this
+-- (or rank by recent library adds) to feature trending tricks.
+WITH candidates AS (
+    SELECT t.id, row_number() OVER (ORDER BY t.id) - 1 AS n, count(*) OVER () AS total
+    FROM tricks t
+    WHERE t.visibility = 'public' AND t.deleted_at IS NULL
+      AND t.siteswap_id IS NOT NULL AND t.name IS NULL AND t.animation IS NULL
+      AND COALESCE(t.published_at, t.created_at) < sqlc.arg(week_start)::timestamptz
+)
+SELECT sqlc.embed(t),
+       (l.trick_id IS NOT NULL)::boolean AS in_library,
+       (l.archived_at IS NOT NULL)::boolean AS archived
+FROM candidates c
+JOIN tricks t ON t.id = c.id
+LEFT JOIN trick_library l ON l.trick_id = t.id AND l.user_id = sqlc.arg(viewer_id)::uuid
+WHERE c.n = sqlc.arg(seed)::bigint % c.total;
+
 -- name: ListCommunityPropCounts :many
 SELECT DISTINCT COALESCE(s.num_props, t.num_props, 0)::smallint AS prop_count
 FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
