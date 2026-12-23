@@ -4,6 +4,7 @@ import { Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core'
 import { useState } from 'react'
 import { timeSeriesColor } from '../../colors'
 import { useTranslation } from 'react-i18next'
+import { dateTickFormat } from './dateTicks'
 
 export interface TimePoint {
   t: Date
@@ -19,9 +20,6 @@ interface TimeBarChartProps {
   height?: number
 }
 
-/** The x axis's tick labels: a day and month, which @mantine/charts spaces out itself. */
-const tickFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
-
 /**
  * One series over time as columns, drawn with @mantine/charts (meant to
  * also chart practice progress later). Columns grow from a zero baseline
@@ -34,6 +32,8 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const rows = data.map((p) => ({ t: p.t.getTime(), value: p.value }))
   const max = Math.max(1, ...data.map((p) => p.value))
+  // A day and month, which @mantine/charts spaces out itself; the year once it changes.
+  const tickFormat = dateTickFormat(rows.map((r) => r.t))
 
   return (
     <Stack gap={4}>
