@@ -14,6 +14,14 @@ export interface ChoreoEvent {
   cat: Vec3
   carryVia: Vec3[]
   emptyVia: Vec3[]
+  /**
+   * When the hand passes each via, as a fraction of its part's time (the
+   * hold from catch to throw, the empty way from throw to the next catch):
+   * one per via, rising, between 0 and 1. Left out, or not fitting, the
+   * points' spacing times them (viaTimes).
+   */
+  carryT?: number[]
+  emptyT?: number[]
   /** How the hand catches on this slot, normal unless set. */
   catchPose?: HandStyle
   /** How the hand throws on this slot, normal unless set. */

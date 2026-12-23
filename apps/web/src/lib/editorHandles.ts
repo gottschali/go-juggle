@@ -1,6 +1,7 @@
 import {
   choreoSlotOf,
   parseAnchor,
+  slotTimes,
   type AnimationSpec,
   type EventChoreo,
   type Op,
@@ -173,11 +174,12 @@ function eventHandles(
     ['emptyVia', e.emptyVia, e.emptyT],
   ] as const) {
     const vias = stored[part]
+    const own = slotTimes(doc.events[hand], slot)[part === 'carryVia' ? 'carryT' : 'emptyT'] ?? []
     list.forEach((pos, i) => {
       const t = ts?.[i]
       if (t === undefined) return
-      // the movement's vias sit at (k + 1) / (n + 1) of their part
-      const k = Math.round(t * (vias.length + 1)) - 1
+      // the movement's via at that time, if it is one of the movement's
+      const k = own.findIndex((x) => Math.abs(x - t) < 1e-5)
       point(part, `${part === 'carryVia' ? 'dwell' : 'empty'}@${t}`, pos, k, vias[k])
     })
   }
@@ -210,49 +212,34 @@ export function moveHandle(
   }
 }
 
-const dist2 = (a: Vec3, b: Vec3) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
-function toSegment2(p: Vec3, a: Vec3, b: Vec3): number {
-  const ab = sub(b, a)
-  const len2 = dist2(a, b)
-  const u =
-    len2 > 0
-      ? Math.min(
-          1,
-          Math.max(
-            0,
-            ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / len2,
-          ),
-        )
-      : 0
-  return dist2(p, [a[0] + u * ab[0], a[1] + u * ab[1], a[2] + u * ab[2]])
-}
-
 /**
  * A way's points as the movement stores them, with one added where the
- * animation passes `pos`: the points sit at even fractions of the way
- * ((k + 1) / (n + 1)) and follow its ends as far as they are near each, so
- * a point more moves the others' fractions; each is stored again to play
- * where it did. `ends` are the way's ends in the movement, `played` where
- * the animation has them. Returns the new points and the added one's index.
+ * animation passes `pos` at `t` (a fraction of the way's time): each point
+ * follows the way's ends as far as its time is near each, so the added one
+ * is stored to play where it was picked. `times` are the others' times
+ * (slotTimes), `ends` the way's ends in the movement, `played` where the
+ * animation has them. Returns the new points, their times and the added
+ * one's index.
  */
 export function withPlayedVia(
   pos: Vec3,
+  t: number,
   vias: Vec3[],
+  times: number[],
   ends: { from: Vec3; to: Vec3 },
   played: { from: Vec3; to: Vec3 },
-): { index: number; vias: Vec3[] } {
+): { index: number; vias: Vec3[]; times: number[] } {
   const a = sub(played.from, ends.from)
   const b = sub(played.to, ends.to)
-  const shift = (k: number, n: number): Vec3 => {
-    const t = (k + 1) / (n + 1)
-    return add(a.map((c) => c * (1 - t)) as Vec3, b.map((c) => c * t) as Vec3)
+  const shift = add(a.map((c) => c * (1 - t)) as Vec3, b.map((c) => c * t) as Vec3)
+  // a hair from a point already there, so the times keep rising
+  const at = times.filter((x) => x < t).length
+  const lo = at > 0 ? times[at - 1] : 0
+  const hi = at < times.length ? times[at] : 1
+  const time = Math.min(Math.max(t, lo + 1e-4), hi - 1e-4)
+  return {
+    index: at,
+    vias: [...vias.slice(0, at), sub(pos, shift), ...vias.slice(at)],
+    times: [...times.slice(0, at), time, ...times.slice(at)],
   }
-  const shown = vias.map((v, k) => add(v, shift(k, vias.length)))
-  const pts = [played.from, ...shown, played.to]
-  let index = 0
-  for (let k = 1; k < pts.length - 1; k++) {
-    if (toSegment2(pos, pts[k], pts[k + 1]) < toSegment2(pos, pts[index], pts[index + 1])) index = k
-  }
-  const next = [...shown.slice(0, index), pos, ...shown.slice(index)]
-  return { index, vias: next.map((p, k) => sub(p, shift(k, next.length))) }
 }

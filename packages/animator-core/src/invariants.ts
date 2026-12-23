@@ -325,8 +325,7 @@ export function checkPropCollision(
   }))
 }
 
-// Mirrors animator-three's stick figure (rig.ts's ARM_R, the upper arm's
-// radius; its forearm is a little thinner), not imported for the same reason
+// About an arm's radius, not taken from the drawn figure for the same reason
 // as the prop radius. Two arms closer than two of these are through each other.
 const ARM_RADIUS_CM = 0.02 * BODY.height
 export const ARM_CLEARANCE_CM = ARM_RADIUS_CM * 2

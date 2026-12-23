@@ -6,8 +6,6 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
   gripAt,
-  BODY,
-  type Body,
   sampleArmLift,
   sampleHandPose,
   solvePose,
@@ -21,7 +19,6 @@ import {
   type Vec3,
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
-import { STICK_PALM, buildHandShape, buildJuggler, poseHandShape } from './rig'
 import type {
   AnimatorThreeHandle,
   CamState,
@@ -73,20 +70,10 @@ const UNSELECTED_OPACITY = 0.25
 const PICK_RADIUS_PX = 28
 // A press that moves further than this is a drag (orbiting), not a click.
 const CLICK_SLOP_PX = 6
+/** The time between two of the dots along a hand path, in the pattern's beats. */
+const TICK_BEATS = 1 / 8
 /** How near (px) the pointer must be to a hand path for a click to add a point there. */
 const PATH_PICK_PX = 8
-
-// Floor grid palette (the figure's matte gray materials in rig.ts already
-// read fine against either background). `opts.background` carries the exact
-// page color (host apps read it from their own theme, e.g. Mantine's
-// `--mantine-color-body`); the grid has no page-level equivalent to match
-// exactly, so it just picks light/dark from `opts.dark`. Building both grids
-// up front and toggling `.visible` avoids re-baking GridHelper's per-vertex
-// colors on a scheme change.
-// Kept close to the dark background so the floor reads as a subtle reference,
-// not a bright wireframe that competes with the props for attention.
-const GRID_DARK: [number, number] = [0x232c3b, 0x131922]
-const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
 
 // The scene's default colors. Control-point handles are colored by role
 // (release/catch/carry-via/empty-via); the hand-path curves by hand (0 =
@@ -96,8 +83,6 @@ const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
 // (~170) and a bright magenta (~305) that no ball trace uses, so hand paths
 // stay tellable-apart from orbits when both layers are on.
 export const DEFAULT_PALETTE: ScenePalette = {
-  clothes: '#3b4657',
-  skin: '#8a93a5',
   hands: '#d7dde7',
   editor: { thr: '#4ade80', cat: '#ef5350', carryVia: '#ffb300', emptyVia: '#90a4ae' },
   handPaths: ['#0fd6b0', '#ff2ec4'],
@@ -396,13 +381,7 @@ export function poseProp(
 const simTempo = (sim: Sim, tempo: number) => tempo * (sim.unit ?? 1)
 
 /**
- * The stick figure's hand is a palm shape the size of the hand shape in rig.ts,
- * so its wrist sits as far behind and under the held prop as that shape's does.
- */
-const STICK_BODY: Body = { ...BODY, palm: STICK_PALM.along, palmDepth: STICK_PALM.depth }
-
-/**
- * Builds the three.js scene, rig, camera controls and render loop for a
+ * Builds the three.js scene, figure, camera controls and render loop for a
  * pattern animator, mounted into `el`. The imperative scene bookkeeping is
  * closured local state owned by this instance, so no React refs are needed.
  */
@@ -441,11 +420,6 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   dirLight.position.set(150, 260, 320)
   scene.add(dirLight)
 
-  const gridDark = new THREE.GridHelper(1600, 50, ...GRID_DARK)
-  gridDark.rotation.x = Math.PI / 2
-  const gridLight = new THREE.GridHelper(1600, 50, ...GRID_LIGHT)
-  gridLight.rotation.x = Math.PI / 2
-  scene.add(gridDark, gridLight)
   // Debug: a scene-origin coordinate-axes gizmo (x=red lateral, y=green depth
   // toward the viewer, z=blue up) with X/Y/Z tip labels, shown only while
   // opts.debug is set. tick() re-reads opts.debug for the group's visibility.
@@ -463,31 +437,18 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   }
   axes.visible = initialOpts.debug
   scene.add(axes)
-  // ThreeState.grid keeps a reference to one instance for its type; tick()
-  // below toggles `gridDark`/`gridLight` visibility directly based on
-  // `opts.dark`, not through this field.
-  const grid = gridDark
-
-  const rig = buildJuggler(scene, initialOpts.palette)
-  // The rigged figure is fetched the first time 'avatar' is asked for, and
-  // replaces the stick figure once it has loaded.
+  // The rigged figure, drawn once it has loaded; until then only the hand pads are.
   let figure: RiggedModel | null = null
-  let figureRequested = false
   let disposed = false
-  const wantAvatar = (o: MountOpts) => o.figure === 'avatar' && !!o.figureUrl
-  const requestFigure = (o: MountOpts) => {
-    if (figureRequested || !wantAvatar(o)) return
-    figureRequested = true
-    loadRiggedModel(o.figureUrl!).then(
+  if (initialOpts.figureUrl)
+    loadRiggedModel(initialOpts.figureUrl).then(
       (f) => {
         if (disposed) return f.dispose()
         figure = f
         scene.add(f.group)
       },
-      (e) => console.warn('animator: avatar not loaded, keeping the stick figure', e),
+      (e) => console.warn('animator: figure not loaded, drawing the hand pads only', e),
     )
-  }
-  requestFigure(initialOpts)
 
   const handMat = new THREE.MeshStandardMaterial({
     color: initialOpts.palette.hands,
@@ -506,15 +467,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     return m
   })
 
-  // The pad above is the hand's place; its shape (palm and fingers), which
-  // the style of a catch or throw poses, is drawn with it.
-  const handShapes = [0, 1].map(() => {
-    const shape = buildHandShape(handMat)
-    scene.add(shape.group)
-    return shape
-  })
-
-  const T: ThreeState = { renderer, scene, camera, grid, rig, hands, balls: [], traces: [] }
+  const T: ThreeState = { renderer, scene, camera, hands, balls: [], traces: [] }
 
   // The selected prop's path over the whole loop (opts.selectedProp), drawn
   // over everything as the traces are; rebuilt by syncSelection.
@@ -671,8 +624,21 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }),
     ),
   )
+  // Dots along the hand paths at even steps of time, so their spacing shows
+  // the hand's speed: far apart where it is fast, bunched where it is slow.
+  const tickMats = initialOpts.palette.handPaths.map(
+    (color) =>
+      new THREE.PointsMaterial({
+        color,
+        size: 4,
+        sizeAttenuation: false,
+        transparent: true,
+        opacity: 0.9,
+        depthTest: false,
+      }),
+  )
   const handleMeshes = new Map<string, THREE.Mesh>()
-  let pathLines: THREE.Line[] = []
+  let pathLines: (THREE.Line | THREE.Points)[] = []
   // The hand paths' samples, to find the spot under the pointer: a click
   // there adds a point (EditorState.onAddPoint), shown first as a ghost.
   let pathSamples: { hand: 0 | 1; beat: number; part: ViaPart; pts: Float32Array }[] = []
@@ -836,6 +802,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     if (!editorState || !s) return
     const beatDur = 1 / simTempo(s, opts.tempo)
     const windowBeats = Math.min(editorState.windowBeats ?? s.loop.len, s.loop.len)
+    const tickStep = TICK_BEATS * (s.unit ?? 1)
     for (const hand of [0, 1] as const) {
       for (const seg of s.handSegs[hand]) {
         if (seg.t0 < s.loop.start - 1e-9 || seg.t0 >= s.loop.start + windowBeats - 1e-9) continue
@@ -860,6 +827,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         line.frustumCulled = false
         editorGroup.add(line)
         pathLines.push(line)
+        // on the sim's beats' own grid, so the dots of one segment go on into the next
+        const ticks: number[] = []
+        for (let k = Math.ceil(seg.t0 / tickStep); k * tickStep < seg.t1 - 1e-9; k++)
+          ticks.push(...sampleSeg(seg, k * tickStep, beatDur))
+        if (ticks.length) {
+          const tickGeo = new THREE.BufferGeometry()
+          tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(ticks, 3))
+          const dots = new THREE.Points(tickGeo, tickMats[hand])
+          dots.renderOrder = 9
+          dots.frustumCulled = false
+          editorGroup.add(dots)
+          pathLines.push(dots)
+        }
       }
     }
   }
@@ -891,6 +871,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
             beat: s.beat,
             part: s.part,
             pos: [s.pts[i], s.pts[i + 1], s.pts[i + 2]],
+            // the samples are even in time over the way
+            t: i / (s.pts.length - 3),
           }
         }
       }
@@ -1341,39 +1323,29 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       palms[hand] = p
       T.hands[hand].position.set(...palms[hand])
     }
-    const avatar = wantAvatar(opts) ? figure : null
-    T.rig.setVisible(showBody && !avatar)
-    if (figure) figure.group.visible = showBody && !!avatar
-    // A target beyond an arm pulls its shoulder along (animator-core's body model, which the
-    // reach check allows for as well). The twist is in turns, positive turning
-    // hand 0's palm one way and hand 1's the other, as the pose describes both.
-    const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
-    const skeleton = solvePose(
-      {
-        hands: palms,
-        root: [0, 0, 0],
-        forearmTwist: [turn(0), turn(1)],
-        armLift: [
-          sampleArmLift(currentSim.handSegs[0], tB),
-          sampleArmLift(currentSim.handSegs[1], tB),
-        ],
-      },
-      avatar?.body ?? STICK_BODY,
-    )
-    if (showBody) {
-      if (avatar) avatar.update(skeleton, [hold[0].curl, hold[1].curl])
-      else T.rig.update(skeleton)
+    const avatar = showBody ? figure : null
+    if (figure) figure.group.visible = !!avatar
+    if (avatar) {
+      // A target beyond an arm pulls its shoulder along (animator-core's body model, which the
+      // reach check allows for as well). The twist is in turns, positive turning
+      // hand 0's palm one way and hand 1's the other, as the pose describes both.
+      const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
+      const skeleton = solvePose(
+        {
+          hands: palms,
+          root: [0, 0, 0],
+          forearmTwist: [turn(0), turn(1)],
+          armLift: [
+            sampleArmLift(currentSim.handSegs[0], tB),
+            sampleArmLift(currentSim.handSegs[1], tB),
+          ],
+        },
+        avatar.body,
+      )
+      avatar.update(skeleton, [hold[0].curl, hold[1].curl])
     }
-    // The stick figure's hands are the shapes; the avatar has its own, so the
-    // pad that marks a hand's place is only for a figure without real hands.
-    for (const hand of [0, 1] as const) {
-      T.hands[hand].visible = opts.layers.hands && !(avatar && showBody)
-      handShapes[hand].group.visible = opts.layers.hands && showBody && !avatar
-      if (!avatar) poseHandShape(handShapes[hand], skeleton, hand, hold[hand].curl)
-    }
-    const floorVisible = opts.layers.floor && !opts.overlay
-    gridDark.visible = floorVisible && opts.dark
-    gridLight.visible = floorVisible && !opts.dark
+    // The figure has its own hands; the pad marks a hand's place without it.
+    for (const hand of [0, 1] as const) T.hands[hand].visible = opts.layers.hands && !avatar
     axes.visible = opts.debug && !opts.overlay
     // Rebuild on the debug rising edge so the overlay reflects the current
     // tempo when it is switched on (setSim covers the debug-already-on case).
@@ -1540,17 +1512,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       }
       if (next.palette !== opts.palette) {
         const p = next.palette
-        rig.materials.clothes.color.set(p.clothes)
-        rig.materials.skin.color.set(p.skin)
         handMat.color.set(p.hands)
         for (const k of Object.keys(handleMats) as EditorPointKind[])
           handleMats[k].color.set(p.editor[k])
         pathMats.forEach((mats, hand) => mats.forEach((m) => m.color.set(p.handPaths[hand])))
+        tickMats.forEach((m, hand) => m.color.set(p.handPaths[hand]))
       }
       const prev = opts
       opts = next
       if (next.overlay !== prev.overlay || next.background !== prev.background) applyBackground()
-      requestFigure(next)
       // Prop appearance is decoupled from the sim: type/color/style changes
       // re-resolve per-ball appearance and update the existing ball/trace
       // meshes in place, instead of going through setSim (which would reset
@@ -1654,7 +1624,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clearWarnMarkers()
       clearDebugOverlay()
       // Everything still in the scene (props, traces, the figure, hands,
-      // grids, the axes); then the pooled parts that may not be in it.
+      // the axes); then the pooled parts that may not be in it.
       scene.traverse((o) => {
         if (o instanceof THREE.Sprite) {
           o.material.map?.dispose()
@@ -1683,6 +1653,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       warnMat.dispose()
       for (const m of Object.values(handleMats)) m.dispose()
       for (const mats of pathMats) for (const m of mats) m.dispose()
+      for (const m of tickMats) m.dispose()
       domEl.removeEventListener('pointerdown', down)
       domEl.removeEventListener('pointermove', move)
       domEl.removeEventListener('pointerup', up)

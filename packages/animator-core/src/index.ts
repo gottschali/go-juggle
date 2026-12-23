@@ -71,6 +71,10 @@ export {
   mirroredFrom,
   simplifyChoreo,
   SIMPLIFY_TOLERANCE_CM,
+  slotTimes,
+  timesFit,
+  viaTimes,
+  withSlotTimes,
   type ChoreoPoint,
   type EventChoreo,
 } from './eventChoreo'

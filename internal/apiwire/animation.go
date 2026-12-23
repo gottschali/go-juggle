@@ -55,6 +55,8 @@ type ChoreoSlot struct {
 	Cat       []float64   `json:"cat" minItems:"3" maxItems:"3" doc:"Where the hand catches, x y z in cm"`
 	CarryVia  [][]float64 `json:"carryVia" maxItems:"8" nullable:"false" doc:"Points the hand passes holding the prop, from the catch to the throw"`
 	EmptyVia  [][]float64 `json:"emptyVia" maxItems:"8" nullable:"false" doc:"Points the hand passes empty, from the throw to its next catch"`
+	CarryT    []float64   `json:"carryT,omitempty" maxItems:"8" doc:"When the hand passes each carryVia, as a fraction of the hold, rising; left out, their spacing times them"`
+	EmptyT    []float64   `json:"emptyT,omitempty" maxItems:"8" doc:"When the hand passes each emptyVia, as a fraction of the empty way, rising; left out, their spacing times them"`
 	CatchPose *string     `json:"catchPose,omitempty" enum:"normal,claw,penguin,inverted" doc:"How the hand catches here"`
 	ThrowPose *string     `json:"throwPose,omitempty" enum:"normal,claw,penguin,inverted" doc:"How the hand throws here"`
 }

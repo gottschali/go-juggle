@@ -20,6 +20,8 @@ export const POSITIONS: Record<string, { label: string; v: Vec3 }> = {
   middlehigh: { label: 'Middle, at the shoulder', v: [0, 4, 140] },
   // behind the back, a hand's width behind the body, low on its own side
   behind: { label: 'Behind the back', v: [8, BODY.planeY - 18, 95] },
+  // beside the hip at the waist, in the body's plane: the way round the body to behind the back
+  besidehip: { label: 'Beside the hip', v: [BODY.hipWidth / 2 + 8, BODY.planeY, 100] },
   // about where the cascade catches, a little higher: an outside throw leaves from here
   outer: { label: 'Outside, a little high', v: [34, 0, 106] },
 }
@@ -130,7 +132,13 @@ export const MOVES: Record<string, LibraryEntry> = {
   behindback: {
     label: 'Behind the back',
     note: 'Thrown from behind the back, the arm round the body; caught in front as before.',
-    rules: [at('throw', { op: 'place', position: 'behind' }, { op: 'elbow', elbow: 'under' })],
+    // the hand goes round the hip, not through it, on its way back and out
+    // again, passing it at about the time a steady pace would
+    rules: [
+      at('throw', { op: 'place', position: 'behind' }, { op: 'elbow', elbow: 'under' }),
+      at('dwell@0.6', { op: 'via', position: 'besidehip' }),
+      at('empty@0.4', { op: 'via', position: 'besidehip' }),
+    ],
   },
   millsthrow: {
     label: 'Mills Mess throw',

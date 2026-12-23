@@ -2,6 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import {
   buildSim,
   dwellPctToBeats,
+  withSlotTimes,
+  type ChoreoEvent,
   type ThrowStyles,
   type EventChoreo,
   type Rule,
@@ -21,7 +23,6 @@ import {
   type AnimatorTiming,
   type EditorState,
   type EditorPathSpot,
-  type FigureStyle,
   type EditorPoint,
   type EditorPointKind,
   type Layers,
@@ -114,11 +115,24 @@ const editorPoints = (doc: EventChoreo): EditorPoint[] => {
 /** The two editable via-point paths of a ChoreoEvent. */
 export type ViaPath = 'carryVia' | 'emptyVia'
 
+/** The times key of a via path. */
+const timesOf = (path: ViaPath) => (path === 'carryVia' ? 'carryT' : 'emptyT')
+
+/** `doc` with hand `hand`'s slots, its via times written down first (withSlotTimes), changed by `f`. */
+const editHand = (
+  doc: EventChoreo,
+  hand: number,
+  f: (ev: ChoreoEvent, slot: number) => ChoreoEvent,
+): EventChoreo => ({
+  period: doc.period,
+  events: doc.events.map((slots, h) => (h !== hand ? slots : withSlotTimes(slots).map(f))),
+})
+
 /**
  * Returns a copy of `doc` with a via point inserted into `path` at array index
- * `index` (clamped) of the given hand/slot event, positioned at `pos`. Use to
- * build up more complex hand shapes; the caller usually picks `pos` as the
- * midpoint of the neighbours the new point sits between.
+ * `index` (clamped) of the given hand/slot event, positioned at `pos` and
+ * passed at `t` (a fraction of its part's time), halfway between its
+ * neighbours' times when left out. The other points keep their times.
  */
 export function insertChoreoVia(
   doc: EventChoreo,
@@ -126,58 +140,46 @@ export function insertChoreoVia(
   path: ViaPath,
   index: number,
   pos: Vec3,
+  t?: number,
 ): EventChoreo {
-  return {
-    period: doc.period,
-    events: doc.events.map((slots, h) =>
-      h !== ref.hand
-        ? slots
-        : slots.map((ev, s) => {
-            if (s !== ref.slot) return ev
-            const vias = ev[path]
-            const at = Math.max(0, Math.min(index, vias.length))
-            return { ...ev, [path]: [...vias.slice(0, at), pos, ...vias.slice(at)] }
-          }),
-    ),
-  }
+  return editHand(doc, ref.hand, (ev, s) => {
+    if (s !== ref.slot) return ev
+    const vias = ev[path]
+    const times = ev[timesOf(path)] ?? []
+    const at = Math.max(0, Math.min(index, vias.length))
+    const time = t ?? ((times[at - 1] ?? 0) + (times[at] ?? 1)) / 2
+    return {
+      ...ev,
+      [path]: [...vias.slice(0, at), pos, ...vias.slice(at)],
+      [timesOf(path)]: [...times.slice(0, at), time, ...times.slice(at)],
+    }
+  })
 }
 
-/** Returns a copy of `doc` with the addressed via point removed. */
+/** Returns a copy of `doc` with the addressed via point removed, and its time. */
 export function removeChoreoVia(
   doc: EventChoreo,
   ref: { hand: number; slot: number; kind: ViaPath; index: number },
 ): EventChoreo {
-  return {
-    period: doc.period,
-    events: doc.events.map((slots, h) =>
-      h !== ref.hand
-        ? slots
-        : slots.map((ev, s) =>
-            s !== ref.slot
-              ? ev
-              : { ...ev, [ref.kind]: ev[ref.kind].filter((_, i) => i !== ref.index) },
-          ),
-    ),
-  }
+  return editHand(doc, ref.hand, (ev, s) =>
+    s !== ref.slot
+      ? ev
+      : {
+          ...ev,
+          [ref.kind]: ev[ref.kind].filter((_, i) => i !== ref.index),
+          [timesOf(ref.kind)]: (ev[timesOf(ref.kind)] ?? []).filter((_, i) => i !== ref.index),
+        },
+  )
 }
 
-/** Returns a copy of `doc` with the addressed control point moved to `pos`. */
+/** Returns a copy of `doc` with the addressed control point moved to `pos`, its time kept. */
 export function withChoreoPoint(doc: EventChoreo, ref: ChoreoPointRef, pos: Vec3): EventChoreo {
-  return {
-    period: doc.period,
-    events: doc.events.map((slots, h) =>
-      h !== ref.hand
-        ? slots
-        : slots.map((ev, s) => {
-            if (s !== ref.slot) return ev
-            if (ref.kind === 'thr') return { ...ev, thr: pos }
-            if (ref.kind === 'cat') return { ...ev, cat: pos }
-            if (ref.kind === 'carryVia')
-              return { ...ev, carryVia: ev.carryVia.map((v, i) => (i === ref.index ? pos : v)) }
-            return { ...ev, emptyVia: ev.emptyVia.map((v, i) => (i === ref.index ? pos : v)) }
-          }),
-    ),
-  }
+  return editHand(doc, ref.hand, (ev, s) => {
+    if (s !== ref.slot) return ev
+    if (ref.kind === 'thr') return { ...ev, thr: pos }
+    if (ref.kind === 'cat') return { ...ev, cat: pos }
+    return { ...ev, [ref.kind]: ev[ref.kind].map((v, i) => (i === ref.index ? pos : v)) }
+  })
 }
 
 /** Default prop appearance: plain balls colored by the built-in orbit palette. */
@@ -233,11 +235,11 @@ export interface PatternAnimatorProps {
   /** Prop shape + per-orbit color palette. Defaults to balls with the built-in palette. */
   prop?: PropStyle
   overlay: boolean
-  /** The scene's colors (the juggler, hands, editor overlay). Defaults to animator-three's DEFAULT_PALETTE. */
+  /** The scene's colors (hand pads, editor overlay). Defaults to animator-three's DEFAULT_PALETTE. */
   palette?: ScenePalette
   /** Exact scene background (any CSS color string). Host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) rather than approximate it. Defaults to a dark fallback. */
   background?: string
-  /** Selects the floor grid's light/dark palette. Defaults to true (dark). */
+  /** Selects the editor's light/dark rim and grid color. Defaults to true (dark). */
   dark?: boolean
   /**
    * Shows debug overlays: a scene-origin coordinate-axes gizmo plus each dwell
@@ -245,9 +247,7 @@ export interface PatternAnimatorProps {
    * false.
    */
   debug?: boolean
-  /** How the juggler is drawn, simple shapes or a rigged model (animator-three's `figure`). Defaults to 'stick'. */
-  figure?: FigureStyle
-  /** URL of the rigged model behind `figure='avatar'`. Read at mount; the model is only fetched when first asked for. */
+  /** URL of the rigged model the juggler is drawn with. Read at mount; without it only the hand pads are drawn. */
   figureUrl?: string
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void
@@ -319,7 +319,6 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       background = '#0b0e14',
       dark = true,
       debug = false,
-      figure = 'stick',
       figureUrl,
       onError,
       onWarnings,
@@ -415,7 +414,6 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         background,
         dark,
         debug,
-        figure,
         figureUrl,
         onBeat: onBeatRef.current,
         selectedProp,
@@ -442,7 +440,6 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         background,
         dark,
         debug,
-        figure,
         figureUrl,
         onBeat: onBeatRef.current,
         selectedProp,
@@ -460,7 +457,6 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       background,
       dark,
       debug,
-      figure,
       figureUrl,
       selectedProp,
       span,

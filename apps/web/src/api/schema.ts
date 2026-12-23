@@ -3453,6 +3453,8 @@ export interface components {
             tossed?: boolean;
         };
         ChoreoSlot: {
+            /** @description When the hand passes each carryVia, as a fraction of the hold, rising; left out, their spacing times them */
+            carryT?: number[] | null;
             /** @description Points the hand passes holding the prop, from the catch to the throw */
             carryVia: (number[] | null)[];
             /** @description Where the hand catches, x y z in cm */
@@ -3462,6 +3464,8 @@ export interface components {
              * @enum {string}
              */
             catchPose?: "normal" | "claw" | "penguin" | "inverted";
+            /** @description When the hand passes each emptyVia, as a fraction of the empty way, rising; left out, their spacing times them */
+            emptyT?: number[] | null;
             /** @description Points the hand passes empty, from the throw to its next catch */
             emptyVia: (number[] | null)[];
             /** @description Where the hand throws, x y z in cm */

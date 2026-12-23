@@ -5,6 +5,7 @@ import {
   DEFAULT_THROW_STYLE,
   HAND_STYLES,
   MULTIPLEX_STYLES,
+  timesFit,
   type ChoreoEvent,
   type EventChoreo,
   type HandStyle,
@@ -21,6 +22,9 @@ import { ANIMATOR_DEFAULTS, ANIMATOR_RANGES, isPropType } from './animatorDefaul
 import type { PropKind } from './props'
 
 export { ANIMATOR_DEFAULTS, ANIMATOR_RANGES } from './animatorDefaults'
+
+/** The rigged model the animators draw the juggler with, served from `public/`. */
+export const AVATAR_URL = '/models/mannequin.glb'
 
 /**
  * How a pattern is animated: the settings the Pattern Animator keeps in its
@@ -130,11 +134,16 @@ const cleanSlot = (raw: unknown): ChoreoEvent | null => {
   const vias = (v: unknown) => (Array.isArray(v) && v.every(isPoint) ? v : null)
   const [carryVia, emptyVia] = [vias(s.carryVia), vias(s.emptyVia)]
   if (!isPoint(s.thr) || !isPoint(s.cat) || !carryVia || !emptyVia) return null
+  const times = (v: unknown, n: number) =>
+    Array.isArray(v) && v.every((t) => typeof t === 'number') && timesFit(v, n) ? v : undefined
+  const [carryT, emptyT] = [times(s.carryT, carryVia.length), times(s.emptyT, emptyVia.length)]
   return {
     thr: s.thr,
     cat: s.cat,
     carryVia,
     emptyVia,
+    ...(carryT && { carryT }),
+    ...(emptyT && { emptyT }),
     ...(isHandStyle(s.catchPose) && { catchPose: s.catchPose }),
     ...(isHandStyle(s.throwPose) && { throwPose: s.throwPose }),
   }
