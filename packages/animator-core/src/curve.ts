@@ -96,15 +96,10 @@ export function crEval(pts: Vec3[], u: number, times?: number[]): Vec3 {
   if (pts.length === 1) return pts[0]
   if (pts.length === 2) return lerp3(pts[0], pts[1], u)
   const P = [pts[0], ...pts, pts[pts.length - 1]]
+  // The end points are doubled, each a hair from its twin, so timing the
+  // points as their spacing does (viaTimes) draws the centripetal curve.
   const inner = knotsOf(pts, times)
-  const knots =
-    inner === times
-      ? [
-          inner[0] - (inner[1] - inner[0]),
-          ...inner,
-          2 * inner[inner.length - 1] - inner[inner.length - 2],
-        ]
-      : centripetalKnots(P)
+  const knots = [inner[0] - 1e-6, ...inner, inner[inner.length - 1] + 1e-6]
   const tA = knots[1]
   const tB = knots[knots.length - 2]
   const t = tA + u * (tB - tA)
@@ -136,9 +131,9 @@ const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
  * adjacent flights' analytic velocities, giving C1 flight->carry->flight
  * joins. Prior art: gunswap's Bezier chain wants control offsets of
  * v * dt/3 (the 0.01/0.015 constants it ships don't match that);
- * passist damps those offsets to stay within arm's reach. Interior tangents
- * are the standard non-uniform Catmull-Rom weighted average, so via points
- * keep behaving like crEval's.
+ * passist damps those offsets to stay within arm's reach. The tangents at
+ * the points between are solved together (leastAccelTangents), as Juggling
+ * Lab's hand splines are, so the speed changes smoothly through them.
  */
 const dist3 = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
@@ -192,6 +187,54 @@ function carryHandles(seg: CarrySeg, beatDur: number): CarrySpans {
   return spans
 }
 
+/**
+ * The tangents at a chain's points, its ends' given (`v0`, `vn`), for which
+ * the cubic Hermite through them, the knots its times, has the least
+ * acceleration overall: the one whose acceleration is continuous at every
+ * point between (a clamped cubic spline). Juggling Lab lays out its hand
+ * paths this way (SplineCurve, MINIMIZE_RMSACCEL). At each point i between:
+ *   v[i-1]/h[i-1] + 2 v[i] (1/h[i-1] + 1/h[i]) + v[i+1]/h[i]
+ *     = 3 (x[i+1] - x[i]) / h[i]^2 + 3 (x[i] - x[i-1]) / h[i-1]^2
+ * with h[i] the knot step from i to i + 1, solved as one tridiagonal system.
+ */
+export function leastAccelTangents(pts: Vec3[], knots: number[], v0: Vec3, vn: Vec3): Vec3[] {
+  const n = pts.length - 1
+  const out: Vec3[] = pts.map(() => [0, 0, 0])
+  out[0] = v0
+  out[n] = vn
+  if (n < 2) return out
+  const h = (i: number) => knots[i + 1] - knots[i]
+  // rows 1..n-1: sub[i] v[i-1] + diag[i] v[i] + sup[i] v[i+1] = rhs[i]
+  const diag: number[] = []
+  const sub: number[] = []
+  const sup: number[] = []
+  const rhs: Vec3[] = []
+  for (let i = 1; i < n; i++) {
+    const [a, b] = [h(i - 1), h(i)]
+    sub[i] = 1 / a
+    sup[i] = 1 / b
+    diag[i] = 2 / a + 2 / b
+    rhs[i] = add3(
+      scale3(sub3(pts[i + 1], pts[i]), 3 / (b * b)),
+      scale3(sub3(pts[i], pts[i - 1]), 3 / (a * a)),
+    )
+  }
+  // the known ends to the right-hand side
+  rhs[1] = sub3(rhs[1], scale3(v0, sub[1]))
+  rhs[n - 1] = sub3(rhs[n - 1], scale3(vn, sup[n - 1]))
+  // Thomas algorithm: diagonally dominant, so no pivoting
+  for (let i = 2; i < n; i++) {
+    const m = sub[i] / diag[i - 1]
+    diag[i] -= m * sup[i - 1]
+    rhs[i] = sub3(rhs[i], scale3(rhs[i - 1], m))
+  }
+  out[n - 1] = scale3(rhs[n - 1], 1 / diag[n - 1])
+  for (let i = n - 2; i >= 1; i--) {
+    out[i] = scale3(sub3(rhs[i], scale3(out[i + 1], sup[i])), 1 / diag[i])
+  }
+  return out
+}
+
 function computeCarryHandles(seg: CarrySeg, beatDur: number): CarrySpans {
   const pts = seg.pts
   const knots = knotsOf(pts, seg.times)
@@ -217,15 +260,10 @@ function computeCarryHandles(seg: CarrySeg, beatDur: number): CarrySpans {
       const j = i === 0 ? 0 : pts.length - 2
       return scale3(sub3(pts[j + 1], pts[j]), 1 / (knots[j + 1] - knots[j]))
     }
-    const dtPrev = knots[i] - knots[i - 1]
-    const dtNext = knots[i + 1] - knots[i]
-    const slopePrev = scale3(sub3(pts[i], pts[i - 1]), 1 / dtPrev)
-    const slopeNext = scale3(sub3(pts[i + 1], pts[i]), 1 / dtNext)
-    return add3(
-      scale3(slopePrev, dtNext / (dtPrev + dtNext)),
-      scale3(slopeNext, dtPrev / (dtPrev + dtNext)),
-    )
+    return [0, 0, 0]
   })
+  const inner = leastAccelTangents(pts, knots, tangents[0], tangents[pts.length - 1])
+  for (let i = 1; i < pts.length - 1; i++) tangents[i] = inner[i]
 
   const handles: CarryHandle[] = []
   for (let i = 0; i < pts.length - 1; i++) {

@@ -5,7 +5,7 @@ import { CASCADE_3, CROSSING_4X, FOUNTAIN_4_3, ONE, P531 } from './testInputs'
 import { flightVel, sampleArmLift, sampleTrack } from './curve'
 import { BODY } from './body'
 import type { Rule } from './choreoDoc'
-import type { ChoreoEvent, ChoreoFn, FlightSeg, Sim, SimInput } from './types'
+import type { CarrySeg, ChoreoEvent, ChoreoFn, FlightSeg, Sim, SimInput } from './types'
 import {
   checkBallisticResidual,
   checkContinuity,
@@ -380,6 +380,52 @@ describe('buildSim puts a point measured from what moves where that is', () => {
       const hand = sampleTrack(sim.handSegs[0], time, beatDur)
       expect(dist(hand, sampleTrack(sim.ballSegs[prop], time, beatDur))).toBeCloseTo(r, 0)
     }
+  })
+})
+
+describe('buildSim times a way by its via points', () => {
+  // a cascade whose empty way passes a point high out to the side
+  const via =
+    (emptyT?: number[]): ChoreoFn =>
+    (hand) => {
+      const s = hand === 0 ? 1 : -1
+      return {
+        thr: [s * 7, 0, 100],
+        cat: [s * 33, 0, 100],
+        carryVia: [],
+        emptyVia: [[s * 40, 0, 140]],
+        ...(emptyT && { emptyT }),
+      }
+    }
+  const build = (fn: ChoreoFn) =>
+    buildSim(CASCADE_3, {
+      dwellBeats: 1,
+      spec: compileChoreo(
+        docFromSettings({ movement: fn, movementPeriod: 2 }, CASCADE_3.fullPeriod),
+        CASCADE_3,
+        {},
+      ),
+      tempo: 4,
+    }).sim
+  const emptyWay = (sim: Sim) =>
+    sim.handSegs[0].find(
+      (g): g is CarrySeg => g.kind === 'carry' && !g.props?.length && g.t0 >= sim.loop.start,
+    )!
+
+  it.each([0.25, 0.75])('passes the point at %s of its way', (t) => {
+    const sim = build(via([t]))
+    const seg = emptyWay(sim)
+    const at = sampleTrack(sim.handSegs[0], seg.t0 + t * (seg.t1 - seg.t0), 1 / 4)
+    expect(at[0]).toBeCloseTo(40, 0)
+    expect(at[2]).toBeCloseTo(140, 0)
+  })
+
+  it('times the point by its spacing where the movement gives no time', () => {
+    const sim = build(via())
+    const seg = emptyWay(sim)
+    expect(seg.times).toHaveLength(3)
+    // further from the throw (52 cm) than from the catch (41 cm): the square roots' share
+    expect(seg.times![1]).toBeCloseTo(Math.sqrt(51.9) / (Math.sqrt(51.9) + Math.sqrt(40.6)), 2)
   })
 })
 

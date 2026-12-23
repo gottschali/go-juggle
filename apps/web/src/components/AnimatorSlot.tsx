@@ -20,15 +20,15 @@ import { Link } from 'react-router-dom'
 import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, propIcons, SettingsIcon } from '../icons'
 import { propLabels, type PropKind } from '../lib/props'
 import { PatternAnimator } from '@gojuggle/animator-react'
-import type { FigureStyle, Layers, PropStyle, PropType } from '@gojuggle/animator-three'
+import type { Layers, PropStyle, PropType } from '@gojuggle/animator-three'
 import { animatorPalette, animatorPropColors, neutralColor } from '../colors'
-import { AVATAR_URL, FIGURE_OPTIONS, useFigureStyle } from '../hooks/useFigureStyle'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import {
   ANIMATOR_DEFAULTS,
   ANIMATOR_RANGES,
+  AVATAR_URL,
   patternAnimatorHref,
   presetsFor,
   withPreset,
@@ -42,7 +42,7 @@ import { noun } from '../lib/noun'
 
 // The embed shows the whole scene; layers and the camera are the full
 // animator's to change.
-const LAYERS: Layers = { props: true, hands: true, traces: true, body: true, floor: true }
+const LAYERS: Layers = { props: true, hands: true, traces: true, body: true }
 const STAGE_HEIGHT = 340
 
 /** The props the animator draws, as the log form's prop picker shows them. */
@@ -99,14 +99,10 @@ function AnimatorSettingsMenu({
   pattern,
   settings,
   onChange,
-  figure,
-  onFigureChange,
 }: {
   pattern: string
   settings: AnimatorSettings
   onChange: (next: AnimatorSettings) => void
-  figure: FigureStyle
-  onFigureChange: (next: FigureStyle) => void
 }) {
   const { t } = useTranslation()
   const presets = useMemo(() => presetsFor(pattern), [pattern])
@@ -122,17 +118,6 @@ function AnimatorSettingsMenu({
       </Tooltip>
       <Popover.Dropdown w={260}>
         <Stack gap="sm">
-          <Stack gap={2}>
-            <Text size="xs">Juggler</Text>
-            <SegmentedControl
-              size="xs"
-              fullWidth
-              value={figure}
-              onChange={(v) => onFigureChange(v as FigureStyle)}
-              data={FIGURE_OPTIONS}
-              aria-label="Juggler figure"
-            />
-          </Stack>
           <Select
             size="xs"
             label={t('animator.slot.handMovement')}
@@ -215,7 +200,6 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
     speed: SLOT_SPEED,
     ...initial,
   })
-  const [figure, setFigure] = useFigureStyle()
   const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
@@ -238,13 +222,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
               onChange={(v) => setSettings((s) => ({ ...s, prop: v as PropType }))}
               data={PROP_OPTIONS}
             />
-            <AnimatorSettingsMenu
-              pattern={pattern}
-              settings={settings}
-              onChange={setSettings}
-              figure={figure}
-              onFigureChange={setFigure}
-            />
+            <AnimatorSettingsMenu pattern={pattern} settings={settings} onChange={setSettings} />
           </Group>
         )}
       </Group>
@@ -253,7 +231,6 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
         <Box className={classes.stage} h={STAGE_HEIGHT}>
           <PatternAnimator
             key={pattern}
-            figure={figure}
             figureUrl={AVATAR_URL}
             pattern={pattern}
             preset={preset}

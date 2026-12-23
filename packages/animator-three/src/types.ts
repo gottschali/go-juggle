@@ -1,7 +1,6 @@
 import type * as THREE from 'three'
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import type { Sim, Vec3 } from '@gojuggle/animator-core'
-import type { Rig } from './rig'
 
 /**
  * One orbit trace, drawn as a wide `Line2` (screen-space linewidth, unlike the
@@ -21,8 +20,6 @@ export interface ThreeState {
   renderer: THREE.WebGLRenderer
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
-  grid: THREE.GridHelper
-  rig: Rig
   hands: THREE.Mesh[]
   balls: THREE.Mesh[]
   traces: TraceEntry[]
@@ -33,11 +30,7 @@ export interface Layers {
   hands: boolean
   traces: boolean
   body: boolean
-  floor: boolean
 }
-
-/** How the juggler is drawn: simple shapes, or a rigged model. */
-export type FigureStyle = 'stick' | 'avatar'
 
 /** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
 export type PropType = 'ball' | 'ring' | 'club' | 'teapot'
@@ -107,10 +100,6 @@ export interface CamState {
  * the app; DEFAULT_PALETTE otherwise.
  */
 export interface ScenePalette {
-  /** The juggler's clothes. */
-  clothes: string
-  /** The juggler's head, forearms and feet. */
-  skin: string
   /** The hand pads, seen while a hand is empty. */
   hands: string
   /** Choreography-editor handles, by kind. */
@@ -133,7 +122,7 @@ export interface MountOpts {
   overlay: boolean
   /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */
   background: string
-  /** Selects the floor grid's light/dark palette; independent of `background` since the grid has no page-level equivalent to match. */
+  /** Selects the editor's light/dark rim and grid color; independent of `background`. */
   dark: boolean
   /**
    * Debug overlays: a scene-origin coordinate-axes gizmo, plus each dwell
@@ -149,16 +138,9 @@ export interface MountOpts {
    */
   onBeat?: (beat: number) => void
   /**
-   * How the juggler is drawn: 'stick' is a figure of simple shapes, 'avatar'
-   * a rigged humanoid model (`figureUrl`), which is only fetched once it is
-   * first asked for and shows as the stick figure until it has loaded.
-   * Defaults to 'stick'; also the fallback when `figureUrl` is not set or
-   * the model fails to load.
-   */
-  figure?: FigureStyle
-  /**
-   * URL of the rigged humanoid glTF behind 'avatar' (a Mixamo-style bone
-   * set, see mannequin.ts). Read once at mount.
+   * URL of the rigged humanoid glTF the juggler is drawn with (a Mixamo-style
+   * bone set, see mannequin.ts). Read once at mount. Until it has loaded, or
+   * without one, only the hand pads are drawn.
    */
   figureUrl?: string
   /**
@@ -231,6 +213,8 @@ export interface EditorPathSpot {
   beat: number
   part: ViaPart
   pos: Vec3
+  /** When the hand passes it, as a fraction of its part's time (ChoreoEvent's carryT, emptyT). */
+  t: number
 }
 
 /** One scene-space warning marker (a billboarded caution icon) the editor overlay can pin. */

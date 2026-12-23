@@ -1,6 +1,6 @@
 import { BODY } from './body'
 import type { EventChoreo } from './eventChoreo'
-import { eventsFromChoreo } from './eventChoreo'
+import { eventsFromChoreo, slotTimes, timesFit, viaTimes } from './eventChoreo'
 import { lcm } from './math'
 import type { HandStyle } from './pose'
 import { slotBeats, type MultiplexStyle, type ThrowStyles } from './sim'
@@ -1126,6 +1126,14 @@ export function movementOfDoc(doc: ChoreoDoc, library: Library): EventChoreo {
         cat: e.cat,
         carryVia: e.carryVia,
         emptyVia: e.emptyVia,
+        ...ownTimes('carryT', e.cat, e.carryVia, e.thr, e.carryT),
+        ...ownTimes(
+          'emptyT',
+          e.thr,
+          e.emptyVia,
+          mirrorX(r.stateAt(ctx.next!).cat.v, hand),
+          e.emptyT,
+        ),
         ...(e.catchPose !== 'normal' && { catchPose: e.catchPose }),
         ...(e.throwPose !== 'normal' && { throwPose: e.throwPose }),
       }
@@ -1150,10 +1158,11 @@ export function rulesFromEvents(doc: EventChoreo): Rule[] {
         beat: { period: doc.period, i: hand + 2 * slot },
       }
       const m = (p: Vec3) => mirrorX(p, hand)
-      const vias = (part: 'dwell' | 'empty', pts: Vec3[]) =>
+      const times = slotTimes(slots, slot)
+      const vias = (part: 'dwell' | 'empty', pts: Vec3[], ts: number[] = []) =>
         pts.map((p, i): Rule => ({
           select,
-          at: `${part}@${(i + 1) / (pts.length + 1)}`,
+          at: `${part}@${anchorT(ts[i])}`,
           ops: [{ op: 'via', v: m(p) }],
         }))
       rules.push(
@@ -1167,8 +1176,8 @@ export function rulesFromEvents(doc: EventChoreo): Rule[] {
           at: 'throw',
           ops: [{ op: 'place', v: m(e.thr) }, ...(e.throwPose ? [pose(e.throwPose)] : [])],
         },
-        ...vias('dwell', e.carryVia),
-        ...vias('empty', e.emptyVia),
+        ...vias('dwell', e.carryVia, times.carryT),
+        ...vias('empty', e.emptyVia, times.emptyT),
       )
     }),
   )
@@ -1176,6 +1185,24 @@ export function rulesFromEvents(doc: EventChoreo): Rule[] {
 }
 
 const pose = (p: HandStyle): Op => ({ op: 'pose', pose: p })
+
+/** A way's times, where they are not the ones its points' spacing gives (viaTimes). */
+function ownTimes<K extends 'carryT' | 'emptyT'>(
+  key: K,
+  from: Vec3,
+  vias: Vec3[],
+  to: Vec3,
+  times: number[] | undefined,
+): Partial<Record<K, number[]>> {
+  if (!vias.length || !timesFit(times, vias.length)) return {}
+  const spaced = viaTimes(from, vias, to)
+  return times.every((t, i) => Math.abs(t - spaced[i]) < 1e-5)
+    ? {}
+    : ({ [key]: times } as Record<K, number[]>)
+}
+
+/** A via's time as its anchor writes it: to six places, which keeps a stored movement's JSON short. */
+const anchorT = (t: number) => Math.round(t * 1e6) / 1e6
 
 /** The id a doc's own movement goes under in its defs. */
 export const OWN_MOVEMENT = 'movement'

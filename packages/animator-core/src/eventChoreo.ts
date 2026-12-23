@@ -24,6 +24,8 @@ const cloneEvent = (e: ChoreoEvent): ChoreoEvent => ({
   cat: cloneVec(e.cat),
   carryVia: e.carryVia.map(cloneVec),
   emptyVia: e.emptyVia.map(cloneVec),
+  ...(e.carryT && { carryT: [...e.carryT] }),
+  ...(e.emptyT && { emptyT: [...e.emptyT] }),
   ...(e.catchPose && { catchPose: e.catchPose }),
   ...(e.throwPose && { throwPose: e.throwPose }),
 })
@@ -54,6 +56,49 @@ export function choreoFromEvents(doc: EventChoreo): ChoreoFn {
     return slots[slot]
   }
 }
+
+/** Whether `times` time `n` points: one each, rising, between 0 and 1. */
+export const timesFit = (times: number[] | undefined, n: number): times is number[] =>
+  times?.length === n && times.every((t, i) => t > 0 && t < 1 && (i === 0 || t > times[i - 1]))
+
+/**
+ * When a way from `from` to `to` passes each of its points, as fractions of
+ * its time: the times stored with them where they fit (timesFit), else as the
+ * centripetal spline spaces them, each step the square root of its length.
+ */
+export function viaTimes(from: Vec3, vias: Vec3[], to: Vec3, stored?: number[]): number[] {
+  if (timesFit(stored, vias.length)) return stored
+  const pts = [from, ...vias, to]
+  const steps = pts
+    .slice(1)
+    .map((p, i) =>
+      Math.max(Math.sqrt(Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], p[2] - pts[i][2])), 1e-6),
+    )
+  const total = steps.reduce((a, b) => a + b, 0)
+  let at = 0
+  return vias.map((_, i) => (at += steps[i]) / total)
+}
+
+/** A slot's two ways' times, each where its points have any, as viaTimes gives them. */
+export function slotTimes(
+  slots: ChoreoEvent[],
+  slot: number,
+): Pick<ChoreoEvent, 'carryT' | 'emptyT'> {
+  const e = slots[slot]
+  const next = slots[(slot + 1) % slots.length].cat
+  return {
+    ...(e.carryVia.length && { carryT: viaTimes(e.cat, e.carryVia, e.thr, e.carryT) }),
+    ...(e.emptyVia.length && { emptyT: viaTimes(e.thr, e.emptyVia, next, e.emptyT) }),
+  }
+}
+
+/**
+ * A hand's slots with every via's time written down (slotTimes), so that a
+ * point moved or added after keeps the others' times: what an edit does
+ * first.
+ */
+export const withSlotTimes = (slots: ChoreoEvent[]): ChoreoEvent[] =>
+  slots.map((e, slot) => ({ ...e, ...slotTimes(slots, slot) }))
 
 // Editing helpers: what the choreography editors (the Pattern Animator,
 // the review page) do to a document beside moving one point.
@@ -95,7 +140,13 @@ export function mirroredFrom(doc: EventChoreo, r: ChoreoPoint): EventChoreo {
         : slots.map((e, s) => {
             if (s !== r.slot) return e
             if (r.kind === 'thr' || r.kind === 'cat') return { ...e, [r.kind]: neg(from[r.kind]) }
-            return { ...e, [r.kind]: from[r.kind].map(neg) }
+            const times = r.kind === 'carryVia' ? 'carryT' : 'emptyT'
+            const { [times]: _, ...rest } = e
+            return {
+              ...rest,
+              [r.kind]: from[r.kind].map(neg),
+              ...(from[times] && { [times]: [...from[times]] }),
+            }
           }),
     ),
   }
@@ -137,8 +188,10 @@ export function simplifyChoreo(
 ): EventChoreo {
   const snap = (p: Vec3): Vec3 =>
     gridCm > 0 ? (p.map((c) => Math.round(c / gridCm) * gridCm || 0) as Vec3) : p
-  const thin = (from: Vec3, vias: Vec3[], to: Vec3): Vec3[] => {
+  // the points left, with their times
+  const thin = (from: Vec3, vias: Vec3[], to: Vec3, stored?: number[]) => {
     const pts = [...vias]
+    const times = viaTimes(from, vias, to, stored)
     for (;;) {
       let best = -1
       let bestD = toleranceCm
@@ -150,8 +203,9 @@ export function simplifyChoreo(
         )
         if (d <= bestD) [best, bestD] = [i, d]
       }
-      if (best < 0) return pts
+      if (best < 0) return { pts, times }
       pts.splice(best, 1)
+      times.splice(best, 1)
     }
   }
   return {
@@ -159,12 +213,17 @@ export function simplifyChoreo(
     events: doc.events.map((slots) =>
       slots.map((e, s) => {
         const next = slots[(s + 1) % slots.length].cat
+        const carry = thin(e.cat, e.carryVia, e.thr, e.carryT)
+        const empty = thin(e.thr, e.emptyVia, next, e.emptyT)
+        const { carryT: _c, emptyT: _e, ...rest } = e
         return {
-          ...e,
+          ...rest,
           thr: snap(e.thr),
           cat: snap(e.cat),
-          carryVia: thin(e.cat, e.carryVia, e.thr).map(snap),
-          emptyVia: thin(e.thr, e.emptyVia, next).map(snap),
+          carryVia: carry.pts.map(snap),
+          emptyVia: empty.pts.map(snap),
+          ...(carry.pts.length && { carryT: carry.times }),
+          ...(empty.pts.length && { emptyT: empty.times }),
         }
       }),
     ),

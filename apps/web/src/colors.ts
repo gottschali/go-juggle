@@ -314,13 +314,11 @@ export const canvasAnimationColors = {
 }
 
 /**
- * The pattern animator's scene: the juggler and hand pads in the app's
- * grays, and the choreography editor's handles and hand paths (which keep
- * clear of the orbit colors, so they stay apart from the props' traces).
+ * The pattern animator's scene: the hand pads in the app's grays, and the
+ * choreography editor's handles and hand paths (which keep clear of the
+ * orbit colors, so they stay apart from the props' traces).
  */
 export const animatorPalette: ScenePalette = {
-  clothes: themeHex('gray.7'),
-  skin: themeHex('gray.6'),
   hands: themeHex('gray.3'),
   editor: { thr: '#4ade80', cat: '#ef5350', carryVia: '#ffb300', emptyVia: '#90a4ae' },
   handPaths: ['#0fd6b0', '#ff2ec4'],

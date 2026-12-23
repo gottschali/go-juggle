@@ -61,6 +61,9 @@ const KNOWN_WARNINGS: Record<string, ('reach' | 'collision' | 'arms')[]> = {
   // which pass a little closer than two props may.
   '3balltricks/ReverseCrossunder': ['collision'],
   '3balltricks/Forklift': ['collision'],
+  // Its 2s circle at an even pace now that the circle's points are timed,
+  // and one passes another prop.
+  '3balltricks/Jeanne': ['collision'],
 }
 
 describe("the built-in tricks' animations", () => {

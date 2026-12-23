@@ -17,7 +17,4 @@ export type {
   ViaPart,
   WarningMarker,
   CameraView,
-  FigureStyle,
 } from './types'
-export { buildJuggler, setLimb } from './rig'
-export type { Rig } from './rig'

@@ -120,6 +120,33 @@ function clawApex(from: Vec3, cat: Vec3, seconds: number): Vec3 {
   return [cat[0] + 0.25 * (from[0] - cat[0]), cat[1] + 0.25 * (from[1] - cat[1]), cat[2] + lift]
 }
 
+/** A hand's way through its points and, where its vias time it, when it passes each (CarrySeg's `times`). */
+interface Way {
+  pts: Vec3[]
+  times?: number[]
+}
+
+/**
+ * The way with `p` added before its point `at`: a point of the engine's own
+ * (the claw's rise, the arms uncrossing), timed between its neighbours as the
+ * centripetal spline would time it there.
+ */
+function insertPoint(way: Way, at: number, p: Vec3): Way {
+  const pts = [...way.pts.slice(0, at), p, ...way.pts.slice(at)]
+  if (!way.times) return { pts }
+  const step = (a: Vec3, b: Vec3) => Math.sqrt(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))
+  const [da, db] = [step(way.pts[at - 1], p), step(p, way.pts[at])]
+  const [ta, tb] = [way.times[at - 1], way.times[at]]
+  const t = da + db > 0 ? ta + ((tb - ta) * da) / (da + db) : (ta + tb) / 2
+  return { pts, times: [...way.times.slice(0, at), t, ...way.times.slice(at)] }
+}
+
+/** A way as a segment's `pts` and `times`, its points moved by `f`. */
+const timedPts = (way: Way, f?: (p: Vec3) => Vec3): Pick<CarrySeg, 'pts' | 'times'> => ({
+  pts: f ? way.pts.map(f) : way.pts,
+  ...(way.times && { times: way.times }),
+})
+
 /**
  * Where an inverted throw or catch is made: about shoulder height, in the
  * juggling plane, instead of the hands' usual place a forearm lower.
@@ -652,12 +679,24 @@ function buildSimOnce(
       }
       return r
     }
-    // The points between two ends, moved as the one end is to as the other is.
-    const lifted = (via: Vec3[], from: Vec3, to: Vec3): Vec3[] =>
+    // vias moved with the ends of their way, each as far as its time is near each end
+    const lifted = (via: Vec3[], times: number[] | undefined, from: Vec3, to: Vec3): Vec3[] =>
       via.map((p, i): Vec3 => {
-        const u = (i + 1) / (via.length + 1)
+        const u = times?.[i] ?? (i + 1) / (via.length + 1)
         return [0, 1, 2].map((k) => p[k] + from[k] + (to[k] - from[k]) * u) as Vec3
       })
+    // A way through its points, timed by its vias where it has any (from 0 at
+    // its start to 1 at its end); without, the points' spacing times it.
+    const wayOf = (
+      from: Vec3,
+      via: Vec3[],
+      times: number[] | undefined,
+      to: Vec3,
+      lift: [Vec3, Vec3],
+    ): Way => ({
+      pts: [from, ...lifted(via, times, ...lift), to],
+      ...(via.length && times?.length === via.length && { times: [0, ...times, 1] }),
+    })
     // where a throw is among the ones its hand makes together, from the
     // highest throw (positive) to the lowest, 0 for the middle one
     // Side by side, where it is from the one going furthest toward the
@@ -710,32 +749,33 @@ function buildSimOnce(
     // one end, the under of the other), the hands uncross for a moment, each
     // back on its own side, and cross again the other way round, instead of
     // the arms passing through each other: a point on the way between.
-    const uncrossed = (hand: number, t0: number, t1: number, pts: Vec3[]): Vec3[] => {
-      if (!cross || pts.length < 2) return pts
-      if (cross(hand, t0) * cross(hand, t1) >= 0) return pts
+    const uncrossed = (hand: number, t0: number, t1: number, way: Way): Way => {
+      const { pts } = way
+      if (!cross || pts.length < 2) return way
+      if (cross(hand, t0) * cross(hand, t1) >= 0) return way
       const out = hand === 0 ? 1 : -1
       const [a, b] = [pts[0], pts[pts.length - 1]]
-      if (a[0] * out > UNCROSS_CM && b[0] * out > UNCROSS_CM) return pts
-      const at = Math.ceil(pts.length / 2)
+      if (a[0] * out > UNCROSS_CM && b[0] * out > UNCROSS_CM) return way
       const p: Vec3 = [out * UNCROSS_CM, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
-      return [...pts.slice(0, at), p, ...pts.slice(at)]
+      // passed halfway, as the arm on top changes (sampleArmLift)
+      if (!way.times) return insertPoint(way, Math.ceil(pts.length / 2), p)
+      const at = way.times.findIndex((t) => t >= 0.5)
+      if (Math.abs(way.times[at] - 0.5) < 1e-6) return way
+      return {
+        pts: [...pts.slice(0, at), p, ...pts.slice(at)],
+        times: [...way.times.slice(0, at), 0.5, ...way.times.slice(at)],
+      }
     }
-    const betweenPts = (e: HandEvent, e2: HandEvent): Vec3[] => {
+    const betweenWay = (e: HandEvent, e2: HandEvent): Way => {
       const here = placeOf(e)
       const next = placeOf(e2)
-      const coming = [here.thr, ...lifted(choreoAt(e.hand, e.beat).emptyVia, here.rt, next.rc)]
-      const way = (pts: Vec3[]) => uncrossed(e.hand, e.beat, e2.beat - e2.dwell, pts)
-      if (styleOf(leadOf(e2)).catch !== 'claw' || holdsFrom(e)) return way([...coming, next.cat])
-      const seconds = (e2.beat - e2.dwell - e.beat) / (tempo * unit)
-      return way([...coming, clawApex(coming[coming.length - 1], next.cat, seconds), next.cat])
-    }
-
-    // the empty way timed by its anchors where a point on it follows what moves
-    const timedEmpty = (e: HandEvent, e2: HandEvent) => {
       const c = choreoAt(e.hand, e.beat)
-      if (!c.relative?.some((r) => r.point === 'emptyVia') || !c.emptyT) return {}
-      const times = [0, ...c.emptyT, 1]
-      return betweenPts(e, e2).length === times.length ? { times } : {}
+      const way = wayOf(here.thr, c.emptyVia, c.emptyT, next.cat, [here.rt, next.rc])
+      const done = (w: Way) => uncrossed(e.hand, e.beat, e2.beat - e2.dwell, w)
+      if (styleOf(leadOf(e2)).catch !== 'claw' || holdsFrom(e)) return done(way)
+      const seconds = (e2.beat - e2.dwell - e.beat) / (tempo * unit)
+      const last = way.pts.length - 1
+      return done(insertPoint(way, last, clawApex(way.pts[last - 1], next.cat, seconds)))
     }
 
     const ballSegs: Segment[][] = balls.map(() => [])
@@ -759,7 +799,7 @@ function buildSimOnce(
           t0: t.beat,
           t1: catchBeat,
           kind: 'carry',
-          pts: betweenPts(eventAt(t.hand, t.beat), eventAt(next.hand, landBeat)).map((p) =>
+          ...timedPts(betweenWay(eventAt(t.hand, t.beat), eventAt(next.hand, landBeat)), (p) =>
             shift(p, from),
           ),
           ...(drift.some((d) => d !== 0) && { drift }),
@@ -784,11 +824,15 @@ function buildSimOnce(
         t0: catchBeat,
         t1: landBeat,
         kind: 'carry',
-        pts: uncrossed(next.hand, catchBeat, landBeat, [
-          landed.cat,
-          ...lifted(cLand.carryVia, landed.rc, landed.rt),
-          landed.thr,
-        ]).map((p) => shift(p, held)),
+        ...timedPts(
+          uncrossed(
+            next.hand,
+            catchBeat,
+            landBeat,
+            wayOf(landed.cat, cLand.carryVia, cLand.carryT, landed.thr, [landed.rc, landed.rt]),
+          ),
+          (p) => shift(p, held),
+        ),
         ...(stands.some((d) => d !== 0) && { drift: stands, ease: true as const }),
       })
     }
@@ -844,13 +888,14 @@ function buildSimOnce(
           t0: e.beat - e.dwell,
           t1: e.beat,
           kind: 'carry',
-          pts: uncrossed(hand, e.beat - e.dwell, e.beat, [
-            here.cat,
-            ...lifted(c.carryVia, here.rc, here.rt),
-            here.thr,
-          ]),
-          ...(c.relative?.some((r) => r.point === 'carryVia') &&
-            c.carryT && { times: [0, ...c.carryT, 1] }),
+          ...timedPts(
+            uncrossed(
+              hand,
+              e.beat - e.dwell,
+              e.beat,
+              wayOf(here.cat, c.carryVia, c.carryT, here.thr, [here.rc, here.rt]),
+            ),
+          ),
           flightIn,
           flightOut,
           props: e.throws.map((t) => t.prop),
@@ -897,8 +942,7 @@ function buildSimOnce(
             t0: e.beat,
             t1: e2.beat - e2.dwell,
             kind: 'carry',
-            pts: betweenPts(e, e2),
-            ...timedEmpty(e, e2),
+            ...timedPts(betweenWay(e, e2)),
             ...momentum,
             props: kept.map((t) => t.prop),
             ...crossing,

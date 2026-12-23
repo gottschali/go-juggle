@@ -1,6 +1,7 @@
 import {
   expandChoreo,
   simInputFromLadder,
+  slotTimes,
   type EventChoreo,
   type Rule,
   type Vec3,
@@ -79,16 +80,18 @@ describe('a point added where the animation passes', () => {
     const slot = doc.events[0].findIndex((_, s) => s === (e.beat / 2) % doc.events[0].length)
     const stored = doc.events[0][slot]
     const pos: Vec3 = [-20, 0, 100]
-    const { index, vias } = withPlayedVia(
+    const { index, vias, times } = withPlayedVia(
       pos,
+      0.5,
       stored.carryVia,
+      slotTimes(doc.events[0], slot).carryT ?? [],
       { from: stored.cat, to: stored.thr },
       { from: e.cat, to: e.thr },
     )
     const next: EventChoreo = {
       ...doc,
       events: doc.events.map((hs, h) =>
-        h ? hs : hs.map((x, k) => (k === slot ? { ...x, carryVia: vias } : x)),
+        h ? hs : hs.map((x, k) => (k === slot ? { ...x, carryVia: vias, carryT: times } : x)),
       ),
     }
     near(played(next, [HIGH_CATCH]).events[0][i].carryVia[index], pos)
@@ -100,24 +103,26 @@ describe('a point added where the animation passes', () => {
     const i = spec.events[0].findIndex((x) => x.from.cat?.[0] !== 0)
     const e = spec.events[0][i]
     const slot = (e.beat / 2) % doc.events[0].length
-    const add = (d: EventChoreo, pos: Vec3) => {
+    const add = (d: EventChoreo, pos: Vec3, t: number) => {
       const s = played(d, [HIGH_CATCH]).events[0][i]
       const stored = d.events[0][slot]
-      const { vias } = withPlayedVia(
+      const { vias, times } = withPlayedVia(
         pos,
+        t,
         stored.carryVia,
+        slotTimes(d.events[0], slot).carryT ?? [],
         { from: stored.cat, to: stored.thr },
         { from: s.cat, to: s.thr },
       )
       return {
         ...d,
         events: d.events.map((hs, h) =>
-          h ? hs : hs.map((x, k) => (k === slot ? { ...x, carryVia: vias } : x)),
+          h ? hs : hs.map((x, k) => (k === slot ? { ...x, carryVia: vias, carryT: times } : x)),
         ),
       }
     }
-    const once = add(doc, [-20, 0, 100])
-    const twice = add(once, [0, 0, 95])
+    const once = add(doc, [-20, 0, 100], 0.4)
+    const twice = add(once, [0, 0, 95], 0.7)
     const vias = played(twice, [HIGH_CATCH]).events[0][i].carryVia
     expect(vias).toHaveLength(2)
     near(vias[0], [-20, 0, 100])

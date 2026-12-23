@@ -48,15 +48,33 @@ func validateChoreo(c Choreo) error {
 			ok := point(s.Thr) && point(s.Cat) && len(s.CarryVia) <= 8 && len(s.EmptyVia) <= 8 &&
 				!slices.ContainsFunc(s.CarryVia, func(p []float64) bool { return !point(p) }) &&
 				!slices.ContainsFunc(s.EmptyVia, func(p []float64) bool { return !point(p) })
+			ok = ok && viaTimes(s.CarryT, len(s.CarryVia)) && viaTimes(s.EmptyT, len(s.EmptyVia))
 			for _, pose := range []*string{s.CatchPose, s.ThrowPose} {
 				ok = ok && (pose == nil || slices.Contains(handStyles, *pose))
 			}
 			if !ok {
-				return fmt.Errorf("%w: choreography hand %d slot %d is not x y z points within %d cm and poses", ErrInvalidAnimation, hand, i, maxChoreoCm)
+				return fmt.Errorf("%w: choreography hand %d slot %d is not x y z points within %d cm, rising times and poses", ErrInvalidAnimation, hand, i, maxChoreoCm)
 			}
 		}
 	}
 	return nil
+}
+
+// viaTimes reports whether ts times n via points: none, or one each,
+// rising, between 0 and 1.
+func viaTimes(ts []float64, n int) bool {
+	if ts == nil {
+		return true
+	}
+	if len(ts) != n {
+		return false
+	}
+	for i, t := range ts {
+		if !(t > 0 && t < 1) || (i > 0 && t <= ts[i-1]) {
+			return false
+		}
+	}
+	return true
 }
 
 var (

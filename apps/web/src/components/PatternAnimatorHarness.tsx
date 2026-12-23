@@ -125,6 +125,7 @@ import { docOf, MODIFIERS, PRESETS, specFor, type MotionSettings } from '@gojugg
 import {
   choreoSlotOf,
   dwellBeatsToPct,
+  withSlotTimes,
   type Sim,
   type Vec3,
   type ThrowStyle,
@@ -138,7 +139,6 @@ import {
   PROP_TYPES,
   type CameraView,
   type EditorPathSpot,
-  type FigureStyle,
   type Layers,
   type PropOverride,
   type PropStyle,
@@ -146,11 +146,11 @@ import {
   type SpinAxis,
   type SpinSpec,
 } from '@gojuggle/animator-three'
-import { AVATAR_URL, FIGURE_OPTIONS, useFigureStyle } from '../hooks/useFigureStyle'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import {
   ANIMATOR_DEFAULTS,
   ANIMATOR_RANGES,
+  AVATAR_URL,
   choreographyChoices,
   cleanModifiers,
   fromTrickAnimation,
@@ -474,7 +474,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const stageRef = useRef<HTMLDivElement>(null)
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
-  const [figure, setFigure] = useFigureStyle()
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
@@ -524,7 +523,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     hands: true,
     traces: true,
     body: true,
-    floor: true,
   })
   // Debug overlays (scene-origin coordinate-axes gizmo + per-carry Bezier
   // control polygon and catch/throw velocity arrows). URL-persisted via
@@ -1018,13 +1016,27 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
       // on the grid, or to the centimetre as Simplify leaves points
       const step = grid > 0 ? grid : 1
       const pos = spot.pos.map((c) => Math.round(c / step) * step) as Vec3
-      const { index, vias } = withPlayedVia(pos, e[spot.part], ends, played)
+      // the others keep their times, so only the added point changes the motion
+      const timed = withSlotTimes(slots)
+      const timesKey = carry ? 'carryT' : 'emptyT'
+      const { index, vias, times } = withPlayedVia(
+        pos,
+        spot.t,
+        e[spot.part],
+        timed[slot][timesKey] ?? [],
+        ends,
+        played,
+      )
       const ref: ChoreoPointRef = { hand: spot.hand, slot, kind: spot.part, index }
       handleEditChange(
         {
           ...editDoc,
           events: editDoc.events.map((hs, h) =>
-            h !== spot.hand ? hs : hs.map((x, k) => (k === slot ? { ...x, [spot.part]: vias } : x)),
+            h !== spot.hand
+              ? hs
+              : timed.map((x, k) =>
+                  k === slot ? { ...x, [spot.part]: vias, [timesKey]: times } : x,
+                ),
           ),
         },
         ref,
@@ -1844,18 +1856,8 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                         <Chip value="body" size="xs">
                           {t('animator.harness.body')}
                         </Chip>
-                        <Chip value="floor" size="xs">
-                          {t('animator.harness.floor')}
-                        </Chip>
                       </Group>
                     </Chip.Group>
-                    <SegmentedControl
-                      size="xs"
-                      value={figure}
-                      onChange={(v) => setFigure(v as FigureStyle)}
-                      data={FIGURE_OPTIONS}
-                      aria-label="Juggler figure"
-                    />
                     <Switch
                       size="xs"
                       label={t('animator.harness.debugOverlay')}
@@ -1906,7 +1908,6 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
         >
           <PatternAnimator
             ref={animatorRef}
-            figure={figure}
             figureUrl={AVATAR_URL}
             pattern={applied}
             preset={preset}

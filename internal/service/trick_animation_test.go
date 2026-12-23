@@ -59,6 +59,7 @@ func cascadeChoreo() *Choreo {
 func TestEncodeAnimationModifiersAndChoreo(t *testing.T) {
 	a := &TrickAnimation{Modifiers: []string{"reverse", "inverted"}, Choreo: cascadeChoreo()}
 	a.Choreo.Events[0][0].CatchPose = new("claw")
+	a.Choreo.Events[0][0].EmptyT = []float64{0.4}
 	raw := must.OK(EncodeAnimation(a))(t)
 	assert.Equal(t, a, DecodeAnimation(raw))
 	assert.NotNil(t, must.OK(EncodeAnimation(&TrickAnimation{Modifiers: []string{"claw"}}))(t), "modifiers alone are settings")
@@ -72,6 +73,8 @@ func TestEncodeAnimationModifiersAndChoreo(t *testing.T) {
 		"a point of two numbers":    func(c *TrickAnimation) { c.Choreo.Events[0][0].Thr = []float64{1, 2} },
 		"a point out of reach":      func(c *TrickAnimation) { c.Choreo.Events[1][0].EmptyVia = [][]float64{{0, 0, 9000}} },
 		"an unknown pose":           func(c *TrickAnimation) { c.Choreo.Events[1][0].ThrowPose = new("flip") },
+		"a time for no point":       func(c *TrickAnimation) { c.Choreo.Events[0][0].CarryT = []float64{0.5} },
+		"a time past the end":       func(c *TrickAnimation) { c.Choreo.Events[0][0].EmptyT = []float64{1} },
 	}
 	for name, spoil := range bad {
 		c := &TrickAnimation{Choreo: cascadeChoreo()}
