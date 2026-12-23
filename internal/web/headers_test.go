@@ -32,5 +32,6 @@ func TestCacheHeaders(t *testing.T) {
 		assert.Contains(t, csp, "media-src 'self' blob: https:;", path)
 		assert.Contains(t, csp, "https://www.youtube-nocookie.com", path)
 		assert.Contains(t, csp, "https://ko-fi.com", "%s: CSP missing ko-fi frame-src", path)
+		assert.Contains(t, w.Header().Get("Permissions-Policy"), "microphone=(self)", path)
 	}
 }

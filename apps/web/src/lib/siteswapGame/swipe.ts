@@ -129,7 +129,7 @@ export function swipeHeight({
   const candidates = onSide.length > 0 ? onSide : valid ? pool : []
   if (candidates.length === 0) return null
   // The nearest height; on a tie, the lower.
-  return [...candidates]
-    .sort((a, b) => a - b)
+  return candidates
+    .toSorted((a, b) => a - b)
     .reduce((best, h) => (Math.abs(h - reach) < Math.abs(best - reach) ? h : best))
 }

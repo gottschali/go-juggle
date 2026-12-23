@@ -232,7 +232,7 @@ function FlightLadder({
   )
 }
 
-const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1]
+const median = (values: number[]) => values.toSorted((a, b) => a - b)[values.length >> 1]
 
 /**
  * Every throw with its measurements, and how its height compares with the

@@ -127,7 +127,7 @@ function PlzEntriesTable({
       status: (e) => statusRank[challenge.status(e.plz)],
     }
     const key = keys[sortStatus.columnAccessor] ?? keys.plz
-    return [...entries].sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
+    return entries.toSorted((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [entries, sortStatus, challenge])
   const records = compact ? sorted : sorted.slice((page - 1) * pageSize, page * pageSize)
   const paginationProps = compact

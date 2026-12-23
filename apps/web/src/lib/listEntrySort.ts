@@ -98,8 +98,8 @@ export function sortListEntries(
     return shuffled
   }
   const key = keys(lastPracticed)[sort.columnAccessor as Exclude<ListEntrySortKey, 'position'>]
-  if (!key) return sort.direction === 'desc' ? [...entries].reverse() : entries
-  return [...entries].sort((a, b) => {
+  if (!key) return sort.direction === 'desc' ? entries.toReversed() : entries
+  return entries.toSorted((a, b) => {
     const va = key(a)
     const vb = key(b)
     if (va === undefined || vb === undefined) {

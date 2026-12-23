@@ -88,7 +88,7 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {[...data].reverse().map((p) => (
+              {data.toReversed().map((p) => (
                 <Table.Tr key={p.t.getTime()}>
                   <Table.Td>{formatTime(p.t)}</Table.Td>
                   <Table.Td ta="right">{p.value.toLocaleString()}</Table.Td>

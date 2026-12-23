@@ -141,7 +141,7 @@ function topOf(f: Fit): number {
 }
 
 const median = (values: number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b)
+  const sorted = values.toSorted((a, b) => a - b)
   return sorted[sorted.length >> 1]
 }
 
@@ -546,7 +546,7 @@ const SHADOW_SHARE = 0.8
  */
 function withoutShadows(pieces: Piece[], nearPx: number): Piece[] {
   const dropped = new Set<Piece>()
-  const byPoints = [...pieces].sort((a, b) => b.points - a.points)
+  const byPoints = pieces.toSorted((a, b) => b.points - a.points)
   byPoints.forEach((main, i) => {
     if (dropped.has(main)) return
     for (const other of byPoints.slice(i + 1)) {
@@ -606,7 +606,7 @@ function from<T extends RawFlight>(flight: T, tThrow: number): T {
  * catch; its path stays the one fitted to the clean stretch.
  */
 function absorbFragments(flights: Piece[], reach: number, fallReach: number): Piece[] {
-  const out = [...flights].sort((a, b) => a.tThrow - b.tThrow)
+  const out = flights.toSorted((a, b) => a.tThrow - b.tThrow)
   const length = (f: RawFlight) => f.tCatch - f.tThrow
   const meet = (a: RawFlight, b: RawFlight, t: number) => {
     const p = flightAt(a, t)

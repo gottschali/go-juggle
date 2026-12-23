@@ -150,7 +150,7 @@ export function describeFilter(
   const out: string[] = []
   if (f.props.length > 0) {
     out.push(
-      `${either([...f.props].sort((a, b) => a - b))} ${f.props.length === 1 && f.props[0] === 1 ? 'prop' : 'props'}`,
+      `${either(f.props.toSorted((a, b) => a - b))} ${f.props.length === 1 && f.props[0] === 1 ? 'prop' : 'props'}`,
     )
   }
   if (f.propKinds.length > 0) {

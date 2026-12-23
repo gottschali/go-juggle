@@ -48,7 +48,7 @@ export function TricksTab() {
     )
   }
   const rows = tricks.map((trick) => ({ trick }))
-  const sorted = [...rows].sort((a, b) =>
+  const sorted = rows.toSorted((a, b) =>
     applyDirection(
       compareBy(a, b, trickSortKeys[sortStatus.columnAccessor] ?? trickSortKeys.name),
       sortStatus.direction,

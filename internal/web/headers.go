@@ -36,6 +36,20 @@ var contentSecurityPolicy = strings.Join([]string{
 	"frame-ancestors 'none'",
 }, "; ")
 
+// permissionsPolicy keeps the powerful features to the app's own pages:
+// the microphone (audio counter), camera (video practice) and location (a
+// practice session's place) can't be handed on to an embedded frame, and
+// payment and USB, which nothing uses, are off. Features the video embeds
+// ask for (fullscreen, encrypted-media, picture-in-picture) keep their
+// defaults.
+var permissionsPolicy = strings.Join([]string{
+	"camera=(self)",
+	"microphone=(self)",
+	"geolocation=(self)",
+	"payment=()",
+	"usb=()",
+}, ", ")
+
 // securityHeaders sets the response headers every page and file of the app
 // gets. HSTS only takes effect over HTTPS, so plain-HTTP local development
 // is unaffected; it leaves out includeSubDomains, as other subdomains of
@@ -49,6 +63,7 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Permissions-Policy", permissionsPolicy)
 		next.ServeHTTP(w, r)
 	})
 }

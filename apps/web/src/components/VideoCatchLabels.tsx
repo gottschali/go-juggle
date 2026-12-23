@@ -122,7 +122,7 @@ function CatchTimeline({
   }, [video])
 
   const gaps = marks.slice(1).map((label, k) => label.t - marks[k].t)
-  const usual = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] ?? 0
+  const usual = gaps.toSorted((a, b) => a - b)[gaps.length >> 1] ?? 0
   const close = gaps.filter((gap) => gap < TOO_CLOSE * usual).length
   const far = gaps.filter((gap) => gap > TOO_FAR * usual).length
   const chosen = selected && marks.includes(selected) ? selected : undefined

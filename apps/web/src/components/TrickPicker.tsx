@@ -22,7 +22,7 @@ import { noun } from '../lib/noun'
 
 /** The user's tricks, most recently practiced first, then the never practiced by name. */
 function byRecency(tricks: SuggestedTrick[]): SuggestedTrick[] {
-  return [...tricks].sort((a, b) => {
+  return tricks.toSorted((a, b) => {
     if (a.lastPracticedAt && b.lastPracticedAt)
       return b.lastPracticedAt.localeCompare(a.lastPracticedAt)
     if (a.lastPracticedAt) return -1
