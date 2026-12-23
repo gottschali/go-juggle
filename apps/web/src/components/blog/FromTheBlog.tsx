@@ -1,6 +1,5 @@
-import { Anchor, Group, SimpleGrid, Stack, ThemeIcon, Title } from '@mantine/core'
+import { Anchor, Group, SimpleGrid, Stack, Title } from '@mantine/core'
 import { Link } from 'react-router-dom'
-import { BlogIcon } from '../../icons'
 import { listedPosts } from '../../lib/blog'
 import { blogHref } from '../../lib/routes'
 import { BlogPostCard } from './BlogPostCard'
@@ -21,14 +20,9 @@ export function FromTheBlog() {
   return (
     <Stack gap="md" component="section" aria-labelledby="from-the-blog">
       <Group justify="space-between" align="center">
-        <Group gap="sm" wrap="nowrap">
-          <ThemeIcon size={44} radius="xl" variant="light" aria-hidden>
-            <BlogIcon size={24} />
-          </ThemeIcon>
-          <Title order={2} size="h3" id="from-the-blog">
-            {t('blog.blog')}
-          </Title>
-        </Group>
+        <Title order={2} size="h3" id="from-the-blog">
+          {t('blog.blog')}
+        </Title>
         <Anchor component={Link} to={blogHref()}>
           {t('blog.allPosts')}
         </Anchor>

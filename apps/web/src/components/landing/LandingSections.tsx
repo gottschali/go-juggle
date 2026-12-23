@@ -26,7 +26,6 @@ import {
   ChangelogIcon,
   CodeIcon,
   DownloadIcon,
-  ElsewhereIcon,
   FilterIcon,
   GalleryIcon,
   GeneratorIcon,
@@ -75,7 +74,7 @@ import { repoUrl } from '../BuildInfo'
 import { BallPropIcon, ClubPropIcon, RingPropIcon } from '../PropIcons'
 import { KofiButton } from '../KofiEmbed'
 import { UserAvatar } from '../UserAvatar'
-import { LandingSection, SectionLink } from './LandingSection'
+import { SectionLink } from './SectionLink'
 import { useTranslation, Trans } from 'react-i18next'
 
 /** One thing Go Juggle offers: its icons, what it is, and where to read on. */
@@ -413,51 +412,60 @@ function Planned({ children }: { children: ReactNode }) {
 export function ElsewhereSection() {
   const { t } = useTranslation()
   return (
-    <LandingSection icon={ElsewhereIcon} title={t('landing.sections.whatNot')}>
-      <List.Item>
-        <Trans i18nKey="landing.sections.forumTryJuggling">
-          <b>A forum</b>: try the{' '}
-          <SectionLink to="https://jugglingedge.com/forum.php">Juggling Edge forum</SectionLink> or{' '}
-          <SectionLink to="https://www.reddit.com/r/juggling">r/juggling</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.videoHostingKeep">
-          <b>Video hosting</b>: keep your videos on Instagram or YouTube and link them on your
-          tricks; Go Juggle does not host them
-        </Trans>
-        <Planned>{t('landing.sections.followingFriendsSharing')}</Planned>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.recordsDatabaseJuggling">
-          <b>A records database</b>:{' '}
-          <SectionLink to="https://www.juggling-records.com">Juggling Records</SectionLink> holds
-          the records; Go Juggle imports yours
-        </Trans>
-        <Planned>{t('landing.sections.syncingMayFollow')}</Planned>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.conventionCalendarSee">
-          <b>A convention calendar</b>: see{' '}
-          <SectionLink to="https://juggling-convention.com">juggling-convention.com</SectionLink> or{' '}
-          <SectionLink to="https://jugglingedge.com">Juggling Edge</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.clubDirectorySee">
-          <b>A club directory</b>: see{' '}
-          <SectionLink to="https://jugglingmap.org">Juggling Map</SectionLink> or{' '}
-          <SectionLink to="https://jugglingedge.com">Juggling Edge</SectionLink>
-        </Trans>
-      </List.Item>
-      <List.Item>
-        <Trans i18nKey="landing.sections.focusedPassingSee">
-          <b>Focused on passing</b>: for that, see{' '}
-          <SectionLink to="https://passing.zone">The Passing Zone</SectionLink> or{' '}
-          <SectionLink to="https://passist.org">Passist</SectionLink>
-        </Trans>
-        <Planned>{t('landing.sections.passingNotationWorks')}</Planned>
-      </List.Item>
-    </LandingSection>
+    <Paper p="lg" radius="lg">
+      <Stack gap="sm">
+        <Title order={2} size="h3">
+          {t('landing.sections.whatNot')}
+        </Title>
+        <List size="sm" spacing={4}>
+          <List.Item>
+            <Trans i18nKey="landing.sections.forumTryJuggling">
+              <b>A forum</b>: try the{' '}
+              <SectionLink to="https://jugglingedge.com/forum.php">Juggling Edge forum</SectionLink>{' '}
+              or <SectionLink to="https://www.reddit.com/r/juggling">r/juggling</SectionLink>
+            </Trans>
+          </List.Item>
+          <List.Item>
+            <Trans i18nKey="landing.sections.videoHostingKeep">
+              <b>Video hosting</b>: keep your videos on Instagram or YouTube and link them on your
+              tricks; Go Juggle does not host them
+            </Trans>
+            <Planned>{t('landing.sections.followingFriendsSharing')}</Planned>
+          </List.Item>
+          <List.Item>
+            <Trans i18nKey="landing.sections.recordsDatabaseJuggling">
+              <b>A records database</b>:{' '}
+              <SectionLink to="https://www.juggling-records.com">Juggling Records</SectionLink>{' '}
+              holds the records; Go Juggle imports yours
+            </Trans>
+            <Planned>{t('landing.sections.syncingMayFollow')}</Planned>
+          </List.Item>
+          <List.Item>
+            <Trans i18nKey="landing.sections.conventionCalendarSee">
+              <b>A convention calendar</b>: see{' '}
+              <SectionLink to="https://juggling-convention.com">
+                juggling-convention.com
+              </SectionLink>{' '}
+              or <SectionLink to="https://jugglingedge.com">Juggling Edge</SectionLink>
+            </Trans>
+          </List.Item>
+          <List.Item>
+            <Trans i18nKey="landing.sections.clubDirectorySee">
+              <b>A club directory</b>: see{' '}
+              <SectionLink to="https://jugglingmap.org">Juggling Map</SectionLink> or{' '}
+              <SectionLink to="https://jugglingedge.com">Juggling Edge</SectionLink>
+            </Trans>
+          </List.Item>
+          <List.Item>
+            <Trans i18nKey="landing.sections.focusedPassingSee">
+              <b>Focused on passing</b>: for that, see{' '}
+              <SectionLink to="https://passing.zone">The Passing Zone</SectionLink> or{' '}
+              <SectionLink to="https://passist.org">Passist</SectionLink>
+            </Trans>
+            <Planned>{t('landing.sections.passingNotationWorks')}</Planned>
+          </List.Item>
+        </List>
+      </Stack>
+    </Paper>
   )
 }

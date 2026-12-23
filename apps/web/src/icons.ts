@@ -324,8 +324,6 @@ export { UsersThreeIcon as PassingIcon } from '@phosphor-icons/react/dist/icons/
 // Siteswap trivia
 export { LightbulbIcon as TriviaIcon } from '@phosphor-icons/react/dist/icons/Lightbulb'
 
-// The landing page's sections that are not a mini app's own
-export { SignpostIcon as ElsewhereIcon } from '@phosphor-icons/react/dist/icons/Signpost'
 // A link on to more of the same: all the tools, a section's page
 export { ArrowRightIcon as OnwardIcon } from '@phosphor-icons/react/dist/icons/ArrowRight'
 
