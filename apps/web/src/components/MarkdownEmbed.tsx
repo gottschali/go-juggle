@@ -12,7 +12,7 @@ import { PatternPreview } from './PatternPreview'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
-import { RearrangeThrowsInput, SiteswapRearrange } from './SiteswapRearrange'
+import { SiteswapRearrange } from './SiteswapRearrange'
 import { SiteswapSwaps } from './SiteswapSwaps'
 import { useTranslation } from 'react-i18next'
 
@@ -73,15 +73,10 @@ function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
   )
 }
 
-/** A field starting on the throws, and an order of whatever is typed into it that juggles. */
+/** The throws, to type over, and an order of them that juggles. */
 function RearrangeEmbed({ throws: initial }: { throws: string }) {
   const [throws, setThrows] = useState(initial)
-  return (
-    <Stack gap="sm">
-      <RearrangeThrowsInput value={throws} onChange={setThrows} />
-      <SiteswapRearrange throws={throws} />
-    </Stack>
-  )
+  return <SiteswapRearrange throws={throws} onChange={setThrows} />
 }
 
 /**
