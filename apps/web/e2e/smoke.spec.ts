@@ -8,7 +8,9 @@ test(
     await page.goto('/')
 
     await expect(page).toHaveTitle('Go Juggle')
-    await expect(page.getByRole('heading', { name: 'Go Juggle', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 3, name: 'Go Juggle', exact: true }),
+    ).toBeVisible()
     const nav = page.getByRole('navigation')
     await expect(nav.getByRole('link', { name: 'Info', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
