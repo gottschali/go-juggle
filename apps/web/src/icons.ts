@@ -241,6 +241,8 @@ export { ClockIcon as ReadingTimeIcon } from '@phosphor-icons/react/dist/icons/C
 export { PencilSimpleLineIcon as DraftIcon } from '@phosphor-icons/react/dist/icons/PencilSimpleLine'
 export { BracketsCurlyIcon as JifIcon } from '@phosphor-icons/react/dist/icons/BracketsCurly'
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
+// How Go Juggle is built: with AI assistance, reviewed by people
+export { RobotIcon as AiAssistedIcon } from '@phosphor-icons/react/dist/icons/Robot'
 /** A life left in a hardcore game run. */
 export { HeartIcon as LifeIcon } from '@phosphor-icons/react/dist/icons/Heart'
 export { SignpostIcon as TourIcon } from '@phosphor-icons/react/dist/icons/Signpost'

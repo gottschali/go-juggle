@@ -1,4 +1,4 @@
-import { Anchor, Group, SimpleGrid, Stack, Title } from '@mantine/core'
+import { Anchor, Grid, Group, SimpleGrid, Stack, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { listQueries } from '../../api/lists'
@@ -11,32 +11,45 @@ import { PatternPreview } from '../PatternPreview'
 import { ListCard } from '../TrickListsPanel'
 import { useTranslation } from 'react-i18next'
 
-/** How many lists the row shows, and how many of each list's tricks. */
+/** How many lists the section shows, and how many of each list's tricks. */
 const LISTS = 3
 const TRICKS = 3
 
-/** A few of a list's first tricks, each juggled small beside its link. */
+/**
+ * The tricks a list shows off, by name, where its first ones are not its
+ * best: the Library of Juggling starts alphabetically. Any other list shows
+ * its first tricks.
+ */
+const samples: Record<string, string[]> = {
+  'Library of Juggling': ['Yo-Yo', "Juggler's Tennis", '534 Mills Mess'],
+}
+
+/** A few of a list's tricks, each juggled above its link. */
 function ListTricks({ list }: { list: TrickList }) {
   const { data } = useQuery(listQueries.entries(list.id))
   const tricks = (data ?? []).flatMap((entry) => (entry.trick ? [entry.trick] : []))
+  const picked = samples[list.name]
+  const shown = picked
+    ? picked.flatMap((name) => tricks.find((trick) => trick.name === name) ?? [])
+    : tricks.slice(0, TRICKS)
   return (
-    <Stack gap={4} px="sm">
-      {tricks.slice(0, TRICKS).map((trick) => (
-        <Group key={trick.id} gap="xs" wrap="nowrap">
+    <SimpleGrid cols={TRICKS} spacing="xs">
+      {shown.map((trick) => (
+        <Stack key={trick.id} gap={4} align="center">
           {trick.siteswap ? (
             <PatternPreview
               pattern={trick.siteswap}
               motion={fromTrickAnimation(trick.animation, trick.prop)}
               prop={trickAnimatorProp(trick.animation, trick.prop)}
-              size={32}
+              size={80}
             />
           ) : null}
-          <Anchor component={Link} to={trickHref(trick.id, list.id)} size="sm" truncate>
+          <Anchor component={Link} to={trickHref(trick.id, list.id)} size="sm" ta="center">
             {trickLabel(trick)}
           </Anchor>
-        </Group>
+        </Stack>
       ))}
-    </Stack>
+    </SimpleGrid>
   )
 }
 
@@ -58,14 +71,16 @@ export function CommunityLists() {
           </Group>
         </Anchor>
       </Group>
-      <SimpleGrid cols={{ base: 1, sm: LISTS }} spacing="md">
-        {data.lists.map((list) => (
-          <Stack key={list.id} gap="xs">
+      {data.lists.map((list) => (
+        <Grid key={list.id} align="center">
+          <Grid.Col span={{ base: 12, sm: 5 }}>
             <ListCard list={list} />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, sm: 7 }}>
             <ListTricks list={list} />
-          </Stack>
-        ))}
-      </SimpleGrid>
+          </Grid.Col>
+        </Grid>
+      ))}
     </Stack>
   )
 }

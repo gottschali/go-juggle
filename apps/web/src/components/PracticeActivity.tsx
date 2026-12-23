@@ -18,22 +18,22 @@ export function PracticeActivity() {
   if (!activity) return null
   const practiced = activity.days.reduce((sum, d) => sum + d.seconds, 0)
   return (
-    <Stack gap="sm">
-      <PracticeStreak streak={activity.streak} />
-      <Paper p="md" radius="md">
-        <Stack gap="xs">
-          <Group justify="space-between">
+    <Paper p="md" radius="md">
+      <Stack gap="xs">
+        <Group justify="space-between">
+          <Group gap="lg">
             <Text fw={500}>{t('practice.activity')}</Text>
-            <Text size="xs" c="dimmed">
-              {t('practice.lengthPracticeDays', {
-                length: activity.days.length,
-                practiced: formatDuration(practiced),
-              })}
-            </Text>
+            <PracticeStreak streak={activity.streak} />
           </Group>
-          <ActivityHeatmap days={activity.days} achievements={activity.achievements} end={end} />
-        </Stack>
-      </Paper>
-    </Stack>
+          <Text size="xs" c="dimmed">
+            {t('practice.lengthPracticeDays', {
+              length: activity.days.length,
+              practiced: formatDuration(practiced),
+            })}
+          </Text>
+        </Group>
+        <ActivityHeatmap days={activity.days} achievements={activity.achievements} end={end} />
+      </Stack>
+    </Paper>
   )
 }
