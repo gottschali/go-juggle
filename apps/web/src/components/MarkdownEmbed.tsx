@@ -12,6 +12,7 @@ import { PatternPreview } from './PatternPreview'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { RearrangeThrowsInput, SiteswapRearrange } from './SiteswapRearrange'
 import { SiteswapSwaps } from './SiteswapSwaps'
 import { useTranslation } from 'react-i18next'
 
@@ -72,11 +73,23 @@ function SiteswapInfoEmbed({ pattern: initial }: { pattern: string }) {
   )
 }
 
+/** A field starting on the throws, and an order of whatever is typed into it that juggles. */
+function RearrangeEmbed({ throws: initial }: { throws: string }) {
+  const [throws, setThrows] = useState(initial)
+  return (
+    <Stack gap="sm">
+      <RearrangeThrowsInput value={throws} onChange={setThrows} />
+      <SiteswapRearrange throws={throws} />
+    </Stack>
+  )
+}
+
 /**
  * A siteswap shown live inside a Markdown document, where the document's
  * fence asked for one (lib/markdown's embedKinds): its animation, its
- * ladder diagram, the info table with an input to try others, or a diagram
- * whose landing sites the reader swaps. Framed,
+ * ladder diagram, the info table with an input to try others, a diagram
+ * whose landing sites the reader swaps, or throws put in an order that
+ * juggles. Framed,
  * so it reads as something to look at or play with, not as text.
  */
 export default function MarkdownEmbed({
@@ -102,6 +115,8 @@ export default function MarkdownEmbed({
           pattern={pattern}
           frozen={new URLSearchParams(options).get('frozen') === 'true'}
         />
+      ) : kind === 'rearrange' ? (
+        <RearrangeEmbed throws={pattern} />
       ) : (
         <SiteswapInfoEmbed pattern={pattern} />
       )}
