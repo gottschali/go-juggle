@@ -4,9 +4,10 @@ import { checkForUpdate, UPDATE_CHECK_INTERVAL_MS } from '../lib/appUpdate'
 /**
  * Looks for a newer version while the app is open (once it opens, every
  * hour, and whenever it comes back to the foreground), and says once the
- * server has one. It doesn't switch by itself: the reload that takes could
- * throw away a half-typed log, so `applyUpdate` waits for the user.
- * `dismiss` hides the notice for this visit.
+ * server has one. It doesn't reload the page the user is on, which could
+ * throw away a half-typed log: `applyUpdate` waits for the user, or the
+ * next page change (useUpdateOnPageChange). `dismiss` hides the notice for
+ * this visit.
  */
 export function useUpdateReady(): { ready: boolean; dismiss: () => void } {
   const [ready, setReady] = useState(false)
