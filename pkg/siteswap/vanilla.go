@@ -36,9 +36,10 @@ func (s *VanillaSiteswap) dump(pat *pattern, valid bool) *Siteswap {
 		composition = append(composition, c.String())
 	}
 	var orbits []string
-	span, fullPeriod := 0, 0
+	span, fullPeriod, dual := 0, 0, ""
 	if valid {
 		orbits, span, fullPeriod = pat.orbitNotations(), pat.span(), pat.fullPeriod()
+		dual = pat.dualNotation()
 	}
 	sn := s.Normalize()
 	return &Siteswap{
@@ -68,7 +69,7 @@ func (s *VanillaSiteswap) dump(pat *pattern, valid bool) *Siteswap {
 		Difficulty:       s.Difficulty(),
 		Multiplex:        1,
 		Inverse:          s.Inverse().Normalize().String(),
-		Dual:             s.dualNotation(),
+		Dual:             dual,
 		PassingInterface: s.normalizedPassingInterface(),
 		Prechac:          s.fourHandedPrechac(),
 		PrechacWords:     s.fourHandedWords(),
@@ -486,27 +487,4 @@ func (s *VanillaSiteswap) Inverse() *VanillaSiteswap {
 	}
 	v := Vanilla(heights...)
 	return v
-}
-
-// Dual returns the dual of the siteswap: for b props, each throw t becomes
-// 2b-t, read backwards, so 552 becomes 633. The dual has as many props, is
-// ground state or prime when the siteswap is, and its own dual is the
-// siteswap again. A throw higher than 2b would become a negative one, so
-// such a siteswap has no dual (false).
-func (s *VanillaSiteswap) Dual() (*VanillaSiteswap, bool) {
-	h := 2 * s.props
-	if int(s.Height()) > h {
-		return nil, false
-	}
-	return Vanilla(dualHeights(s.heights, h)...), true
-}
-
-// dualNotation is the dual of the siteswap in its canonical form, or ""
-// when it has none.
-func (s *VanillaSiteswap) dualNotation() string {
-	d, ok := s.Dual()
-	if !ok {
-		return ""
-	}
-	return d.Normalize().String()
 }

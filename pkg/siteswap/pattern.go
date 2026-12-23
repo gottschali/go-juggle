@@ -802,6 +802,7 @@ func (p *pattern) dump() *Siteswap {
 		FullPeriod:    p.fullPeriod(),
 		Difficulty:    420.0, // TODO
 		Multiplex:     p.multiplex(),
+		Dual:          p.dualNotation(),
 		Beats:         p.beats(),
 
 		CatchesPerPeriod: p.catchesPerPeriod(),
