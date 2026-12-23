@@ -20,6 +20,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { noun } from '../../lib/noun'
 import { withColon } from '../../lib/translationText'
+import { dateTickFormat } from './dateTicks'
 
 interface TrickProgressionChartProps {
   /** The trick's logs, any order; the chart groups them by day. */
@@ -50,7 +51,6 @@ const estimateKey = (eta: Date, deadline: string | null | undefined) =>
 const valueLabel = (metric: Metric, value: number) =>
   `${formatMetricValue(metric, Math.round(value))}${metric === 'catches' ? ' catches' : ''}`
 
-const tickFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   month: 'short',
@@ -120,6 +120,8 @@ export function TrickProgressionChart({
       rows.push({ t, best: null, record: null, trend: fit.at(t) })
   }
 
+  // The axis runs over the rows, so their years decide whether a tick shows one.
+  const tickFormat = dateTickFormat(rows.map((r) => r.t!))
   const format = (v: number) => valueLabel(metric, v)
   const tick = (v: number) => (metric === 'duration' ? formatDuration(v) : v.toLocaleString())
 
@@ -315,7 +317,9 @@ export function TrickProgressionChart({
         <Text size="xs">
           {t('tricks.progressionChart.rateDaysBest', {
             best: format(prediction.value),
-            date: tickFormat.format(prediction.t),
+            date: dateTickFormat([...rows.map((r) => r.t!), prediction.t.getTime()]).format(
+              prediction.t,
+            ),
           })}
         </Text>
       ) : showTrend && !fit.fitsRecent ? (
