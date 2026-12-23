@@ -42,9 +42,8 @@ Which brings us to our next idea:
 
 There’s a principle related to the average that isn’t quite as well-known: any set of numbers that averages nicely (ie. to an integer) can be rearranged into a valid pattern.
 This one is a little harder to justify, but there are a few different proofs showing that it’s true.
-Interestingly, one of them was made by a mathematician who didn’t even know it could apply to juggling.
-In fact, it was written before siteswap had even been conceived of!
-Marshall Hall Jr.’s proof[^hall].
+Interestingly, one of them was made by a mathematician, Marshall Hall Jr., who didn’t even know it could apply to juggling.
+In fact, it was written before siteswap had even been conceived of![^hall]
 
 ```rearrange
 456
