@@ -192,7 +192,9 @@ this decision if that changes.
   address, and server-wide.
 - **The user row**: a migration adds `users.is_guest` and lets `email` be NULL
   for a guest only (`CHECK (is_guest OR email IS NOT NULL)`). The username is
-  generated (`guest-` and 8 characters, within `users_username_format`).
+  generated: three juggling words such as `Lazy-Tennis-Killerbunny`, with a
+  number after them once the plain names drawn are taken, within
+  `users_username_format`.
   `password_hash` is already nullable.
 - **The cookie is the only key**, so a guest session slides: each use renews it
   for `GuestSessionTTL` (an account's slides too, for 30 days). Clearing site data loses a guest's

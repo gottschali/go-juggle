@@ -106,35 +106,18 @@ func SessionTTLFor(user dbgen.User) time.Duration {
 	return SessionTTL
 }
 
-// guestUsernameAlphabet is what a guest's generated username is drawn from.
-const guestUsernameAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
-
-// guestUsername is "guest-" and 8 random characters: within
-// users_username_format, and not in the reserved list since it is not chosen.
-func guestUsername() (string, error) {
-	var raw [8]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		return "", fmt.Errorf("auth: generate guest name: %w", err)
-	}
-	name := make([]byte, len(raw))
-	for i, b := range raw {
-		name[i] = guestUsernameAlphabet[int(b)%len(guestUsernameAlphabet)]
-	}
-	return "guest-" + string(name), nil
-}
-
 // CreateGuest makes a user with no email and no password and signs it in.
 // It is called on a visitor's first write, so one who only looks leaves no
 // row. The returned token is the only key to the guest's data.
 func (s *AuthService) CreateGuest(ctx context.Context) (dbgen.User, string, error) {
 	id := uuid.NewV7()
 	var user dbgen.User
-	// A name drawn twice is a 1 in 2.8 trillion chance; retry rather than fail.
-	for range 3 {
-		name, err := guestUsername()
-		if err != nil {
-			return dbgen.User{}, "", err
-		}
+	// About 50,000 plain names fit in a username, so once many guests hold
+	// one a draw may be taken: after two such draws, try numbered names, of
+	// which there are about 17 million.
+	for attempt := range 5 {
+		name := guestUsername(attempt >= 2)
+		var err error
 		user, err = s.q.CreateGuestUser(ctx, dbgen.CreateGuestUserParams{
 			ID: pgtype.UUID{Bytes: id, Valid: true}, Username: name,
 		})

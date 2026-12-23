@@ -135,7 +135,6 @@ func TestAuthService_GuestLifecycle(t *testing.T) {
 	assert.True(t, guest.IsGuest)
 	assert.False(t, guest.Email.Valid, "a guest has no email")
 	assert.False(t, guest.PasswordHash.Valid, "a guest has no password")
-	assert.True(t, strings.HasPrefix(guest.Username, "guest-"))
 	require.NoError(t, ValidateUsername(guest.Username), "a generated name fits the username format")
 
 	got, err := auth.Authenticate(ctx, token)
