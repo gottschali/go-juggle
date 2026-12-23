@@ -1,5 +1,5 @@
 import { Box, Text } from '@mantine/core'
-import { useEffect, useRef, useState, type ComponentType, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentType, type PointerEvent } from 'react'
 import { animatorPropColors, warningColor } from '../colors'
 import { ArmswapMoveIcon } from '../icons'
 import type { TimelineEvent, TimelineModel } from '../lib/eventTimeline'
@@ -61,7 +61,10 @@ export function EventTimeline({
   /** A beat clicked in the Arms row (a throw's, the nearest): add or remove a switch there. */
   onToggleArmSwitch?: (beat: number) => void
 }) {
-  const lanesBottom = AXIS_H + model.lanes.length * LANE_H
+  // the hands' rows with the props' flights in the gap between them
+  const laneTop = (l: number) => AXIS_H + l * (LANE_H + GAP)
+  const lanesBottom = laneTop(model.lanes.length - 1) + LANE_H
+  const clipId = useId()
   const height = lanesBottom + (armSwitches ? ARMS_H : 0) + 6
   // the beats a switch can go on: where a hand throws
   const throwBeats = [
@@ -232,15 +235,50 @@ export function EventTimeline({
           <text
             key={lane.id}
             x={4}
-            y={AXIS_H + l * LANE_H + LANE_H / 2 + 4}
+            y={laneTop(l) + LANE_H / 2 + 4}
             fontSize="12"
             fill="var(--mantine-color-text)"
           >
             {lane.label}
           </text>
         ))}
+        <g clipPath={`url(#${clipId})`} pointerEvents="none" fill="none">
+          {model.flights.flatMap((f, i) => {
+            // the edge of a hold that faces the gap: the first row's bottom, the others' top
+            const edge = (l: number) => (l === 0 ? laneTop(0) + LANE_H - 5 : laneTop(l) + 5)
+            const y0 = edge(f.from)
+            const y1 = edge(f.to)
+            // a hold split across the loop's start is picked by either piece
+            const pick = selected?.replace(/~$/, '')
+            const on = f.thrownBy === pick || f.caughtBy === pick
+            const lit = highlighted?.has(f.thrownBy) ?? false
+            const dim = highlighted !== undefined && !lit
+            // a flight landing past the timeline's end comes in again at its start
+            const rounds = Math.ceil(f.catchAt / model.length)
+            return Array.from({ length: rounds }, (_, k) => {
+              const s = -k * model.length
+              const x0 = x(f.at + s)
+              const x1 = x(f.catchAt + s)
+              // back into the same hand: an arc into the gap
+              const bulge = (f.from === 0 ? 1 : -1) * GAP * 1.6
+              const d =
+                f.from === f.to
+                  ? `M${x0},${y0} Q${(x0 + x1) / 2},${y0 + bulge} ${x1},${y1}`
+                  : `M${x0},${y0} L${x1},${y1}`
+              return (
+                <path
+                  key={`${i}/${k}`}
+                  d={d}
+                  stroke="var(--mantine-color-text)"
+                  strokeOpacity={on || lit ? 0.9 : dim ? 0.12 : 0.35}
+                  strokeWidth={on || lit ? 2 : 1}
+                />
+              )
+            })
+          })}
+        </g>
         {model.events.map((e) => {
-          const y = AXIS_H + e.lane * LANE_H + 5
+          const y = laneTop(e.lane) + 5
           const on = e.id === selected || e.id === `${selected}~`
           const lit = highlighted?.has(e.id) ?? false
           const dim = highlighted !== undefined && !lit
@@ -328,8 +366,8 @@ export function EventTimeline({
               <line
                 x1={x(mod(sel.at! - retime, model.length))}
                 x2={x(mod(sel.at! - retime, model.length))}
-                y1={AXIS_H + sel.lane * LANE_H + 2}
-                y2={AXIS_H + (sel.lane + 1) * LANE_H - 2}
+                y1={laneTop(sel.lane) + 2}
+                y2={laneTop(sel.lane) + LANE_H - 2}
                 stroke="var(--mantine-color-text)"
                 strokeWidth={2}
                 strokeDasharray="3 2"
@@ -338,7 +376,7 @@ export function EventTimeline({
             ) : null}
             <rect
               x={x(catchPiece.start) - 4}
-              y={AXIS_H + sel.lane * LANE_H + 3}
+              y={laneTop(sel.lane) + 3}
               width={8}
               height={LANE_H - 6}
               rx={2}
@@ -389,6 +427,11 @@ export function EventTimeline({
             pointerEvents="none"
           />
         ) : null}
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={x(0)} y={0} width={x(model.length) - x(0)} height={height} />
+          </clipPath>
+        </defs>
       </svg>
       <Text size="xs" c="dimmed">
         A row per hand: a block while it holds a prop, labelled with what it throws at the end.
@@ -397,6 +440,9 @@ export function EventTimeline({
     </Box>
   )
 }
+
+/** The gap between the hands' rows, where the props' flights cross. */
+const GAP = 40
 
 /** The Arms row's height, under the hands' rows. */
 const ARMS_H = 22

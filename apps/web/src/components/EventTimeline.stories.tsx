@@ -23,6 +23,16 @@ const box: TimelineModel = {
     { id: '1:6', lane: 1, start: 4.7, end: 6, at: 6, label: '2x' },
     { id: '1:8', lane: 1, start: 6.7, end: 8, at: 8, label: '4' },
   ],
+  flights: [
+    { from: 0, to: 0, at: 2, catchAt: 4.7, thrownBy: '0:2', caughtBy: '0:6' },
+    { from: 0, to: 1, at: 4, catchAt: 4.7, thrownBy: '0:4', caughtBy: '1:6' },
+    { from: 0, to: 0, at: 6, catchAt: 8.7, thrownBy: '0:6', caughtBy: '0:2' },
+    { from: 0, to: 1, at: 8, catchAt: 8.7, thrownBy: '0:8', caughtBy: '1:2' },
+    { from: 1, to: 0, at: 2, catchAt: 2.7, thrownBy: '1:2', caughtBy: '0:4' },
+    { from: 1, to: 1, at: 4, catchAt: 6.7, thrownBy: '1:4', caughtBy: '1:8' },
+    { from: 1, to: 0, at: 6, catchAt: 6.7, thrownBy: '1:6', caughtBy: '0:8' },
+    { from: 1, to: 1, at: 8, catchAt: 10.7, thrownBy: '1:8', caughtBy: '1:4' },
+  ],
 }
 
 const meta = {
