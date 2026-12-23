@@ -56,25 +56,28 @@ func requireAuth(api huma.API, auth authenticator) huma.Middlewares {
 			return
 		}
 		if fromCookie {
-			renewGuestCookie(ctx, token, user)
+			renewSessionCookie(ctx, token, user)
 		}
 		next(huma.WithValue(ctx, userCtxKey, user))
 	}}
 }
 
 // ownsSessionCookie are the operations that set the cookie themselves.
-var ownsSessionCookie = map[string]bool{"logout": true, "create-guest": true, "upgrade-guest": true, "merge-guest": true}
+var ownsSessionCookie = map[string]bool{"logout": true, "logout-everywhere": true, "create-guest": true, "upgrade-guest": true, "merge-guest": true}
 
-// renewGuestCookie pushes a guest's cookie out along with its session
-// (AuthService.Authenticate slides that): the cookie is the only key to a
-// guest's data, so it must not expire while the guest is in use. Not for
-// logout, which sets the cookie itself.
-func renewGuestCookie(ctx huma.Context, token string, user dbgen.User) {
-	if !user.IsGuest || ownsSessionCookie[ctx.Operation().OperationID] {
+// renewSessionCookie pushes the cookie out along with its session
+// (AuthService.Authenticate slides that), so it does not expire while the
+// app is in use. Not for the operations that set the cookie themselves.
+func renewSessionCookie(ctx huma.Context, token string, user dbgen.User) {
+	if ownsSessionCookie[ctx.Operation().OperationID] {
 		return
 	}
 	cookie := sessionCookie(token, time.Now().Add(service.SessionTTLFor(user)))
 	ctx.AppendHeader("Set-Cookie", cookie.String())
+	// A shared cache (a CDN, a proxy) must not keep the response, or it would
+	// hand this session's cookie to the next visitor. A handler may still set
+	// a stricter value, such as no-store.
+	ctx.SetHeader("Cache-Control", "private")
 }
 
 // optionalAuth is requireAuth for endpoints that also serve visitors
@@ -95,7 +98,7 @@ func optionalAuth(auth authenticator) huma.Middlewares {
 			return
 		}
 		if fromCookie {
-			renewGuestCookie(ctx, token, user)
+			renewSessionCookie(ctx, token, user)
 		}
 		next(huma.WithValue(ctx, userCtxKey, user))
 	}}

@@ -80,7 +80,7 @@ func vapidFromEnv() *webpush.VAPID {
 	return vapid
 }
 
-// runSessionCleanup purges expired sessions, and guests unused for 180 days, on an interval until ctx is
+// runSessionCleanup purges expired sessions, and guests unused for a year, on an interval until ctx is
 // canceled. Meant to run in its own goroutine.
 func runSessionCleanup(ctx context.Context, auth *service.AuthService) {
 	ticker := time.NewTicker(sessionCleanupInterval)

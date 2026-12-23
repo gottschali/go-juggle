@@ -18,6 +18,10 @@ DELETE FROM push_subscription WHERE user_id = $1 AND endpoint = $2;
 -- A subscription the push service says is gone (404 or 410).
 DELETE FROM push_subscription WHERE id = $1;
 
+-- name: DeleteUserPushSubscriptions :exec
+-- Logging out everywhere: no device of the user is reminded any more.
+DELETE FROM push_subscription WHERE user_id = $1;
+
 -- name: ListUserPushSubscriptions :many
 SELECT * FROM push_subscription WHERE user_id = $1 ORDER BY created_at;
 

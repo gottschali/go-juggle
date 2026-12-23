@@ -115,6 +115,16 @@ func (q *Queries) DeletePushSubscription(ctx context.Context, id pgtype.UUID) er
 	return err
 }
 
+const deleteUserPushSubscriptions = `-- name: DeleteUserPushSubscriptions :exec
+DELETE FROM push_subscription WHERE user_id = $1
+`
+
+// Logging out everywhere: no device of the user is reminded any more.
+func (q *Queries) DeleteUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserPushSubscriptions, userID)
+	return err
+}
+
 const isTimeZone = `-- name: IsTimeZone :one
 SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names WHERE name = $1::text)
 `

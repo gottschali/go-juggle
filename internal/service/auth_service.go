@@ -42,15 +42,16 @@ var (
 )
 
 const (
-	// SessionTTL is generous because there's no refresh mechanism yet.
+	// SessionTTL is how long an account's session lasts unused: each use
+	// slides the end out again, so only 30 days without opening the app logs
+	// anyone out.
 	SessionTTL = 30 * 24 * time.Hour
 	// GuestSessionTTL is how long a guest's session lasts unused, and how long
-	// the guest is kept (ADR 0004): the cookie is the only key to its data,
-	// so each use slides the end out again.
-	GuestSessionTTL = 180 * 24 * time.Hour
-	// guestSlideEvery is how often a guest's session is pushed out: a write
-	// per request would be wasted.
-	guestSlideEvery = time.Hour
+	// the guest is kept (ADR 0004).
+	GuestSessionTTL = 365 * 24 * time.Hour
+	// sessionSlideEvery is how often a session is pushed out: a write per
+	// request would be wasted.
+	sessionSlideEvery = time.Hour
 	// MinPasswordLength is the shortest password Register accepts.
 	MinPasswordLength = 8
 	// MaxPasswordLength is bcrypt's input limit: bytes past it are ignored,
@@ -96,8 +97,8 @@ func (s *AuthService) Register(ctx context.Context, email, username, password st
 	return user, token, nil
 }
 
-// SessionTTLFor is how long a session of user lasts unused: a guest's slides
-// for longer, since the cookie is the only key to its data.
+// SessionTTLFor is how long a session of user lasts unused: a guest's lasts
+// longer, since its cookie is the only key to its data.
 func SessionTTLFor(user dbgen.User) time.Duration {
 	if user.IsGuest {
 		return GuestSessionTTL
@@ -286,20 +287,21 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 	if err := s.q.TouchUserLastSeen(ctx, user.ID); err != nil {
 		log.Printf("auth: note activity for %x: %v", user.ID.Bytes, err)
 	}
-	// A guest's session slides: the cookie is the only key to its data.
-	if user.IsGuest && time.Until(session.ExpiresAt.Time) < GuestSessionTTL-guestSlideEvery {
+	// The session slides, so a user in use is never logged out (a guest's
+	// cookie is also the only key to its data). Logged, not returned, as above.
+	if ttl := SessionTTLFor(user); time.Until(session.ExpiresAt.Time) < ttl-sessionSlideEvery {
 		if err := s.q.ExtendSession(ctx, dbgen.ExtendSessionParams{
-			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(GuestSessionTTL), Valid: true},
+			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(ttl), Valid: true},
 		}); err != nil {
-			log.Printf("auth: slide guest session for %x: %v", user.ID.Bytes, err)
+			log.Printf("auth: slide session for %x: %v", user.ID.Bytes, err)
 		}
 	}
 	return user, nil
 }
 
-// PurgeExpiredSessions deletes sessions past their expires_at. There's no
-// refresh mechanism to naturally clear them out, so callers (see
-// cmd/server) run this periodically in the background.
+// PurgeExpiredSessions deletes sessions past their expires_at. Nothing else
+// clears out a session left unused, so callers (see cmd/server) run this
+// periodically in the background.
 func (s *AuthService) PurgeExpiredSessions(ctx context.Context) error {
 	if err := s.q.DeleteExpiredSessions(ctx); err != nil {
 		return fmt.Errorf("auth: purge expired sessions: %w", err)
@@ -329,6 +331,27 @@ func (s *AuthService) Logout(ctx context.Context, token string) error {
 	}
 	if err := s.q.DeleteSession(ctx, session.ID); err != nil {
 		return fmt.Errorf("auth: delete session: %w", err)
+	}
+	return nil
+}
+
+// LogoutEverywhere deletes every session of user: on each device, and the
+// tokens apps were given. It is the way to end a session someone else may
+// hold. The devices' push subscriptions go too, so a logged-out device is no
+// longer reminded. A guest may not: its cookie is the only key to its data.
+func (s *AuthService) LogoutEverywhere(ctx context.Context, user dbgen.User) error {
+	if user.IsGuest {
+		return ErrGuestNotAllowed
+	}
+	// Sessions first, so no device can subscribe again after its
+	// subscription went. This request's own session goes too, so a retry
+	// after a failure in between needs a new log in, which is fine: the
+	// sessions are what matter.
+	if err := s.q.DeleteUserSessions(ctx, user.ID); err != nil {
+		return fmt.Errorf("auth: delete sessions: %w", err)
+	}
+	if err := s.q.DeleteUserPushSubscriptions(ctx, user.ID); err != nil {
+		return fmt.Errorf("auth: delete push subscriptions: %w", err)
 	}
 	return nil
 }

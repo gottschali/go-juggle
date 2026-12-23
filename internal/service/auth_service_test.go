@@ -169,22 +169,59 @@ func TestAuthService_GuestLifecycle(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotGuest, "an account cannot be upgraded again")
 }
 
-func TestAuthService_GuestSessionSlides(t *testing.T) {
+func TestAuthService_SessionSlides(t *testing.T) {
 	q := newTestQueries(t)
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	_, token, err := auth.CreateGuest(ctx)
+	_, guest, err := auth.CreateGuest(ctx)
 	require.NoError(t, err, "CreateGuest")
-	session := must.OK(q.GetSessionByTokenHash(ctx, hashToken(token)))(t, "session")
-	// Pretend it was last used long ago.
-	require.NoError(t, q.ExtendSession(ctx, dbgen.ExtendSessionParams{
-		ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(24 * time.Hour), Valid: true},
-	}))
+	_, account, err := auth.Register(ctx, "ada@example.test", "adalovelace", "correct horse")
+	require.NoError(t, err, "Register")
+	for token, ttl := range map[string]time.Duration{guest: GuestSessionTTL, account: SessionTTL} {
+		session := must.OK(q.GetSessionByTokenHash(ctx, hashToken(token)))(t, "session")
+		// Pretend it was last used long ago.
+		require.NoError(t, q.ExtendSession(ctx, dbgen.ExtendSessionParams{
+			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(24 * time.Hour), Valid: true},
+		}))
+		_, err = auth.Authenticate(ctx, token)
+		require.NoError(t, err, "Authenticate")
+		slid := must.OK(q.GetSessionByTokenHash(ctx, hashToken(token)))(t, "session")
+		assert.Greater(t, time.Until(slid.ExpiresAt.Time), ttl-time.Minute, "a use pushes the end out again")
+	}
+}
+
+func TestAuthService_LogoutEverywhere(t *testing.T) {
+	q := newTestQueries(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+
+	user, here, err := auth.Register(ctx, "ada@example.test", "adalovelace", "correct horse")
+	require.NoError(t, err, "Register")
+	_, elsewhere, err := auth.Login(ctx, "ada@example.test", "correct horse")
+	require.NoError(t, err, "Login")
+	grace, _, err := auth.Register(ctx, "grace@example.test", "gracehopper", "correct horse")
+	require.NoError(t, err, "Register")
+	_, other, err := auth.Login(ctx, "grace@example.test", "correct horse")
+	require.NoError(t, err, "Login")
+	subscribeAt(t, q, user, "https://push.example.test/ada")
+	subscribeAt(t, q, grace, "https://push.example.test/grace")
+
+	require.NoError(t, auth.LogoutEverywhere(ctx, user))
+	assert.Empty(t, must.OK(q.ListUserPushSubscriptions(ctx, user.ID))(t), "no device of the account is reminded")
+	assert.Len(t, must.OK(q.ListUserPushSubscriptions(ctx, grace.ID))(t), 1, "another account's devices still are")
+	for _, token := range []string{here, elsewhere} {
+		_, err = auth.Authenticate(ctx, token)
+		require.ErrorIs(t, err, ErrUnauthenticated, "every session of the account ends")
+	}
+	_, err = auth.Authenticate(ctx, other)
+	require.NoError(t, err, "another account's session stays")
+
+	guest, token, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	require.ErrorIs(t, auth.LogoutEverywhere(ctx, guest), ErrGuestNotAllowed)
 	_, err = auth.Authenticate(ctx, token)
-	require.NoError(t, err, "Authenticate")
-	slid := must.OK(q.GetSessionByTokenHash(ctx, hashToken(token)))(t, "session")
-	assert.Greater(t, time.Until(slid.ExpiresAt.Time), 170*24*time.Hour, "a use pushes the end out again")
+	require.NoError(t, err, "a guest keeps its only key")
 }
 
 func TestAuthService_UpgradeRefusesTakenCredentials(t *testing.T) {
@@ -216,7 +253,7 @@ func TestAuthService_PurgeInactiveGuests(t *testing.T) {
 	fresh, _, err := auth.CreateGuest(ctx)
 	require.NoError(t, err, "CreateGuest")
 	account := createTestUser(t, q)
-	_, err = pool.Exec(ctx, `UPDATE users SET last_seen_at = now() - interval '200 days' WHERE id = ANY($1)`,
+	_, err = pool.Exec(ctx, `UPDATE users SET last_seen_at = now() - interval '400 days' WHERE id = ANY($1)`,
 		[]pgtype.UUID{stale.ID, account.ID})
 	require.NoError(t, err, "age the users")
 

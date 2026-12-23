@@ -206,7 +206,7 @@ siteswap canonicalisation) that practice logs do not.
 
 Stats, goals, suggestions and review are not persisted; offline they show their
 last in-memory value, or an "available when back online" note.
-`buster` is the app version, `maxAge` the session cookie's 30 days. Logging out
+`buster` is the app version, `maxAge` a guest session cookie's life unused (a year). Logging out
 clears the persisted cache.
 
 Storage can be evicted: Safari drops a site's IndexedDB after seven days without

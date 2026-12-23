@@ -17,7 +17,7 @@ import { clearClips, clipQueries } from '../../lib/localClips'
 import { LogOutIcon, TourIcon } from '../../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { logout } from '../../api/auth'
+import { logout, logoutEverywhere } from '../../api/auth'
 import { ReminderSettings } from '../../components/ReminderSettings'
 import { useVideoAutoLoad } from '../../hooks/useVideoAutoLoad'
 import { usePushDevice } from '../../hooks/usePushDevice'
@@ -191,16 +191,16 @@ export function SettingsTab() {
   )
 }
 
-/** Who is signed in, and the way out. */
+/** Who is signed in, and the way out: of this browser, or of every session. */
 function AccountSettings() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const me = useCurrentUser().data
   const logoutMutation = useMutation({
     // This browser stops getting the account's notifications first.
-    mutationFn: async () => {
+    mutationFn: async (everywhere: boolean) => {
       await forgetSubscription()
-      await logout()
+      await (everywhere ? logoutEverywhere() : logout())
       // A guest cannot sign in again. Regular accounts keep their copies.
       if (me?.isGuest) await clearClips(me.id).catch(() => undefined)
     },
@@ -209,7 +209,13 @@ function AccountSettings() {
     },
   })
   const unsent = useOutboxEntries()
-  const [asking, setAsking] = useState(false)
+  // Which log out the dialog is confirming: everywhere always asks first.
+  const [asking, setAsking] = useState<'here' | 'everywhere' | null>(null)
+  const everywhere = asking === 'everywhere'
+  const confirm = () => {
+    setAsking(null)
+    logoutMutation.mutate(everywhere)
+  }
   return (
     <Paper p="md" radius="md">
       <Stack gap="sm">
@@ -230,55 +236,75 @@ function AccountSettings() {
             color={dangerColor}
             leftSection={<LogOutIcon size={14} />}
             onClick={() =>
-              me?.isGuest || unsent.length > 0 ? setAsking(true) : logoutMutation.mutate()
+              me?.isGuest || unsent.length > 0 ? setAsking('here') : logoutMutation.mutate(false)
             }
-            loading={logoutMutation.isPending}
+            loading={logoutMutation.isPending && !logoutMutation.variables}
           >
             {t('profile.settings.log')}
           </Button>
+          {me && !me.isGuest ? (
+            <Button
+              variant="subtle"
+              color={dangerColor}
+              onClick={() => setAsking('everywhere')}
+              loading={logoutMutation.isPending && logoutMutation.variables}
+            >
+              {t('profile.settings.logEverywhere')}
+            </Button>
+          ) : null}
         </Group>
       </Stack>
       <Modal
-        opened={asking}
-        onClose={() => setAsking(false)}
+        opened={asking !== null}
+        onClose={() => setAsking(null)}
         title={
-          me?.isGuest
-            ? t('profile.settings.logGuestAccount')
-            : t('profile.settings.logUnsyncedPractice')
+          everywhere
+            ? t('profile.settings.logEverywhereTitle')
+            : me?.isGuest
+              ? t('profile.settings.logGuestAccount')
+              : t('profile.settings.logUnsyncedPractice')
         }
       >
         <Stack gap="sm">
+          {everywhere ? <Text size="sm">{t('profile.settings.logEverywhereEnds')}</Text> : null}
           {me?.isGuest ? (
             <Text size="sm">{t('profile.settings.guestAccountKept')}</Text>
-          ) : (
+          ) : unsent.length > 0 ? (
             <Text size="sm">
               {t('profile.settings.countWritesDevice', { count: unsent.length })}
             </Text>
-          )}
+          ) : null}
           <Group justify="flex-end">
-            {me?.isGuest ? null : (
+            {me?.isGuest ? (
               <Button
-                variant="subtle"
-                color={dangerColor}
                 onClick={async () => {
-                  if (me) await practiceOutbox.discardUser(me.id)
-                  setAsking(false)
-                  logoutMutation.mutate()
+                  // A guest logging out loses its data for good, queued writes too.
+                  await practiceOutbox.discardUser(me.id)
+                  confirm()
                 }}
               >
-                {t('common.discard')}
+                {t('profile.settings.logAnyway')}
+              </Button>
+            ) : unsent.length > 0 ? (
+              <>
+                <Button
+                  variant="subtle"
+                  color={dangerColor}
+                  onClick={async () => {
+                    if (me) await practiceOutbox.discardUser(me.id)
+                    confirm()
+                  }}
+                >
+                  {t('common.discard')}
+                </Button>
+                <Button onClick={confirm}>{t('profile.settings.keepNextLog')}</Button>
+              </>
+            ) : (
+              // Also when the writes went out while the dialog was open.
+              <Button color={dangerColor} onClick={confirm}>
+                {everywhere ? t('profile.settings.logEverywhere') : t('profile.settings.log')}
               </Button>
             )}
-            <Button
-              onClick={async () => {
-                // A guest logging out loses its data for good, queued writes too.
-                if (me?.isGuest) await practiceOutbox.discardUser(me.id)
-                setAsking(false)
-                logoutMutation.mutate()
-              }}
-            >
-              {me?.isGuest ? t('profile.settings.logAnyway') : t('profile.settings.keepNextLog')}
-            </Button>
           </Group>
         </Stack>
       </Modal>

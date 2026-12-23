@@ -59,6 +59,7 @@ type authService interface {
 	Register(ctx context.Context, email, username, password string) (dbgen.User, string, error)
 	Login(ctx context.Context, email, password string) (dbgen.User, string, error)
 	Logout(ctx context.Context, token string) error
+	LogoutEverywhere(ctx context.Context, user dbgen.User) error
 	CreateGuest(ctx context.Context) (dbgen.User, string, error)
 	Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, string, error)
 }
@@ -261,6 +262,22 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "logout-everywhere",
+		Method:      http.MethodPost,
+		Path:        "/auth/logout-everywhere",
+		Summary:     "Log out everywhere",
+		Description: "Ends every session of the account, this one included: on each device, and the tokens apps were given. Not for a guest, whose session is the only key to its data.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*logoutOutput, error) {
+		if err := auth.LogoutEverywhere(ctx, currentUser(ctx)); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		resp := &logoutOutput{}
+		resp.SetCookie = sessionCookie("", time.Unix(0, 0))
+		return resp, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-current-user",
 		Method:      http.MethodGet,
 		Path:        "/auth/me",
@@ -299,7 +316,7 @@ func sessionCookie(value string, expires time.Time) http.Cookie {
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
-		// Without this the 30-day session token travels in cleartext on
+		// Without this the long-lived session token travels in cleartext on
 		// any plain-HTTP request to the domain (a typed URL, a stale
 		// bookmark, an attacker-forced http:// subresource), where it can
 		// be read off the wire and replayed.

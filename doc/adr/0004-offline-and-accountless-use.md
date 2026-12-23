@@ -194,8 +194,8 @@ this decision if that changes.
   for a guest only (`CHECK (is_guest OR email IS NOT NULL)`). The username is
   generated (`guest-` and 8 characters, within `users_username_format`).
   `password_hash` is already nullable.
-- **The cookie is the only key**, so a guest session slides: each use renews it,
-  instead of the fixed 30-day `SessionTTL`. Clearing site data loses a guest's
+- **The cookie is the only key**, so a guest session slides: each use renews it
+  for `GuestSessionTTL` (an account's slides too, for 30 days). Clearing site data loses a guest's
   data, exactly as it would lose data kept on the device; the UI says so.
 - **Making an account** sets an email, a username and a password on the guest
   user (`POST /auth/upgrade`) and clears `is_guest`. Nothing moves, and the
@@ -208,7 +208,7 @@ this decision if that changes.
 - **Account-only**: lists shared or public (a guest's lists are private),
   the public profile, news emails, feedback with a reply address. Discover,
   follow and fork work for a guest.
-- **Cleanup**: a guest unused for 180 days is deleted, with
+- **Cleanup**: a guest unused for a year is deleted, with
   `ON DELETE CASCADE` as for any user. The UI states the period.
 - **The UI** shows a guest that the data is "only in this browser, not backed
   up": a quiet marker in the header beside the sync indicator, and a reminder
@@ -324,7 +324,7 @@ chosen by key with `shouldDehydrateQuery`:
 
 Stats, goals, suggestions and review are not persisted. Offline they show their
 last in-memory value, or an "available when back online" note. `buster` is the
-app version, and `maxAge` the session cookie's 30 days. Logging out clears the
+app version, and `maxAge` a guest session cookie's year unused. Logging out clears the
 persisted cache.
 
 Storage can be evicted: Safari drops a site's IndexedDB after seven days without
@@ -456,6 +456,6 @@ Settled on 2026-11-03:
   data was not synced before discarding it. No re-pointing in v1.
 - **Logout with unsent writes asks:** "Keep for next sign-in" (default) or
   "Discard". No dialog when the outbox is empty.
-- **Guests are kept 180 days unused**, and the UI states it.
+- **Guests are kept a year unused**, and the UI states it.
 - **Nothing public for a guest:** sharing and publishing show "Add an email to
   share". Discover, follow and fork work.

@@ -145,6 +145,8 @@ type Querier interface {
 	DeleteTrickTagsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	// Logging out everywhere: no device of the user is reminded any more.
+	DeleteUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) error
 	DeleteUserSessions(ctx context.Context, userID pgtype.UUID) error
 	// Dismissing one already dismissed, or gone, is not an error: either way
 	// the reader no longer sees it.
