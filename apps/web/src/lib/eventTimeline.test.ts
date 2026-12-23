@@ -38,6 +38,22 @@ describe('the event timeline', () => {
     expect(held.events.some((e) => e.lane === 1 && e.label === '' && e.at === null)).toBe(true)
   })
 
+  it('links each throw to the hold that catches it, a held 2 not thrown', async () => {
+    const { m } = await model('3')
+    const ids = new Set(m.events.map((e) => e.id))
+    expect(m.flights).toHaveLength(m.events.filter((e) => e.at !== null).length)
+    for (const f of m.flights) {
+      expect(f.to).not.toBe(f.from)
+      expect(f.catchAt - f.at).toBeCloseTo(3 - 1.3)
+      expect(ids.has(f.thrownBy) && ids.has(f.caughtBy)).toBe(true)
+    }
+    const mx = (await model('[43]23')).m
+    const multiplex = mx.events.find((e) => e.label === '[43]')!
+    expect(mx.flights.filter((f) => f.thrownBy === multiplex.id)).toHaveLength(2)
+    const held = (await model('42')).m
+    expect(held.flights.every((f) => f.catchAt - f.at > 2)).toBe(true)
+  })
+
   it('finds the event a moment falls in', async () => {
     const { m } = await model('3')
     const e = m.events.find((x) => x.lane === 0 && x.at !== null)!

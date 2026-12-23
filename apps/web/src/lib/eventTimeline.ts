@@ -29,6 +29,21 @@ export interface TimelineModel {
   unit: number
   lanes: { id: string; label: string }[]
   events: TimelineEvent[]
+  /** The props' flights thrown in the timeline's beats, a held 2 not among them. */
+  flights: TimelineFlight[]
+}
+
+/** A prop in the air: from the hold that throws it to the hold that catches it. */
+export interface TimelineFlight {
+  from: number
+  to: number
+  /** The throw, in beats from the loop's start, in (0, length]. */
+  at: number
+  /** The catch: after the throw, so past the timeline's length where it lands in its next round. */
+  catchAt: number
+  /** The holds at either end (ids of the model's events, without a split hold's `~`). */
+  thrownBy: string
+  caughtBy: string
 }
 
 const LANES = [
@@ -93,19 +108,54 @@ export function timelineFromSim(
   const sync = input.throws.some((a) =>
     input.throws.some((b) => a.beat === b.beat && a.hand !== b.hand),
   )
+  const throwsAt = (lane: number, beat: number) =>
+    input.throws.filter((t) => t.hand === lane && t.beat === mod(beat, input.fullPeriod))
+  // a hold's id, the same for the hold a round of the timeline later
+  const holdId = (lane: number, t1: number) => {
+    const end = mod(t1 - start, len) || len
+    return `${lane}:${throwsAt(lane, t1).length ? '' : 'held '}${Math.round(end * 1000) / 1000}`
+  }
+  // the hands' holds by the prop and where they catch or throw it
+  const key = (prop: number, beat: number) => `${prop}@${Math.round(beat * 1000)}`
+  const thrower = new Map<string, { lane: number; id: string }>()
+  const catcher = new Map<string, { lane: number; id: string }>()
   sim.handSegs.forEach((segs: Segment[], lane) => {
-    const throwsAt = (beat: number) =>
-      input.throws.filter((t) => t.hand === lane && t.beat === mod(beat, input.fullPeriod))
+    for (const seg of segs) {
+      if (seg.kind !== 'carry') continue
+      for (const p of seg.props ?? []) {
+        thrower.set(key(p, seg.t1), { lane, id: holdId(lane, seg.t1) })
+        catcher.set(key(p, seg.t0), { lane, id: holdId(lane, seg.t1) })
+      }
+    }
+  })
+  const flights: TimelineFlight[] = []
+  sim.ballSegs.forEach((segs, prop) => {
+    for (const f of segs) {
+      if (f.kind !== 'flight' || f.t0 <= start || f.t0 > start + len) continue
+      const by = thrower.get(key(prop, f.t0))
+      const into = catcher.get(key(prop, f.t1))
+      if (!by || !into) continue
+      flights.push({
+        from: by.lane,
+        to: into.lane,
+        at: f.t0 - start,
+        catchAt: f.t1 - start,
+        thrownBy: by.id,
+        caughtBy: into.id,
+      })
+    }
+  })
+  sim.handSegs.forEach((segs: Segment[], lane) => {
     for (const seg of segs) {
       if (seg.kind !== 'carry' || !seg.props?.length) continue
       // the holds that end in this loop
       if (seg.t1 <= start || seg.t1 > start + len) continue
-      const made = throwsAt(seg.t1)
+      const made = throwsAt(lane, seg.t1)
       const end = seg.t1 - start
       // a hold that ends without a throw: a held prop (a 2) carried on to the next catch
       const at = made.length ? end : null
       const label = made.length ? throwLabel(made, unit, sync) : ''
-      const id = `${lane}:${made.length ? '' : 'held '}${Math.round(end * 1000) / 1000}`
+      const id = holdId(lane, seg.t1)
       const from = seg.t0 - start
       if (from >= 0) {
         events.push({ id, lane, start: from, end, at, label })
@@ -117,7 +167,7 @@ export function timelineFromSim(
     }
   })
   events.sort((a, b) => a.lane - b.lane || a.start - b.start)
-  return { length: len, unit, lanes: LANES.slice(0, sim.handSegs.length), events }
+  return { length: len, unit, lanes: LANES.slice(0, sim.handSegs.length), events, flights }
 }
 
 /** The event `beat` (in beats from the loop's start) falls in on `lane`, if any. */
