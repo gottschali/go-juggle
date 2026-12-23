@@ -33,6 +33,7 @@ export const exampleInfo: SiteswapInfo = {
   full_period: 6,
   multiplex: 1,
   inverse: '531',
+  dual: '531',
   catches_per_period: 3,
   difficulty: 2,
 }

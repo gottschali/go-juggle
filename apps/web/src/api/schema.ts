@@ -5821,6 +5821,11 @@ export interface components {
              */
             difficulty?: number;
             /**
+             * @description For a vanilla pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. None when a throw is higher than 2b
+             * @example 633
+             */
+            dual?: string;
+            /**
              * @description Entry sequence for an excited siteswap, e.g., 5 for 561
              * @example 5
              */

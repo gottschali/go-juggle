@@ -41,6 +41,7 @@ type Siteswap struct {
 	Difficulty         float64     `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
 	Multiplex          int         `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
 	Inverse            string      `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
+	Dual               string      `json:"dual,omitempty" example:"633" doc:"For a vanilla pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. None when a throw is higher than 2b"`
 	PassingInterface   string      `json:"passing_interface,omitempty" example:"pss" doc:"For a vanilla pattern of odd period, juggled four handed by two jugglers throwing in turn: whether each prop one juggler catches arrives as a pass (p) or a self (s), in its least rotation. Patterns sharing it are compatible"`
 	Prechac            string      `json:"prechac,omitempty" example:"4.5p 3 3" doc:"For a vanilla pattern of odd period, the same juggled four handed by two jugglers throwing in turn, in Prechac notation: one juggler's throws, halved, p marking a pass. 966 is 4.5p 3 3"`
 	PrechacWords       []string    `json:"prechac_words,omitempty" example:"[\"double pass\",\"self\",\"self\"]" doc:"The names jugglers give the throws of a Prechac pattern of two jugglers taking turns, in its order: double pass, self, self for 4.5p 3 3. A throw with no name is its number"`
