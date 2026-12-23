@@ -127,6 +127,9 @@ const mathExtensions = (render: MathRenderer): MarkedExtension['extensions'] => 
  * - swaps: its line diagram, whose landing sites the reader swaps by
  *   picking two throws, with an input to start from another pattern;
  *   ```swaps frozen=true leaves the input out.
+ * - rearrange: throws, not yet in an order that juggles, in a field the
+ *   reader can change, their average, and an order of them that juggles
+ *   when the average is whole.
  */
 export const embedKinds = [
   'animation',
@@ -135,6 +138,7 @@ export const embedKinds = [
   'causal',
   'siteswap-info',
   'swaps',
+  'rearrange',
 ] as const
 export type EmbedKind = (typeof embedKinds)[number]
 
