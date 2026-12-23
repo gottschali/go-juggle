@@ -41,6 +41,8 @@ declare module 'virtual:help-topics' {
 declare module 'virtual:blog' {
   /** Every post a build shows; the dev server adds drafts and posts still to come. */
   export const posts: import('./lib/blogPost').BlogPostInfo[]
+  /** The registered authors (src/content/blog/authors.ts), each avatar as its URL. */
+  export const authors: import('./lib/blogPost').BlogAuthor[]
   /**
    * Each post's text below its front matter, by slug: a chunk of its own.
    * `images` maps each image path the text writes to the URL it is served at.

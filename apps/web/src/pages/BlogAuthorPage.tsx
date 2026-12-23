@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { profileQueries } from '../api/profile'
 import { BlogPostCard } from '../components/blog/BlogPostCard'
+import { BlogAuthorBio } from '../components/blog/BlogAuthorBio'
 import { UserAvatar } from '../components/UserAvatar'
 import { findAuthor, listedPosts } from '../lib/blog'
 import { blogHref, publicProfileHref } from '../lib/routes'
@@ -38,8 +39,11 @@ export default function BlogAuthorPage() {
           </Anchor>
         </Breadcrumbs>
         <Group gap="md" wrap="nowrap" align="center">
-          <UserAvatar username={author.id} name={author.name} size={64} />
-          <Title order={1}>{author.name}</Title>
+          <UserAvatar username={author.id} name={author.name} src={author.avatar} size={64} />
+          <Stack gap={4}>
+            <Title order={1}>{author.name}</Title>
+            {author.bio ? <BlogAuthorBio bio={author.bio} /> : null}
+          </Stack>
         </Group>
         <Title order={2} size="h3">
           {noun('post', 2, 'title')}

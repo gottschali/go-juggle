@@ -73,6 +73,7 @@ export function BlogByline({
   const authors = post.authors.map((id) => ({
     id,
     name: findAuthor(id)?.name ?? id,
+    avatar: findAuthor(id)?.avatar,
   }))
   const authorParts = new Intl.ListFormat(i18n.language, {
     style: 'long',
@@ -82,8 +83,8 @@ export function BlogByline({
     <Group gap="xs" wrap="wrap" align="center">
       <Group gap={6} wrap="nowrap">
         <Avatar.Group spacing="xs">
-          {authors.map(({ id, name }) => (
-            <UserAvatar key={id} username={id} name={name} size="sm" />
+          {authors.map(({ id, name, avatar }) => (
+            <UserAvatar key={id} username={id} name={name} src={avatar} size="sm" />
           ))}
         </Avatar.Group>
         <Text size="sm" fw={500}>

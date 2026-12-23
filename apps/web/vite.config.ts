@@ -203,7 +203,8 @@ const help = (): Plugin => {
 // scheduled post goes live with the first build on or after its day. Like
 // the glossary's, reading the files is the build-time check: a malformed
 // post, or one by an unregistered author, fails the build. So does an
-// image a post shows (its cover, or one in its text) that is missing or
+// image a post shows (its cover, or one in its text) or an author's
+// picture (`authors`, the registered authors) that is missing or
 // over MAX_IMAGE_BYTES; each one is imported, so the build bundles it
 // under assets/blog/ with a hashed name (BLOG_ASSETS) and the post gets its
 // URL. A post's images ride with it: a draft's stay out of a build.
@@ -231,10 +232,11 @@ const blog = (): Plugin => {
   const readPost = (slug: string) =>
     parseBlogPost(slug, readFileSync(path.join(dir, `${slug}.md`), 'utf8'))
   // The file an image's path names, checked to exist and to be small enough.
-  const imageFile = (slug: string, href: string) => {
+  // `where` names the file that shows it, for the error.
+  const imageFile = (where: string, href: string) => {
     const file = path.join(dir, href)
     const fail = (message: string): never => {
-      throw new Error(`blog/${slug}.md: image "${href}" ${message}`)
+      throw new Error(`blog/${where}: image "${href}" ${message}`)
     }
     if (!existsSync(file)) fail(`does not exist (add src/content/blog/${href})`)
     const size = statSync(file).size
@@ -283,7 +285,7 @@ const blog = (): Plugin => {
         const images = localImages(body)
         return [
           ...images.map(
-            (href, i) => `import image${i} from ${JSON.stringify(imageFile(slug, href))}`,
+            (href, i) => `import image${i} from ${JSON.stringify(imageFile(`${slug}.md`, href))}`,
           ),
           `export default { markdown: ${JSON.stringify(body)}, images: {${images
             .map((href, i) => `${JSON.stringify(href)}: image${i}`)
@@ -307,11 +309,25 @@ const blog = (): Plugin => {
       // A cover is imported, its URL in place of the path the post wrote.
       const covers = shown.flatMap((post, i) =>
         post.image
-          ? [`import cover${i} from ${JSON.stringify(imageFile(post.slug, post.image))}`]
+          ? [`import cover${i} from ${JSON.stringify(imageFile(`${post.slug}.md`, post.image))}`]
+          : [],
+      )
+      // An author's picture likewise.
+      const avatars = blogAuthors.flatMap((author, i) =>
+        author.avatar
+          ? [`import avatar${i} from ${JSON.stringify(imageFile('authors.ts', author.avatar))}`]
           : [],
       )
       return [
         ...covers,
+        ...avatars,
+        `export const authors = [${blogAuthors
+          .map((author, i) =>
+            author.avatar
+              ? `{ ...${JSON.stringify(author)}, avatar: avatar${i} }`
+              : JSON.stringify(author),
+          )
+          .join(', ')}]`,
         `export const posts = [${shown
           .map((post, i) =>
             post.image ? `{ ...${JSON.stringify(post)}, image: cover${i} }` : JSON.stringify(post),

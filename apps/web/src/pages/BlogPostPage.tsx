@@ -12,6 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BlogAuthorBios } from '../components/blog/BlogAuthorBio'
 import { BlogByline, BlogPostStatus, BlogTags } from '../components/blog/BlogPostMeta'
 import { BlogRelated } from '../components/blog/BlogRelated'
 import { MarkdownContent } from '../components/MarkdownContent'
@@ -28,7 +29,8 @@ import { useTranslation } from 'react-i18next'
  * One blog post: its cover image, if it has one, with its credit, its title, byline (with the day it was published, and
  * last updated), a line with the way back to the blog, its badges and
  * tags, then its text, with glossary words, help links and
- * math as in every document of the app's, a footer asking the reader
+ * math as in every document of the app's, what its authors say about
+ * themselves (if they do), a footer asking the reader
  * to share it, and the pages it names to read next. Opening it dismisses
  * its notice in the header's bell. Unlisted posts are here too,
  * for whoever has the link; a post before its day is not.
@@ -95,6 +97,7 @@ export default function BlogPostPage() {
             termIcons={post.termIcons}
           />
         ) : null}
+        {body.data ? <BlogAuthorBios post={post} /> : null}
         {body.data ? (
           <Group
             component="footer"
