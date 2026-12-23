@@ -129,8 +129,8 @@ function CatchesInput({
 
 /**
  * The field a value is typed into, without the toggle that says what it
- * measures: a duration as h/m/s with its stopwatch, catches as a number
- * or as rounds, a count as a plain number.
+ * measures: a duration as h/m/s, catches as a number or as rounds, a
+ * count as a plain number; the stopwatch beside either of the first two.
  */
 function ValueField({
   metric,
@@ -157,22 +157,26 @@ function ValueField({
           w={80}
         />
       ) : metric === 'duration' ? (
-        <>
-          <DurationInput
-            size="xs"
-            variant="unstyled"
-            value={value}
-            onChange={onValueChange}
-            aria-label={t('practice.duration')}
-          />
-          <DurationTimer onUse={onValueChange} />
-        </>
+        <DurationInput
+          size="xs"
+          variant="unstyled"
+          value={value}
+          onChange={onValueChange}
+          aria-label={t('practice.duration')}
+        />
       ) : (
         <CatchesInput
           value={value}
           onValueChange={onValueChange}
           siteswap={siteswap ?? null}
           onDuration={onDuration}
+        />
+      )}
+      {/* In both modes, and in the same place so a running timer survives the
+          switch: a time used while on catches switches to duration. */}
+      {asCount ? null : (
+        <DurationTimer
+          onUse={metric === 'duration' ? onValueChange : (onDuration ?? onValueChange)}
         />
       )}
     </>
