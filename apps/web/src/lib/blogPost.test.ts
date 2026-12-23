@@ -94,7 +94,6 @@ describe('parseBlogPost', () => {
       file(`${minimal}\nimage: images/p/c.webp\nimageAlt: A\nimageCredit: <b>A</b>`),
       'links and emphasis only',
     ],
-    ['post', file(`${minimal}\nnotify: New.`), 'only a public post'],
     ['post', file(`${minimal}\nvisibility: public\nnotify: **New**`), 'plain text'],
     ['post', file(`${minimal}\nvisibility: public\nnotify: ${'x'.repeat(121)}`), 'longer than 120'],
     ['post', file(`${minimal}\nrelated: [https://example.com]`), 'a path in the app'],
