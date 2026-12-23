@@ -1,6 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { posts, sources } from 'virtual:blog'
-import { blogAuthors } from '../content/blog/authors'
+import { authors, posts, sources } from 'virtual:blog'
 import type { BlogPostInfo } from './blogPost'
 
 /*
@@ -79,7 +78,7 @@ export function findPost(slug: string, day = today()): BlogPostInfo | undefined 
   return post && isOut(post, day) ? post : undefined
 }
 
-export const findAuthor = (id: string) => blogAuthors.find((author) => author.id === id)
+export const findAuthor = (id: string) => authors.find((author) => author.id === id)
 
 /** Published public posts credited to the account, including co-authored posts. */
 export function publishedPostsByProfile(
@@ -88,7 +87,7 @@ export function publishedPostsByProfile(
   day = today(),
 ): BlogPostInfo[] {
   const profile = username.toLowerCase()
-  const ids = blogAuthors
+  const ids = authors
     .filter((author) => author.profileUsername?.toLowerCase() === profile)
     .map(({ id }) => id)
   return all

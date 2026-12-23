@@ -48,7 +48,11 @@
 // (the default: a draft, shown only by the dev server), unlisted (reached
 // by its link, listed nowhere) or public.
 //
-// Author IDs and credited names are registered in src/content/blog/authors.ts.
+// Author IDs and credited names are registered in src/content/blog/authors.ts,
+// each with an optional picture (`avatar`, a path relative to
+// src/content/blog like a post's images, by convention
+// images/authors/<id>.webp) and a line about them (`bio`, links and
+// emphasis only), shown on their page and under their posts.
 
 import { Lexer, type Token } from 'marked'
 import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'
@@ -107,6 +111,13 @@ export interface BlogAuthor {
   name: string
   /** Optional Go Juggle account associated with this author. */
   profileUsername?: string
+  /**
+   * Their picture, for an author without a Go Juggle account: in the file, a
+   * path relative to src/content/blog; in the app (`virtual:blog`), its URL.
+   */
+  avatar?: string
+  /** One line about them, under their posts and on their page: links and emphasis only. */
+  bio?: string
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -336,12 +347,17 @@ export function parseBlogPost(slug: string, source: string): BlogPost {
 }
 
 /**
- * Throws for a post with an unregistered author, or with a related link into
+ * Throws for an author whose avatar is no path into images/, a post with an
+ * unregistered author, or with a related link into
  * the blog that leads nowhere: to a post or author there is none of, or
  * (from a post that is not a draft) to a draft, which a build leaves out.
  * A link to a post may name one of its headings (#anchor).
  */
 export function checkBlog(posts: BlogPostInfo[], authors: BlogAuthor[]) {
+  for (const author of authors) {
+    const problem = author.avatar === undefined ? undefined : imagePathProblem(author.avatar)
+    if (problem) throw new Error(`blog/authors.ts: ${author.id}: ${problem}`)
+  }
   const known = new Set(authors.map((author) => author.id))
   const bySlug = new Map(posts.map((post) => [post.slug, post]))
   for (const post of posts) {
