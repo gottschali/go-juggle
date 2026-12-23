@@ -24,7 +24,7 @@ Go Juggle can embed content from external providers, but only if you accept it.
 This lets me show videos without hosting them myself.
 You can load a video once or allow videos to load automatically in this browser. Instagram and YouTube have separate settings. Change this choice under Profile → Settings → Privacy.
 
-For other video links, including Polybox shares, your browser contacts the video host only when you load the video or open the link. Anyone who can see a trick’s links can also see any access token in a shared URL.
+For other video links, your browser contacts the video host only when you load the video or open the link. Anyone who can see a trick’s links can also see any access token in a shared URL.
 
 Third-party content providers:
 
