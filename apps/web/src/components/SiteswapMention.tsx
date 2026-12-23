@@ -11,12 +11,22 @@ import { SiteswapLink } from './SiteswapLink'
  */
 export function SiteswapMention({ pattern, text }: { pattern: string; text?: string }) {
   // A Tooltip, not a HoverCard: a HoverCard marks its target as opening a
-  // dialog, which a plain span around a link may not say.
+  // dialog, which a plain span around a link may not say. It is a card
+  // rather than a label, so it takes the page's colors instead of the
+  // tooltip's inverted ones.
   return (
     <Tooltip
       withinPortal
       openDelay={150}
       position="top"
+      styles={{
+        tooltip: {
+          '--tooltip-bg': 'var(--mantine-color-body)',
+          '--tooltip-color': 'var(--mantine-color-text)',
+          border: '1px solid var(--mantine-color-default-border)',
+          boxShadow: 'var(--mantine-shadow-md)',
+        },
+      }}
       label={
         <Stack align="center" gap={4}>
           <PatternPreview pattern={pattern} size={128} />
