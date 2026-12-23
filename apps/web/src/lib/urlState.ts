@@ -340,7 +340,7 @@ export const urlParams = {
   // Older links' way to pick a tool; each now has its path, /apps/transform/slide.
   transformTool: param(
     'tool',
-    parseAsStringLiteral(['retime', 'slide', 'sprung', 'prechac'] as const),
+    parseAsStringLiteral(['retime', 'slide', 'sprung', 'prechac', 'rearrange'] as const),
     'retime',
   ),
   // PrechacThis's own name for it, so its links carry over (/apps/transform/prechac)

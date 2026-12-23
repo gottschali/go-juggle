@@ -8,6 +8,7 @@ import type {
   GenerateSummary,
   Ladder,
   PrechacResult,
+  RearrangeResult,
   SiteswapInfo,
   TransformResult,
 } from './types'
@@ -52,6 +53,10 @@ export const fetchSprung = async (pattern: string, filler = 2): Promise<Transfor
 /** The async pattern a sprung one was made from. */
 export const fetchDesprung = async (pattern: string, filler = 2): Promise<TransformResult> =>
   callGo((api) => api.desprung(pattern, filler))
+
+/** The throws, a siteswap or not, in an order that juggles. */
+export const fetchRearrange = async (throws: string): Promise<RearrangeResult> =>
+  callGo((api) => api.rearrange(throws))
 
 /** The pattern with one hand moved a beat, between async and sync. */
 export const fetchSlide = async (pattern: string): Promise<TransformResult> =>
@@ -408,6 +413,12 @@ export const siteswapQueries = {
     queryOptions({
       queryKey: [...key, 'slide', pattern],
       queryFn: () => fetchSlide(pattern),
+    }),
+  /** Throws put in an order that juggles. */
+  rearrange: (throws: string) =>
+    queryOptions({
+      queryKey: [...key, 'rearrange', throws],
+      queryFn: () => fetchRearrange(throws),
     }),
   /** A pattern to or from Prechac notation, for some jugglers. */
   prechac: (pattern: string, jugglers: number) =>

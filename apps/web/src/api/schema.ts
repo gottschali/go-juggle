@@ -1956,6 +1956,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rearrange/{throws}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Put throws in an order that juggles
+         * @description Orders throws whose average is a whole number into a siteswap, which Marshall Hall's theorem says is always possible: 57391 becomes 97531. The permutation says which throw goes to which beat.
+         */
+        get: operations["rearrange-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/retime/{pattern}": {
         parameters: {
             query?: never;
@@ -5470,6 +5490,38 @@ export interface components {
             clearedLevel: number;
             /** Format: int32 */
             hardcoreBest: number;
+        };
+        RearrangeResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RearrangeResult.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Where each beat's throw comes from: beat i of the siteswap throws throws[permutation[i]]
+             * @example [
+             *       3,
+             *       1,
+             *       0,
+             *       2,
+             *       4
+             *     ]
+             */
+            permutation: number[];
+            /** @description The throws in an order that juggles, in its canonical rotation: 97531 for 57391 */
+            siteswap: components["schemas"]["Siteswap"];
+            /**
+             * @description The throws as given
+             * @example [
+             *       5,
+             *       7,
+             *       3,
+             *       9,
+             *       1
+             *     ]
+             */
+            throws: number[];
         };
         ReferenceBody: {
             /**
@@ -11484,6 +11536,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushTestBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "rearrange-siteswap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Vanilla throws, one a beat, not necessarily a siteswap */
+                throws: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RearrangeResult"];
                 };
             };
             /** @description Error */

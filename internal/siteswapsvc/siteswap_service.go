@@ -343,6 +343,27 @@ func (s *SiteswapService) CompletePattern(p CompleteParams) (*CompleteResult, er
 	return &CompleteResult{Patterns: patterns, Complete: typedIsPattern}, nil
 }
 
+// RearrangeResult is throws put in an order that juggles.
+type RearrangeResult struct {
+	Throws      []siteswap.Height `json:"throws" nullable:"false" example:"[5,7,3,9,1]" doc:"The throws as given"`
+	Siteswap    siteswap.Siteswap `json:"siteswap" doc:"The throws in an order that juggles, in its canonical rotation: 97531 for 57391"`
+	Permutation []int             `json:"permutation" nullable:"false" example:"[3,1,0,2,4]" doc:"Where each beat's throw comes from: beat i of the siteswap throws throws[permutation[i]]"`
+}
+
+// Rearrange puts throws whose average is a whole number in an order that
+// juggles (siteswap.Rearrange).
+func (s *SiteswapService) Rearrange(throws string) (*RearrangeResult, error) {
+	heights, err := siteswap.ParseHeights(throws)
+	if err != nil {
+		return nil, err
+	}
+	v, perm, err := siteswap.Rearrange(heights...)
+	if err != nil {
+		return nil, err
+	}
+	return &RearrangeResult{Throws: heights, Siteswap: *v.Dump(), Permutation: perm}, nil
+}
+
 // PrechacResult is a symmetric passing pattern in Prechac notation and as
 // a siteswap.
 type PrechacResult struct {

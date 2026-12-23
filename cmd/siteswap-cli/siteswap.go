@@ -23,6 +23,7 @@ func siteswapCommands() []*cobra.Command {
 	return []*cobra.Command{
 		newDiagramCmd(), newInfoCmd(), newLadderCmd(), newGenerateCmd(), newTransitionCmd(),
 		states, newRetimeCmd(), newSlideCmd(), newSprungCmd(), newDesprungCmd(), newPrechacCmd(), newEdgeCoverCmd(),
+		newRearrangeCmd(),
 	}
 }
 
@@ -722,6 +723,38 @@ transitions possible.`,
 	f.StringVar(&p.Start, "start", "", "State a closed walk starts at (default the ground state)")
 	f.BoolVar(&p.Open, "open", false, "Let the walk start and end in any state")
 	f.BoolVar(&showStates, "states", false, "Also print the states the walk passes through")
+	addJSONFlag(cmd, &asJSON)
+	return cmd
+}
+
+func newRearrangeCmd() *cobra.Command {
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "rearrange throws",
+		Short: "Order throws with a whole average into a siteswap.",
+		Long: `Order throws whose average is a whole number into a siteswap, as Marshall
+Hall's theorem says is always possible. The permutation gives, for each beat,
+the place in the input of the throw it takes.
+
+Examples:
+  rearrange 57391   # 97531, permutation 3 1 0 2 4
+  rearrange 12      # fails: the average is 3/2`,
+		Args:        cobra.ExactArgs(1),
+		Annotations: mirrors("", "rearrange-siteswap"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			res, err := sss.Rearrange(args[0])
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				return printJSON(cmd.OutOrStdout(), res)
+			}
+			o := stdout(cmd)
+			o.Printf("%-13s %s\n", "Siteswap:", res.Siteswap.Notation)
+			o.Printf("%-13s %s\n", "Permutation:", strings.Trim(fmt.Sprint(res.Permutation), "[]"))
+			return o.err
+		},
+	}
 	addJSONFlag(cmd, &asJSON)
 	return cmd
 }
