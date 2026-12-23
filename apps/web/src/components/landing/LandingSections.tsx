@@ -12,9 +12,11 @@ import {
   Title,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { apiDocsUrl } from '../../api/client'
+import { profileQueries } from '../../api/profile'
 import {
   AiAssistedIcon,
   AiIntegrationIcon,
@@ -72,6 +74,7 @@ import { HelpPreview } from '../HelpPreview'
 import { repoUrl } from '../BuildInfo'
 import { BallPropIcon, ClubPropIcon, RingPropIcon } from '../PropIcons'
 import { KofiButton } from '../KofiEmbed'
+import { UserAvatar } from '../UserAvatar'
 import { LandingSection, SectionLink } from './LandingSection'
 import { useTranslation, Trans } from 'react-i18next'
 
@@ -260,12 +263,23 @@ export function MakerNoteSection() {
         <Text>{t('landing.maker.agents')}</Text>
         <Text>{t('landing.maker.community')}</Text>
         {maker?.profileUsername ? (
-          <Anchor component={Link} to={publicProfileHref(maker.profileUsername)} fw={500}>
-            {maker.name}
-          </Anchor>
+          <MakerSignature username={maker.profileUsername} name={maker.name} />
         ) : null}
       </Stack>
     </Paper>
+  )
+}
+
+/** The maker's picture (their initials without one) and name, to their profile. */
+function MakerSignature({ username, name }: { username: string; name: string }) {
+  const { data } = useQuery(profileQueries.public(username))
+  return (
+    <Group gap="xs">
+      <UserAvatar username={username} name={name} src={data?.pictureUrl} size="md" />
+      <Anchor component={Link} to={publicProfileHref(username)} fw={500}>
+        {name}
+      </Anchor>
+    </Group>
   )
 }
 
