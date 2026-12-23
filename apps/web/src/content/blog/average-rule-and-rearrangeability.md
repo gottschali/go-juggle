@@ -21,7 +21,7 @@ We can write this slightly more formally as:
 
 For two throws $a$ and $b$ that are $k$ places apart, written as $(\dots, a, \dots, b, \dots)$, you may create $(\dots, b+k, \dots, a-k, \dots)$ (as long as $a-k \ge 0$).
 
-For example, when you swap the second and third throws of [97531](siteswap:97531), you end up with [96631](siteswap:96631).
+For example, when you swap the second and third throws of [97531](siteswap:97531) (beats 1 and 2 in the diagram below), you end up with [96631](siteswap:96631).
 One important fact is that using only this transformation, you can change any siteswap into any other siteswap that has the same period and number of objects.
 
 ```swaps
