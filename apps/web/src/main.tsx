@@ -42,7 +42,7 @@ import {
   StaticPage,
 } from './pages/lazyPages'
 import { lexiconHref } from './lib/routes'
-import { clearStaleWasmCaches } from './lib/appUpdate'
+import { clearOldWasmCaches } from './lib/appUpdate'
 import { trackKeyboardInset } from './lib/keyboardInset'
 import { startPwaInstall } from './lib/pwaInstall'
 import { reportMutationError } from './lib/notify'
@@ -163,9 +163,8 @@ const router = createBrowserRouter(
   { basename: routerBasename },
 )
 
-// The WASM module's cache is named after the build that fetched it, so a
-// deployment leaves the previous one (~7 MB) behind with nothing to read it.
-void clearStaleWasmCaches()
+// Earlier builds left a WASM module cache (~7 MB) per version behind.
+void clearOldWasmCaches()
 
 // Every page reads who is signed in, and the home page shows only a loader
 // until it knows. index.html preloads the answer, so it is usually here by
