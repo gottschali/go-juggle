@@ -1,13 +1,5 @@
 export { mount, DEFAULT_PALETTE, DEFAULT_PROP_COLORS } from './mount'
-export {
-  PROPS,
-  PROP_TYPES,
-  defaultSpin,
-  LOOP_CLUB,
-  clubProfile,
-  type ClubParams,
-  type PropKind,
-} from './props'
+export { PROPS, PROP_TYPES, defaultSpin } from './props'
 export type {
   AnimatorThreeHandle,
   AnimatorTiming,

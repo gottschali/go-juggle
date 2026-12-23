@@ -384,6 +384,12 @@ export {
   TriangleIcon as OtherPropIcon,
 }
 
+// A prop's named spins, drawn in Phosphor's style (src/components/SpinIcons.tsx),
+// turning the other way, and the finer settings of a spin.
+export { spinIcon } from './components/spinIcon'
+export { ArrowsCounterClockwiseIcon as ReverseSpinIcon } from '@phosphor-icons/react/dist/icons/ArrowsCounterClockwise'
+export { SlidersHorizontalIcon as SpinDetailsIcon } from '@phosphor-icons/react/dist/icons/SlidersHorizontal'
+
 /** Each kind of prop's icon, for the prop picker and wherever a prop is shown. */
 export const propIcons: Record<PropKind, Icon> = {
   balls: BallPropIcon,
