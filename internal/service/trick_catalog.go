@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
@@ -31,6 +32,26 @@ func (s *TrickService) CommunityCatalog(ctx context.Context, viewer pgtype.UUID,
 		return nil, fmt.Errorf("trick: browse community catalog: %w", err)
 	}
 	return rows, nil
+}
+
+// WeeklyTrick picks the community's trick of the week, a plain siteswap: the
+// same for everyone all week, a different one each week, with the viewer's
+// library status.
+func (s *TrickService) WeeklyTrick(ctx context.Context, viewer pgtype.UUID, now time.Time) (dbgen.GetWeeklyCommunityTrickRow, error) {
+	start := weekStart(now)
+	week := start.Unix() / (7 * 24 * 60 * 60)
+	// Knuth's multiplicative hash, so consecutive weeks land far apart.
+	seed := int64(uint32(week) * 2654435761)
+	row, err := s.q.GetWeeklyCommunityTrick(ctx, dbgen.GetWeeklyCommunityTrickParams{
+		ViewerID: viewer, Seed: seed, WeekStart: pgtype.Timestamptz{Time: start, Valid: true},
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, ErrNotFound
+	}
+	if err != nil {
+		return row, fmt.Errorf("trick: pick the trick of the week: %w", err)
+	}
+	return row, nil
 }
 
 // CommunityPropCounts lists the catalog's available prop counts.

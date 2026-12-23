@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gottschali/go-juggle/internal/apiwire"
 
@@ -163,6 +164,7 @@ type trickService interface {
 	ArchivedLibrary(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
 	CommunityPropCounts(ctx context.Context) ([]int16, error)
 	CommunityCatalog(ctx context.Context, viewer pgtype.UUID, p service.CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error)
+	WeeklyTrick(ctx context.Context, viewer pgtype.UUID, now time.Time) (dbgen.GetWeeklyCommunityTrickRow, error)
 	AddCommunityTrick(ctx context.Context, viewer, id pgtype.UUID) error
 	AddCommunityBasics(ctx context.Context, viewer pgtype.UUID) error
 	LibraryEntry(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickLibrary, error)
@@ -393,6 +395,27 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 			return nil, serviceErrStatus(err)
 		}
 		return respond(communityCatalogBody{Tricks: items, HasMore: hasMore, PropCounts: counts}), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-weekly-community-trick",
+		Method:      http.MethodGet,
+		Path:        "/tricks/community/weekly",
+		Summary:     "The community's trick of the week",
+		Description: "The same public trick for everyone from Monday 00:00 UTC to the next.",
+		Errors:      []int{http.StatusNotFound},
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[communityCatalogItem], error) {
+		user, _ := UserFromContext(ctx)
+		row, err := tricks.WeeklyTrick(ctx, user.ID, time.Now())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		bodies, err := trickBodies(ctx, tricks, user.ID, []dbgen.Trick{row.Trick})
+		if err != nil {
+			return nil, err
+		}
+		return respond(communityCatalogItem{Trick: bodies[0], InLibrary: row.InLibrary, Archived: row.Archived}), nil
 	})
 
 	huma.Register(api, huma.Operation{

@@ -2412,6 +2412,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/community/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The community's trick of the week
+         * @description The same public trick for everyone from Monday 00:00 UTC to the next.
+         */
+        get: operations["get-weekly-community-trick"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/duplicates": {
         parameters: {
             query?: never;
@@ -3735,6 +3755,12 @@ export interface components {
             tricks: components["schemas"]["CommunityCatalogItem"][];
         };
         CommunityCatalogItem: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CommunityCatalogItem.json
+             */
+            readonly $schema?: string;
             archived: boolean;
             /** @description The viewer has a membership, which may be archived */
             inLibrary: boolean;
@@ -13052,6 +13078,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-weekly-community-trick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityCatalogItem"];
+                };
             };
             /** @description Not Found */
             404: {

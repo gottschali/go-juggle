@@ -106,6 +106,10 @@ func (f *fakeTricks) CommunityCatalog(context.Context, pgtype.UUID, service.Comm
 	return nil, f.err
 }
 
+func (f *fakeTricks) WeeklyTrick(context.Context, pgtype.UUID, time.Time) (dbgen.GetWeeklyCommunityTrickRow, error) {
+	return dbgen.GetWeeklyCommunityTrickRow{}, f.err
+}
+
 func (f *fakeTricks) AddCommunityTrick(context.Context, pgtype.UUID, pgtype.UUID) error {
 	return f.err
 }

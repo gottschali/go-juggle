@@ -236,6 +236,13 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserProfile(ctx context.Context, userID pgtype.UUID) (UserProfile, error)
 	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
+	// The seed picks one of the public tricks that were public before the week
+	// began, so publishing during the week cannot change the pick. Only plain
+	// siteswaps for now: an unnamed trick without an animation of its own is just
+	// its pattern. A named trick may need hand movements its animation does not
+	// show yet (a Library of Juggling trick without one, even "5551"). Relax this
+	// (or rank by recent library adds) to feature trending tricks.
+	GetWeeklyCommunityTrick(ctx context.Context, arg GetWeeklyCommunityTrickParams) (GetWeeklyCommunityTrickRow, error)
 	GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalStatsRow, error)
 	// Which tricks a session has already produced grades for, so grading it
 	// twice is a no-op instead of a second push of every interval.

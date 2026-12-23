@@ -63,6 +63,71 @@ func (q *Queries) AddCommunityTrickToLibrary(ctx context.Context, arg AddCommuni
 	return trick_id, err
 }
 
+const getWeeklyCommunityTrick = `-- name: GetWeeklyCommunityTrick :one
+WITH candidates AS (
+    SELECT t.id, row_number() OVER (ORDER BY t.id) - 1 AS n, count(*) OVER () AS total
+    FROM tricks t
+    WHERE t.visibility = 'public' AND t.deleted_at IS NULL
+      AND t.siteswap_id IS NOT NULL AND t.name IS NULL AND t.animation IS NULL
+      AND COALESCE(t.published_at, t.created_at) < $3::timestamptz
+)
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop,
+       (l.trick_id IS NOT NULL)::boolean AS in_library,
+       (l.archived_at IS NOT NULL)::boolean AS archived
+FROM candidates c
+JOIN tricks t ON t.id = c.id
+LEFT JOIN trick_library l ON l.trick_id = t.id AND l.user_id = $1::uuid
+WHERE c.n = $2::bigint % c.total
+`
+
+type GetWeeklyCommunityTrickParams struct {
+	ViewerID  pgtype.UUID        `json:"viewer_id"`
+	Seed      int64              `json:"seed"`
+	WeekStart pgtype.Timestamptz `json:"week_start"`
+}
+
+type GetWeeklyCommunityTrickRow struct {
+	Trick     Trick `json:"trick"`
+	InLibrary bool  `json:"in_library"`
+	Archived  bool  `json:"archived"`
+}
+
+// The seed picks one of the public tricks that were public before the week
+// began, so publishing during the week cannot change the pick. Only plain
+// siteswaps for now: an unnamed trick without an animation of its own is just
+// its pattern. A named trick may need hand movements its animation does not
+// show yet (a Library of Juggling trick without one, even "5551"). Relax this
+// (or rank by recent library adds) to feature trending tricks.
+func (q *Queries) GetWeeklyCommunityTrick(ctx context.Context, arg GetWeeklyCommunityTrickParams) (GetWeeklyCommunityTrickRow, error) {
+	row := q.db.QueryRow(ctx, getWeeklyCommunityTrick, arg.ViewerID, arg.Seed, arg.WeekStart)
+	var i GetWeeklyCommunityTrickRow
+	err := row.Scan(
+		&i.Trick.ID,
+		&i.Trick.OwnerID,
+		&i.Trick.Name,
+		&i.Trick.SiteswapID,
+		&i.Trick.Description,
+		&i.Trick.Difficulty,
+		&i.Trick.NumProps,
+		&i.Trick.CreatedAt,
+		&i.Trick.CreatedBy,
+		&i.Trick.UpdatedAt,
+		&i.Trick.UpdatedBy,
+		&i.Trick.DeletedAt,
+		&i.Trick.DeletedBy,
+		&i.Trick.Animation,
+		&i.Trick.Visibility,
+		&i.Trick.PublishedBy,
+		&i.Trick.PublishedAt,
+		&i.Trick.MergedIntoID,
+		&i.Trick.Popularity,
+		&i.Trick.Prop,
+		&i.InLibrary,
+		&i.Archived,
+	)
+	return i, err
+}
+
 const listCommunityCatalog = `-- name: ListCommunityCatalog :many
 SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop,
        (l.trick_id IS NOT NULL)::boolean AS in_library,
