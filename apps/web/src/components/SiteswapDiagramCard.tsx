@@ -49,7 +49,10 @@ export function SiteswapDiagramCard({ pattern }: { pattern: string }) {
   const { ref, width } = useElementSize()
   // the period's ladder says how many jugglers there are, for the default
   // diagram; the default length asks for the same, so it costs nothing more
-  const period = useQuery(siteswapQueries.ladder(pattern, 'period'))
+  const period = useQuery({
+    ...siteswapQueries.ladder(pattern, 'period'),
+    placeholderData: keepPreviousData,
+  })
   const [kind, setKind] = useDiagramKind((period.data?.jugglers ?? 1) > 1)
   // a causal diagram is always a line
   const shape: DiagramShape = kind === 'causal' ? 'line' : chosenShape
