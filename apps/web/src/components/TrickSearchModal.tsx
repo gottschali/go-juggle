@@ -1,6 +1,7 @@
 import { Button, Group, Modal, Stack, Tabs, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { CommunityCatalogFilters } from '../api/tricks'
+import type { SortStatus } from '../lib/urlState'
 import type { Trick } from '../api/types'
 import { emptyTrickFilter, type TrickRow } from '../lib/trickFilter'
 import { CommunityCatalogPanel } from './CommunityCatalogPanel'
@@ -53,12 +54,20 @@ function TrickSearch({
     pageSize: DEFAULT_TRICK_PAGE_SIZE,
   })
   const [catalogPage, setCatalogPage] = useState(1)
+  const [catalogSort, setCatalogSort] = useState<SortStatus>()
   const { search, props, difficulty } = library.filter
   const changeLibrary = (change: Partial<TrickTableView>) => {
     if (change.filter) setCatalogPage(1)
     setLibrary((current) => ({ ...current, ...change }))
   }
-  const changeCatalog = ({ q, props, difficulty, page }: Partial<CommunityCatalogFilters>) => {
+  const changeCatalog = ({
+    q,
+    props,
+    difficulty,
+    page,
+    sort,
+  }: Partial<CommunityCatalogFilters>) => {
+    if (sort) setCatalogSort(sort)
     if (q !== undefined || props !== undefined || difficulty !== undefined) {
       setLibrary((current) => ({
         ...current,
@@ -99,7 +108,13 @@ function TrickSearch({
         <Tabs.Panel value="community" pt="md">
           {tab === 'community' ? (
             <CommunityCatalogPanel
-              filters={{ q: search.slice(0, 100), props, difficulty, page: catalogPage }}
+              filters={{
+                q: search.slice(0, 100),
+                props,
+                difficulty,
+                page: catalogPage,
+                sort: catalogSort,
+              }}
               onChange={changeCatalog}
               selection={{ onPick: pick, unavailable }}
             />

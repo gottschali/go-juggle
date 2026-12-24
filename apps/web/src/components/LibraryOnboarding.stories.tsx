@@ -20,7 +20,7 @@ export const Empty: Story = {
     msw.use(
       http.get('/tricks/community', ({ request, response }) => {
         expect(new URL(request.url).searchParams.get('limit')).toBe('4')
-        return response(200).json({ tricks: communityTrickExamples, hasMore: true })
+        return response(200).json({ tricks: communityTrickExamples, total: 40 })
       }),
     )
   },

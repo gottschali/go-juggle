@@ -29,6 +29,8 @@ import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import stretched from './StretchedLink.module.css'
 import { TrickFilterBar } from './TrickFilterBar'
+import { trickColumns } from './trickColumns'
+import { SwipeButton } from './TrickSwipeView'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import i18next from 'i18next'
@@ -163,6 +165,11 @@ interface TrickTableProps {
   view?: TrickTableView
   /** Told each change of the view, with only the fields that changed. */
   onViewChange?: (change: Partial<TrickTableView>) => void
+  /**
+   * Offers "Swipe" through the tricks the table shows, on every page, as
+   * filtered and sorted (TrickSwipeView): told those tricks.
+   */
+  onSwipe?: (tricks: Trick[]) => void
 }
 
 /** What a table of tricks shows of its rows. */
@@ -197,6 +204,7 @@ export function TrickTable({
   practiceFilters,
   view: givenView,
   onViewChange,
+  onSwipe,
 }: TrickTableProps) {
   const { t } = useTranslation()
   const [ownView, setOwnView] = useState<TrickTableView>({
@@ -294,10 +302,13 @@ export function TrickTable({
         maxHeight={maxHeight}
       />
       <ErrorAlert error={matchesQuery.error} title={t('tricks.filterTricksFailed')} />
-      {selection ? (
+      {selection || onSwipe ? (
         // Always there, so selecting a trick does not push the table down.
         <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
-          {selectedIds.size > 0 ? (
+          {onSwipe && selectedIds.size === 0 && filtered.length > 0 ? (
+            <SwipeButton onClick={() => onSwipe(filtered.map((r) => r.trick))} />
+          ) : null}
+          {selection && selectedIds.size > 0 ? (
             <Group gap="xs" wrap="nowrap" data-testid="batch-actions">
               <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
                 {t('tricks.countTricksSelected', { count: selectedIds.size })}
@@ -390,46 +401,7 @@ export function TrickTable({
         onRowClick={onPick ? ({ record }) => onPick(record.trick) : undefined}
         rowStyle={onPick ? () => ({ cursor: 'pointer' }) : undefined}
         columns={[
-          {
-            accessor: 'name',
-            title: t('common.name'),
-            sortable: true,
-            render: ({ trick }) =>
-              onPick ? (
-                <Text size="sm" fw={500}>
-                  {trickLabel(trick)}
-                </Text>
-              ) : (
-                <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
-                  {trickLabel(trick)}
-                </Anchor>
-              ),
-          },
-          {
-            accessor: 'siteswap',
-            title: t('common.notation'),
-            sortable: true,
-            render: ({ trick }) =>
-              trick.siteswap ? (
-                <Badge variant="outline" size="sm" tt="none">
-                  {trick.siteswap}
-                </Badge>
-              ) : null,
-          },
-          {
-            accessor: 'props',
-            title: noun('prop', 2, 'title'),
-            sortable: true,
-            textAlign: 'right',
-            render: ({ trick }) => trick.props ?? '',
-          },
-          {
-            accessor: 'difficulty',
-            title: t('common.difficulty'),
-            sortable: true,
-            textAlign: 'right',
-            render: ({ trick }) => trick.difficulty ?? '',
-          },
+          ...trickColumns<TrickRow>(!onPick),
           {
             accessor: 'tags',
             title: noun('tag', 2, 'title'),

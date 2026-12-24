@@ -15,20 +15,18 @@ import {
 } from '@mantine/core'
 import { useReducedMotion, useWindowEvent } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { addCommunityTrick, copyTrick, trickLabel, trickQueries } from '../api/tricks'
 import type { ListEntry, Trick } from '../api/types'
 import { likeColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { NextIcon, PreviousIcon, SaveTrickIcon } from '../icons'
-import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
+import { NextIcon, PreviousIcon, SaveTrickIcon, SwipeViewIcon } from '../icons'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { isImageUrl, isOnWhite } from '../lib/media'
 import { trickHref } from '../lib/routes'
 import { isDragging, swipeAction, type SwipeAction } from '../lib/swipe'
 import { uuidv7 } from '../lib/uuid'
-import { PatternPreview } from './PatternPreview'
 import { SaveToListMenu } from './SaveToListMenu'
 import { BetaMark } from './ExperimentalRibbon'
 import mediaClasses from './TrickMedia.module.css'
@@ -37,6 +35,12 @@ import { useTranslation } from 'react-i18next'
 import { MAX_DIFFICULTY } from '../lib/trickFilter'
 import i18next from 'i18next'
 import { failedText } from '../lib/translationText'
+
+// The 3D animator is its own chunk, loaded once a card shows a trick without a GIF.
+const TrickAnimatorStage = lazy(() => import('./TrickAnimatorStage'))
+
+/** The widest the cards get, on a wide screen. */
+const MAX_WIDTH = 520
 
 /** How long a card takes to fly off once swiped. */
 const LEAVE_MS = 220
@@ -93,7 +97,7 @@ function useSaveTrick(listId?: string) {
 
 /**
  * The trick's GIF or picture, if one of its links is one; else (or when it
- * fails to load) its pattern animated.
+ * fails to load) its pattern in the 3D animator.
  */
 function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
   const { t } = useTranslation()
@@ -111,7 +115,7 @@ function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
           })
         }
         fit="contain"
-        h={260}
+        h="100%"
         draggable={false}
         className={isOnWhite(media.url) ? mediaClasses.onWhite : undefined}
         onError={() => setFailed(media.url)}
@@ -120,24 +124,34 @@ function TrickMedia({ trick, listId }: { trick: Trick; listId?: string }) {
   }
   if (!trick.siteswap) return null
   return (
-    <Group justify="center">
-      <PatternPreview
-        pattern={trick.siteswap}
-        motion={fromTrickAnimation(trick.animation, trick.prop)}
-        prop={trickAnimatorProp(trick.animation, trick.prop)}
-        figure
-        size={260}
-      />
-    </Group>
+    <Suspense fallback={null}>
+      <TrickAnimatorStage trick={trick} pattern={trick.siteswap} />
+    </Suspense>
   )
 }
 
-/** A trick on the list, as opposed to a note between the tricks. */
-type TrickEntry = ListEntry & { trick: Trick }
-const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
+/** What the view swipes through: a list's items, or plain tricks (the library's). */
+type SwipeItem = Pick<ListEntry, 'trick' | 'note'>
 
-/** One trick, as the card on top of the pile: what it is, and what the list says about it. */
-function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string }) {
+/** A trick on the list, as opposed to a note between the tricks. */
+type TrickEntry = SwipeItem & { trick: Trick }
+const isTrickEntry = (e: SwipeItem): e is TrickEntry => e.trick !== undefined
+
+/**
+ * One trick, as the card on top of the pile: its animation filling the
+ * card, where it is in the pile in a corner, and over the animation's foot
+ * what it is and what the list says about it.
+ */
+function TrickSwipeCard({
+  entry,
+  listId,
+  position,
+}: {
+  entry: TrickEntry
+  listId?: string
+  /** Where the card is in the pile: "3 of 50". */
+  position: string
+}) {
   const { t } = useTranslation()
   const { trick } = entry
   const facts = [
@@ -150,37 +164,44 @@ function TrickSwipeCard({ entry, listId }: { entry: TrickEntry; listId?: string 
       : null,
   ].filter(Boolean)
   return (
-    <Stack gap="sm" justify="center" h="100%">
-      <TrickMedia trick={trick} listId={listId} />
-      <Title order={2} size="h3">
-        {trickLabel(trick)}
-      </Title>
-      <Group gap="xs">
-        {trick.siteswap && trick.siteswap !== trickLabel(trick) ? (
-          <Badge variant="outline" size="lg" tt="none">
-            {trick.siteswap}
-          </Badge>
-        ) : null}
-        {facts.length > 0 ? (
-          <Text size="sm" c="dimmed">
-            {facts.join(' · ')}
+    <>
+      <Box className={classes.media}>
+        <TrickMedia trick={trick} listId={listId} />
+      </Box>
+      <Text size="sm" c="dimmed" className={classes.position}>
+        {position}
+      </Text>
+      <Stack gap="sm" className={classes.details}>
+        {/* The name opens the trick: a tap or drag elsewhere on the card is a swipe. */}
+        <Title order={2} size="h3">
+          <Anchor component={Link} to={trickHref(trick.id, listId)} inherit c="inherit">
+            {trickLabel(trick)}
+          </Anchor>
+        </Title>
+        <Group gap="xs">
+          {trick.siteswap && trick.siteswap !== trickLabel(trick) ? (
+            <Badge variant="outline" size="lg" tt="none">
+              {trick.siteswap}
+            </Badge>
+          ) : null}
+          {facts.length > 0 ? (
+            <Text size="sm" c="dimmed">
+              {facts.join(' · ')}
+            </Text>
+          ) : null}
+        </Group>
+        {entry.note ? (
+          <Text size="sm" fs="italic" lineClamp={4} style={{ whiteSpace: 'pre-wrap' }}>
+            {entry.note}
           </Text>
         ) : null}
-      </Group>
-      {entry.note ? (
-        <Text size="sm" fs="italic" lineClamp={4} style={{ whiteSpace: 'pre-wrap' }}>
-          {entry.note}
-        </Text>
-      ) : null}
-      {trick.description ? (
-        <Text size="sm" lineClamp={entry.note ? 3 : 6} style={{ whiteSpace: 'pre-wrap' }}>
-          {trick.description}
-        </Text>
-      ) : null}
-      <Anchor component={Link} to={trickHref(trick.id, listId)} size="sm">
-        {t('tricks.swipe.openTrick')}
-      </Anchor>
-    </Stack>
+        {trick.description ? (
+          <Text size="sm" lineClamp={entry.note ? 3 : 6} style={{ whiteSpace: 'pre-wrap' }}>
+            {trick.description}
+          </Text>
+        ) : null}
+      </Stack>
+    </>
   )
 }
 
@@ -224,13 +245,23 @@ interface Drag {
   moving: boolean
 }
 
+/** Opens a swipe view (TrickSwipeView) on the tricks a table or a page shows. */
+export function SwipeButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <Button size="xs" variant="light" leftSection={<SwipeViewIcon size={14} />} onClick={onClick}>
+      {t('common.swipe')}
+    </Button>
+  )
+}
+
 /**
- * An experiment: a list's tricks as full-screen cards, one at a time, for
- * flicking through on a phone. Swipe left for the next trick, right for
- * the one before, and up (or the heart) to save it to the library. The
- * arrow keys do the same on a keyboard. The list's page offers it on
- * phones as "Swipe through"; for working with the list (reorder, goals,
- * batch actions) the list's own layout is the place.
+ * An experiment: a list's tricks (or the library's) as full-screen cards,
+ * one at a time, for flicking through. Swipe left for the next trick, right
+ * for the one before, and up (or the heart) to save it to the library. The
+ * arrow keys do the same on a keyboard. A list's page and the trick library
+ * offer it as "Swipe"; for working with the tricks (reorder, goals, batch
+ * actions) the page's own layout is the place.
  */
 export function TrickSwipeView({
   title,
@@ -241,8 +272,8 @@ export function TrickSwipeView({
   /** The list's name, for the header. */
   title: string
   listId?: string
-  /** The list's items; its notes between the tricks are left out. */
-  entries: ListEntry[]
+  /** The list's items (its notes between the tricks are left out), or tricks. */
+  entries: SwipeItem[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -346,29 +377,34 @@ export function TrickSwipeView({
         body: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 },
       }}
     >
-      <Stack gap="sm" flex={1} mih={0} style={{ overflow: 'hidden' }}>
-        <Group justify="space-between" gap="xs" wrap="nowrap">
-          <Text size="sm" c="dimmed">
-            {entry ? t('tricks.swipe.length', { at: at + 1, length: tricks.length }) : ''}
-          </Text>
-          <Text size="xs" c="dimmed" role="status" truncate>
-            {lastSaved ? (
-              <>
-                {lastSaved.trick.community ? t('common.added') : t('common.copied')}{' '}
-                {trickLabel(lastSaved.trick)}
-                {' · '}
-                <Anchor
-                  component={Link}
-                  to={trickHref(lastSaved.savedId)}
-                  size="xs"
-                  underline="always"
-                >
-                  {t('tricks.swipe.open')}
-                </Anchor>
-              </>
-            ) : null}
-          </Text>
-        </Group>
+      {/* a card's shape on a wide screen too, as on a phone */}
+      <Stack
+        gap="sm"
+        flex={1}
+        mih={0}
+        w="100%"
+        maw={MAX_WIDTH}
+        mx="auto"
+        style={{ overflow: 'hidden' }}
+      >
+        {/* what the last save did; the count is in the card's corner */}
+        <Text size="xs" c="dimmed" role="status" ta="right" truncate>
+          {lastSaved ? (
+            <>
+              {lastSaved.trick.community ? t('common.added') : t('common.copied')}{' '}
+              {trickLabel(lastSaved.trick)}
+              {' · '}
+              <Anchor
+                component={Link}
+                to={trickHref(lastSaved.savedId)}
+                size="xs"
+                underline="always"
+              >
+                {t('tricks.swipe.open')}
+              </Anchor>
+            </>
+          ) : null}
+        </Text>
 
         <Box flex={1} mih={0} pos="relative">
           {entry ? (
@@ -376,7 +412,7 @@ export function TrickSwipeView({
               key={entry.trick.id}
               shadow="md"
               radius="lg"
-              padding="md"
+              padding={0}
               h="100%"
               aria-roledescription={t('tricks.swipe.card')}
               aria-label={name}
@@ -408,17 +444,27 @@ export function TrickSwipeView({
                   </Text>
                 </Group>
               ) : null}
-              <TrickSwipeCard entry={entry} listId={entry.trick.community ? undefined : listId} />
+              <TrickSwipeCard
+                entry={entry}
+                listId={entry.trick.community ? undefined : listId}
+                position={t('tricks.swipe.length', { at: at + 1, length: tricks.length })}
+              />
             </Card>
           ) : (
             <EndOfList count={tricks.length} onRestart={() => setIndex(0)} onClose={onClose} />
           )}
         </Box>
 
+        {/* how to go on: by swiping on a phone, with the arrow keys from a keyboard */}
         {entry && at === 0 && !lastSaved ? (
-          <Text size="xs" c="dimmed" ta="center">
-            {t('tricks.swipe.leftNext')}
-          </Text>
+          <>
+            <Text size="xs" c="dimmed" ta="center" hiddenFrom="sm">
+              {t('tricks.swipe.leftNext')}
+            </Text>
+            <Text size="xs" c="dimmed" ta="center" visibleFrom="sm">
+              {t('tricks.swipe.keysNext')}
+            </Text>
+          </>
         ) : null}
 
         <Group justify="center" gap="lg" pb="xs">

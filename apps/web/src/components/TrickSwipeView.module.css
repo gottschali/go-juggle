@@ -12,3 +12,27 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* The card's GIF or animation, filling it edge to edge. */
+.media {
+  position: absolute;
+  inset: 0;
+}
+
+/* Where the card is in the pile, in its top corner over the animation. */
+.position {
+  position: absolute;
+  top: var(--mantine-spacing-md);
+  left: var(--mantine-spacing-md);
+  z-index: 1;
+}
+
+/* What the trick is, over the animation's foot, on a light fade of the card's colour so it reads over the juggler's feet. */
+.details {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md) var(--mantine-spacing-md);
+  background: linear-gradient(to top, color-mix(in srgb, var(--mantine-color-default) 70%, transparent), transparent);
+}

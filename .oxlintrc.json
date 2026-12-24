@@ -588,7 +588,8 @@
         "apps/web/src/components/TrickReferences.tsx",
         "apps/web/src/components/TrickSwipeView.tsx",
         "apps/web/src/components/TrickTable.tsx",
-        "apps/web/src/components/TrickTags.tsx"
+        "apps/web/src/components/TrickTags.tsx",
+        "apps/web/src/components/trickColumns.tsx"
       ],
       "rules": {
         "local/no-badge": "off"

@@ -543,7 +543,7 @@ function ForkModal({
 
 /**
  * An experiment: the list as full-screen trick cards (TrickSwipeView,
- * ?view=swipe), opened from ListEntries' "Swipe through" on a phone. Drop
+ * ?view=swipe), opened from ListEntries' "Swipe through". Drop
  * this, its use below and ListEntries' `onSwipe` to remove it.
  */
 function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) {

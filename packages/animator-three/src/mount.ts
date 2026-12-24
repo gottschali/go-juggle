@@ -3,6 +3,7 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
+  BODY,
   carryDebug,
   gripAt,
   HAND_POSES,
@@ -1005,6 +1006,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           minZ = Math.min(minZ, p[2])
           maxZ = Math.max(maxZ, p[2])
         }
+      }
+      if (minX < maxX && opts.frame?.body) {
+        // the juggler too, from the floor to the top of the head
+        minZ = Math.min(minZ, 0)
+        maxZ = Math.max(maxZ, BODY.topZ)
       }
       if (minX < maxX) {
         panZ = (minZ + maxZ) / 2

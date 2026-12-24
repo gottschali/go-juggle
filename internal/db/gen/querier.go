@@ -278,6 +278,9 @@ type Querier interface {
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	// The membership count sorts results without disclosing individual or total use.
 	// One of our users counts as much as ten jugglers elsewhere (popularity).
+	// sort_by is popularity (the default), name, siteswap, props or difficulty;
+	// ties fall back to popularity, then the name. total counts every match, for
+	// the pages.
 	ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error)
 	ListCommunityPropCounts(ctx context.Context) ([]int16, error)
 	ListEdgeEventIDs(ctx context.Context) ([]int32, error)

@@ -1,4 +1,5 @@
 import { HTTPError } from 'ky'
+import type { SortStatus } from '../lib/urlState'
 import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { difficultyNarrows, emptyTrickFilter } from '../lib/trickFilter'
@@ -61,7 +62,12 @@ export interface CommunityCatalogFilters {
   props: number[]
   difficulty: [number, number]
   page: number
+  /** By a table column (name, siteswap, props, difficulty) or popularity; most popular first without it. */
+  sort?: SortStatus
 }
+
+/** The community's own order: the tricks most jugglers use first. */
+export const communityDefaultSort: SortStatus = { columnAccessor: 'popularity', direction: 'desc' }
 
 export const defaultCommunityFilters: CommunityCatalogFilters = {
   q: '',
@@ -70,10 +76,10 @@ export const defaultCommunityFilters: CommunityCatalogFilters = {
   page: 1,
 }
 
-const communityPageSize = 24
+export const communityPageSize = 24
 
 const fetchCommunityCatalog = (
-  { q, props, difficulty, page }: CommunityCatalogFilters,
+  { q, props, difficulty, page, sort = communityDefaultSort }: CommunityCatalogFilters,
   pageSize: number,
   signal: AbortSignal,
 ): Promise<CommunityCatalog> =>
@@ -84,6 +90,7 @@ const fetchCommunityCatalog = (
         q,
         props: props.filter((n) => n > 0 && n <= 32767).join(',') || undefined,
         difficulty: difficultyNarrows(difficulty) ? difficulty.join(',') : undefined,
+        sort: `${sort.direction === 'desc' ? '-' : ''}${sort.columnAccessor}`,
         limit: pageSize,
         offset: Math.min((page - 1) * pageSize, 2_147_483_647),
       },
