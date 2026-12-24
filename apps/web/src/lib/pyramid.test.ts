@@ -16,10 +16,14 @@ import {
 const catches = (rows: { catches: number }[]) => rows.map((r) => r.catches)
 
 describe('generatePyramid', () => {
-  it('spaces the rows geometrically from one round to the best', () => {
+  it('spaces the rows geometrically from a tenth of the best to the best', () => {
     const rows = generatePyramid(5, 100)
-    expect(catches(rows)).toEqual([5, 11, 22, 47, 100])
+    expect(catches(rows)).toEqual([10, 18, 32, 56, 100])
     expect(rows.map((r) => r.reps)).toEqual([10, 7, 5, 3, 1])
+  })
+
+  it('starts at one round of the props at 0%', () => {
+    expect(catches(generatePyramid(5, 100, { startPercent: 0 }))).toEqual([5, 11, 22, 47, 100])
   })
 
   it('grows from the base to the top', () => {
@@ -138,7 +142,7 @@ describe('lowering', () => {
 
 describe('storedSettings', () => {
   it('keeps only what differs from the defaults', () => {
-    expect(storedSettings({ startPercent: 0, targetAccuracy: 90, strictDrops: false })).toEqual({
+    expect(storedSettings({ startPercent: 10, targetAccuracy: 90, strictDrops: false })).toEqual({
       targetAccuracy: 90,
     })
   })
