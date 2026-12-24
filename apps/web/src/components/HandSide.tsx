@@ -119,7 +119,7 @@ export function HandRequirementPicker({
           ? t('practice.handSide.handSeparately')
           : value === ''
             ? t('practice.handSide.logs')
-            : t('practice.handSide.hand')}
+            : t('practice.handSide.handLogsOnly', { sideLabel: sideLabel(value) })}
       </Text>
     </Group>
   )

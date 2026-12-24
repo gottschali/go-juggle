@@ -27,6 +27,24 @@ const quickApps = ['tricks', 'lists', 'practice-log'].flatMap(
   (id) => apps.find((app) => app.id === id) ?? [],
 )
 
+/** What Go Juggle offers, card by card: on the landing page, and still on a guest's home. */
+function FeatureSections() {
+  return (
+    <>
+      <PillarsSection />
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+        <YourWaySection />
+        <ExperimentalSection />
+      </SimpleGrid>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+        <OrganizeSection />
+        <TrainingSection />
+      </SimpleGrid>
+      <IntegrationsSection />
+    </>
+  )
+}
+
 /**
  * The pitch to a first-time visitor: what Go Juggle is, a siteswap to try,
  * this week's trick and the community's lists, what it offers, who makes
@@ -62,16 +80,7 @@ function LandingPage() {
 
         <TrickOfTheWeek />
         <CommunityLists />
-        <PillarsSection />
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-          <YourWaySection />
-          <ExperimentalSection />
-        </SimpleGrid>
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-          <OrganizeSection />
-          <TrainingSection />
-        </SimpleGrid>
-        <IntegrationsSection />
+        <FeatureSections />
         <MakerNoteSection />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           <AboutProjectSection />
@@ -86,7 +95,9 @@ function LandingPage() {
 
 /**
  * A signed-in juggler's start: a welcome and the apps they use most, their
- * practice, then what is new: this week's trick, the lists, the blog.
+ * practice, then what is new: this week's trick, the lists, the blog. A
+ * guest (no name), who has only just started trying things, still sees
+ * what else Go Juggle offers.
  */
 function SignedInHome({ name }: { name: string | null }) {
   const { t } = useTranslation()
@@ -115,6 +126,7 @@ function SignedInHome({ name }: { name: string | null }) {
         <TrickOfTheWeek />
         <TrySiteswap />
         <CommunityLists />
+        {name === null ? <FeatureSections /> : null}
         <FromTheBlog />
       </Stack>
     </Container>

@@ -136,6 +136,8 @@ interface TrickTableProps {
   rows: TrickRow[]
   /** Picks a trick by clicking its row (a search dialog); without it, names link to the trick's page. */
   onPick?: (trick: Trick) => void
+  /** Tricks already picked from this table: checked off, and a click on them does nothing. */
+  picked?: ReadonlySet<string>
   /** Leaves out the last-practiced column, for rows that don't know it. */
   withoutLastPracticed?: boolean
   defaultSort?: DataTableSortStatus<TrickRow>
@@ -192,6 +194,7 @@ export const DEFAULT_TRICK_PAGE_SIZE = 25
 export function TrickTable({
   rows,
   onPick,
+  picked,
   withoutLastPracticed,
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
@@ -398,10 +401,20 @@ export function TrickTable({
             </Stack>
           ) : undefined
         }
-        onRowClick={onPick ? ({ record }) => onPick(record.trick) : undefined}
-        rowStyle={onPick ? () => ({ cursor: 'pointer' }) : undefined}
+        onRowClick={
+          onPick
+            ? ({ record }) => {
+                if (!picked?.has(record.trick.id)) onPick(record.trick)
+              }
+            : undefined
+        }
+        rowStyle={
+          onPick
+            ? ({ trick }) => ({ cursor: picked?.has(trick.id) ? 'default' : 'pointer' })
+            : undefined
+        }
         columns={[
-          ...trickColumns<TrickRow>(!onPick),
+          ...trickColumns<TrickRow>(!onPick, picked),
           {
             accessor: 'tags',
             title: noun('tag', 2, 'title'),

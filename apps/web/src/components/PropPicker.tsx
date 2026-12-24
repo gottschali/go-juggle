@@ -14,7 +14,7 @@ import { useState } from 'react'
 import { usePickerSize } from '../hooks/usePickerSize'
 import { useMyProps } from '../hooks/useMyProps'
 import { usePropUsage } from '../hooks/usePropUsage'
-import { MoreIcon, propIcons } from '../icons'
+import { AnyPropIcon, MoreIcon, propIcons } from '../icons'
 import { propKinds, propLabels, rankProps, shownProps, type PropKind } from '../lib/props'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
@@ -54,7 +54,9 @@ export function PropSelect({
       w={170}
       value={value}
       onChange={(v) => onChange(v as PropKind | null)}
-      leftSection={ValueIcon ? <ValueIcon size={16} aria-hidden /> : null}
+      leftSection={
+        ValueIcon ? <ValueIcon size={16} aria-hidden /> : <AnyPropIcon size={16} aria-hidden />
+      }
       data={propKinds.map((kind) => ({ value: kind, label: propLabels[kind] }))}
       renderOption={({ option }) => {
         const OptionIcon = propIcons[option.value as PropKind]

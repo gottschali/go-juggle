@@ -209,7 +209,11 @@ export function PillarsSection() {
             label: t('landing.pillars.transformations'),
             to: '/apps/transform',
           },
-          { icons: [AnimatorIcon], label: t('landing.pillars.animation'), to: '/apps/animator' },
+          {
+            icons: [AnimatorIcon],
+            label: t('landing.pillars.animation'),
+            to: '/apps/pattern-animator',
+          },
           { icons: [SiteswapIcon], label: t('landing.pillars.notations'), to: '/apps/info' },
         ]}
       />

@@ -1,9 +1,11 @@
-import { Anchor, Badge, Text } from '@mantine/core'
+import { Anchor, Badge, Group, Text } from '@mantine/core'
 import i18next from 'i18next'
 import type { DataTableColumn } from 'mantine-datatable'
 import { Link } from 'react-router-dom'
 import { trickLabel } from '../api/tricks'
 import type { Trick } from '../api/types'
+import { achievedColor, themeVar } from '../colors'
+import { AchievedIcon } from '../icons'
 import { noun } from '../lib/noun'
 import { trickHref } from '../lib/routes'
 
@@ -11,9 +13,12 @@ import { trickHref } from '../lib/routes'
  * The columns every table of tricks starts with, sortable by their
  * accessors (name, siteswap, props, difficulty): the trick library's and
  * the community's. Without `linked` the name is plain text, for a table
- * whose rows pick a trick.
+ * whose rows pick a trick; the ones in `picked` are checked off and dimmed.
  */
-export function trickColumns<R extends { trick: Trick }>(linked: boolean): DataTableColumn<R>[] {
+export function trickColumns<R extends { trick: Trick }>(
+  linked: boolean,
+  picked?: ReadonlySet<string>,
+): DataTableColumn<R>[] {
   return [
     {
       accessor: 'name',
@@ -24,6 +29,18 @@ export function trickColumns<R extends { trick: Trick }>(linked: boolean): DataT
           <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
             {trickLabel(trick)}
           </Anchor>
+        ) : picked?.has(trick.id) ? (
+          <Group gap={6} wrap="nowrap">
+            <AchievedIcon
+              size={16}
+              color={themeVar(achievedColor)}
+              aria-label={i18next.t('common.added')}
+              role="img"
+            />
+            <Text size="sm" fw={500} c="dimmed">
+              {trickLabel(trick)}
+            </Text>
+          </Group>
         ) : (
           <Text size="sm" fw={500}>
             {trickLabel(trick)}
