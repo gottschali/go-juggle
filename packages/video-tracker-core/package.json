@@ -10,6 +10,9 @@
     "test": "vitest run",
     "bench": "BENCH=1 vitest run test/bench.test.ts --silent=false"
   },
+  "dependencies": {
+    "@gojuggle/audio-tracker-core": "workspace:*"
+  },
   "devDependencies": {
     "@gojuggle/animator-core": "workspace:*",
     "@types/node": "^26.6.4",

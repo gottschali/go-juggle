@@ -1,0 +1,70 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { findRuns, type FindRunsOptions, type RunScan } from './findRuns'
+
+export interface RunFinderState {
+  status: 'idle' | 'scanning' | 'done' | 'error'
+  /** How far the scan is, 0 to 1. */
+  progress: number
+  result?: RunScan
+  error?: string
+  scan: (video: HTMLVideoElement, options: Pick<FindRunsOptions, 'pose' | 'file'>) => void
+  cancel: () => void
+  reset: () => void
+}
+
+/** Finds the runs of juggling in a loaded video (see findRuns), one scan at a time. */
+export function useRunFinder(): RunFinderState {
+  const [status, setStatus] = useState<RunFinderState['status']>('idle')
+  const [progress, setProgress] = useState(0)
+  const [result, setResult] = useState<RunScan>()
+  const [error, setError] = useState<string>()
+  const controller = useRef<AbortController | undefined>(undefined)
+
+  const reset = useCallback(() => {
+    controller.current?.abort()
+    controller.current = undefined
+    setStatus('idle')
+    setProgress(0)
+    setResult(undefined)
+    setError(undefined)
+  }, [])
+
+  const cancel = useCallback(() => {
+    controller.current?.abort()
+    controller.current = undefined
+    setStatus((s) => (s === 'scanning' ? 'idle' : s))
+    setProgress(0)
+  }, [])
+
+  const scan = useCallback<RunFinderState['scan']>((video, options) => {
+    controller.current?.abort()
+    const own = new AbortController()
+    controller.current = own
+    setStatus('scanning')
+    setProgress(0)
+    setResult(undefined)
+    setError(undefined)
+    findRuns(video, {
+      ...options,
+      signal: own.signal,
+      onProgress: (p) => {
+        if (controller.current === own) setProgress(p)
+      },
+    }).then(
+      (scanned) => {
+        if (controller.current !== own) return
+        setResult(scanned)
+        setStatus('done')
+      },
+      (err: unknown) => {
+        if (controller.current !== own) return
+        setError(err instanceof Error ? err.message : String(err))
+        setStatus('error')
+      },
+    )
+  }, [])
+
+  useEffect(() => () => controller.current?.abort(), [])
+
+  return { status, progress, result, error, scan, cancel, reset }
+}

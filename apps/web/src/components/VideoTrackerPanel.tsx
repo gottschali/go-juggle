@@ -24,6 +24,7 @@ import {
 import {
   clipThumbnails,
   exportAnnotated,
+  useRunFinder,
   useVideoTracker,
   type ClipCrop,
   type Flight,
@@ -54,6 +55,7 @@ import { VideoRhythm } from './VideoRhythm'
 import { VideoHeatmap } from './VideoHeatmap'
 import { VideoIdealLadder } from './VideoIdealLadder'
 import { BallLayer, BallPicker, type PickedColor, type PictureRegion } from './VideoAssist'
+import { VideoRunSegments } from './VideoRunSegments'
 import { VideoStage } from './VideoStage'
 import practiceClasses from './VideoPractice.module.css'
 import { isCropped } from '../lib/practice/crop'
@@ -406,7 +408,9 @@ export default function VideoTrackerPanel({
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
   const catchLabels = useCatchLabels(clipName)
   const tracker = useVideoTracker()
+  const runFinder = useRunFinder()
   const { reset } = tracker
+  const { reset: resetRuns } = runFinder
 
   // The clip's own address is its owner's to revoke, not this page's.
   useEffect(
@@ -546,6 +550,7 @@ export default function VideoTrackerPanel({
               aria-label={t('video.tracker.removePracticeClip')}
               onClick={() => {
                 reset()
+                resetRuns()
                 setUrl(undefined)
                 setFile(undefined)
                 setCrop(FULL_CROP)
@@ -598,6 +603,7 @@ export default function VideoTrackerPanel({
           onChange={(file) => {
             if (!file) return
             reset()
+            resetRuns()
             // What was marked on the last video says nothing about this one.
             setCrop(FULL_CROP)
             setBallColor(undefined)
@@ -623,7 +629,7 @@ export default function VideoTrackerPanel({
           </Text>
         </div>
         <Button
-          disabled={!url || tracker.status === 'analysing'}
+          disabled={!url || tracker.status === 'analysing' || runFinder.status === 'scanning'}
           onClick={() =>
             video.current &&
             tracker.run(video.current, {
@@ -699,14 +705,27 @@ export default function VideoTrackerPanel({
             </div>
           </div>
           {!labelling && (
-            <Group mt="xs">
-              <BallPicker
-                picking={picking}
-                onPicking={setPicking}
-                color={ballColor}
-                onClear={() => setBallColor(undefined)}
+            <>
+              <Group mt="xs">
+                <BallPicker
+                  picking={picking}
+                  onPicking={setPicking}
+                  color={ballColor}
+                  onClear={() => setBallColor(undefined)}
+                />
+              </Group>
+              <VideoRunSegments
+                finder={runFinder}
+                duration={known?.duration ?? 0}
+                range={player.range}
+                disabled={tracker.status === 'analysing'}
+                onScan={() => video.current && runFinder.scan(video.current, { pose: POSE, file })}
+                onSelectRange={(start, end) => {
+                  player.setRange([start, end])
+                  player.seek(start)
+                }}
               />
-            </Group>
+            </>
           )}
           <Switch
             mt="xs"

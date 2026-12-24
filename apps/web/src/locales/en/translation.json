@@ -3239,6 +3239,15 @@
       "valMs": "{{val}} ms",
       "vsTypical": "vs typical",
       "whatWorksBest": "What works best"
+    },
+    "runs": {
+      "findRuns": "Find runs",
+      "findRunsHint": "Splits the video into its runs of juggling, roughly, to analyse one at a time",
+      "cancelScan": "Stop",
+      "scanProgress": "Finding runs",
+      "scanFailed": "The runs could not be found",
+      "noneFound": "No juggling found: the juggler's head and the balls above it have to be in the picture.",
+      "run": "{{index}}: {{start}}, {{length}}"
     }
   }
 }
