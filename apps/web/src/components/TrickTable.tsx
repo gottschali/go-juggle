@@ -8,7 +8,7 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
-import { trickAnimatorProp } from '../lib/animatorSettings'
+import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
@@ -368,6 +368,7 @@ export function TrickTable({
           trick.siteswap ? (
             <PatternPreview
               pattern={trick.siteswap}
+              motion={fromTrickAnimation(trick.animation, trick.prop)}
               prop={trickAnimatorProp(trick.animation, trick.prop)}
             />
           ) : null

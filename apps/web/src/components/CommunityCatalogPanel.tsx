@@ -15,7 +15,7 @@ import type { CommunityCatalogItem, Trick } from '../api/types'
 import { AddIcon, DoneIcon } from '../icons'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { ErrorAlert } from './ErrorAlert'
-import { trickAnimatorProp } from '../lib/animatorSettings'
+import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { SwipeButton, TrickSwipeView } from './TrickSwipeView'
@@ -192,6 +192,7 @@ export function CommunityCatalogPanel({
             trick.siteswap ? (
               <PatternPreview
                 pattern={trick.siteswap}
+                motion={fromTrickAnimation(trick.animation, trick.prop)}
                 prop={trickAnimatorProp(trick.animation, trick.prop)}
               />
             ) : null
