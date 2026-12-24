@@ -333,6 +333,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     ref,
   ) {
     const mountRef = useRef<HTMLDivElement>(null)
+    const [unsupported, setUnsupported] = useState(false)
     // by value, so a caller need not memoize them
     const stylesKey = JSON.stringify(styles ?? null)
     const choreoKey = JSON.stringify({
@@ -403,24 +404,31 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       const el = mountRef.current
       if (!el) return
-      const handle = mount(el, {
-        tempo,
-        speed,
-        playing,
-        layers,
-        prop,
-        palette,
-        overlay,
-        background,
-        dark,
-        debug,
-        figureUrl,
-        frame,
-        onBeat: onBeatRef.current,
-        selectedProp,
-        selectedSpan: span,
-        onPickProp: picking ? pickProp.current : undefined,
-      })
+      let handle: ReturnType<typeof mount>
+      try {
+        handle = mount(el, {
+          tempo,
+          speed,
+          playing,
+          layers,
+          prop,
+          palette,
+          overlay,
+          background,
+          dark,
+          debug,
+          figureUrl,
+          frame,
+          onBeat: onBeatRef.current,
+          selectedProp,
+          selectedSpan: span,
+          onPickProp: picking ? pickProp.current : undefined,
+        })
+      } catch (err) {
+        console.warn('animator: WebGL unavailable', err)
+        setUnsupported(true)
+        return
+      }
       handleRef.current = handle
       return () => {
         handle.dispose()
@@ -614,6 +622,14 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       [],
     )
 
-    return <div ref={mountRef} style={{ position: 'absolute', inset: 0 }} />
+    return (
+      <div ref={mountRef} style={{ position: 'absolute', inset: 0 }}>
+        {unsupported && (
+          <div style={{ padding: 16, textAlign: 'center', opacity: 0.7 }}>
+            3D animation needs WebGL, which this browser could not start.
+          </div>
+        )}
+      </div>
+    )
   },
 )
