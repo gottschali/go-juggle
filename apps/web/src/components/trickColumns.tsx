@@ -1,12 +1,11 @@
-import { Anchor, Badge, Group, Text } from '@mantine/core'
+import { Anchor, Badge, Text } from '@mantine/core'
 import i18next from 'i18next'
 import type { DataTableColumn } from 'mantine-datatable'
 import { Link } from 'react-router-dom'
 import { trickLabel } from '../api/tricks'
 import type { Trick } from '../api/types'
-import { achievedColor, themeVar } from '../colors'
-import { AchievedIcon } from '../icons'
 import { noun } from '../lib/noun'
+import { PickedName } from './PickedName'
 import { TrickPreview } from './TrickPreview'
 import { trickHref } from '../lib/routes'
 
@@ -33,17 +32,7 @@ export function trickColumns<R extends { trick: Trick }>(
             </Anchor>
           </TrickPreview>
         ) : picked?.has(trick.id) ? (
-          <Group gap={6} wrap="nowrap">
-            <AchievedIcon
-              size={16}
-              color={themeVar(achievedColor)}
-              aria-label={i18next.t('common.added')}
-              role="img"
-            />
-            <Text size="sm" fw={500} c="dimmed">
-              {trickLabel(trick)}
-            </Text>
-          </Group>
+          <PickedName trick={trick} />
         ) : (
           <Text size="sm" fw={500}>
             {trickLabel(trick)}

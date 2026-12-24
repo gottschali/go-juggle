@@ -370,6 +370,8 @@ export const cssColorVariables: Record<string, string> = {
   '--color-warning': themeVar(warningColor),
   '--color-accent': themeVar(accentColor),
   '--color-achieved': themeVar(achievedColor),
+  // The fill of a row or card already done, e.g. a trick already added.
+  '--color-achieved-light': themeVar(achievedColor, 'light'),
   '--color-open': themeVar(openGoalColor),
   '--color-mountain': themeVar(mountainColor),
   '--color-recording': themeVar(recordingColor),

@@ -12,6 +12,16 @@
   -webkit-touch-callout: none;
 }
 
+/* A record marked as done, such as a trick already added from a picker. */
+[data-card][data-highlighted],
+.highlightedRow {
+  background-color: var(--color-achieved-light);
+}
+
+[data-card][data-highlighted] {
+  border-color: var(--color-achieved);
+}
+
 .selectable[data-selected] {
   border-color: var(--mantine-primary-color-filled);
   background-color: var(--mantine-primary-color-light);

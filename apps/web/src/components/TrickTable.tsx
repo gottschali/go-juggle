@@ -29,6 +29,7 @@ import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import stretched from './StretchedLink.module.css'
 import { TrickFilterBar } from './TrickFilterBar'
+import { PickedName } from './PickedName'
 import { trickColumns } from './trickColumns'
 import { SwipeButton } from './TrickSwipeView'
 import { useTranslation } from 'react-i18next'
@@ -62,6 +63,7 @@ function TagBadges({ tags }: { tags: Tag[] }) {
 export function TrickCard({
   row: { trick, lastPracticedAt },
   linked,
+  picked,
   listId,
   tags,
   withoutLastPracticed,
@@ -70,6 +72,8 @@ export function TrickCard({
 }: {
   row: TrickRow
   linked: boolean
+  /** Already picked from the table this card is in. */
+  picked?: boolean
   listId?: string
   tags?: ReactNode
   withoutLastPracticed?: boolean
@@ -108,6 +112,8 @@ export function TrickCard({
           >
             {trickLabel(trick)}
           </Anchor>
+        ) : picked ? (
+          <PickedName trick={trick} truncate />
         ) : (
           <Text size="sm" fw={500} truncate>
             {trickLabel(trick)}
@@ -352,6 +358,7 @@ export function TrickTable({
           <TrickCard
             row={row}
             linked={!onPick}
+            picked={picked?.has(row.trick.id)}
             // A card only shows the tags; they are edited in a batch or on the trick's page.
             tags={<TagBadges tags={tagsOf(row.trick)} />}
             withoutLastPracticed={withoutLastPracticed}
@@ -365,6 +372,7 @@ export function TrickTable({
             />
           ) : null
         }
+        highlighted={picked ? ({ trick }) => picked.has(trick.id) : undefined}
         idAccessor={(r) => r.trick.id}
         records={shown}
         fetching={fetching || (filteringPractice && matchesQuery.isPending)}
