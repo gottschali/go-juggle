@@ -9,6 +9,7 @@ import {
   rowProgress,
   rowStatus,
   runFinished,
+  storedSettings,
   type PyramidRunState,
 } from './pyramid'
 
@@ -132,5 +133,13 @@ describe('lowering', () => {
       strictDrops: true,
     })
     expect(lowerTarget({ improvementPercent: -45 }).improvementPercent).toBe(-50)
+  })
+})
+
+describe('storedSettings', () => {
+  it('keeps only what differs from the defaults', () => {
+    expect(storedSettings({ startPercent: 0, targetAccuracy: 90, strictDrops: false })).toEqual({
+      targetAccuracy: 90,
+    })
   })
 })
