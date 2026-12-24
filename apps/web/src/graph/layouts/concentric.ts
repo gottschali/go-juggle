@@ -22,6 +22,45 @@ function cmpStateIds(a: string, b: string): number {
   return ra < rb ? -1 : ra > rb ? 1 : 0
 }
 
+/** A throw label as comparable heights: "5" is [5], "[42]" is [4, 2], "a" is [10]. */
+function throwKey(label: string | undefined): number[] {
+  return [...(label ?? '')].filter((c) => /[0-9a-z]/i.test(c)).map((c) => parseInt(c, 36))
+}
+
+function cmpThrowKeys(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i]
+  return a.length - b.length
+}
+
+/**
+ * The order the states are first expanded in a depth-first search from the
+ * center that takes the lowest throws first. Within a ring, nodes follow this
+ * order, so a ring's neighbors tend to be reached from the same parents, as in
+ * the state diagram visualiser this layout follows.
+ */
+function visitOrder(graph: StateGraph, center: string): Map<string, number> {
+  const out = new Map<string, { to: string; key: number[] }[]>()
+  for (const e of graph.edges) {
+    if (!out.has(e.source)) out.set(e.source, [])
+    out.get(e.source)?.push({ to: e.target, key: throwKey(e.label) })
+  }
+  const order = new Map<string, number>()
+  const seen = new Set([center])
+  const stack = [center]
+  while (stack.length) {
+    const cur = stack.pop() as string
+    order.set(cur, order.size)
+    const next = (out.get(cur) ?? []).sort((a, b) => cmpThrowKeys(a.key, b.key))
+    for (const { to } of next) {
+      if (!seen.has(to)) {
+        seen.add(to)
+        stack.push(to)
+      }
+    }
+  }
+  return order
+}
+
 function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
   const width = opts?.width ?? 640
   const height = opts?.height ?? 480
@@ -48,6 +87,9 @@ function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
   }
   const maxDist = Math.max(...dist.values())
 
+  const center = ids.reduce((best, id) => (cmpStateIds(id, best) < 0 ? id : best), ids[0])
+  const order = visitOrder(graph, center)
+
   // Group by ring.
   const rings = new Map<number, string[]>()
   for (const id of ids) {
@@ -58,7 +100,9 @@ function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
 
   const ringGap = maxDist > 0 ? (Math.min(width, height) / 2 - NODE_MARGIN) / maxDist : 0
   for (const [d, ringIds] of rings) {
-    ringIds.sort(cmpStateIds) // stable order within a ring
+    ringIds.sort(
+      (a, b) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity) || cmpStateIds(a, b),
+    )
     if (d === 0 && ringIds.length === 1) {
       positions[ringIds[0]] = { x: cx, y: cy }
       continue

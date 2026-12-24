@@ -39,4 +39,48 @@ describe('concentricLayout', () => {
     const shuffled = { nodes: [...graph.nodes].reverse(), edges: [...graph.edges].reverse() }
     expect(concentricLayout.compute(shuffled, opts)).toEqual(concentricLayout.compute(graph, opts))
   })
+
+  it('orders each ring clockwise from the top like the state diagram visualiser', () => {
+    // All 3-ball states up to height 5, with their throws.
+    const h = 5
+    const trim = (s: string) => s.replace(/0+$/, '')
+    const seen = new Set(['111'])
+    const todo = ['111']
+    const edges: StateGraph['edges'] = []
+    while (todo.length) {
+      const s = todo.pop() as string
+      const slots = s.padEnd(h, '0')
+      const throws = slots[0] === '0' ? [0] : [1, 2, 3, 4, 5]
+      for (const t of throws) {
+        const rest = [...(slots.slice(1) + '0')]
+        if (t > 0) {
+          if (rest[t - 1] === '1') continue
+          rest[t - 1] = '1'
+        }
+        const to = trim(rest.join(''))
+        edges.push({ id: `${s}:${to}:${t}`, source: s, target: to, label: String(t) })
+        if (!seen.has(to)) {
+          seen.add(to)
+          todo.push(to)
+        }
+      }
+    }
+    const g: StateGraph = {
+      nodes: [...seen].reverse().map((id) => ({ id })),
+      edges: edges.reverse(),
+    }
+    const pos = concentricLayout.compute(g, opts)
+    const clockwise = (ring: string[]) => [...ring].sort((a, b) => angle(pos[a]) - angle(pos[b]))
+    const angle = (p: { x: number; y: number }) =>
+      (Math.atan2(p.y - 240, p.x - 320) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI)
+    expect(clockwise(['0111', '1011', '1101'])).toEqual(['0111', '1011', '1101'])
+    expect(clockwise(['11001', '10011', '00111', '01101', '10101', '01011'])).toEqual([
+      '11001',
+      '10011',
+      '00111',
+      '01101',
+      '10101',
+      '01011',
+    ])
+  })
 })
