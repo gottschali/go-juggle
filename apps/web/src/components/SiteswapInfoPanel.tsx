@@ -370,15 +370,18 @@ export default function SiteswapInfoPanel() {
             </Stack>
           ) : null}
 
-          <WithPatternPreview pattern={info.valid && drawable ? patternTrimmed : null}>
-            <SiteswapInfoTable
-              info={info}
-              typed={typed?.as_siteswap ? typed : undefined}
-              details={info.valid}
-              onStateClick={canShowGraph ? showStateInGraph : undefined}
-              activeState={highlightState}
-            />
-          </WithPatternPreview>
+          {/* An invalid pattern has no facts to list: the header says so, and
+              the parse error or the ladder above shows why. */}
+          {info.valid ? (
+            <WithPatternPreview pattern={drawable ? patternTrimmed : null}>
+              <SiteswapInfoTable
+                info={info}
+                typed={typed?.as_siteswap ? typed : undefined}
+                onStateClick={canShowGraph ? showStateInGraph : undefined}
+                activeState={highlightState}
+              />
+            </WithPatternPreview>
+          ) : null}
 
           {/* Full-page extras: the diagram of every valid pattern, sync, multiplex
               and passing too, as a line or as the permutation circle */}
