@@ -103,7 +103,7 @@ export function VideoPracticeTimeline({
           aria-valuemax={Math.floor(range[1]) - 1}
           aria-valuenow={range[0]}
           aria-valuetext={t('video.timeline.valSeconds', { val: range[0] })}
-          className={classes.handle}
+          className={`${classes.handle} ${classes.handleStart}`}
           style={{ left: pct(range[0]) }}
           onPointerDown={grab('start')}
           onKeyDown={(event) => {
@@ -122,7 +122,7 @@ export function VideoPracticeTimeline({
           aria-valuemax={Math.ceil(duration)}
           aria-valuenow={range[1]}
           aria-valuetext={t('video.timeline.valSeconds', { val: range[1] })}
-          className={classes.handle}
+          className={`${classes.handle} ${classes.handleEnd}`}
           style={{ left: pct(range[1]) }}
           onPointerDown={grab('end')}
           onKeyDown={(event) => {
@@ -154,7 +154,7 @@ export function VideoPracticeTimeline({
                 aria-pressed={picked}
                 title={label}
                 className={picked ? `${classes.run} ${classes.runPicked}` : classes.run}
-                style={{ left: pct(start), width: pct(end - start) }}
+                style={{ left: pct(run.start), width: pct(run.end - run.start) }}
                 onClick={() => replay.select([start, end])}
               />
             )

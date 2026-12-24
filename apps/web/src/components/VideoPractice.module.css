@@ -467,7 +467,6 @@
   align-items: center;
   justify-content: center;
   width: 14px;
-  margin-left: -7px;
   cursor: ew-resize;
   background: var(--color-stage-accent-edge);
   border-radius: var(--mantine-radius-default);
@@ -475,6 +474,15 @@
 }
 
 /* The handle's touch target reaches beyond the 14 px it shows. */
+/* Inside the stretch kept, so neither is cut off at the video's ends. */
+.handleStart {
+  margin-left: 0;
+}
+
+.handleEnd {
+  margin-left: -14px;
+}
+
 .handle::after {
   content: '';
   position: absolute;
