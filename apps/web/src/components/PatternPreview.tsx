@@ -56,6 +56,9 @@ function ringOutline(ballR: number) {
   return `M${pts.join(' L')} Z`
 }
 
+// The stick figure's line width on screen, whatever the pattern's scale.
+const FIGURE_STROKE_PX = 2.5
+
 // How far an elbow follows its hand across, the upper arm swinging with it.
 const ELBOW_FOLLOWS = 0.4
 
@@ -183,7 +186,9 @@ export function PatternPreview({
   const visible = entry?.isIntersecting ?? false
   const reducedMotion = useReducedMotion()
   const { data: model } = useQuery({
-    ...(heights ? previewQueries.heights(heights) : previewQueries.model(pattern, motion)),
+    ...(heights
+      ? previewQueries.heights(heights, figure)
+      : previewQueries.model(pattern, motion, figure)),
     enabled: visible,
   })
   const svgRef = useRef<SVGSVGElement>(null)
@@ -236,7 +241,12 @@ export function PatternPreview({
           display="block"
         >
           {figure ? (
-            <g fill="none" strokeWidth={ballR * 0.45} strokeLinejoin="round" {...line}>
+            <g
+              fill="none"
+              strokeWidth={(FIGURE_STROKE_PX * box!.size) / size}
+              strokeLinejoin="round"
+              {...line}
+            >
               <circle cx={FIGURE.head.x} cy={FIGURE.head.y} r={FIGURE.head.r} />
               <polyline
                 points={[...FIGURE.shoulders[0], ...FIGURE.neck, ...FIGURE.shoulders[1]].join(' ')}

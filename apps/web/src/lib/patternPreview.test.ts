@@ -1,3 +1,4 @@
+import { sampleTrack } from '@gojuggle/animator-core'
 import { describe, expect, it } from 'vitest'
 import {
   isAnimatable,
@@ -8,7 +9,9 @@ import {
   previewQueries,
   sampleFrame,
   vanillaInput,
+  type PreviewMotion,
 } from './patternPreview'
+import { ANIMATOR_DEFAULTS } from './animatorSettings'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
 
 const frameOf = (pattern: number[], seconds: number) => {
@@ -90,6 +93,39 @@ describe('buildPreview', () => {
   it('draws nothing for an empty pattern', () => {
     expect(buildPreview(vanillaInput([0]))).toBeNull()
     expect(buildPreview(vanillaInput([]))).toBeNull()
+  })
+
+  it("moves as the trick's own rules say, as the 3D animator does", () => {
+    // The 5 ball half shower's 7s (hand 0's, on even beats) are reverse
+    // throws: thrown from outside, where the cascade catches.
+    const halfShower = {
+      ...ANIMATOR_DEFAULTS,
+      rules: [{ select: { height: 7 }, mods: [{ id: 'outside' }] }],
+    }
+    const throwX = (motion: PreviewMotion) => {
+      const { sim, tempo } = buildPreview(vanillaInput([7, 3]), motion)!
+      return sampleTrack(sim.handSegs[0], 2 * Math.ceil(sim.loop.start / 2), 1 / tempo)[0]
+    }
+    expect(throwX(ANIMATOR_DEFAULTS)).toBeLessThan(15)
+    expect(throwX(halfShower)).toBeGreaterThan(25)
+  })
+
+  it("draws the pattern at the juggler's scale beside a figure, the balls clear of each other", () => {
+    for (const pattern of [[3], [5, 3, 1], [7, 3], [7, 4, 4]]) {
+      const model = buildPreview(vanillaInput(pattern), ANIMATOR_DEFAULTS, true)!
+      expect(model.spread).toBe(1)
+      const n = model.orbits.length
+      const out = new Float64Array(2 * (n + 2))
+      for (let s = 0; s < 4; s += 0.01) {
+        sampleFrame(model, s, out)
+        for (let a = 0; a < n; a++) {
+          for (let b = a + 1; b < n; b++) {
+            const d = Math.hypot(out[2 * a] - out[2 * b], out[2 * a + 1] - out[2 * b + 1])
+            expect(d, `${pattern}`).toBeGreaterThanOrEqual(2 * model.ballR)
+          }
+        }
+      }
+    }
   })
 
   it('zooms out for higher throws', () => {
