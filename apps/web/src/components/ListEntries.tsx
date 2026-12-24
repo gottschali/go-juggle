@@ -736,8 +736,9 @@ export function ListEntries({
   view?: 'graph' | null
   onViewChange?: (view: 'graph' | null) => void
   /**
-   * An experiment: offers "Swipe through" on a phone, beside the batch
-   * actions, to open the list as full-screen cards (TrickSwipeView).
+   * An experiment: offers "Swipe through" beside the batch actions, to open
+   * the list as full-screen cards (TrickSwipeView), swiped on a phone and
+   * stepped through with the arrow keys on a computer.
    */
   onSwipe?: () => void
 }) {
@@ -899,11 +900,10 @@ export function ListEntries({
             <Button
               size="xs"
               variant="light"
-              hiddenFrom="sm"
               leftSection={<SwipeViewIcon size={14} />}
               onClick={onSwipe}
             >
-              {t('lists.entries.swipe')}
+              {t('common.swipe')}
             </Button>
           ) : null}
         </Group>

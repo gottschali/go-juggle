@@ -180,7 +180,7 @@ export const communityPickerCatalog = http.get('/tricks/community', ({ request, 
       (min === undefined ||
         (trick.difficulty != null && trick.difficulty >= min && trick.difficulty <= max)),
   )
-  return response(200).json({ tricks, hasMore: false, propCounts: [3] })
+  return response(200).json({ tricks, total: tricks.length, propCounts: [3] })
 })
 
 /**

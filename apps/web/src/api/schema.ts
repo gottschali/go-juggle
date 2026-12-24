@@ -2385,7 +2385,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Browse the community catalog by popularity */
+        /** Browse the community catalog, by popularity unless sorted otherwise */
         get: operations["list-community-tricks"];
         put?: never;
         post?: never;
@@ -3750,8 +3750,12 @@ export interface components {
              * @example /api/v1/schemas/CommunityCatalogBody.json
              */
             readonly $schema?: string;
-            hasMore: boolean;
             propCounts?: number[] | null;
+            /**
+             * Format: int64
+             * @description How many tricks match, on every page
+             */
+            total: number;
             tricks: components["schemas"]["CommunityCatalogItem"][];
         };
         CommunityCatalogItem: {
@@ -13034,6 +13038,8 @@ export interface operations {
                 props?: number[] | null;
                 /** @description One difficulty or an inclusive minimum and maximum */
                 difficulty?: number[] | null;
+                /** @description The column to sort by, '-' first for descending */
+                sort?: "popularity" | "-popularity" | "name" | "-name" | "siteswap" | "-siteswap" | "props" | "-props" | "difficulty" | "-difficulty";
                 limit?: number;
                 offset?: number;
             };

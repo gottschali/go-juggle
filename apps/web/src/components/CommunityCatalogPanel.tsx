@@ -1,28 +1,39 @@
-import { Button, Group, Loader, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Button, Group, Loader, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import {
   addCommunityTrick,
+  communityDefaultSort,
+  communityPageSize,
   defaultCommunityFilters,
   trickLabel,
   trickQueries,
   type CommunityCatalogFilters,
 } from '../api/tricks'
-import type { Trick } from '../api/types'
+import type { CommunityCatalogItem, Trick } from '../api/types'
 import { AddIcon, DoneIcon } from '../icons'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { ErrorAlert } from './ErrorAlert'
-import stretched from './StretchedLink.module.css'
+import { trickAnimatorProp } from '../lib/animatorSettings'
+import { PatternPreview } from './PatternPreview'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { SwipeButton, TrickSwipeView } from './TrickSwipeView'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterSearch } from './filters/FilterSearch'
 import { FilterRange } from './filters/FilterRange'
 import { difficultyNarrows, MAX_DIFFICULTY, MIN_DIFFICULTY } from '../lib/trickFilter'
 import { TrickFilterToolbar, TrickPropsFilter } from './TrickFilterBar'
 import { TrickCard } from './TrickTable'
+import { trickColumns } from './trickColumns'
 import { useTranslation } from 'react-i18next'
 import { failedText } from '../lib/translationText'
 
-/** A page of shared tricks that visitors and guests can use without making copies. */
+/**
+ * A page of shared tricks that visitors and guests can use without making
+ * copies, as cards or a table like the library's, sorted and paged on the
+ * server.
+ */
 export function CommunityCatalogPanel({
   filters,
   onChange,
@@ -68,6 +79,34 @@ export function CommunityCatalogPanel({
   })
 
   const difficultyActive = difficultyNarrows(filters.difficulty)
+  /** Add (or Restore) a trick to the library, or Select it in the trick picker. */
+  const action = ({ trick, inLibrary, archived }: CommunityCatalogItem) => {
+    const unavailable = selection?.unavailable?.has(trick.id)
+    const selectionLabel = unavailable ? 'Already added' : 'Select'
+    return selection ? (
+      <Button
+        size="xs"
+        variant="default"
+        aria-label={`${selectionLabel} ${trickLabel(trick)}`}
+        disabled={unavailable || catalog.isPlaceholderData || q !== filters.q.trim()}
+        onClick={() => selection.onPick(trick)}
+      >
+        {selectionLabel}
+      </Button>
+    ) : (
+      <CommunityLibraryAction
+        trick={trick}
+        inLibrary={inLibrary}
+        archived={archived}
+        disabled={add.isPending || catalog.isPlaceholderData}
+        loading={add.isPending && add.variables === trick.id}
+        onAdd={() => add.mutate(trick.id)}
+      />
+    )
+  }
+  const sort = filters.sort ?? communityDefaultSort
+  // The page's tricks being swiped through (TrickSwipeView).
+  const [swiping, setSwiping] = useState<Trick[] | null>(null)
   const results = catalog.data?.tricks.filter(
     ({ trick, archived }) =>
       trick.id !== selection?.excludeId && (!selection || !archived || selection.includeArchived),
@@ -125,64 +164,69 @@ export function CommunityCatalogPanel({
             : t('tricks.communityCatalog.noCommunityTricks')}
         </Text>
       )}
-      {results && results.length > 0 && (
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} aria-busy={catalog.isPlaceholderData}>
-          {results.map(({ trick, inLibrary, archived }) => {
-            const unavailable = selection?.unavailable?.has(trick.id)
-            const selectionLabel = unavailable ? 'Already added' : 'Select'
-            return (
-              <Paper key={trick.id} p="sm" className={selection ? undefined : stretched.card}>
-                <TrickCard
-                  row={{ trick, lastPracticedAt: null }}
-                  linked={!selection}
-                  withoutLastPracticed
-                  actions={
-                    selection ? (
-                      <Button
-                        size="xs"
-                        variant="default"
-                        aria-label={`${selectionLabel} ${trickLabel(trick)}`}
-                        disabled={
-                          unavailable || catalog.isPlaceholderData || q !== filters.q.trim()
-                        }
-                        onClick={() => selection.onPick(trick)}
-                      >
-                        {selectionLabel}
-                      </Button>
-                    ) : (
-                      <CommunityLibraryAction
-                        trick={trick}
-                        inLibrary={inLibrary}
-                        archived={archived}
-                        disabled={add.isPending || catalog.isPlaceholderData}
-                        loading={add.isPending && add.variables === trick.id}
-                        onAdd={() => add.mutate(trick.id)}
-                      />
-                    )
-                  }
-                />
-              </Paper>
-            )
-          })}
-        </SimpleGrid>
-      )}
-      {(filters.page > 1 || catalog.data?.hasMore) && (
-        <Group justify="center">
-          <Button
-            variant="default"
-            disabled={filters.page <= 1 || catalog.isPlaceholderData}
-            onClick={() => onChange({ page: filters.page - 1 })}
-          >
-            {t('tricks.communityCatalog.previous')}
-          </Button>
-          <Button
-            variant="default"
-            disabled={!catalog.data?.hasMore || catalog.isPlaceholderData}
-            onClick={() => onChange({ page: filters.page + 1 })}
-          >
-            {t('tricks.next')}
-          </Button>
+      {swiping ? (
+        <TrickSwipeView
+          title={t('tricks.community')}
+          entries={swiping.map((trick) => ({ trick }))}
+          onClose={() => setSwiping(null)}
+        />
+      ) : null}
+      {!selection && results && results.length > 0 ? (
+        <Group gap="xs" mih={32}>
+          <SwipeButton onClick={() => setSwiping(results.map((r) => r.trick))} />
         </Group>
+      ) : null}
+      {results && results.length > 0 && (
+        <ResponsiveDataTable<CommunityCatalogItem>
+          records={results}
+          idAccessor={(r) => r.trick.id}
+          renderCard={(item) => (
+            <TrickCard
+              row={{ trick: item.trick, lastPracticedAt: null }}
+              linked={!selection}
+              withoutLastPracticed
+              actions={action(item)}
+            />
+          )}
+          renderCardAside={({ trick }) =>
+            trick.siteswap ? (
+              <PatternPreview
+                pattern={trick.siteswap}
+                prop={trickAnimatorProp(trick.animation, trick.prop)}
+              />
+            ) : null
+          }
+          fetching={catalog.isPlaceholderData}
+          sortStatus={sort}
+          onSortStatusChange={(next) =>
+            onChange({
+              sort: { columnAccessor: String(next.columnAccessor), direction: next.direction },
+            })
+          }
+          page={filters.page}
+          onPageChange={(page) => onChange({ page })}
+          totalRecords={catalog.data?.total ?? 0}
+          recordsPerPage={communityPageSize}
+          withTableBorder
+          highlightOnHover
+          verticalSpacing="xs"
+          columns={[
+            ...trickColumns<CommunityCatalogItem>(!selection),
+            // Sorts the cards and the table, shown in neither: how many use a trick stays private.
+            {
+              accessor: 'popularity',
+              title: t('tricks.communityCatalog.popularity'),
+              sortable: true,
+              hidden: true,
+            },
+            {
+              accessor: 'actions',
+              title: <VisuallyHidden>{t('common.actions')}</VisuallyHidden>,
+              textAlign: 'right',
+              render: action,
+            },
+          ]}
+        />
       )}
     </Stack>
   )

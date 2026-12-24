@@ -344,7 +344,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	}
 	type communityCatalogBody struct {
 		Tricks     []communityCatalogItem `json:"tricks" nullable:"false"`
-		HasMore    bool                   `json:"hasMore"`
+		Total      int64                  `json:"total" doc:"How many tricks match, on every page"`
 		PropCounts []int16                `json:"propCounts,omitempty"`
 	}
 
@@ -352,12 +352,13 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		OperationID: "list-community-tricks",
 		Method:      http.MethodGet,
 		Path:        "/tricks/community",
-		Summary:     "Browse the community catalog by popularity",
+		Summary:     "Browse the community catalog, by popularity unless sorted otherwise",
 		Middlewares: optionalAuth(auth),
 	}, func(ctx context.Context, input *struct {
 		Search     string  `query:"q" maxLength:"100" doc:"Search by name or notation"`
 		Props      []int16 `query:"props" doc:"Comma-separated prop counts"`
 		Difficulty []int16 `query:"difficulty" maxItems:"2" doc:"One difficulty or an inclusive minimum and maximum"`
+		Sort       string  `query:"sort" enum:"popularity,-popularity,name,-name,siteswap,-siteswap,props,-props,difficulty,-difficulty" default:"-popularity" doc:"The column to sort by, '-' first for descending"`
 		Limit      int32   `query:"limit" minimum:"1" maximum:"100" default:"24"`
 		Offset     int32   `query:"offset" minimum:"0" default:"0"`
 	}) (*output[communityCatalogBody], error) {
@@ -371,14 +372,15 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		}
 		rows, err := tricks.CommunityCatalog(ctx, user.ID, service.CommunityCatalogParams{
 			Search: input.Search, Props: input.Props, MinDifficulty: minDifficulty, MaxDifficulty: maxDifficulty,
-			Limit: input.Limit + 1, Offset: input.Offset,
+			SortBy: strings.TrimPrefix(input.Sort, "-"), Descending: strings.HasPrefix(input.Sort, "-"),
+			Limit: input.Limit, Offset: input.Offset,
 		})
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		hasMore := len(rows) > int(input.Limit)
-		if hasMore {
-			rows = rows[:input.Limit]
+		var total int64
+		if len(rows) > 0 {
+			total = rows[0].Total
 		}
 		bodies, err := trickBodies(ctx, tricks, user.ID, mapAll(rows, func(r dbgen.ListCommunityCatalogRow) dbgen.Trick {
 			return r.Trick
@@ -394,7 +396,7 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		return respond(communityCatalogBody{Tricks: items, HasMore: hasMore, PropCounts: counts}), nil
+		return respond(communityCatalogBody{Tricks: items, Total: total, PropCounts: counts}), nil
 	})
 
 	huma.Register(api, huma.Operation{

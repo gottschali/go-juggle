@@ -268,6 +268,11 @@ export const urlParams = {
     'library',
     TAB,
   ),
+  /** The Community tab's sort, on the key of the library's own: one tab shows at a time. */
+  communitySort: param('sort', parseAsSort, {
+    columnAccessor: 'popularity',
+    direction: 'desc',
+  } as SortStatus),
   trickProps: param('props', parseAsCounts, [] as number[]),
   /**
    * Prop kinds a trick is done with; a trick without a prop always matches.

@@ -131,7 +131,8 @@ func (q *Queries) GetWeeklyCommunityTrick(ctx context.Context, arg GetWeeklyComm
 const listCommunityCatalog = `-- name: ListCommunityCatalog :many
 SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, t.visibility, t.published_by, t.published_at, t.merged_into_id, t.popularity, t.prop,
        (l.trick_id IS NOT NULL)::boolean AS in_library,
-       (l.archived_at IS NOT NULL)::boolean AS archived
+       (l.archived_at IS NOT NULL)::boolean AS archived,
+       count(*) OVER () AS total
 FROM tricks t
 LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 LEFT JOIN trick_library l ON l.trick_id = t.id AND l.user_id = $1::uuid
@@ -143,9 +144,17 @@ WHERE t.visibility = 'public' AND t.deleted_at IS NULL
        OR COALESCE(s.num_props, t.num_props) = ANY($3::smallint[]))
   AND ($4::smallint = 0 OR t.difficulty >= $4::smallint)
   AND ($5::smallint = 0 OR t.difficulty <= $5::smallint)
-ORDER BY t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
-         (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
-LIMIT $7::int OFFSET $6::int
+ORDER BY CASE WHEN $6::text = 'name' AND NOT $7::boolean THEN lower(COALESCE(t.name, s.notation)) END,
+         CASE WHEN $6::text = 'name' AND $7::boolean THEN lower(COALESCE(t.name, s.notation)) END DESC NULLS LAST,
+         CASE WHEN $6::text = 'siteswap' AND NOT $7::boolean THEN s.notation END,
+         CASE WHEN $6::text = 'siteswap' AND $7::boolean THEN s.notation END DESC NULLS LAST,
+         CASE WHEN $6::text = 'props' AND NOT $7::boolean THEN COALESCE(s.num_props, t.num_props) END,
+         CASE WHEN $6::text = 'props' AND $7::boolean THEN COALESCE(s.num_props, t.num_props) END DESC NULLS LAST,
+         CASE WHEN $6::text = 'difficulty' AND NOT $7::boolean THEN t.difficulty END,
+         CASE WHEN $6::text = 'difficulty' AND $7::boolean THEN t.difficulty END DESC NULLS LAST,
+         CASE WHEN $6::text = 'popularity' AND NOT $7::boolean THEN (t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id)) END,
+         (t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id)) DESC, (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
+LIMIT $9::int OFFSET $8::int
 `
 
 type ListCommunityCatalogParams struct {
@@ -154,6 +163,8 @@ type ListCommunityCatalogParams struct {
 	Props         []int16     `json:"props"`
 	MinDifficulty int16       `json:"min_difficulty"`
 	MaxDifficulty int16       `json:"max_difficulty"`
+	SortBy        string      `json:"sort_by"`
+	Descending    bool        `json:"descending"`
 	RowOffset     int32       `json:"row_offset"`
 	RowLimit      int32       `json:"row_limit"`
 }
@@ -162,10 +173,14 @@ type ListCommunityCatalogRow struct {
 	Trick     Trick `json:"trick"`
 	InLibrary bool  `json:"in_library"`
 	Archived  bool  `json:"archived"`
+	Total     int64 `json:"total"`
 }
 
 // The membership count sorts results without disclosing individual or total use.
 // One of our users counts as much as ten jugglers elsewhere (popularity).
+// sort_by is popularity (the default), name, siteswap, props or difficulty;
+// ties fall back to popularity, then the name. total counts every match, for
+// the pages.
 func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error) {
 	rows, err := q.db.Query(ctx, listCommunityCatalog,
 		arg.ViewerID,
@@ -173,6 +188,8 @@ func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCat
 		arg.Props,
 		arg.MinDifficulty,
 		arg.MaxDifficulty,
+		arg.SortBy,
+		arg.Descending,
 		arg.RowOffset,
 		arg.RowLimit,
 	)
@@ -206,6 +223,7 @@ func (q *Queries) ListCommunityCatalog(ctx context.Context, arg ListCommunityCat
 			&i.Trick.Prop,
 			&i.InLibrary,
 			&i.Archived,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}

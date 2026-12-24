@@ -118,8 +118,16 @@ export interface ScenePalette {
   handPaths: [string, string]
 }
 
+/** What the front camera frames: the pattern by default (a low cascade fills the view), or the whole juggler too. */
+export interface CameraFrame {
+  /** The juggler from head to feet, not only the props' paths. */
+  body?: boolean
+}
+
 /** Options an animator-three instance re-reads every animation frame. */
 export interface MountOpts {
+  /** What the camera frames, read whenever it frames (a new pattern, a double click). */
+  frame?: CameraFrame
   tempo: number
   /** Wall-clock playback multiplier, independent of `tempo`'s physical pace. */
   speed: number

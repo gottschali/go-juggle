@@ -22,7 +22,7 @@ export const GuestLibrary: Story = {
         response(200).json(added ? [{ ...cascade, community: true, owned: false }] : []),
       ),
       http.get('/tricks/community', ({ response }) =>
-        response(200).json({ tricks: communityTrickExamples, hasMore: true }),
+        response(200).json({ tricks: communityTrickExamples, total: 40 }),
       ),
       http.post('/tricks/community/basics', ({ response }) => {
         added = true

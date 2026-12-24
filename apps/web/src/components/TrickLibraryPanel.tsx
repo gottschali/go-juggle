@@ -51,6 +51,8 @@ import { SignedOutNote } from './SignedOutNote'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
+import { TrickSwipeView } from './TrickSwipeView'
+import type { Trick } from '../api/types'
 import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
 import { useUrlState } from '../lib/urlState'
 import { useMyProps } from '../hooks/useMyProps'
@@ -120,6 +122,8 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [duplicatesOpened, setDuplicatesOpened] = useState(false)
   const [mergingSelected, setMergingSelected] = useState(false)
+  // The tricks being swiped through (TrickSwipeView), as the table showed them.
+  const [swiping, setSwiping] = useState<Trick[] | null>(null)
   const navigate = useNavigate()
   const [view, changeView] = useLibraryView()
   // A name that is itself a siteswap ("531") is saved as one, so it is checked as it is typed.
@@ -295,6 +299,13 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
 
       {tricksQuery.data && tricksQuery.data.length > 0 ? (
         <>
+          {swiping ? (
+            <TrickSwipeView
+              title={t('tricks.myLibrary')}
+              entries={swiping.map((trick) => ({ trick }))}
+              onClose={() => setSwiping(null)}
+            />
+          ) : null}
           {mergingSelected && canMergeSelection ? (
             <MergeTricksModal
               opened
@@ -330,6 +341,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
                 </>
               ),
             }}
+            onSwipe={setSwiping}
             onSearch={(search, matching) =>
               emitTourEvent({
                 name: 'library-searched',
@@ -370,8 +382,11 @@ function TrickLibraryTabs() {
   const [page, setPage] = useUrlState('page')
   const [props, setProps] = useUrlState('trickProps')
   const [difficulty, setDifficulty] = useUrlState('trickDifficulty')
+  const [sort, setSort] = useUrlState('communitySort')
+  // The tabs share the sort's key, and sort by different columns.
   const browse = () => {
     void setPage(null)
+    void setSort(null)
     void setTab('community')
   }
   return (
@@ -379,6 +394,7 @@ function TrickLibraryTabs() {
       value={tab}
       onChange={(value) => {
         void setPage(null)
+        void setSort(null)
         void setTab(value === 'community' ? 'community' : 'library')
       }}
       keepMounted={false}
@@ -393,9 +409,10 @@ function TrickLibraryTabs() {
       <Tabs.Panel value="community" pt="md">
         <CommunityCatalogPanel
           help={<HelpLink topic="tricks" label={t('tricks.library.communityTricks')} />}
-          filters={{ q, page, props, difficulty }}
+          filters={{ q, page, props, difficulty, sort }}
           onChange={(change) => {
             if (change.q !== undefined) void setSearch(change.q)
+            if (change.sort !== undefined) void setSort(change.sort)
             if (change.props !== undefined) void setProps(change.props)
             if (change.difficulty !== undefined) void setDifficulty(change.difficulty)
             void setPage(change.page ?? null)

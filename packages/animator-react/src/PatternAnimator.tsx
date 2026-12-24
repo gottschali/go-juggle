@@ -19,6 +19,7 @@ import {
   DEFAULT_PALETTE,
   DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
+  type CameraFrame,
   type CameraView,
   type AnimatorTiming,
   type EditorState,
@@ -245,6 +246,8 @@ export interface PatternAnimatorProps {
   debug?: boolean
   /** URL of the rigged model the juggler is drawn with. Read at mount; without it only the hand pads are drawn. */
   figureUrl?: string
+  /** What the camera frames (animator-three's CameraFrame): the pattern, unless it says the juggler too. */
+  frame?: CameraFrame
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
@@ -316,6 +319,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       dark = true,
       debug = false,
       figureUrl,
+      frame,
       onError,
       onWarnings,
       onProps,
@@ -411,6 +415,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         dark,
         debug,
         figureUrl,
+        frame,
         onBeat: onBeatRef.current,
         selectedProp,
         selectedSpan: span,
@@ -437,6 +442,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         dark,
         debug,
         figureUrl,
+        frame,
         onBeat: onBeatRef.current,
         selectedProp,
         selectedSpan: span,
@@ -454,6 +460,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       dark,
       debug,
       figureUrl,
+      frame,
       selectedProp,
       span,
       picking,

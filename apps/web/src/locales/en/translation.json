@@ -673,6 +673,7 @@
     "stateGraph": "State graph",
     "stop": "Stop",
     "stopRecording": "Stop recording",
+    "swipe": "Swipe",
     "sync": "Sync",
     "table": "Table",
     "tagline": "Learn, practice, track.",
@@ -1548,7 +1549,6 @@
       "shuffleAgain": "Shuffle again",
       "sortAscending": "Sort ascending",
       "sortDescending": "Sort descending",
-      "swipe": "Swipe",
       "tableSettings": "Table settings",
       "useListOrder": "Use list order",
       "visibleColumns": "Visible columns"
@@ -2820,7 +2820,7 @@
       "library": "In library",
       "noCommunityTricks": "No community tricks found.",
       "noSelectableCommunity": "No selectable community tricks on this page.",
-      "previous": "Previous",
+      "popularity": "Popularity",
       "valTrickLabelLibrary": "{{val}} {{trickLabel}} to library"
     },
     "communityMerge": {
@@ -3063,19 +3063,19 @@
       "wikiPagesNaming": "Wiki pages naming the pattern"
     },
     "swipe": {
-      "addLibrarySwipe": "Add to library (or swipe up)",
+      "addLibrarySwipe": "Add to library (↑, or swipe up)",
       "backList": "Back to the list",
       "card": "trick card",
-      "copyLibrarySwipe": "Copy to my library (or swipe up)",
+      "copyLibrarySwipe": "Copy to my library (↑, or swipe up)",
       "copyNameLibrary": "Copy {{name}} to my library",
+      "keysNext": "→ for the next trick, ← for the one before, ↑ to save it.",
       "labelAnimated": "{{trickLabel}}, animated",
       "leftNext": "Swipe left for the next trick, up to save it.",
       "length": "{{at}} of {{length}}",
       "library": "In your library",
-      "nextTrickSwipe": "Next trick (or swipe left)",
+      "nextTrickSwipe": "Next trick (→, or swipe left)",
       "open": "Open",
-      "openTrick": "Open the trick",
-      "previousTrickSwipe": "Previous trick (or swipe right)",
+      "previousTrickSwipe": "Previous trick (←, or swipe right)",
       "thatsCountTricks_one": "That's all {{count}} trick.",
       "thatsCountTricks_other": "That's all {{count}} tricks."
     },

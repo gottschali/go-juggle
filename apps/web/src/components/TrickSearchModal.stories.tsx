@@ -50,7 +50,8 @@ export const CommunityFilters: Story = {
     await userEvent.click(await body.findByRole('option', { name: /^3$/ }))
     await userEvent.click(dialog.getByRole('tab', { name: 'My library' }))
     await userEvent.click(dialog.getByRole('tab', { name: 'Community' }))
-    await expect(catalog.getByText('3', { exact: true })).toBeVisible()
+    // The props filter keeps its choice: its pill, not a row's prop count.
+    await expect(catalog.getByText('3', { selector: '.mantine-Pill-label' })).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Clear filters' }))
     await expect(dialog.getByRole('textbox', { name: 'Search' })).toHaveValue('')
   },
