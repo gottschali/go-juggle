@@ -103,6 +103,7 @@ import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
 import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
+import { TrickPreview } from './TrickPreview'
 import { useTranslation } from 'react-i18next'
 import { matchesLabelOrSiteswap, matchesSearch } from '../lib/search'
 import { FilterSearch } from './filters/FilterSearch'
@@ -1181,19 +1182,21 @@ export function ListEntries({
               render: (entry) =>
                 isTrickEntry(entry) ? (
                   <Stack gap={2}>
-                    <Anchor
-                      component={Link}
-                      to={trickHref(
-                        entry.trick.id,
-                        list.visibility !== 'private' && !entry.trick.community
-                          ? list.id
-                          : undefined,
-                      )}
-                      size="sm"
-                      fw={500}
-                    >
-                      {trickLabel(entry.trick)}
-                    </Anchor>
+                    <TrickPreview trickId={entry.trick.id} trick={entry.trick}>
+                      <Anchor
+                        component={Link}
+                        to={trickHref(
+                          entry.trick.id,
+                          list.visibility !== 'private' && !entry.trick.community
+                            ? list.id
+                            : undefined,
+                        )}
+                        size="sm"
+                        fw={500}
+                      >
+                        {trickLabel(entry.trick)}
+                      </Anchor>
+                    </TrickPreview>
                     {entry.note ? <TrickNote note={entry.note} /> : null}
                     {hints(entry)}
                   </Stack>

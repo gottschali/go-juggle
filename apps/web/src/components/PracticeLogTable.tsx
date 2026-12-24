@@ -39,6 +39,7 @@ import { AddPastSessionButton } from './PastSessionModal'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { TrickPreview } from './TrickPreview'
 import { Trans, useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import { failedText } from '../lib/translationText'
@@ -197,9 +198,11 @@ export function LogsTable({
             accessor: 'trickId',
             title: noun('trick', 1, 'title'),
             render: (log: PracticeLog) => (
-              <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-                {trickName(log)}
-              </Anchor>
+              <TrickPreview trickId={log.trickId}>
+                <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
+                  {trickName(log)}
+                </Anchor>
+              </TrickPreview>
             ),
           },
         ]

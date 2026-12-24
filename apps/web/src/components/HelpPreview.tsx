@@ -2,10 +2,7 @@ import { Group, Loader, Text, Tooltip } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { helpQueries, isHelpTopic } from '../lib/help'
-
-// As for a glossary word (Term): the mouse rests on the link a moment
-// before the preview shows, so moving across a page doesn't flash them.
-const OPEN_DELAY = 500
+import { PREVIEW_OPEN_DELAY } from './HoverPreview'
 
 /**
  * Wraps a link to a help article, so that resting the mouse on it (or
@@ -26,7 +23,7 @@ export function HelpPreview({ topic, children }: { topic: string; children: Reac
   if (!known) return children
   return (
     <Tooltip
-      openDelay={OPEN_DELAY}
+      openDelay={PREVIEW_OPEN_DELAY}
       events={{ hover: true, focus: true, touch: false }}
       inline
       multiline

@@ -60,6 +60,7 @@ import { BarMark, BarEditor } from './BarEditor'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
 import { StatusMark } from './StatusMark'
+import { TrickPreview } from './TrickPreview'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
@@ -193,9 +194,11 @@ function EntryLabel({
     )
   }
   return (
-    <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate {...crossed}>
-      {trickLabel(trick)}
-    </Anchor>
+    <TrickPreview trickId={trick.id} trick={trick}>
+      <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate {...crossed}>
+        {trickLabel(trick)}
+      </Anchor>
+    </TrickPreview>
   )
 }
 

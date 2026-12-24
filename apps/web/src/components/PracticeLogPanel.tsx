@@ -76,6 +76,7 @@ import { SessionLocationEditor } from '../pages/profile/SessionLocationEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
 import { TrainingConstraints, TrainingConstraintsSummary } from './TrainingConstraints'
+import { TrickPreview } from './TrickPreview'
 import { trickHref, sessionHref } from '../lib/routes'
 import { neutralColor, recordingColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
@@ -407,9 +408,11 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         </Text>
       </Table.Td>
       <Table.Td>
-        <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-          {name}
-        </Anchor>
+        <TrickPreview trickId={log.trickId}>
+          <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
+            {name}
+          </Anchor>
+        </TrickPreview>
       </Table.Td>
       <Table.Td>
         <Group gap={6} wrap="nowrap">
