@@ -4,6 +4,8 @@ type parser Peg {
     // current beat index
     beat int
     numBeats int
+    // each juggler's own beat count; a passing pattern repeats the shorter ones
+    lens []int
     // accumulation of throws
     throws []generalThrow
     hands []int
@@ -38,6 +40,7 @@ Passing <- Pass+ {
 Pass <- '<' _ Passer _ ('|' _ Passer)+ _ '>' _
 
 Passer <- Solo {
+    p.lens = append(p.lens, p.beat)
     p.beat = 0
 }
 
