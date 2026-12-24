@@ -12,12 +12,9 @@ import {
 import { Link } from 'react-router-dom'
 import { glossaryTerm } from '../lib/glossary'
 import { glossaryHref } from '../lib/routes'
+import { PREVIEW_OPEN_DELAY } from './HoverPreview'
 import classes from './Term.module.css'
 import { useTranslation } from 'react-i18next'
-
-// How long the mouse rests on a word before its definition shows, so
-// moving across a page doesn't flash every tooltip on the way.
-const OPEN_DELAY = 500
 
 /**
  * A glossary word in running text, underlined dashed: resting the mouse
@@ -66,7 +63,7 @@ export function Term({
   const hover = (event: PointerEvent, next: boolean) => {
     if (event.pointerType !== 'mouse') return
     clearTimeout(timer.current)
-    if (next) timer.current = setTimeout(() => setOpened(true), OPEN_DELAY)
+    if (next) timer.current = setTimeout(() => setOpened(true), PREVIEW_OPEN_DELAY)
     else setOpened(false)
   }
 

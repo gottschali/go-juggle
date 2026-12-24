@@ -7,6 +7,7 @@ import type { Trick } from '../api/types'
 import { achievedColor, themeVar } from '../colors'
 import { AchievedIcon } from '../icons'
 import { noun } from '../lib/noun'
+import { TrickPreview } from './TrickPreview'
 import { trickHref } from '../lib/routes'
 
 /**
@@ -26,9 +27,11 @@ export function trickColumns<R extends { trick: Trick }>(
       sortable: true,
       render: ({ trick }) =>
         linked ? (
-          <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
-            {trickLabel(trick)}
-          </Anchor>
+          <TrickPreview trickId={trick.id} trick={trick}>
+            <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
+              {trickLabel(trick)}
+            </Anchor>
+          </TrickPreview>
         ) : picked?.has(trick.id) ? (
           <Group gap={6} wrap="nowrap">
             <AchievedIcon
