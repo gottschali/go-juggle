@@ -224,7 +224,7 @@ function observe(g: Gaussian, idx: number[], z: Vec, variances: Vec): Gaussian {
 
 /**
  * The IMM's update step. With a detection, each mode is corrected by it and
- * by the gravity observation, and the mode probabilities by how well each
+ * by the gravity observation when there is one, and the mode probabilities by how well each
  * mode predicted the position. Without one (the ball is hidden) the
  * prediction stands.
  *
@@ -235,7 +235,7 @@ function observe(g: Gaussian, idx: number[], z: Vec, variances: Vec): Gaussian {
 export function update(
   pred: Predicted,
   z: { x: number; y: number } | undefined,
-  gravityObs: number,
+  gravityObs: number | undefined,
   measVar: number,
   gravityObsVar: [number, number],
 ): Imm {
@@ -247,7 +247,9 @@ export function update(
   const w = logW.map((l) => Math.exp(l - top))
   const total = w[AIR] + w[HAND]
   const modes = pred.modes.map((g, i) =>
-    observe(g, [X, Y, A], [z.x, z.y, gravityObs], [measVar, measVar, gravityObsVar[i]]),
+    gravityObs === undefined
+      ? observe(g, [X, Y], [z.x, z.y], [measVar, measVar])
+      : observe(g, [X, Y, A], [z.x, z.y, gravityObs], [measVar, measVar, gravityObsVar[i]]),
   ) as [Gaussian, Gaussian]
   return { modes, mu: [w[AIR] / total, w[HAND] / total] }
 }
