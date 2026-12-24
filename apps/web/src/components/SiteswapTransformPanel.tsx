@@ -47,7 +47,7 @@ const TOOL_HELP: Record<Tool, string> = {
   },
 }
 
-const TOOLS: Tool[] = ['retime', 'slide', 'sprung', 'prechac', 'rearrange']
+const TOOLS: Tool[] = ['rearrange', 'retime', 'slide', 'sprung', 'prechac']
 
 /** How many jugglers a Prechac pattern can be shared by. */
 const JUGGLER_COUNTS = ['2', '3', '4', '5', '6', '7', '8', '9', '10']
@@ -68,7 +68,7 @@ const isTool = (value: string | undefined): value is Tool => TOOLS.includes(valu
  * hand timing.
  *
  * Each tool has its own path, /apps/transform/slide; the page's own path
- * re-times, or opens the tool an older link's ?tool= names. The Prechac
+ * rearranges, or opens the tool an older link's ?tool= names. The Prechac
  * tool takes PrechacThis's ?pattern=[p(4.5,1,7),...]&persons=2, so its links
  * carry over with only the host and path changed.
  */
@@ -168,11 +168,11 @@ export default function SiteswapTransformPanel() {
           }
   }, [tool, rhythm, filler, queryClient])
   const toolData = [
+    { value: 'rearrange', label: t('siteswap.transform.rearrange') },
     { value: 'retime', label: t('siteswap.transform.reTime') },
     { value: 'slide', label: t('siteswap.transform.slideAsyncSync') },
     { value: 'sprung', label: t('siteswap.transform.sprung') },
     { value: 'prechac', label: t('siteswap.transform.prechac') },
-    { value: 'rearrange', label: t('siteswap.transform.rearrange') },
   ]
   const results = transform.data?.siteswaps ?? []
 

@@ -8,6 +8,7 @@ import {
   type PatternCondition,
   type PatternFieldKey,
 } from '../../lib/patternFilter'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 
@@ -40,6 +41,8 @@ const FLAG_OPS = [
  */
 export function PatternConditions({ value, onChange }: PatternConditionsProps) {
   const { t } = useTranslation()
+  // No search on a phone: typing would open the keyboard over the list.
+  const mobile = useIsMobile()
   const update = (i: number, patch: Partial<PatternCondition>) =>
     onChange(value.map((c, j) => (j === i ? { ...c, ...patch } : c)))
   const setField = (i: number, key: PatternFieldKey) => {
@@ -64,7 +67,7 @@ export function PatternConditions({ value, onChange }: PatternConditionsProps) {
                   value={condition.field}
                   onChange={(key) => key && setField(i, key as PatternFieldKey)}
                   allowDeselect={false}
-                  searchable
+                  searchable={!mobile}
                   flex={{ base: '1 0 100%', xs: '1 1 190px' }}
                 />
                 {field.kind === 'flag' ? (

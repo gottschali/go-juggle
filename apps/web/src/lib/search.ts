@@ -31,6 +31,16 @@ export function matchesSearch(text: string, search: string): boolean {
 const matchesOption = (label: string, search: string) =>
   matchesSearch(label, search) || matchesRotation(label, search)
 
+/**
+ * matchesOption over a label and over the siteswap it stands for, if any:
+ * a trick named "Shower" is found by typing 441 too.
+ */
+export const matchesLabelOrSiteswap = (
+  label: string,
+  siteswap: string | null | undefined,
+  search: string,
+) => matchesOption(label, search) || (!!siteswap && matchesOption(siteswap, search))
+
 /** A Mantine Select/MultiSelect `filter` that matches options with matchesOption. */
 export const looseOptionsFilter: OptionsFilter = ({ options, search }) =>
   options.flatMap<ComboboxParsedItem>((item) => {

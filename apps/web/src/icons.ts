@@ -401,6 +401,9 @@ export { ArrowsCounterClockwiseIcon as ReverseSpinIcon } from '@phosphor-icons/r
 export { SlidersHorizontalIcon as SpinDetailsIcon } from '@phosphor-icons/react/dist/icons/SlidersHorizontal'
 
 /** Each kind of prop's icon, for the prop picker and wherever a prop is shown. */
+/** No prop chosen: any prop counts. */
+export { ShapesIcon as AnyPropIcon } from '@phosphor-icons/react/dist/icons/Shapes'
+
 export const propIcons: Record<PropKind, Icon> = {
   balls: BallPropIcon,
   clubs: ClubPropIcon,

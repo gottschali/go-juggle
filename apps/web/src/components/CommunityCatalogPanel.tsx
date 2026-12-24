@@ -82,12 +82,12 @@ export function CommunityCatalogPanel({
   /** Add (or Restore) a trick to the library, or Select it in the trick picker. */
   const action = ({ trick, inLibrary, archived }: CommunityCatalogItem) => {
     const unavailable = selection?.unavailable?.has(trick.id)
-    const selectionLabel = unavailable ? 'Already added' : 'Select'
+    const selectionLabel = unavailable ? t('common.added') : t('common.select')
     return selection ? (
       <Button
         size="xs"
         variant="default"
-        aria-label={`${selectionLabel} ${trickLabel(trick)}`}
+        aria-label={`${selectionLabel}: ${trickLabel(trick)}`}
         disabled={unavailable || catalog.isPlaceholderData || q !== filters.q.trim()}
         onClick={() => selection.onPick(trick)}
       >

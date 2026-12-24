@@ -400,6 +400,14 @@ export default function SiteswapInfoPanel() {
             </>
           ) : null}
 
+          {/* Full-page: our animator below the ladder, for what it can draw; other sites' are in Open in */}
+          {isAnimatable(info) ? (
+            <>
+              <Divider />
+              <AnimatorSlot pattern={patternTrimmed} />
+            </>
+          ) : null}
+
           {/* Full-page: pattern state graph (read-only, with pattern highlighted) */}
           {canShowGraph ? (
             <>
@@ -514,14 +522,6 @@ export default function SiteswapInfoPanel() {
                   <JugglingCardsDiagram cards={cardsResult.cards} cyclic numbered />
                 )}
               </Stack>
-            </>
-          ) : null}
-
-          {/* Full-page: our animator, for what it can draw; other sites' are in Open in */}
-          {isAnimatable(info) ? (
-            <>
-              <Divider />
-              <AnimatorSlot pattern={patternTrimmed} />
             </>
           ) : null}
 

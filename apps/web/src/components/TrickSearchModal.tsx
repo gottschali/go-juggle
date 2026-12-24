@@ -103,7 +103,13 @@ function TrickSearch({
           <Tabs.Tab value="community">{t('tricks.community')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="library" pt="md">
-          <TrickTable rows={rows} view={library} onViewChange={changeLibrary} onPick={pick} />
+          <TrickTable
+            rows={rows}
+            view={library}
+            onViewChange={changeLibrary}
+            onPick={pick}
+            picked={multiple ? unavailable : exclude}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="community" pt="md">
           {tab === 'community' ? (

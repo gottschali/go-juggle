@@ -11,6 +11,7 @@ import { invalidatePracticeData } from '../lib/invalidate'
 import { trickHref } from '../lib/routes'
 import { HandSideLabel } from './HandSide'
 import { useTranslation } from 'react-i18next'
+import { useTrickName } from '../hooks/useTrickName'
 
 /** Local midnight at the start of the day `from` falls on, and at the end of the day of `to`. */
 function dayBounds(from: string, to: string): [string, string] {
@@ -89,44 +90,69 @@ export function SessionlessLogs({
       <ErrorAlert error={attach.error} compact />
       <Table verticalSpacing={4} highlightOnHover>
         <Table.Tbody>
-          {logs.map((log) => {
-            const name = trickNames.get(log.trickId) ?? 'view trick'
-            return (
-              <Table.Tr key={log.id}>
-                <Table.Td w={90}>
-                  <Text size="xs" c="dimmed">
-                    {new Date(log.performedAt).toLocaleTimeString()}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-                    {name}
-                  </Anchor>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={6} wrap="nowrap">
-                    <Text size="sm">{formatLogValue(log)}</Text>
-                    {log.side ? <HandSideLabel side={log.side} /> : null}
-                  </Group>
-                </Table.Td>
-                <Table.Td w={1}>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    leftSection={<AddIcon size={12} />}
-                    aria-label={t('practice.sessionlessLogs.addNameLog', { name })}
-                    loading={pending.length === 1 && pending[0].id === log.id}
-                    disabled={attach.isPending}
-                    onClick={() => attach.mutate([log])}
-                  >
-                    {t('common.add')}
-                  </Button>
-                </Table.Td>
-              </Table.Tr>
-            )
-          })}
+          {logs.map((log) => (
+            <SessionlessLogRow
+              key={log.id}
+              log={log}
+              trickName={trickNames.get(log.trickId)}
+              adding={pending.length === 1 && pending[0].id === log.id}
+              disabled={attach.isPending}
+              onAdd={() => attach.mutate([log])}
+            />
+          ))}
         </Table.Tbody>
       </Table>
     </Stack>
+  )
+}
+
+/** A log made without a session, with a button that adds it to this one. */
+function SessionlessLogRow({
+  log,
+  trickName,
+  adding,
+  disabled,
+  onAdd,
+}: {
+  log: PracticeLog
+  trickName?: string
+  adding: boolean
+  disabled: boolean
+  onAdd: () => void
+}) {
+  const { t } = useTranslation()
+  const name = useTrickName(log.trickId, trickName)
+  return (
+    <Table.Tr>
+      <Table.Td w={90}>
+        <Text size="xs" c="dimmed">
+          {new Date(log.performedAt).toLocaleTimeString()}
+        </Text>
+      </Table.Td>
+      <Table.Td>
+        <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
+          {name}
+        </Anchor>
+      </Table.Td>
+      <Table.Td>
+        <Group gap={6} wrap="nowrap">
+          <Text size="sm">{formatLogValue(log)}</Text>
+          {log.side ? <HandSideLabel side={log.side} /> : null}
+        </Group>
+      </Table.Td>
+      <Table.Td w={1}>
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          leftSection={<AddIcon size={12} />}
+          aria-label={t('practice.sessionlessLogs.addNameLog', { name })}
+          loading={adding}
+          disabled={disabled}
+          onClick={onAdd}
+        >
+          {t('common.add')}
+        </Button>
+      </Table.Td>
+    </Table.Tr>
   )
 }

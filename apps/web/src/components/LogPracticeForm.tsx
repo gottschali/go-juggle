@@ -2,7 +2,7 @@ import { lowercaseFirst } from '../lib/translationText'
 import { Button, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { criterionQueries } from '../api/criteria'
 import { logPractice, practiceQueries } from '../api/practice'
 import { useActiveSession } from '../context/activeSession'
@@ -208,7 +208,16 @@ export function LogPracticeForm({
           }}
         />
       )}
-      <Group gap="xs" wrap="wrap">
+      {/* A form, so Enter in a value field logs it as the button does. */}
+      <Group
+        component="form"
+        gap="xs"
+        wrap="wrap"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault()
+          if (canSubmit && !mutation.isPending) mutation.mutate({ trickId, sessionId })
+        }}
+      >
         <MetricValueInput
           metric={metric}
           onMetricChange={setChosenMetric}
@@ -257,14 +266,9 @@ export function LogPracticeForm({
         {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
         <PropPicker value={prop} onChange={pickProp} />
         <Button
+          type="submit"
           size={size}
           leftSection={<DoneIcon size={14} />}
-          onClick={() =>
-            mutation.mutate({
-              trickId,
-              sessionId,
-            })
-          }
           loading={mutation.isPending}
           disabled={!canSubmit}
         >

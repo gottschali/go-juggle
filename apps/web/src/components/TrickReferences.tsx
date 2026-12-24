@@ -125,7 +125,11 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
     meta: { showsError: true },
   })
 
-  const options = tricks.map((trick) => ({ value: trick.id, label: trickLabel(trick) }))
+  const options = tricks.map((trick) => ({
+    value: trick.id,
+    label: trickLabel(trick),
+    siteswap: trick.siteswap,
+  }))
 
   return (
     <Stack gap={4}>

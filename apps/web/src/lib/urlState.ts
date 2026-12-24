@@ -347,7 +347,7 @@ export const urlParams = {
   transformTool: param(
     'tool',
     parseAsStringLiteral(['retime', 'slide', 'sprung', 'prechac', 'rearrange'] as const),
-    'retime',
+    'rearrange',
   ),
   // PrechacThis's own name for it, so its links carry over (/apps/transform/prechac)
   prechacJugglers: param('persons', parseAsWholeNumber(2, 10), 2),
