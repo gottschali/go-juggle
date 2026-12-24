@@ -515,6 +515,7 @@
     "computeStateFailed": "Could not compute the state graph:",
     "computingStateGraph": "Computing state graph...",
     "copied": "Copied",
+    "copy": "Copy",
     "countNoun": "{{count}} {{noun}}",
     "countProps_one": "{{count}} prop",
     "countProps_other": "{{count}} props",
