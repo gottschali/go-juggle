@@ -156,6 +156,8 @@ export { AirTrafficControlIcon as AdminIcon } from '@phosphor-icons/react/dist/i
 export { ProhibitIcon as BanIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
 export { KeyIcon as PasswordIcon } from '@phosphor-icons/react/dist/icons/Key'
 export { FingerprintIcon as PasskeyIcon } from '@phosphor-icons/react/dist/icons/Fingerprint'
+/** The development build's tools in the header (switching accounts). */
+export { BugIcon as DebugIcon } from '@phosphor-icons/react/dist/icons/Bug'
 export { DotsThreeVerticalIcon as MoreIcon } from '@phosphor-icons/react/dist/icons/DotsThreeVertical'
 
 // Practice

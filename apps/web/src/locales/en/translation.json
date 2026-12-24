@@ -717,6 +717,16 @@
       "update": "Could not update {{what}}"
     }
   },
+  "dev": {
+    "tools": "Dev tools",
+    "accounts": {
+      "admin": "Admin",
+      "example": "Example account",
+      "failed": "Could not switch accounts",
+      "guest": "New guest",
+      "switch": "Switch account"
+    }
+  },
   "errors": {
     "404NotFound": "404 Not Found: {{path}}",
     "about": "About",

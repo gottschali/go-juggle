@@ -52,6 +52,12 @@ import i18next from 'i18next'
 // shell mounts.
 const AppSpotlight = lazy(() => import('./components/AppSpotlight'))
 
+// The dev account switch, in a development build only: a production build
+// drops the branch, and so the chunk.
+const DevAccountMenu = import.meta.env.DEV
+  ? lazy(() => import('./components/DevAccountMenu'))
+  : null
+
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 /** Only shown to admins. */
@@ -238,6 +244,11 @@ function App() {
               <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
                 {t('common.tagline')}
               </Text>
+              {DevAccountMenu ? (
+                <Suspense fallback={null}>
+                  <DevAccountMenu />
+                </Suspense>
+              ) : null}
               {/* Signed out too: a new version is news for everyone. */}
               <HeaderNotifications installActivity={Boolean(userId) || path.startsWith('/apps/')} />
               {meQuery.data ? (
