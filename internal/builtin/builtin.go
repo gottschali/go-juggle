@@ -119,7 +119,6 @@ type lojTrick struct {
 	Siteswap   *string `json:"siteswap"`
 	Difficulty *int16  `json:"difficulty"`
 	URL        string  `json:"url"`
-	GIF        *string `json:"gif"`
 	Tutorials  []struct {
 		URL   string  `json:"url"`
 		Label *string `json:"label"`
@@ -513,10 +512,9 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 		if err != nil {
 			return fmt.Errorf("list links of %q: %w", t.Name, err)
 		}
+		// The data's GIFs are no links: our Content-Security-Policy blocks the
+		// site's images, and the animator shows the pattern (migration 00066).
 		want := []dbgen.TrickLink{{Kind: dbgen.LinkKindSource, Url: t.URL, Label: Text("Library of Juggling")}}
-		if t.GIF != nil {
-			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindMedia, Url: *t.GIF, Label: Text("Animation")})
-		}
 		for _, tut := range t.Tutorials {
 			label := ""
 			if tut.Label != nil {
@@ -605,7 +603,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 	}
 
 	if err := s.List(ctx, library, LibraryOfJugglingList,
-		"Tricks from libraryofjuggling.com, with links to each trick's tutorial and animation.",
+		"Tricks from libraryofjuggling.com, with links to each trick's tutorial.",
 		"BookOpen", dbgen.ListVisibilityPublic, order); err != nil {
 		return err
 	}

@@ -87,6 +87,9 @@ func TestSeed(t *testing.T) {
 		assert.Equal(t, dbgen.TrickVisibilityPublic, trick.Visibility)
 		assert.Equal(t, system.ID, trick.OwnerID)
 		assert.True(t, trick.Description.Valid)
+		for _, link := range must.OK(q.ListTrickLinks(ctx, trick.ID))(t) {
+			assert.NotEqual(t, dbgen.LinkKindMedia, link.Kind, "no GIF: the site's images are blocked")
+		}
 	}
 	picker := must.OK(service.NewStatsService(q).LeastRecentlyPracticed(ctx, guest.ID, 20, false))(t)
 	assert.Len(t, picker, len(communityStarters), "the practice picker offers starter tricks before the first log")
