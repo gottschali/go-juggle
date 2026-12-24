@@ -196,16 +196,35 @@ export function resolveProp(prop: PropStyle, ball: Ball): ResolvedProp {
 const simTempo = (sim: Sim, tempo: number) => tempo * (sim.unit ?? 1)
 
 /**
+ * A WebGL renderer, retrying with simpler context attributes when the
+ * browser refuses the preferred ones (Firefox, notably on Android, can fail
+ * to create a context with antialiasing or a preserved drawing buffer).
+ * Throws the last error when no context can be had at all.
+ */
+function createRenderer(): THREE.WebGLRenderer {
+  const attempts: THREE.WebGLRendererParameters[] = [
+    { antialias: true, alpha: true, preserveDrawingBuffer: true },
+    { antialias: false, alpha: true, preserveDrawingBuffer: true },
+    { antialias: false, alpha: true },
+  ]
+  let last: unknown
+  for (const params of attempts) {
+    try {
+      return new THREE.WebGLRenderer(params)
+    } catch (e) {
+      last = e
+    }
+  }
+  throw last
+}
+
+/**
  * Builds the three.js scene, figure, camera controls and render loop for a
  * pattern animator, mounted into `el`. The imperative scene bookkeeping is
  * closured local state owned by this instance, so no React refs are needed.
  */
 export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHandle {
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: true,
-    preserveDrawingBuffer: true,
-  })
+  const renderer = createRenderer()
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   el.appendChild(renderer.domElement)
   renderer.domElement.style.touchAction = 'none'
