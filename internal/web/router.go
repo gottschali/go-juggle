@@ -50,6 +50,10 @@ type Deps struct {
 	// GIFs it fetched: set only when the server runs for development, and
 	// without them there are no dev routes.
 	DevReviewFile, DevGifCache string
+	// DevAccounts are the seeded logins the dev menu switches between
+	// (dev_login.go), by name: set only when the server runs for
+	// development, and without them there is no account switch.
+	DevAccounts map[string]DevAccount
 }
 
 type healthOutput struct {
@@ -95,6 +99,9 @@ func NewHandler(deps Deps) http.Handler {
 
 	if deps.DevReviewFile != "" {
 		registerDevRoutes(mux, deps.DevReviewFile, deps.DevGifCache)
+	}
+	if deps.DevAccounts != nil && deps.Queries != nil {
+		registerDevAccountRoute(mux, service.NewAuthService(deps.Queries), deps.DevAccounts)
 	}
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
