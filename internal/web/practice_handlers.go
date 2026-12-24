@@ -105,6 +105,8 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		Side:            handSideOptional(l.Side),
 		Prop:            propKindOptional(l.Prop),
 		DurationSeconds: pgNumeric(l.DurationSeconds),
+		PyramidRunID:    ID(l.PyramidRunID),
+		PyramidRow:      pgInt2Optional(l.PyramidRow),
 		CreatedAt:       Time(l.CreatedAt),
 		UpdatedAt:       Time(l.UpdatedAt),
 	}
@@ -426,6 +428,8 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 			Side:            handSide(b.Side),
 			Prop:            propKind(b.Prop),
 			DurationSeconds: b.DurationSeconds,
+			PyramidRunID:    b.PyramidRunID.UUID(),
+			PyramidRow:      b.PyramidRow,
 		}))
 	})
 

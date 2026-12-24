@@ -114,6 +114,8 @@ type planEntryBody struct {
 	IsLimit   *bool    `json:"isLimit" doc:"The bar is a budget to stay under rather than a target"`
 	Breached  *bool    `json:"breached" doc:"A limit that has been crossed"`
 	Done      bool     `json:"done" doc:"Ticked off: by hand, skipped, or its target reached"`
+	// Pyramid is the entry's pyramid (#556), null for none.
+	Pyramid *service.PyramidSettings `json:"pyramid"`
 
 	CompletedAt Time `json:"completedAt" nullable:"true"`
 	SkippedAt   Time `json:"skippedAt" nullable:"true"`
@@ -132,6 +134,7 @@ func toPlanEntryBody(v service.EntryView) planEntryBody {
 		Done:         v.Done,
 		CompletedAt:  Time(v.Item.CompletedAt),
 		SkippedAt:    Time(v.Item.SkippedAt),
+		Pyramid:      toPyramid(v.Item.Pyramid),
 	}
 	if v.Progress != nil {
 		p := *v.Progress
@@ -146,6 +149,14 @@ func toPlanEntryBody(v service.EntryView) planEntryBody {
 
 var respondPlanEntries = renderAll(toPlanEntryBody)
 
+func toPyramid(raw []byte) *service.PyramidSettings {
+	p, err := service.ParsePyramid(raw)
+	if err != nil {
+		return nil
+	}
+	return p
+}
+
 // newEntryBody is an entry to add to a plan or a template.
 type newEntryBody struct {
 	ID      NewID    `json:"id"`
@@ -154,6 +165,8 @@ type newEntryBody struct {
 	Note    *string  `json:"note,omitempty"`
 	Bar     *barBody `json:"bar,omitempty" doc:"This entry's own bar; omit to use the trick's criterion"`
 	Alarm   bool     `json:"alarm,omitempty" doc:"Only a total-duration bar can ring"`
+	// Pyramid sets the entry up as a pyramid (#556): only a trick entry.
+	Pyramid *service.PyramidSettings `json:"pyramid,omitempty"`
 }
 
 func (b newEntryBody) entry() service.PlanEntry {
@@ -163,6 +176,7 @@ func (b newEntryBody) entry() service.PlanEntry {
 		Note:    b.Note,
 		Bar:     b.Bar.toBar(),
 		Alarm:   b.Alarm,
+		Pyramid: b.Pyramid,
 	}
 }
 
@@ -238,6 +252,7 @@ type planService interface {
 	MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, after, before *pgtype.UUID) (dbgen.PlanItem, error)
 	SetEntryState(ctx context.Context, owner, itemID pgtype.UUID, completed, skipped *time.Time) (dbgen.PlanItem, error)
 	RemoveEntry(ctx context.Context, owner, itemID pgtype.UUID) error
+	SetEntryPyramid(ctx context.Context, owner, itemID pgtype.UUID, p *service.PyramidSettings) (dbgen.PlanItem, error)
 	ViewEntry(ctx context.Context, owner pgtype.UUID, item dbgen.PlanItem) (service.EntryView, error)
 }
 
@@ -439,6 +454,35 @@ func registerPlanRoutes(api huma.API, plans planService, criteria criterionServi
 	}) (*output[planEntryBody], error) {
 		user := currentUser(ctx)
 		item, err := plans.SetEntryState(ctx, user.ID, input.ID.UUID(), input.Body.CompletedAt, input.Body.SkippedAt)
+		return respondEntry(ctx, user.ID, item, err)
+	})
+
+	// A trick entry practised as a pyramid (#556): set up with the expert
+	// settings it keeps (an empty body takes every default), or taken away.
+	huma.Register(api, huma.Operation{
+		OperationID: "set-plan-entry-pyramid",
+		Method:      http.MethodPut,
+		Path:        "/practice-plan-entries/{id}/pyramid",
+		Summary:     "Practise a plan entry as a pyramid",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body service.PyramidSettings
+	}) (*output[planEntryBody], error) {
+		user := currentUser(ctx)
+		item, err := plans.SetEntryPyramid(ctx, user.ID, input.ID.UUID(), &input.Body)
+		return respondEntry(ctx, user.ID, item, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "delete-plan-entry-pyramid",
+		Method:      http.MethodDelete,
+		Path:        "/practice-plan-entries/{id}/pyramid",
+		Summary:     "Stop practising a plan entry as a pyramid",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[planEntryBody], error) {
+		user := currentUser(ctx)
+		item, err := plans.SetEntryPyramid(ctx, user.ID, input.ID.UUID(), nil)
 		return respondEntry(ctx, user.ID, item, err)
 	})
 

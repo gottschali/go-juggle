@@ -18,6 +18,8 @@ type planFixture struct {
 	plans    *PlanService
 	criteria *CriterionService
 	logs     *PracticeLogService
+	pyramids *PyramidService
+	tricks   *TrickService
 	owner    pgtype.UUID
 	trick    pgtype.UUID
 	ctx      context.Context
@@ -35,6 +37,8 @@ func newPlanFixture(t *testing.T) planFixture {
 		plans:    NewPlanService(pool, q, tricks),
 		criteria: NewCriterionService(q, tricks),
 		logs:     NewPracticeLogService(q, pool),
+		pyramids: NewPyramidService(pool, q),
+		tricks:   tricks,
 		owner:    user.ID,
 		trick:    trick.ID,
 		ctx:      ctx,

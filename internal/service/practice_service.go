@@ -512,6 +512,10 @@ type CreateLogParams struct {
 	// measured both ways (#203): what the user's own rate is read from.
 	// Nil for a log that measures one thing only.
 	DurationSeconds *float64
+	// PyramidRunID and PyramidRow say which pyramid run and row (0 the
+	// base) a made rep or a top run was logged in (#556); unset otherwise.
+	PyramidRunID pgtype.UUID
+	PyramidRow   *int16
 }
 
 // ErrInvalidLog wraps why a log's values were refused.
@@ -540,6 +544,9 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		return dbgen.PracticeLog{}, fmt.Errorf("%w: a log can name only one hand", ErrInvalidLog)
 	}
 	if _, err := readableTrick(ctx, s.q, owner, p.TrickID); err != nil {
+		return dbgen.PracticeLog{}, err
+	}
+	if err := checkLogPyramid(ctx, s.q, owner, p); err != nil {
 		return dbgen.PracticeLog{}, err
 	}
 	var session dbgen.PracticeSession
@@ -597,6 +604,8 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 			Side:            p.Side,
 			DurationSeconds: durationSeconds,
 			Prop:            p.Prop,
+			PyramidRunID:    p.PyramidRunID,
+			PyramidRow:      optionalInt2(p.PyramidRow),
 		})
 		if err != nil || session.Status != dbgen.SessionStatusActive || p.PerformedAt.Before(session.StartedAt.Time) {
 			return err

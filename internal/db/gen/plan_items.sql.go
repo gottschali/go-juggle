@@ -16,7 +16,7 @@ UPDATE plan_item
 SET session_id = $1, updated_at = $2, updated_by = $3
 WHERE session_id = $4 AND deleted_at IS NULL
   AND id = ANY($5::uuid[])
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
 `
 
 type CarryPlanItemsForwardParams struct {
@@ -68,6 +68,7 @@ func (q *Queries) CarryPlanItemsForward(ctx context.Context, arg CarryPlanItemsF
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Prop,
+			&i.Pyramid,
 		); err != nil {
 			return nil, err
 		}
@@ -80,9 +81,9 @@ func (q *Queries) CarryPlanItemsForward(ctx context.Context, arg CarryPlanItemsF
 }
 
 const createPlanItem = `-- name: CreatePlanItem :one
-INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, $15)
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
+INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop, pyramid)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, $15, $16)
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
 `
 
 type CreatePlanItemParams struct {
@@ -101,6 +102,7 @@ type CreatePlanItemParams struct {
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	CreatedBy  pgtype.UUID        `json:"created_by"`
 	Prop       NullPropKind       `json:"prop"`
+	Pyramid    []byte             `json:"pyramid"`
 }
 
 func (q *Queries) CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) (PlanItem, error) {
@@ -120,6 +122,7 @@ func (q *Queries) CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) 
 		arg.CreatedAt,
 		arg.CreatedBy,
 		arg.Prop,
+		arg.Pyramid,
 	)
 	var i PlanItem
 	err := row.Scan(
@@ -144,12 +147,13 @@ func (q *Queries) CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) 
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Prop,
+		&i.Pyramid,
 	)
 	return i, err
 }
 
 const getPlanItem = `-- name: GetPlanItem :one
-SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM plan_item WHERE id = $1 AND deleted_at IS NULL
+SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid FROM plan_item WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPlanItem(ctx context.Context, id pgtype.UUID) (PlanItem, error) {
@@ -177,6 +181,7 @@ func (q *Queries) GetPlanItem(ctx context.Context, id pgtype.UUID) (PlanItem, er
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Prop,
+		&i.Pyramid,
 	)
 	return i, err
 }
@@ -197,7 +202,7 @@ func (q *Queries) LastPlanItemPosition(ctx context.Context, sessionID pgtype.UUI
 }
 
 const listPlanItems = `-- name: ListPlanItems :many
-SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM plan_item
+SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid FROM plan_item
 WHERE session_id = $1 AND deleted_at IS NULL
 ORDER BY position
 `
@@ -236,6 +241,7 @@ func (q *Queries) ListPlanItems(ctx context.Context, sessionID pgtype.UUID) ([]P
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Prop,
+			&i.Pyramid,
 		); err != nil {
 			return nil, err
 		}
@@ -248,7 +254,7 @@ func (q *Queries) ListPlanItems(ctx context.Context, sessionID pgtype.UUID) ([]P
 }
 
 const listPlanItemsForSessions = `-- name: ListPlanItemsForSessions :many
-SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop FROM plan_item
+SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid FROM plan_item
 WHERE session_id = ANY($1::uuid[]) AND deleted_at IS NULL
 ORDER BY session_id, position
 `
@@ -286,6 +292,7 @@ func (q *Queries) ListPlanItemsForSessions(ctx context.Context, sessionIds []pgt
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Prop,
+			&i.Pyramid,
 		); err != nil {
 			return nil, err
 		}
@@ -343,7 +350,7 @@ func (q *Queries) LockPracticeSessionForLog(ctx context.Context, arg LockPractic
 const movePlanItem = `-- name: MovePlanItem :one
 UPDATE plan_item SET position = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
 `
 
 type MovePlanItemParams struct {
@@ -383,6 +390,7 @@ func (q *Queries) MovePlanItem(ctx context.Context, arg MovePlanItemParams) (Pla
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Prop,
+		&i.Pyramid,
 	)
 	return i, err
 }
@@ -410,7 +418,7 @@ UPDATE plan_item
 SET kind = 'trick', trick_id = $1,
     updated_at = $2, updated_by = $3
 WHERE id = $4 AND kind = 'review_slot' AND deleted_at IS NULL
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
 `
 
 type ResolveReviewSlotParams struct {
@@ -455,6 +463,57 @@ func (q *Queries) ResolveReviewSlot(ctx context.Context, arg ResolveReviewSlotPa
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Prop,
+		&i.Pyramid,
+	)
+	return i, err
+}
+
+const setPlanItemPyramid = `-- name: SetPlanItemPyramid :one
+UPDATE plan_item
+SET pyramid = $1, updated_at = $2, updated_by = $3
+WHERE id = $4 AND deleted_at IS NULL
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
+`
+
+type SetPlanItemPyramidParams struct {
+	Pyramid   []byte             `json:"pyramid"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	ID        pgtype.UUID        `json:"id"`
+}
+
+// Sets up an entry's pyramid, or with NULL takes it away.
+func (q *Queries) SetPlanItemPyramid(ctx context.Context, arg SetPlanItemPyramidParams) (PlanItem, error) {
+	row := q.db.QueryRow(ctx, setPlanItemPyramid,
+		arg.Pyramid,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	var i PlanItem
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Position,
+		&i.Kind,
+		&i.TrickID,
+		&i.Note,
+		&i.Metric,
+		&i.Stat,
+		&i.Comparator,
+		&i.Target,
+		&i.Side,
+		&i.Alarm,
+		&i.CompletedAt,
+		&i.SkippedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Prop,
+		&i.Pyramid,
 	)
 	return i, err
 }
@@ -464,7 +523,7 @@ UPDATE plan_item
 SET completed_at = $1, skipped_at = $2,
     updated_at = $3, updated_by = $4
 WHERE id = $5 AND deleted_at IS NULL
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
 `
 
 type SetPlanItemStateParams struct {
@@ -508,6 +567,7 @@ func (q *Queries) SetPlanItemState(ctx context.Context, arg SetPlanItemStatePara
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Prop,
+		&i.Pyramid,
 	)
 	return i, err
 }
@@ -533,7 +593,7 @@ UPDATE plan_item
 SET note = $2, metric = $3, stat = $4, comparator = $5, target = $6, side = $7, alarm = $8, prop = $11,
     updated_at = $9, updated_by = $10
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, prop, pyramid
 `
 
 type UpdatePlanItemParams struct {
@@ -590,6 +650,7 @@ func (q *Queries) UpdatePlanItem(ctx context.Context, arg UpdatePlanItemParams) 
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Prop,
+		&i.Pyramid,
 	)
 	return i, err
 }

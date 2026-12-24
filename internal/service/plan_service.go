@@ -164,6 +164,8 @@ type PlanEntry struct {
 	Bar *Bar
 	// Alarm rings when a duration gate's target is crossed.
 	Alarm bool
+	// Pyramid practises the entry as a pyramid; only a trick entry can.
+	Pyramid *PyramidSettings
 }
 
 func (e PlanEntry) validate() error {
@@ -190,6 +192,9 @@ func (e PlanEntry) validate() error {
 		if err := e.Bar.Validate(); err != nil {
 			return err
 		}
+	}
+	if e.Pyramid != nil && e.Kind != dbgen.PlanItemKindTrick {
+		return fmt.Errorf("%w: only a trick entry is practised as a pyramid", ErrInvalidPyramid)
 	}
 	if e.Alarm {
 		// Mirrors plan_item_alarm_duration, for a readable error.
@@ -233,8 +238,13 @@ func (s *PlanService) AddEntry(ctx context.Context, owner, planID, itemID pgtype
 	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, &params.Prop, e.Bar); err != nil {
 		return dbgen.PlanItem{}, err
 	}
+	pyramid, err := pyramidJSON(e.Pyramid)
+	if err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	params.Pyramid = pyramid
 	var item dbgen.PlanItem
-	err := inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
+	err = inAccountTx(ctx, s.db, s.q, owner, func(q *dbgen.Queries, _ pgx.Tx) error {
 		var err error
 		item, err = appendPlanItem(ctx, q, params)
 		return err
@@ -459,6 +469,9 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 	// skipped_at is retired: entries are no longer set aside (they move to
 	// Up next), so a row that still carries one counts like any other.
 	v := EntryView{Item: it, Done: it.CompletedAt.Valid}
+	// A pyramid entry is done when a run of it is (PyramidService.Save
+	// ticks it off), not at its first log or by a bar.
+	pyramid := len(it.Pyramid) > 0
 	if bar, ok := barFromItem(it); ok {
 		v.Bar, v.FromOverride = &bar, true
 	} else if c, ok := criteria[it.TrickID]; ok && it.TrickID.Valid {
@@ -468,7 +481,7 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 	if v.Bar == nil {
 		// Nothing to reach, so one log of the trick in this session is
 		// the work: a trick without a bar is done once it has been practised.
-		if !v.Done && it.TrickID.Valid {
+		if !v.Done && !pyramid && it.TrickID.Valid {
 			v.Done = hasSessionLog(stats, it.TrickID)
 		}
 		return v
@@ -481,7 +494,7 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 		progress.Met = false
 	}
 	v.Progress = &progress
-	if !v.Done {
+	if !v.Done && !pyramid {
 		v.Done = progress.Done()
 	}
 	if at, ok := RingsAt(v.Bar.Metric, v.Bar.Stat, it.Alarm && !v.Bar.bothHands(), v.Bar.Target); ok {

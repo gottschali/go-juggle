@@ -62,7 +62,7 @@ func (q *Queries) GetAchievementShare(ctx context.Context, token string) (Achiev
 }
 
 const logsThroughAchievement = `-- name: LogsThroughAchievement :many
-SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop, l.pyramid_run_id, l.pyramid_row
 FROM practice_log l
 JOIN practice_log source ON (source.trick_id, source.user_id) = (l.trick_id, l.user_id)
 WHERE source.id = $1 AND source.deleted_at IS NULL AND l.deleted_at IS NULL
@@ -100,6 +100,8 @@ func (q *Queries) LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([
 			&i.Side,
 			&i.DurationSeconds,
 			&i.Prop,
+			&i.PyramidRunID,
+			&i.PyramidRow,
 		); err != nil {
 			return nil, err
 		}
@@ -112,7 +114,7 @@ func (q *Queries) LogsThroughAchievement(ctx context.Context, id pgtype.UUID) ([
 }
 
 const logsThroughMarkedGoal = `-- name: LogsThroughMarkedGoal :many
-SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop, l.pyramid_run_id, l.pyramid_row
 FROM practice_log l
 JOIN goal g ON (g.trick_id, g.user_id) = (l.trick_id, l.user_id)
 WHERE g.id = $1 AND l.deleted_at IS NULL AND l.performed_at <= g.achieved_at
@@ -149,6 +151,8 @@ func (q *Queries) LogsThroughMarkedGoal(ctx context.Context, id pgtype.UUID) ([]
 			&i.Side,
 			&i.DurationSeconds,
 			&i.Prop,
+			&i.PyramidRunID,
+			&i.PyramidRow,
 		); err != nil {
 			return nil, err
 		}
