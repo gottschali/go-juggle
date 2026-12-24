@@ -353,6 +353,7 @@
       "offlinePendingChanges": "You are offline. {{pending}} changes will sync when you are back. Your practice is kept on this device until then.",
       "offlinePendingSync": "Offline, {{pending}} to sync",
       "offlinePracticeKept": "You are offline. Your practice is kept on this device until then.",
+      "practisedPyramid": "Practised a pyramid",
       "pausedSession": "Paused a session",
       "pendingSync": "{{pending}} to sync",
       "pendingSyncThey": "{{pending}} to sync. They go out in a moment.",

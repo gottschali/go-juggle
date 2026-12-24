@@ -207,6 +207,11 @@ export { CircleDashedIcon as ReviewSlotIcon } from '@phosphor-icons/react/dist/i
 export { RulerIcon as BarIcon } from '@phosphor-icons/react/dist/icons/Ruler'
 export { BellRingingIcon as AlarmIcon } from '@phosphor-icons/react/dist/icons/BellRinging'
 export { NoteIcon as PlanNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
+/** A plan entry practised as a pyramid (#556): many short runs up to one long one. */
+export { PyramidIcon } from './components/PyramidIcon'
+/** A pyramid rep made, and one dropped. */
+export { CheckIcon as MadeRepIcon } from '@phosphor-icons/react/dist/icons/Check'
+export { XIcon as DroppedRepIcon } from '@phosphor-icons/react/dist/icons/X'
 export { NoteIcon as ListNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
 /** Taken out of review, the way a banned account is out of the app. */
 export { ProhibitIcon as ExcludeIcon } from '@phosphor-icons/react/dist/icons/Prohibit'

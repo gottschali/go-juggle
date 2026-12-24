@@ -250,6 +250,10 @@ export type CriterionSuggestion = Omit<Schemas['CriterionSuggestionBody'], '$sch
 export type Plan = Schemas['PlanBody']
 export type PlanEntry = Schemas['PlanEntryBody']
 export type PlanEntryKind = PlanEntry['kind']
+/** A trick entry's pyramid (#556): the expert settings it keeps, the rest defaults (lib/pyramid). */
+export type PyramidSettings = Schemas['PyramidSettings']
+/** One pyramid practised in a session: its rows, base first, and every attempt at them. */
+export type PyramidRun = Schemas['PyramidRunBody']
 /** A reusable plan, stamped out into one when it is run. */
 export type PracticeTemplate = Schemas['TemplateBody']
 export type TemplateEntry = Schemas['TemplateEntryBody']

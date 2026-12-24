@@ -8,6 +8,7 @@ export type OutboxOp =
   | 'log.create'
   | 'log.update'
   | 'log.delete'
+  | 'pyramid.save'
 
 /**
  * A practice write, frozen when the user acted: ids and times are in the
@@ -23,7 +24,7 @@ export interface OutboxEntry {
   op: OutboxOp
   /** Relative to the API base, e.g. `practice-sessions/<id>/end`. */
   path: string
-  method: 'POST' | 'PATCH' | 'DELETE'
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   state: 'pending' | 'parked'
   error?: { status: number; detail: string }
