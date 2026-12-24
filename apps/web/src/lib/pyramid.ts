@@ -29,7 +29,7 @@ export interface PyramidSettings {
 }
 
 export const pyramidDefaults: Required<PyramidSettings> = {
-  startPercent: 0,
+  startPercent: 10,
   improvementPercent: 0,
   targetAccuracy: 80,
   roundToProps: false,
