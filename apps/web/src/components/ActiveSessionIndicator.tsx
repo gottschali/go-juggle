@@ -16,7 +16,7 @@ import { sessionHref, useActiveSession } from '../context/activeSession'
 import type { PracticeSession } from '../api/types'
 import { formatClock } from '../lib/duration'
 import { invalidateSessionEnd } from '../lib/invalidate'
-import { isPaused, practicedSeconds } from '../lib/practiceSession'
+import { clockTime, isPaused, practicedSeconds, sessionStatusLabel } from '../lib/practiceSession'
 import { EndSessionDialog } from './EndSessionDialog'
 import classes from './ActiveSessionIndicator.module.css'
 import { RemoveIcon } from '../icons'
@@ -32,9 +32,6 @@ function useNow(): number {
   }, [])
   return now
 }
-
-const clockTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 /** A session left running: no clock (it would only count idle hours), a call to set its end. */
 function ForgottenSession({
@@ -159,13 +156,7 @@ function RunningSession({ session }: { session: PracticeSession }) {
   const { t } = useTranslation()
   const now = useNow()
   const paused = isPaused(session)
-  const label = paused
-    ? t('practice.activeSessionIndicator.sessionPaused', {
-        clockTime: clockTime(session.pausedAt!),
-      })
-    : t('practice.activeSessionIndicator.sessionRunning', {
-        clockTime: clockTime(session.startedAt),
-      })
+  const label = sessionStatusLabel(session)
   const clock = formatClock(practicedSeconds(session, now))
   return (
     <Group gap={2} wrap="nowrap">
