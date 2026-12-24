@@ -1,8 +1,9 @@
 import type { PropType } from '@gojuggle/animator-three'
 import { Box, Flex } from '@mantine/core'
-import { useIntersection, useReducedMotion } from '@mantine/hooks'
+import { useIntersection } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useMotionGate } from '../hooks/useMotionGate'
 import { orbitColor } from '../lib/orbitColors'
 import {
   FIGURE,
@@ -158,8 +159,8 @@ if (typeof document !== 'undefined') {
 /**
  * A small animation of a siteswap, its balls and hands as dots and bars
  * (or its clubs and rings, simply drawn), for a card. It parses and builds the pattern only once the card scrolls
- * into view, moves only while in view, and stands still for reduced
- * motion. A pattern the animator cannot draw takes no space once that is
+ * into view, moves only while in view, and with reduced motion stands still
+ * until the pointer rests on it. A pattern the animator cannot draw takes no space once that is
  * known.
  */
 export function PatternPreview({
@@ -184,7 +185,7 @@ export function PatternPreview({
   const prop = previewProp(propType)
   const { ref, entry } = useIntersection<HTMLDivElement>({ rootMargin: '64px' })
   const visible = entry?.isIntersecting ?? false
-  const reducedMotion = useReducedMotion()
+  const { playing, hoverProps } = useMotionGate()
   const { data: model } = useQuery({
     ...(heights
       ? previewQueries.heights(heights, figure)
@@ -205,14 +206,14 @@ export function PatternPreview({
       frame: new Float64Array(2 * (model.orbits.length + 2)),
       spins: new Float64Array(model.orbits.length),
     }
-    draw(r, reducedMotion ? STILL_SECONDS : (SPEED * performance.now()) / 1000)
-    if (reducedMotion || !visible) return
+    draw(r, playing ? (SPEED * performance.now()) / 1000 : STILL_SECONDS)
+    if (!playing || !visible) return
     running.add(r)
     schedule()
     return () => {
       running.delete(r)
     }
-  }, [model, prop, figure, visible, reducedMotion])
+  }, [model, prop, figure, visible, playing])
 
   // Nothing to draw: give the space back rather than hold it empty.
   if (model === null) return null
@@ -231,7 +232,7 @@ export function PatternPreview({
   }
   const line = { stroke: 'var(--mantine-color-dimmed)', strokeLinecap: 'round' } as const
   return (
-    <Box ref={ref} w={size} h={size} style={{ flexShrink: 0 }} aria-hidden>
+    <Box ref={ref} w={size} h={size} style={{ flexShrink: 0 }} aria-hidden {...hoverProps}>
       {view ? (
         <svg
           ref={svgRef}
