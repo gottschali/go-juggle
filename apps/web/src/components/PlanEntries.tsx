@@ -12,7 +12,15 @@ import {
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { DoneIcon, ReviewSlotIcon, SortIcon, UndoIcon, UpNextIcon, ZenIcon } from '../icons'
+import {
+  DoneIcon,
+  PyramidIcon,
+  ReviewSlotIcon,
+  SortIcon,
+  UndoIcon,
+  UpNextIcon,
+  ZenIcon,
+} from '../icons'
 import { trickLabel } from '../api/tricks'
 import { fillReviewSlots, reviewQueries } from '../api/reviews'
 import {
@@ -36,6 +44,8 @@ import { CompletionProgress } from './CompletionProgress'
 import { useUpNextPlan } from '../hooks/useUpNextPlan'
 import { LogTrickButton } from './LogTrickButton'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
+import { PyramidPanel } from './PyramidPanel'
+import { PyramidSetupModal } from './PyramidSetupModal'
 import { ZenMode } from './ZenMode'
 import { useTranslation } from 'react-i18next'
 import { failedText } from '../lib/translationText'
@@ -171,6 +181,7 @@ function MoveToUpNextItem({
         // Only a bar of its own travels; the trick's own is read again there.
         bar: entry.fromOverride && entry.bar ? entry.bar : undefined,
         alarm: entry.alarm || undefined,
+        pyramid: entry.pyramid ?? undefined,
       })
       await deletePlanEntry(entry.id)
     },
@@ -190,6 +201,34 @@ function MoveToUpNextItem({
     >
       {move.isPending ? t('plans.moving') : t('plans.moveNext')}
     </Menu.Item>
+  )
+}
+
+/**
+ * A pyramid entry's mark beside its tick: in a running session it opens the
+ * pyramid under the entry, in a plan it says the entry is one.
+ */
+function PyramidToggle({ open, onToggle }: { open: boolean; onToggle?: () => void }) {
+  const { t } = useTranslation()
+  const label = !onToggle
+    ? t('plans.pyramid.isSet')
+    : open
+      ? t('plans.pyramid.closePanel')
+      : t('plans.pyramid.openPanel')
+  return (
+    <Tooltip label={label}>
+      <ActionIcon
+        variant={open ? 'light' : 'subtle'}
+        size="sm"
+        color={neutralColor}
+        aria-label={label}
+        aria-expanded={onToggle ? open : undefined}
+        onClick={onToggle}
+        disabled={!onToggle}
+      >
+        <PyramidIcon size={14} />
+      </ActionIcon>
+    </Tooltip>
   )
 }
 
@@ -329,6 +368,9 @@ export function PlanEntries({
   const rows = withProgress ? entries : entries.map((e) => ({ ...e, achieved: null }))
   const slots = emptySlots(entries)
   const [zen, setZen] = useState(false)
+  // The entry whose pyramid is being set up, and the one being practised.
+  const [pyramidSetup, setPyramidSetup] = useState<PlanEntry | null>(null)
+  const [openPyramid, setOpenPyramid] = useState<string | null>(null)
 
   const api: PlanEntryApi<PlanEntry> = {
     add: (input) => addPlanEntry(sessionId, input),
@@ -348,7 +390,20 @@ export function PlanEntries({
         {entry.alarm && entry.ringsAt !== null ? (
           <GateAlarm seconds={entry.remaining ?? entry.ringsAt} label={name} />
         ) : null}
-        {live && onLogTrick && entry.trickId ? (
+        {entry.pyramid && entry.trickId ? (
+          <PyramidToggle
+            open={live && openPyramid === entry.id}
+            onToggle={
+              live
+                ? () => setOpenPyramid(openPyramid === entry.id ? null : entry.id)
+                : editable
+                  ? () => setPyramidSetup(entry)
+                  : undefined
+            }
+          />
+        ) : null}
+        {/* While the pyramid is open its own buttons log the trick. */}
+        {live && onLogTrick && entry.trickId && openPyramid !== entry.id ? (
           <LogTrickButton trickName={name} onLog={() => onLogTrick?.(entry.trickId!)} />
         ) : null}
         {live ? <EntryTickButton entry={entry} sessionId={sessionId} /> : null}
@@ -366,10 +421,23 @@ export function PlanEntries({
         queryKey={queryKey}
         api={api}
         trailing={trailing}
-        entryMenuItems={
-          isUpNext
-            ? undefined
-            : (entry, done) => <MoveToUpNextItem entry={entry} sessionId={sessionId} done={done} />
+        entryMenuItems={(entry, done) => (
+          <>
+            {entry.kind === 'trick' ? (
+              <Menu.Item
+                leftSection={<PyramidIcon size={14} />}
+                onClick={() => setPyramidSetup(entry)}
+              >
+                {entry.pyramid ? t('plans.pyramid.change') : t('plans.pyramid.setUp')}
+              </Menu.Item>
+            ) : null}
+            {isUpNext ? null : <MoveToUpNextItem entry={entry} sessionId={sessionId} done={done} />}
+          </>
+        )}
+        below={(entry) =>
+          live && openPyramid === entry.id && entry.pyramid && entry.trick ? (
+            <PyramidPanel entry={entry} trick={entry.trick} sessionId={sessionId} />
+          ) : null
         }
         editable={editable}
         constraints={constraints}
@@ -384,6 +452,13 @@ export function PlanEntries({
         ) : null}
       </Group>
       {live ? <ZenMode sessionId={sessionId} opened={zen} onClose={() => setZen(false)} /> : null}
+      {pyramidSetup ? (
+        <PyramidSetupModal
+          entry={pyramidSetup}
+          sessionId={sessionId}
+          onClose={() => setPyramidSetup(null)}
+        />
+      ) : null}
     </Stack>
   )
 }

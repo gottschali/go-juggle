@@ -37,7 +37,9 @@ export const pyramidDefaults: Required<PyramidSettings> = {
 }
 
 /** The settings with every default filled in. */
-export const pyramidSettings = (s: PyramidSettings | null | undefined): Required<PyramidSettings> => ({
+export const pyramidSettings = (
+  s: PyramidSettings | null | undefined,
+): Required<PyramidSettings> => ({
   ...pyramidDefaults,
   ...Object.fromEntries(Object.entries(s ?? {}).filter(([, v]) => v !== undefined && v !== null)),
 })
@@ -90,8 +92,7 @@ export interface PyramidRunState {
   result: PyramidRowResult[]
 }
 
-const attemptsOf = (run: PyramidRunState, row: number): boolean[] =>
-  run.result[row]?.attempts ?? []
+const attemptsOf = (run: PyramidRunState, row: number): boolean[] => run.result[row]?.attempts ?? []
 
 /**
  * How many of a row's reps are done. By default every attempt counts, a
@@ -201,4 +202,14 @@ export function lowerTarget(settings: PyramidSettings | null | undefined): Pyram
       Math.round(improvementPercent - coachStep * 100),
     ),
   }
+}
+
+/** The settings as an entry stores them: only what differs from the defaults. */
+export function storedSettings(s: PyramidSettings): PyramidSettings {
+  return Object.fromEntries(
+    Object.entries(s).filter(
+      ([k, v]) =>
+        v !== undefined && v !== null && v !== pyramidDefaults[k as keyof PyramidSettings],
+    ),
+  )
 }
