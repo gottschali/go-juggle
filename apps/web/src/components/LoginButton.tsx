@@ -1,7 +1,8 @@
-import { Button, Modal, type ButtonProps } from '@mantine/core'
+import { Button, Divider, Modal, type ButtonProps } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { LoginForm, type LoginMode } from './LoginForm'
+import { StartGuestButton } from './StartGuestButton'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 
@@ -10,6 +11,8 @@ import i18next from 'i18next'
  * an account but have more to offer with one. The modal closes by itself
  * once the session exists. With `mode="register"` the form starts on
  * creating an account, for an invitation to sign up rather than back in.
+ * Below the form, a quiet way on without either: a guest account, kept in
+ * this browser (`StartGuestButton`).
  */
 export function LoginButton({
   label = i18next.t('common.logIn'),
@@ -30,6 +33,13 @@ export function LoginButton({
         title={mode === 'register' ? t('account.joinGoJuggle') : t('common.logIn')}
       >
         <LoginForm initialMode={mode} />
+        <Divider my="sm" />
+        <StartGuestButton
+          label={t('account.continueAsGuest')}
+          variant="subtle"
+          size="sm"
+          onStarted={close}
+        />
       </Modal>
     </>
   )

@@ -4,6 +4,7 @@
     "addAccount": "Add it to this account",
     "addEmailPassword": "Add an email to keep your practice and use it on other devices. Nothing you logged moves or is lost.",
     "alreadyAccount": "I already have an account",
+    "continueAsGuest": "Continue as guest",
     "createAccount": "Create account",
     "createAccountFailed": "Could not create account",
     "discard": "Discard it",
