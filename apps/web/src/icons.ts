@@ -123,6 +123,9 @@ export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/ico
 export { ArrowRightIcon as NextUpIcon } from '@phosphor-icons/react/dist/icons/ArrowRight'
 export { CheckIcon as SupportedIcon } from '@phosphor-icons/react/dist/icons/Check'
 export { XIcon as UnsupportedIcon } from '@phosphor-icons/react/dist/icons/X'
+/** A yes/no fact of a pattern, Prime: yes. */
+export { CheckIcon as YesIcon } from '@phosphor-icons/react/dist/icons/Check'
+export { XIcon as NoIcon } from '@phosphor-icons/react/dist/icons/X'
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
 export { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 export { InfoIcon as NoticeIcon } from '@phosphor-icons/react/dist/icons/Info'

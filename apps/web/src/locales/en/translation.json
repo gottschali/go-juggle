@@ -2615,10 +2615,13 @@
       "decomposition": "Decomposition",
       "dual": "Dual",
       "entry": "Entry",
+      "excitedEntryExit": "<term>Excited</term>: enter with <throws>{{entry}}</throws>, exit with <throws>{{exit}}</throws>",
       "exit": "Exit",
       "findCompatiblePatterns": "Find the compatible patterns",
       "full": "Full",
+      "fullShort": "full",
       "graphLarge": "This graph is large",
+      "groundStateNoEntry": "<term>Ground state</term>: no entry or exit needed",
       "info": "siteswap info",
       "invalid": "Invalid",
       "inverse": "Inverse",
@@ -2627,6 +2630,7 @@
       "jugglingCards": "Juggling cards",
       "ladderDiagram": "Ladder diagram",
       "maxHeightNa": "max height {{na_ize}}",
+      "no": "No",
       "naIzeProps": "{{na_ize}} props",
       "noStateGraphMultiplex": "State graph is not available for multiplex patterns.",
       "noStateGraphPolyrhythm": "State graph is not available for polyrhythms.",
@@ -2657,7 +2661,8 @@
       "tricksLength": "In your tricks ({{length}})",
       "vanillaNotation": "Vanilla",
       "writtenAs": "Written as {{notation}}",
-      "writtenIn": "Notation"
+      "writtenIn": "Notation",
+      "yes": "Yes"
     },
     "matrix": {
       "cellsShowValues": "Cells show the values reduced modulo the period (Probert's validity check).",

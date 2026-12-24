@@ -37,10 +37,70 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A pattern as it is usually written: 531's properties, states, decomposition and orbits. */
+/**
+ * A ground state pattern as it is usually written, 531: it starts from the
+ * cascade, its counts at a glance, then its orbits and states.
+ */
 export const Normalized: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByText('Normalized')).not.toBeInTheDocument()
+    await expect(canvas.getByText(/no entry or exit needed/)).toBeInTheDocument()
+    await expect(canvas.getByRole('img', { name: 'Yes' })).toBeInTheDocument()
+  },
+}
+
+/** An excited pattern, 51: the first line says the throws that get in and out of it. */
+export const Excited: Story = {
+  args: {
+    info: {
+      ...exampleInfo,
+      notation: '51',
+      period: 2,
+      is_excited: true,
+      entry: '4',
+      exit: '2',
+      states: ['1101', '10101'],
+      composition: ['51'],
+      site_orbits: ['51'],
+      inverse: '51',
+      dual: '51',
+      slides: ['(4x,2x)'],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/enter with/)).toHaveTextContent(
+      'Excited: enter with 4, exit with 2',
+    )
+  },
+}
+
+/** A composite pattern, 51414 (51 and 414): the decomposition shows only then. */
+export const Composite: Story = {
+  args: {
+    info: {
+      ...exampleInfo,
+      notation: '51414',
+      period: 5,
+      max_height: 5,
+      is_prime: false,
+      states: ['1101', '10101', '1101', '1011', '111'],
+      composition: ['51', '414'],
+      site_orbits: ['5', '41', '41'],
+      full_period: 10,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Decomposition')).toBeInTheDocument()
+    await expect(canvas.getByRole('img', { name: 'No' })).toBeInTheDocument()
+  },
+}
+
+/** In a Markdown embed (` ```siteswap-info `): the main facts as a plain list. */
+export const Embed: Story = {
+  args: { details: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+    await expect(canvas.getByText('Ground state')).toBeInTheDocument()
   },
 }
 
@@ -175,7 +235,8 @@ export const SlideToAsync: Story = {
       slides: ['3', '51'],
     },
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Show more' }))
     const row = within(canvas.getByText('Slide to async').closest('div')!)
     await expect(row.getByRole('link', { name: '3' })).toHaveAttribute(
       'href',

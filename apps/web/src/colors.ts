@@ -91,6 +91,10 @@ export const validTextColor: MantineColor = 'green.7'
 export const invalidColor: MantineColor = 'orange'
 /** A yes in a table of properties (prime, excited, ...). */
 export const yesColor: MantineColor = 'green'
+/** A ground state pattern, which starts from the base pattern. */
+export const groundStateColor: MantineColor = 'green'
+/** An excited pattern, which needs throws to get in and out. */
+export const excitedColor: MantineColor = 'orange'
 /** A prime pattern (one that visits no state twice). */
 export const primeColor: MantineColor = 'teal'
 /** A composite pattern, the opposite of prime. */
