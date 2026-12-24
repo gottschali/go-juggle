@@ -14,6 +14,7 @@ import { usePractice, type PracticeClip } from '../lib/practice/usePractice'
 import { strokesImage, usePaint } from '../lib/practice/usePaint'
 import { useReplay } from '../lib/practice/useReplay'
 import { BufferMeter, CameraChoice, VideoPracticeSettings } from './VideoPracticeSettings'
+import { ShortcutHint } from './ShortcutHint'
 import { StopButton, VideoStage } from './VideoStage'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
@@ -242,14 +243,16 @@ export function VideoPracticePanel({
                   <Button size="compact-md" leftSection={<AnalyseIcon />} onClick={analyse}>
                     {t('video.analyse')}
                   </Button>
-                  <Button
-                    size="compact-md"
-                    color={recordingColor}
-                    leftSection={<PlayIcon />}
-                    onClick={resume}
-                  >
-                    {t('common.backLive')}
-                  </Button>
+                  <ShortcutHint shortcut="Enter">
+                    <Button
+                      size="compact-md"
+                      color={recordingColor}
+                      leftSection={<PlayIcon />}
+                      onClick={resume}
+                    >
+                      {t('common.backLive')}
+                    </Button>
+                  </ShortcutHint>
                 </>
               ),
             }
@@ -280,12 +283,7 @@ export function VideoPracticePanel({
       )}
 
       {phase === 'live' && !fullscreen && (
-        <StopButton
-          onClick={() => void practice.stop()}
-          h={72}
-          fz={22}
-          hint={phone ? undefined : 'Space'}
-        />
+        <StopButton onClick={() => void practice.stop()} h={72} fz={22} shortcut="Space" />
       )}
 
       {phase === 'stopped' && (
@@ -423,9 +421,11 @@ function ClipPanel({
       </Stack>
       <Divider />
       <Stack gap={6}>
-        <Button variant="default" leftSection={<PlayIcon />} onClick={onResume}>
-          {t('common.backLive')}
-        </Button>
+        <ShortcutHint shortcut="Enter">
+          <Button variant="default" leftSection={<PlayIcon />} onClick={onResume}>
+            {t('common.backLive')}
+          </Button>
+        </ShortcutHint>
         <Text size="xs" c="dimmed">
           {t('video.practice.recordingNeverStopped')} {span(keep)}.
         </Text>
