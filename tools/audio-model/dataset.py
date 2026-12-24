@@ -90,11 +90,16 @@ def db(gain_db: float) -> float:
     return 10 ** (gain_db / 20)
 
 
+# synthetic_idle's levels were chosen when pink_noise was peak-normalised, which
+# left it about this much louder in peak than in RMS.
+PEAK_TO_RMS = 3.0
+
+
 def pink_noise(n: int, rng: np.random.Generator) -> np.ndarray:
     spectrum = np.fft.rfft(rng.standard_normal(n))
     spectrum /= np.sqrt(np.maximum(np.arange(len(spectrum)), 1))
     x = np.fft.irfft(spectrum, n)
-    return (x / (np.abs(x).max() + 1e-9)).astype(np.float32)
+    return (x / rms(x)).astype(np.float32)  # unit RMS, so a level in dB is a level
 
 
 class Speech:
@@ -128,13 +133,13 @@ def synthetic_idle(kind: int, seconds: float, rng: np.random.Generator) -> np.nd
         x = floor
     elif kind == 1:  # steady broadband noise, drifting in level
         level = db(rng.uniform(-45, -20)) * (1 + 0.5 * np.sin(2 * np.pi * rng.uniform(0.05, 0.3) * t))
-        x = floor + level * pink_noise(n, rng)
+        x = floor + level * pink_noise(n, rng) / PEAK_TO_RMS
     elif kind == 2:  # mains hum and a whine
         x = floor + db(rng.uniform(-40, -20)) * (
             np.sin(2 * np.pi * 50 * t) + 0.5 * np.sin(2 * np.pi * 150 * t)
         ) + db(rng.uniform(-50, -30)) * np.sin(2 * np.pi * rng.uniform(300, 4000) * t)
     else:  # knocks and thumps at irregular, mostly long, intervals
-        x = floor + db(rng.uniform(-50, -30)) * pink_noise(n, rng)
+        x = floor + db(rng.uniform(-50, -30)) * pink_noise(n, rng) / PEAK_TO_RMS
         at = rng.uniform(0.5, 3.0)
         while at < seconds - 0.5:
             length = int(rng.uniform(0.02, 0.25) * SAMPLE_RATE)
@@ -156,6 +161,10 @@ def fade(x: np.ndarray, seconds: float = 0.03) -> np.ndarray:
     return x
 
 
+# A stretch of juggling shorter than this is not cut into made-up sessions.
+MIN_SPLICE_RUN_SEC = 0.8
+
+
 def splice(
     clean: np.ndarray,
     spans: dict[str, list[list[float]]],
@@ -172,16 +181,23 @@ def splice(
     than only whether there is juggling somewhere nearby.
     """
     samples = lambda seconds: int(seconds * SAMPLE_RATE)
-    runs = [(a + 0.2, b - 0.2) for a, b in spans["juggling"] if b - a > 2.0]
+    runs = [(a + 0.2, b - 0.2) for a, b in spans["juggling"] if b - a > MIN_SPLICE_RUN_SEC]
     idles = [(a, b) for a, b in spans.get("idle", []) if b - a > 1.0]
     level = rms(np.concatenate([clean[samples(a) : samples(b)] for a, b in runs]))
+    # The recording's own noise floor, so a catch pasted into a pause does not
+    # step the background up and down around itself.
+    if idles:
+        floor = rms(np.concatenate([clean[samples(a) : samples(b)] for a, b in idles]))
+    else:
+        blocks = clean[: len(clean) // 800 * 800].reshape(-1, 800)
+        floor = float(np.percentile(np.sqrt((blocks.astype(np.float64) ** 2).mean(axis=1)), 5)) + 1e-9
 
     def stray_catches(seconds: float) -> np.ndarray:
         """The recording's own catches, but only one or two at a time with
         seconds between them: what a dropped ball, a pick-up or a single
         throw sounds like. Catch sounds alone are not juggling; a run is."""
         n = samples(seconds)
-        out = synthetic_idle(0, seconds, rng)
+        out = (floor * rng.standard_normal(n)).astype(np.float32)
         at = rng.uniform(0.2, 2.0)
         while at < seconds - 0.5:
             a, b = runs[rng.integers(len(runs))]
@@ -197,11 +213,13 @@ def splice(
         kind = rng.integers(7)
         if kind >= 5:
             return stray_catches(seconds)
-        if kind == 0 and idles:  # the recording's own room between runs
-            a, b = idles[rng.integers(len(idles))]
-            own = clean[samples(a) : samples(b)]
-            start = rng.integers(0, max(1, len(own) - n))
-            return np.resize(own[start : start + n], n)
+        # The recording's own room between runs, from a pause long enough to
+        # fill this one: repeating a short one would click at every repeat.
+        fits = [(a, b) for a, b in idles if b - a >= seconds]
+        if kind == 0 and fits:
+            a, b = fits[rng.integers(len(fits))]
+            start = a + rng.uniform(0, b - a - seconds)
+            return clean[samples(start) : samples(start) + n]
         if kind == 1 and speakers:
             talk = speech.clip(n, rng, speakers)
             return talk * (level / rms(talk)) * db(-rng.uniform(0, 15))
@@ -238,7 +256,7 @@ def splice(
     # simply the moment the background changes.
     under = rng.integers(4)
     if under == 0:
-        session = session + level * db(-rng.uniform(8, 25)) * pink_noise(len(session), rng) * 3
+        session = session + level * db(-rng.uniform(8, 25)) * pink_noise(len(session), rng)
     elif under == 1 and speakers:
         talk = speech.clip(len(session), rng, speakers)
         session = session + talk * (level / rms(talk)) * db(-rng.uniform(5, 20))
@@ -328,7 +346,7 @@ def load(seed: int = 0) -> list[Recording]:
         # The same recording through a quieter or louder microphone, with
         # broadband noise under it.
         noisy = clean * db(rng.uniform(-18, 6))
-        noisy = noisy + rms(noisy) * db(-rng.uniform(5, 20)) * pink_noise(len(clean), rng) * 3
+        noisy = noisy + rms(noisy) * db(-rng.uniform(5, 20)) * pink_noise(len(clean), rng)
         pcm[name + "#noise"] = np.clip(noisy, -1, 1).astype(np.float32)
         meta[name + "#noise"] = (name, file_spans, False)
 
@@ -340,7 +358,7 @@ def load(seed: int = 0) -> list[Recording]:
             meta[name + "#speech"] = (name, file_spans, False)
 
         # Made-up sessions cut from it, one per 25 s of its juggling.
-        juggling = sum(b - a for a, b in file_spans["juggling"] if b - a > 2.0)
+        juggling = sum(b - a for a, b in file_spans["juggling"] if b - a > MIN_SPLICE_RUN_SEC)
         for i in range(min(40, int(np.ceil(juggling / 25)))):
             session, session_spans = splice(clean, file_spans, rng, speech, mixers)
             pcm[f"{name}#splice{i}"] = session

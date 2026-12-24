@@ -99,7 +99,16 @@ def motion(args: argparse.Namespace) -> None:
     """
     path = Path(args.recording)
     x, y, w, h = (float(v) for v in args.box.split(":"))
-    fps, width, height = 15, 150, int(150 * h / w) // 2 * 2
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    video_w, video_h = (int(v) for v in probe.strip().split(",")[:2])
+    # The box is in fractions of the frame, so its shape in pixels depends on the video's.
+    fps, width = 15, 150
+    height = max(2, int(width * h * video_h / (w * video_w)) // 2 * 2)
     crop = f"crop=iw*{w}:ih*{h}:iw*{x}:ih*{y},scale={width}:{height},format=gray"
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={fps},{crop}", "-f", "rawvideo", "-"],
