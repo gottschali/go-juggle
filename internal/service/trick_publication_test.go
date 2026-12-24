@@ -135,6 +135,22 @@ func TestPublishTrickValidatesNamesAndVariations(t *testing.T) {
 	assert.Equal(t, 3, events, "only successful publications consume slots")
 }
 
+func TestPublishTrickNamedBySiteswapTakesThatSiteswap(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	s := NewTrickService(q, pool)
+	createTestCommunity(t, q)
+	author := createTestUser(t, q)
+	// Saved while the siteswap lookup failed: a pattern name, no siteswap.
+	trick := must.OK(s.Create(ctx, author.ID, newTestUUID(t), named("752574")))(t)
+	require.False(t, trick.SiteswapID.Valid)
+	assert.Empty(t, must.OK(s.PreviewPublication(ctx, author, trick.ID))(t).Name)
+
+	published := must.OK(s.Publish(ctx, author, trick.ID, "752574", ""))(t)
+	assert.False(t, published.Name.Valid)
+	assert.Equal(t, "747525", must.OK(q.GetSiteswap(ctx, published.SiteswapID))(t).Notation)
+}
+
 func TestPublishTrickSerializesTheRollingAccountLimit(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()
