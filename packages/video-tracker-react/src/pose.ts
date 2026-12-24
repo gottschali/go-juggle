@@ -90,11 +90,11 @@ export async function createPoseEstimator(assets: PoseAssets): Promise<PoseEstim
           : undefined
       for (const hand of ['left', 'right'] as const) {
         // The wrist and the knuckles of the little and index finger: their
-        // middle is the palm, where a ball is held.
-        const points = HANDS[hand].map(at)
-        const wrist = points[0]
-        if (!wrist) continue
-        const seen = points.filter((p) => p !== undefined)
+        // middle is the palm, where a ball is held. Whichever of them are
+        // seen will do; a wrist hidden by the ball or a sleeve is no reason
+        // to lose the hand.
+        const seen = HANDS[hand].map(at).filter((p) => p !== undefined)
+        if (seen.length === 0) continue
         frame[hand] = {
           x: seen.reduce((sum, p) => sum + p.x, 0) / seen.length,
           y: seen.reduce((sum, p) => sum + p.y, 0) / seen.length,

@@ -34,7 +34,9 @@ export class GravityObserver {
       return
     }
     this.window.push({ t, y })
-    while (this.window.length > 0 && t - this.window[0].t > this.windowSec * 1.5)
+    // Keeps at least the five points a fit needs: at 22 frames a second or
+    // fewer, five frames are wider than the age limit and would never stay.
+    while (this.window.length > 5 && t - this.window[0].t > this.windowSec * 1.5)
       this.window.shift()
     const span = t - this.window[0].t
     if (this.window.length < 5 || span < this.windowSec) return
@@ -49,14 +51,19 @@ export class GravityObserver {
     if (this.samples.length > this.maxSamples) this.samples.shift()
   }
 
-  /** The most probable gravity given the prior and what the ball has shown so far. */
-  estimate(prior: number, priorSigma: number): number {
-    if (this.samples.length === 0) return prior
+  /**
+   * The most probable gravity given the prior and what the ball has shown so
+   * far, as a measurement to filter with. Undefined when there is none to
+   * give: before any sample the estimate is only the prior, and for a few
+   * frames after one it is the same peak again, neither of which is news.
+   */
+  estimate(prior: number, priorSigma: number): number | undefined {
+    if (this.samples.length === 0) return undefined
     // A few new samples among dozens barely move the peak, and finding it
     // is the costliest thing the tracker does per frame.
     const { last } = this
     if (last && last.prior === prior && last.priorSigma === priorSigma && this.fresh < 4) {
-      return last.value
+      return undefined
     }
     const bandwidth = 0.1 * prior
     let best = prior
