@@ -62,6 +62,11 @@ trick you take out of the review stays out, even when you practise it.
   minutes, or the other hand's logs for a one-sided bar) leaves the trick
   ungraded rather than counting it as a miss.
 
+## Pyramids
+
+A trick entry can be practised as a [pyramid](/help/pyramid): many short
+runs at the base, one long run at the top, logged as you go.
+
 ## Constraints
 
 A plan or a session can keep to **constraints**, such as at most five
