@@ -4,11 +4,71 @@ import { useTranslation } from 'react-i18next'
 import { accentColor, dangerColor, neutralColor } from '../colors'
 import { SplitMoveIcon, WarningIcon } from '../icons'
 import { clock, span } from '../lib/practice/format'
+import { isRunRange } from '../lib/practice/runs'
+import type { Range } from '../lib/practice/useReplay'
 
-/** The whole seconds a run covers, as the stage's range takes them. */
-const secondsOf = (run: JugglingRun, duration: number): [number, number] => {
-  const start = Math.max(0, Math.floor(run.start))
-  return [start, Math.min(Math.ceil(duration), Math.max(start + 1, Math.ceil(run.end)))]
+/**
+ * The runs found in a video, one button each: picking one makes it the
+ * clip's range. The range's handles still move its start and end after.
+ */
+export function RunChips({
+  runs,
+  duration,
+  range,
+  onSelect,
+}: {
+  runs: JugglingRun[]
+  duration: number
+  range: Range
+  onSelect: (run: JugglingRun) => void
+}) {
+  const { t } = useTranslation()
+  if (runs.length === 0) {
+    return (
+      <Text size="xs" c="dimmed">
+        {t('video.runs.noneFound')}
+      </Text>
+    )
+  }
+  return (
+    <Group gap={6}>
+      {runs.map((run, i) => {
+        const picked = isRunRange(run, duration, range)
+        return (
+          <Button
+            key={run.start}
+            size="compact-xs"
+            variant={picked ? 'filled' : 'light'}
+            color={picked ? accentColor : neutralColor}
+            aria-pressed={picked}
+            onClick={() => onSelect(run)}
+          >
+            {t('video.runs.run', {
+              index: i + 1,
+              start: clock(run.start),
+              length: span(run.end - run.start),
+            })}
+          </Button>
+        )
+      })}
+    </Group>
+  )
+}
+
+/** While runs are looked for, how far along; when it failed, why. */
+export function RunScanStatus({ finder }: { finder: RunFinderState }) {
+  const { t } = useTranslation()
+  if (finder.status === 'scanning') {
+    return <Progress value={finder.progress * 100} aria-label={t('video.runs.scanProgress')} />
+  }
+  if (finder.status === 'error') {
+    return (
+      <Alert color={dangerColor} icon={<WarningIcon />} title={t('video.runs.scanFailed')}>
+        {finder.error}
+      </Alert>
+    )
+  }
+  return null
 }
 
 /**
@@ -21,18 +81,16 @@ export function VideoRunSegments({
   range,
   disabled,
   onScan,
-  onSelectRange,
+  onSelect,
 }: {
   finder: RunFinderState
   duration: number
-  range: readonly [number, number]
+  range: Range
   disabled?: boolean
   onScan: () => void
-  onSelectRange: (start: number, end: number) => void
+  onSelect: (run: JugglingRun) => void
 }) {
   const { t } = useTranslation()
-  const runs = finder.result?.runs ?? []
-
   return (
     <Stack gap="xs" mt="xs">
       <Group gap="xs">
@@ -54,43 +112,15 @@ export function VideoRunSegments({
           </Tooltip>
         )}
       </Group>
-      {finder.status === 'scanning' && (
-        <Progress value={finder.progress * 100} aria-label={t('video.runs.scanProgress')} />
+      <RunScanStatus finder={finder} />
+      {finder.status === 'done' && (
+        <RunChips
+          runs={finder.result?.runs ?? []}
+          duration={duration}
+          range={range}
+          onSelect={onSelect}
+        />
       )}
-      {finder.status === 'error' && (
-        <Alert color={dangerColor} icon={<WarningIcon />} title={t('video.runs.scanFailed')}>
-          {finder.error}
-        </Alert>
-      )}
-      {finder.status === 'done' &&
-        (runs.length === 0 ? (
-          <Text size="xs" c="dimmed">
-            {t('video.runs.noneFound')}
-          </Text>
-        ) : (
-          <Group gap={6}>
-            {runs.map((run, i) => {
-              const [start, end] = secondsOf(run, duration)
-              const picked = range[0] === start && range[1] === end
-              return (
-                <Button
-                  key={run.start}
-                  size="compact-xs"
-                  variant={picked ? 'filled' : 'light'}
-                  color={picked ? accentColor : neutralColor}
-                  aria-pressed={picked}
-                  onClick={() => onSelectRange(start, end)}
-                >
-                  {t('video.runs.run', {
-                    index: i + 1,
-                    start: clock(run.start),
-                    length: span(run.end - run.start),
-                  })}
-                </Button>
-              )
-            })}
-          </Group>
-        ))}
     </Stack>
   )
 }

@@ -24,7 +24,7 @@ import {
   StopIcon,
 } from '../icons'
 import { paintColors, recordingColor } from '../colors'
-import type { ClipCrop } from '@gojuggle/video-tracker-react'
+import type { ClipCrop, JugglingRun } from '@gojuggle/video-tracker-react'
 import { clock, rangeText } from '../lib/practice/format'
 import { isCropped, MIN_CROP, shownCrop } from '../lib/practice/crop'
 import { drawStrokes, type Paint } from '../lib/practice/usePaint'
@@ -212,6 +212,8 @@ export interface StageProps {
     trimRow?: boolean
     /** What else the clip row of the controls holds: save, analyse, back to live. */
     clipRow?: ReactNode
+    /** The runs of juggling found in the video, marked on the timeline. */
+    runs?: JugglingRun[]
     /** Told when the video knows its size and length. */
     onMetadata?: (video: HTMLVideoElement) => void
   }
@@ -441,6 +443,7 @@ export function VideoStage({
         duration={replay.duration}
         thumbs={replay.thumbs}
         count={phone ? 6 : 12}
+        runs={replay.runs}
         onVideo={onVideo}
       />
       <div className={classes.transport}>

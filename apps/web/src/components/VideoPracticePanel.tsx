@@ -1,7 +1,12 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Anchor, Modal, Button, Divider, Paper, Stack, Text } from '@mantine/core'
 import { ClipExportModal } from './ClipExportModal'
-import { exportClip } from '@gojuggle/video-tracker-react'
+import {
+  exportClip,
+  useRunFinder,
+  type JugglingRun,
+  type RunFinderState,
+} from '@gojuggle/video-tracker-react'
 import { AnalyseIcon, CameraIcon, DownloadIcon, PlayIcon, WarningIcon } from '../icons'
 import { dangerColor, recordingColor, warningColor } from '../colors'
 import { useIsMobile } from '../hooks/useIsMobile'
@@ -10,10 +15,13 @@ import { useFullscreen } from '../lib/practice/fullscreen'
 import { runReplayAction, usePracticeKeys, type PracticeAction } from '../lib/practice/keys'
 import { isCropped } from '../lib/practice/crop'
 import { clockWhole, rangeText, span, stamp } from '../lib/practice/format'
+import { POSE } from '../lib/practice/pose'
+import { runRange } from '../lib/practice/runs'
 import { usePractice, type PracticeClip } from '../lib/practice/usePractice'
 import { strokesImage, usePaint } from '../lib/practice/usePaint'
 import { useReplay } from '../lib/practice/useReplay'
 import { BufferMeter, CameraChoice, VideoPracticeSettings } from './VideoPracticeSettings'
+import { RunChips, RunScanStatus } from './VideoRunSegments'
 import { StopButton, VideoStage } from './VideoStage'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
@@ -53,6 +61,28 @@ export function VideoPracticePanel({
     }
     setCropEditingState(on)
   }
+  const runs = useRunFinder()
+  const { scan, reset: resetRuns } = runs
+  // The runs of each replay are looked for as soon as it is stopped on, in
+  // a video of its own so the one played back is left alone; back to live
+  // stops looking.
+  const stoppedUrl = phase === 'stopped' ? practice.replay?.url : undefined
+  const stoppedBlob = practice.replay?.blob
+  useEffect(() => {
+    if (!stoppedUrl || !stoppedBlob) return
+    const video = document.createElement('video')
+    video.muted = true
+    video.preload = 'auto'
+    video.src = stoppedUrl
+    scan(video, { pose: POSE, file: stoppedBlob })
+    return () => {
+      resetRuns()
+      video.removeAttribute('src')
+      video.load()
+    }
+  }, [stoppedUrl, stoppedBlob, scan, resetRuns])
+  const selectRun = (run: JugglingRun) =>
+    replay.select(runRange(run, practice.replay?.duration ?? 0))
   const [saving, setSaving] = useState(false)
   const [clip, setClip] = useState<File>()
   const [saveError, setSaveError] = useState<string>()
@@ -227,6 +257,7 @@ export function VideoPracticePanel({
               src: frozen.url,
               duration: frozen.duration,
               thumbs: frozen.thumbs,
+              runs: runs.result?.runs,
               clipRow: (
                 <>
                   <Button
@@ -293,6 +324,8 @@ export function VideoPracticePanel({
           range={replay.range}
           duration={practice.replay?.duration ?? 0}
           keep={practice.keep}
+          runs={runs}
+          onRun={selectRun}
           saving={saving}
           onStartHere={replay.startHere}
           onEndHere={replay.endHere}
@@ -365,6 +398,8 @@ function ClipPanel({
   range,
   duration,
   keep,
+  runs,
+  onRun,
   saving,
   onStartHere,
   onEndHere,
@@ -376,6 +411,8 @@ function ClipPanel({
   range: readonly [number, number]
   duration: number
   keep: number
+  runs: RunFinderState
+  onRun: (run: JugglingRun) => void
   saving: boolean
   onStartHere: () => void
   onEndHere: () => void
@@ -411,6 +448,22 @@ function ClipPanel({
               {t('video.practice.select')} {span(Math.round(duration))}
             </Anchor>
           </div>
+          {runs.status !== 'idle' && (
+            <>
+              <Text size="sm" fw={600}>
+                {t('video.runs.title')}
+              </Text>
+              <RunScanStatus finder={runs} />
+              {runs.status === 'done' && (
+                <RunChips
+                  runs={runs.result?.runs ?? []}
+                  duration={duration}
+                  range={range}
+                  onSelect={onRun}
+                />
+              )}
+            </>
+          )}
         </Stack>
       </Paper>
       <Stack gap="xs">

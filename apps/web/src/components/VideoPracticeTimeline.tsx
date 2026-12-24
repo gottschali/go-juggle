@@ -1,6 +1,8 @@
 import { useRef, type PointerEvent } from 'react'
+import type { JugglingRun } from '@gojuggle/video-tracker-react'
 import type { Replay } from '../lib/practice/useReplay'
-import { span } from '../lib/practice/format'
+import { clock, span } from '../lib/practice/format'
+import { isRunRange, runRange } from '../lib/practice/runs'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
 
@@ -11,22 +13,27 @@ type Drag = 'head' | 'start' | 'end'
  * picture: the stretch kept is framed in blue with a handle at each end
  * (they snap to whole seconds, where the video can be cut), the rest is
  * dimmed, and a white line is the playhead. Pressing the strip moves the
- * head; dragging a handle moves the start or the end.
+ * head; dragging a handle moves the start or the end. The runs of juggling
+ * found in it, when they are, are marked under the strip: pressing one
+ * makes it the range.
  */
 export function VideoPracticeTimeline({
   replay,
   duration,
   thumbs,
   count,
+  runs,
   onVideo = true,
 }: {
-  replay: Pick<Replay, 'range' | 'head' | 'scrub' | 'setRange'>
+  replay: Pick<Replay, 'range' | 'head' | 'scrub' | 'setRange' | 'select'>
   /** The whole replay, seconds. */
   duration: number
   /** Image addresses of the strip's pictures, in order; empty while they are made. */
   thumbs: string[]
   /** How many tiles the strip has. */
   count: number
+  /** The runs of juggling found in the replay. */
+  runs?: JugglingRun[]
   /** Whether it sits on the picture (full screen) rather than on the page. */
   onVideo?: boolean
 }) {
@@ -129,6 +136,31 @@ export function VideoPracticeTimeline({
         </div>
         <div className={classes.playhead} style={{ left: pct(head) }} />
       </div>
+      {runs && runs.length > 0 && (
+        <div className={onVideo ? `${classes.runLane} ${classes.runLaneOnVideo}` : classes.runLane}>
+          {runs.map((run, i) => {
+            const [start, end] = runRange(run, duration)
+            const picked = isRunRange(run, duration, range)
+            const label = t('video.runs.run', {
+              index: i + 1,
+              start: clock(run.start),
+              length: span(run.end - run.start),
+            })
+            return (
+              <button
+                key={run.start}
+                type="button"
+                aria-label={label}
+                aria-pressed={picked}
+                title={label}
+                className={picked ? `${classes.run} ${classes.runPicked}` : classes.run}
+                style={{ left: pct(start), width: pct(end - start) }}
+                onClick={() => replay.select([start, end])}
+              />
+            )
+          })}
+        </div>
+      )}
       <div className={onVideo ? classes.trackLabels : classes.trackLabelsPlain}>
         <span>{t('video.timeline.beforeStop', { span: span(duration) })}</span>
         <span>{t('common.stop')}</span>

@@ -60,6 +60,8 @@ import { VideoStage } from './VideoStage'
 import practiceClasses from './VideoPractice.module.css'
 import { isCropped } from '../lib/practice/crop'
 import { useFullscreen } from '../lib/practice/fullscreen'
+import { POSE } from '../lib/practice/pose'
+import { runRange } from '../lib/practice/runs'
 import { runReplayAction, usePracticeKeys } from '../lib/practice/keys'
 import { usePaint } from '../lib/practice/usePaint'
 import { useReplay } from '../lib/practice/useReplay'
@@ -67,29 +69,9 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
 import { ReferenceList, type Reference } from './ReferenceList'
 import classes from './VideoTrackerPanel.module.css'
-import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
-import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 import { useTranslation, Trans } from 'react-i18next'
 import { listParts } from '../lib/translationText'
 import { noun } from '../lib/noun'
-
-// ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
-const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
-const POSE_DELEGATE =
-  HANDS_ON === 'gpu' ? ('GPU' as const) : HANDS_ON === 'cpu' ? ('CPU' as const) : undefined
-
-/**
- * The pose model that finds the juggler's hands. Its runtime is bundled
- * with the app, as files only this page asks for; the model itself comes
- * from MediaPipe's own storage on the first analysis and is cached.
- */
-const POSE = {
-  delegate: POSE_DELEGATE,
-  wasmLoader: poseWasmLoader,
-  wasmBinary: poseWasmBinary,
-  model:
-    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
-}
 
 const REFERENCES: Reference[] = [
   {
@@ -679,6 +661,7 @@ export default function VideoTrackerPanel({
                   duration: known?.duration ?? 0,
                   thumbs: thumbs?.url === url ? thumbs.images : [],
                   trimRow: true,
+                  runs: runFinder.result?.runs,
                   onMetadata: (el) =>
                     setMeta({
                       url,
@@ -720,10 +703,7 @@ export default function VideoTrackerPanel({
                 range={player.range}
                 disabled={tracker.status === 'analysing'}
                 onScan={() => video.current && runFinder.scan(video.current, { pose: POSE, file })}
-                onSelectRange={(start, end) => {
-                  player.setRange([start, end])
-                  player.seek(start)
-                }}
+                onSelect={(run) => player.select(runRange(run, known?.duration ?? 0))}
               />
             </>
           )}

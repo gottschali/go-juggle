@@ -494,6 +494,39 @@
   background: var(--color-stage-text);
 }
 
+/* The runs found in the replay, under the strip. */
+.runLane {
+  position: relative;
+  height: 8px;
+  margin-top: 4px;
+}
+
+.run {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--mantine-color-dimmed);
+  border: 0;
+  border-radius: 4px;
+}
+
+.runLaneOnVideo .run {
+  background: var(--color-stage-mark);
+}
+
+/* A finger sized target round the 8 px bar. */
+.run::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.run.runPicked {
+  background: var(--color-stage-accent-edge);
+}
+
 .trackLabels {
   display: flex;
   justify-content: space-between;
