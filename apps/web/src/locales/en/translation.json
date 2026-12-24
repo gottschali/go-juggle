@@ -3154,6 +3154,8 @@
       "select": "Select all",
       "startCamera": "Start camera",
       "stillRecording": "Still recording",
+      "lowFrameRate": "{{fps}} fps",
+      "lowFrameRateHint": "The camera gives {{fps}} frames a second where 30 were asked for: fast throws blur, and the analysis can miss them. More light usually helps.",
       "turnCameraOff": "Turn camera off"
     },
     "settings": {

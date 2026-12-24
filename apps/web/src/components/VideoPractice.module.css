@@ -267,6 +267,10 @@
   font-weight: 600;
 }
 
+.chipWarning {
+  color: var(--color-warning);
+}
+
 .dotLive,
 .dotReplay {
   width: 7px;

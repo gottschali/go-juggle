@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Anchor, Modal, Button, Divider, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Anchor, Modal, Button, Divider, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import { ClipExportModal } from './ClipExportModal'
 import {
   exportClip,
@@ -25,6 +25,12 @@ import { RunChips, RunScanStatus } from './VideoRunSegments'
 import { StopButton, VideoStage } from './VideoStage'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
+
+/**
+ * Fewer frames a second than this and the stage says so: the camera is
+ * asked for 30, and a laptop's in dim light gives 15.
+ */
+const LOW_FRAME_RATE = 24
 
 /**
  * Practice mode of the Video app: the camera shown a few seconds late, so
@@ -226,6 +232,22 @@ export function VideoPracticePanel({
                 <span className={classes.dotLive} />
                 {t('video.practice.stillRecording')}
               </span>
+            )}
+            {live && practice.frameRate !== undefined && practice.frameRate < LOW_FRAME_RATE && (
+              <Tooltip
+                label={t('video.practice.lowFrameRateHint', {
+                  fps: Math.round(practice.frameRate),
+                })}
+                multiline
+                w={260}
+                withinPortal={false}
+                events={{ hover: true, focus: true, touch: true }}
+              >
+                <span className={classes.chip}>
+                  <WarningIcon size={14} className={classes.chipWarning} aria-hidden />
+                  {t('video.practice.lowFrameRate', { fps: Math.round(practice.frameRate) })}
+                </span>
+              </Tooltip>
             )}
           </>
         )

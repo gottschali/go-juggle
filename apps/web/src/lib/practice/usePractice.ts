@@ -60,6 +60,8 @@ export interface Practice {
   /** Seconds since the camera started, and how many the ring holds. */
   elapsed: number
   buffered: number
+  /** Frames recorded a second, once it can be told. */
+  frameRate?: number
   /** The camera's picture size once it is on. */
   size?: { width: number; height: number }
   replay?: PracticeReplay
@@ -89,6 +91,7 @@ export function usePractice(phone: boolean): Practice {
   const [crop, setCrop] = useState(FULL_CROP)
   const [elapsed, setElapsed] = useState(0)
   const [buffered, setBuffered] = useState(0)
+  const [frameRate, setFrameRate] = useState<number>()
   const [size, setSize] = useState<{ width: number; height: number }>()
   const [replay, setReplay] = useState<PracticeReplay>()
   const recorder = useRef<PracticeRecorder>(undefined)
@@ -108,6 +111,7 @@ export function usePractice(phone: boolean): Practice {
     setPhase('idle')
     setElapsed(0)
     setBuffered(0)
+    setFrameRate(undefined)
     setSize(undefined)
   }, [clearReplay])
 
@@ -132,6 +136,7 @@ export function usePractice(phone: boolean): Practice {
       if (!rec) return
       setElapsed(rec.elapsed)
       setBuffered(rec.buffered)
+      setFrameRate(rec.frameRate)
     }, 250)
     return () => clearInterval(id)
   }, [phase])
@@ -222,6 +227,7 @@ export function usePractice(phone: boolean): Practice {
     setCrop,
     elapsed,
     buffered,
+    frameRate,
     size,
     replay,
     canvasRef,
