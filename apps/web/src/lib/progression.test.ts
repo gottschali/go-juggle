@@ -44,6 +44,8 @@ const log = (
   side: null,
   prop: null,
   durationSeconds: null,
+  pyramidRunId: null,
+  pyramidRow: null,
   performedAt: at(day, hour),
   createdAt: at(day, hour),
   updatedAt: at(day, hour),

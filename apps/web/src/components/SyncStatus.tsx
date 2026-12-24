@@ -28,6 +28,9 @@ const opLabels: Record<OutboxOp, string> = {
   get 'log.update'() {
     return i18next.t('app.syncStatus.correctedLog')
   },
+  get 'pyramid.save'() {
+    return i18next.t('app.syncStatus.practisedPyramid')
+  },
   get 'log.delete'() {
     return i18next.t('app.syncStatus.deletedLog')
   },

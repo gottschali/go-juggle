@@ -56,7 +56,13 @@ const domains = {
     listQueries.entries(ID),
     listQueries.discover({ sort: 'popular', limit: 10, offset: 0 }),
   ],
-  plans: [planQueries.all(), planQueries.list(), planQueries.upNext(), planQueries.entries(ID)],
+  plans: [
+    planQueries.all(),
+    planQueries.list(),
+    planQueries.upNext(),
+    planQueries.entries(ID),
+    planQueries.pyramidRuns(ID),
+  ],
   practice: [
     practiceQueries.all(),
     practiceQueries.sessions(),

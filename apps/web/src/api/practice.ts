@@ -13,6 +13,7 @@ import type {
   PatternStats,
   PracticeLog,
   PracticeSession,
+  PyramidRun,
   SuggestedTrick,
   TrickConstraints,
 } from './types'
@@ -192,6 +193,9 @@ export interface LogPracticeInput {
    * what the user's own catches-per-minute is measured from (#203).
    */
   durationSeconds?: number
+  /** The pyramid run and row (0 the base) a made rep or a top run was logged in. */
+  pyramidRunId?: string
+  pyramidRow?: number
 }
 
 // grain is always 'observation' from this app: a single quick-logged
@@ -213,6 +217,26 @@ export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog>
     return result.body as PracticeLog
   }
   return localLog(input)
+}
+
+/**
+ * Saves a pyramid run whole, as it stands after an attempt (#556). Through
+ * the outbox like the logs, in the session's group, so the run is stored
+ * before the logs that point at it, online or not.
+ */
+export const savePyramidRun = async (
+  run: Pick<PyramidRun, 'id' | 'sessionId' | 'planItemId' | 'rows' | 'strict' | 'result'> & {
+    completedAt?: string
+  },
+): Promise<void> => {
+  const { id, ...body } = run
+  await queueWrite({
+    group: run.sessionId,
+    op: 'pyramid.save',
+    path: `pyramid-runs/${id}`,
+    method: 'PUT',
+    body,
+  })
 }
 
 /** The fields a log can be corrected in: what was read, and when. */
