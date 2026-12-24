@@ -159,3 +159,28 @@ func TestLongHeights(t *testing.T) {
 		assert.Error(t, err, notation)
 	}
 }
+
+// A passer with a shorter period repeats it, #108: <3p|3p3p> is not
+// <3p0|3p3p>.
+func TestPassingDifferentPeriods(t *testing.T) {
+	for _, tt := range []struct {
+		notation string
+		period   int
+		rows     [][]string
+	}{
+		{"<3p|3p3p>", 2, [][]string{{"3B", "3B"}, {"3A", "3A"}}},
+		{"<3p3p|3p>", 2, [][]string{{"3B", "3B"}, {"3A", "3A"}}},
+		// sync: the one-beat juggler repeats as well
+		{"<(4xp,2x)|(4xp,2x)(4xp,2x)>", 2, nil},
+		// several groups: each juggler repeats its own period
+		{"<3p|3p3p><3p|3p3p>", 2, nil},
+	} {
+		t.Run(tt.notation, func(t *testing.T) {
+			ss := must.OK(New(tt.notation))(t)
+			assert.Equal(t, tt.period, ss.Period)
+			if tt.rows != nil {
+				assert.Equal(t, tt.rows, ss.Rows)
+			}
+		})
+	}
+}
