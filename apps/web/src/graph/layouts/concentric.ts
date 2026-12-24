@@ -32,34 +32,21 @@ function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
   const ids = graph.nodes.map((n) => n.id)
   if (ids.length === 0) return positions
 
-  // Center = ground state: the smallest id when read right to left ("11100"
-  // reversed is 00111 = 7, smaller than any other 3-ball state).
-  const center = ids.reduce((best, id) => (cmpStateIds(id, best) < 0 ? id : best), ids[0])
-
-  // Directed adjacency.
-  const adj = new Map<string, string[]>()
-  for (const id of ids) adj.set(id, [])
-  for (const e of graph.edges) adj.get(e.source)?.push(e.target)
-
-  // BFS distance from the center over directed edges.
-  const dist = new Map<string, number>([[center, 0]])
-  const queue: string[] = [center]
-  while (queue.length) {
-    const cur = queue.shift() as string
-    const d = dist.get(cur) as number
-    for (const next of adj.get(cur) ?? []) {
-      if (!dist.has(next)) {
-        dist.set(next, d + 1)
-        queue.push(next)
-      }
-    }
+  // Ring = state length: the slot of the highest ball, so the ring says how
+  // high the pattern reaches next ("111" has length 3, "1101" length 4). The
+  // ground state, the shortest, sits at the center. Rings are ranked, so a
+  // length nobody has leaves no empty ring. Ids that are not states go on one
+  // ring beyond the outermost.
+  const stateLength = (id: string) => (/^\d+$/.test(id) ? id.replace(/0+$/, '').length : null)
+  const lengths = [...new Set(ids.map(stateLength).filter((l): l is number => l !== null))].sort(
+    (a, b) => a - b,
+  )
+  const dist = new Map<string, number>()
+  for (const id of ids) {
+    const len = stateLength(id)
+    dist.set(id, len === null ? lengths.length : lengths.indexOf(len))
   }
-
-  // Any node unreachable in BFS goes one ring beyond the deepest reached.
-  let maxDist = 0
-  for (const d of dist.values()) maxDist = Math.max(maxDist, d)
-  for (const id of ids) if (!dist.has(id)) dist.set(id, maxDist + 1)
-  for (const d of dist.values()) maxDist = Math.max(maxDist, d)
+  const maxDist = Math.max(...dist.values())
 
   // Group by ring.
   const rings = new Map<number, string[]>()
@@ -72,8 +59,8 @@ function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
   const ringGap = maxDist > 0 ? (Math.min(width, height) / 2 - NODE_MARGIN) / maxDist : 0
   for (const [d, ringIds] of rings) {
     ringIds.sort(cmpStateIds) // stable order within a ring
-    if (d === 0) {
-      for (const id of ringIds) positions[id] = { x: cx, y: cy }
+    if (d === 0 && ringIds.length === 1) {
+      positions[ringIds[0]] = { x: cx, y: cy }
       continue
     }
     const radius = ringGap * d
