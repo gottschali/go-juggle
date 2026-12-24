@@ -29,6 +29,17 @@
   }
 }
 
+/* While a dropdown the user types into has focus (a searchable Select, a
+   MultiSelect, a picker; a plain Select is readonly and opens no keyboard),
+   the sheet takes all the height it may have. A sheet as tall as its
+   content moves as the keyboard opens and the content changes, and the
+   dropdown chasing its field flickers between opening above and below. */
+.modalContent:not([data-full-screen]):has(input[aria-haspopup='listbox']:not([readonly]):focus) {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    height: calc(100dvh - var(--keyboard-inset, 0px) - var(--mantine-spacing-xl));
+  }
+}
+
 .notificationDescription {
   color: var(--mantine-color-dimmed);
 }
