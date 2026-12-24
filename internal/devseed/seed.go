@@ -367,6 +367,71 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 		}
 		created++
 	}
-	log.Printf("created %d practice sessions for the dev user", created)
+	if err := s.pyramid(ctx, owner, tricks[0], today.AddDate(0, 0, -1)); err != nil {
+		return fmt.Errorf("pyramid: %w", err)
+	}
+	log.Printf("created %d practice sessions for the dev user", created+1)
 	return nil
+}
+
+// pyramid gives the dev user one session practised as a pyramid (#556),
+// on day: a trick entry set up as one, a finished run with a few drops,
+// and its made reps and top run as logs.
+func (s *seeder) pyramid(ctx context.Context, owner, trick pgtype.UUID, day time.Time) error {
+	plans := service.NewPlanService(s.pool, s.Q, s.tricks)
+	pyramids := service.NewPyramidService(s.pool, s.Q)
+	logs := service.NewPracticeLogService(s.Q, s.pool)
+	start := time.Date(day.Year(), day.Month(), day.Day(), 10, 0, 0, 0, time.Local)
+	plan, err := plans.Create(ctx, owner, builtin.NewUUID(), &start, nil, nil)
+	if err != nil {
+		return err
+	}
+	item, err := plans.AddEntry(ctx, owner, plan.ID, builtin.NewUUID(), service.PlanEntry{
+		Kind: dbgen.PlanItemKindTrick, TrickID: &trick, Pyramid: &service.PyramidSettings{},
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := plans.Start(ctx, owner, plan.ID, start); err != nil {
+		return err
+	}
+	run := service.SavePyramidRun{
+		ID: builtin.NewUUID(), SessionID: plan.ID, PlanItemID: item.ID,
+		Rows: []service.PyramidRow{{Catches: 3, Reps: 10}, {Catches: 7, Reps: 7}, {Catches: 15, Reps: 5}, {Catches: 32, Reps: 3}, {Catches: 70, Reps: 1}},
+	}
+	// The run exists before its first log points at it.
+	if _, err := pyramids.Save(ctx, owner, run); err != nil {
+		return err
+	}
+	at := start
+	for row, r := range run.Rows {
+		attempts := make([]bool, r.Reps)
+		for rep := range attempts {
+			// A drop now and then in the longer rows; the top run makes it.
+			attempts[rep] = row == 4 || (row+rep)%4 != 3
+			at = at.Add(time.Minute)
+			if !attempts[rep] {
+				continue
+			}
+			catches := float64(r.Catches)
+			if row == 4 {
+				catches = 84
+			}
+			pyramidRow := int16(row)
+			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
+				ID: builtin.NewUUID(), SessionID: plan.ID, TrickID: trick, Metric: dbgen.MetricCatches,
+				Grain: dbgen.GrainObservation, Attempts: 1, SumValue: &catches, MaxValue: &catches, MinValue: &catches,
+				PerformedAt: at, PyramidRunID: run.ID, PyramidRow: &pyramidRow,
+			}); err != nil {
+				return err
+			}
+		}
+		run.Result = append(run.Result, service.PyramidRowResult{Attempts: attempts})
+	}
+	run.CompletedAt = &at
+	if _, err := pyramids.Save(ctx, owner, run); err != nil {
+		return err
+	}
+	_, err = service.NewPracticeSessionService(s.pool, s.Q).End(ctx, owner, plan.ID, at.Add(time.Minute))
+	return err
 }

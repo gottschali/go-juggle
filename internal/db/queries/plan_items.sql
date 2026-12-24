@@ -1,6 +1,6 @@
 -- name: CreatePlanItem :one
-INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, sqlc.narg(prop))
+INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, created_at, created_by, updated_at, updated_by, prop, pyramid)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14, sqlc.narg(prop), sqlc.narg(pyramid))
 RETURNING *;
 
 -- name: GetPlanItem :one
@@ -47,6 +47,13 @@ UPDATE plan_item
 SET note = $2, metric = $3, stat = $4, comparator = $5, target = $6, side = $7, alarm = $8, prop = sqlc.narg(prop),
     updated_at = $9, updated_by = $10
 WHERE id = $1 AND deleted_at IS NULL
+RETURNING *;
+
+-- name: SetPlanItemPyramid :one
+-- Sets up an entry's pyramid, or with NULL takes it away.
+UPDATE plan_item
+SET pyramid = sqlc.narg(pyramid), updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
 RETURNING *;
 
 -- name: MovePlanItem :one

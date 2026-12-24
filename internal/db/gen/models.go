@@ -1060,6 +1060,7 @@ type PlanItem struct {
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 	Prop        NullPropKind       `json:"prop"`
+	Pyramid     []byte             `json:"pyramid"`
 }
 
 type PracticeCriterion struct {
@@ -1101,6 +1102,8 @@ type PracticeLog struct {
 	Side            NullHandSide       `json:"side"`
 	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
 	Prop            NullPropKind       `json:"prop"`
+	PyramidRunID    pgtype.UUID        `json:"pyramid_run_id"`
+	PyramidRow      pgtype.Int2        `json:"pyramid_row"`
 }
 
 type PracticeReading struct {
@@ -1193,6 +1196,19 @@ type PushSubscription struct {
 	Auth       string             `json:"auth"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	LastSeenAt pgtype.Timestamptz `json:"last_seen_at"`
+}
+
+type PyramidRun struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	SessionID   pgtype.UUID        `json:"session_id"`
+	PlanItemID  pgtype.UUID        `json:"plan_item_id"`
+	Rows        []byte             `json:"rows"`
+	Strict      bool               `json:"strict"`
+	Result      []byte             `json:"result"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
 type Session struct {

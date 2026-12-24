@@ -103,6 +103,9 @@ type Querier interface {
 	// A replay returns no row, and the service reads the stored session.
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreatePracticeTemplate(ctx context.Context, arg CreatePracticeTemplateParams) (PracticeTemplate, error)
+	// A replay of a create (the id is there) returns no row; the service reads
+	// the stored one.
+	CreatePyramidRun(ctx context.Context, arg CreatePyramidRunParams) (PyramidRun, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (pgtype.UUID, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -208,6 +211,7 @@ type Querier interface {
 	GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error)
 	GetPublicationBoundary(ctx context.Context, arg GetPublicationBoundaryParams) (pgtype.Timestamptz, error)
 	GetPublicationCredits(ctx context.Context, ids []pgtype.UUID) ([]GetPublicationCreditsRow, error)
+	GetPyramidRun(ctx context.Context, id pgtype.UUID) (PyramidRun, error)
 	GetReadableMedia(ctx context.Context, arg GetReadableMediaParams) (GetReadableMediaRow, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error)
@@ -368,6 +372,8 @@ type Querier interface {
 	// the paste so preview cost does not grow with the whole catalog.
 	ListPublicTricksForPatterns(ctx context.Context, patterns []string) ([]ListPublicTricksForPatternsRow, error)
 	ListPublicationMatches(ctx context.Context, arg ListPublicationMatchesParams) ([]ListPublicationMatchesRow, error)
+	// A session's runs, oldest first (the ids are UUIDv7).
+	ListPyramidRunsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PyramidRun, error)
 	// Pickers offer library members and tricks from readable lists. The graph
 	// can include the catalog as well.
 	ListReadableTricks(ctx context.Context, arg ListReadableTricksParams) ([]Trick, error)
@@ -612,6 +618,8 @@ type Querier interface {
 	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
 	// Turns a log into the summary of a merged (session, metric).
 	SetMergedLog(ctx context.Context, arg SetMergedLogParams) error
+	// Sets up an entry's pyramid, or with NULL takes it away.
+	SetPlanItemPyramid(ctx context.Context, arg SetPlanItemPyramidParams) (PlanItem, error)
 	// Ticks an entry off or sets it aside. Trick entries normally derive
 	// their doneness from the session's logs; this is the manual path.
 	SetPlanItemState(ctx context.Context, arg SetPlanItemStateParams) (PlanItem, error)
@@ -738,6 +746,10 @@ type Querier interface {
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePracticeSessionTimesParams) (PracticeSession, error)
 	UpdatePracticeTemplate(ctx context.Context, arg UpdatePracticeTemplateParams) (PracticeTemplate, error)
+	// What a run takes as it is practised: its attempts, the rows the coach
+	// lowered, and its end. An end once set stays, so a late replay cannot
+	// reopen a finished run.
+	UpdatePyramidRun(ctx context.Context, arg UpdatePyramidRunParams) (PyramidRun, error)
 	// Rewrites the facts computed from a row's notation, after the library's
 	// analysis changed.
 	UpdateSiteswapAnalysis(ctx context.Context, arg UpdateSiteswapAnalysisParams) error
