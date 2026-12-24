@@ -1,9 +1,11 @@
-import { Box, useComputedColorScheme } from '@mantine/core'
-import { useReducedMotion } from '@mantine/hooks'
+import { ActionIcon, Box, useComputedColorScheme } from '@mantine/core'
 import { PatternAnimator } from '@gojuggle/animator-react'
 import type { CameraFrame, Layers } from '@gojuggle/animator-three'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Trick } from '../api/types'
+import { useMotionGate } from '../hooks/useMotionGate'
+import { PauseIcon, PlayIcon } from '../icons'
 import { animatorPalette, animatorPropColors } from '../colors'
 import { AVATAR_URL, fromTrickAnimation, throwStylesOf } from '../lib/animatorSettings'
 
@@ -39,7 +41,8 @@ export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; p
     [settings.prop],
   )
   const styles = useMemo(() => throwStylesOf(settings), [settings])
-  const reducedMotion = useReducedMotion()
+  const { t } = useTranslation()
+  const { reduced, playing, toggle } = useMotionGate()
   const colorScheme = useComputedColorScheme('dark')
   // The scene paints its own background (three.js), the card's color under it.
   const ref = useRef<HTMLDivElement>(null)
@@ -48,7 +51,13 @@ export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; p
   const [error, setError] = useState<string | null>(null)
   if (error) return null
   return (
-    <Box ref={ref} h="100%" pos="relative" style={{ pointerEvents: 'none' }} aria-hidden>
+    <Box
+      ref={ref}
+      h="100%"
+      pos="relative"
+      style={{ pointerEvents: 'none' }}
+      aria-hidden={reduced ? undefined : true}
+    >
       <PatternAnimator
         key={pattern}
         figureUrl={AVATAR_URL}
@@ -62,7 +71,7 @@ export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; p
         dwellPct={settings.dwellPct}
         tempo={settings.tempo}
         speed={settings.speed}
-        playing={!reducedMotion}
+        playing={playing}
         layers={LAYERS}
         prop={prop}
         palette={animatorPalette}
@@ -71,6 +80,20 @@ export default function TrickAnimatorStage({ trick, pattern }: { trick: Trick; p
         dark={colorScheme === 'dark'}
         onError={setError}
       />
+      {reduced ? (
+        <ActionIcon
+          size="lg"
+          variant="default"
+          pos="absolute"
+          bottom={8}
+          right={8}
+          style={{ pointerEvents: 'auto' }}
+          aria-label={playing ? t('common.pause') : t('common.play')}
+          onClick={toggle}
+        >
+          {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+        </ActionIcon>
+      ) : null}
     </Box>
   )
 }

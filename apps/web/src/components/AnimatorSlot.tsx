@@ -37,6 +37,7 @@ import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
 import { useTranslation } from 'react-i18next'
+import { useMotionGate } from '../hooks/useMotionGate'
 import { noun } from '../lib/noun'
 
 // The embed shows the whole scene; layers and the camera are the full
@@ -176,7 +177,9 @@ function AnimatorSettingsMenu({
  */
 export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotProps) {
   const { t } = useTranslation()
-  const [playing, setPlaying] = useState(true)
+  // With reduced motion it waits for the play button.
+  const { reduced } = useMotionGate()
+  const [playing, setPlaying] = useState(!reduced)
   const [metronome, setMetronome] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
