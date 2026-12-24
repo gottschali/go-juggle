@@ -125,6 +125,7 @@ import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import type { SiteswapConstraints } from '../lib/siteswapCompletions'
 import { SiteswapReel } from './SiteswapReel'
+import { ShortcutHint } from './ShortcutHint'
 import { StatusMark } from './StatusMark'
 import { Trans, useTranslation } from 'react-i18next'
 import { withColon } from '../lib/translationText'
@@ -165,6 +166,9 @@ const INTRO_KEYS = {
   freestyle: 'game.introFreestyle',
   pattern: 'game.introPattern',
 } as const
+
+/** The keys that start a run again, whatever its state. */
+const RESTART_KEYS = ['Esc', 'Enter']
 
 /** The highest throw the graph (and the keypad) has: 15, f. */
 const GRAPH_MAX_HEIGHT = 15
@@ -510,18 +514,27 @@ export default function SiteswapGamePanel() {
           >
             {t('common.play')}
           </Button>
-          <ActionIcon
-            hiddenFrom="sm"
-            variant="default"
-            size="lg"
-            onClick={restart}
-            aria-label={t('game.restart')}
-          >
-            <ResetIcon />
-          </ActionIcon>
-          <Button visibleFrom="sm" variant="default" leftSection={<ResetIcon />} onClick={restart}>
-            {t('game.restart')}
-          </Button>
+          <ShortcutHint shortcut={RESTART_KEYS} label={t('game.restart')}>
+            <ActionIcon
+              hiddenFrom="sm"
+              variant="default"
+              size="lg"
+              onClick={restart}
+              aria-label={t('game.restart')}
+            >
+              <ResetIcon />
+            </ActionIcon>
+          </ShortcutHint>
+          <ShortcutHint shortcut={RESTART_KEYS}>
+            <Button
+              visibleFrom="sm"
+              variant="default"
+              leftSection={<ResetIcon />}
+              onClick={restart}
+            >
+              {t('game.restart')}
+            </Button>
+          </ShortcutHint>
         </Group>
       </Group>
 
@@ -1373,14 +1386,16 @@ function GameRun({
   )
   const autoControls = auto && (
     <Group justify="center">
-      <Button
-        variant="default"
-        leftSection={paused ? <PlayIcon /> : <PauseIcon />}
-        onClick={togglePause}
-        disabled={state.status !== 'playing'}
-      >
-        {paused ? t('common.resume') : t('common.pause')}
-      </Button>
+      <ShortcutHint shortcut="Space">
+        <Button
+          variant="default"
+          leftSection={paused ? <PlayIcon /> : <PauseIcon />}
+          onClick={togglePause}
+          disabled={state.status !== 'playing'}
+        >
+          {paused ? t('common.resume') : t('common.pause')}
+        </Button>
+      </ShortcutHint>
     </Group>
   )
   const keypad = !auto && (
@@ -1389,23 +1404,25 @@ function GameRun({
         const height = throwHeight(key)!
         const isValid = valid.includes(height)
         return (
-          <Button
-            key={key}
-            variant={
-              assist >= 2 && isValid && (assist < 3 || due === undefined || height === due)
-                ? 'filled'
-                : 'default'
-            }
-            disabled={assist === 3 && !isValid}
-            size={immersive ? 'compact-xl' : 'compact-lg'}
-            onPointerDown={(e) => {
-              setSwiped(false)
-              throwKey(key, e.timeStamp)
-            }}
-            tabIndex={-1}
-          >
-            {key}
-          </Button>
+          // the key is the button's own text, so it only announces it
+          <ShortcutHint key={key} shortcut={key}>
+            <Button
+              variant={
+                assist >= 2 && isValid && (assist < 3 || due === undefined || height === due)
+                  ? 'filled'
+                  : 'default'
+              }
+              disabled={assist === 3 && !isValid}
+              size={immersive ? 'compact-xl' : 'compact-lg'}
+              onPointerDown={(e) => {
+                setSwiped(false)
+                throwKey(key, e.timeStamp)
+              }}
+              tabIndex={-1}
+            >
+              {key}
+            </Button>
+          </ShortcutHint>
         )
       })}
     </Group>
@@ -1465,14 +1482,16 @@ function GameRun({
               {reel}
             </Paper>
           )}
-          <ActionIcon
-            variant="default"
-            size="lg"
-            onClick={onRestart}
-            aria-label={t('game.restart')}
-          >
-            <ResetIcon />
-          </ActionIcon>
+          <ShortcutHint shortcut={RESTART_KEYS} label={t('game.restart')}>
+            <ActionIcon
+              variant="default"
+              size="lg"
+              onClick={onRestart}
+              aria-label={t('game.restart')}
+            >
+              <ResetIcon />
+            </ActionIcon>
+          </ShortcutHint>
         </Group>
         {announcer}
         {stageView}
@@ -1529,7 +1548,7 @@ function GameRun({
       )}
 
       <Text size="sm" c="dimmed">
-        {lesson ? null : auto ? t('game.spacePausesResumes') : t('game.keyThrowBefore')}
+        {lesson || auto ? null : t('game.keyThrowBefore')}
       </Text>
     </Stack>
   )
