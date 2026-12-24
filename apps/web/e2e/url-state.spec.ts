@@ -45,7 +45,9 @@ test('the generator shows its results again on the way back from a pattern', asy
 test('the fitted graph keeps its sync mode on reload', async ({ page }) => {
   await page.goto('/apps/graph?pattern=%284%2C4%29')
   const sync = page.getByRole('switch', { name: 'Sync' })
-  await expect(sync).toBeChecked()
+  // The pattern's analysis waits in the wasm worker's queue behind the default
+  // graph, which takes a while on a cold start.
+  await expect(sync).toBeChecked({ timeout: 20_000 })
   await expect(page).toHaveURL(/[?&]height=4(?:&|$)/)
 
   await page.reload()
