@@ -32,6 +32,24 @@ export function practicedSeconds(session: SessionTimes, now = Date.now()): numbe
 
 export const isPaused = (session: SessionTimes) => !session.endedAt && Boolean(session.pausedAt)
 
+/** A time of day, as hours and minutes. */
+export const clockTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * A running session in a line: running since its start, or paused since
+ * the pause began. The header's indicator and the session's notification
+ * say it.
+ */
+export const sessionStatusLabel = (session: SessionTimes): string =>
+  session.pausedAt && isPaused(session)
+    ? i18next.t('practice.activeSessionIndicator.sessionPaused', {
+        clockTime: clockTime(session.pausedAt),
+      })
+    : i18next.t('practice.activeSessionIndicator.sessionRunning', {
+        clockTime: clockTime(session.startedAt),
+      })
+
 /** The longest a session may last, as the server enforces it. */
 export const MAX_SESSION_MS = 24 * 60 * 60 * 1000
 
