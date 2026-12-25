@@ -2514,7 +2514,7 @@
     "youreNewestVersion": "You're on the newest version."
   },
   "siteswap": {
-    "diagramCredit": "This layout is inspired by <1>siteswap-diagram</1> by oisincar. For n the maximum height and k the number of props, Go Juggle optimized its O(n!) state generation to O(n choose k), one step per state.",
+    "diagramCredit": "This layout is inspired by <2>siteswap-diagram</2> by oisincar. For n the maximum height and k the number of props, Go Juggle optimized its O(n!) state generation to O(n choose k), one step per state.",
     "diagramNoun": "diagram",
     "drawingDiagram": "Drawing the diagram",
     "fullPeriod": "Full period",
