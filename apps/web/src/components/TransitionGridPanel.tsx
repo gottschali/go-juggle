@@ -1,4 +1,4 @@
-import { Alert, Group, Paper, Stack, Switch, Text } from '@mantine/core'
+import { Alert, Anchor, Group, Paper, Stack, Switch, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -7,7 +7,7 @@ import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { StateDiagramVisualizer } from './StateDiagramVisualizer'
 import { dangerColor } from '../colors'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { failedText } from '../lib/translationText'
 
 export default function TransitionGridPanel() {
@@ -108,6 +108,22 @@ export default function TransitionGridPanel() {
           fetchInfo={fetchSiteswapInfo}
         />
       ) : null}
+
+      <Text size="xs" c="dimmed">
+        <Trans i18nKey="siteswap.diagramCredit">
+          This layout is inspired by{' '}
+          <Anchor
+            href="https://github.com/oisincar/siteswap-diagram"
+            target="_blank"
+            rel="noreferrer"
+            inherit
+          >
+            siteswap-diagram
+          </Anchor>{' '}
+          by oisincar. For n the maximum height and k the number of props, Go Juggle optimized its
+          O(n!) state generation to O(n choose k), one step per state.
+        </Trans>
+      </Text>
     </Stack>
   )
 }
