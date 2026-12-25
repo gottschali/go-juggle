@@ -14,6 +14,14 @@ const (
 	PublicationWindow      = 24 * time.Hour
 )
 
+// Failed password log-ins, from one address and against one email. Successful
+// ones don't count.
+const (
+	FailedLoginsPerIP    = 100
+	FailedLoginsPerEmail = 20
+	FailedLoginWindow    = time.Hour
+)
+
 // NetworkRule limits attempts from one address and across a server process.
 type NetworkRule struct {
 	Action           string
@@ -24,7 +32,9 @@ type NetworkRule struct {
 
 // Network allowances for unauthenticated requests and, for feedback, guests.
 var (
-	GuestCreation   = NetworkRule{Action: "starting guest accounts", PerIP: 20, PerServer: 500, Window: time.Hour}
+	GuestCreation = NetworkRule{Action: "starting guest accounts", PerIP: 20, PerServer: 500, Window: time.Hour}
+	// Includes guests, whose upgrade makes an account too.
+	Registration    = NetworkRule{Action: "creating accounts", PerIP: 30, PerServer: 1000, Window: time.Hour, IncludeGuests: true}
 	VisitorFeedback = NetworkRule{Action: "sending feedback", PerIP: 50, PerServer: 1000, Window: FeedbackWindow, IncludeGuests: true}
 	// Each ceremony is a row for a few minutes. The log-in page starts one
 	// on every visit, for the passkey autofill.
