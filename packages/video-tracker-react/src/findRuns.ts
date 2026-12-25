@@ -30,6 +30,8 @@ export interface RunScan {
   decoder: 'webcodecs' | 'seek'
   /** How long the scan took, milliseconds. */
   elapsedMs: number
+  /** What the runs were read from, for the benchmark to try other rules on. */
+  seen: { width: number; height: number; frames: MotionFrame[]; faces: PoseFrame[] }
 }
 
 /** How wide the picture the pose model gets is, pixels: the head of a juggler far away still shows. */
@@ -183,5 +185,6 @@ export async function findRuns(
     duration,
     decoder,
     elapsedMs: performance.now() - startedAt,
+    seen: { width: small.width, height: small.height, frames, faces },
   }
 }

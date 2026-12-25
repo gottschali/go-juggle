@@ -65,6 +65,14 @@ describe('aboveHead', () => {
     expect(aboveHead(moved(0, [[2, 20]]), FACE)).toBe(false)
   })
 
+  it('takes a head seen in two places to be anywhere between them', () => {
+    const bent = { ...FACE, y: 70 }
+    const hair = moved(0, [[20, 45]])
+    expect(aboveHead(hair, bent)).toBe(true)
+    expect(aboveHead(hair, bent, FACE)).toBe(false)
+    expect(aboveHead(moved(0, [[18, 20]]), bent, FACE)).toBe(true)
+  })
+
   it('ignores a frame in which the camera moved', () => {
     const everything = Array.from(
       { length: WIDTH * HEIGHT },
@@ -94,6 +102,24 @@ describe('findRuns', () => {
   it('drops a toss too short to be a run', () => {
     const frames = clip(10, (t) => (t >= 4 && t < 5 ? juggling() : []))
     expect(findRuns(frames, faces(10))).toHaveLength(0)
+  })
+
+  it('does not take the hair of a turned head for balls', () => {
+    // The head moves the whole time. From 12 to 18 s it is seen from the side, ear on ear.
+    const frames = clip(30, (t) => (t < 10 || t >= 20 ? juggling() : [...walking(), [20, 45]]))
+    const seen = faces(30).map(({ t }) => ({
+      t,
+      face: { ...FACE, r: t >= 12 && t < 18 ? 0.2 : 2 },
+    }))
+    expect(findRuns(frames, seen)).toHaveLength(2)
+  })
+
+  it('keeps two runs apart that a second and a half lies between', () => {
+    const frames = clip(20, (t) => (t >= 9 && t < 10.5 ? walking() : juggling()))
+    const runs = findRuns(frames, faces(20))
+    expect(runs).toHaveLength(2)
+    expect(runs[0].end).toBeCloseTo(9, 0)
+    expect(runs[1].start).toBeCloseTo(10.5, 0)
   })
 
   it('finds nothing while no face is seen', () => {

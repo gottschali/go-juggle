@@ -8,7 +8,8 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run",
-    "bench": "BENCH=1 vitest run test/bench.test.ts --silent=false"
+    "bench": "BENCH=1 vitest run test/bench.test.ts --silent=false",
+    "bench:runs": "BENCH=1 vitest run test/bench-runs.test.ts --silent=false"
   },
   "dependencies": {
     "@gojuggle/audio-tracker-core": "workspace:*"

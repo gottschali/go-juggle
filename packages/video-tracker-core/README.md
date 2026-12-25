@@ -393,6 +393,31 @@ alternating hands; the low resolution 30 frames a second clips (52440,
 53502, 5713, 70701, 6815), where the beat comes out two or three times too
 fast; the ball identities, on which the values of whole clips still hang.
 
+### The run finder
+
+`pnpm run bench:runs` does the same for `findRuns`, on the videos whose runs
+are labelled in `tools/audio-model/labels.json`. "clean" counts the labelled
+runs that came out as one run of their own, "merged" those in one with the
+run before, "split" the extra pieces and "false" the runs found where nobody
+juggles. Labelled runs under 2 s do not count, found or not (`SHORT=3` for
+another length). The errors at the start and end are in seconds, the middle
+one and how large nine of ten stay.
+
+Where it stands, 2026-12-26:
+
+```
+                   runs  found  clean  missed  merged  split  false  start: middle (90%)  end: middle (90%)
+one run each       34    33     31     2       0       1      0      -0.15 (1.65)         +0.33 (1.67)
+by movement        32    33     32     0       0       0      1      -0.59 (0.82)         +0.68 (0.75)
+by hand, indoors   227   220    213    11      1       1      4      +0.12 (0.25)         -0.17 (0.32)
+by hand, outdoors  54    47     43     2       6       0      1      +0.11 (0.50)         -0.09 (0.68)
+```
+
+The rule was tuned on the clips of one run each and on 20260201_131543,
+20260414_175501_1, 20261221_173153 and 20261221_173848, and then checked on
+the others. The two clips missed are of a pattern whose balls never rise
+above the head, which this cannot see.
+
 ## Known gaps
 
 - **Identity swaps.** Balls that share a hand, or cross closely, can swap

@@ -8,13 +8,15 @@
 // than juggling does. So every frame is compared with the one before, in a
 // small grey picture, and kept as the highest row that changed in each
 // column; the pose model says where the head is about once a second. A
-// moment counts as juggling when most of the second before it had movement
-// above the head, and runs are cut from that as the Audio Counter cuts its
-// own: quick to start, slow to stop, too short to be a run is dropped.
+// moment counts as juggling when most of the half second around it had
+// movement above the head, and runs are cut from that as the Audio Counter
+// cuts its own; what is too short to be a run is dropped.
 //
-// Judged on a 17 minute session with 32 labelled runs (all 32 found, three
-// short extra ones, edges about a second off) and on 21 single-run clips
-// from other places, indoors and out.
+// Judged on eight practice videos labelled by hand (`pnpm run bench:runs`),
+// four of them only looked at once the rule was settled. Of their runs of 3 s
+// and more, 184 of 185 indoors and 34 of 39 outdoors come out one for one,
+// most edges within a third of a second. Shorter ones may fall under the
+// minimum. A pattern that stays below the top of the head is not seen at all.
 
 import { RunSegmenter } from '@gojuggle/audio-tracker-core/src/segmenter.ts'
 import type { PoseFrame } from './types'
@@ -41,12 +43,23 @@ const CAMERA_MOVED = 0.1
 const ABOVE_NOSE = 3.5
 /** ...up to the top of the picture, this far to either side. */
 const ASIDE = 6
-/** A face this long ago, seconds, still says where the head is. */
+/** A face this long ago, or this far ahead, seconds, still says where the head is. */
 const FACE_STALE_SEC = 3
-/** Share of the last second with balls above the head for the moment to count as juggling. */
+/**
+ * The head is as large as it was in the faces up to this long before and
+ * after, seconds. One face alone does not say: the width between the ears
+ * shrinks to nothing as the head turns, which it does whenever a dropped
+ * ball is fetched, and the hair would count as balls above it...
+ */
+const HEAD_SEC = 10
+/** ...nor the widest, as somebody comes up to the camera to stop it: three in four are smaller. */
+const HEAD_SHARE = 0.75
+/** Around every moment, seconds, how long is looked at to tell whether it is juggling... */
+const AROUND_SEC = 0.5
+/** ...and the share of that with balls above the head for it to count. */
 const ACTIVE = 0.5
 /** The run starts once it has counted as juggling this long, and stops once it has not, seconds. */
-const EDGE_SEC = 1
+const EDGE_SEC = 0.8
 /** Runs shorter than this are dropped, seconds. */
 const MIN_RUN_SEC = 2
 
@@ -98,17 +111,36 @@ export function motionFrame(
   return { t, top, changed: changed / (width * height) }
 }
 
+/** A head: the nose, and half the width between the ears. */
+type Head = NonNullable<PoseFrame['face']>
+
 /**
  * Whether something moved above the head in this frame: a ball, as far as
- * a frame can tell. The face is in pixels of the motion picture.
+ * a frame can tell. The head is in pixels of the motion picture. Where it
+ * was seen in two places, before and after the frame, it may be anywhere
+ * between them, so it takes movement above the higher one.
  */
-export function aboveHead(frame: MotionFrame, face: { x: number; y: number; r: number }): boolean {
-  if (frame.changed > CAMERA_MOVED) return false
-  const below = face.y - ABOVE_NOSE * face.r
-  const from = Math.max(0, Math.floor(face.x - ASIDE * face.r))
-  const to = Math.min(frame.top.length - 1, Math.ceil(face.x + ASIDE * face.r))
-  for (let x = from; x <= to; x++) if (frame.top[x] < below) return true
+export function aboveHead(frame: MotionFrame, ...heads: Head[]): boolean {
+  if (heads.length === 0 || frame.changed > CAMERA_MOVED) return false
+  const below = Math.min(...heads.map((h) => h.y - ABOVE_NOSE * h.r))
+  const from = Math.max(0, Math.floor(Math.min(...heads.map((h) => h.x - ASIDE * h.r))))
+  const to = Math.ceil(Math.max(...heads.map((h) => h.x + ASIDE * h.r)))
+  for (let x = from; x <= Math.min(frame.top.length - 1, to); x++) {
+    if (frame.top[x] < below) return true
+  }
   return false
+}
+
+/** The heads in the frames that have one, each as large as the ones around it say it is. */
+function headsIn(poses: PoseFrame[]): (Head & { t: number })[] {
+  const seen = poses.flatMap(({ t, face }) => (face ? [{ t, ...face }] : []))
+  return seen.map((head) => {
+    const sizes = seen
+      .filter((other) => Math.abs(other.t - head.t) <= HEAD_SEC)
+      .map((other) => other.r)
+      .sort((a, b) => a - b)
+    return { ...head, r: sizes[Math.min(sizes.length - 1, Math.floor(HEAD_SHARE * sizes.length))] }
+  })
 }
 
 /**
@@ -117,37 +149,39 @@ export function aboveHead(frame: MotionFrame, face: { x: number; y: number; r: n
  */
 export function findRuns(frames: MotionFrame[], poses: PoseFrame[]): JugglingRun[] {
   if (frames.length < 2) return []
-  const faces = poses.filter((p) => p.face !== undefined)
+  const heads = headsIn(poses)
   const gaps = frames
     .slice(1)
     .map((f, k) => f.t - frames[k].t)
     .sort((a, b) => a - b)
   const step = gaps[gaps.length >> 1]
-  const perSecond = Math.max(1, Math.round(1 / step))
+  const around = Math.max(1, Math.round(AROUND_SEC / step))
   const segmenter = new RunSegmenter(step, {
     threshold: ACTIVE,
     onOutputs: Math.max(1, Math.round(EDGE_SEC / step)),
     offOutputs: Math.max(1, Math.round(EDGE_SEC / step)),
     minRunSec: MIN_RUN_SEC,
   })
+  let next = 0
+  const inAir = frames.map((frame) => {
+    while (next < heads.length && heads[next].t <= frame.t) next++
+    const near = heads
+      .slice(Math.max(0, next - 1), next + 1)
+      .filter((head) => Math.abs(head.t - frame.t) <= FACE_STALE_SEC)
+    return aboveHead(frame, ...near) ? 1 : 0
+  })
   const runs: JugglingRun[] = []
   const keep = (events: ReturnType<RunSegmenter['update']>) => {
     for (const e of events) if (e.type === 'runEnded') runs.push({ start: e.start, end: e.end })
   }
-  // The last second's answers, as a ring.
-  const recent = new Uint8Array(perSecond)
-  let inAir = 0
-  let next = 0
-  for (let i = 0; i < frames.length; i++) {
-    const frame = frames[i]
-    // The head as last seen, or as first seen for the frames before that.
-    while (next < faces.length && faces[next].t <= frame.t) next++
-    const seen = faces[next - 1] ?? faces[next]
-    const face = seen && Math.abs(seen.t - frame.t) <= FACE_STALE_SEC ? seen.face : undefined
-    const up = face && aboveHead(frame, face) ? 1 : 0
-    inAir += up - recent[i % perSecond]
-    recent[i % perSecond] = up
-    keep(segmenter.update(inAir / Math.min(i + 1, perSecond), frame.t))
+  // How many of the last frames had balls in the air says what the moment
+  // in the middle of them was, up to the last moments of the video.
+  const last = frames[frames.length - 1].t
+  let count = 0
+  for (let i = 0; i < frames.length + around - 1; i++) {
+    count += (inAir[i] ?? 0) - (inAir[i - around] ?? 0)
+    const t = frames[i]?.t ?? last + (i - frames.length + 1) * step
+    keep(segmenter.update(count / around, t - ((around - 1) / 2) * step))
   }
   keep(segmenter.flush())
   return runs

@@ -308,6 +308,9 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1)
 // site, where the benchmark's collector stores it
 // (packages/video-tracker-core/bench). The app's own server has no such path.
 const DUMP_AS = new URLSearchParams(window.location.search).get('dump')
+// ?runs=name does the same for the run finder: it scans the video at once and
+// sends what the runs were read from to /__dump/name.motion.json.
+const RUNS_AS = new URLSearchParams(window.location.search).get('runs')
 // ?label=name opens the page ready to mark the clip's catches by hand, and
 // saves them to /__dump/name.labels.json, for the benchmark to check the
 // tracker's catches against.
@@ -466,6 +469,20 @@ export default function VideoTrackerPanel({
     // Only when the clip is first there: the other values are the defaults then.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
   }, [url, run])
+  const { scan, result: scanned } = runFinder
+  useEffect(() => {
+    if (RUNS_AS && url && video.current) scan(video.current, { pose: POSE, file })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
+  }, [url, scan])
+  useEffect(() => {
+    if (!RUNS_AS || !scanned) return
+    const { duration, decoder, seen } = scanned
+    const frames = seen.frames.map(({ t, top, changed }) => ({ t, top: [...top], changed }))
+    void fetch(`/__dump/${encodeURIComponent(RUNS_AS)}.motion.json`, {
+      method: 'POST',
+      body: JSON.stringify({ duration, decoder, ...seen, frames }),
+    }).then((response) => (document.title = response.ok ? 'dumped' : 'dump failed'))
+  }, [scanned])
   const analysis = result?.analysis
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string>()
