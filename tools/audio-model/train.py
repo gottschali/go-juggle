@@ -6,6 +6,8 @@
 
     uv run train.py evaluate   # leave-recordings-out validation, prints a report
     uv run train.py tune       # try segmenter settings on evaluate's predictions
+    # both take --within-session: parts of the long session spread over the
+    # folds, as evaluate did before (flatters the real-room scores)
     uv run train.py export     # train on everything, write the model
 
 The model is a small 1-D convolutional network over the front end's frames
@@ -56,20 +58,53 @@ def output_times(n_outputs: int) -> np.ndarray:
     return (center_frame * HOP + WINDOW / 2) / SAMPLE_RATE
 
 
+class MaskedBatchNorm1d(nn.BatchNorm1d):
+    """BatchNorm1d whose training statistics only count the positions in `mask`,
+    so the padding of a short crop (which the app never feeds the model) does
+    not move the running mean and variance that inference uses."""
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+        if mask is None or not self.training:
+            return super().forward(x)
+        m = mask[:, None, :].to(x.dtype)
+        count = m.sum().clamp(min=1)
+        mean = (x * m).sum(dim=(0, 2)) / count
+        var = (((x - mean[None, :, None]) ** 2) * m).sum(dim=(0, 2)) / count
+        with torch.no_grad():
+            self.running_mean.lerp_(mean, self.momentum)
+            self.running_var.lerp_(var * count / (count - 1).clamp(min=1), self.momentum)
+        y = (x - mean[None, :, None]) / torch.sqrt(var[None, :, None] + self.eps)
+        return y * self.weight[None, :, None] + self.bias[None, :, None]
+
+
 class Detector(nn.Module):
     def __init__(self) -> None:
         super().__init__()
         blocks: list[nn.Module] = []
         channels = N_MELS
         for out, kernel, stride in LAYERS:
-            blocks += [nn.Conv1d(channels, out, kernel, stride), nn.BatchNorm1d(out), nn.ReLU()]
+            blocks += [nn.Conv1d(channels, out, kernel, stride), MaskedBatchNorm1d(out), nn.ReLU()]
             channels = out
         self.body = nn.Sequential(*blocks)
         self.head = nn.Conv1d(channels, 1, 1)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """(batch, frames, mels) -> (batch, outputs) logits."""
-        return self.head(self.body(x.transpose(1, 2))).squeeze(1)
+    def forward(self, x: torch.Tensor, lengths: torch.Tensor | None = None) -> torch.Tensor:
+        """(batch, frames, mels) -> (batch, outputs) logits. `lengths` is how
+        many leading frames of each row are real audio (the rest is padding);
+        it only changes what batch norm learns from in training."""
+        x = x.transpose(1, 2)
+        mask = None
+        for layer in self.body:
+            if isinstance(layer, nn.Conv1d):
+                x = layer(x)
+                if lengths is not None:
+                    lengths = (lengths - layer.kernel_size[0]) // layer.stride[0] + 1
+                    mask = torch.arange(x.shape[2])[None, :] < lengths[:, None]
+            elif isinstance(layer, MaskedBatchNorm1d):
+                x = layer(x, mask)
+            else:
+                x = layer(x)
+        return self.head(x).squeeze(1)
 
 
 def output_labels(labels: np.ndarray) -> np.ndarray:
@@ -83,11 +118,15 @@ def output_labels(labels: np.ndarray) -> np.ndarray:
 
 # ---------------------------------------------------------------- training --
 
-CROP = FIELD + STRIDE * 47  # about 8 s of audio, 48 outputs
+CROP_OUTPUTS = 48
+CROP = FIELD + STRIDE * (CROP_OUTPUTS - 1)  # about 8 s of audio
 
 
 def crops(recordings: list[Recording], rng: np.random.Generator, count: int):
-    """Random crops, drawn so juggling and idle audio are seen about equally."""
+    """Random crops, drawn so juggling and idle audio are seen about equally.
+    Yields the frames, the labels of the outputs (IGNORE past the end of a
+    recording shorter than a crop, and for any output whose receptive field
+    would reach the padding) and the number of real frames."""
     usable = [r for r in recordings if len(r.labels) >= FIELD]
     idle_share = np.array([(output_labels(r.labels) == IDLE).mean() if len(r.labels) >= FIELD else 0 for r in usable])
     length = np.array([len(r.labels) for r in usable], dtype=float)
@@ -101,7 +140,8 @@ def crops(recordings: list[Recording], rng: np.random.Generator, count: int):
         start = rng.integers(0, len(r.labels) - take + 1)
         x[:take] = r.features[start : start + take]
         y[:take] = r.labels[start : start + take]
-        yield x, output_labels(y)
+        labels = output_labels(y[:take])
+        yield x, np.pad(labels, (0, CROP_OUTPUTS - len(labels)), constant_values=IGNORE), take
 
 
 def train(recordings: list[Recording], seed: int = 0, epochs: int = 30, log: bool = False) -> Detector:
@@ -116,12 +156,14 @@ def train(recordings: list[Recording], seed: int = 0, epochs: int = 30, log: boo
         model.train()
         total = 0.0
         for _ in range(steps_per_epoch):
-            xs, ys = zip(*crops(recordings, rng, batch))
+            xs, ys, takes = zip(*crops(recordings, rng, batch))
             x = torch.from_numpy(np.stack(xs))
             y = torch.from_numpy(np.stack(ys))
-            # A little level and spectral jitter, on top of the copies dataset.py makes.
-            x = x * (1 + 0.1 * torch.randn(x.shape[0], 1, 1)) + 0.1 * torch.randn(x.shape[0], 1, N_MELS)
-            logits = model(x)
+            # A little level jitter, on top of the copies dataset.py makes. No
+            # constant offset per band: the front end takes a running mean off
+            # every band, so the model never sees one that lasts.
+            x = x * (1 + 0.1 * torch.randn(x.shape[0], 1, 1))
+            logits = model(x, torch.tensor(takes))
             mask = y != IGNORE
             loss = nn.functional.binary_cross_entropy_with_logits(logits[mask], (y[mask] == JUGGLING).float())
             optimizer.zero_grad()
@@ -185,16 +227,36 @@ def segments(p: np.ndarray, times: np.ndarray, cfg: SegmenterConfig = SegmenterC
 
 # -------------------------------------------------------------- evaluation --
 
+VARIANTS = ("original", "noise", "speech", "splice")
 
-def folds(recordings: list[Recording], k: int = 3) -> list[set[str]]:
-    """Held-out groups per fold: every recording is held out once. A long
-    session's parts (dataset.parts) land in different folds, so each fold
-    tests new runs in a room the model has heard as well as new rooms."""
+
+def variant(name: str) -> str:
+    """Which kind of copy a recording is: the original or a made-up variant."""
+    tag = name.partition("#")[2]
+    return "original" if not tag else tag.rstrip("0123456789")
+
+
+def session(group: str) -> str:
+    """The recording a group is a part of (see dataset.parts)."""
+    return group.partition("@")[0]
+
+
+def folds(recordings: list[Recording], k: int = 3, within_session: bool = False) -> list[set[str]]:
+    """Held-out groups per fold: every recording is held out once. All the
+    parts of a long session (dataset.parts) land in the same fold, so the
+    session's room, microphone and juggler are new to the model in the fold
+    that tests it. `within_session` spreads the parts over the folds instead,
+    which tests new runs in a room the model has heard: that flatters the
+    scores on real-room pauses, which almost all come from the one session."""
     groups = sorted({r.group for r in recordings})
-    session_parts = [g for g in groups if "@" in g]
-    rest = [g for g in groups if "@" not in g]
-    np.random.default_rng(1).shuffle(rest)
-    return [set(session_parts[i::k]) | set(rest[i::k]) for i in range(k)]
+    if within_session:
+        session_parts = [g for g in groups if "@" in g]
+        rest = [g for g in groups if "@" not in g]
+        np.random.default_rng(1).shuffle(rest)
+        return [set(session_parts[i::k]) | set(rest[i::k]) for i in range(k)]
+    sessions = sorted({session(g) for g in groups})
+    np.random.default_rng(1).shuffle(sessions)
+    return [{g for g in groups if session(g) in set(sessions[i::k])} for i in range(k)]
 
 
 def true_runs(labels: np.ndarray) -> list[tuple[float, float]]:
@@ -204,21 +266,23 @@ def true_runs(labels: np.ndarray) -> list[tuple[float, float]]:
     return [(t[a], t[b - 1]) for a, b in zip(edges[::2], edges[1::2])]
 
 
-PREDICTIONS = dataset.CACHE / "held-out-predictions.npz"
+def predictions_path(within_session: bool) -> Path:
+    return dataset.CACHE / ("held-out-predictions-within-session.npz" if within_session else "held-out-predictions.npz")
 
 
-def held_out_predictions() -> dict[str, np.ndarray]:
-    """P(juggling) for every original recording, from a model that never saw
-    it. Saved, so `tune` can try segmenter settings without training again."""
+def held_out_predictions(within_session: bool = False) -> dict[str, np.ndarray]:
+    """P(juggling) for every recording and every copy of it (noisier, with
+    speech, spliced sessions), from a model that never saw the recording.
+    Saved, so `tune` can try segmenter settings without training again."""
     recordings = dataset.load()
     predictions: dict[str, np.ndarray] = {}
-    for index, held_out in enumerate(folds(recordings)):
+    for index, held_out in enumerate(folds(recordings, within_session=within_session)):
         model = train([r for r in recordings if r.group not in held_out], seed=index)
         for r in recordings:
-            if r.group in held_out and r.original:
+            if r.group in held_out:
                 predictions[r.name] = predict(model, r.features)
-        print(f"fold {index}: held out {len(held_out)} recordings", flush=True)
-    np.savez_compressed(PREDICTIONS, **predictions)
+        print(f"fold {index}: held out {len(held_out)} groups", flush=True)
+    np.savez_compressed(predictions_path(within_session), **predictions)
     return predictions
 
 
@@ -231,46 +295,77 @@ class RunScore:
     false_runs: int = 0
     false_sec: float = 0.0
     idle_sec: float = 0.0
+    # Seconds the predicted runs cover of audio labelled idle, wherever the run is.
+    spill_sec: float = 0.0
     start_errors: list[float] | None = None
     end_errors: list[float] | None = None
 
     def summary(self) -> str:
         def spread(errors: list[float]) -> str:
+            if not errors:
+                return "n/a"
             e = np.array(errors)
             return f"median {np.median(e):+.2f} s, 90% within {np.percentile(np.abs(e), 90):.2f} s"
 
         return (
             f"found {self.found}, missed {self.missed}, split {self.split}, "
-            f"false {self.false_runs} ({self.false_sec:.0f} s of {self.idle_sec / 60:.0f} min idle) | "
+            f"false {self.false_runs} ({self.false_sec:.0f} s), "
+            f"{self.spill_sec:.0f} s of {self.idle_sec / 60:.0f} min idle inside runs | "
             f"start {spread(self.start_errors)} | end {spread(self.end_errors)}"
         )
 
 
-def score_runs(recordings: list[Recording], predictions: dict[str, np.ndarray], cfg: SegmenterConfig) -> RunScore:
-    """How the runs `cfg` makes of the predictions compare with the labelled ones."""
+def overlap(a: float, b: float, c: float, d: float) -> float:
+    return max(0.0, min(b, d) - max(a, c))
+
+
+def score_runs(
+    recordings: list[Recording],
+    predictions: dict[str, np.ndarray],
+    cfg: SegmenterConfig,
+    variants: tuple[str, ...] = ("original",),
+) -> RunScore:
+    """How the runs `cfg` makes of the predictions compare with the labelled ones.
+
+    A predicted run belongs to the true runs when at least half of it lies
+    inside them; one that stretches over idle audio does not, so it neither
+    finds a run nor goes unpunished. Boundary errors are only taken from
+    recordings whose edges were placed by listening: the long session's come
+    from movement in the video (label.py motion), so measuring against them
+    would measure the labeller."""
     score = RunScore(start_errors=[], end_errors=[])
     for r in recordings:
-        if r.name not in predictions:
+        if r.name not in predictions or variant(r.name) not in variants:
             continue
         p = predictions[r.name]
         predicted = segments(p, output_times(len(p)), cfg)
         truth = true_runs(r.labels)
         t = dataset.frame_times(len(r.labels))
+        has_idle = bool((r.labels == IDLE).any())
         score.idle_sec += (r.labels == IDLE).sum() * FRAME_SEC
+        belongs = []
         for a, b in predicted:
-            if not any(min(b, tb) > max(a, ta) for ta, tb in truth):
-                # A run where the labels say idle (not merely unlabelled).
-                span = r.labels[(t >= a) & (t <= b)]
-                if len(span) and (span == IDLE).mean() > 0.5:
-                    score.false_runs += 1
-                    score.false_sec += b - a
+            inside = sum(overlap(a, b, ta, tb) for ta, tb in truth)
+            span = r.labels[(t >= a) & (t <= b)]
+            score.spill_sec += float((span == IDLE).sum()) * FRAME_SEC
+            belongs.append(inside >= 0.5 * (b - a))
+            if belongs[-1]:
+                continue
+            # A run where the labels say idle, or (when the recording has no
+            # idle labels to say it) one with no juggling under it at all.
+            idle_share = (span == IDLE).mean() if len(span) else 0.0
+            if idle_share > 0.5 or (not has_idle and inside == 0):
+                score.false_runs += 1
+                score.false_sec += b - a
         for ta, tb in truth:
-            hits = [(a, b) for a, b in predicted if min(b, tb) > max(a, ta)]
+            hits = [(a, b) for (a, b), ok in zip(predicted, belongs) if ok and overlap(a, b, ta, tb) > 0]
             if not hits:
                 score.missed += 1
                 continue
             score.found += 1
             score.split += len(hits) - 1
+            if "@" in r.name:
+                continue
             # Boundary errors only where there is idle audio on the other side.
             # The stretch left unlabelled between the two is centred on the
             # real boundary, so that is what the run's edge is measured from.
@@ -283,9 +378,9 @@ def score_runs(recordings: list[Recording], predictions: dict[str, np.ndarray], 
     return score
 
 
-def evaluate() -> None:
+def evaluate(within_session: bool = False) -> None:
     recordings = dataset.load()
-    predictions = held_out_predictions()
+    predictions = held_out_predictions(within_session)
     confusion: dict[str, np.ndarray] = {}
     for r in recordings:
         if r.name not in predictions:
@@ -296,7 +391,9 @@ def evaluate() -> None:
         c = np.zeros((2, 2), dtype=int)  # [truth][prediction]
         np.add.at(c, (y[mask], (p[mask] >= 0.5).astype(int)), 1)
         kind = r.name.split("/")[0] + ("-session" if "@" in r.name else "")
-        for key in ("all", kind):
+        for key in ("all originals", f"{kind} {variant(r.name)}", f"all {variant(r.name)}"):
+            if key == "all originals" and not r.original:
+                continue
             confusion[key] = confusion.get(key, 0) + c
 
     def rates(c: np.ndarray) -> str:
@@ -306,25 +403,34 @@ def evaluate() -> None:
             f"   ({minutes(c[1].sum()):.1f} / {minutes(c[0].sum()):.1f} min)"
         )
 
-    print("\nPer output (128 ms), on recordings the model was not trained on:")
+    split = "parts of a session spread over the folds" if within_session else "a session's parts held out together"
+    print(f"\nPer output (128 ms), on recordings the model was not trained on ({split}):")
     for kind, c in sorted(confusion.items()):
-        print(f"  {kind:<15} {rates(c)}")
+        print(f"  {kind:<26} {rates(c)}")
     print("\nRuns, with the segmenter's defaults:")
-    print("  " + score_runs(recordings, predictions, SegmenterConfig()).summary())
+    for name in VARIANTS:
+        print(f"  {name:<9} " + score_runs(recordings, predictions, SegmenterConfig(), (name,)).summary())
 
 
-def tune() -> None:
+def tune(within_session: bool = False) -> None:
     """Tries segmenter settings on the saved held-out predictions (run
-    `evaluate` first) and prints how each does. The defaults in
-    SegmenterConfig and segmenter.ts are picked from this table by hand."""
+    `evaluate` first) and prints how each does on two halves of the
+    recordings, the same sessions always on the same side. Pick the settings
+    from the `tune` half and trust the `check` half: the defaults in
+    SegmenterConfig and segmenter.ts were chosen by hand from this table."""
     recordings = dataset.load()
-    predictions = dict(np.load(PREDICTIONS))
-    print("threshold on off | runs")
+    predictions = dict(np.load(predictions_path(within_session)))
+    sessions = sorted({session(r.group) for r in recordings})
+    np.random.default_rng(2).shuffle(sessions)
+    halves = {"tune": set(sessions[::2]), "check": set(sessions[1::2])}
+    print("threshold on off | half | runs, all variants")
     for threshold in (0.3, 0.5, 0.7):
         for on in (2, 4, 6):
             for off in (4, 8, 12):
                 cfg = SegmenterConfig(threshold=threshold, on_outputs=on, off_outputs=off)
-                print(f"   {threshold:.1f}    {on}  {off:2d} | {score_runs(recordings, predictions, cfg).summary()}")
+                for half, names in halves.items():
+                    part = [r for r in recordings if session(r.group) in names]
+                    print(f"   {threshold:.1f}    {on}  {off:2d} | {half:<5} | {score_runs(part, predictions, cfg, VARIANTS).summary()}")
 
 
 # ------------------------------------------------------------------ export --
@@ -354,7 +460,7 @@ def export() -> None:
         biases.append(bias.astype("<f4"))
 
     convs = [m for m in model.body if isinstance(m, nn.Conv1d)]
-    norms = [m for m in model.body if isinstance(m, nn.BatchNorm1d)]
+    norms = [m for m in model.body if isinstance(m, MaskedBatchNorm1d)]
     for conv, norm in zip(convs, norms):
         # Fold the batch norm into the convolution: one multiply-add at run time.
         fold = (norm.weight / torch.sqrt(norm.running_var + norm.eps)).detach()
@@ -422,10 +528,11 @@ def exported_predict(features: np.ndarray) -> np.ndarray:
 
 if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else ""
+    within_session = "--within-session" in sys.argv[2:]
     if command == "evaluate":
-        evaluate()
+        evaluate(within_session)
     elif command == "tune":
-        tune()
+        tune(within_session)
     elif command == "export":
         export()
     else:
