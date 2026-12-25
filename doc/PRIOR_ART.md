@@ -228,7 +228,7 @@ points. `ThrowCurve` is linear x/z + ballistic y, same as ours and gunswap.
 All four examples copied verbatim (531, 6x4, holy_grail, swinging_door;
 solo sync, passing with limb permutations, multi-juggler placement).
 Gotcha: `6x4.jif` contains trailing commas, so upstream "reference" JIF is
-not strict JSON; jif-io needs a lenient parser (or JSON5) for real-world
+not strict JSON; `parseJif` accepts trailing commas for real-world
 files, and round-trip tests must not assume byte equality. Also, the example
 prop palette (`#c0392b`, `#0c0d5d`, ...) is where the M0 prototype's
 `PROP_COLORS` came from; that list is now replaced by the shared theme

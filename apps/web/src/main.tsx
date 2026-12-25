@@ -38,6 +38,7 @@ import {
   ProfilePage,
   PublicProfilePage,
   SharedAchievementPage,
+  OpenJifPage,
   ReceiveVideoPage,
   StaticPage,
 } from './pages/lazyPages'
@@ -135,6 +136,7 @@ const router = createBrowserRouter(
       children: [
         { index: true, element: <HomePage /> },
         { path: 'receive-video', element: <ReceiveVideoPage /> },
+        { path: 'open-jif', element: <OpenJifPage /> },
         { path: 'profile', element: <ProfilePage /> },
         { path: 'u/:username', element: <PublicProfilePage /> },
         { path: 'achievements/:token', element: <SharedAchievementPage /> },

@@ -71,6 +71,24 @@ describe('parseJif normalization', () => {
     expect(jif.jugglers[0].lookAt).toEqual([0, 0, 0])
   })
 
+  it('reads trailing commas, as passist writes them, and leaves strings alone', () => {
+    const jif = parseJif(
+      `{"meta":{"name":"a,] \\",}",},"jugglers":${JUGGLERS},"limbs":${LIMBS},"props":[],"throws":[
+        {"time":0,"duration":3,"from":0,"to":1,},
+      ],}`,
+    )
+    expect(jif.meta?.name).toBe('a,] ",}')
+    expect(jif.throws).toHaveLength(1)
+  })
+
+  it('reads long and unclosed strings once', () => {
+    const name = 'x'.repeat(9_000_000)
+    const doc = `{"meta":{"name":"${name}"},"jugglers":[],"limbs":[],"props":[],"throws":[],}`
+    expect(parseJif(doc).meta?.name).toHaveLength(name.length)
+    // Took minutes when every quote started a scan to the end.
+    expect(() => parseJif('["' + 'a\\"'.repeat(200_000))).toThrow(JifError)
+  })
+
   it('sorts throws by time', () => {
     const jif = parseJif(
       `{"jugglers":${JUGGLERS},"limbs":${LIMBS},"props":[],"throws":[{"time":3,"duration":3,"from":0,"to":1},{"time":1,"duration":3,"from":1,"to":0}]}`,
@@ -91,8 +109,9 @@ describe('parseJif rejects what is not JIF', () => {
     expect((error as JifError).issues.map((i) => i.path)).toContainEqual(path)
   }
 
-  it('rejects text that is not JSON, trailing commas included', () => {
-    expect(() => parseJif('{"jugglers": [],}')).toThrow(JifError)
+  it('rejects text that is not JSON', () => {
+    expect(() => parseJif('nope')).toThrow(JifError)
+    expect(() => parseJif('{"jugglers": [],} x')).toThrow(JifError)
   })
 
   it('rejects a missing required field', () => {
