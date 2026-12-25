@@ -45,18 +45,28 @@ and scores each on what it did not see: how many of its answers are right, how
 many runs it finds, misses or invents, and how far the starts and ends it
 gives are from the labelled ones. Copies of a recording (see below) stay on
 the same side of the split as the recording itself, and so do all the parts
-of a long session. It scores the originals and also the noisier, speech and
-spliced copies of what was held out, each on its own line.
+of a long session and all the videos of one day, which are likely from one
+room. It scores the originals and also the noisier, speech and spliced copies
+of what was held out, each on its own line.
+
+To see what some labels are worth, `evaluate --without videos/long/` trains
+without the recordings whose names start so and scores on the same held-out
+ones as `evaluate`. `evaluate --shipped` scores `model.json` as it is: a fair
+number only for recordings it was not trained on.
+
 `evaluate --within-session` (and `tune --within-session`) spread a long
 session's parts over the folds instead, as the scores were first made: those
-numbers are higher because most real-room pauses come from that one session,
-so the model has heard its room. Use it only to compare with old numbers.
+numbers are higher because the model has heard the room. Use it only to
+compare with old numbers.
 
-Start and end errors are measured on the recordings whose edges were placed by
-listening. The long session was labelled from movement in the video
-(`label.py motion`), whose edges lag the sound, so it counts for runs found,
-missed and false but not for timing. `tune` prints each setting on two halves
-of the recordings: choose on `tune`, confirm on `check`.
+The runs of the videos in `videos/long/` were labelled one by one by eye, so
+a labelled edge there is the first throw or the last catch itself; elsewhere
+the edge is taken to be the middle of the unlabelled stretch around it. Runs
+under 2 s in those videos do not count, found or not. `20261003_151423` was
+labelled from movement in the video (`label.py motion`), whose edges lag the
+sound, so it counts for runs found, missed and false but not for timing.
+`tune` prints each setting on two halves of the recordings: choose on `tune`,
+confirm on `check`.
 
 `export` writes `packages/audio-tracker-core/src/model.json` with 8-bit
 weights, reports what the rounding cost, and stores the answer to a fixed
