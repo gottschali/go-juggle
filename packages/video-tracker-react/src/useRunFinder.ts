@@ -48,7 +48,8 @@ export function useRunFinder(): RunFinderState {
       ...options,
       signal: own.signal,
       onProgress: (p) => {
-        if (controller.current === own) setProgress(p)
+        // By the percent: a render at every frame read took a third of the scan.
+        if (controller.current === own) setProgress(Math.floor(p * 100) / 100)
       },
     }).then(
       (scanned) => {
