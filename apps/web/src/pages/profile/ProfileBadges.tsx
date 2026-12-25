@@ -69,10 +69,9 @@ export function ProfileBadges({ badges: earned, badgeCatalog }: Props) {
               <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="xs">
                 {available.map(({ name, description, index, progress }) => {
                   const value = Math.min(progress.target, progress.value)
-                  const format =
-                    progress.id === 'minute-run' || progress.id === 'hour-juggled'
-                      ? formatDuration
-                      : (amount: number) => amount.toLocaleString()
+                  const format = /^(minute-run|hour-juggled|run-\d+)$/.test(progress.id)
+                    ? formatDuration
+                    : (amount: number) => amount.toLocaleString()
                   return (
                     <Paper key={progress.id} p="xs" radius="md">
                       <Group gap="xs" wrap="nowrap">

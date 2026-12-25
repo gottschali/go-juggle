@@ -58,6 +58,9 @@ type Querier interface {
 	BadgeCounts(ctx context.Context) ([]BadgeCountsRow, error)
 	BadgePopulation(ctx context.Context) (int64, error)
 	BadgeRecalculationPending(ctx context.Context, userID pgtype.UUID) (bool, error)
+	// What the badges need beyond the highlights. Props are per juggler, so a
+	// passing pattern counts towards neither flashes nor qualifiers.
+	BadgeStats(ctx context.Context, ownerID pgtype.UUID) (BadgeStatsRow, error)
 	// Moves entries to another session (the "Up next" plan, when a session
 	// ends with work left over). Which entries are unfinished is decided by
 	// the caller, not here: a trick entry's doneness comes from the
@@ -542,6 +545,9 @@ type Querier interface {
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	// The user's goals that ask for at least the best known elsewhere, on
+	// tricks that are the plain pattern (as in ListPatternRecordsForTrick).
+	RecordGoals(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error)
 	// A sign-in with the passkey: its sign count and backup state as the
 	// authenticator now reports them.
 	RecordPasskeyUse(ctx context.Context, arg RecordPasskeyUseParams) error
