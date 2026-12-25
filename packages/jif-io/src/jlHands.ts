@@ -1,7 +1,8 @@
-// Juggling Lab `hands=` MHN hand-layout grammar (MhnHands.kt in the JL
-// repo). The parser is a port of the extractor that wrote
-// @gojuggle/animator-presets' data/jl-hands.json; that package's
-// jlHands.test.ts checks the two agree on every table.
+// Juggling Lab `hands=` MHN hand-layout grammar, after MhnHands.kt in the JL
+// repo (GPL-2.0, Copyright 2002-2026 Jack Boyce and the Juggling Lab
+// contributors; see THIRD_PARTY_NOTICES.md). The parser is a port of the
+// extractor that wrote @gojuggle/animator-presets' data/jl-hands.json; that
+// package's jlHands.test.ts checks the two agree on every table.
 //
 // Coordinate frame: parsed coords are [x, y, z] cm in the JML event frame
 // (x lateral, y front/back, z up); the textual input order inside `(...)`
