@@ -152,9 +152,15 @@ export interface MountOpts {
    * Called, while playing, with each whole sim beat the clock passes, the
    * beats the throws are made on: what a metronome ticks with. A beat is
    * counted from the sim's start, so beat mod the input's fullPeriod is the
-   * input's beat.
+   * input's beat; the beats of the input's entry are negative.
    */
   onBeat?: (beat: number) => void
+  /**
+   * Called with true as a start (AnimatorThreeHandle.playStart) begins, the
+   * props at rest in the hands, and with false when they are about to be thrown,
+   * the animator is paused or the start is gone.
+   */
+  onStartRest?: (resting: boolean) => void
   /**
    * URL of the rigged humanoid glTF the juggler is drawn with (a Mixamo-style
    * bone set, see mannequin.ts). Read once at mount. Until it has loaded, or
@@ -277,6 +283,11 @@ export interface AnimatorThreeHandle {
    * for a host that drives the time itself; playing on moves it from there.
    */
   seekBeats(beats: number): void
+  /**
+   * Plays from the start: the props rest in the hands a moment, then
+   * are thrown, the opening running into the loop. Paused, it waits at the rest.
+   */
+  playStart(): void
   /** Where the clock is, and the loop's lengths; null before there is a sim. */
   timing(): AnimatorTiming | null
   /** Re-frames the camera on the current sim, same as the built-in double-click reset. */

@@ -55,6 +55,7 @@ export interface SiteswapInfo {
    * None when the jugglers throw a fraction of a beat apart.
    */
   as_siteswap?: string
+  direct_starts?: Schemas['Siteswap']['direct_starts']
   slides?: Schemas['Siteswap']['slides']
   unsprung?: Schemas['Siteswap']['unsprung']
   entry?: string

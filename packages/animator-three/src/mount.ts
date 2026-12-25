@@ -3,21 +3,29 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
+  advanceStart,
+  atRest,
   BODY,
   carryDebug,
+  COLLISION_DIST_CM,
   gripAt,
   HAND_POSES,
   sampleArmLift,
   sampleHandPose,
   solvePose,
   sampleSeg,
+  sampleStart,
   sampleTrack,
   segmentAt,
   segmentU,
+  startClock,
+  waitingProps,
   type Ball,
   type Segment,
   type Sim,
+  type StartClock,
   type Vec3,
+  type WaitingProp,
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
 import { PROPS, PROP_COLOR, PROP_TYPES, poseProp, propMotion, type PropMotion } from './props'
@@ -54,6 +62,8 @@ const TRACE_CAP = 6000
 // Orbit-trace line width in screen pixels. Line2 honours this on every backend
 // (a plain THREE.Line's `linewidth` is clamped to 1 by most WebGL/ANGLE drivers).
 const TRACE_WIDTH_PX = 3
+// How big a prop is in the pile in a hand at a start, across and up.
+const PILE_RADII: [number, number] = [COLLISION_DIST_CM / 2, COLLISION_DIST_CM / 2]
 // Fixed wall-clock frame step for the harness's frame-level scrub control,
 // independent of tempo/speed -- ~1 frame at 120fps.
 const FRAME_STEP_SEC = 1 / 120
@@ -824,6 +834,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // only changes how fast it runs from here on: counted in seconds, the same
   // time at a new tempo is a different beat, and the pattern jumped there.
   const clock = { beats: 0, last: null as number | null, prevTB: null as number | null }
+  // A start being played, until it runs into the loop and the clock takes over.
+  let start: { clock: StartClock; waiting: WaitingProp[] } | null = null
+  // Told when it changes, and off when the start goes away with its scene.
+  let wasResting = false
+  const reportRest = (resting: boolean) => {
+    if (resting === wasResting) return
+    wasResting = resting
+    opts.onStartRest?.(resting)
+  }
   const mod = (x: number, m: number) => ((x % m) + m) % m
   // Tracks the traces layer's own on/off edge, separate from the loop-wrap
   // reset below: recording is gated on `opts.layers.traces` (tick() only
@@ -1080,9 +1099,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       return
     }
     const beatDur = 1 / simTempo(currentSim, opts.tempo)
-    if (opts.playing) clock.beats += (dt * opts.speed) / beatDur
+    const beatsPerSecond = opts.speed / beatDur
+    if (start) {
+      if (opts.playing) advanceStart(start.clock, dt, beatsPerSecond)
+      if (start.clock.beat >= currentSim.loop.start) {
+        clock.beats = start.clock.beat - currentSim.loop.start
+        start = null
+      }
+    } else if (opts.playing) clock.beats += dt * beatsPerSecond
     clock.beats = mod(clock.beats, currentSim.loop.len)
-    const tB = currentSim.loop.start + clock.beats
+    const tB = start ? start.clock.beat : currentSim.loop.start + clock.beats
+    reportRest(opts.playing && start !== null && atRest(start.clock))
+    // a start's hands move before its first throw, which has no beat to tell of
+    const firstBeat = start ? Math.min(...start.waiting.map((w) => w.until)) : 0
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
     const tracesJustEnabled = opts.layers.traces && !tracesWasOn
     tracesWasOn = opts.layers.traces
@@ -1113,7 +1142,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         for (let b = from; b < start + len; b++) opts.onBeat(b)
         for (let b = start; b <= tB; b++) opts.onBeat(b)
       } else {
-        for (let b = from; b <= tB; b++) opts.onBeat(b)
+        for (let b = Math.max(firstBeat, from); b <= tB; b++) opts.onBeat(b)
       }
     }
     // Only played frames count: a paused one leaves the last beat ticked, so
@@ -1123,7 +1152,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     currentSim.balls.forEach((_ball, i) => {
       const tr = T.traces[i]
       tr.line.visible = opts.layers.traces
-      if (opts.layers.traces && opts.playing) {
+      if (opts.layers.traces && opts.playing && !start) {
         const span = tB - prevBeat
         const substeps = Math.min(50, Math.max(1, Math.ceil(span / TRACE_STEP_BEATS)))
         for (let s = 1; s <= substeps && tr.count < TRACE_CAP; s++) {
@@ -1148,7 +1177,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         tr.line.geometry.instanceCount = Math.max(0, tr.count - 1)
         tr.ib.needsUpdate = true
       }
-      const p = sampleTrack(currentSim.ballSegs[i], tB, beatDur)
+      const p = start
+        ? sampleStart(currentSim, i, start.waiting[i], tB, beatDur, PILE_RADII)
+        : sampleTrack(currentSim.ballSegs[i], tB, beatDur)
       T.balls[i].position.set(p[0], p[1], p[2])
       T.balls[i].visible = opts.layers.props
       const rp = propResolved[i]
@@ -1242,11 +1273,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // camera all stay -- only the sampled geometry changes under them.
       if (simOpts?.soft && next && sim && next.balls.length === T.balls.length) {
         sim = next
+        if (start) start.waiting = waitingProps(next)
         rebuildPaths()
         rebuildDebugOverlay()
         syncSelection()
         return
       }
+      start = null
+      reportRest(false)
       for (const m of T.balls) {
         T.scene.remove(m)
         m.geometry.dispose()
@@ -1432,6 +1466,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     stepBeats(dir) {
       if (!sim) return
+      start = null
       clock.beats = mod(clock.beats + dir, sim.loop.len)
       // Manual scrub, not real playback -- prevent the next tick's wrap
       // detector (tB < prevTB) from mistaking a backward step for a loop
@@ -1441,6 +1476,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     stepFrame(dir) {
       if (!sim) return
+      start = null
       clock.beats = mod(
         clock.beats + dir * FRAME_STEP_SEC * simTempo(sim, opts.tempo),
         sim.loop.len,
@@ -1450,8 +1486,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     seekBeats(beats) {
       if (!sim) return
+      start = null
       clock.beats = mod(beats, sim.loop.len)
       clock.prevTB = null
+    },
+
+    playStart() {
+      if (!sim) return
+      start = { clock: startClock(sim), waiting: waitingProps(sim) }
+      clock.beats = 0
+      clock.prevTB = null
+      for (const tr of T.traces) {
+        tr.count = 0
+        tr.line.geometry.instanceCount = 0
+      }
     },
 
     timing() {
@@ -1487,6 +1535,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     dispose() {
       disposed = true
+      reportRest(false)
       figure?.dispose()
       cancelAnimationFrame(raf)
       ro.disconnect()

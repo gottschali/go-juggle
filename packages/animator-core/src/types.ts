@@ -133,6 +133,12 @@ export interface SimInput {
   /** Every throw of beats 0 to fullPeriod-1; a beat with none is a rest. */
   throws: SimThrow[]
   /**
+   * Throws made once, on the beats before 0, that lead into the pattern: an
+   * excited pattern's entry. A start (start.ts) begins with them; the loop
+   * is the same with and without.
+   */
+  entry?: SimThrow[]
+  /**
    * How many of these beats a beat of the pattern takes: 1, or more for a
    * polyrhythm, whose hands throw on a finer grid. Tempo and dwell are in
    * the pattern's beats.

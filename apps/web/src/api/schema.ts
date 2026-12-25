@@ -4277,6 +4277,21 @@ export interface components {
              */
             props: number;
         };
+        DirectStart: {
+            /**
+             * @description Props held in each hand at the start: right then left, as the ladder has them: the right hand throws first, or the first of each sync pair
+             * @example [
+             *       2,
+             *       2
+             *     ]
+             */
+            hands: number[];
+            /**
+             * @description The pattern from the beat it starts on
+             * @example 3[33]3
+             */
+            notation: string;
+        };
         DiscoverBody: {
             /**
              * Format: uri
@@ -4997,6 +5012,8 @@ export interface components {
              * @example 6
              */
             beats: number;
+            /** @description For an excited solo pattern, the throws that lead into it from the ground state, at the negative beats before it, each with the prop it carries */
+            entry?: components["schemas"]["Flight"][];
             /**
              * Format: int64
              * @description Beats until every prop is back in the slot it started in
@@ -6592,6 +6609,8 @@ export interface components {
              * @example 3.5
              */
             difficulty?: number;
+            /** @description Ways to begin a solo pattern without entry throws: how many props each hand holds, and the pattern from the beat it starts on. An excited pattern's most even first; a ground state pattern has the one from its ground state */
+            direct_starts?: components["schemas"]["DirectStart"][];
             /**
              * @description For a solo async pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. A multiplex catching m props at a time has each beat filled up to m throws with 0s and 2b/m-t in place of 2b-t: [41][42]1 for [43]23. None for a sync or passing pattern, nor when a throw is higher than 2b (2b/m)
              * @example 633
