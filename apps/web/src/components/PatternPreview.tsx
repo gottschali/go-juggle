@@ -1,8 +1,10 @@
+import { allThrownBy, atRest } from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
 import { Box, Flex } from '@mantine/core'
 import { useIntersection } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMotionGate } from '../hooks/useMotionGate'
 import { orbitColor } from '../lib/orbitColors'
 import {
@@ -11,6 +13,7 @@ import {
   previewQueries,
   sampleFrame,
   sampleSpins,
+  startAt,
   STILL_SECONDS,
   type PreviewModel,
   type PreviewMotion,
@@ -75,6 +78,9 @@ function elbow(sx: number, sy: number, hx: number, hy: number): [number, number]
   return [ex, Math.min(sy + down, Math.max(sy, hy))]
 }
 
+// How many beats after its last first throw a start alone stands still.
+const START_ONLY_BEATS = 8
+
 /** A drawn preview: its model, its SVG elements, and buffers for one frame. */
 interface Running {
   model: PreviewModel
@@ -85,11 +91,36 @@ interface Running {
   arms: SVGPolylineElement[]
   frame: Float64Array
   spins: Float64Array
+  /** When it began (ms), if it plays from the balls in the hands. */
+  startedAt?: number
+  /** Stand still once the start has been seen: the motion was asked for, but no loop. */
+  startOnly?: boolean
+  /** Called once every ball of the start has been thrown. */
+  onStarted?: () => void
+  /** The "Go!" shown as a start begins. */
+  go: SVGTextElement | null
 }
 
-function draw({ model, prop, props, hands, arms, frame, spins }: Running, seconds: number) {
-  sampleFrame(model, seconds, frame)
-  if (prop === 'club') sampleSpins(model, seconds, spins)
+/** Draws a preview at the page's time `now` (ms), or its still. */
+function draw(running: Running, now: number | 'still') {
+  const { model, prop, props, hands, arms, frame, spins, startedAt } = running
+  const seconds = now === 'still' ? STILL_SECONDS : (SPEED * now) / 1000
+  // a frame's time can be a little before the press that started it
+  const start =
+    startedAt !== undefined && now !== 'still'
+      ? startAt(model, Math.max(0, now - startedAt) / 1000, SPEED)
+      : undefined
+  if (start) {
+    const thrown = allThrownBy(model.waiting)
+    if (start.beat >= thrown) {
+      running.onStarted?.()
+      running.onStarted = undefined
+    }
+    if (running.startOnly) start.beat = Math.min(start.beat, thrown + START_ONLY_BEATS)
+  }
+  running.go?.setAttribute('visibility', start && atRest(start) ? 'visible' : 'hidden')
+  sampleFrame(model, seconds, frame, start)
+  if (prop === 'club') sampleSpins(model, seconds, spins, start)
   props.forEach((el, i) => {
     const [x, y] = [frame[2 * i].toFixed(1), frame[2 * i + 1].toFixed(1)]
     if (prop === 'ball') {
@@ -137,7 +168,7 @@ function tick(now: number) {
   rafId = 0
   if (now - lastDrawn >= FRAME_MS) {
     lastDrawn = now
-    for (const r of running) draw(r, (SPEED * now) / 1000)
+    for (const r of running) draw(r, now)
   }
   schedule()
 }
@@ -160,7 +191,8 @@ if (typeof document !== 'undefined') {
  * A small animation of a siteswap, its balls and hands as dots and bars
  * (or its clubs and rings, simply drawn), for a card. It parses and builds the pattern only once the card scrolls
  * into view, moves only while in view, and with reduced motion stands still
- * until the pointer rests on it. A pattern the animator cannot draw takes no space once that is
+ * until the pointer rests on it. With `start` it begins with the balls in the
+ * hands, once for each new value, and goes on into the pattern. A pattern the animator cannot draw takes no space once that is
  * known.
  */
 export function PatternPreview({
@@ -170,6 +202,10 @@ export function PatternPreview({
   size = 56,
   prop: propType,
   figure = false,
+  start,
+  entry: withEntry = false,
+  onStarted,
+  orbitOrder,
 }: {
   pattern: string
   /** The pattern's throw heights, when known: skips parsing it (and the wasm module). */
@@ -181,22 +217,42 @@ export function PatternPreview({
   prop?: PropType
   /** Draw a stick figure juggling them, its arms reaching to the hands. */
   figure?: boolean
+  /** Plays from the balls in the hands instead of joining the loop; another number plays it again. */
+  start?: number
+  /** Whether that start makes the throws into an excited pattern first. */
+  entry?: boolean
+  /** Called when a start is over: every ball thrown, or no preview to play it in. */
+  onStarted?: () => void
+  /** For a rotation of a pattern drawn beside it: the orbit there of each orbit here, to color them alike (orbitsOfRotation). */
+  orbitOrder?: number[]
 }) {
+  const { t } = useTranslation()
   const prop = previewProp(propType)
   const { ref, entry } = useIntersection<HTMLDivElement>({ rootMargin: '64px' })
   const visible = entry?.isIntersecting ?? false
-  const { playing, hoverProps } = useMotionGate()
+  const { reduced, playing: allowed, hoverProps } = useMotionGate()
+  // Pressing play asks for the start, reduced motion or not.
+  const playing = allowed || start !== undefined
   const { data: model } = useQuery({
     ...(heights
       ? previewQueries.heights(heights, figure)
-      : previewQueries.model(pattern, motion, figure)),
+      : previewQueries.model(pattern, motion, figure, withEntry)),
     enabled: visible,
   })
   const svgRef = useRef<SVGSVGElement>(null)
+  const onStartedRef = useRef(onStarted)
+  useEffect(() => {
+    onStartedRef.current = onStarted
+  })
+  // When each start began to show: scrolling it away and back does not restart it.
+  const started = useRef<{ start: number; at: number } | null>(null)
 
   useEffect(() => {
+    if (model === null && start !== undefined) onStartedRef.current?.()
     const svg = svgRef.current
     if (!model || !svg) return
+    if (start !== undefined && started.current?.start !== start)
+      started.current = { start, at: performance.now() }
     const r: Running = {
       model,
       prop,
@@ -205,19 +261,26 @@ export function PatternPreview({
       arms: [...svg.querySelectorAll<SVGPolylineElement>('polyline[data-arm]')],
       frame: new Float64Array(2 * (model.orbits.length + 2)),
       spins: new Float64Array(model.orbits.length),
+      go: svg.querySelector('[data-go]'),
+      ...(start !== undefined && {
+        startedAt: started.current!.at,
+        startOnly: reduced,
+        onStarted: () => onStartedRef.current?.(),
+      }),
     }
-    draw(r, playing ? (SPEED * performance.now()) / 1000 : STILL_SECONDS)
+    draw(r, playing ? performance.now() : 'still')
     if (!playing || !visible) return
     running.add(r)
     schedule()
     return () => {
       running.delete(r)
     }
-  }, [model, prop, figure, visible, playing])
+  }, [model, prop, figure, visible, playing, reduced, start])
 
   // Nothing to draw: give the space back rather than hold it empty.
   if (model === null) return null
-  const { view, ballR, orbits } = model ?? { view: null, ballR: 0, orbits: [] }
+  const { view, ballR, orbits: own } = model ?? { view: null, ballR: 0, orbits: [] }
+  const orbits = own.map((orbit) => orbitOrder?.[orbit] ?? orbit)
   // The view grown by the room clubs and rings take, and up to the figure's head.
   const room = prop === 'ball' ? 0 : PROP_ROOM * ballR
   const box = view && {
@@ -240,6 +303,8 @@ export function PatternPreview({
           height={size}
           viewBox={`${box!.x} ${box!.y} ${box!.size} ${box!.size}`}
           display="block"
+          // a hand holding several balls at a start can be wider than the pattern
+          overflow="visible"
         >
           {figure ? (
             <g
@@ -281,6 +346,18 @@ export function PatternPreview({
               <path key={i} data-prop d={CLUB_OUTLINE} fill={orbitColor(orbit)} />
             ),
           )}
+          <text
+            data-go
+            visibility="hidden"
+            x={box!.x + box!.size / 2}
+            y={box!.y + box!.size * 0.45}
+            fontSize={box!.size * 0.4}
+            fontWeight={700}
+            textAnchor="middle"
+            fill="currentColor"
+          >
+            {t('animator.go')}
+          </text>
         </svg>
       ) : null}
     </Box>
@@ -298,6 +375,10 @@ export function WithPatternPreview({
   prop,
   figure,
   size = 112,
+  start,
+  entry,
+  onStarted,
+  orbitOrder,
   children,
 }: {
   pattern: string | null
@@ -305,6 +386,11 @@ export function WithPatternPreview({
   prop?: PropType
   figure?: boolean
   size?: number
+  /** See PatternPreview. */
+  start?: number
+  entry?: boolean
+  onStarted?: () => void
+  orbitOrder?: number[]
   children: ReactNode
 }) {
   if (!pattern) return children
@@ -314,7 +400,17 @@ export function WithPatternPreview({
       align={{ base: 'center', sm: 'flex-start' }}
       gap="sm"
     >
-      <PatternPreview pattern={pattern} motion={motion} prop={prop} figure={figure} size={size} />
+      <PatternPreview
+        pattern={pattern}
+        motion={motion}
+        prop={prop}
+        figure={figure}
+        size={size}
+        start={start}
+        entry={entry}
+        onStarted={onStarted}
+        orbitOrder={orbitOrder}
+      />
       <Box w="100%" miw={0} style={{ flex: 1 }}>
         {children}
       </Box>

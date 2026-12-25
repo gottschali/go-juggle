@@ -808,6 +808,7 @@ func (p *pattern) dump() *Siteswap {
 		}
 	}
 	normalized := p.canonical().String()
+	entry, exit := p.entryExit()
 	s := &Siteswap{
 		Flags:         p.flags(),
 		Notation:      notation,
@@ -826,6 +827,8 @@ func (p *pattern) dump() *Siteswap {
 		States:        p.multiplexStates(),
 		Normalized:    normalized,
 		IsNormalized:  p.respelled() == normalized,
+		Entry:         entry,
+		Exit:          exit,
 		Composition:   composition,
 		SiteOrbits:    p.orbitNotations(),
 		Span:          p.span(),

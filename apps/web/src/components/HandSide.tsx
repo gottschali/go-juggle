@@ -39,6 +39,44 @@ export function HandSideLabel({ side }: { side: HandSide }) {
 }
 
 /**
+ * The props in each hand at the start: a hand and its count, left then
+ * right as the juggler sees them; the sentence on hover and for a screen
+ * reader, which with `rightFirst` adds that the right hand throws first.
+ */
+export function StartPosition({
+  right,
+  left,
+  rightFirst = false,
+}: {
+  right: number
+  left: number
+  rightFirst?: boolean
+}) {
+  const { t } = useTranslation()
+  const label = rightFirst
+    ? t('siteswap.sheets.startRightFirst', { right, left })
+    : t('siteswap.sheets.start', { right, left })
+  return (
+    <Tooltip label={label}>
+      <Group gap={10} wrap="nowrap" c="dimmed" role="img" aria-label={label}>
+        <Group gap={2} wrap="nowrap">
+          <HandSideMark side="left" size={16} />
+          <Text size="sm" inherit>
+            {left}
+          </Text>
+        </Group>
+        <Group gap={2} wrap="nowrap">
+          <HandSideMark side="right" size={16} />
+          <Text size="sm" inherit>
+            {right}
+          </Text>
+        </Group>
+      </Group>
+    </Tooltip>
+  )
+}
+
+/**
  * Picks the side of a one-sided pattern: left, right, or unsaid (''),
  * the default.
  */

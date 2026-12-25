@@ -507,7 +507,10 @@ function buildSimOnce(
   const pathLen = choreoCycles.reduce(lcm, lcm(lcm(input.period, 2 * unit), spec.eventCycle))
   // the spec's events by beat, which repeat every spec.cycle sim beats
   const specEvents = spec.events.map((es) => new Map(es.map((e) => [e.beat, e])))
+  const entryEvents = spec.entry?.map((es) => new Map(es.map((e) => [e.beat, e])))
   const choreoAt = (hand: number, beat: number): ResolvedEvent => {
+    const own = entryEvents?.[hand].get(beat)
+    if (own) return own
     const e = specEvents[hand].get(((beat % spec.cycle) + spec.cycle) % spec.cycle)
     if (!e) throw new Error(`the spec has no event for hand ${hand} at beat ${beat}`)
     return e
@@ -530,7 +533,7 @@ function buildSimOnce(
 
   // The input is one full period of throws; after it every prop is back
   // where it started, so repeating it is the pattern.
-  const throws: SimThrow[] = []
+  const throws: SimThrow[] = [...(input.entry ?? [])]
   for (let k = 0; k * input.fullPeriod <= horizon; k++) {
     for (const t of input.throws) {
       const beat = t.beat + k * input.fullPeriod
@@ -583,7 +586,7 @@ function buildSimOnce(
     // Advisory: flag beats where an incoming throw forced a shorter dwell
     // than requested.
     const beatInPattern = `${e.hand}|${e.beat % input.fullPeriod}`
-    if (e.dwell < wanted - 1e-9 && !clampedBeats.has(beatInPattern)) {
+    if (e.beat >= 0 && e.dwell < wanted - 1e-9 && !clampedBeats.has(beatInPattern)) {
       clampedBeats.add(beatInPattern)
       dwellWarnings.push({
         kind: 'dwell-clamped',
@@ -599,7 +602,9 @@ function buildSimOnce(
   // The 4 of 504 lands where the hand next throws too, but a slot later
   // than that, past the 0, so it is thrown.
   const holds = new Set(
-    throws.filter((t) => !t.tossed && t.to === t.hand && t.height === slots[t.hand]),
+    throws.filter(
+      (t) => !t.tossed && t.to === t.hand && t.height === (t.beat < 0 ? 2 * unit : slots[t.hand]),
+    ),
   )
 
   // Props held together are spread around the hand's centre, the highest
@@ -917,6 +922,17 @@ function buildSimOnce(
             ),
           },
         })
+        // a hand that only throws in the entry goes back to rest
+        if (i + 1 === es.length && e.beat < 0) {
+          handSegs[hand].push({
+            t0: e.beat,
+            t1: e.beat + 2 * unit,
+            kind: 'carry',
+            pts: [here.thr, BODY.handHome[hand]],
+            ...(flightOut && { thrownAtStart: flightOut }),
+            props: [],
+          })
+        }
         if (i + 1 < es.length) {
           const e2 = es[i + 1]
           // the props it holds on to (2s), which ride along its way
@@ -1005,7 +1021,7 @@ function buildSimOnce(
   const switches = [
     ...new Set(
       [...events.values()]
-        .filter((e) => choreoAt(e.hand, e.beat).elbow === 'switch')
+        .filter((e) => e.beat >= 0 && choreoAt(e.hand, e.beat).elbow === 'switch')
         .map((e) => e.beat),
     ),
   ].sort((a, b) => a - b)

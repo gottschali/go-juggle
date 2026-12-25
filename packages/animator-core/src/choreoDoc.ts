@@ -276,6 +276,8 @@ export interface AnimationSpec {
    */
   eventCycle: number
   events: [ResolvedEvent[], ResolvedEvent[]]
+  /** The events of the input's entry, at their negative beats. */
+  entry?: [ResolvedEvent[], ResolvedEvent[]]
   /** Rules that could not be applied (an unknown entry, an op at an anchor it has no meaning at). */
   problems: string[]
 }
@@ -997,6 +999,20 @@ function handOffs(pending: Map<number, Pending>[], cycle: number, unit: number) 
  * the library.
  */
 export function compileChoreo(doc: ChoreoDoc, input: SimInput, library: Library): AnimationSpec {
+  if (input.entry?.length) {
+    const { entry, ...pattern } = input
+    const spec = compileChoreo(doc, pattern, library)
+    // The entry as a pattern of its own, moved on by whole cycles so its
+    // beats keep their place in the presets' count.
+    const first = Math.min(...entry.map((t) => t.beat))
+    const by = spec.cycle * Math.ceil(-first / spec.cycle)
+    const throws = entry.map((t) => ({ ...t, beat: t.beat + by }))
+    const own = compileChoreo(doc, { ...pattern, period: by, fullPeriod: by, throws }, library)
+    const events = own.events.map((es) =>
+      es.filter((e) => e.beat < by).map((e) => ({ ...e, beat: e.beat - by })),
+    ) as [ResolvedEvent[], ResolvedEvent[]]
+    return { ...spec, entry: events }
+  }
   const problems: string[] = []
   const steps = flatten(doc, library, problems)
   const { period, eventCycle } = periodsOf(steps, input.fullPeriod)
