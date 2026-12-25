@@ -779,14 +779,14 @@ function ListsOrDetail() {
 }
 
 /**
- * Trick lists (#9): the user's library (own, saved, and built-in lists),
+ * Trick lists: the user's library (own, saved, and built-in lists),
  * a paginated directory of other users' public lists to save or copy,
  * and a per-list page (/apps/lists/<id>) to add, remove, and drag tricks into
  * order. Only the owner can change a list. Other apps can also show
  * results here as an unsaved, temporary list (?view=temporary).
  */
 export default function TrickListsPanel() {
-  // A temporary list (#92) needs no account: it's never stored.
+  // A temporary list needs no account: it's never stored.
   const location = useLocation()
   const [view] = useUrlState('listsView')
   const temporary = temporaryListFromState(location.state)

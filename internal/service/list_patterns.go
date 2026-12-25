@@ -65,24 +65,16 @@ type PatternResult struct {
 	Err error
 }
 
-// AddPatterns appends patterns to a list owner owns, in the given order.
-// It reuses an unambiguous community trick by canonical notation and, if
-// supplied, case-insensitive name. Other lines follow the personal rules:
+// AddPatterns appends patterns in input order, preserving existing list
+// positions. It prefers a unique community match by canonical notation and
+// optional case-insensitive name, then checks the owner's tricks.
 //
-//   - A line without a name uses the owner's trick for the pattern
-//     (the siteswap-only one first, else the oldest named one), or a new
-//     siteswap-only trick.
-//   - A line with a name goes in as owner's trick for the pattern by that
-//     name, matched ignoring case. Failing that, when owner's only trick
-//     for the pattern is a siteswap-only one, it is given the name. Else a
-//     new trick with the name and the pattern is created.
+// An unnamed input prefers an unnamed trick, then the oldest named one. A
+// named input matches by name or renames the sole unnamed match, even if
+// already listed. Otherwise create a trick.
 //
-// Tricks already on the list keep their positions, including ones an earlier
-// line put there. A named line can still name an unnamed trick in place.
-// Unlike AddSiteswaps, a line that can't go
-// in (a notation that isn't a siteswap, a name taken by another trick) is
-// reported in its result and does not stop the others. With dryRun
-// nothing is written: the results say what the same call would do.
+// Report errors per line and continue. A dry run previews the same changes
+// without writing.
 func (s *ListService) AddPatterns(ctx context.Context, owner, listID pgtype.UUID, lines []PatternLine, dryRun bool) ([]PatternResult, error) {
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
 		return nil, err

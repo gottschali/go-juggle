@@ -1,23 +1,13 @@
 package siteswap
 
-// Splitting a prime search across goroutines, after the work stealing scheme
-// of jprime's worker threads (src/common/WorkAssignment.cc, src/cpu/Worker.cc
-// and src/cpu/CoordinatorCPU.cc).
+// Prime search uses jprime's work stealing scheme
+// (src/common/WorkAssignment.cc, src/cpu/Worker.cc and
+// src/cpu/CoordinatorCPU.cc). Subtree sizes vary, so an idle worker can
+// request half of a busy worker's remaining assignment.
 //
-// The search tree is cut up into work assignments. A worker that runs out of
-// work goes to the pool, and if the pool has nothing to give it, the pool asks
-// a busy worker to split its assignment and hand half over. A busy worker
-// answers at the next point in its search where it can, so the trees, which
-// are very uneven in size, end up shared however they are shaped.
-//
-// jprime's coordinator is a thread of its own that passes messages to and fro.
-// Here the pool is a mutex and a condition variable that the workers call into
-// when they need it, and the only thing a busy worker ever has to look at is a
-// single atomic word, which it polls as it walks the tree.
-//
-// The patterns, counts and node count do not depend on how the work was split,
-// how many workers took part, or in which order assignments ran; the tests
-// hold the search to jprime's node counts with any number of workers.
+// A mutex and condition variable coordinate the pool. Busy workers poll one
+// atomic word and split at the next safe point. Pattern and node counts must
+// match jprime regardless of worker count or split order.
 
 import (
 	"slices"

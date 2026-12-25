@@ -1,4 +1,4 @@
-// Pyramid practice (#556): many short runs at the base, fewer and longer
+// Pyramid practice: many short runs at the base, fewer and longer
 // ones above, one long run at the top. This module is the pure part: the
 // generator that lays the rows out from a best, and the reading of a run's
 // attempts (which row is next, how accurate a row was, what the coach says).

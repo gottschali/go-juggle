@@ -160,7 +160,7 @@ func TestLongHeights(t *testing.T) {
 	}
 }
 
-// A passer with a shorter period repeats it, #108: <3p|3p3p> is not
+// A passer with a shorter period repeats it: <3p|3p3p> is not
 // <3p0|3p3p>.
 func TestPassingDifferentPeriods(t *testing.T) {
 	for _, tt := range []struct {

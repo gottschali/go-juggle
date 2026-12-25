@@ -1,6 +1,6 @@
 import { drawnIcon } from './drawnIcon'
 
-/** A pyramid of rows, a triangle with two stripes: pyramid practice (#556), which Phosphor lacks. */
+/** A pyramid of rows, a triangle with two stripes: pyramid practice, which Phosphor lacks. */
 export const PyramidIcon = drawnIcon('PyramidIcon', () => (
   <>
     <path d="M128 32 L232 216 H24 Z" />

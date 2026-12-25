@@ -20,7 +20,7 @@ type templateBody struct {
 	Icon        *string                   `json:"icon" doc:"A Phosphor icon name, like a list's"`
 	CreatedAt   Time                      `json:"createdAt"`
 	UpdatedAt   Time                      `json:"updatedAt"`
-	Constraints *service.TrickConstraints `json:"constraints,omitempty" doc:"The training constraints (#147) its plans start with; absent for none"`
+	Constraints *service.TrickConstraints `json:"constraints,omitempty" doc:"The training constraints its plans start with; absent for none"`
 }
 
 func toTemplateBody(t dbgen.PracticeTemplate) templateBody {

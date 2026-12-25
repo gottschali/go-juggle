@@ -25,7 +25,7 @@ function dayBounds(from: string, to: string): [string, string] {
 /**
  * The logs made on a session's day(s) without any session, each with a
  * button that takes it into this one: for practice logged before the
- * session was started (#241). Renders nothing when there are none. The
+ * session was started. Renders nothing when there are none. The
  * session's own logs are listed by its detail page, not here.
  */
 export function SessionlessLogs({

@@ -1,24 +1,9 @@
-// Package fracindex implements fractional indexing: generating string keys
-// that sort between two existing keys, for maintaining a user-orderable
-// sequence (e.g. drag-and-drop reordering of trick_list_items) without
-// renumbering every row on each insert or move.
+// Package fracindex generates byte-ordered base62 keys between neighbours so
+// moving an item updates only its row.
 //
-// Keys are strings over a base62 alphabet ("0-9A-Za-z") that sort correctly
-// under ordinary byte-wise string comparison. Reordering an item touches
-// only that item's row; inserting appends or splits an existing gap.
-//
-// This is a single-level scheme (no variable-length integer part), so it
-// has a real limitation: a sequence can only absorb about half the alphabet
-// size (~31) worth of Before calls at its head over its *entire lifetime*
-// before Between/Before returns ErrExhausted — that budget is not restored
-// by other operations happening in between (an insert elsewhere in the
-// sequence, an After call, etc. does not "refresh" it). Between two
-// distinct existing keys, or repeatedly calling After, this does not come
-// up: those directions are effectively unbounded. If ErrExhausted occurs,
-// the caller should rebalance: regenerate positions for the whole sequence
-// with fresh, even spacing (see Spread). This mirrors
-// how production fractional-indexing implementations (e.g. LexoRank) handle
-// exhaustion.
+// Starting from First, about 31 prepends exhaust the space before the head.
+// Inserts elsewhere do not replenish it. On ErrExhausted, rebalance the
+// sequence with Spread.
 package fracindex
 
 import (

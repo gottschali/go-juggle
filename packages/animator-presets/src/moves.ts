@@ -1,12 +1,8 @@
 import { BODY, type LibraryEntry, type Rule, type Vec3 } from '@gojuggle/animator-core'
 
-// Moves: library entries for chosen throws, where a modifier is for the
-// whole trick (doc/adr/0015-choreography-model.md, and the review's
-// vocabulary in doc/animator-review-triage.md, group E). A trick applies one
-// with a selector: { select: { height: 4, crossing: true }, mods: [{ id:
-// 'crossunder' }] } throws every crossing 4 from under the other arm. Each
-// is written against what the style before it put down: an offset moves
-// that, a place sets it.
+// Moves apply to selected throws (ADR 0015). For example, apply crossunder
+// to { height: 4, crossing: true } to throw every 4x under the other arm.
+// Offsets adjust the existing style and placements replace its positions.
 
 /**
  * Named positions, in the mirrored frame (x out from the body's middle for

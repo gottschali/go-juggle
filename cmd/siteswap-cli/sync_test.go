@@ -19,7 +19,7 @@ import (
 	"github.com/gottschali/go-juggle/internal/web"
 )
 
-// The tests here keep the CLI and the API in step (#52): every siteswap
+// The tests here keep the CLI and the API in step: every siteswap
 // operation of the API has a command, every command an operation, every
 // query parameter a flag, and a command's --json prints what the API
 // answers with.

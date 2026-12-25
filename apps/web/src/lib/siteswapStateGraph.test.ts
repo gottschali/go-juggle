@@ -249,7 +249,7 @@ describe('onCycles', () => {
     expect(all.edges).toHaveLength(graph.edges.length)
   })
 
-  it('drops the states only the left-out heights connect (issue #63)', () => {
+  it('drops the states only the left-out heights connect', () => {
     // Without 0, 3 and 4, nothing leaves 01011, 00111 and 01101 but a 5,
     // and no 5 is left to throw from them.
     const ids = new Set(prune([0, 3, 4]).nodes.map((n) => n.id))

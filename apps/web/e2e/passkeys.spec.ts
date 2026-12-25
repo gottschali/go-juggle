@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-// An account made with a passkey and logged into with it (#543), on
+// An account made with a passkey and logged into with it, on
 // Chromium's virtual authenticator, which answers the passkey prompts as a
 // phone's screen lock would. Needs the database: `make e2e`.
 test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e)')

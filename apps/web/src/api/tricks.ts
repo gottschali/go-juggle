@@ -184,9 +184,6 @@ export const unpublishTrick = (id: string): Promise<Trick> =>
 export const mergeIntoCommunityTrick = (id: string, targetId: string): Promise<Trick> =>
   apiClient.post(`tricks/${id}/use-community`, { json: { targetId } }).json<Trick>()
 
-export const renameTrick = async (id: string, name: string): Promise<Trick> =>
-  apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
-
 /** Replaces every editable field; omitted fields are cleared. */
 export const updateTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
   apiClient.put(`tricks/${id}`, { json: fields }).json<Trick>()
@@ -381,7 +378,7 @@ export const trickQueries = {
     queryOptions({ queryKey: [...key, id, 'stats'], queryFn: () => fetchTrickStats(id) }),
   pattern: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'pattern'], queryFn: () => fetchTrickPattern(id) }),
-  /** The catches-per-minute rate a duration and a catch count convert at (#203). */
+  /** The catches-per-minute rate a duration and a catch count convert at. */
   rate: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'rate'], queryFn: () => fetchTrickRate(id) }),
   records: (id: string) =>

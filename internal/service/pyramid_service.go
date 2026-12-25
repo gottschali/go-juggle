@@ -16,7 +16,7 @@ import (
 // one that can be practised.
 var ErrInvalidPyramid = errors.New("invalid pyramid")
 
-// PyramidSettings are a plan entry's pyramid (#556): the expert settings
+// PyramidSettings are a plan entry's pyramid: the expert settings
 // chosen for it, each nil when it takes its default. The app computes the
 // defaults, and the props and best it lays the rows out from.
 type PyramidSettings struct {

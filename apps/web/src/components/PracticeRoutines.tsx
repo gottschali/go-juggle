@@ -15,8 +15,7 @@ import { noun } from '../lib/noun'
 
 /**
  * The user's practice routines. A routine is a `practice_template`: the
- * blueprint a recurring session is stamped out of, which is #119's
- * "practice routine" and is called that in the UI.
+ * template for recurring practice sessions.
  */
 export function PracticeRoutines() {
   const { t } = useTranslation()

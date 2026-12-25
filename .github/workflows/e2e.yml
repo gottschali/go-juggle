@@ -1,13 +1,6 @@
 name: E2E
 
-# The Playwright suite is the most expensive job (~7 billed minutes), so a PR
-# runs it only on request: add the `e2e` label. Adding it starts a run, and
-# while it stays on, every push runs it again. Every push to main runs it
-# regardless, so main is always checked end to end.
-#
-# A workflow of its own rather than a job in ci.yml: adding a label re-runs
-# every job of the workflows that listen for it, and here that is only this
-# one.
+# Run on main and on PRs with the e2e label.
 on:
   push:
     branches:
@@ -17,9 +10,10 @@ on:
       - main
     types: [opened, synchronize, reopened, labeled]
 
-# A new push to a PR cancels the run it supersedes. Adding some other label
-# gets a group of its own (the run id), so it cannot cancel a run in progress;
-# its job is skipped anyway.
+permissions:
+  contents: read
+
+# Unrelated labels must not cancel an active run.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}-${{
@@ -31,18 +25,12 @@ env:
 
 jobs:
   e2e:
-    # Every push to main; on a PR, only while it carries the `e2e` label.
     if: >-
       github.event_name == 'push' ||
       contains(github.event.pull_request.labels.*.name, 'e2e')
     runs-on: ubuntu-latest
 
-    # Without a database the server leaves the DB-backed route groups
-    # unregistered, so the app under test is only its siteswap half: /auth/me
-    # 404s instead of answering "not logged in", and nothing behind an account
-    # (tricks, lists, the guided tour) can be reached at all. The Go server
-    # Playwright boots picks DATABASE_URL up from the environment and migrates
-    # on startup.
+    # The server registers account routes only when DATABASE_URL is set.
     services:
       postgres:
         image: postgres:17-alpine
@@ -65,21 +53,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # With a build cache of this job's own: setup-go's shared one came from
-      # another job's packages, and the server compiled from scratch.
       - name: Set up Go
         uses: ./.github/actions/go
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-key: e2e-server
 
-      # The server builds in the background while the steps below set up
-      # the frontend (about a minute when the cache has little of it). Run
-      # tests waits for it.
+      # Compile the server while building the frontend.
       - name: Build the server in the background
         run: |
           mkdir -p bin
-          (go build -o bin/server ./cmd/server > server-build.log 2>&1; echo $? > server-build.exit) &
+          (status=0; go build -o bin/server ./cmd/server > server-build.log 2>&1 || status=$?; echo "$status" > server-build.exit) &
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
@@ -97,9 +81,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Chromium is cached with its path keyed on the Playwright version, as
-      # in ci.yml's web-storybook job. No --with-deps: the runner image
-      # already has the libraries Chromium needs.
       - name: Get Playwright version
         id: playwright
         working-directory: apps/web
@@ -115,12 +96,12 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright install chromium
 
-      # The tests run against the built app, served by the Go server.
       - name: Build web app
         working-directory: apps/web
         run: pnpm run build
 
       - name: Wait for the server build
+        timeout-minutes: 5
         run: |
           while [ ! -f server-build.exit ]; do sleep 1; done
           cat server-build.log

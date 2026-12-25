@@ -25,7 +25,7 @@ const (
 	maxFeedbackMeta    = 500
 )
 
-// FeedbackService takes feedback from anyone using the app (#98). Reading
+// FeedbackService takes feedback from anyone using the app. Reading
 // it is an admin's job: AdminService.Feedback.
 type FeedbackService struct {
 	db TxBeginner

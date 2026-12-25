@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 /**
  * The line a page of the user's own data (the trick library, the practice
- * log) shows signed out, where it used to ask for an account first (#446):
+ * log) shows signed out, where it used to ask for an account first:
  * the page works as it is, the first thing added starts a guest account to
  * keep it, and someone with an account logs in from here. Shows nothing
  * signed in, guest or not, nor while the session check is under way.

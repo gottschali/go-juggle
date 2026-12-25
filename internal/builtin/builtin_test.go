@@ -157,7 +157,7 @@ func TestTriviaDataIsCurrent(t *testing.T) {
 
 // TestBuiltinSiteswapsAreValid checks that every Library of Juggling
 // siteswap is a valid pattern, so the seed links each trick to its
-// siteswap instead of logging it as invalid (#498). A wrong one gets a
+// siteswap instead of logging it as invalid. A wrong one gets a
 // fix in scripts/gen-libraryofjuggling.py's SITESWAP_FIXES.
 func TestBuiltinSiteswapsAreValid(t *testing.T) {
 	var data struct {

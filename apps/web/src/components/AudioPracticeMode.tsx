@@ -79,7 +79,7 @@ export function RunLogCell({ run, practice }: { run: AudioRun; practice: Practic
 }
 
 /**
- * Practice mode for the Audio Counter (#118): pick a trick and each
+ * Practice mode for the Audio Counter: pick a trick and each
  * completed run is logged as a duration observation, in the open practice
  * session if there is one. Runs below the noise floor are kept on screen
  * but not logged; every logged run can be undone from the run table.

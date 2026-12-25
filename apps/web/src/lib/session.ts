@@ -3,7 +3,7 @@ import { HTTPError } from 'ky'
 import { authQueries, startGuest } from '../api/auth'
 import type { User } from '../api/types'
 
-// Guest by default (#446): the pages that keep a user's own data open
+// Guest by default: the pages that keep a user's own data open
 // without an account, empty, and the account (a guest, ADR 0004) is made
 // by the first write rather than on page load, so a crawler or a one-off
 // visitor leaves no user behind.

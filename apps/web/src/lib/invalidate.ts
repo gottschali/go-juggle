@@ -17,7 +17,7 @@ import { trickQueries } from '../api/tricks'
  */
 
 /**
- * Refreshes what a session's or routine's training constraints (#147)
+ * Refreshes what a session's or routine's training constraints
  * change: the plan, session or routine carrying them, and the suggestions
  * and review queue that keep to them.
  */
@@ -44,7 +44,7 @@ export function invalidateTrickLibrary(queryClient: QueryClient) {
 export function invalidatePracticeData(queryClient: QueryClient, trickId: string) {
   for (const queryKey of [
     // The trick's stats, logs, pattern and rate (a run logged both ways
-    // moves its catches-per-minute, #203), and its place in the
+    // moves its catches-per-minute), and its place in the
     // least-recently-practised order.
     trickQueries.allForTrick(trickId),
     trickQueries.allLeastRecent(),

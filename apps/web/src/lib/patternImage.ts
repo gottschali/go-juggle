@@ -7,7 +7,7 @@ import {
   type PreviewModel,
 } from './patternPreview'
 
-// A still of a pattern, for a share to attach (#103): the card preview's
+// A still of a pattern, for a share to attach: the card preview's
 // model (patternPreview), frozen where its balls are furthest apart, over its orbits drawn
 // faintly, with the notation and name under it. Built as an SVG string and
 // rasterized in the browser, so it needs no server and no three.js: the

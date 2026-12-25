@@ -159,7 +159,7 @@ function App() {
     if (userId) renewSubscription().catch(() => {})
   }, [userId])
   // The daily wake that keeps the app icon's badge current while the app
-  // is closed (#226): on for a signed-in user, off once signed out.
+  // is closed: on for a signed-in user, off once signed out.
   const signedOut = meQuery.isSuccess && !meQuery.data
   useEffect(() => {
     if (userId) startBadgeSync().catch(() => {})

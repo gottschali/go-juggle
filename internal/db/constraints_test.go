@@ -465,7 +465,7 @@ func TestPlanItemConstraints(t *testing.T) {
 		// Nothing predicts from the clock when the tenth attempt lands.
 		err := insertPlanItem(t, db, session, trick, "catches", "count", "gte", 10, true)
 		wantPgErrorCode(t, err, checkViolation)
-		// Timing one run is a stopwatch (#130), not a gate.
+		// Timing one run is a stopwatch, not a gate.
 		err = insertPlanItem(t, db, session, trick, "duration", "best", "gte", 120, true)
 		wantPgErrorCode(t, err, checkViolation)
 		// A note has no bar to ring at.

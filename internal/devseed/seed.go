@@ -196,7 +196,7 @@ func Run(ctx context.Context, dsn string) error {
 	return nil
 }
 
-// seedRates are the dev user's hand-set catches-per-minute (#203): one
+// seedRates are the dev user's hand-set catches-per-minute: one
 // for a trick without a siteswap, which has no pattern rate to fall back
 // on, and one overriding a pattern's.
 var seedRates = map[string]float64{
@@ -347,7 +347,7 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 			// off these runs differs a little from the pattern's own.
 			seconds := math.Round(catches * 60 / (180 + 40*rng.Float64()))
 			at := start.Add(time.Duration(i*5+2) * time.Minute)
-			// A run is counted, timed, or now and then both (#203): one log
+			// A run is counted, timed, or now and then both: one log
 			// with the catches and the time the run took, which is what the
 			// user's own catches-per-minute is read from. Only runs long
 			// enough to convert count, so the catches have to be worth a run.
@@ -374,7 +374,7 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 	return nil
 }
 
-// pyramid gives the dev user one session practised as a pyramid (#556),
+// pyramid gives the dev user one session practised as a pyramid,
 // on day: a trick entry set up as one, a finished run with a few drops,
 // and its made reps and top run as logs.
 func (s *seeder) pyramid(ctx context.Context, owner, trick pgtype.UUID, day time.Time) error {

@@ -2,7 +2,7 @@ import type { Goal, Metric, PracticeLog, TrickRate } from '../api/types'
 import { estimatedCatches, estimatedSeconds } from './rate'
 
 /**
- * A trick's progression over time (#276): the best run of each day it was
+ * A trick's progression over time: the best run of each day it was
  * practised, the record those days add up to, a trend through the recent
  * days and, when the trend says something, where it is heading. Plateau
  * detection reads the same series. All of it is computed from the logs
@@ -28,7 +28,7 @@ export interface DayBest {
 
 /**
  * A log's best run read in `metric`: as logged, or converted through the
- * trick's rate (#203). A catches log timed as well reads its own time.
+ * trick's rate. A catches log timed as well reads its own time.
  * Null when the log cannot be read that way (no rate, or a run too short
  * to convert).
  */

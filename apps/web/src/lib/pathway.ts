@@ -1,5 +1,5 @@
 /**
- * A pathway list's learning order (#407): items joined by "comes after"
+ * A pathway list's learning order: items joined by "comes after"
  * edges into a DAG. Everything here is pure, so the list view, the graph
  * and their tests share it.
  */

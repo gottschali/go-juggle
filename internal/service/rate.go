@@ -11,21 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Catches and a duration are two readings of the same run, and a rate in
-// catches per minute converts one into the other (#203, doc/adr/0003).
-// Three rates can be in play for one trick, in order of authority:
-//
-//   - the rate the user set by hand (trick_rate),
-//   - the rate their own runs show, from the runs they entered as both a
-//     catch count and a duration,
-//   - the rate the pattern runs at, computed from the siteswap
-//     (pkg/siteswap/rate.go) and the same for everybody.
-//
-// Which one applies depends on what the conversion is for. Reading one
-// user's own goal uses their own rate: it is the better estimate of what
-// they juggle. Comparing users never does -- a shared rate keeps the
-// ranking a ranking of the juggling rather than of the conversion -- so
-// PatternRate is what any cross-user reading must use.
+// Personal goals use the manual rate, then timed runs, then the pattern
+// estimate. Compare users only with PatternRate so personal overrides cannot
+// affect rankings (ADR 0003).
 const (
 	// MinConvertibleSeconds is the shortest run worth converting: the
 	// first seconds of a run go on getting the pattern going, so below

@@ -404,7 +404,7 @@ export const trickAnimatorProp = (
 ): PropType | undefined => stored?.prop ?? (trickProp ? ANIMATOR_PROPS[trickProp] : undefined)
 
 /**
- * A trick's stored animation (#283) as the full settings: the defaults,
+ * A trick's stored animation as the full settings: the defaults,
  * then its preset with the dwell and tempo that comes with, then whatever
  * else it sets. A preset the animator no longer has is left at the default.
  * The trick's own prop (doc/adr/0014), when the animator can draw it, is
