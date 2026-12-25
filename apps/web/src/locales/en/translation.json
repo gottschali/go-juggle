@@ -2332,6 +2332,14 @@
     "openHomeScreen": "Open Go Juggle from your Home Screen.",
     "openStartMenu": "Open Go Juggle from the Windows Start menu."
   },
+  "openJif": {
+    "choose": "Choose a file",
+    "intro": "Choose a JIF file to see its siteswap.",
+    "notJif": "This is not a valid JIF file.",
+    "title": "Open a JIF file",
+    "unreadable": "Couldn’t read this file. Try choosing it again.",
+    "unsupported": "This pattern can’t be written as a siteswap Go Juggle can open."
+  },
   "profile": {
     "acrossCountEntity": "Across {{count}} {{entity}}",
     "currentProjects": "Current projects",
