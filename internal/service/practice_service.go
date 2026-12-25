@@ -328,7 +328,7 @@ func (s *PracticeSessionService) UpdateDetails(ctx context.Context, owner, id pg
 	return updated, nil
 }
 
-// SetConstraints sets what a session's suggestions keep to (#147), planned
+// SetConstraints sets what a session's suggestions keep to, planned
 // or running. Nil, or constraints that keep nothing out, clears them.
 func (s *PracticeSessionService) SetConstraints(
 	ctx context.Context, owner, id pgtype.UUID, c *TrickConstraints,
@@ -509,11 +509,11 @@ type CreateLogParams struct {
 	// not say counts as its trick's prop.
 	Prop dbgen.NullPropKind
 	// DurationSeconds is the time a catches log's run took, when it was
-	// measured both ways (#203): what the user's own rate is read from.
+	// measured both ways: what the user's own rate is read from.
 	// Nil for a log that measures one thing only.
 	DurationSeconds *float64
 	// PyramidRunID and PyramidRow say which pyramid run and row (0 the
-	// base) a made rep or a top run was logged in (#556); unset otherwise.
+	// base) a made rep or a top run was logged in; unset otherwise.
 	PyramidRunID pgtype.UUID
 	PyramidRow   *int16
 }

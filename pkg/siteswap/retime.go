@@ -6,19 +6,12 @@ import (
 	"slices"
 )
 
-// Retime moves a pattern onto the beats of a rhythm (ADR 0006). Which throw
-// lands where makes a pattern valid, not when the throws are made, so a
-// pattern can be juggled on other beats: each hand's throws, in their
-// order, go to that hand's beats of the rhythm, and every value is worked
-// out afresh from the new times. That stays a pattern as long as every
-// throw still lands after it is made.
+// Retime maps each hand's nonzero throws in order onto a new rhythm while
+// preserving their landing targets (ADR 0006). Recompute heights from the
+// new times and reject landings at or before release.
 //
-// The empty beats (0s) are dropped first, so a sync pattern whose hands
-// throw 4 and 3 times in its period moves onto 4:3; the hand that throws
-// more becomes the faster. Each hand's first throw can be put on the
-// rhythm's first beat in as many ways as the hand throws, so every way is
-// tried, and the distinct patterns that come out are returned, in their
-// canonical form, sorted.
+// Try every starting offset for each hand, with the busier hand on the
+// faster rhythm. Return distinct canonical patterns in sorted order.
 func Retime(notation string, rhythm Polyrhythm) ([]*Siteswap, error) {
 	v, p, err := read(notation)
 	if err != nil {

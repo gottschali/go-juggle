@@ -1,18 +1,9 @@
 import type { Detection } from './types'
 
-// Finds ball candidates in one frame. Pure functions over RGBA pixels, so
-// the same code runs in a browser on a canvas' ImageData and in a test on
-// frames decoded by ffmpeg.
-//
-// The paper segments by colour and Mixture of Gaussians background
-// subtraction. With a fixed camera and a recorded clip there is a simpler
-// and steadier background: the per pixel median over frames spread across
-// the clip. Balls never stay anywhere, so the median has none in it.
-//
-// Detection is split in two so that a clip's frames need decoding only
-// once. movingPixels keeps what differs from the background, which is a
-// few percent of a frame; findBlobs groups those into candidates, and can
-// be run again on the same pixels once the balls' colour is known.
+// For a fixed camera, the per-pixel median across the clip estimates the
+// background because moving balls rarely occupy one pixel for half the clip.
+// Keep only changed pixels so we can regroup blobs after learning ball
+// colours without decoding frames again.
 
 /** RGBA pixels, row by row: the layout of a canvas' ImageData. */
 export interface Image {

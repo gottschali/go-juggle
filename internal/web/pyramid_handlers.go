@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// pyramidRunBody is one pyramid practised in a session (#556): its rows,
+// pyramidRunBody is one pyramid practised in a session: its rows,
 // base first, and every attempt made at them.
 type pyramidRunBody struct {
 	ID          ID                         `json:"id"`

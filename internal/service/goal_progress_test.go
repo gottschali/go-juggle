@@ -43,7 +43,7 @@ func TestGoalProgress(t *testing.T) {
 		goal  dbgen.Goal
 		stats []dbgen.TrickStatsRow
 		// rate is the trick's catches per minute; 0 for a trick with no
-		// conversion, which is how every pre-#203 case reads.
+		// conversion.
 		rate          float64
 		wantProgress  float64
 		wantAchieved  bool
@@ -56,7 +56,7 @@ func TestGoalProgress(t *testing.T) {
 		{"mean", goal(dbgen.GoalStatMean, 40), catches(50, 20, 90), 0, 0.5, false, new(20.0), false},
 		{"total", goal(dbgen.GoalStatTotal, 1000), catches(50, 20, 250), 0, 0.25, false, new(250.0), false},
 		{"other metric, no rate to read it with", goal(dbgen.GoalStatBest, 60), durations(90, 90, 1), 0, 0, false, nil, false},
-		// #203: at 160 catches a minute, 90 seconds of juggling is an
+		// At 160 catches a minute, 90 seconds of juggling is an
 		// estimated 240 catches, which meets a 100-catch goal.
 		{"duration meets a catches goal", goal(dbgen.GoalStatBest, 100), durations(90, 90, 1), 160, 1, true, new(240.0), true},
 		{"a run too short to convert is not read", goal(dbgen.GoalStatBest, 100), durations(5, 5, 1), 160, 0, false, nil, false},
@@ -144,7 +144,7 @@ func TestAchievedSince(t *testing.T) {
 	}
 }
 
-// #203: a run entered as a duration counts towards a catches goal, from
+// A run entered as a duration counts towards a catches goal, from
 // the day it was logged, once there is a rate to read it with.
 func TestAchievedSinceOtherMetric(t *testing.T) {
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 12, 0, 0, 0, time.UTC) }

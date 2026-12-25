@@ -25,7 +25,7 @@ type Settings struct {
 	// tour; a new account takes it once.
 	TourCompleted bool
 	// PushReminders is whether to push a daily reminder to the user's
-	// browsers (#224), at ReminderHour (0-23) in TimeZone.
+	// browsers, at ReminderHour (0-23) in TimeZone.
 	PushReminders bool
 	ReminderHour  int16
 	// TimeZone is the user's IANA time zone, as the browser reports it.

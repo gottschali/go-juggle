@@ -1,4 +1,4 @@
-// Periodic Background Sync (#226): asks the browser to wake the service
+// Periodic Background Sync: asks the browser to wake the service
 // worker about once a day to set the app icon's badge while the app is
 // closed (public/badge-sw.js). Chromium only, and only for an installed
 // app, whose permission it grants without a prompt; elsewhere every call

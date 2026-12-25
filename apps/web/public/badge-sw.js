@@ -1,8 +1,8 @@
-// Periodic Background Sync (#226), loaded into the service worker beside
+// Periodic Background Sync, loaded into the service worker beside
 // push-sw.js (vite.config.ts, workbox.importScripts). Chromium wakes an
 // installed app's worker now and then, at most as often as the page asked
 // when it registered (src/lib/badgeSync.ts) and less often for a site
-// that is rarely used. Each wake sets the app icon's badge (#104) as the
+// that is rarely used. Each wake sets the app icon's badge as the
 // open app does, so it follows the review queue while the app stays
 // closed. Other browsers never fire the event; push stays the reliable way.
 

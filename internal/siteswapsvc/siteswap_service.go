@@ -569,18 +569,9 @@ func (s *SiteswapService) FillPatternGraph(root string, present []string) (*Fill
 // user's own.
 const maxGraphStates = 20000
 
-// maxDiagramCells caps the transition-diagram endpoints, which cost
-// quadratically rather than linearly: BuildDiagramGrid fills a
-// states-by-states grid, so the cells grow as the square of the state
-// count. maxGraphStates would be the wrong budget for them -- the 12870
-// states it allows is 165 million cells, several gigabytes, which is slow
-// enough to look like a hang.
-//
-// 100000 cells is about 316 states, in the same range as the frontend's
-// own LARGE_STATE_GRAPH (300, see apps/web/src/lib/stateGraphSize.ts),
-// above which it won't draw a graph without being asked. A diagram is
-// rendered as a table of these cells and read by a human, so nothing
-// legible is being refused.
+// maxDiagramCells limits the square grid built by BuildDiagramGrid. The
+// graph limit alone would allow 12,870 states, or 165 million cells. This
+// cap allows about 316 states, close to the UI's large-graph threshold.
 const maxDiagramCells = 100_000
 
 // ErrGraphTooLarge is returned for parameters whose state graph, or
@@ -1513,18 +1504,10 @@ func (c *collector) result(sorters []compare) *GenerateResult {
 	return res
 }
 
-// Thresholds for preferring the prime graph search over the generator. The
-// search pays a setup cost proportional to the size of the state graph and then
-// only ever visits prime patterns, while the generator starts immediately but
-// spends most of its time on composite patterns it will discard. So the search
-// wins for long periods and loses on big graphs, where its setup dominates and
-// almost every pattern is prime anyway.
-//
-// The crossover measured by BenchmarkPrimeSearch and BenchmarkPrimeGenerator
-// sits near period 4 for the smallest graphs and rises with graph size: at
-// 12870 states (8 props, max throw 16) the search only pulls ahead at period 7,
-// and at 184756 states (10, 20) not by period 9. These limits stay inside the
-// region where the search is at worst a match and usually several times faster.
+// Prime search skips composites but pays to build the state graph.
+// BenchmarkPrimeSearch and BenchmarkPrimeGenerator put the crossover near
+// period 4 on small graphs, 7 at 12,870 states and beyond 9 at 184,756
+// states.
 const (
 	primeSearchMinPeriod = 5
 	primeSearchMaxStates = 5000

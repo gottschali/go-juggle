@@ -20,7 +20,7 @@ import {
 } from './animatorSettings'
 
 // A trick's entry: the animation the seeder stores, and the choreography
-// triage and review of #366 it ignores (the data file's note says what each
+// triage and review it ignores (the data file's note says what each
 // field means).
 type Entry = TrickAnimation & {
   needs: string[]
@@ -31,8 +31,7 @@ type Entry = TrickAnimation & {
 
 const entries = Object.entries(animations.tricks as Record<string, Entry>)
 
-// The Library of Juggling tricks' seeded animations (internal/builtin,
-// #283): each names a preset the animator has, modifiers it has, or a
+// The Library of Juggling tricks' seeded animations (internal/builtin): each names a preset the animator has, modifiers it has, or a
 // movement of its own, and animates its trick's own siteswap without a hand
 // out of reach or props colliding.
 const seeded = entries
@@ -42,11 +41,9 @@ const seeded = entries
     return { slug, animation, siteswap: trick?.siteswap ?? null }
   })
 
-// Tricks whose movement, from the review's edits and GIF readings, still
-// warns: what the engine's defaults and the avoidance pass of ADR 0015 are
-// to fix (doc/animator-review-triage.md, groups C and D). A trick leaves
-// the list once it is clear, and the test fails if one listed is clear
-// already, so the list only shrinks.
+// Known engine and collision warnings (doc/animator-review-triage.md, C and
+// D). The test fails when a listed warning clears so the exemption can be
+// removed.
 const KNOWN_WARNINGS: Record<string, ('reach' | 'collision' | 'arms')[]> = {
   '3balltricks/ChopShower': ['arms'],
   '3balltricks/Factory': ['collision'],
@@ -105,7 +102,7 @@ describe("the built-in tricks' animations", () => {
   })
 })
 
-// #366: every trick says what its animation needs beyond the siteswap, so
+// Every trick says what its animation needs beyond the siteswap, so
 // none is left out of the audit.
 describe("the built-in tricks' choreography triage", () => {
   it('has an entry for every Library of Juggling trick and no other', () => {

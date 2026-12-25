@@ -8,7 +8,7 @@ import (
 
 // A guest's username is three juggling words, one from each list in turn,
 // so it reads as a style, a thing done and a someone doing it:
-// "Lazy-Tennis-Killerbunny". The lists began as issue #468's words.
+// "Lazy-Tennis-Killerbunny".
 var (
 	guestNameStyles = strings.Fields(`
 		lazy wimpy inverted sprung reverse prime sync overhead outside half

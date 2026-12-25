@@ -41,7 +41,7 @@ type Deps struct {
 	// DB starts the transactions a few operations need (moving a list
 	// item, forking a trick). The pool behind Queries.
 	DB service.TxBeginner
-	// VAPID is the key web push is sent with (#224); nil without one, and
+	// VAPID is the key web push is sent with; nil without one, and
 	// then the server pushes nothing.
 	VAPID      *webpush.VAPID
 	MediaStore blobstore.Store

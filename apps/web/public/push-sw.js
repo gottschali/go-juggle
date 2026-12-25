@@ -1,4 +1,4 @@
-// Web push (#224), loaded into the service worker vite-plugin-pwa
+// Web push, loaded into the service worker vite-plugin-pwa
 // generates (vite.config.ts, workbox.importScripts). The server sends one
 // JSON object per push (PushMessage in internal/service/push_service.go):
 // { title, body, url, tag, badge }.

@@ -82,7 +82,7 @@ type Querier interface {
 	// Counts live source rows only. A matching list item folds into the target's.
 	CountCommunityMergeImpact(ctx context.Context, arg CountCommunityMergeImpactParams) (CountCommunityMergeImpactRow, error)
 	// How many tricks DueTricksForReview would list without a limit: the
-	// number on the app icon's badge (#104).
+	// number on the app icon's badge.
 	CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error)
 	CountEdgeAttendance(ctx context.Context, userID pgtype.UUID) (CountEdgeAttendanceRow, error)
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
@@ -701,7 +701,7 @@ type Querier interface {
 	// about the start than about the tempo. Observations only, since a
 	// summary's time and count need not come from the same attempts.
 	TrickRunRates(ctx context.Context, arg TrickRunRatesParams) ([]TrickRunRatesRow, error)
-	// Associative rollups, per #87: best=MAX(max_value),
+	// Associative rollups: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).
 	// Never a stored avg -- these mix observations and summaries with no
 	// branching. GROUP BY guarantees at least one row per group, and attempts

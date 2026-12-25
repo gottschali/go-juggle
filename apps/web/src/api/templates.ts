@@ -40,7 +40,7 @@ export const createTemplate = async (
 ): Promise<PracticeTemplate> =>
   apiClient.post('practice-templates', { json: { id, ...fields } }).json<PracticeTemplate>()
 
-/** Sets the training constraints (#147) a template's plans start with; undefined clears them. */
+/** Sets the training constraints a template's plans start with; undefined clears them. */
 export const setTemplateConstraints = async (
   id: string,
   constraints: TrickConstraints | undefined,

@@ -63,19 +63,10 @@ func (ID) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Format: "uuid"}
 }
 
-// NewID is the id of a row the request creates, in a create request's
-// body. Primary keys are minted client-side (doc/adr), and those must be
-// UUIDv7. The server takes the client's word for what a row is called,
-// and v7's embedded timestamp is what keeps the primary-key index roughly
-// append-ordered; a v4 gives that up with nothing failing, so it is worth
-// rejecting at the edge rather than discovering it in a query plan.
-//
-// An id that merely refers to an existing row is an ID: what is already
-// stored is already named, and a bad one is a 404 anyway.
-//
-// UnmarshalText takes any uuid, and Resolve checks it is a v7: huma names
-// the field of a resolver's error (body.id), where a failed unmarshal in
-// a body is only "body".
+// NewID requires a client-generated UUIDv7 for inserts so primary keys stay
+// roughly time-ordered. Use ID for references to existing rows. Validate the
+// version in Resolve so huma reports body.id instead of a generic body
+// decoding error.
 type NewID pgtype.UUID
 
 // UUID is the id as the queries take it.

@@ -42,7 +42,7 @@ const sameRect = (a: DOMRect | null, b: DOMRect | null) =>
     a.height === b.height)
 
 /**
- * The guided tour of the app's core flow (#151) for a new account: each
+ * The guided tour of the app's core flow for a new account: each
  * step spotlights where it happens and explains it, and moves on once the
  * user has done it (see lib/tour). It can be ended at any time; finishing
  * or ending it marks it completed in the user's settings, which can rerun

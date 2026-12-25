@@ -1,19 +1,9 @@
 import type { Vec3 } from './types'
 
-// The juggler's body: joint positions and segment lengths, in the scene
-// frame (cm; x lateral with hand 0 on +x, y depth with the audience at +y,
-// z up, the juggling plane at y = 0).
-//
-// Everything follows from human proportions plus one pinned point: the
-// hands' home. In the home pose the upper arm hangs straight down and the
-// forearm points straight forward, level, so the hand sits one upper arm
-// below the shoulder and one forearm (to the middle of the palm) in front
-// of it. That point is where the presets' hand paths are centred
-// (HAND_HOME_Z, the height animator-presets and jif-io's JL_HAND_BASE use),
-// so it stays fixed: the standing height is whatever puts the hands there,
-// and changing a proportion (longer legs, say) rescales and shifts the rest
-// of the figure around the pinned hands instead of moving them away from
-// the paths they have to reach.
+// Scene coordinates are in cm: hand 0 on +x, audience on +y, z up, juggling
+// plane at y = 0. At rest the upper arm hangs down and the forearm points
+// forward. Scale the body around the fixed hand home so changes to body
+// proportions preserve alignment with presets and JL_HAND_BASE.
 
 /**
  * Body proportions as fractions of standing height, after Drillis & Contini

@@ -5,25 +5,14 @@ import (
 	"slices"
 )
 
-// This file follows the props of a pattern: which prop is thrown at every
-// throw, and so the exact path of each one. Three notions are kept apart:
+// A site orbit follows landings modulo one period. Several props can share
+// it (741 has one orbit and four props). A prop path follows one physical
+// prop across hands. The full period ends when every prop returns to its
+// starting slot and hand.
 //
-//   - A site orbit is a cycle of the landing permutation, taken on the
-//     beats of one period: notation only, it knows nothing of hands or of
-//     how many props share it. 741 has one site orbit and four props.
-//   - A prop path is what one physical prop does: it has a side, so an
-//     even pattern can keep an orbit in one hand, and an odd one swaps the
-//     hands every period.
-//   - The full period is how long until every prop is back in the slot it
-//     started in, hand and all.
-//
-// Props are the same to the audience, so a hand that catches several at
-// once (a multiplex) can throw them in any order; the paths follow one
-// convention: the prop thrown first is thrown first again, props thrown
-// together keep their order of hand and throw, and they are matched to the
-// throws of the beat as written. It changes which prop is which, and so
-// the full period of a multiplex, never the pattern. Vanilla and sync
-// patterns have a single choice.
+// For multiplex catches, match props to the written throws in launch order,
+// breaking ties by hand and throw order. This convention can change the full
+// period without changing the pattern.
 
 // Flight is one throw of one prop.
 type Flight struct {

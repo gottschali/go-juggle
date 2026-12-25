@@ -1,5 +1,5 @@
 /**
- * A list of patterns shown on the Lists page without being saved (#92):
+ * A list of patterns shown on the Lists page without being saved:
  * results from the Siteswap Explorer and the like. It travels in the
  * router's location state, so it survives a reload but not a shared link,
  * and nothing is stored until the user saves it as a list.

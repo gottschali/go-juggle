@@ -1,10 +1,6 @@
 name: Security
 
-# Advisories are published against code that hasn't changed, so this runs on
-# a schedule as well as on PRs: a weekly run is what catches a CVE filed
-# against a dependency nobody touched since the last push. Pushes and PRs
-# only run it when the dependencies change; between those, the weekly run
-# covers new advisories against the same tree.
+# Check weekly for new advisories against unchanged dependencies.
 on:
   push:
     branches:
@@ -12,6 +8,9 @@ on:
     paths:
       - go.mod
       - go.sum
+      - tools/sqlc.mod
+      - tools/sqlc.sum
+      - pnpm-workspace.yaml
       - pnpm-lock.yaml
       - '**/package.json'
       - .github/workflows/security.yml
@@ -21,12 +20,13 @@ on:
     paths:
       - go.mod
       - go.sum
+      - tools/sqlc.mod
+      - tools/sqlc.sum
+      - pnpm-workspace.yaml
       - pnpm-lock.yaml
       - '**/package.json'
       - .github/workflows/security.yml
   schedule:
-    # Mondays, 06:17 UTC. Off the hour, as GitHub drops scheduled runs that
-    # pile up on popular minutes.
     - cron: '17 6 * * 1'
   workflow_dispatch:
 
@@ -49,9 +49,6 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      # govulncheck reports only vulnerabilities in code paths the binary
-      # can actually reach, so a finding here is worth acting on rather
-      # than triaging away.
       - name: Run govulncheck
         uses: golang/govulncheck-action@v1
         with:
@@ -65,9 +62,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # pnpm first, then Node: this is the order ci.yml uses, and
-      # action-setup needs an explicit version as the root package.json has
-      # no packageManager field.
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
 
@@ -76,20 +70,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # Only critical advisories fail the build.
-      #
-      # `--prod` is not the filter it looks like: it selects by which
-      # dependency section a package sits in, not by whether its code ever
-      # reaches a browser. The JS tree's standing advisories are
-      # build-tooling denial-of-service issues (brace-expansion,
-      # browserslist, baseline-browser-mapping and the vite/vitest tree),
-      # which `--prod` reports too. Gating on `high` would therefore be red
-      # from the day it was added, and a check that is always red is a
-      # check everyone learns to click past.
-      #
-      # So: critical fails, everything else is reported and visible in the
-      # run's output, and Dependabot (see .github/dependabot.yml) opens the
-      # bumps that actually clear them.
+      # Report lower severities without blocking the build.
       - name: Fail on critical advisories
         run: pnpm audit --audit-level critical
 

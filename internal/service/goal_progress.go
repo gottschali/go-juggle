@@ -26,7 +26,7 @@ type GoalView struct {
 	Achieved bool
 	// Estimated is set when logs in the other metric were converted to
 	// read Current: a duration meeting a catches goal, or the other way
-	// round (#203). The figure is then an estimate, not a count.
+	// round. The figure is then an estimate, not a count.
 	Estimated bool
 }
 
@@ -181,7 +181,7 @@ func otherValue(stats *dbgen.TrickStatsRow, stat dbgen.GoalStat) pgtype.Numeric 
 //
 // rate is the trick's catches per minute, which lets the logs of the
 // other metric be read in the goal's own: a 2-minute run counts towards
-// a catches goal, and a 300-catch run towards a duration goal (#203).
+// a catches goal, and a 300-catch run towards a duration goal.
 // The converted value is an estimate, flagged as such; a rate of 0 (an
 // unknown one) leaves the goal reading its own metric alone. The
 // conversion is applied to the rollup rather than log by log, so

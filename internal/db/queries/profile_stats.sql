@@ -1,4 +1,4 @@
--- Associative rollups, per #87: best=MAX(max_value),
+-- Associative rollups: best=MAX(max_value),
 -- mean=SUM(sum_value)/SUM(attempts).
 -- Never a stored avg -- these mix observations and summaries with no
 -- branching. GROUP BY guarantees at least one row per group, and attempts
