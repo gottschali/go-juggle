@@ -54,11 +54,11 @@ import { VideoPatternCheck } from './VideoPatternCheck'
 import { VideoRhythm } from './VideoRhythm'
 import { VideoHeatmap } from './VideoHeatmap'
 import { VideoIdealLadder } from './VideoIdealLadder'
-import { BallLayer, BallPicker, type PickedColor, type PictureRegion } from './VideoAssist'
+import { BallLayer, BallPicker, type PickedColor } from './VideoAssist'
 import { VideoRunSegments } from './VideoRunSegments'
 import { VideoStage } from './VideoStage'
 import practiceClasses from './VideoPractice.module.css'
-import { isCropped } from '../lib/practice/crop'
+import { cropRegion, isCropped } from '../lib/practice/crop'
 import { useFullscreen } from '../lib/practice/fullscreen'
 import { POSE } from '../lib/practice/pose'
 import { runRange } from '../lib/practice/runs'
@@ -384,10 +384,7 @@ export default function VideoTrackerPanel({
     const whole = !known || (start < 0.05 && end > known.duration - 0.05)
     return whole ? undefined : { start, end }
   }, [player.range, known])
-  const region = useMemo<PictureRegion | undefined>(
-    () => (isCropped(crop) ? { x: crop.x, y: crop.y, width: crop.w, height: crop.h } : undefined),
-    [crop],
-  )
+  const region = useMemo(() => cropRegion(crop), [crop])
   // What the clip is called where its catches are kept: as asked, or as its file is.
   const clipName =
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'

@@ -1,16 +1,20 @@
 import {
-  FACE_EVERY_SEC,
   MOTION_FPS,
-  MOTION_WIDTH,
   findRuns as runsIn,
-  motionFrame,
-  toGray,
   type Image,
   type JugglingRun,
   type MotionFrame,
   type PoseFrame,
 } from '@gojuggle/video-tracker-core'
 import { openFrameDecoder, type FrameDecoder } from './decode'
+import {
+  canvasFor,
+  isDue,
+  MotionReader,
+  POSE_WIDTH,
+  type Draw,
+  type PictureRegion,
+} from './motionReader'
 import type { PoseAssets } from './pose'
 import { createPoseRunner } from './poseRunner'
 import {
@@ -31,11 +35,8 @@ export interface FindRunsOptions {
   pose: PoseAssets
   /** The file behind the address, when the user picked one: read as it is. */
   file?: Blob
-  /**
-   * The part of the picture to look at, when the user marked it: fractions
-   * of the picture's width and height, from its top left.
-   */
-  region?: { x: number; y: number; width: number; height: number }
+  /** The part of the picture to look at, when the user marked it. */
+  region?: PictureRegion
   /** Called with how far the scan is, 0 to 1. */
   onProgress?: (progress: number) => void
   signal?: AbortSignal
@@ -52,15 +53,10 @@ export interface RunScan {
   seen: { width: number; height: number; frames: MotionFrame[]; faces: PoseFrame[] }
 }
 
-/** How wide the picture the pose model gets is, pixels: the head of a juggler far away still shows. */
-const POSE_WIDTH = 432
 /** Frames from across the video that tell whether the browser hands over its picture. */
 const SAMPLES = 15
 /** How long the video element may take to load, milliseconds, when it is needed. */
 const LOAD_WAIT_MS = 30_000
-
-/** Draws a frame onto a canvas, `w` by `h`. */
-type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 
 /** A video's frames, however this browser reads them. */
 interface Reader {
@@ -99,7 +95,7 @@ async function decodingReader(decoder: FrameDecoder, signal?: AbortSignal): Prom
           if (signal?.aborted) throw aborted()
           const t = sample.timestamp
           // Frames before the video's start are decoded but never shown.
-          if (t < 0 || t - last < 1 / MOTION_FPS - 0.005) continue
+          if (t < 0 || !isDue(t, last)) continue
           last = t
           yield { t, draw: (ctx, w, h) => sample.draw(ctx, 0, 0, w, h) }
           // The page gets a turn now and then, to draw the progress.
@@ -181,22 +177,6 @@ async function steppingReader(
   }
 }
 
-/** A canvas for the video's frames, `width` wide or as wide as they are. Outside the region it stays black. */
-function canvasFor(video: Reader, width: number, region?: FindRunsOptions['region']) {
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.min(width, video.width)
-  canvas.height = Math.round((video.height * canvas.width) / video.width)
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  if (!ctx) throw new Error('No 2D canvas available')
-  const { width: w, height: h } = canvas
-  if (region) {
-    ctx.beginPath()
-    ctx.rect(region.x * w, region.y * h, region.width * w, region.height * h)
-    ctx.clip()
-  }
-  return { canvas, ctx, width: w, height: h }
-}
-
 /** A few frames from across the video. */
 async function samplesOf(video: Reader): Promise<Image[]> {
   const { ctx, width, height } = canvasFor(video, POSE_WIDTH)
@@ -260,47 +240,25 @@ export async function findRuns(src: string, options: FindRunsOptions): Promise<R
   const startedAt = performance.now()
   const video = await openReader(src, options.file, signal)
   try {
-    const small = canvasFor(video, MOTION_WIDTH, options.region)
-    const large = canvasFor(video, POSE_WIDTH, options.region)
-    const frames: MotionFrame[] = []
-    let before: Uint8Array | undefined
-    let spare: Uint8Array | undefined
-    let lastPoseAt = -Infinity
-    let poses: PoseFrame[]
     const runner = await createPoseRunner(options.pose)
+    const reader = new MotionReader(runner, video)
     try {
       for await (const { t, draw } of video.all()) {
-        draw(small.ctx, small.width, small.height)
-        const pixels = small.ctx.getImageData(0, 0, small.width, small.height).data
-        const after = toGray(pixels, spare)
-        if (before) frames.push(motionFrame(before, after, small.width, small.height, t))
-        spare = before
-        before = after
-        if (t - lastPoseAt >= FACE_EVERY_SEC) {
-          lastPoseAt = t
-          draw(large.ctx, large.width, large.height)
-          await runner.push(large.canvas, large.canvas, t, large.width, large.height)
-        }
+        await reader.take(t, draw, options.region)
         onProgress?.(Math.min(1, t / video.duration))
       }
-      poses = await runner.finish()
+      await runner.finish()
     } finally {
       runner.close()
     }
-    // The faces were found in the larger picture.
-    const scale = small.width / large.width
-    const faces = poses.map((p) =>
-      p.face
-        ? { t: p.t, face: { x: p.face.x * scale, y: p.face.y * scale, r: p.face.r * scale } }
-        : { t: p.t },
-    )
+    const { frames, faces } = reader
     onProgress?.(1)
     return {
       runs: runsIn(frames, faces),
       duration: video.duration,
       decoder: video.decoder,
       elapsedMs: performance.now() - startedAt,
-      seen: { width: small.width, height: small.height, frames, faces },
+      seen: { ...reader.size, frames, faces },
     }
   } finally {
     video.close()

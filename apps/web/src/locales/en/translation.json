@@ -3159,6 +3159,7 @@
       "turnCameraOff": "Turn camera off"
     },
     "settings": {
+      "aboutFindingRuns": "About finding runs",
       "aboutThe": "About the delay",
       "aboutTheBuffer": "About the buffer",
       "aboutTheCamera": "About the camera",
@@ -3167,6 +3168,8 @@
       "camera": "Camera",
       "delay": "Delay",
       "delaySeconds": "Delay in seconds",
+      "findRuns": "Find runs while filming",
+      "findRunsHint": "Stop then opens on the end of your last run. It uses more battery and can slow the camera down.",
       "front": "Front",
       "keepLast": "Keep the last",
       "keys": "Keys",

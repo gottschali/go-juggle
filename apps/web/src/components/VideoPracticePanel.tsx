@@ -24,7 +24,7 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { loadLogo } from '../lib/practice/save'
 import { useFullscreen } from '../lib/practice/fullscreen'
 import { runReplayAction, usePracticeKeys, type PracticeAction } from '../lib/practice/keys'
-import { isCropped } from '../lib/practice/crop'
+import { cropRegion, isCropped } from '../lib/practice/crop'
 import { clockWhole, rangeText, span, stamp } from '../lib/practice/format'
 import { POSE } from '../lib/practice/pose'
 import { runRange } from '../lib/practice/runs'
@@ -65,7 +65,9 @@ export function VideoPracticePanel({
   const practice = usePractice(phone)
   const { phase } = practice
   const root = useRef<HTMLDivElement>(null)
-  const replay = useReplay(practice.replay?.url, practice.replay?.duration ?? 0, practice.delay)
+  const replay = useReplay(practice.replay?.url, practice.replay?.duration ?? 0, practice.delay, {
+    range: practice.replay?.opening,
+  })
   const paint = usePaint(practice.replay?.url)
   const [fullscreenChoice, setFullscreenChoice] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -80,15 +82,14 @@ export function VideoPracticePanel({
   }
   const runs = useRunFinder()
   const { scan, reset: resetRuns } = runs
-  // The runs of each replay are looked for as soon as it is stopped on, in
-  // the part of the picture cropped by then; back to live stops looking.
+  // The runs of a replay that were not found while it was filmed are looked
+  // for as soon as it is stopped on, in the part of the picture cropped by
+  // then; back to live stops looking.
   const findRunsOf = useEffectEvent((url: string, file: Blob) => {
-    const { crop } = practice
-    const region = isCropped(crop)
-      ? { x: crop.x, y: crop.y, width: crop.w, height: crop.h }
-      : undefined
-    scan(url, { pose: POSE, file, region })
+    if (practice.replay?.runs) return
+    scan(url, { pose: POSE, file, region: cropRegion(practice.crop) })
   })
+  const foundRuns = practice.replay?.runs ?? runs.result?.runs
   const stoppedUrl = phase === 'stopped' ? practice.replay?.url : undefined
   const stoppedBlob = practice.replay?.blob
   useEffect(() => {
@@ -288,7 +289,7 @@ export function VideoPracticePanel({
               src: frozen.url,
               duration: frozen.duration,
               thumbs: frozen.thumbs,
-              runs: runs.result?.runs,
+              runs: foundRuns,
               clipRow: (
                 <>
                   <Button
@@ -355,7 +356,8 @@ export function VideoPracticePanel({
           range={replay.range}
           duration={practice.replay?.duration ?? 0}
           keep={practice.keep}
-          runs={runs}
+          finder={runs}
+          runs={foundRuns}
           onRun={selectRun}
           saving={saving}
           onStartHere={replay.startHere}
@@ -429,6 +431,7 @@ function ClipPanel({
   range,
   duration,
   keep,
+  finder,
   runs,
   onRun,
   saving,
@@ -442,7 +445,10 @@ function ClipPanel({
   range: readonly [number, number]
   duration: number
   keep: number
-  runs: RunFinderState
+  /** The search through the replay, when its runs were not found while it was filmed. */
+  finder: RunFinderState
+  /** The runs of juggling in it, once they are known. */
+  runs?: JugglingRun[]
   onRun: (run: JugglingRun) => void
   saving: boolean
   onStartHere: () => void
@@ -480,20 +486,13 @@ function ClipPanel({
             </Anchor>
           </div>
           {/* Nobody asked for the runs: where they cannot be found (offline, say) nothing is said. */}
-          {(runs.status === 'scanning' || runs.status === 'done') && (
+          {(finder.status === 'scanning' || runs) && (
             <>
               <Text size="sm" fw={600}>
                 {t('video.runs.title')}
               </Text>
-              <RunScanStatus finder={runs} />
-              {runs.status === 'done' && (
-                <RunChips
-                  runs={runs.result?.runs ?? []}
-                  duration={duration}
-                  range={range}
-                  onSelect={onRun}
-                />
-              )}
+              <RunScanStatus finder={finder} />
+              {runs && <RunChips runs={runs} duration={duration} range={range} onSelect={onRun} />}
             </>
           )}
         </Stack>

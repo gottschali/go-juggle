@@ -1,4 +1,14 @@
-import { Divider, Group, Kbd, Progress, SegmentedControl, Slider, Stack, Text } from '@mantine/core'
+import {
+  Divider,
+  Group,
+  Kbd,
+  Progress,
+  SegmentedControl,
+  Slider,
+  Stack,
+  Switch,
+  Text,
+} from '@mantine/core'
 import type { Camera, Practice } from '../lib/practice/usePractice'
 import { keepHint, shortcutsFor } from '../lib/practice/shortcuts'
 import { clockWhole, span } from '../lib/practice/format'
@@ -62,8 +72,8 @@ export function BufferMeter({ buffered, keep }: { buffered: number; keep: number
 
 /**
  * What practice mode lets the user choose, the same in every phase: how
- * far behind live the view is, how much of the past is kept, and (on a
- * desktop) the keys. Mirror, crop and full screen are on the picture.
+ * far behind live the view is, how much of the past is kept, whether runs
+ * are looked for meanwhile, and (on a desktop) the keys. Mirror, crop and full screen are on the picture.
  */
 export function VideoPracticeSettings({ practice, phone }: { practice: Practice; phone: boolean }) {
   const { t } = useTranslation()
@@ -108,6 +118,19 @@ export function VideoPracticeSettings({ practice, phone }: { practice: Practice;
           data={choices.map((seconds) => ({ value: String(seconds), label: span(seconds) }))}
         />
       </div>
+      <Group justify="space-between" wrap="nowrap">
+        <FieldLabel
+          fieldId="practice-runs"
+          label={t('video.settings.findRuns')}
+          hintLabel={t('video.settings.aboutFindingRuns')}
+          hint={t('video.settings.findRunsHint')}
+        />
+        <Switch
+          {...fieldHintProps('practice-runs')}
+          checked={practice.findingRuns}
+          onChange={(event) => practice.setFindingRuns(event.currentTarget.checked)}
+        />
+      </Group>
       {!phone && (
         <>
           <Divider />

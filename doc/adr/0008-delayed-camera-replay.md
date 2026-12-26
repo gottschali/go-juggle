@@ -25,8 +25,8 @@ The analysis model is the Video Tracker (`packages/video-tracker-core` and
 background, an IMM Kalman tracker, flight fitting, optional pose model in a
 worker. It reads a video file or element, in the browser, already supports
 cropping in space and time (`region`, start and end), and is not real time.
-So "run it on the segment" means: hand it a clip after Stop. Nothing needs
-the model live.
+So "run it on the segment" means: hand it a clip after Stop. The analysis
+needs nothing live; finding the runs of juggling does (see below).
 
 ## Decision
 
@@ -79,8 +79,9 @@ one every iPhone and iPad plays and that the Photos and Files apps open (a
 small muxer library, lazy loaded, for example mediabunny, to be checked
 against `check-bundle-size.mjs`) and played in a normal `<video loop>` from an object
 URL. That gives, for free: scrubbing, 0.25x to 1x speed, frame stepping,
-looping, mirror. Default loop range is the last D seconds; the timeline lets
-the user widen it back into the buffer.
+looping, mirror. Default loop range is the end of the last run of juggling
+(below), or the last D seconds where none was found; the timeline lets the
+user widen it back into the buffer.
 
 Trim handles on the timeline (the same Start here / End here idea as the
 Video Tracker) set the range. Download re-muxes the chosen range: cut at the
@@ -94,6 +95,26 @@ so "Save Video" can put it in the gallery. Clips are only downloaded; the app
 stores no video. Linking an external video or one from the user's own gallery
 is a separate, later idea (today's "open a video" already takes a picked file
 or a URL).
+
+### Runs, found while filming
+
+Stop opens on the end of the last run: from 5 s before it to 1 s after, so
+that the drop is in the picture and the walk to the screen is not. For that
+the runs have to be known the moment Stop is pressed. Scanning the snapshot
+after it is too slow (38 s for 2 minutes of 720p on a laptop, most of it
+decoding), and the picture would jump while it is watched.
+
+So `RunWatch` looks at the frames as they are recorded: ten a second in a
+small grey picture, and one a second through the pose model in its worker,
+about 80 ms of work each per second of video on that laptop. At Stop only
+the rule is left to run, under 20 ms. In the hand-labelled videos, with Stop
+pressed 3 s after each run of 3 s and more, the last run found was the right
+one 146 times out of 146, its end within half a second 139 times.
+
+It can be switched off, and is off on phones until its cost in battery and
+frame rate has been tried there. Without it, or where the model cannot run in
+a worker, a replay opens on the last D seconds and is scanned after Stop,
+which adds the runs to the timeline but does not move the picture.
 
 ### Analysis hand-off
 

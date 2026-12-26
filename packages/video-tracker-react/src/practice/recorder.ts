@@ -31,6 +31,8 @@ export interface PracticeSnapshot {
   codec: 'avc' | 'vp9'
   width: number
   height: number
+  /** When the first frame was filmed, seconds, as onFrame tells it. */
+  start: number
   /** Seconds from the first frame to the last. */
   duration: number
 }
@@ -121,6 +123,8 @@ export class PracticeRecorder {
   onEnded?: () => void
   /** Called with a message when encoding fails. */
   onError?: (message: string) => void
+  /** Called with every frame recorded and when it was filmed, seconds. The frame is closed after. */
+  onFrame?: (frame: VideoFrame, time: number) => void
 
   private readonly stream: MediaStream
 
@@ -202,6 +206,7 @@ export class PracticeRecorder {
       const keyFrame = time - this.lastKey >= KEYFRAME_EVERY
       if (keyFrame) this.lastKey = time
       this.encoder.encode(frame, { keyFrame })
+      this.onFrame?.(frame, time)
       frame.close()
     }
     this.frameCallback = this.video.requestVideoFrameCallback(onFrame)
@@ -248,6 +253,11 @@ export class PracticeRecorder {
     return (this.recent.length - 1) / (last - first)
   }
 
+  /** When the oldest frame of the ring was filmed, seconds. */
+  get oldest(): number {
+    return this.ring[0]?.time ?? 0
+  }
+
   /** Seconds the ring holds now. */
   get buffered(): number {
     const first = this.ring[0]
@@ -274,6 +284,7 @@ export class PracticeRecorder {
       codec: this.codec,
       width: this.width,
       height: this.height,
+      start: first,
       duration: this.ring[this.ring.length - 1].time - first,
     }
   }
