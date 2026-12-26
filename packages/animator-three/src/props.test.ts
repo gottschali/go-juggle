@@ -257,3 +257,13 @@ describe('club', () => {
     geo.dispose()
   })
 })
+
+describe('surface', () => {
+  it.each(['ball', 'club', 'ring'] as const)('lies where the %s is drawn', (type) => {
+    const drawn = PROPS[type].geometry().getAttribute('position')
+    const off = Array.from({ length: drawn.count }, (_, i) =>
+      Math.abs(PROPS[type].surface(new Vector3().fromBufferAttribute(drawn, i))),
+    )
+    expect(Math.max(...off)).toBeLessThan(0.3)
+  })
+})

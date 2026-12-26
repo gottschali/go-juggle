@@ -46,8 +46,13 @@ export interface RiggedModel {
   body: Body
   /** Where a handle sits on the hand (HandHold.at); any other prop sits where `body` has it. */
   handleAt: Vec3
-  /** `grips` is how each hand's fingers are closed. */
-  update(pose: Pose, grips?: [HandGrip, HandGrip]): void
+  /**
+   * Poses the figure, its fingers `ease` (0 to 1, all of it by default) of the
+   * way to `grips` (how each hand's are closed), or left as they are for null.
+   */
+  update(pose: Pose, grips?: [HandGrip, HandGrip] | null, ease?: number): void
+  /** How far off its palm (cm) a hand, as last posed, has a prop to move to rest on it. */
+  rest(hand: 0 | 1, surface: NonNullable<HandGrip['surface']>): number
   dispose(): void
 }
 
@@ -244,11 +249,13 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
   const hips = bone(BONE.hips)
   const tmp = new THREE.Vector3()
 
+  // The way off each palm, as last posed.
+  const offPalm = [new THREE.Vector3(), new THREE.Vector3()]
   return {
     group,
     body,
     handleAt,
-    update(pose, grips = [OPEN_HAND, OPEN_HAND]) {
+    update(pose, grips = [OPEN_HAND, OPEN_HAND], ease = 1) {
       // Trunk: the hips follow the pelvis; the spine bones share the waist
       // and chest rotations between them.
       const pr = new THREE.Quaternion(...pose.pelvis.rot)
@@ -291,9 +298,10 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
         const elbowRot = new THREE.Quaternion(...pose[side('elbow', s)].rot)
         const wristRot = new THREE.Quaternion(...pose[side('wrist', s)].rot)
         setWorldQuat(BONE.fore(s), elbowRot.multiply(calibration[s].fore))
-        setWorldQuat(BONE.hand(s), wristRot.multiply(calibration[s].hand))
+        setWorldQuat(BONE.hand(s), wristRot.clone().multiply(calibration[s].hand))
 
-        fingers[s].close(grips[s])
+        offPalm[s].set(s === 0 ? -1 : 1, 0, 0).applyQuaternion(wristRot)
+        if (grips) fingers[s].close(grips[s], ease)
 
         // Leg.
         turn(BONE.upLeg(s), BONE.leg(s), P('knee').sub(P('hip')))
@@ -302,6 +310,7 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
         delta(BONE.toe(s), pose[side('toe', s)].rot)
       }
     },
+    rest: (hand, surface) => fingers[hand].rest(surface, offPalm[hand]),
     dispose() {
       root.traverse((o) => {
         const m = o as THREE.Mesh

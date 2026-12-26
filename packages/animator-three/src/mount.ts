@@ -188,6 +188,8 @@ const SIDE_GRIP_TWIST = HAND_POSES.inverted.twist
 const HANDLE_TWIST = 0.11
 // ... and is gripped until just before the throw, where a ball lies in an opening hand.
 const HANDLE_GRIP_EDGE = 0.12
+/** The time (s) in which a hand goes most of the way to a new hold on a prop. */
+const GRIP_EASE = 0.03
 const band = new THREE.Vector3()
 /**
  * How far a hand gripping a band from the side turns thumb up, 0 to 1, for a
@@ -384,14 +386,23 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const release = propResolved[id].motion?.hands[hand].release
     return release ? sideGrip(release) : 1
   }
-  // The way a gripped prop reaches from the hand as its flight starts (0) or ends (1), or null
-  // for a prop without one.
+  // How much further off the palm a gripped prop is held by its other end than by
+  // its handle: a club's body is thicker.
+  const girthOf = ({ kind }: PropMotion, end: 0 | 1) =>
+    end && kind.otherEnd
+      ? kind.surface(new THREE.Vector3()) - kind.surface(new THREE.Vector3(...kind.otherEnd))
+      : 0
+  // The way a gripped prop reaches from the hand as its flight starts (0) or ends (1), and
+  // its girth there, or null for a prop without one.
   const handleOf = (f: FlightSeg | undefined, end: 0 | 1) => {
     const id = propOf(f)
     const motion = id !== undefined && holdOf(id) === 'grip' && propResolved[id].motion
-    return motion
-      ? reachDir(flightPose(motion, f!, end, new THREE.Quaternion()), heldEnd(motion, f!, end))
-      : null
+    if (!motion) return null
+    const by = heldEnd(motion, f!, end)
+    return {
+      dir: reachDir(flightPose(motion, f!, end, new THREE.Quaternion()), by),
+      girth: girthOf(motion, by),
+    }
   }
 
   // Shows opts.selectedProp: its path drawn in its color, the other props and
@@ -857,6 +868,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // The clock counts beats into the loop, not seconds, so a tempo change
   // only changes how fast it runs from here on: counted in seconds, the same
   // time at a new tempo is a different beat, and the pattern jumped there.
+  // How far each palm has moved to rest on its prop, and the beat that was at.
+  const palmShift: [number, number] = [0, 0]
+  let posedAt: number | null = null
   const clock = { beats: 0, last: null as number | null, prevTB: null as number | null }
   const mod = (x: number, m: number) => ((x % m) + m) % m
   // Tracks the traces layer's own on/off edge, separate from the loop-wrap
@@ -1236,7 +1250,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     ]
     // The handle each hand holds or is between: the way it points, and how
     // far the hand is on it, 0 (a ball's hold) to 1.
-    const handles: ({ dir: THREE.Vector3; weight: number } | null)[] = [null, null]
+    const handles: ({ dir: THREE.Vector3; girth: number; weight: number } | null)[] = [null, null]
+    // The props each hand holds, for its fingers to close onto, and those an
+    // empty hand threw or catches, to stay out of.
+    const inHand: [number[], number[]] = [[], []]
+    const passing: [number[], number[]] = [[], []]
     for (const hand of [0, 1] as const) {
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
       // A handle or a band needs a firmer grip than the default cupped palm,
@@ -1244,7 +1262,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       const seg = segmentAt(currentSim.handSegs[hand], tB)
       if (seg?.kind === 'carry') {
         const u = segmentU(seg, tB)
-        const holds = (seg.props ?? []).map((id) => holdOf(id))
+        inHand[hand] = seg.props ?? []
         // A held band turns the hand as it is turned itself; an empty hand turns
         // from the grip it threw with to the one it catches with.
         const held = seg.props?.find((id) => holdOf(id) === 'side')
@@ -1254,6 +1272,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         const at = empty ? segs.indexOf(seg) : -1
         const thrown = empty ? (segs[at - 1] as CarrySeg | undefined)?.flightOut : undefined
         const caught = empty ? (segs[at + 1] as CarrySeg | undefined)?.flightIn : undefined
+        passing[hand] = [propOf(thrown), propOf(caught)].filter((id) => id !== undefined)
         const side = empty
           ? THREE.MathUtils.lerp(
               sideOf(thrown, hand),
@@ -1270,22 +1289,27 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           const { motion } = propResolved[gripped]
           const track = segmentAt(currentSim.ballSegs[gripped], tB)
           const end = motion && track ? heldEnd(motion, track) : 0
-          handles[hand] = { dir: reachDir(T.balls[gripped].quaternion, end), weight: 1 }
+          handles[hand] = {
+            dir: reachDir(T.balls[gripped].quaternion, end),
+            girth: motion ? girthOf(motion, end) : 0,
+            weight: 1,
+          }
         } else if (empty) {
           const [a, b] = [handleOf(thrown, 0), handleOf(caught, 1)]
           const s = THREE.MathUtils.smoothstep(u, 0, 1)
-          const dir = (a ?? b)?.clone().lerp((b ?? a)!, s)
+          const dir = (a ?? b)?.dir.clone().lerp((b ?? a)!.dir, s)
           // Between opposite ways `dir` shrinks to nothing, and the wrist straightens.
           if (dir)
             handles[hand] = {
               dir,
+              girth: THREE.MathUtils.lerp((a ?? b)!.girth, (b ?? a)!.girth, s),
               weight: THREE.MathUtils.lerp(Number(!!a), Number(!!b), s) * dir.length(),
             }
         }
         hold[hand] = {
           twist:
             hold[hand].twist + SIDE_GRIP_TWIST * side + HANDLE_TWIST * (handles[hand]?.weight ?? 0),
-          curl: holds.some(Boolean)
+          curl: seg.props?.length
             ? Math.max(
                 hold[hand].curl,
                 gripAt(1, u, gripped === undefined ? undefined : HANDLE_GRIP_EDGE),
@@ -1303,32 +1327,76 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // reach check allows for as well). The twist is in turns, positive turning
       // hand 0's palm one way and hand 1's the other, as the pose describes both.
       const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
-      const { palmDepth, palm, palmSide } = avatar.body
-      const holds = handles.map((h): HandHold | undefined => {
-        if (!h) return undefined
-        const at = new THREE.Vector3(palmDepth, palm, palmSide)
-          .lerp(new THREE.Vector3(...avatar.handleAt), h.weight)
-          .toArray()
-        return { at, handle: { dir: h.dir.toArray(), weight: h.weight } }
-      }) as [HandHold | undefined, HandHold | undefined]
-      const skeleton = solvePose(
-        {
-          hands: palms,
-          holds,
-          root: [0, 0, 0],
-          forearmTwist: [turn(0), turn(1)],
-          armLift: [
-            sampleArmLift(currentSim.handSegs[0], tB),
-            sampleArmLift(currentSim.handSegs[1], tB),
-          ],
-        },
-        avatar.body,
-      )
+      const surfaceOf = (ids: number[]) => {
+        const props = ids.map((id) => {
+          const { position, quaternion, scale } = T.balls[id]
+          return {
+            surface: PROPS[propResolved[id].type].surface,
+            toProp: new THREE.Matrix4().compose(position, quaternion, scale).invert(),
+          }
+        })
+        const q = new THREE.Vector3()
+        if (props.length === 1) {
+          const [{ surface, toProp }] = props
+          return (p: THREE.Vector3) => surface(p.applyMatrix4(toProp))
+        }
+        return (p: THREE.Vector3) =>
+          Math.min(...props.map(({ surface, toProp }) => surface(q.copy(p).applyMatrix4(toProp))))
+      }
+      const surfaces = ([0, 1] as const).map((hand) => {
+        const ids = inHand[hand].length ? inHand[hand] : passing[hand]
+        return ids.length ? surfaceOf(ids) : undefined
+      })
       const grip = (hand: 0 | 1): HandGrip => ({
         curl: hold[hand].curl,
         handle: handles[hand]?.weight ?? 0,
+        surface: surfaces[hand],
+        holds: inHand[hand].length > 0,
       })
-      avatar.update(skeleton, [grip(0), grip(1)])
+      const { palmDepth, palm, palmSide } = avatar.body
+      // The arms with each hand's prop this much further off its palm than where it lies by default.
+      const reach = (shift: readonly [number, number]) =>
+        solvePose(
+          {
+            hands: palms,
+            holds: handles.map((h, hand): HandHold | undefined => {
+              if (!h && !shift[hand]) return undefined
+              const at = new THREE.Vector3(palmDepth, palm, palmSide)
+              if (h) {
+                const [off, along, aside] = avatar.handleAt
+                at.lerp(new THREE.Vector3(off + h.girth, along, aside), h.weight)
+              }
+              at.x += shift[hand]
+              return {
+                at: at.toArray(),
+                handle: h ? { dir: h.dir.toArray(), weight: h.weight } : undefined,
+              }
+            }) as [HandHold | undefined, HandHold | undefined],
+            root: [0, 0, 0],
+            forearmTwist: [turn(0), turn(1)],
+            armLift: [
+              sampleArmLift(currentSim.handSegs[0], tB),
+              sampleArmLift(currentSim.handSegs[1], tB),
+            ],
+          },
+          avatar.body,
+        )
+      if (surfaces.some(Boolean)) avatar.update(reach([0, 0]), null)
+      // A palm stays out of a prop, and closing on one it comes to rest on it.
+      const shift = ([0, 1] as const).map((hand) => {
+        const surface = surfaces[hand]
+        if (!surface || inHand[hand].length > 1) return 0
+        const off = avatar.rest(hand, surface)
+        return off > 0 ? off : inHand[hand].length ? off * hold[hand].curl : 0
+      }) as [number, number]
+      // A finger meets a prop from one moment to the next. Played, the hand takes a moment to follow.
+      const passed = posedAt === null ? 0 : (tB - posedAt) * beatDur
+      const ease =
+        opts.playing && passed > 0 && passed < 0.25 ? 1 - Math.exp(-passed / GRIP_EASE) : 1
+      posedAt = tB
+      for (const hand of [0, 1] as const)
+        palmShift[hand] = THREE.MathUtils.lerp(palmShift[hand], shift[hand], ease)
+      avatar.update(reach(palmShift), [grip(0), grip(1)], ease)
     }
     // The figure has its own hands; the pad marks a hand's place without it.
     for (const hand of [0, 1] as const) T.hands[hand].visible = opts.layers.hands && !avatar
