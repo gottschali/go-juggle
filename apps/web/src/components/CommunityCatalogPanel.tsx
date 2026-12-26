@@ -117,7 +117,10 @@ export function CommunityCatalogPanel({
       <TrickFilterToolbar
         advancedCount={Number(difficultyActive)}
         onAdvanced={open}
-        onClear={() => onChange(defaultCommunityFilters)}
+        onClear={() => {
+          const { q, props, difficulty } = defaultCommunityFilters
+          onChange({ q, props, difficulty })
+        }}
         canClear={Boolean(filters.q || filters.props.length || difficultyActive)}
       >
         <FilterSearch

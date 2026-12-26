@@ -51,8 +51,8 @@ import { useTranslation } from 'react-i18next'
 import { lowercaseFirst, failedText } from '../lib/translationText'
 import { noun } from '../lib/noun'
 
-/** The results table's sort until one is chosen. */
-const RESULTS_SORT = { columnAccessor: 'notation', direction: 'asc' } as const
+/** The results table's sort until a column is chosen: none, so the generated order stays. */
+const RESULTS_SORT = { columnAccessor: '', direction: 'asc' } as const
 
 /**
  * The longest period the browser generates: 11 beats, or 5 when sync

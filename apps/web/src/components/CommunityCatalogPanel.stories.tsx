@@ -47,3 +47,13 @@ export const AddAsGuest: Story = {
     await expect(canvas.getByRole('link', { name: 'Cascade' })).toBeVisible()
   },
 }
+
+/** Clearing the filters leaves the rows per page as chosen. */
+export const ClearFilters: Story = {
+  args: { filters: { ...defaultCommunityFilters, q: 'cascade', pageSize: 100 } },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Clear filters' }))
+    const { q, props, difficulty } = defaultCommunityFilters
+    await expect(args.onChange).toHaveBeenCalledWith({ q, props, difficulty })
+  },
+}

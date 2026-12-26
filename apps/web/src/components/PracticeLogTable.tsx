@@ -42,6 +42,7 @@ import { AddPastSessionButton } from './PastSessionModal'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { PastLogModal } from './PastLogModal'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { TablePager } from './TablePager'
 import { TrickPreview } from './TrickPreview'
 import { Trans, useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
@@ -179,20 +180,11 @@ function AddPastLogButton() {
 export function LogsTable({
   logs,
   trickName,
-  paging,
+  fetching,
 }: {
   logs: PracticeLog[]
   trickName?: (log: PracticeLog) => string
-  /** The logs are one page of more. */
-  paging?: {
-    totalRecords: number
-    page: number
-    onPageChange: (page: number) => void
-    recordsPerPage: number
-    recordsPerPageOptions: number[]
-    onRecordsPerPageChange: (size: number) => void
-    fetching?: boolean
-  }
+  fetching?: boolean
 }) {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
@@ -248,11 +240,13 @@ export function LogsTable({
       render: (log) => <LogActions log={log} name={trickName?.(log)} />,
     },
   ]
-  const table = { records: logs, horizontalSpacing: isMobile ? 6 : undefined, columns }
-  return paging ? (
-    <ResponsiveDataTable<PracticeLog> {...table} {...paging} />
-  ) : (
-    <ResponsiveDataTable<PracticeLog> {...table} />
+  return (
+    <ResponsiveDataTable<PracticeLog>
+      records={logs}
+      fetching={fetching}
+      horizontalSpacing={isMobile ? 6 : undefined}
+      columns={columns}
+    />
   )
 }
 
@@ -285,6 +279,9 @@ export function PracticeLogTable({
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = logsQuery.data ?? []
+  // Without the count, a full page may have another after it.
+  const atLeast =
+    (currentPage - 1) * pageSize + Math.max(1, logs.length + (logs.length === pageSize ? 1 : 0))
   const nameOf = (l: PracticeLog) => trickNames.get(l.trickId) ?? 'Trick'
 
   if (logsQuery.isLoading) return <Loader />
@@ -313,24 +310,12 @@ export function PracticeLogTable({
         </Group>
       </Group>
       <ErrorAlert
-        error={logsQuery.error ?? summaryQuery.error}
+        error={logsQuery.error}
         title={failedText('load', t('practice.log.practiceLogs'))}
       />
       {logs.length > 0 ? (
-        <LogsTable
-          logs={logs}
-          trickName={nameOf}
-          paging={{
-            totalRecords: total ?? (currentPage - 1) * pageSize + logs.length,
-            page: currentPage,
-            onPageChange,
-            recordsPerPage: pageSize,
-            recordsPerPageOptions: SERVER_PAGE_SIZES,
-            onRecordsPerPageChange: onPageSizeChange,
-            fetching: logsQuery.isPlaceholderData,
-          }}
-        />
-      ) : !logsQuery.isError ? (
+        <LogsTable logs={logs} trickName={nameOf} fetching={logsQuery.isPlaceholderData} />
+      ) : !logsQuery.isError && currentPage === 1 ? (
         <Stack gap={2}>
           <Text size="sm" c="dimmed">
             {t('common.noEntityYet', { entity: noun('log', 0) })}
@@ -349,6 +334,16 @@ export function PracticeLogTable({
           </Text>
         </Stack>
       ) : null}
+      {/* Also below a page that failed to load, to leave it. */}
+      <TablePager
+        total={total ?? atLeast}
+        hideCount={total === undefined || logs.length === 0}
+        page={currentPage}
+        onPageChange={onPageChange}
+        pageSize={pageSize}
+        pageSizes={SERVER_PAGE_SIZES}
+        onPageSizeChange={onPageSizeChange}
+      />
     </Stack>
   )
 }

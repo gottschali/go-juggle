@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 
 interface TablePagerProps {
   total: number
+  /** Leaves out which records are shown: the total is a guess, or the page did not load. */
+  hideCount?: boolean
   /** From 1. */
   page: number
   onPageChange: (page: number) => void
@@ -22,6 +24,7 @@ interface TablePagerProps {
  */
 export function TablePager({
   total,
+  hideCount = false,
   page,
   onPageChange,
   pageSize,
@@ -39,9 +42,11 @@ export function TablePager({
 
   return (
     <Group justify="space-between" gap="xs" wrap="wrap">
-      <Text size="xs" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {t('common.pager.showingFirstLast', { first, last, total })}
-      </Text>
+      {hideCount ? null : (
+        <Text size="xs" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {t('common.pager.showingFirstLast', { first, last, total })}
+        </Text>
+      )}
       {pageSizes && onPageSizeChange ? (
         <Select
           aria-label={t('common.pager.resultsPerPage')}

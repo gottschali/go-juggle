@@ -25,6 +25,17 @@ export const WithLogs: Story = {
   },
 }
 
+const manyLogs = Array.from({ length: 51 }, (_, i) => ({
+  ...practiceLogs[0],
+  id: `01960000-0000-7000-8000-${String(51 - i).padStart(12, '0')}`,
+}))
+const pagedLogs = http.get('/practice-logs', ({ request, response }) => {
+  const params = new URL(request.url).searchParams
+  const offset = Number(params.get('offset'))
+  return response(200).json(manyLogs.slice(offset, offset + Number(params.get('limit'))))
+})
+const unavailable = { type: 'about:blank', detail: 'Server unavailable' }
+
 /** No logs yet: where to log practice, and a way to add one from before. */
 export const Empty: Story = {
   beforeEach: ({ msw }) => {
@@ -42,24 +53,16 @@ export const Empty: Story = {
 export const LastPage: Story = {
   args: { page: 3 },
   beforeEach: ({ msw }) => {
-    const logs = Array.from({ length: 51 }, (_, i) => ({
-      ...practiceLogs[0],
-      id: `01960000-0000-7000-8000-${String(51 - i).padStart(12, '0')}`,
-    }))
     msw.use(
       http.get('/stats/summary', ({ response }) =>
         response(200).json({
           sessionsWithLogs: 12,
           totalAttempts: 340,
-          totalLogs: logs.length,
+          totalLogs: manyLogs.length,
           tricksPracticed: 7,
         }),
       ),
-      http.get('/practice-logs', ({ request, response }) => {
-        const params = new URL(request.url).searchParams
-        const offset = Number(params.get('offset'))
-        return response(200).json(logs.slice(offset, offset + Number(params.get('limit'))))
-      }),
+      pagedLogs,
     )
   },
   play: async ({ args, canvas, userEvent }) => {
@@ -67,5 +70,40 @@ export const LastPage: Story = {
     await expect(canvas.getAllByRole('button', { name: /More actions for/ })).toHaveLength(1)
     await userEvent.click(canvas.getByRole('button', { name: 'Previous page' }))
     await expect(args.onPageChange).toHaveBeenCalledWith(2)
+  },
+}
+
+/** The count of all logs did not load: the logs show without it, and the next page stays open. */
+export const WithoutTheCount: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/stats/summary', ({ response }) =>
+        response('default').json(unavailable, { status: 503 }),
+      ),
+      pagedLogs,
+    )
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next page' }))
+    await expect(args.onPageChange).toHaveBeenCalledWith(2)
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
+    await expect(canvas.queryByText(/Showing/)).not.toBeInTheDocument()
+  },
+}
+
+/** A page that did not load: the error, with the pager to leave it. */
+export const PageFailed: Story = {
+  args: { page: 2 },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/practice-logs', ({ response }) =>
+        response('default').json(unavailable, { status: 503 }),
+      ),
+    )
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(await canvas.findByRole('alert')).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: 'Previous page' }))
+    await expect(args.onPageChange).toHaveBeenCalledWith(1)
   },
 }

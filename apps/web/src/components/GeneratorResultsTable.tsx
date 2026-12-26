@@ -24,7 +24,7 @@ interface GeneratorResultsTableProps {
   page: number
   /** Results per page; 0 shows them all. */
   pageSize: number
-  /** The column sorted by; the page keeps it, in the URL. */
+  /** The column sorted by, or none ('') for the generated order; the page keeps it, in the URL. */
   sort: SortStatus
   /** Called when the sort changes, which also invalidates the current page. */
   onSortChange: (sort: SortStatus) => void
@@ -45,7 +45,7 @@ export function GeneratorResultsTable({
 }: GeneratorResultsTableProps) {
   const { t } = useTranslation()
   const sorted = useMemo(() => {
-    const keys: Record<string, (s: GeneratedSiteswap) => string | number | boolean> = {
+    const keys: Partial<Record<string, (s: GeneratedSiteswap) => string | number | boolean>> = {
       notation: (s) => s.notation,
       props: (s) => s.props ?? 0,
       period: (s) => s.period ?? 0,
@@ -57,7 +57,8 @@ export function GeneratorResultsTable({
       multiplex: (s) => s.multiplex ?? 0,
       passing_interface: (s) => s.passing_interface ?? '',
     }
-    const key = keys[sortStatus.columnAccessor] ?? keys.notation
+    const key = keys[sortStatus.columnAccessor]
+    if (!key) return siteswaps
     return siteswaps.toSorted((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [siteswaps, sortStatus])
 

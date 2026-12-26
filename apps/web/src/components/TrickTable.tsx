@@ -10,7 +10,7 @@ import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
 import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
-import { DEFAULT_TABLE_PAGE_SIZE, TABLE_PAGE_SIZES } from '../lib/paging'
+import { DEFAULT_TABLE_PAGE_SIZE, pageCountOf, pageSliceOf, TABLE_PAGE_SIZES } from '../lib/paging'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
@@ -271,9 +271,8 @@ export function TrickTable({
       applyDirection(compareBy(a, b, key), sortStatus.direction),
     )
   }, [rows, filter, tagsByTrick, practiceMatches, sortStatus])
-  const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.min(page, lastPage)
-  const shown = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const currentPage = Math.min(page, pageCountOf(filtered.length, pageSize))
+  const shown = pageSliceOf(filtered, currentPage, pageSize)
   const selectedIds = useMemo(() => new Set(selection?.selectedIds ?? []), [selection?.selectedIds])
   // The page's checkboxes see only the page; selections on other pages are kept.
   const selectionProps = selection

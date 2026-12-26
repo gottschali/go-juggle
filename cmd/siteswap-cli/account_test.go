@@ -171,6 +171,7 @@ func TestTricksAndPractice(t *testing.T) {
 	assert.Equal(t, 4, strings.Count(listed, "\n"), listed)
 	assert.Contains(t, listed, "Backcrosses (441)")
 	assert.Contains(t, cliOK(t, "practice", "list", "--before", "2026-02-01"), "120 catches in 45s")
+	assert.Equal(t, 1, strings.Count(cliOK(t, "practice", "list", "--offset", "3"), "\n"))
 	assert.Contains(t, cliOK(t, "tricks", "show", "441"), "Latest practice:")
 
 	t.Run("refuses a run it cannot log", func(t *testing.T) {
