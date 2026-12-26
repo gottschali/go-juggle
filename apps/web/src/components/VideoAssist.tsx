@@ -4,14 +4,6 @@ import { PickColorIcon, RemoveIcon } from '../icons'
 import classes from './VideoTrackerPanel.module.css'
 import { useTranslation } from 'react-i18next'
 
-/** A part of the picture, as fractions of its width and height from the top left. */
-export interface PictureRegion {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
 /** A colour as [red, green, blue], 0 to 255. */
 export type PickedColor = [number, number, number]
 

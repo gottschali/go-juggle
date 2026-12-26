@@ -267,6 +267,16 @@
   font-weight: 600;
 }
 
+.chipWarning {
+  color: var(--color-warning);
+}
+
+/* A chip that explains itself when pressed, which the shade it sits on in full screen lets through. */
+.chipHint {
+  pointer-events: auto;
+  cursor: help;
+}
+
 .dotLive,
 .dotReplay {
   width: 7px;
@@ -415,6 +425,7 @@
 
 /* The timeline. */
 .track {
+  container-type: inline-size;
   position: relative;
   display: flex;
   gap: 2px;
@@ -463,18 +474,44 @@
   align-items: center;
   justify-content: center;
   width: 14px;
-  margin-left: -7px;
   cursor: ew-resize;
   background: var(--color-stage-accent-edge);
   border-radius: var(--mantine-radius-default);
   touch-action: none;
 }
 
-/* The handle's touch target reaches beyond the 14 px it shows. */
+/*
+ * On the start and the end of the stretch kept, --from and --to along the
+ * strip (in cqw, so that a handle's ::after can use them too). Around a stretch narrower than a handle they move apart, side by
+ * side round its middle, and at the video's ends neither is cut off.
+ */
+.handleStart {
+  left: clamp(
+    0px,
+    min(var(--from) - 7px, (var(--from) + var(--to)) / 2 - 14px),
+    100% - 28px
+  );
+}
+
+.handleEnd {
+  left: clamp(14px, max(var(--to) - 7px, (var(--from) + var(--to)) / 2), 100% - 14px);
+}
+
+/* The handle's touch target reaches beyond the 14 px it shows, but never over the other handle. */
 .handle::after {
+  --inward: calc(-1 * clamp(0px, (var(--to) - var(--from)) / 2 - 14px, 8px));
+
   content: '';
   position: absolute;
   inset: 0 -8px;
+}
+
+.handleStart::after {
+  right: var(--inward);
+}
+
+.handleEnd::after {
+  left: var(--inward);
 }
 
 .grip {
@@ -492,6 +529,39 @@
   margin-left: -1px;
   pointer-events: none;
   background: var(--color-stage-text);
+}
+
+/* The runs found in the replay, under the strip. */
+.runLane {
+  position: relative;
+  height: 8px;
+  margin-top: 4px;
+}
+
+.run {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--mantine-color-dimmed);
+  border: 0;
+  border-radius: 4px;
+}
+
+.runLaneOnVideo .run {
+  background: var(--color-stage-mark);
+}
+
+/* A finger sized target round the 8 px bar. */
+.run::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.run.runPicked {
+  background: var(--color-stage-accent-edge);
 }
 
 .trackLabels {

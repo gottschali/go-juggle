@@ -24,6 +24,7 @@ import {
 import {
   clipThumbnails,
   exportAnnotated,
+  useRunFinder,
   useVideoTracker,
   type ClipCrop,
   type Flight,
@@ -53,11 +54,14 @@ import { VideoPatternCheck } from './VideoPatternCheck'
 import { VideoRhythm } from './VideoRhythm'
 import { VideoHeatmap } from './VideoHeatmap'
 import { VideoIdealLadder } from './VideoIdealLadder'
-import { BallLayer, BallPicker, type PickedColor, type PictureRegion } from './VideoAssist'
+import { BallLayer, BallPicker, type PickedColor } from './VideoAssist'
+import { VideoRunSegments } from './VideoRunSegments'
 import { VideoStage } from './VideoStage'
 import practiceClasses from './VideoPractice.module.css'
-import { isCropped } from '../lib/practice/crop'
+import { cropRegion, isCropped } from '../lib/practice/crop'
 import { useFullscreen } from '../lib/practice/fullscreen'
+import { POSE } from '../lib/practice/pose'
+import { runRange } from '../lib/practice/runs'
 import { runReplayAction, usePracticeKeys } from '../lib/practice/keys'
 import { usePaint } from '../lib/practice/usePaint'
 import { useReplay } from '../lib/practice/useReplay'
@@ -65,29 +69,9 @@ import { useIsMobile } from '../hooks/useIsMobile'
 import { CatchClickLayer, CatchLabelControls } from './VideoCatchLabels'
 import { ReferenceList, type Reference } from './ReferenceList'
 import classes from './VideoTrackerPanel.module.css'
-import poseWasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
-import poseWasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 import { useTranslation, Trans } from 'react-i18next'
 import { listParts } from '../lib/translationText'
 import { noun } from '../lib/noun'
-
-// ?hands=gpu or ?hands=cpu says what the pose model computes on, to compare.
-const HANDS_ON = new URLSearchParams(window.location.search).get('hands')
-const POSE_DELEGATE =
-  HANDS_ON === 'gpu' ? ('GPU' as const) : HANDS_ON === 'cpu' ? ('CPU' as const) : undefined
-
-/**
- * The pose model that finds the juggler's hands. Its runtime is bundled
- * with the app, as files only this page asks for; the model itself comes
- * from MediaPipe's own storage on the first analysis and is cached.
- */
-const POSE = {
-  delegate: POSE_DELEGATE,
-  wasmLoader: poseWasmLoader,
-  wasmBinary: poseWasmBinary,
-  model:
-    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
-}
 
 const REFERENCES: Reference[] = [
   {
@@ -324,6 +308,9 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1)
 // site, where the benchmark's collector stores it
 // (packages/video-tracker-core/bench). The app's own server has no such path.
 const DUMP_AS = new URLSearchParams(window.location.search).get('dump')
+// ?runs=name does the same for the run finder: it scans the video at once and
+// sends what the runs were read from to /__dump/name.motion.json.
+const RUNS_AS = new URLSearchParams(window.location.search).get('runs')
 // ?label=name opens the page ready to mark the clip's catches by hand, and
 // saves them to /__dump/name.labels.json, for the benchmark to check the
 // tracker's catches against.
@@ -397,16 +384,15 @@ export default function VideoTrackerPanel({
     const whole = !known || (start < 0.05 && end > known.duration - 0.05)
     return whole ? undefined : { start, end }
   }, [player.range, known])
-  const region = useMemo<PictureRegion | undefined>(
-    () => (isCropped(crop) ? { x: crop.x, y: crop.y, width: crop.w, height: crop.h } : undefined),
-    [crop],
-  )
+  const region = useMemo(() => cropRegion(crop), [crop])
   // What the clip is called where its catches are kept: as asked, or as its file is.
   const clipName =
     LABEL_AS ?? file?.name.replace(/\.[^.]+$/, '') ?? url?.split('/').pop()?.split('.')[0] ?? 'clip'
   const catchLabels = useCatchLabels(clipName)
   const tracker = useVideoTracker()
+  const runFinder = useRunFinder()
   const { reset } = tracker
+  const { reset: resetRuns } = runFinder
 
   // The clip's own address is its owner's to revoke, not this page's.
   useEffect(
@@ -480,6 +466,20 @@ export default function VideoTrackerPanel({
     // Only when the clip is first there: the other values are the defaults then.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
   }, [url, run])
+  const { scan, result: scanned } = runFinder
+  useEffect(() => {
+    if (RUNS_AS && url) scan(url, { pose: POSE, file })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
+  }, [url, scan])
+  useEffect(() => {
+    if (!RUNS_AS || !scanned) return
+    const { duration, decoder, seen } = scanned
+    const frames = seen.frames.map(({ t, top, changed }) => ({ t, top: [...top], changed }))
+    void fetch(`/__dump/${encodeURIComponent(RUNS_AS)}.motion.json`, {
+      method: 'POST',
+      body: JSON.stringify({ duration, decoder, ...seen, frames }),
+    }).then((response) => (document.title = response.ok ? 'dumped' : 'dump failed'))
+  }, [scanned])
   const analysis = result?.analysis
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string>()
@@ -546,6 +546,7 @@ export default function VideoTrackerPanel({
               aria-label={t('video.tracker.removePracticeClip')}
               onClick={() => {
                 reset()
+                resetRuns()
                 setUrl(undefined)
                 setFile(undefined)
                 setCrop(FULL_CROP)
@@ -598,6 +599,7 @@ export default function VideoTrackerPanel({
           onChange={(file) => {
             if (!file) return
             reset()
+            resetRuns()
             // What was marked on the last video says nothing about this one.
             setCrop(FULL_CROP)
             setBallColor(undefined)
@@ -623,7 +625,7 @@ export default function VideoTrackerPanel({
           </Text>
         </div>
         <Button
-          disabled={!url || tracker.status === 'analysing'}
+          disabled={!url || tracker.status === 'analysing' || runFinder.status === 'scanning'}
           onClick={() =>
             video.current &&
             tracker.run(video.current, {
@@ -673,6 +675,7 @@ export default function VideoTrackerPanel({
                   duration: known?.duration ?? 0,
                   thumbs: thumbs?.url === url ? thumbs.images : [],
                   trimRow: true,
+                  runs: runFinder.result?.runs,
                   onMetadata: (el) =>
                     setMeta({
                       url,
@@ -699,14 +702,24 @@ export default function VideoTrackerPanel({
             </div>
           </div>
           {!labelling && (
-            <Group mt="xs">
-              <BallPicker
-                picking={picking}
-                onPicking={setPicking}
-                color={ballColor}
-                onClear={() => setBallColor(undefined)}
+            <>
+              <Group mt="xs">
+                <BallPicker
+                  picking={picking}
+                  onPicking={setPicking}
+                  color={ballColor}
+                  onClear={() => setBallColor(undefined)}
+                />
+              </Group>
+              <VideoRunSegments
+                finder={runFinder}
+                duration={known?.duration ?? 0}
+                range={player.range}
+                disabled={tracker.status === 'analysing'}
+                onScan={() => runFinder.scan(url, { pose: POSE, file, region })}
+                onSelect={(run) => player.select(runRange(run, known?.duration ?? 0))}
               />
-            </Group>
+            </>
           )}
           <Switch
             mt="xs"

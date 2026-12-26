@@ -1,23 +1,48 @@
-import { useCallback, useRef, useState } from 'react'
-import { Alert, Anchor, Modal, Button, Divider, Paper, Stack, Text } from '@mantine/core'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  Alert,
+  Anchor,
+  Modal,
+  Button,
+  Divider,
+  Paper,
+  Stack,
+  Text,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core'
 import { ClipExportModal } from './ClipExportModal'
-import { exportClip } from '@gojuggle/video-tracker-react'
+import {
+  exportClip,
+  useRunFinder,
+  type JugglingRun,
+  type RunFinderState,
+} from '@gojuggle/video-tracker-react'
 import { AnalyseIcon, CameraIcon, DownloadIcon, PlayIcon, WarningIcon } from '../icons'
 import { dangerColor, recordingColor, warningColor } from '../colors'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { loadLogo } from '../lib/practice/save'
 import { useFullscreen } from '../lib/practice/fullscreen'
 import { runReplayAction, usePracticeKeys, type PracticeAction } from '../lib/practice/keys'
-import { isCropped } from '../lib/practice/crop'
+import { cropRegion, isCropped } from '../lib/practice/crop'
 import { clockWhole, rangeText, span, stamp } from '../lib/practice/format'
+import { POSE } from '../lib/practice/pose'
+import { runRange } from '../lib/practice/runs'
 import { usePractice, type PracticeClip } from '../lib/practice/usePractice'
 import { strokesImage, usePaint } from '../lib/practice/usePaint'
 import { useReplay } from '../lib/practice/useReplay'
 import { BufferMeter, CameraChoice, VideoPracticeSettings } from './VideoPracticeSettings'
+import { RunChips, RunScanStatus } from './VideoRunSegments'
 import { ShortcutHint } from './ShortcutHint'
 import { StopButton, VideoStage } from './VideoStage'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
+
+/**
+ * Fewer frames a second than this and the stage says so: the camera is
+ * asked for 30, and a laptop's in dim light gives 15.
+ */
+const LOW_FRAME_RATE = 24
 
 /**
  * Practice mode of the Video app: the camera shown a few seconds late, so
@@ -41,7 +66,9 @@ export function VideoPracticePanel({
   const practice = usePractice(phone)
   const { phase } = practice
   const root = useRef<HTMLDivElement>(null)
-  const replay = useReplay(practice.replay?.url, practice.replay?.duration ?? 0, practice.delay)
+  const replay = useReplay(practice.replay?.url, practice.replay?.duration ?? 0, practice.delay, {
+    range: practice.replay?.opening,
+  })
   const paint = usePaint(practice.replay?.url)
   const [fullscreenChoice, setFullscreenChoice] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -54,6 +81,25 @@ export function VideoPracticePanel({
     }
     setCropEditingState(on)
   }
+  const runs = useRunFinder()
+  const { scan, reset: resetRuns } = runs
+  // The runs of a replay that were not found while it was filmed are looked
+  // for as soon as it is stopped on, in the part of the picture cropped by
+  // then; back to live stops looking.
+  const findRunsOf = useEffectEvent((url: string, file: Blob) => {
+    if (practice.replay?.runs) return
+    scan(url, { pose: POSE, file, region: cropRegion(practice.crop) })
+  })
+  const foundRuns = practice.replay?.runs ?? runs.result?.runs
+  const stoppedUrl = phase === 'stopped' ? practice.replay?.url : undefined
+  const stoppedBlob = practice.replay?.blob
+  useEffect(() => {
+    if (!stoppedUrl || !stoppedBlob) return
+    findRunsOf(stoppedUrl, stoppedBlob)
+    return resetRuns
+  }, [stoppedUrl, stoppedBlob, resetRuns])
+  const selectRun = (run: JugglingRun) =>
+    replay.select(runRange(run, practice.replay?.duration ?? 0))
   const [saving, setSaving] = useState(false)
   const [clip, setClip] = useState<File>()
   const [saveError, setSaveError] = useState<string>()
@@ -198,6 +244,22 @@ export function VideoPracticePanel({
                 {t('video.practice.stillRecording')}
               </span>
             )}
+            {live && practice.frameRate !== undefined && practice.frameRate < LOW_FRAME_RATE && (
+              <Tooltip
+                label={t('video.practice.lowFrameRateHint', {
+                  fps: Math.round(practice.frameRate),
+                })}
+                multiline
+                w={260}
+                withinPortal={false}
+                events={{ hover: true, focus: true, touch: true }}
+              >
+                <UnstyledButton className={`${classes.chip} ${classes.chipHint}`}>
+                  <WarningIcon size={14} className={classes.chipWarning} aria-hidden />
+                  {t('video.practice.lowFrameRate', { fps: Math.round(practice.frameRate) })}
+                </UnstyledButton>
+              </Tooltip>
+            )}
           </>
         )
       }
@@ -228,6 +290,7 @@ export function VideoPracticePanel({
               src: frozen.url,
               duration: frozen.duration,
               thumbs: frozen.thumbs,
+              runs: foundRuns,
               clipRow: (
                 <>
                   <Button
@@ -291,6 +354,9 @@ export function VideoPracticePanel({
           range={replay.range}
           duration={practice.replay?.duration ?? 0}
           keep={practice.keep}
+          finder={runs}
+          runs={foundRuns}
+          onRun={selectRun}
           saving={saving}
           onStartHere={replay.startHere}
           onEndHere={replay.endHere}
@@ -363,6 +429,9 @@ function ClipPanel({
   range,
   duration,
   keep,
+  finder,
+  runs,
+  onRun,
   saving,
   onStartHere,
   onEndHere,
@@ -374,6 +443,11 @@ function ClipPanel({
   range: readonly [number, number]
   duration: number
   keep: number
+  /** The search through the replay, when its runs were not found while it was filmed. */
+  finder: RunFinderState
+  /** The runs of juggling in it, once they are known. */
+  runs?: JugglingRun[]
+  onRun: (run: JugglingRun) => void
   saving: boolean
   onStartHere: () => void
   onEndHere: () => void
@@ -409,6 +483,16 @@ function ClipPanel({
               {t('video.practice.select')} {span(Math.round(duration))}
             </Anchor>
           </div>
+          {/* Nobody asked for the runs: where they cannot be found (offline, say) nothing is said. */}
+          {(finder.status === 'scanning' || runs) && (
+            <>
+              <Text size="sm" fw={600}>
+                {t('video.runs.title')}
+              </Text>
+              <RunScanStatus finder={finder} />
+              {runs && <RunChips runs={runs} duration={duration} range={range} onSelect={onRun} />}
+            </>
+          )}
         </Stack>
       </Paper>
       <Stack gap="xs">

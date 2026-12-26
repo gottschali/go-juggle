@@ -17,6 +17,19 @@ import {
 import { openFrameDecoder, type FrameDecoder } from './decode'
 import type { PoseAssets, PoseSource } from './pose'
 import { createPoseRunner, type PoseRunner } from './poseRunner'
+import {
+  DECODED_THE_SAME,
+  FRAME_WAIT_MS,
+  MAX_MISSES,
+  aborted,
+  across,
+  allTheSame,
+  noPicture as noPictureOf,
+  once,
+  seek,
+  seekShown,
+  sleep,
+} from './reading'
 
 export interface AnalyzeVideoOptions {
   /**
@@ -169,54 +182,6 @@ const BACKGROUND_FRAMES = 15
 const STILL_FRAMES = 90
 
 /**
- * Whether frames from across the clip are all one picture. No camera
- * gives the same pixels twice, so the browser did not hand over the
- * video's picture: a canvas left blank, or one frame over and over.
- */
-function allTheSame(samples: Image[]): boolean {
-  const first = samples[0].data
-  // Every 97th value: enough of them, and no pattern a picture's rows share.
-  for (const sample of samples.slice(1)) {
-    for (let i = 0; i < first.length; i += 97) {
-      if (Math.abs(sample.data[i] - first[i]) > 2) return false
-    }
-  }
-  return true
-}
-
-/** The average colour of a picture, as "r, g, b". */
-function averageColor(image: Image): string {
-  const sum = [0, 0, 0]
-  for (let i = 0; i < image.data.length; i += 4) {
-    for (let c = 0; c < 3; c++) sum[c] += image.data[i + c]
-  }
-  return sum.map((v) => Math.round(v / (image.data.length / 4))).join(', ')
-}
-
-function once(target: EventTarget, type: string, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const done = () => {
-      signal?.removeEventListener('abort', abort)
-      resolve()
-    }
-    const abort = () => {
-      target.removeEventListener(type, done)
-      reject(new DOMException('Analysis cancelled', 'AbortError'))
-    }
-    target.addEventListener(type, done, { once: true })
-    signal?.addEventListener('abort', abort, { once: true })
-  })
-}
-
-async function seek(video: HTMLVideoElement, t: number, signal?: AbortSignal): Promise<void> {
-  const seeked = once(video, 'seeked', signal)
-  video.currentTime = t
-  await seeked
-}
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
-/**
  * The time between two frames of the video, seconds: it plays for a moment
  * and the times of the frames shown are compared. Nothing else in a video
  * element says what its frame rate is.
@@ -249,39 +214,6 @@ async function frameInterval(video: HTMLVideoElement, signal?: AbortSignal): Pro
   // A frame skipped while playing doubles a gap; the smaller half are single frames.
   return gaps.length > 0 ? gaps[gaps.length >> 2] : 1 / 30
 }
-
-/**
- * Seeks, and waits for the frame to be shown as well: the media time of
- * that frame, or undefined when the browser did not say within waitMs.
- *
- * 'seeked' alone is not enough. On a phone the frame reaches the screen a
- * while after it, and a canvas drawn to in between gets the frame before.
- * The callback is asked for before the seek, since the frame may also come
- * first.
- */
-async function seekShown(
-  video: HTMLVideoElement,
-  t: number,
-  waitMs: number,
-  signal?: AbortSignal,
-): Promise<number | undefined> {
-  let shown: number | undefined
-  const { promise: frame, resolve: arrived } = Promise.withResolvers<void>()
-  const handle = video.requestVideoFrameCallback((_now, meta) => {
-    shown = meta.mediaTime
-    arrived()
-  })
-  try {
-    await seek(video, t, signal)
-    if (shown === undefined && waitMs > 0) await Promise.race([frame, sleep(waitMs)])
-  } finally {
-    if (shown === undefined) video.cancelVideoFrameCallback(handle)
-  }
-  return shown
-}
-
-/** How long a frame is waited for after a seek, milliseconds. */
-const FRAME_WAIT_MS = 300
 
 /**
  * Tracks the balls in a video that is loaded in a video element, in the
@@ -326,7 +258,6 @@ export async function analyzeVideo(
     return ctx.getImageData(0, 0, width, height)
   }
 
-  const aborted = () => new DOMException('Analysis cancelled', 'AbortError')
   let pose: PoseFrame[] = []
   let frames: { t: number; moving: Moving }[] = []
   let background: Image | undefined
@@ -373,16 +304,7 @@ export async function analyzeVideo(
   let notDecoded = ''
   /** What to say when the browser gives no picture of the clip to read. */
   const noPicture = (what: string, sample?: Image) =>
-    new Error(
-      `This browser plays the video but gives no picture of it to analyse: ${what}` +
-        (sample ? ` (average colour ${averageColor(sample)})` : '') +
-        `. The video is ${videoWidth} by ${videoHeight}, ${format}.` +
-        (notDecoded ? ` It was stepped through because ${notDecoded}.` : '') +
-        // Mozilla's bug 1526207: a video drawn to a canvas comes out blank there.
-        (/Android.*Firefox/.test(navigator.userAgent)
-          ? ' Firefox for Android is known to do this; Chrome reads the video.'
-          : ''),
-    )
+    noPictureOf(what, { video, format, notDecoded, sample })
   /** One frame, already on the canvas: its balls, and every so often the hands. */
   const take = async (t: number, poseSource: PoseSource, progress: number) => {
     if (!background) return
@@ -420,11 +342,7 @@ export async function analyzeVideo(
   const decodeAll = async (decoder: FrameDecoder): Promise<boolean> => {
     try {
       const samples: Image[] = []
-      const times = Array.from(
-        { length: BACKGROUND_FRAMES },
-        (_, k) => from + (span * (k + 0.5)) / BACKGROUND_FRAMES,
-      )
-      for await (const sample of decoder.at(times)) {
+      for await (const sample of decoder.at(across(from, to, BACKGROUND_FRAMES))) {
         if (signal?.aborted) throw aborted()
         if (!sample) continue
         sample.draw(ctx, 0, 0, width, height)
@@ -434,7 +352,7 @@ export async function analyzeVideo(
       }
       // A decoder that hands over blank frames is no use; the video element may do better.
       if (samples.length === 0 || allTheSame(samples)) {
-        notDecoded = 'the frames decoded from the file all came out the same'
+        notDecoded = DECODED_THE_SAME
         return false
       }
       setBackground(samples)
@@ -484,11 +402,10 @@ export async function analyzeVideo(
     const step = await frameInterval(video, signal)
     const samples: Image[] = []
     let reported = 0
-    for (let k = 0; k < BACKGROUND_FRAMES; k++) {
-      const at = from + (span * (k + 0.5)) / BACKGROUND_FRAMES
+    for (const at of across(from, to, BACKGROUND_FRAMES)) {
       if ((await seekShown(video, at, FRAME_WAIT_MS, signal)) !== undefined) reported++
       samples.push(grab())
-      onProgress?.((0.1 * (k + 1)) / BACKGROUND_FRAMES)
+      onProgress?.((0.1 * samples.length) / BACKGROUND_FRAMES)
     }
     if (allTheSame(samples)) {
       throw noPicture(
@@ -502,12 +419,15 @@ export async function analyzeVideo(
     try {
       // The middle of each frame's time slot, so that rounding cannot land a
       // seek on the frame before or after.
-      // A browser that does not report the frame a seek shows is not waited
-      // for again after a few tries: waiting costs more than the frames do.
       let misses = 0
       for (let target = from + step / 2; target < to; target += step * frameStep) {
         const mark = performance.now()
-        const shown = await seekShown(video, target, misses < 3 ? FRAME_WAIT_MS : 0, signal)
+        const shown = await seekShown(
+          video,
+          target,
+          misses < MAX_MISSES ? FRAME_WAIT_MS : 0,
+          signal,
+        )
         misses = shown === undefined ? misses + 1 : 0
         const t = shown ?? target - step / 2
         const last = frames[frames.length - 1]
@@ -528,7 +448,9 @@ export async function analyzeVideo(
 
   video.pause()
   const opened =
-    options.decoder === 'seek' ? 'that was asked for' : await openFrameDecoder(video, options.file)
+    options.decoder === 'seek'
+      ? 'that was asked for'
+      : await openFrameDecoder(video.currentSrc, options.file)
   const decoder = typeof opened === 'string' ? undefined : opened
   if (typeof opened === 'string') notDecoded = opened
   else format = opened.format

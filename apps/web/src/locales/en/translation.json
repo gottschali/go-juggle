@@ -3228,9 +3228,12 @@
       "select": "Select all",
       "startCamera": "Start camera",
       "stillRecording": "Still recording",
+      "lowFrameRate": "{{fps}} fps",
+      "lowFrameRateHint": "The camera gives {{fps}} frames a second where 30 were asked for: fast throws blur, and the analysis can miss them. More light usually helps.",
       "turnCameraOff": "Turn camera off"
     },
     "settings": {
+      "aboutFindingRuns": "About finding runs",
       "aboutThe": "About the delay",
       "aboutTheBuffer": "About the buffer",
       "aboutTheCamera": "About the camera",
@@ -3239,6 +3242,8 @@
       "camera": "Camera",
       "delay": "Delay",
       "delaySeconds": "Delay in seconds",
+      "findRuns": "Find runs while filming",
+      "findRunsHint": "Stop then opens on your last drop. It uses more battery and can slow the camera down.",
       "front": "Front",
       "keepLast": "Keep the last",
       "keys": "Keys",
@@ -3313,6 +3318,17 @@
       "valMs": "{{val}} ms",
       "vsTypical": "vs typical",
       "whatWorksBest": "What works best"
+    },
+    "runs": {
+      "title": "Runs",
+      "findRuns": "Find runs",
+      "findRunsHint": "Splits the video into its runs of juggling, roughly, to analyse one at a time",
+      "cancelScan": "Stop",
+      "scanProgress": "Finding runs",
+      "scanFailed": "The runs could not be found",
+      "noneFound": "No juggling found. The juggler's head has to be in the picture and the balls have to go above it. Runs under 3 s can be missing.",
+      "canBeMissing": "Runs under 3 s and patterns that stay below the head can be missing.",
+      "run": "{{index}}: {{start}}, {{length}}"
     }
   }
 }

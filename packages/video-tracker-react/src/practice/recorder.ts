@@ -31,9 +31,14 @@ export interface PracticeSnapshot {
   codec: 'avc' | 'vp9'
   width: number
   height: number
+  /** When the first frame was filmed, seconds, as onFrame tells it. */
+  start: number
   /** Seconds from the first frame to the last. */
   duration: number
 }
+
+/** The frame rate is counted over this many seconds. */
+const FRAME_RATE_WINDOW = 2
 
 /** Frames of this many seconds between keyframes: also what a cut can be exact to. */
 const KEYFRAME_EVERY = 1
@@ -103,6 +108,8 @@ export class PracticeRecorder {
   private delaySec: number
   private stopped = false
   private frameCallback = 0
+  /** When the last frames were recorded, seconds, oldest first: the frame rate is counted from them. */
+  private recent: number[] = []
 
   // The delayed view.
   private canvas?: HTMLCanvasElement
@@ -116,6 +123,8 @@ export class PracticeRecorder {
   onEnded?: () => void
   /** Called with a message when encoding fails. */
   onError?: (message: string) => void
+  /** Called with every frame recorded and when it was filmed, seconds. The frame is closed after. */
+  onFrame?: (frame: VideoFrame, time: number) => void
 
   private readonly stream: MediaStream
 
@@ -190,10 +199,14 @@ export class PracticeRecorder {
       if (this.encoder.encodeQueueSize > 6) return
       const time = Math.max(seconds, this.lastTime + 0.001)
       this.lastTime = time
+      this.recent.push(time)
+      while (this.recent.length > 0 && this.recent[0] < time - FRAME_RATE_WINDOW)
+        this.recent.shift()
       const frame = new VideoFrame(this.video, { timestamp: Math.round(time * 1e6) })
       const keyFrame = time - this.lastKey >= KEYFRAME_EVERY
       if (keyFrame) this.lastKey = time
       this.encoder.encode(frame, { keyFrame })
+      this.onFrame?.(frame, time)
       frame.close()
     }
     this.frameCallback = this.video.requestVideoFrameCallback(onFrame)
@@ -226,6 +239,25 @@ export class PracticeRecorder {
     return (performance.now() - this.t0) / 1000
   }
 
+  /**
+   * Frames recorded a second, over the last two seconds: what the camera
+   * gives, less what a backed-up encoder dropped. A laptop's camera gives
+   * fewer than it is asked for in dim light, to expose each frame longer.
+   * Undefined until there are two seconds to count.
+   */
+  get frameRate(): number | undefined {
+    const first = this.recent[0]
+    const last = this.recent[this.recent.length - 1]
+    if (first === undefined || this.elapsed < FRAME_RATE_WINDOW || last - first <= 0)
+      return undefined
+    return (this.recent.length - 1) / (last - first)
+  }
+
+  /** When the oldest frame of the ring was filmed, seconds. */
+  get oldest(): number {
+    return this.ring[0]?.time ?? 0
+  }
+
   /** Seconds the ring holds now. */
   get buffered(): number {
     const first = this.ring[0]
@@ -252,6 +284,7 @@ export class PracticeRecorder {
       codec: this.codec,
       width: this.width,
       height: this.height,
+      start: first,
       duration: this.ring[this.ring.length - 1].time - first,
     }
   }
