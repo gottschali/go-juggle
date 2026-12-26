@@ -488,3 +488,4 @@ export { HandArrowUpIcon as InvertedHandStyleIcon } from '@phosphor-icons/react/
 export { SlidersHorizontalIcon as MotionControlsIcon } from '@phosphor-icons/react/dist/icons/SlidersHorizontal'
 export { CaretDownIcon as HideToolbarIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
 export { CaretUpIcon as ShowToolbarIcon } from '@phosphor-icons/react/dist/icons/CaretUp'
+export { CaretUpIcon as HideCardIcon } from '@phosphor-icons/react/dist/icons/CaretUp'

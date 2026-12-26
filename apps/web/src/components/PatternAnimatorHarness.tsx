@@ -27,9 +27,9 @@ import { DwellSlider, SpeedSlider, TempoSlider } from './AnimatorSliders'
 import { EventTimelinePanel, type Remark } from './EventTimelinePanel'
 import { pixelsOf, type GifFrames } from '../lib/clipFrames'
 import { readJugglingGif } from '../lib/gifChoreo'
-import { trickQueries } from '../api/tricks'
+import { trickLabel, trickQueries } from '../api/tricks'
 import { ChoreoEditorPanel } from './ChoreoEditorPanel'
-import { TrickAnimationBar } from './TrickAnimationBar'
+import { TrickAnimationSave } from './TrickAnimationSave'
 import { symmetryOf, withMirror } from '../lib/choreoEditing'
 import { throwsRepeat } from '../lib/eventTimeline'
 import {
@@ -46,6 +46,7 @@ import { BeatStylesMenu } from './BeatStylesMenu'
 import { useBeatThrows } from '../lib/beatThrows'
 import {
   ActionIcon,
+  Anchor,
   Alert,
   Button,
   Chip,
@@ -94,6 +95,7 @@ import {
   SideViewIcon,
   FullscreenIcon,
   JugglersViewIcon,
+  HideCardIcon,
   HideToolbarIcon,
   ShowToolbarIcon,
   MotionControlsIcon,
@@ -172,7 +174,9 @@ import { resumeAudio } from '../lib/beatAudio'
 import { handTick } from '../lib/siteswapGame/metronome'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { animatorPalette, animatorPropColors } from '../colors'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { trickHref } from '../lib/routes'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
 
@@ -440,6 +444,17 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
   const [rules, setRules] = useState(initial.rules)
   const [rulesOpen, setRulesOpen] = useState(false)
   const trickQuery = useQuery({ ...trickQueries.detail(trickId), enabled: !!trickId })
+  const trick = trickQuery.data
+  // The trick gives the pattern, so changing it is asked for; a trick
+  // without a siteswap yet is animated with whichever is tried.
+  const trickPattern = trick?.siteswap ?? ''
+  const [changingPattern, setChangingPattern] = useState(false)
+  const patternOpen =
+    !trickPattern || changingPattern || notationKey(applied) !== notationKey(trickPattern)
+  const examplesShown = !trickPattern && !trickQuery.isLoading
+  // On a phone the card with the pattern and its choreography folds to one line.
+  const [cardOpen, setCardOpen] = useState(true)
+  const cardShown = !mobile || cardOpen
   // The pattern as typed, applied with Enter or the button.
   const [ssText, setSsText] = useState(applied)
   const [chosenPreset, setPreset] = useUrlState('animatorPreset')
@@ -1349,10 +1364,19 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
     </Popover>
   )
 
+  const cardLabel = cardOpen
+    ? t('animator.harness.hidePatternCard')
+    : t('animator.harness.showPatternCard')
+
   return (
     // dvh, not vh: on a phone 100vh counts the space behind the browser's
     // address bar, so the canvas would run past the bottom of the screen.
-    <Flex direction="column" h="calc(100dvh - 96px)">
+    // On a phone it starts closer to the header than other pages do.
+    <Flex
+      direction="column"
+      h={{ base: 'calc(100dvh - 96px + var(--mantine-spacing-xs))', sm: 'calc(100dvh - 96px)' }}
+      mt={{ base: 'calc(-1 * var(--mantine-spacing-xs))', sm: 0 }}
+    >
       {/* Normal document flow, not floated over the canvas: the toolbar can
           wrap to 2+ lines and grow when a warning/error alert appears, so it
           must claim real layout height -- overlaying it on the canvas (as
@@ -1361,300 +1385,383 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
           sat right behind the toolbar). The canvas area below gets the
           remaining flex space and resizes live via mount.ts's
           ResizeObserver. */}
-      <Stack gap="xs" p="xs">
+      <Stack gap="xs" p={{ base: 0, sm: 'xs' }} pb="xs">
         {review ? review.bar(settings) : null}
-        {trickQuery.data ? <TrickAnimationBar trick={trickQuery.data} settings={settings} /> : null}
         <Paper shadow="md" radius="md" p="xs">
           <Group gap="md" wrap="wrap" align="flex-end">
             <Stack gap={4} w={{ base: '100%', sm: 'auto' }}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                {t('common.siteswapPattern')}
-              </Text>
-              <Group gap="xs" wrap="nowrap">
-                <SiteswapPatternInput
-                  value={ssText}
-                  onChange={setSsText}
-                  constraints={animatorConstraints}
-                  inputProps={{
-                    label: undefined,
-                    'aria-label': t('common.siteswapPattern'),
-                    size: 'xs',
-                    w: { base: '100%', sm: 180 },
-                    miw: 0,
-                    onKeyDown: (e) => {
-                      if (e.key === 'Enter') applyPattern(ssText)
-                    },
-                  }}
-                />
-                <Button size="xs" flex="none" onClick={() => applyPattern(ssText)}>
-                  {t('animator.harness.apply')}
-                </Button>
-                <Tooltip label={t('animator.harness.motionControls')}>
-                  <ActionIcon
-                    size="lg"
-                    hiddenFrom="sm"
-                    variant={slidersOpen ? 'filled' : 'default'}
-                    aria-label={t('animator.harness.motionControls')}
-                    aria-expanded={slidersOpen}
-                    onClick={() => setSlidersOpen((open) => !open)}
-                  >
-                    <MotionControlsIcon size={18} />
-                  </ActionIcon>
-                </Tooltip>
+              <Group gap="xs" wrap="nowrap" justify="space-between">
+                <Group gap={6} miw={0} wrap="nowrap">
+                  {trick ? (
+                    <Text size="sm">
+                      <Trans
+                        i18nKey="practice.animationBar.animating"
+                        values={{ trick: trickLabel(trick) }}
+                        components={{
+                          trick: (
+                            <Anchor component={Link} to={trickHref(trick.id)}>
+                              {trickLabel(trick)}
+                            </Anchor>
+                          ),
+                        }}
+                      />
+                    </Text>
+                  ) : (
+                    <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                      {t('common.siteswapPattern')}
+                    </Text>
+                  )}
+                  {patternOpen && cardShown ? null : (
+                    <Text size="sm" ff="monospace" fw={600}>
+                      {applied}
+                    </Text>
+                  )}
+                  {patternOpen ? null : (
+                    <Tooltip label={t('practice.animationBar.changeSiteswap')}>
+                      <ActionIcon
+                        size="sm"
+                        aria-label={t('practice.animationBar.changeSiteswap')}
+                        onClick={() => {
+                          setChangingPattern(true)
+                          setCardOpen(true)
+                        }}
+                      >
+                        <EditIcon size={14} />
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                </Group>
+                <Group gap={4} wrap="nowrap" hiddenFrom="sm">
+                  {cardShown ? (
+                    <Tooltip label={t('animator.harness.motionControls')}>
+                      <ActionIcon
+                        size="lg"
+                        variant={slidersOpen ? 'filled' : 'default'}
+                        aria-label={t('animator.harness.motionControls')}
+                        aria-expanded={slidersOpen}
+                        onClick={() => setSlidersOpen((open) => !open)}
+                      >
+                        <MotionControlsIcon size={18} />
+                      </ActionIcon>
+                    </Tooltip>
+                  ) : null}
+                  <Tooltip label={cardLabel}>
+                    <ActionIcon
+                      size="lg"
+                      aria-label={cardLabel}
+                      aria-expanded={cardOpen}
+                      onClick={() => setCardOpen((open) => !open)}
+                    >
+                      {cardOpen ? <HideCardIcon size={18} /> : <DropdownIcon size={18} />}
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
               </Group>
-            </Stack>
-
-            <Chip.Group
-              value={applied}
-              onChange={(v) => {
-                if (typeof v !== 'string') return
-                applyPattern(v)
-              }}
-            >
-              <Group gap={6} visibleFrom="sm">
-                {QUICK_PATTERNS.map((p) => (
-                  <Chip key={p} value={p} size="xs">
-                    {p}
-                  </Chip>
-                ))}
-              </Group>
-            </Chip.Group>
-            <Group gap={6}>
-              {NAMED_TRICKS.map((t) => (
-                <Button
-                  key={t.slug}
-                  size="compact-xs"
-                  variant="light"
-                  onClick={() => void applyNamedTrick(t)}
-                >
-                  {t.label}
-                </Button>
-              ))}
-              <Menu position="bottom-end">
-                <Menu.Target>
+              {patternOpen && cardShown ? (
+                <Group gap="xs" wrap="nowrap">
+                  <SiteswapPatternInput
+                    value={ssText}
+                    onChange={setSsText}
+                    constraints={animatorConstraints}
+                    inputProps={{
+                      label: undefined,
+                      'aria-label': t('common.siteswapPattern'),
+                      size: 'xs',
+                      w: { base: '100%', sm: 180 },
+                      miw: 0,
+                      onKeyDown: (e) => {
+                        if (e.key === 'Enter') applyPattern(ssText)
+                      },
+                    }}
+                  />
+                  <Button size="xs" flex="none" onClick={() => applyPattern(ssText)}>
+                    {t('animator.harness.apply')}
+                  </Button>
+                </Group>
+              ) : null}
+              {trickPattern && patternOpen && cardShown ? (
+                <Group gap={6} maw={{ sm: 320 }}>
+                  <Text size="xs" c={warningColor}>
+                    {t('practice.animationBar.otherSiteswap', { siteswap: trickPattern })}
+                  </Text>
                   <Button
                     size="compact-xs"
                     variant="light"
-                    rightSection={<DropdownIcon size={12} />}
+                    leftSection={<ResetIcon size={12} />}
+                    onClick={() => {
+                      applyPattern(trickPattern)
+                      setChangingPattern(false)
+                    }}
                   >
-                    {t('animator.harness.moreExamples')}
+                    {t('practice.animationBar.backToSiteswap', { siteswap: trickPattern })}
                   </Button>
-                </Menu.Target>
-                <Menu.Dropdown mah="50dvh" style={{ overflowY: 'auto' }}>
-                  {choices.examples.map(({ value, label }) => (
-                    <Menu.Item
-                      key={value}
-                      onClick={() => choosePreset(value)}
-                      rightSection={
-                        <Text size="xs" c="dimmed">
-                          {PRESETS[value].auto?.pattern}
-                        </Text>
+                </Group>
+              ) : null}
+              {trick?.owned && cardShown ? (
+                <TrickAnimationSave trick={trick} settings={settings} />
+              ) : null}
+            </Stack>
+
+            {examplesShown && cardShown ? (
+              <>
+                <Chip.Group
+                  value={applied}
+                  onChange={(v) => {
+                    if (typeof v !== 'string') return
+                    applyPattern(v)
+                  }}
+                >
+                  <Group gap={6} visibleFrom="sm">
+                    {QUICK_PATTERNS.map((p) => (
+                      <Chip key={p} value={p} size="xs">
+                        {p}
+                      </Chip>
+                    ))}
+                  </Group>
+                </Chip.Group>
+                <Group gap={6}>
+                  {NAMED_TRICKS.map((t) => (
+                    <Button
+                      key={t.slug}
+                      size="compact-xs"
+                      variant="light"
+                      onClick={() => void applyNamedTrick(t)}
+                    >
+                      {t.label}
+                    </Button>
+                  ))}
+                  <Menu position="bottom-end">
+                    <Menu.Target>
+                      <Button
+                        size="compact-xs"
+                        variant="light"
+                        rightSection={<DropdownIcon size={12} />}
+                      >
+                        {t('animator.harness.moreExamples')}
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown mah="50dvh" style={{ overflowY: 'auto' }}>
+                      {choices.examples.map(({ value, label }) => (
+                        <Menu.Item
+                          key={value}
+                          onClick={() => choosePreset(value)}
+                          rightSection={
+                            <Text size="xs" c="dimmed">
+                              {PRESETS[value].auto?.pattern}
+                            </Text>
+                          }
+                        >
+                          {label}
+                        </Menu.Item>
+                      ))}
+                    </Menu.Dropdown>
+                  </Menu>
+                </Group>
+              </>
+            ) : null}
+
+            {cardShown ? (
+              <>
+                <Divider orientation="vertical" visibleFrom="sm" />
+
+                <Stack gap={4} w={{ base: '100%', sm: 'auto' }}>
+                  <Group gap={4} wrap="nowrap">
+                    <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                      {t('animator.harness.choreography')}
+                    </Text>
+                    <Popover width={280} position="bottom-start">
+                      <Popover.Target>
+                        <ActionIcon size="xs" aria-label="How the editor works">
+                          <HelpIcon size={12} />
+                        </ActionIcon>
+                      </Popover.Target>
+                      <Popover.Dropdown>
+                        <Stack gap={8}>
+                          <Text size="xs" lh={1.4}>
+                            {t('animator.harness.dragControlPoint')}
+                          </Text>
+                          <Text size="xs" lh={1.4}>
+                            Click or drag a point to select it, then add points to shape its way or
+                            remove them. A point a move sets (Moves) has no handle: change the move.
+                          </Text>
+                          <Group gap={6}>
+                            {EDITOR_LEGEND.map(({ label, color }) => (
+                              <Group key={label} gap={4} wrap="nowrap">
+                                <span
+                                  style={{
+                                    width: 8,
+                                    height: 8,
+                                    borderRadius: '50%',
+                                    background: color,
+                                    display: 'inline-block',
+                                  }}
+                                />
+                                <Text size="xs">{label}</Text>
+                              </Group>
+                            ))}
+                          </Group>
+                        </Stack>
+                      </Popover.Dropdown>
+                    </Popover>
+                  </Group>
+                  <Group gap="xs">
+                    <Select
+                      aria-label={t('animator.harness.choreography')}
+                      size="xs"
+                      w={{ base: 'auto', sm: 240 }}
+                      flex={{ base: '1 1 160px', sm: 'none' }}
+                      // the movement's source reads as the value, not as an empty field's hint
+                      styles={
+                        ownMovement
+                          ? {
+                              input: {
+                                '--input-placeholder-color': 'var(--mantine-color-text)',
+                              } as CSSProperties,
+                            }
+                          : undefined
+                      }
+                      placeholder={
+                        ownMovement
+                          ? `Own movement, ${MOVEMENT_FROM[movementFrom ?? 'edited']}`
+                          : PRESETS[preset].label
+                      }
+                      value={
+                        savedSel
+                          ? `${SAVED_PREFIX}${savedSel}`
+                          : !ownMovement && choices.styles.some((s) => s.value === preset)
+                            ? preset
+                            : null
+                      }
+                      onChange={(v) => {
+                        if (!v) return
+                        if (v.startsWith(SAVED_PREFIX))
+                          loadSavedPreset(v.slice(SAVED_PREFIX.length))
+                        else choosePreset(v)
+                      }}
+                      allowDeselect={false}
+                      data={[
+                        { group: t('animator.harness.styles'), items: choices.styles },
+                        ...(Object.keys(savedPresets).length > 0
+                          ? [
+                              {
+                                group: t('common.saved'),
+                                items: Object.keys(savedPresets).map((n) => ({
+                                  value: `${SAVED_PREFIX}${n}`,
+                                  label: n,
+                                })),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                    <Tooltip
+                      label={
+                        editDoc
+                          ? t('animator.harness.closeChoreographyEditor')
+                          : t('common.editNoun', {
+                              noun: lowercaseFirst(t('animator.harness.choreography')),
+                            })
                       }
                     >
-                      {label}
-                    </Menu.Item>
-                  ))}
-                </Menu.Dropdown>
-              </Menu>
-            </Group>
-
-            <Divider orientation="vertical" visibleFrom="sm" />
-
-            <Stack gap={4} w={{ base: '100%', sm: 'auto' }}>
-              <Group gap={4} wrap="nowrap">
-                <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                  {t('animator.harness.choreography')}
-                </Text>
-                <Popover width={280} position="bottom-start">
-                  <Popover.Target>
-                    <ActionIcon size="xs" aria-label="How the editor works">
-                      <HelpIcon size={12} />
-                    </ActionIcon>
-                  </Popover.Target>
-                  <Popover.Dropdown>
-                    <Stack gap={8}>
-                      <Text size="xs" lh={1.4}>
-                        {t('animator.harness.dragControlPoint')}
-                      </Text>
-                      <Text size="xs" lh={1.4}>
-                        Click or drag a point to select it, then add points to shape its way or
-                        remove them. A point a move sets (Moves) has no handle: change the move.
-                      </Text>
-                      <Group gap={6}>
-                        {EDITOR_LEGEND.map(({ label, color }) => (
-                          <Group key={label} gap={4} wrap="nowrap">
-                            <span
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: '50%',
-                                background: color,
-                                display: 'inline-block',
-                              }}
-                            />
-                            <Text size="xs">{label}</Text>
-                          </Group>
-                        ))}
-                      </Group>
-                    </Stack>
-                  </Popover.Dropdown>
-                </Popover>
-              </Group>
-              <Group gap="xs">
-                <Select
-                  aria-label={t('animator.harness.choreography')}
-                  size="xs"
-                  w={{ base: 'auto', sm: 240 }}
-                  flex={{ base: '1 1 160px', sm: 'none' }}
-                  // the movement's source reads as the value, not as an empty field's hint
-                  styles={
-                    ownMovement
-                      ? {
-                          input: {
-                            '--input-placeholder-color': 'var(--mantine-color-text)',
-                          } as CSSProperties,
-                        }
-                      : undefined
-                  }
-                  placeholder={
-                    ownMovement
-                      ? `Own movement, ${MOVEMENT_FROM[movementFrom ?? 'edited']}`
-                      : PRESETS[preset].label
-                  }
-                  value={
-                    savedSel
-                      ? `${SAVED_PREFIX}${savedSel}`
-                      : !ownMovement && choices.styles.some((s) => s.value === preset)
-                        ? preset
-                        : null
-                  }
-                  onChange={(v) => {
-                    if (!v) return
-                    if (v.startsWith(SAVED_PREFIX)) loadSavedPreset(v.slice(SAVED_PREFIX.length))
-                    else choosePreset(v)
-                  }}
-                  allowDeselect={false}
-                  data={[
-                    { group: t('animator.harness.styles'), items: choices.styles },
-                    ...(Object.keys(savedPresets).length > 0
-                      ? [
-                          {
-                            group: t('common.saved'),
-                            items: Object.keys(savedPresets).map((n) => ({
-                              value: `${SAVED_PREFIX}${n}`,
-                              label: n,
-                            })),
-                          },
-                        ]
-                      : []),
-                  ]}
-                />
-                <Tooltip
-                  label={
-                    editDoc
-                      ? t('animator.harness.closeChoreographyEditor')
-                      : t('common.editNoun', {
+                      <ActionIcon
+                        size="lg"
+                        variant={editDoc ? 'filled' : 'light'}
+                        aria-label={t('common.editNoun', {
                           noun: lowercaseFirst(t('animator.harness.choreography')),
-                        })
-                  }
-                >
-                  <ActionIcon
-                    size="lg"
-                    variant={editDoc ? 'filled' : 'light'}
-                    aria-label={t('common.editNoun', {
-                      noun: lowercaseFirst(t('animator.harness.choreography')),
-                    })}
-                    aria-pressed={editDoc !== null}
-                    onClick={toggleEditor}
-                  >
-                    <EditIcon size={16} />
-                  </ActionIcon>
-                </Tooltip>
-                {choreo && !editDoc ? (
-                  <Tooltip label={`Back to the ${PRESETS[preset].label} preset's movement`}>
-                    <Button
-                      size="xs"
-                      variant="default"
-                      onClick={() => {
-                        setChoreo(null)
-                        setMovementFrom(null)
-                      }}
-                    >
-                      Use the preset
-                    </Button>
-                  </Tooltip>
-                ) : null}
-              </Group>
-              {/* The transforms, then how the hands throw and catch, then the props. The
+                        })}
+                        aria-pressed={editDoc !== null}
+                        onClick={toggleEditor}
+                      >
+                        <EditIcon size={16} />
+                      </ActionIcon>
+                    </Tooltip>
+                    {choreo && !editDoc ? (
+                      <Tooltip label={`Back to the ${PRESETS[preset].label} preset's movement`}>
+                        <Button
+                          size="xs"
+                          variant="default"
+                          onClick={() => {
+                            setChoreo(null)
+                            setMovementFrom(null)
+                          }}
+                        >
+                          Use the preset
+                        </Button>
+                      </Tooltip>
+                    ) : null}
+                  </Group>
+                  {/* The transforms, then how the hands throw and catch, then the props. The
                   editor's document has the transforms drawn in, so they are for when it is
                   closed. Inverted, claw and penguin are hand styles, in that menu; one a
                   trick still has as a modifier shows here, to be taken off. */}
-              <Group gap={4}>
-                {Object.entries(MODIFIERS)
-                  .filter(([key]) => TRANSFORMS.includes(key) || modifiers.includes(key))
-                  .map(([key, m]) => {
-                    const Icon = MODIFIER_ICONS[key]
-                    const on = modifiers.includes(key)
-                    return (
-                      <Tooltip
-                        key={key}
-                        label={
-                          editDoc
-                            ? `${m.label}: close the movement editor to turn it on or off. Its movement has the modifiers drawn in; open it again and this one is drawn in too.`
-                            : `${m.label}: ${m.note}`
-                        }
-                        multiline
-                        w={240}
-                      >
-                        {/* a wrapper, so the tooltip shows while the button is disabled */}
-                        <span>
-                          <ActionIcon
-                            size="lg"
-                            variant={on ? 'filled' : 'default'}
-                            aria-label={m.label}
-                            aria-pressed={on}
-                            disabled={editDoc !== null}
-                            onClick={() =>
-                              setModifiers(
-                                cleanModifiers(
-                                  on ? modifiers.filter((k) => k !== key) : [...modifiers, key],
-                                ),
-                              )
+                  <Group gap={4}>
+                    {Object.entries(MODIFIERS)
+                      .filter(([key]) => TRANSFORMS.includes(key) || modifiers.includes(key))
+                      .map(([key, m]) => {
+                        const Icon = MODIFIER_ICONS[key]
+                        const on = modifiers.includes(key)
+                        return (
+                          <Tooltip
+                            key={key}
+                            label={
+                              editDoc
+                                ? `${m.label}: close the movement editor to turn it on or off. Its movement has the modifiers drawn in; open it again and this one is drawn in too.`
+                                : `${m.label}: ${m.note}`
                             }
+                            multiline
+                            w={240}
                           >
-                            <Icon size={18} />
-                          </ActionIcon>
-                        </span>
-                      </Tooltip>
-                    )
-                  })}
-                <Divider orientation="vertical" mx={2} />
-                <Tooltip label="Moves on chosen throws: a slam, a circle, an arm under...">
-                  <Button
-                    size="xs"
-                    px="xs"
-                    leftSection={<ThrowMovesIcon size={18} />}
-                    variant={rules.length > 0 ? 'light' : 'default'}
-                    aria-label="Moves on chosen throws"
-                    aria-pressed={rulesOpen}
-                    onClick={() => setRulesOpen((o) => !o)}
-                  >
-                    {t('animator.harness.moves')}
-                    {rules.length > 0 ? ` (${rules.length})` : ''}
-                  </Button>
-                </Tooltip>
-                <BeatStylesMenu
-                  throws={beatThrows}
-                  style={style}
-                  onStyleChange={setStyle}
-                  throwStyles={throwStyles}
-                  onThrowStylesChange={setThrowStyles}
-                />
-                {mobile ? layersMenu : null}
-              </Group>
-            </Stack>
+                            {/* a wrapper, so the tooltip shows while the button is disabled */}
+                            <span>
+                              <ActionIcon
+                                size="lg"
+                                variant={on ? 'filled' : 'default'}
+                                aria-label={m.label}
+                                aria-pressed={on}
+                                disabled={editDoc !== null}
+                                onClick={() =>
+                                  setModifiers(
+                                    cleanModifiers(
+                                      on ? modifiers.filter((k) => k !== key) : [...modifiers, key],
+                                    ),
+                                  )
+                                }
+                              >
+                                <Icon size={18} />
+                              </ActionIcon>
+                            </span>
+                          </Tooltip>
+                        )
+                      })}
+                    <Divider orientation="vertical" mx={2} />
+                    <Tooltip label="Moves on chosen throws: a slam, a circle, an arm under...">
+                      <Button
+                        size="xs"
+                        px="xs"
+                        leftSection={<ThrowMovesIcon size={18} />}
+                        variant={rules.length > 0 ? 'light' : 'default'}
+                        aria-label="Moves on chosen throws"
+                        aria-pressed={rulesOpen}
+                        onClick={() => setRulesOpen((o) => !o)}
+                      >
+                        {t('animator.harness.moves')}
+                        {rules.length > 0 ? ` (${rules.length})` : ''}
+                      </Button>
+                    </Tooltip>
+                    <BeatStylesMenu
+                      throws={beatThrows}
+                      style={style}
+                      onStyleChange={setStyle}
+                      throwStyles={throwStyles}
+                      onThrowStylesChange={setThrowStyles}
+                    />
+                    {mobile ? layersMenu : null}
+                  </Group>
+                </Stack>
+              </>
+            ) : null}
 
-            {mobile && !slidersOpen ? null : (
+            {mobile && !(slidersOpen && cardOpen) ? null : (
               <>
                 <Divider orientation="vertical" visibleFrom="sm" />
 

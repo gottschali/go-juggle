@@ -204,7 +204,9 @@
       "sideView": "Side view (from the juggler's right)",
       "frontView": "Front view",
       "hideOrbits": "Hide orbits",
+      "hidePatternCard": "Hide the pattern settings",
       "hideToolbar": "Hide the toolbar",
+      "showPatternCard": "Show the pattern settings",
       "showToolbar": "Show the toolbar",
       "motionControls": "Tempo, speed and dwell",
       "editingOnMobile": "Editing works better on a larger screen.",
@@ -2141,9 +2143,10 @@
       "noPractice": "no practice"
     },
     "animationBar": {
-      "animating": "Animating <trick>{{trick}}</trick>.",
-      "animatingSaved": "Animating <trick>{{trick}}</trick>: these are its settings.",
-      "animatingUnsaved": "Animating <trick>{{trick}}</trick>: save these settings so its page animates it this way.",
+      "animating": "Animating <trick>{{trick}}</trick>",
+      "backToSiteswap": "Back to {{siteswap}}",
+      "changeSiteswap": "Change the siteswap",
+      "otherSiteswap": "This trick is {{siteswap}}. Another siteswap here does not change the trick, and its animation may not fit.",
       "saveTrick": "Save to this trick",
       "useDefaults": "Use the defaults"
     },
