@@ -15,7 +15,6 @@ carries its own license.
 | `packages/jif-io/fixtures/jif/` | [passist](https://github.com/helbling/passist) by Christian Helbling | [GPL-3.0](https://github.com/helbling/passist/blob/main/LICENSE) |
 | The club's shape and dimensions in `packages/animator-three/src/props.ts` | [parameterized_club](https://github.com/kilian-m/parameterized_club) by kilian-m, redrawn as a lathe profile | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | `apps/web/public/mockServiceWorker.js` | [Mock Service Worker](https://github.com/mswjs/msw) | MIT |
-| `.claude/skills/mantine-*` | [mantinedev/skills](https://github.com/mantinedev/skills) | MIT |
 
 ## Pictures and models
 
