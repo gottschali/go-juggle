@@ -19,10 +19,18 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { createElement } from 'react'
+import { flushSync } from 'react-dom'
 import { breakpoints } from './breakpoints'
 import { PickColorIcon } from './icons'
 import classes from './theme.module.css'
 import defaults from './themeDefaults.json'
+
+/**
+ * Renders a dropdown that is opening at once. Opened with the keyboard, Mantine
+ * marks the current option right away, and it is not in the page before that
+ * (`keepMounted` below).
+ */
+const opensAtOnce = { defaultProps: { onDropdownOpen: () => flushSync(() => {}) } }
 
 /**
  * The Mantine theme. Colors stay in src/colors.ts (registered through
@@ -98,9 +106,18 @@ export const theme = createTheme({
     // Popover too and would inherit its arrow: they keep their own look. An
     // empty shadow leaves Mantine's own "none" in place. A menu has no
     // initial-focus placeholder: a focusable <div> among the menu items
-    // breaks the menu role (axe's aria-required-children).
+    // breaks the menu role (axe's aria-required-children). A closed dropdown
+    // is not in the page: Mantine would render all options of every Select
+    // twice, and place them, before anyone opens one.
     Menu: Menu.extend({ defaultProps: defaults.Menu }),
-    Combobox: Combobox.extend({ defaultProps: { withArrow: false, shadow: '' } }),
+    Combobox: Combobox.extend({
+      defaultProps: { withArrow: false, shadow: '', keepMounted: false },
+    }),
+    // By name alone: importing them here would put them in the entry chunk.
+    Select: opensAtOnce,
+    MultiSelect: opensAtOnce,
+    Autocomplete: opensAtOnce,
+    TagsInput: opensAtOnce,
     ColorInput: ColorInput.extend({
       defaultProps: {
         // the app's eyedropper, in place of Mantine's crosshair

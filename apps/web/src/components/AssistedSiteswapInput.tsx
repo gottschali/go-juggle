@@ -9,10 +9,10 @@ import {
   useCombobox,
   type TextInputProps,
 } from '@mantine/core'
-import { useLocalStorage, useMediaQuery } from '@mantine/hooks'
+import { useLocalStorage } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { media } from '../breakpoints'
+import { useCoarsePointer } from '../hooks/useCoarsePointer'
 import { KeyboardIcon } from '../icons'
 import type { PatternFeature } from '../lib/patternFeatures'
 import {
@@ -59,6 +59,7 @@ export function AssistedSiteswapInput({
   const [enabled, setEnabled] = useLocalStorage({
     key: 'siteswap-typing-assistance',
     defaultValue: true,
+    getInitialValueInEffect: false,
   })
   const [keypadOpen, setKeypadOpen] = useState(keypadInitiallyOpen)
   const [focused, setFocused] = useState(false)
@@ -67,7 +68,7 @@ export function AssistedSiteswapInput({
   // ( puts in ,) and < puts in |>: then what comes before is completed.
   const [closersAfter, setClosersAfter] = useState(false)
   const [dismissed, setDismissed] = useState<string | null>(null)
-  const desktop = !useMediaQuery(media.coarsePointer)
+  const desktop = !useCoarsePointer()
   const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() })
   const input = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
@@ -361,6 +362,9 @@ export function AssistedSiteswapInput({
     <Combobox
       store={combobox}
       withinPortal={false}
+      // Down goes straight to a suggestion, so they are there before the list
+      // opens. An empty one would measure the page for its place all the same.
+      keepMounted={matches.length > 0}
       // Above the field while the keypad is open under it.
       position={keypadOpen ? 'top-start' : 'bottom-start'}
       onOptionSubmit={(pattern) => replace(0, value.length, pattern)}

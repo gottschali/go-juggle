@@ -1,8 +1,9 @@
-import { Anchor, Button, Modal, Paper, Stack, Text, Title, type MantineSize } from '@mantine/core'
+import { Anchor, Button, Paper, Stack, Text, Title, type MantineSize } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DonateIcon } from '../icons'
+import { LazyModal } from './LazyModal'
 
 /** Go Juggle's Ko-fi page. */
 export const KOFI_URL = 'https://ko-fi.com/gojuggle'
@@ -73,12 +74,12 @@ export function KofiSection() {
 export function KofiModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const { t } = useTranslation()
   return (
-    <Modal opened={opened} onClose={onClose} title={t('app.kofi.title')}>
+    <LazyModal opened={opened} onClose={onClose} title={t('app.kofi.title')}>
       <Stack gap="sm">
         <Text size="sm">{t('app.kofi.description')}</Text>
         <KofiEmbed />
       </Stack>
-    </Modal>
+    </LazyModal>
   )
 }
 

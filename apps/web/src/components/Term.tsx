@@ -1,18 +1,12 @@
-import { Anchor, Group, Text, Tooltip } from '@mantine/core'
+import { Anchor, Group, Text } from '@mantine/core'
 import { useClickOutside } from '@mantine/hooks'
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-} from 'react'
+import { useId, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { glossaryTerm } from '../lib/glossary'
 import { glossaryHref } from '../lib/routes'
+import { useHoverOpen } from '../hooks/useHoverOpen'
 import { PREVIEW_OPEN_DELAY } from './HoverPreview'
+import { LazyTooltip } from './LazyTooltip'
 import classes from './Term.module.css'
 import { useTranslation } from 'react-i18next'
 
@@ -44,11 +38,10 @@ export function Term({
 }) {
   const { t } = useTranslation()
   const term = glossaryTerm(id)
-  const [opened, setOpened] = useState(false)
+  const { opened, setOpened, handlers } = useHoverOpen(PREVIEW_OPEN_DELAY)
+  const tooltipId = useId()
   // Whether the last pointer was a finger, which a hover can't come from.
   const [touch, setTouch] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
   // A tooltip opened by a tap closes on a tap anywhere else.
   const ref = useClickOutside<HTMLAnchorElement & HTMLSpanElement>(
     () => setOpened(false),
@@ -60,18 +53,11 @@ export function Term({
     return <>{children}</>
   }
 
-  const hover = (event: PointerEvent, next: boolean) => {
-    if (event.pointerType !== 'mouse') return
-    clearTimeout(timer.current)
-    if (next) timer.current = setTimeout(() => setOpened(true), PREVIEW_OPEN_DELAY)
-    else setOpened(false)
-  }
-
   const targetProps = {
     ref,
     className: classes.term,
-    onPointerEnter: (event: PointerEvent) => hover(event, true),
-    onPointerLeave: (event: PointerEvent) => hover(event, false),
+    'aria-describedby': opened ? tooltipId : undefined,
+    ...handlers,
     onPointerDown: (event: PointerEvent) => setTouch(event.pointerType !== 'mouse'),
     onClick: (event: MouseEvent) => {
       // A tap shows what a hover would; a second one follows the link.
@@ -81,10 +67,6 @@ export function Term({
         setOpened(true)
       } else setOpened(false)
     },
-    onFocus: (event: FocusEvent<HTMLElement>) => {
-      if (event.currentTarget.matches(':focus-visible')) setOpened(true)
-    },
-    onBlur: () => setOpened(false),
   }
   // Passed as children rather than spread, so the a11y lint sees the
   // anchor has content.
@@ -99,30 +81,33 @@ export function Term({
   const more = link && term.hasMore ? (touch ? t('help.tapAgain') : t('help.click')) : null
 
   return (
-    <Tooltip
-      opened={opened}
-      inline
-      multiline
-      w={300}
-      position="top"
-      withArrow
-      label={
-        <>
-          <Group gap={6} wrap="nowrap">
-            {TermIcon ? <TermIcon size={16} aria-hidden /> : null}
-            <Text size="sm" fw={600} inherit>
-              {term.title}
-            </Text>
-          </Group>
-          {term.short}
-          {more ? (
-            <Text size="xs" mt={4} inherit opacity={0.8}>
-              {more}
-            </Text>
-          ) : null}
-        </>
-      }
-    >
+    <>
+      <LazyTooltip
+        id={tooltipId}
+        target={ref}
+        opened={opened}
+        inline
+        multiline
+        w={300}
+        position="top"
+        withArrow
+        label={
+          <>
+            <Group gap={6} wrap="nowrap">
+              {TermIcon ? <TermIcon size={16} aria-hidden /> : null}
+              <Text size="sm" fw={600} inherit>
+                {term.title}
+              </Text>
+            </Group>
+            {term.short}
+            {more ? (
+              <Text size="xs" mt={4} inherit opacity={0.8}>
+                {more}
+              </Text>
+            ) : null}
+          </>
+        }
+      />
       {link ? (
         <Anchor component={Link} to={glossaryHref(id)} underline="never" {...targetProps}>
           {content}
@@ -132,6 +117,6 @@ export function Term({
           {content}
         </Text>
       )}
-    </Tooltip>
+    </>
   )
 }

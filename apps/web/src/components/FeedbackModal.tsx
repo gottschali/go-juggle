@@ -1,7 +1,7 @@
-import { Modal } from '@mantine/core'
 import i18next from 'i18next'
 import type { Trick } from '../api/types'
 import { FeedbackForm } from './lazyForms'
+import { LazyModal } from './LazyModal'
 import { ModalSuspense } from './ModalSuspense'
 
 /**
@@ -20,10 +20,10 @@ export function FeedbackModal({
   trick?: Pick<Trick, 'id' | 'name' | 'siteswap'>
 }) {
   return (
-    <Modal opened={opened} title={title} onClose={onClose}>
+    <LazyModal opened={opened} title={title} onClose={onClose}>
       <ModalSuspense>
         <FeedbackForm trick={trick} />
       </ModalSuspense>
-    </Modal>
+    </LazyModal>
   )
 }

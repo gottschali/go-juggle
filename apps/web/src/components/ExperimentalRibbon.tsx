@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ExperimentalIcon } from '../icons'
 import classes from './ExperimentalRibbon.module.css'
 import { experimentalColor } from '../colors'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { FeedbackModal } from './FeedbackModal'
 import { StatusMark } from './StatusMark'
 import { useTranslation } from 'react-i18next'
@@ -98,36 +99,35 @@ export function BetaMark({
 export function AppBetaMark() {
   const { t } = useTranslation()
   const [opened, { open, close }] = useDisclosure(false)
-  const tooltip = t('app.experimentalRibbon.goJuggleStill')
+  const isMobile = useIsMobile()
   return (
     <>
-      <Tooltip label={tooltip} multiline maw={280}>
-        <Badge
-          component="button"
-          type="button"
-          visibleFrom="sm"
-          className={classes.appMark}
-          leftSection={<ExperimentalIcon size={10} />}
-          color={experimentalColor}
-          variant="filled"
-          size="xs"
-          radius="sm"
-          onClick={open}
-          aria-label={t('app.experimentalRibbon.betaSendFeedback')}
-        >
-          {t('app.experimentalRibbon.beta')}
-        </Badge>
-      </Tooltip>
-      <Tooltip label={tooltip} multiline maw={280}>
-        <ActionIcon
-          hiddenFrom="sm"
-          variant="transparent"
-          c={experimentalColor}
-          onClick={open}
-          aria-label={t('app.experimentalRibbon.betaSendFeedback')}
-        >
-          <ExperimentalIcon size={18} />
-        </ActionIcon>
+      <Tooltip label={t('app.experimentalRibbon.goJuggleStill')} multiline maw={280}>
+        {isMobile ? (
+          <ActionIcon
+            variant="transparent"
+            c={experimentalColor}
+            onClick={open}
+            aria-label={t('app.experimentalRibbon.betaSendFeedback')}
+          >
+            <ExperimentalIcon size={18} />
+          </ActionIcon>
+        ) : (
+          <Badge
+            component="button"
+            type="button"
+            className={classes.appMark}
+            leftSection={<ExperimentalIcon size={10} />}
+            color={experimentalColor}
+            variant="filled"
+            size="xs"
+            radius="sm"
+            onClick={open}
+            aria-label={t('app.experimentalRibbon.betaSendFeedback')}
+          >
+            {t('app.experimentalRibbon.beta')}
+          </Badge>
+        )}
       </Tooltip>
       <FeedbackModal opened={opened} onClose={close} />
     </>

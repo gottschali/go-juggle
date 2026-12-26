@@ -1,7 +1,8 @@
-import { Button, Divider, Modal, type ButtonProps } from '@mantine/core'
+import { Button, Divider, type ButtonProps } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { LoginForm } from './lazyForms'
+import { LazyModal } from './LazyModal'
 import type { LoginMode } from './LoginForm'
 import { ModalSuspense } from './ModalSuspense'
 import { StartGuestButton } from './StartGuestButton'
@@ -29,7 +30,7 @@ export function LoginButton({
       <Button size="xs" variant="light" {...props} onClick={open}>
         {label}
       </Button>
-      <Modal
+      <LazyModal
         opened={opened && !me.data}
         onClose={close}
         title={mode === 'register' ? t('account.joinGoJuggle') : t('common.logIn')}
@@ -44,7 +45,7 @@ export function LoginButton({
           size="sm"
           onStarted={close}
         />
-      </Modal>
+      </LazyModal>
     </>
   )
 }
