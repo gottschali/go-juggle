@@ -79,9 +79,9 @@ one every iPhone and iPad plays and that the Photos and Files apps open (a
 small muxer library, lazy loaded, for example mediabunny, to be checked
 against `check-bundle-size.mjs`) and played in a normal `<video loop>` from an object
 URL. That gives, for free: scrubbing, 0.25x to 1x speed, frame stepping,
-looping, mirror. Default loop range is the end of the last run of juggling
-(below), or the last D seconds where none was found; the timeline lets the
-user widen it back into the buffer.
+looping, mirror. Default loop range is the last drop (below), or the last D
+seconds where none was found; the timeline lets the user widen it back into
+the buffer.
 
 Trim handles on the timeline (the same Start here / End here idea as the
 Video Tracker) set the range. Download re-muxes the chosen range: cut at the
@@ -98,18 +98,29 @@ or a URL).
 
 ### Runs, found while filming
 
-Stop opens on the end of the last run: from 5 s before it to 1 s after, so
-that the drop is in the picture and the walk to the screen is not. For that
-the runs have to be known the moment Stop is pressed. Scanning the snapshot
-after it is too slow (38 s for 2 minutes of 720p on a laptop, most of it
-decoding), and the picture would jump while it is watched.
+Stop opens on the last drop: from 5 s before it to 1 s after. The last drop
+ends the last stretch with balls in the air, even one of a second or two that
+is too short to be listed as a run. Such a stretch can also be the walk to the
+screen, so the range reaches back to a run that ended up to 10 s before it.
+When nothing ended within D and 10 s more, Stop opens on the last D seconds: a
+pattern that stays below the head is not seen, and an old run is not what the
+juggler came to look at.
+
+For that the runs have to be known the moment Stop is pressed. Scanning the
+snapshot after it is too slow (38 s for 2 minutes of 720p on a laptop, most of
+it decoding), and the picture would jump while it is watched.
 
 So `RunWatch` looks at the frames as they are recorded: ten a second in a
 small grey picture, and one a second through the pose model in its worker,
 about 80 ms of work each per second of video on that laptop. At Stop only
-the rule is left to run, under 20 ms. In the hand-labelled videos, with Stop
-pressed 3 s after each run of 3 s and more, the last run found was the right
-one 146 times out of 146, its end within half a second 139 times.
+the rule is left to run, under 50 ms. In the hand-labelled videos, with Stop
+pressed 3, 5 or 8 s after a run, the range held the drop after 236 of 236 runs
+of 3 s and more, and after 39 of 43 shorter ones.
+
+The model takes 2 to 3 s to load, longer on a first visit. The movement is
+read from the first frame all the same, since the first head found also says
+where it was up to 3 s before. When the model comes later than that, the
+replay is scanned after Stop, so that no run is missing from its timeline.
 
 It can be switched off, and is off on phones until its cost in battery and
 frame rate has been tried there. Without it, or where the model cannot run in

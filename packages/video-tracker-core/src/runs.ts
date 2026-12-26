@@ -44,7 +44,7 @@ const ABOVE_NOSE = 3.5
 /** ...up to the top of the picture, this far to either side. */
 const ASIDE = 6
 /** A face this long ago, or this far ahead, seconds, still says where the head is. */
-const FACE_STALE_SEC = 3
+export const FACE_STALE_SEC = 3
 /**
  * The head is as large as it was in the faces up to this long before and
  * after, seconds. One face alone does not say: the width between the ears
@@ -60,7 +60,7 @@ const AROUND_SEC = 0.5
 const ACTIVE = 0.5
 /** The run starts once it has counted as juggling this long, and stops once it has not, seconds. */
 const EDGE_SEC = 0.8
-/** Runs shorter than this are dropped, seconds. */
+/** Runs shorter than this are dropped, seconds, unless asked otherwise. */
 const MIN_RUN_SEC = 2
 
 /** One frame's movement in little. */
@@ -146,8 +146,14 @@ function headsIn(poses: PoseFrame[]): (Head & { t: number })[] {
 /**
  * The runs in a video, from its frames' movement and the faces the pose
  * model found, in increasing time, both in pixels of the motion picture.
+ * With a smaller `minRunSec` short attempts count too, and so does more that
+ * is no juggling.
  */
-export function findRuns(frames: MotionFrame[], poses: PoseFrame[]): JugglingRun[] {
+export function findRuns(
+  frames: MotionFrame[],
+  poses: PoseFrame[],
+  minRunSec = MIN_RUN_SEC,
+): JugglingRun[] {
   if (frames.length < 2) return []
   const heads = headsIn(poses)
   const gaps = frames
@@ -160,7 +166,7 @@ export function findRuns(frames: MotionFrame[], poses: PoseFrame[]): JugglingRun
     threshold: ACTIVE,
     onOutputs: Math.max(1, Math.round(EDGE_SEC / step)),
     offOutputs: Math.max(1, Math.round(EDGE_SEC / step)),
-    minRunSec: MIN_RUN_SEC,
+    minRunSec,
   })
   let next = 0
   const inAir = frames.map((frame) => {

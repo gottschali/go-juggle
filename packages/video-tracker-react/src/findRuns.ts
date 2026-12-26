@@ -241,7 +241,7 @@ export async function findRuns(src: string, options: FindRunsOptions): Promise<R
   const video = await openReader(src, options.file, signal)
   try {
     const runner = await createPoseRunner(options.pose)
-    const reader = new MotionReader(runner, video)
+    const reader = new MotionReader(video, runner)
     try {
       for await (const { t, draw } of video.all()) {
         await reader.take(t, draw, options.region)

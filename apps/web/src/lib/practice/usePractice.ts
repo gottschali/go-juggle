@@ -11,7 +11,7 @@ import {
 import i18next from 'i18next'
 import { cropRegion } from './crop'
 import { POSE } from './pose'
-import { lastRunEnd } from './runs'
+import { lastDrop } from './runs'
 import type { Range } from './useReplay'
 
 export type PracticePhase = 'idle' | 'live' | 'stopped'
@@ -30,7 +30,7 @@ export interface PracticeReplay {
   thumbs: string[]
   /** The runs of juggling in it, when they were found while it was filmed. */
   runs?: JugglingRun[]
-  /** The range to open on: the end of the last run. Undefined when none was found by then. */
+  /** The range to open on: the last drop. Undefined when none was found by then. */
   opening?: Range
 }
 
@@ -67,7 +67,7 @@ export interface Practice {
   setMirror: (on: boolean) => void
   crop: ClipCrop
   setCrop: (crop: ClipCrop) => void
-  /** Whether the runs are looked for while the camera films, so that Stop opens on the last one. */
+  /** Whether the runs are looked for while the camera films, so that Stop opens on the last drop. */
   findingRuns: boolean
   setFindingRuns: (on: boolean) => void
   /** Seconds since the camera started, and how many the ring holds. */
@@ -154,20 +154,13 @@ export function usePractice(phone: boolean): Practice {
   useEffect(() => {
     const rec = recorder.current
     if (!filming || !findingRuns || !rec) return
-    let over = false
-    RunWatch.start(POSE, rec).then(
-      (started) => {
-        if (over) return started.stop()
-        watch.current = started
-        rec.onFrame = (frame, time) => look(rec, frame, time)
-      },
-      // Without it a replay opens on its last seconds, and is looked through after.
-      () => undefined,
-    )
+    // Where it fails, a replay opens on its last seconds and is looked through after.
+    const watching = new RunWatch(POSE, rec)
+    watch.current = watching
+    rec.onFrame = (frame, time) => look(rec, frame, time)
     return () => {
-      over = true
       rec.onFrame = undefined
-      watch.current?.stop()
+      watching.stop()
       watch.current = undefined
     }
   }, [filming, findingRuns])
@@ -238,14 +231,14 @@ export function usePractice(phone: boolean): Practice {
       height: snapshot.height,
       thumbs: [],
       runs: watched?.whole ? watched.runs : undefined,
-      opening: watched && lastRunEnd(watched.runs, duration),
+      opening: watched && lastDrop(watched, duration, delay),
     })
     // The strip comes a moment later: the replay does not wait for it.
     clipThumbnails(blob, phone ? 6 : 12).then(
       (thumbs) => setReplay((current) => (current?.url === url ? { ...current, thumbs } : current)),
       () => undefined,
     )
-  }, [clearReplay, phone])
+  }, [clearReplay, delay, phone])
 
   const resume = useCallback(() => setPhase('live'), [])
 

@@ -62,7 +62,8 @@ function paint({ ctx, width, height }: Surface, draw: Draw, region?: PictureRegi
  */
 export class MotionReader {
   readonly frames: MotionFrame[] = []
-  private readonly runner: PoseRunner
+  /** The pose model. Until it is there only the movement is read. */
+  runner?: PoseRunner
   private readonly small: Surface
   private readonly large: Surface
   private before?: Uint8Array
@@ -70,7 +71,7 @@ export class MotionReader {
   private lastPoseAt = -Infinity
   private posing = false
 
-  constructor(runner: PoseRunner, video: { width: number; height: number }) {
+  constructor(video: { width: number; height: number }, runner?: PoseRunner) {
     this.runner = runner
     this.small = canvasFor(video, MOTION_WIDTH)
     this.large = canvasFor(video, POSE_WIDTH)
@@ -96,7 +97,7 @@ export class MotionReader {
     }
     this.spare = this.before
     this.before = after
-    if (this.posing || t - this.lastPoseAt < FACE_EVERY_SEC) return
+    if (!this.runner || this.posing || t - this.lastPoseAt < FACE_EVERY_SEC) return
     this.lastPoseAt = t
     paint(large, draw, region)
     this.posing = true
@@ -110,7 +111,7 @@ export class MotionReader {
   /** The faces found so far, in pixels of the picture the movement is in. */
   get faces(): PoseFrame[] {
     const scale = this.small.width / this.large.width
-    return this.runner.frames.map(({ t, face }) =>
+    return (this.runner?.frames ?? []).map(({ t, face }) =>
       face ? { t, face: { x: face.x * scale, y: face.y * scale, r: face.r * scale } } : { t },
     )
   }

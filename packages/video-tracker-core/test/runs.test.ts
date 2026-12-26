@@ -104,6 +104,13 @@ describe('findRuns', () => {
     expect(findRuns(frames, faces(10))).toHaveLength(0)
   })
 
+  it('finds a short attempt when asked for those too', () => {
+    const frames = clip(10, (t) => (t >= 4 && t < 5.6 ? juggling() : []))
+    expect(findRuns(frames, faces(10))).toHaveLength(0)
+    const [attempt] = findRuns(frames, faces(10), 1)
+    expect(attempt.end).toBeCloseTo(5.6, 0)
+  })
+
   it('does not take the hair of a turned head for balls', () => {
     // The head moves the whole time. From 12 to 18 s it is seen from the side, ear on ear.
     const frames = clip(30, (t) => (t < 10 || t >= 20 ? juggling() : [...walking(), [20, 45]]))
