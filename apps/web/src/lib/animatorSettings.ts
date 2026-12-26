@@ -418,6 +418,10 @@ export const trickAnimatorProp = (
   trickProp?: PropKind | null,
 ): PropType | undefined => stored?.prop ?? (trickProp ? ANIMATOR_PROPS[trickProp] : undefined)
 
+/** The prop kind the animator's prop is; undefined for balls, its default. */
+export const animatorPropKind = (type?: PropType): PropKind | undefined =>
+  type === 'club' ? 'clubs' : type === 'ring' ? 'rings' : undefined
+
 /**
  * A trick as it is shown on a list for a prop: one done with anything
  * (doc/adr/0014) is juggled with the list's, one that names its own keeps it.

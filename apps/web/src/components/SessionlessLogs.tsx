@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorAlert } from './ErrorAlert'
 import { attachLogsToSession, practiceQueries } from '../api/practice'
-import type { PracticeLog, PracticeSession } from '../api/types'
+import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { AddIcon } from '../icons'
 import { formatLogValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
@@ -30,11 +30,11 @@ function dayBounds(from: string, to: string): [string, string] {
  */
 export function SessionlessLogs({
   session,
-  trickNames,
+  tricks,
 }: {
   session: PracticeSession
-  /** Names of the tricks the logs may be for, by id. */
-  trickNames: Map<string, string>
+  /** The tricks the logs may be for, by id. */
+  tricks: Map<string, Trick>
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -94,7 +94,7 @@ export function SessionlessLogs({
             <SessionlessLogRow
               key={log.id}
               log={log}
-              trickName={trickNames.get(log.trickId)}
+              trick={tricks.get(log.trickId)}
               adding={pending.length === 1 && pending[0].id === log.id}
               disabled={attach.isPending}
               onAdd={() => attach.mutate([log])}
@@ -109,19 +109,19 @@ export function SessionlessLogs({
 /** A log made without a session, with a button that adds it to this one. */
 function SessionlessLogRow({
   log,
-  trickName,
+  trick,
   adding,
   disabled,
   onAdd,
 }: {
   log: PracticeLog
-  trickName?: string
+  trick?: Trick
   adding: boolean
   disabled: boolean
   onAdd: () => void
 }) {
   const { t } = useTranslation()
-  const name = useTrickName(log.trickId, trickName)
+  const name = useTrickName(log, trick)
   return (
     <Table.Tr>
       <Table.Td w={90}>
