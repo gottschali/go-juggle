@@ -14,6 +14,9 @@ import (
 // animation, so the seed takes the variants the animator can show. Others
 // (overheads, lazies, isolated) stay a modifier, out of the groups.
 
+// flatFronts is a club or ring turned to face the front, the one spin with a throw of its own.
+const flatFronts = "flat fronts"
+
 // clubSpins are the site's words for how a club turns.
 var clubSpins = map[string]apiwire.PropSpin{
 	"halfs":           endOverEnd(0.5),
@@ -27,14 +30,14 @@ var clubSpins = map[string]apiwire.PropSpin{
 	"reverse triples": reversed(endOverEnd(3)),
 	"flats":           {Orient: "+z"},
 	"helicopters":     {Orient: "+x", Axis: new("y")},
-	"flat fronts":     {Orient: "+x", Axis: new("z")},
+	flatFronts:        {Orient: "+x", Axis: new("z")},
 }
 
 // ringSpins are the site's words for how a ring turns.
 var ringSpins = map[string]apiwire.PropSpin{
-	"pancakes":    {Orient: "+y", Axis: new("x")},
-	"flats":       {Orient: "+y"},
-	"flat fronts": {Orient: "+z"},
+	"pancakes": {Orient: "+y", Axis: new("x")},
+	"flats":    {Orient: "+y"},
+	flatFronts: {Orient: "+z"},
 }
 
 func endOverEnd(turns float64) apiwire.PropSpin {
@@ -108,9 +111,9 @@ func variantAnimation(prop, modifier string) (*apiwire.TrickAnimation, bool) {
 			return nil, false
 		}
 		a.Spin = &spin
-		// A flat front (about the front to back axis) turns the way a hand
-		// scooping outward does, so it is thrown as a reverse cascade.
-		if spin.Axis != nil && *spin.Axis == "z" && !isReverse {
+		// A flat front, club or ring, is thrown from the outside, as a reverse
+		// cascade is: a club turns the way a hand scooping outward does.
+		if how == flatFronts && !isReverse {
 			a.Modifiers = []string{reverse}
 		}
 	}

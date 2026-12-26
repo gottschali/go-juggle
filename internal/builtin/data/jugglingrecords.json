@@ -3601,7 +3601,10 @@
     "animation": {
       "spin": {
         "orient": "+z"
-      }
+      },
+      "modifiers": [
+        "reverse"
+      ]
     },
     "props": 3,
     "name": "Cascade in flat fronts",
