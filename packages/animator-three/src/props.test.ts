@@ -1,15 +1,7 @@
-import type { CarrySeg, FlightSeg, Segment } from '@gojuggle/animator-core'
+import { spinTurns, type CarrySeg, type FlightSeg, type Segment } from '@gojuggle/animator-core'
 import { Object3D, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
-import {
-  clubBalance,
-  clubProfile,
-  poseProp,
-  PROPS,
-  propMotion,
-  spinTurns,
-  type PropType,
-} from './props'
+import { clubBalance, clubProfile, poseProp, PROPS, propMotion, type PropType } from './props'
 import type { Spin } from './types'
 
 const flight = (height = 3, hand = 0): FlightSeg => ({

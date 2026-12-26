@@ -3,6 +3,8 @@ package builtin
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
@@ -25,7 +27,18 @@ func TestSeedJugglingRecords(t *testing.T) {
 	var tricks int
 	require.NoError(t, pool.QueryRow(ctx,
 		`SELECT count(*) FROM tricks WHERE popularity > 0 AND visibility = 'public'`).Scan(&tricks))
-	assert.Equal(t, len(entries), tricks, "every popular siteswap has its own community trick")
+	own := map[string]bool{}
+	for _, e := range entries {
+		// A plain club or ring pattern is the ball pattern's trick, one just
+		// reversed the Library of Juggling's, and any other variant has a name,
+		// unique for its prop count.
+		if e.Prop == "" {
+			own[e.Siteswap] = true
+		} else if e.Animation != nil && e.Animation.Spin != nil {
+			own[fmt.Sprint(e.Name, e.Props)] = true
+		}
+	}
+	assert.Equal(t, len(own), tricks, "every popular siteswap and club or ring variant has its own community trick")
 
 	owner := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: JugglingRecordsEmail, Valid: true}))(t)
 	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: PopularRecordsList}))(t)
@@ -36,6 +49,38 @@ func TestSeedJugglingRecords(t *testing.T) {
 		first = append(first, must.OK(q.GetTrick(ctx, item.TrickID))(t).Name.String)
 	}
 	assert.Equal(t, []string{"423", "Cascade"}, first, "easiest first")
+
+	// A club list of tricks thrown their own way, each a variation of the plain one.
+	clubs := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: PopularClubsList}))(t)
+	clubItems := must.OK(q.ListTrickListItems(ctx, clubs.ID))(t)
+	byName := map[string]dbgen.Trick{}
+	for _, item := range clubItems {
+		trick := must.OK(q.GetTrick(ctx, item.TrickID))(t)
+		if trick.NumProps.Int16 == 3 {
+			byName[trick.Name.String] = trick
+		}
+	}
+	rings := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: PopularRingsList}))(t)
+	ringItems := must.OK(q.ListTrickListItems(ctx, rings.ID))(t)
+	i := slices.IndexFunc(ringItems, func(item dbgen.TrickListItem) bool {
+		trick := must.OK(q.GetTrick(ctx, item.TrickID))(t)
+		return trick.Name.String == "Cascade in flat fronts" && trick.NumProps.Int16 == 3
+	})
+	require.GreaterOrEqual(t, i, 0)
+	assert.NotEqual(t, byName["Cascade in flat fronts"].ID, ringItems[i].TrickID, "clubs and rings turn differently under one name")
+	assert.Equal(t, dbgen.PropKindClubs, byName["Cascade in flat fronts"].Prop.PropKind)
+	doubles, ok := byName["Cascade in doubles"]
+	require.True(t, ok, "the club cascade is listed by its spin")
+	assert.Equal(t, dbgen.TrickVisibilityPublic, doubles.Visibility)
+	assert.Equal(t, dbgen.PropKindClubs, doubles.Prop.PropKind)
+	animation := service.DecodeAnimation(doubles.Animation)
+	require.NotNil(t, animation)
+	assert.InDelta(t, 2, *animation.Spin.Turns, 0)
+	cascade := must.OK(q.GetTrick(ctx, items[1].TrickID))(t)
+	assert.True(t, slices.ContainsFunc(must.OK(q.ListReferencesForTrick(ctx, cascade.ID))(t), func(r dbgen.TrickReference) bool {
+		return r.Kind == dbgen.RefKindVariation && r.ToTrickID == doubles.ID
+	}), "a variation of the Cascade")
+	assert.False(t, cascade.Prop.Valid, "the plain Cascade stays every prop's")
 
 	guest, _, err := service.NewAuthService(q).CreateGuest(ctx)
 	require.NoError(t, err)
@@ -50,4 +95,6 @@ func TestSeedJugglingRecords(t *testing.T) {
 	require.NoError(t, NewSeeder(q).jugglingRecords(ctx, owner.ID,
 		must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: LibraryOfJugglingEmail, Valid: true}))(t).ID, top.OwnerID))
 	assert.Len(t, must.OK(q.ListTrickListItems(ctx, list.ID))(t), popularRecordsSize, "seeding again adds nothing")
+	assert.Len(t, must.OK(q.ListTrickListItems(ctx, clubs.ID))(t), len(clubItems), "nor to the club list")
+	assert.Len(t, must.OK(q.ListTrickListItems(ctx, rings.ID))(t), len(ringItems), "nor to the ring list")
 }

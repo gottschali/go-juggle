@@ -1,12 +1,13 @@
 import {
   advanceStart,
-  autoSpinTurns,
   BODY,
   sampleStart,
   sampleTrack,
   segmentAt,
   segmentU,
+  spinTurns,
   startClock,
+  type Spin,
   type StartClock,
 } from '@gojuggle/animator-core'
 import { queryOptions } from '@tanstack/react-query'
@@ -133,20 +134,25 @@ export function sampleFrame(
 /**
  * Writes each ball's turn at `seconds` into `out` (one number a ball, in
  * radians): how far a club thrown end over end has turned from pointing
- * forward, as the animator turns it by default (a 3 a single, a 5 a double),
- * and none while it is held.
+ * forward, as `spin` or the animator's default turns it (a 3 a single, a 5 a
+ * double), and none while it is held. Only an end over end spin shows in
+ * the flat view: a flat, or a spin about another axis, stays level.
  */
 export function sampleSpins(
   model: PreviewModel,
   seconds: number,
   out: Float64Array,
   start?: StartClock,
+  spin: Spin | null = null,
 ) {
+  const { orient, axis, reverse, turns }: Spin = spin ?? { orient: '+z', axis: 'x' }
+  const endOverEnd: Spin = { orient, axis: axis === 'x' ? axis : undefined, turns }
+  const way = 2 * Math.PI * (reverse ? -1 : 1)
   const tB = start ? startBeat(model, start) : loopBeat(model, seconds)
   model.sim.ballSegs.forEach((segs, i) => {
     const seg = segmentAt(segs, tB)
     out[i] =
-      seg?.kind === 'flight' ? 2 * Math.PI * autoSpinTurns(seg.height) * segmentU(seg, tB) : 0
+      seg?.kind === 'flight' ? way * spinTurns(endOverEnd, seg.height) * segmentU(seg, tB) : 0
   })
 }
 

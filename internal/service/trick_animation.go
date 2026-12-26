@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"time"
@@ -22,6 +23,8 @@ type (
 	Choreo = apiwire.Choreo
 	// ChoreoSlot is apiwire.ChoreoSlot.
 	ChoreoSlot = apiwire.ChoreoSlot
+	// PropSpin is apiwire.PropSpin.
+	PropSpin = apiwire.PropSpin
 	// BeatStyle is apiwire.BeatStyle.
 	BeatStyle = apiwire.BeatStyle
 )
@@ -80,6 +83,9 @@ func viaTimes(ts []float64, n int) bool {
 var (
 	presetKey = regexp.MustCompile(`^[a-z0-9]{1,32}$`)
 	propTypes = []string{"ball", "ring", "club", "teapot"}
+	// spinOrients and spinAxes are animator-core's SpinDirection and SpinAxis values.
+	spinOrients = []string{"+x", "-x", "+y", "-y", "+z", "-z"}
+	spinAxes    = []string{"x", "y", "z"}
 	// multiplexStyles are animator-core's MultiplexStyle values.
 	multiplexStyles = []string{"stacked", "side"}
 	handStyles      = []string{"normal", "claw", "penguin", "inverted"}
@@ -92,8 +98,18 @@ const maxStyledThrows = 512
 
 func animationEmpty(a TrickAnimation) bool {
 	return a.Preset == nil && a.DwellPct == nil && a.Tempo == nil && a.Speed == nil &&
-		a.Prop == nil && a.Multiplex == nil && a.ThrowStyle == nil && a.CatchStyle == nil && len(a.Throws) == 0 &&
+		a.Prop == nil && a.Spin == nil && a.Multiplex == nil && a.ThrowStyle == nil && a.CatchStyle == nil && len(a.Throws) == 0 &&
 		len(a.Modifiers) == 0 && a.Choreo == nil && len(a.Rules) == 0
+}
+
+func validateSpin(s PropSpin) error {
+	if !slices.Contains(spinOrients, s.Orient) || (s.Axis != nil && !slices.Contains(spinAxes, *s.Axis)) {
+		return fmt.Errorf("%w: animation spin does not point along or turn about x, y or z", ErrInvalidAnimation)
+	}
+	if t := s.Turns; t != nil && (!(*t >= 0.5 && *t <= 6) || *t*2 != math.Trunc(*t*2)) {
+		return fmt.Errorf("%w: animation spin of %v turns is not 0.5-6 in halves", ErrInvalidAnimation, *t)
+	}
+	return nil
 }
 
 // validate checks the same bounds the API's schema does, for the settings
@@ -110,6 +126,11 @@ func validateAnimation(a TrickAnimation) error {
 	}
 	if a.Prop != nil && !slices.Contains(propTypes, *a.Prop) {
 		return fmt.Errorf("%w: animation prop %q is not one of %v", ErrInvalidAnimation, *a.Prop, propTypes)
+	}
+	if a.Spin != nil {
+		if err := validateSpin(*a.Spin); err != nil {
+			return err
+		}
 	}
 	if a.Multiplex != nil && !slices.Contains(multiplexStyles, *a.Multiplex) {
 		return fmt.Errorf("%w: animation multiplex %q is not one of %v", ErrInvalidAnimation, *a.Multiplex, multiplexStyles)

@@ -14,6 +14,7 @@ export const ANIMATOR_DEFAULTS: AnimatorSettings = {
   tempo: 4,
   speed: 0.5,
   prop: 'ball',
+  spin: null,
   style: DEFAULT_THROW_STYLE,
   throwStyles: {},
   rules: [],

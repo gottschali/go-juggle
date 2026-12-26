@@ -1,9 +1,10 @@
 import type * as THREE from 'three'
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
-import type { Sim, Vec3 } from '@gojuggle/animator-core'
+import type { Sim, Spin, Vec3 } from '@gojuggle/animator-core'
 import type { PropType } from './props'
 
 export type { PropType } from './props'
+export type { Spin, SpinAxis, SpinDirection } from '@gojuggle/animator-core'
 
 /**
  * One orbit trace, drawn as a wide `Line2` (screen-space linewidth, unlike the
@@ -33,37 +34,6 @@ export interface Layers {
   hands: boolean
   traces: boolean
   body: boolean
-}
-
-/**
- * An axis in the throwing hand's frame, as in Varkor's rotation notation:
- * `x` points out to the throwing hand's side, `y` up, `z` forward. Being the
- * hand's, a left hand's throw is the right hand's mirrored.
- */
-export type SpinAxis = 'x' | 'y' | 'z'
-
-/** A direction along a SpinAxis: `+z` forward, `-z` back to the juggler. */
-export type SpinDirection = `${'+' | '-'}${SpinAxis}`
-
-/**
- * How a prop leaves the hand and turns in the air (Varkor's notation:
- * `{ orient: '+z', axis: 'x' }` is `zx`, a club's normal throw).
- *
- * - `orient`: where the prop's symmetry axis points at release: a club's
- *   body, the face of a ring.
- * - `axis`: what it turns around; none for a flat (no spin).
- * - Normal turning is the top toward the juggler (`x`), the inner side toward
- *   the juggler (`y`), or the top inward (`z`). `reverse` turns the other
- *   way, and so does a negative `orient` (both cancel out, as in Varkor's).
- * - `turns`: whole or half turns in the air, the same for every throw of
- *   height 2 or more; `'auto'` (the default) from the throw's height, a 3 a
- *   single and a 5 a double.
- */
-export interface Spin {
-  orient: SpinDirection
-  axis?: SpinAxis
-  reverse?: boolean
-  turns?: number | 'auto'
 }
 
 /** Per-prop override of the global defaults, keyed by ball id in PropStyle.overrides. */

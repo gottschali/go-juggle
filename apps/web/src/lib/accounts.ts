@@ -1,6 +1,9 @@
 // One juggler from "Early Egyptian juggling art" (Beni Hasan, public domain, via
 // Wikimedia Commons), the artwork the Library of Juggling list's header shows.
 import libraryOfJugglingIcon from '../assets/accounts/library-of-juggling.webp'
+// juggling-records.com's own logo, not our file: it belongs to the site the list
+// credits (assets/accounts/README.md).
+import jugglingRecordsIcon from '../assets/accounts/juggling-records.webp'
 import i18next from 'i18next'
 
 /**
@@ -25,6 +28,7 @@ const builtInAccounts: Record<string, { name: string; logo?: boolean; icon?: str
     get name() {
       return i18next.t('common.jugglingRecords')
     },
+    icon: jugglingRecordsIcon,
   },
 }
 

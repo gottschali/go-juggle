@@ -185,3 +185,38 @@ func TestClubsBesideBalls(t *testing.T) {
 		t.Errorf("seed = %+v, want the ball entry first, then the club one", got)
 	}
 }
+
+func TestClubVariantsAreSeeded(t *testing.T) {
+	var ids []string
+	for i := range seedMinJugglers {
+		ids = append(ids, string(rune('a'+i)))
+	}
+	page := Page{Jugglers: len(ids), JugglerIDs: ids, Difficulty: 2, Ratings: seedMinRatings}
+	var ps []Pattern
+	for i, name := range []string{
+		"3 club cascade in doubles", "3 club reverse cascade in singles", "4 club 534 in flats", "5 ring cascade in pancakes",
+		"3 club cascade in overheads", "3 club cascade in doubles isolated", "3 ball cascade in doubles",
+	} {
+		ps = append(ps, Build(ListEntry{i + 1, name}, page))
+	}
+	got := map[string]SeedEntry{}
+	for _, e := range SeedEntries(File{Patterns: ps, Groups: Groups(ps)}) {
+		got[e.Name] = e
+	}
+	if len(got) != 4 {
+		t.Fatalf("seeded %+v, want the four the animator shows", got)
+	}
+	doubles := got["Cascade in doubles"].Animation
+	if doubles == nil || doubles.Spin.Turns == nil || *doubles.Spin.Turns != 2 || got["Cascade in doubles"].Siteswap != "3" {
+		t.Errorf("doubles = %+v", got["Cascade in doubles"])
+	}
+	if a := got["Reverse Cascade in singles"].Animation; a == nil || len(a.Modifiers) != 1 || *a.Spin.Turns != 1 {
+		t.Errorf("reverse cascade = %+v", a)
+	}
+	if a := got["534 in flats"].Animation; a == nil || a.Spin.Axis != nil {
+		t.Errorf("flats = %+v", a)
+	}
+	if e := got["Cascade in pancakes"]; e.Prop != "rings" || e.Props != 5 {
+		t.Errorf("pancakes = %+v", e)
+	}
+}
