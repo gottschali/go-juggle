@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react'
+import { useRef, type CSSProperties, type PointerEvent } from 'react'
 import type { JugglingRun } from '@gojuggle/video-tracker-react'
 import type { Replay } from '../lib/practice/useReplay'
 import { clock, span } from '../lib/practice/format'
@@ -42,6 +42,7 @@ export function VideoPracticeTimeline({
   const drag = useRef<Drag>(undefined)
   const { range, head } = replay
   const pct = (time: number) => `${(time / (duration || 1)) * 100}%`
+  const cqw = (time: number) => `${(time / (duration || 1)) * 100}cqw`
 
   const timeAt = (event: PointerEvent) => {
     const box = track.current?.getBoundingClientRect()
@@ -77,6 +78,7 @@ export function VideoPracticeTimeline({
       <div
         ref={track}
         className={classes.track}
+        style={{ '--from': cqw(range[0]), '--to': cqw(range[1]) } as CSSProperties}
         onPointerDown={grab('head')}
         onPointerMove={move}
         onPointerUp={() => (drag.current = undefined)}
@@ -104,7 +106,6 @@ export function VideoPracticeTimeline({
           aria-valuenow={range[0]}
           aria-valuetext={t('video.timeline.valSeconds', { val: range[0] })}
           className={`${classes.handle} ${classes.handleStart}`}
-          style={{ left: pct(range[0]) }}
           onPointerDown={grab('start')}
           onKeyDown={(event) => {
             if (event.key === 'ArrowLeft') replay.setRange([Math.max(0, range[0] - 1), range[1]])
@@ -123,7 +124,6 @@ export function VideoPracticeTimeline({
           aria-valuenow={range[1]}
           aria-valuetext={t('video.timeline.valSeconds', { val: range[1] })}
           className={`${classes.handle} ${classes.handleEnd}`}
-          style={{ left: pct(range[1]) }}
           onPointerDown={grab('end')}
           onKeyDown={(event) => {
             if (event.key === 'ArrowLeft')

@@ -471,7 +471,7 @@ export default function VideoTrackerPanel({
   }, [url, run])
   const { scan, result: scanned } = runFinder
   useEffect(() => {
-    if (RUNS_AS && url && video.current) scan(video.current, { pose: POSE, file })
+    if (RUNS_AS && url) scan(url, { pose: POSE, file })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per clip
   }, [url, scan])
   useEffect(() => {
@@ -719,7 +719,7 @@ export default function VideoTrackerPanel({
                 duration={known?.duration ?? 0}
                 range={player.range}
                 disabled={tracker.status === 'analysing'}
-                onScan={() => video.current && runFinder.scan(video.current, { pose: POSE, file })}
+                onScan={() => runFinder.scan(url, { pose: POSE, file, region })}
                 onSelect={(run) => player.select(runRange(run, known?.duration ?? 0))}
               />
             </>

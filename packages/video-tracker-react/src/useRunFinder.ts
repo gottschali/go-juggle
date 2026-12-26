@@ -7,12 +7,13 @@ export interface RunFinderState {
   progress: number
   result?: RunScan
   error?: string
-  scan: (video: HTMLVideoElement, options: Pick<FindRunsOptions, 'pose' | 'file'>) => void
+  /** Scans the video at an address. A scan in progress is cancelled first. */
+  scan: (src: string, options: Pick<FindRunsOptions, 'pose' | 'file' | 'region'>) => void
   cancel: () => void
   reset: () => void
 }
 
-/** Finds the runs of juggling in a loaded video (see findRuns), one scan at a time. */
+/** Finds the runs of juggling in a video (see findRuns), one scan at a time. */
 export function useRunFinder(): RunFinderState {
   const [status, setStatus] = useState<RunFinderState['status']>('idle')
   const [progress, setProgress] = useState(0)
@@ -36,7 +37,7 @@ export function useRunFinder(): RunFinderState {
     setProgress(0)
   }, [])
 
-  const scan = useCallback<RunFinderState['scan']>((video, options) => {
+  const scan = useCallback<RunFinderState['scan']>((src, options) => {
     controller.current?.abort()
     const own = new AbortController()
     controller.current = own
@@ -44,7 +45,7 @@ export function useRunFinder(): RunFinderState {
     setProgress(0)
     setResult(undefined)
     setError(undefined)
-    findRuns(video, {
+    findRuns(src, {
       ...options,
       signal: own.signal,
       onProgress: (p) => {

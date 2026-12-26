@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Anchor, Modal, Button, Divider, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  Alert,
+  Anchor,
+  Modal,
+  Button,
+  Divider,
+  Paper,
+  Stack,
+  Text,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core'
 import { ClipExportModal } from './ClipExportModal'
 import {
   exportClip,
@@ -70,23 +81,21 @@ export function VideoPracticePanel({
   const runs = useRunFinder()
   const { scan, reset: resetRuns } = runs
   // The runs of each replay are looked for as soon as it is stopped on, in
-  // a video of its own so the one played back is left alone; back to live
-  // stops looking.
+  // the part of the picture cropped by then; back to live stops looking.
+  const findRunsOf = useEffectEvent((url: string, file: Blob) => {
+    const { crop } = practice
+    const region = isCropped(crop)
+      ? { x: crop.x, y: crop.y, width: crop.w, height: crop.h }
+      : undefined
+    scan(url, { pose: POSE, file, region })
+  })
   const stoppedUrl = phase === 'stopped' ? practice.replay?.url : undefined
   const stoppedBlob = practice.replay?.blob
   useEffect(() => {
     if (!stoppedUrl || !stoppedBlob) return
-    const video = document.createElement('video')
-    video.muted = true
-    video.preload = 'auto'
-    video.src = stoppedUrl
-    scan(video, { pose: POSE, file: stoppedBlob })
-    return () => {
-      resetRuns()
-      video.removeAttribute('src')
-      video.load()
-    }
-  }, [stoppedUrl, stoppedBlob, scan, resetRuns])
+    findRunsOf(stoppedUrl, stoppedBlob)
+    return resetRuns
+  }, [stoppedUrl, stoppedBlob, resetRuns])
   const selectRun = (run: JugglingRun) =>
     replay.select(runRange(run, practice.replay?.duration ?? 0))
   const [saving, setSaving] = useState(false)
@@ -243,10 +252,10 @@ export function VideoPracticePanel({
                 withinPortal={false}
                 events={{ hover: true, focus: true, touch: true }}
               >
-                <span className={classes.chip}>
+                <UnstyledButton className={`${classes.chip} ${classes.chipHint}`}>
                   <WarningIcon size={14} className={classes.chipWarning} aria-hidden />
                   {t('video.practice.lowFrameRate', { fps: Math.round(practice.frameRate) })}
-                </span>
+                </UnstyledButton>
               </Tooltip>
             )}
           </>
@@ -470,7 +479,8 @@ function ClipPanel({
               {t('video.practice.select')} {span(Math.round(duration))}
             </Anchor>
           </div>
-          {runs.status !== 'idle' && (
+          {/* Nobody asked for the runs: where they cannot be found (offline, say) nothing is said. */}
+          {(runs.status === 'scanning' || runs.status === 'done') && (
             <>
               <Text size="sm" fw={600}>
                 {t('video.runs.title')}

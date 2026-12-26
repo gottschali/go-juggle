@@ -171,12 +171,17 @@ export function findRuns(frames: MotionFrame[], poses: PoseFrame[]): JugglingRun
     return aboveHead(frame, ...near) ? 1 : 0
   })
   const runs: JugglingRun[] = []
+  const last = frames[frames.length - 1].t
   const keep = (events: ReturnType<RunSegmenter['update']>) => {
-    for (const e of events) if (e.type === 'runEnded') runs.push({ start: e.start, end: e.end })
+    for (const e of events) {
+      if (e.type !== 'runEnded') continue
+      // An edge is put half a step or more beyond the frames it was read
+      // from, which at either end of the video would be outside it.
+      runs.push({ start: Math.max(0, e.start), end: Math.min(last, e.end) })
+    }
   }
   // How many of the last frames had balls in the air says what the moment
   // in the middle of them was, up to the last moments of the video.
-  const last = frames[frames.length - 1].t
   let count = 0
   for (let i = 0; i < frames.length + around - 1; i++) {
     count += (inAir[i] ?? 0) - (inAir[i - around] ?? 0)

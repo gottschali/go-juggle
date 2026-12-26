@@ -122,6 +122,15 @@ describe('findRuns', () => {
     expect(runs[1].start).toBeCloseTo(10.5, 0)
   })
 
+  it('keeps a run that lasts the whole video inside it', () => {
+    // 25 frames a second, of which every third is read.
+    const frames = Array.from({ length: 80 }, (_, k) => moved((k + 1) * 0.12, juggling()))
+    const [run] = findRuns(frames, faces(10))
+    expect(run.start).toBeGreaterThanOrEqual(0)
+    expect(run.start).toBeCloseTo(0, 1)
+    expect(run.end).toBe(frames[79].t)
+  })
+
   it('finds nothing while no face is seen', () => {
     expect(findRuns(clip(10, juggling), [])).toHaveLength(0)
   })

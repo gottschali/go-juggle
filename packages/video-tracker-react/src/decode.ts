@@ -9,37 +9,36 @@ export interface FrameDecoder {
   at(times: number[]): AsyncIterable<VideoSample | null>
   /** What the file holds, for a message when it cannot be read: "hevc (hvc1.2.4.L153.B0), HDR". */
   format: string
+  /** How long the video is, seconds, and how large it is shown, pixels. */
+  measure(): Promise<{ duration: number; width: number; height: number }>
   /** Every frame, in the order they are shown. Each must be closed. */
   all(): AsyncIterable<VideoSample>
   close(): void
 }
 
 /**
- * Opens the file a video element is playing for decoding, or says why not
- * in a few words: no WebCodecs in this browser, a container the demuxer
+ * Opens the video at an address for decoding, or says why not in a few
+ * words: no WebCodecs in this browser, a container the demuxer
  * does not read, a codec the browser plays but does not decode here. The
  * caller then steps through the video element instead.
  *
- * chosen is the file itself when the element plays one the user picked.
+ * chosen is the file itself when the address is of one the user picked.
  *
  * The library is imported here, so only a page that analyses a video loads
  * it.
  */
-export async function openFrameDecoder(
-  video: HTMLVideoElement,
-  chosen?: Blob,
-): Promise<FrameDecoder | string> {
+export async function openFrameDecoder(src: string, chosen?: Blob): Promise<FrameDecoder | string> {
   if (!('VideoDecoder' in globalThis)) {
     return globalThis.isSecureContext
       ? 'this browser has no WebCodecs'
       : 'the page is not on https, where browsers keep WebCodecs away'
   }
-  if (!video.currentSrc) return 'the video element has no source'
+  if (!src) return 'the video element has no source'
   try {
     const { ALL_FORMATS, BlobSource, Input, VideoSampleSink } = await import('mediabunny')
     // A file the user chose is read as it is. Fetching its blob URL would
     // be a connection the page's content security policy has to allow.
-    const file = chosen ?? (await (await fetch(video.currentSrc)).blob())
+    const file = chosen ?? (await (await fetch(src)).blob())
     const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) })
     const track = await input.getPrimaryVideoTrack()
     if (!track) {
@@ -56,6 +55,11 @@ export async function openFrameDecoder(
     const sink = new VideoSampleSink(track)
     const decoder: FrameDecoder = {
       format,
+      measure: async () => ({
+        duration: await track.computeDuration(),
+        width: await track.getDisplayWidth(),
+        height: await track.getDisplayHeight(),
+      }),
       at: (times) => sink.samplesAtTimestamps(times),
       all: () => sink.samples(),
       close: () => input.dispose(),
