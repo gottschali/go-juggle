@@ -359,6 +359,7 @@ function TrickLibrary({ onBrowse }: { onBrowse: () => void }) {
 function TrickLibraryOrDetail() {
   const { trickId } = useParams()
   const [fromList] = useUrlState('trickFromList')
+  const [shownProp] = useUrlState('trickShownProp')
   const { leave } = useBackNavigation('/apps/tricks')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
@@ -366,9 +367,10 @@ function TrickLibraryOrDetail() {
     // A trick's page needs no account when the trick is public.
     return (
       <TrickDetail
-        key={`${trickId}:${fromList}`}
+        key={`${trickId}:${fromList}:${shownProp}`}
         trickId={trickId}
         listId={fromList || undefined}
+        listProp={shownProp ?? undefined}
         onDeleted={leave}
       />
     )

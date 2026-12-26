@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { trickLabel } from '../api/tricks'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
+import type { PropKind } from '../lib/props'
 import { timeAgo } from '../lib/relativeTime'
 import { trickHref } from '../lib/routes'
 import { MAX_DIFFICULTY, type TrickRow } from '../lib/trickFilter'
@@ -16,6 +17,7 @@ export function TrickCard({
   linked,
   picked,
   listId,
+  listProp,
   tags,
   withoutLastPracticed,
   passingInterface,
@@ -26,6 +28,8 @@ export function TrickCard({
   /** Already picked from the table this card is in. */
   picked?: boolean
   listId?: string
+  /** The prop of the list the card is on, to open a trick done with anything with. */
+  listProp?: PropKind
   tags?: ReactNode
   withoutLastPracticed?: boolean
   passingInterface?: string
@@ -55,7 +59,7 @@ export function TrickCard({
           // Inside a card with stretched.card, the whole card opens the trick.
           <Anchor
             component={Link}
-            to={trickHref(trick.id, listId)}
+            to={trickHref(trick.id, listId, trick.prop ? undefined : listProp)}
             size="sm"
             fw={500}
             truncate

@@ -19,6 +19,7 @@ type listBody struct {
 	Description    *string `json:"description"`
 	Icon           *string `json:"icon" doc:"A Phosphor icon name, or a single emoji shown as it is"`
 	Visibility     string  `json:"visibility" enum:"private,shared,public" doc:"shared: anyone with the link can read it, but it is listed nowhere"`
+	Prop           *string `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"The prop the list is for: a trick on it that is done with anything is shown with this one"`
 	Mode           string  `json:"mode" enum:"sequence,pathway" doc:"sequence: the order is the path; pathway: the order is only for display, and the edges say what comes after what"`
 	Owned          bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
 	Owner          string  `json:"owner" doc:"The owner's username"`
@@ -60,6 +61,7 @@ func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBo
 		Description:        pgText(l.Description),
 		Icon:               pgText(l.Icon),
 		Visibility:         string(l.Visibility),
+		Prop:               propKindOptional(l.Prop),
 		Mode:               string(l.Mode),
 		Owned:              l.UserID == viewer,
 		Owner:              l.OwnerName,
@@ -125,6 +127,7 @@ type addSiteswapsInput struct {
 			Description *string `json:"description,omitempty"`
 			Icon        *string `json:"icon,omitempty"`
 			Visibility  string  `json:"visibility" enum:"private,shared,public"`
+			Prop        *string `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other"`
 		} `json:"newList,omitempty" doc:"Create the list, under the path's id, and append the notations to it in one go: if a pattern fails, no list is created"`
 	}
 }
@@ -437,6 +440,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			Description *string `json:"description,omitempty"`
 			Icon        *string `json:"icon,omitempty"`
 			Visibility  string  `json:"visibility" enum:"private,shared,public" default:"private"`
+			Prop        *string `json:"prop,omitempty" enum:"balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"The prop the list is for; left out for any"`
 		}
 	}) (*output[listBody], error) {
 		user := currentUser(ctx)
@@ -445,6 +449,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			Description: input.Body.Description,
 			Icon:        input.Body.Icon,
 			Visibility:  dbgen.ListVisibility(input.Body.Visibility),
+			Prop:        (*dbgen.PropKind)(input.Body.Prop),
 		})
 		return respondList(ctx, user.ID, list.ID, err)
 	})
@@ -475,11 +480,12 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 			Description    *string `json:"description,omitempty" doc:"Empty clears it"`
 			Icon           *string `json:"icon,omitempty" doc:"Empty clears it"`
 			Visibility     *string `json:"visibility,omitempty" enum:"private,shared,public"`
+			Prop           *string `json:"prop,omitempty" enum:",balls,clubs,rings,diabolo,poi,hoop,bounce,plates,other" doc:"Empty clears it"`
 			HeaderImageURL *string `json:"headerImageUrl,omitempty" doc:"Upload URL. Empty removes the header image"`
 		}
 	}) (*output[listBody], error) {
 		user := currentUser(ctx)
-		patch := service.ListPatch{Name: input.Body.Name, Description: input.Body.Description, Icon: input.Body.Icon}
+		patch := service.ListPatch{Name: input.Body.Name, Description: input.Body.Description, Icon: input.Body.Icon, Prop: (*dbgen.PropKind)(input.Body.Prop)}
 		if input.Body.Visibility != nil {
 			v := dbgen.ListVisibility(*input.Body.Visibility)
 			patch.Visibility = &v
@@ -609,6 +615,7 @@ func registerListRoutes(api huma.API, lists listService, tricks trickViewer, aut
 				Description: nl.Description,
 				Icon:        nl.Icon,
 				Visibility:  dbgen.ListVisibility(nl.Visibility),
+				Prop:        (*dbgen.PropKind)(nl.Prop),
 			}, notations)
 		} else {
 			added, reused, err = lists.AddSiteswaps(ctx, owner, id, notations)

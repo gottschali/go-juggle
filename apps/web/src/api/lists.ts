@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import type { PropKind } from '../lib/props'
 import { apiClient } from './client'
 import type {
   ListEntry,
@@ -23,15 +24,17 @@ export interface ListFields {
   description?: string
   icon?: string
   visibility: ListVisibility
+  /** What its tricks are done with, unless they say so themselves; left out for anything. */
+  prop?: PropKind
 }
 
 export const createList = async (id: string, fields: ListFields): Promise<TrickList> =>
   apiClient.post('lists', { json: { id, ...fields } }).json<TrickList>()
 
-/** Omitted fields are kept; an empty description or icon clears it. */
+/** Omitted fields are kept; an empty description, icon or prop clears it. */
 export const updateList = async (
   id: string,
-  patch: Partial<ListFields> & { headerImageUrl?: string },
+  patch: Partial<Omit<ListFields, 'prop'>> & { prop?: PropKind | ''; headerImageUrl?: string },
 ): Promise<TrickList> => apiClient.patch(`lists/${id}`, { json: patch }).json<TrickList>()
 
 export const deleteList = async (id: string): Promise<void> => {

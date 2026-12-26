@@ -18,3 +18,8 @@ ring entry brings its records to the ball entry's trick. One thrown its own
 way ("3 club cascade in doubles") is a trick of its own (ADR 0011): its
 prop, its spin in the stored animation, and a `variation` of the plain
 trick. Its records are not kept: `pattern_record` has no spin.
+
+A list can be for a prop, which says nothing about its tricks: a plain 441
+is one trick on the ball list and on the club list. Opened from a list for
+clubs, it is shown and logged with clubs. A trick with its own prop keeps
+it.

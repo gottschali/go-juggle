@@ -24,6 +24,8 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { NextIcon, PreviousIcon, SaveTrickIcon, SwipeViewIcon } from '../icons'
 import { invalidateTrickLibrary } from '../lib/invalidate'
 import { isImageUrl, isOnWhite } from '../lib/media'
+import { shownWith } from '../lib/animatorSettings'
+import type { PropKind } from '../lib/props'
 import { trickHref } from '../lib/routes'
 import { isDragging, swipeAction, type SwipeAction } from '../lib/swipe'
 import { uuidv7 } from '../lib/uuid'
@@ -145,10 +147,12 @@ const isTrickEntry = (e: SwipeItem): e is TrickEntry => e.trick !== undefined
 function TrickSwipeCard({
   entry,
   listId,
+  listProp,
   position,
 }: {
   entry: TrickEntry
   listId?: string
+  listProp?: PropKind
   /** Where the card is in the pile: "3 of 50". */
   position: string
 }) {
@@ -166,7 +170,7 @@ function TrickSwipeCard({
   return (
     <>
       <Box className={classes.media}>
-        <TrickMedia trick={trick} listId={listId} />
+        <TrickMedia trick={shownWith(trick, listProp)} listId={listId} />
       </Box>
       <Text size="sm" c="dimmed" className={classes.position}>
         {position}
@@ -174,7 +178,12 @@ function TrickSwipeCard({
       <Stack gap="sm" className={classes.details}>
         {/* The name opens the trick: a tap or drag elsewhere on the card is a swipe. */}
         <Title order={2} size="h3">
-          <Anchor component={Link} to={trickHref(trick.id, listId)} inherit c="inherit">
+          <Anchor
+            component={Link}
+            to={trickHref(trick.id, listId, trick.prop ? undefined : listProp)}
+            inherit
+            c="inherit"
+          >
             {trickLabel(trick)}
           </Anchor>
         </Title>
@@ -266,12 +275,15 @@ export function SwipeButton({ onClick }: { onClick: () => void }) {
 export function TrickSwipeView({
   title,
   listId,
+  listProp,
   entries,
   onClose,
 }: {
   /** The list's name, for the header. */
   title: string
   listId?: string
+  /** The list's prop, which a trick done with anything is shown with. */
+  listProp?: PropKind
   /** The list's items (its notes between the tricks are left out), or tricks. */
   entries: SwipeItem[]
   onClose: () => void
@@ -447,6 +459,7 @@ export function TrickSwipeView({
               <TrickSwipeCard
                 entry={entry}
                 listId={entry.trick.community ? undefined : listId}
+                listProp={listProp}
                 position={t('tricks.swipe.length', { at: at + 1, length: tricks.length })}
               />
             </Card>

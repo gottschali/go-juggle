@@ -55,6 +55,7 @@ import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TemporaryListView } from './TemporaryListView'
 import { TrickSwipeView } from './TrickSwipeView'
+import { PropMark } from './PropPicker'
 import { LinkifiedText } from './LinkifiedText'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, publicProfileHref } from '../lib/routes'
@@ -369,6 +370,7 @@ function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) 
     <TrickSwipeView
       title={list.name}
       listId={list.visibility !== 'private' ? list.id : undefined}
+      listProp={list.prop}
       entries={entriesQuery.data}
       onClose={onClose}
     />
@@ -505,6 +507,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
               built-in one says so in its credit below the title. */}
           {list.owned ? null : <VisibilityMark list={list} />}
           {list.completed ? <ListDoneMark /> : null}
+          {list.prop ? <PropMark prop={list.prop} /> : null}
         </>
       )}
       actions={(list) =>

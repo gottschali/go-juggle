@@ -518,12 +518,23 @@ func TestListService_FollowForkDiscover(t *testing.T) {
 	require.True(t, v.Following)
 	require.EqualValues(t, 1, v.FollowerCount)
 
+	// A list for a prop stays one when something else on it changes.
+	clubs := dbgen.PropKindClubs
+	must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Prop: &clubs}))(t, "set the prop")
+	name := f.list.Name
+	kept := must.OK(f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Name: &name}))(t, "leave the prop")
+	assert.Equal(t, clubs, kept.Prop.PropKind)
+
 	// Forking copies the items in order into a private list of the reader's.
 	fork, err := f.lists.Fork(ctx, reader.ID, f.list.ID, newTestUUID(t))
 	require.NoError(t, err, "Fork")
 	assert.Equal(t, reader.ID, fork.UserID, "fork = %+v, want the reader's private copy of %v", fork, f.list.ID)
 	assert.Equal(t, dbgen.ListVisibilityPrivate, fork.Visibility, "fork = %+v, want the reader's private copy of %v", fork, f.list.ID)
 	assert.Equal(t, f.list.ID, fork.ForkedFromID)
+	assert.Equal(t, clubs, fork.Prop.PropKind)
+	anyProp := dbgen.PropKind("")
+	cleared := must.OK(f.lists.Update(ctx, reader.ID, fork.ID, ListPatch{Prop: &anyProp}))(t, "clear the prop")
+	assert.False(t, cleared.Prop.Valid)
 	entries, err := f.lists.Entries(ctx, reader.ID, fork.ID)
 	require.NoError(t, err, "fork entries")
 	require.Len(t, entries, 3)

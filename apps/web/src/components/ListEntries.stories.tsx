@@ -287,6 +287,30 @@ export const SharedListTrickLink: Story = {
   },
 }
 
+/** On a list for clubs, a trick done with anything opens with clubs; one that names its prop is left to it. */
+export const ListForAProp: Story = {
+  args: { list: { ...lists[0], prop: 'clubs' } },
+  beforeEach: ({ msw }) => {
+    const [first, second] = listEntries.filter((entry) => entry.trick)
+    msw.use(
+      http.get('/lists/{id}/items', ({ response }) =>
+        response(200).json([
+          { ...first, trick: { ...first.trick!, name: 'Any prop', prop: null }, goals: [] },
+          { ...second, trick: { ...second.trick!, name: 'With rings', prop: 'rings' }, goals: [] },
+        ]),
+      ),
+    )
+    return clearStoredLayout()
+  },
+  play: async ({ canvas }) => {
+    const any = await canvas.findByRole('link', { name: 'Any prop' })
+    await expect(any.getAttribute('href')).toMatch(/\?prop=clubs$/)
+    await expect(canvas.getByRole('link', { name: 'With rings' }).getAttribute('href')).not.toMatch(
+      /prop=/,
+    )
+  },
+}
+
 /** The owner's own public list keeps its goals and the Goals sort; visitors don't get them from the server. */
 export const PublicList: Story = {
   args: { list: { ...lists[0], visibility: 'public' } },

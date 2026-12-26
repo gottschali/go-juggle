@@ -154,7 +154,7 @@ func (s *Seeder) passing(ctx context.Context, owner pgtype.UUID, fourHanded map[
 		return err
 	}
 	return s.List(ctx, owner, PassingList, passingDescription, "UsersThree",
-		dbgen.ListVisibilityPublic, order)
+		dbgen.ListVisibilityPublic, "", order)
 }
 
 // fourHandedCousins pairs a passing pattern, by its first name, with the

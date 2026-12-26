@@ -44,7 +44,8 @@ export const trickModel = defineEntityModel<Trick, TrickInput>({
 
 export const listModel = defineEntityModel<TrickList, ListFields>({
   noun: 'list',
-  update: updateList,
+  // The form always says which prop: none clears it.
+  update: (id, fields) => updateList(id, { ...fields, prop: fields.prop ?? '' }),
   remove: deleteList,
   afterSave: (queryClient, saved) => {
     queryClient.setQueryData(listQueries.detail(saved.id).queryKey, saved)
