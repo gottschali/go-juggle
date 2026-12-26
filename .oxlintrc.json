@@ -468,7 +468,7 @@
     },
     {
       "files": [
-        "apps/web/src/icons.ts"
+        "apps/web/src/icons.ts", "apps/web/src/iconSets.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"
@@ -584,6 +584,7 @@
         "apps/web/src/components/SiteswapGamePanel.tsx",
         "apps/web/src/components/SiteswapStateGraph.tsx",
         "apps/web/src/components/TrainingConstraints.tsx",
+        "apps/web/src/components/TrickCard.tsx",
         "apps/web/src/components/TrickDetail.tsx",
         "apps/web/src/components/TrickReferences.tsx",
         "apps/web/src/components/TrickSwipeView.tsx",

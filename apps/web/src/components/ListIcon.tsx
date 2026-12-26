@@ -1,4 +1,5 @@
-import { DefaultListIcon, listIcons } from '../icons'
+import { DefaultListIcon } from '../icons'
+import { listIcons } from '../iconSets'
 import { isSingleGrapheme } from '../lib/text'
 
 /**

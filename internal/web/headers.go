@@ -7,8 +7,7 @@ import (
 
 // contentSecurityPolicy lists what the frontend loads, and from where:
 //   - script-src: the bundles, plus 'wasm-unsafe-eval' for the siteswap
-//     module the worker compiles. No inline script: the service worker is
-//     registered from registerSW.js (vite.config.ts, injectRegister).
+//     module the worker compiles. No inline script.
 //   - style-src: Mantine writes its CSS variables into a <style> tag and
 //     React sets style attributes, so inline styles stay allowed.
 //   - img-src: OpenStreetMap tiles under the PLZ and mountain maps; data:

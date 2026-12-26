@@ -1,5 +1,7 @@
 import { Container, Stack, Text, Title } from '@mantine/core'
+import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
+import { JugglingLoaderSuspense } from '../components/JugglingLoader'
 
 interface MiniAppPageProps {
   title: string
@@ -12,9 +14,11 @@ interface MiniAppPageProps {
 /**
  * A mini app's page: its title and description above the app. On one of
  * the app's sub-pages (a list, a trick, a session) both are left out: the
- * header carries the app's name, as the way back to its own page.
+ * header carries the app's name, as the way back to its own page. They show
+ * while the app's own code is still on its way.
  */
 export function MiniAppPage({ title, description, to, children }: MiniAppPageProps) {
+  const { t } = useTranslation()
   const onSubPage = useLocation().pathname.replace(/\/$/, '') !== to
   return (
     <Container size="lg">
@@ -31,7 +35,7 @@ export function MiniAppPage({ title, description, to, children }: MiniAppPagePro
             )}
           </div>
         )}
-        {children}
+        <JugglingLoaderSuspense message={t('common.loading')}>{children}</JugglingLoaderSuspense>
       </Stack>
     </Container>
   )

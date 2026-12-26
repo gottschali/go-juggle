@@ -19,6 +19,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
 import { ANIMATOR_DEFAULTS, motionSettingsOf, type AnimatorSettings } from './animatorSettings'
+import { plainSiteswap } from './siteswapExplorer'
 
 // The card preview's take on the pattern animator: animator-core's sim,
 // sampled into a flat 2D view (left-right and height) instead of a three.js
@@ -367,6 +368,9 @@ export async function fetchPreview(
   motion: PreviewMotion = DEFAULT_MOTION,
   figure = false,
 ): Promise<PreviewModel | null> {
+  // A plain pattern needs no parsing, so no wasm module either.
+  const heights = plainSiteswap(pattern)
+  if (heights) return inTurn(() => buildPreview(vanillaInput(heights), motion, figure))
   const info = await fetchSiteswapInfo(pattern)
   if (!isAnimatable(info)) return null
   const ladder = await fetchLadder(pattern, 'full')

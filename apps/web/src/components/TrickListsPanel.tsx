@@ -3,7 +3,6 @@ import {
   Anchor,
   Box,
   Button,
-  Card,
   Group,
   Image,
   Loader,
@@ -21,31 +20,30 @@ import {
 } from '@mantine/core'
 import {
   AddIcon,
-  CompletedIcon,
   CopyIcon,
   ListHeaderImageIcon,
   PasteIcon,
-  PublicIcon,
-  SaveToListIcon,
   SearchIcon,
   SortDescendingIcon,
 } from '../icons'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type MouseEvent } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { errorMessage } from '../api/auth'
 import { ErrorAlert } from './ErrorAlert'
-import { followList, forkList, listQueries, unfollowList, type DiscoverSort } from '../api/lists'
+import { forkList, listQueries, type DiscoverSort } from '../api/lists'
 import type { TrickList } from '../api/types'
+import { listStats } from '../lib/listStats'
 import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { useUrlState } from '../lib/urlState'
 import { CompletionProgress } from './CompletionProgress'
 import { ListShareButton } from './ListShareButton'
 import { ShareButton } from './ShareButton'
 import { HelpLink } from './HelpLink'
+import { FollowButton, ListCard, ListDoneMark, VisibilityMark } from './ListCard'
 import { ListIcon } from './ListIcon'
 import { ListEntries } from './ListEntries'
 import { uuidv7 } from '../lib/uuid'
@@ -54,8 +52,6 @@ import { ListHeaderImageModal } from './ListHeaderImageModal'
 import { PastePatternsModal } from './PastePatternsModal'
 import { EntityPage } from './entity/EntityPage'
 import { listModel } from './entity/models'
-import { PrivateMark } from './PrivateMark'
-import { StatusMark } from './StatusMark'
 import { LoginButton } from './LoginButton'
 import { StartGuestButton } from './StartGuestButton'
 import { TemporaryListView } from './TemporaryListView'
@@ -65,12 +61,12 @@ import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, publicProfileHref } from '../lib/routes'
 import { accountName, isGoJuggle } from '../lib/accounts'
 import { AccountAvatar } from './UserAvatar'
-import { achievedColor, dangerColor, neutralColor, sharedColor } from '../colors'
+import { dangerColor, neutralColor } from '../colors'
 import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-art.jpg'
 import fourHandedSiteswapsPhoto from '../assets/lists/four-handed-siteswaps.webp'
 import { useTranslation, Trans } from 'react-i18next'
 import type { ReactNode } from 'react'
-import { noun, countOf } from '../lib/noun'
+import { noun } from '../lib/noun'
 import { lowercaseFirst, failedText } from '../lib/translationText'
 import i18next from 'i18next'
 
@@ -105,154 +101,6 @@ const builtInHeaders: Record<
     source:
       'https://commons.wikimedia.org/wiki/File:Juggling_Clubs_Manuel_and_Christoph_Mitasch_11_club_passing.jpg',
   },
-}
-
-/** Who can see a list; nothing for a built-in one, which is public by nature. */
-function VisibilityMark({ list }: { list: TrickList }) {
-  const { t } = useTranslation()
-  if (list.builtIn) return null
-  if (list.visibility === 'private') return <PrivateMark />
-  return (
-    <StatusMark
-      icon={PublicIcon}
-      color={sharedColor}
-      tooltip={
-        list.visibility === 'public' ? t('lists.publicListedEveryone') : t('lists.sharedLinkAnyone')
-      }
-    >
-      {list.visibility === 'public' ? t('common.public') : t('lists.byLink')}
-    </StatusMark>
-  )
-}
-
-const doneMark = (
-  <StatusMark icon={CompletedIcon} color={achievedColor}>
-    <Trans i18nKey="common.done" />
-  </StatusMark>
-)
-
-/** "1/3 goals achieved", or "" for a list without goals. */
-function goalStats(list: TrickList): string {
-  if (list.goals.length === 0) return ''
-  const achieved = list.goals.filter((g) => g.achieved).length
-  return i18next.t('lists.achievedCountGoals', { count: list.goals.length, achieved })
-}
-
-/**
- * "12 tricks · 1/3 goals achieved · saved or copied by 4 people", leaving out zero
- * counts other than tricks, and the tricks too when `withTricks` is false (the
- * list's own page, whose batch actions say how many there are).
- */
-function listStats(list: TrickList, withTricks = true, withReach = true): string {
-  const parts = withTricks ? [countOf('trick', list.itemCount)] : []
-  const goals = goalStats(list)
-  if (goals) parts.push(goals)
-  if (!withReach) return parts.join(' · ')
-  const reach = listReach(list)
-  if (reach > 0) parts.push(i18next.t('lists.reachCount', { count: reach }))
-  return parts.join(' · ')
-}
-
-/** How many people use a list: saved it, or made their own copy. */
-const listReach = (list: TrickList) => list.followerCount + list.forkCount
-
-/**
- * How many saved or copied a list, as an icon with a number: the card's
- * line has no room for the sentence the list's own page uses.
- */
-function ListReach({ list }: { list: TrickList }) {
-  const { t } = useTranslation()
-  const n = listReach(list)
-  if (n === 0) return null
-  const label = t('lists.reachCount', { count: n })
-  return (
-    <Tooltip label={label}>
-      <Group gap={2} wrap="nowrap" aria-label={label}>
-        <CopyIcon size={12} />
-        <Text size="xs" c="dimmed" component="span">
-          {n}
-        </Text>
-      </Group>
-    </Tooltip>
-  )
-}
-
-/**
- * Save / Saved toggle for someone else's public list: it then sits under
- * Saved in the user's lists, as its owner keeps changing it.
- */
-function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
-  const { t } = useTranslation()
-  const queryClient = useQueryClient()
-  const toggle = useMutation({
-    // Signed out, a guest first, so saving a list needs no sign up.
-    meta: { startsGuest: true },
-    mutationFn: async () => {
-      if (list.following) await unfollowList(list.id)
-      else await followList(list.id)
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: listQueries.all() })
-    },
-  })
-  return (
-    <Button
-      size={size}
-      variant={list.following ? 'light' : 'filled'}
-      leftSection={<SaveToListIcon size={12} weight={list.following ? 'fill' : 'regular'} />}
-      loading={toggle.isPending}
-      onClick={(e: MouseEvent) => {
-        // Cards are links: saving from one must not open it.
-        e.preventDefault()
-        e.stopPropagation()
-        toggle.mutate()
-      }}
-    >
-      {list.following ? t('common.saved') : t('common.save')}
-    </Button>
-  )
-}
-
-export function ListCard({ list }: { list: TrickList }) {
-  // Built-in lists too: saving one keeps it under Saved in the user's lists.
-  const canFollow = !list.owned
-  return (
-    <Card padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
-      <Stack gap={4}>
-        <Group gap="xs" wrap="nowrap" justify="space-between">
-          <Group gap="xs" wrap="nowrap" miw={0}>
-            <ListIcon name={list.icon} />
-            <Text fw={500} truncate>
-              {list.name}
-            </Text>
-          </Group>
-          {list.completed ? doneMark : <VisibilityMark list={list} />}
-        </Group>
-        {list.description ? (
-          <Text size="xs" c="dimmed" lineClamp={2}>
-            {list.description}
-          </Text>
-        ) : null}
-        <Group gap="xs" justify="space-between" wrap="nowrap">
-          <Group gap="xs" wrap="nowrap" c="dimmed">
-            <Text size="xs" c="dimmed">
-              {listStats(list, true, false)}
-            </Text>
-            <ListReach list={list} />
-          </Group>
-          {canFollow ? <FollowButton list={list} size="compact-xs" /> : null}
-        </Group>
-        {list.goals.length > 0 ? (
-          <CompletionProgress
-            total={list.totalCompletion}
-            relative={list.relativeCompletion}
-            size="sm"
-            withLabel={false}
-          />
-        ) : null}
-      </Stack>
-    </Card>
-  )
 }
 
 export function ListGroup({
@@ -656,7 +504,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
           {/* An owner's own list gets its visibility on the Share button, and a
               built-in one says so in its credit below the title. */}
           {list.owned ? null : <VisibilityMark list={list} />}
-          {list.completed ? doneMark : null}
+          {list.completed ? <ListDoneMark /> : null}
         </>
       )}
       actions={(list) =>

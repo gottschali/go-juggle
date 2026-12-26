@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test'
 
 test('a post is reached from the home page, and its author from the post', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByText('Try a siteswap')).toBeVisible()
+  // What is further down the page comes once it is scrolled to, or a key is pressed.
+  await page.keyboard.press('End')
 
   const fromTheBlog = page.getByRole('region', { name: 'From the blog' })
   await fromTheBlog.getByRole('link', { name: 'All posts' }).click()

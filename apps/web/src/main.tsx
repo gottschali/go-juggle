@@ -13,7 +13,7 @@ import { theme } from './theme'
 import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { HTTPError } from 'ky'
-import { StrictMode, Suspense, lazy } from 'react'
+import { StrictMode, Suspense, lazy, startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { UrlStateProvider } from './lib/urlStateProvider'
@@ -45,6 +45,7 @@ import { lexiconHref } from './lib/routes'
 import { clearOldWasmCaches, reloadOnMissingChunk } from './lib/appUpdate'
 import { trackKeyboardInset } from './lib/keyboardInset'
 import { startPwaInstall } from './lib/pwaInstall'
+import { registerServiceWorker } from './lib/serviceWorker'
 import { reportMutationError } from './lib/notify'
 import { Toasts } from './components/lazyToasts'
 import { emitTourEvent } from './lib/tour'
@@ -174,46 +175,56 @@ reloadOnMissingChunk()
 // Every page reads who is signed in, and the home page shows only a loader
 // until it knows. index.html preloads the answer, so it is usually here by
 // now: render once it is, so the first render is the page itself, but wait
-// no longer than AUTH_WAIT_MS for a slow one.
-const AUTH_WAIT_MS = 200
+// no longer than AUTH_WAIT_MS for a slow one. Over the prerendered landing
+// page (landing.html) that can be longer: there is something to read, which
+// the loader would take away.
+const container = document.getElementById('root')!
+const AUTH_WAIT_MS = container.hasChildNodes() ? 3000 : 200
 const knowUser = Promise.race([
   queryClient.prefetchQuery(authQueries.me()),
   new Promise((resolve) => setTimeout(resolve, AUTH_WAIT_MS)),
 ])
 
 trackKeyboardInset()
-if (import.meta.env.PROD) startPwaInstall()
+if (import.meta.env.PROD) {
+  startPwaInstall()
+  registerServiceWorker()
+}
 
-const root = createRoot(document.getElementById('root')!)
+const root = createRoot(container)
+// As a transition the first render is done in short steps, between which the
+// page answers a tap, instead of in one that blocks a phone for a second.
 void knowUser.then(() =>
-  root.render(
-    <StrictMode>
-      <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={{
-          persister: queryPersister,
-          maxAge: PERSIST_MAX_AGE_MS,
-          buster: __APP_VERSION__,
-          dehydrateOptions: {
-            shouldDehydrateQuery: (query) =>
-              query.state.status === 'success' && isPersistedQuery(query.queryKey),
-          },
-        }}
-        onSuccess={() => void checkRestoredOwner(queryClient)}
-      >
-        <MantineProvider
-          theme={theme}
-          defaultColorScheme="auto"
-          cssVariablesResolver={cssVariablesResolver}
+  startTransition(() =>
+    root.render(
+      <StrictMode>
+        <PersistQueryClientProvider
+          client={queryClient}
+          persistOptions={{
+            persister: queryPersister,
+            maxAge: PERSIST_MAX_AGE_MS,
+            buster: __APP_VERSION__,
+            dehydrateOptions: {
+              shouldDehydrateQuery: (query) =>
+                query.state.status === 'success' && isPersistedQuery(query.queryKey),
+            },
+          }}
+          onSuccess={() => void checkRestoredOwner(queryClient)}
         >
-          <Suspense fallback={null}>
-            <Toasts />
-          </Suspense>
-          <ErrorBoundary>
-            <RouterProvider router={router} />
-          </ErrorBoundary>
-        </MantineProvider>
-      </PersistQueryClientProvider>
-    </StrictMode>,
+          <MantineProvider
+            theme={theme}
+            defaultColorScheme="auto"
+            cssVariablesResolver={cssVariablesResolver}
+          >
+            <Suspense fallback={null}>
+              <Toasts />
+            </Suspense>
+            <ErrorBoundary>
+              <RouterProvider router={router} />
+            </ErrorBoundary>
+          </MantineProvider>
+        </PersistQueryClientProvider>
+      </StrictMode>,
+    ),
   ),
 )

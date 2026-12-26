@@ -1,7 +1,9 @@
 import { Button, Divider, Modal, type ButtonProps } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { LoginForm, type LoginMode } from './LoginForm'
+import { LoginForm } from './lazyForms'
+import type { LoginMode } from './LoginForm'
+import { ModalSuspense } from './ModalSuspense'
 import { StartGuestButton } from './StartGuestButton'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
@@ -32,7 +34,9 @@ export function LoginButton({
         onClose={close}
         title={mode === 'register' ? t('account.joinGoJuggle') : t('common.logIn')}
       >
-        <LoginForm initialMode={mode} />
+        <ModalSuspense>
+          <LoginForm initialMode={mode} />
+        </ModalSuspense>
         <Divider my="sm" />
         <StartGuestButton
           label={t('account.continueAsGuest')}

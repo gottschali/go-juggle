@@ -14,10 +14,17 @@ type Story = StoryObj<typeof meta>
 
 /** A first visit: the pitch, a preview per section, and what Go Juggle leaves to other sites. */
 export const SignedOut: Story = {
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Create a free account' })).toBeVisible()
-    await expect(canvas.getByRole('heading', { name: "What it's not" })).toBeVisible()
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole('heading', { level: 1, name: 'Go Juggle' })).toBeVisible()
+    // The sections further down come as the page is scrolled, or with a key press.
+    await expect(
+      await canvas.findByText('Try a siteswap', undefined, { timeout: 10_000 }),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('heading', { name: "What it's not" })).toBeNull()
+    await userEvent.keyboard('{Tab}')
+    await expect(
+      await canvas.findByRole('heading', { name: "What it's not" }, { timeout: 10_000 }),
+    ).toBeVisible()
   },
 }
 
@@ -27,7 +34,9 @@ export const SignedIn: Story = {
     msw.use(signedIn)
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('heading', { name: 'Your practice' })).toBeVisible()
-    await expect(canvas.queryByRole('heading', { name: 'Go Juggle!' })).toBeNull()
+    await expect(
+      await canvas.findByRole('heading', { name: 'Your practice' }, { timeout: 10_000 }),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('heading', { name: 'Go Juggle' })).toBeNull()
   },
 }

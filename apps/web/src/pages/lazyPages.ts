@@ -5,8 +5,8 @@ import { lazy } from 'react'
  * out of the entry chunk: the admin tables and their charts, the Markdown
  * renderer and every bundled document, the profile, the not-found page. The
  * mini apps get the same treatment from the app registry (see
- * appRegistry.ts); the home page is the landing page, so it alone stays
- * eager.
+ * appRegistry.ts); the home page alone is eager, with only the landing
+ * page's first screen.
  *
  * They live here rather than in main.tsx because that file has no exports,
  * which is a thing components may not do (react-refresh).

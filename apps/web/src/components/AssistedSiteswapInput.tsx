@@ -75,7 +75,8 @@ export function AssistedSiteswapInput({
 
   const withinLimit = value.length <= maxAssistedPatternLength
   const assist = enabled && desktop && withinLimit
-  const offerCompletions = enabled && (desktop || keypadOpen) && dismissed !== value
+  // Only while the field is in use: working them out loads the wasm module.
+  const offerCompletions = enabled && ((desktop && focused) || keypadOpen) && dismissed !== value
   const typed = closersAfter ? value.slice(0, position) : value
   const completions = useSiteswapCompletions(typed, constraints, supports, offerCompletions)
   const matches = useMemo(

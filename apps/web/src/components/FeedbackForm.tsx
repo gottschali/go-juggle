@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Modal, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { isEmail, useForm } from '@mantine/form'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -12,7 +12,6 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { uuidv7 } from '../lib/uuid'
 import { useTranslation } from 'react-i18next'
 import { lowercaseFirst } from '../lib/translationText'
-import i18next from 'i18next'
 
 const MAX_MESSAGE = 5000
 
@@ -137,27 +136,5 @@ export function FeedbackSection() {
       </Text>
       <FeedbackForm />
     </Stack>
-  )
-}
-
-/**
- * FeedbackForm in a dialog: the one feedback dialog, opened from a menu's
- * "Suggest a change or report", or a beta mark's click.
- */
-export function FeedbackModal({
-  opened,
-  onClose,
-  title = i18next.t('errors.sendFeedback'),
-  trick,
-}: {
-  opened: boolean
-  onClose: () => void
-  title?: string
-  trick?: Pick<Trick, 'id' | 'name' | 'siteswap'>
-}) {
-  return (
-    <Modal opened={opened} title={title} onClose={onClose}>
-      <FeedbackForm trick={trick} />
-    </Modal>
   )
 }

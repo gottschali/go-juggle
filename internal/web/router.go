@@ -3,6 +3,7 @@ package web
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -238,11 +239,43 @@ func serveApp(files http.FileSystem) http.Handler {
 			}
 			return
 		}
+		if path == "/" && !hasSession(r) && isFile(files, landingPage) {
+			if err := serveLandingPage(w, files); err != nil {
+				http.Error(w, "could not read the app", http.StatusInternalServerError)
+			}
+			return
+		}
 		// The directory, not /index.html: http.FileServer redirects that to "/".
 		index := r.Clone(r.Context())
 		index.URL.Path, index.URL.RawPath = "/", ""
 		server.ServeHTTP(w, index)
 	})
+}
+
+// landingPage is index.html with the landing page's first screen prerendered
+// into it (the landingPage plugin in apps/web/vite.config.ts), so a first
+// visit has something to read before the app's code arrives.
+const landingPage = "/landing.html"
+
+// hasSession is whether the request carries a session cookie, valid or not:
+// its visitor gets a home of their own at "/", not the landing page.
+func hasSession(r *http.Request) bool {
+	cookie, err := r.Cookie(sessionCookieName)
+	return err == nil && cookie.Value != ""
+}
+
+// serveLandingPage writes landingPage without a Last-Modified date or ETag:
+// the same URL is index.html once signed in, and a browser revalidating one
+// must not be told to keep the other.
+func serveLandingPage(w http.ResponseWriter, files http.FileSystem) error {
+	f, err := files.Open(landingPage)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, err = io.Copy(w, f)
+	return err
 }
 
 // serveFiles serves the files in files at their paths, and a directory as

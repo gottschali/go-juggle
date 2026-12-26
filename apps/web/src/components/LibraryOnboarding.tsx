@@ -4,7 +4,7 @@ import { trickQueries, defaultCommunityFilters } from '../api/tricks'
 import { UploadIcon } from '../icons'
 import { CommunityBasicsButton } from './CommunityBasicsButton'
 import stretched from './StretchedLink.module.css'
-import { TrickCard } from './TrickTable'
+import { TrickCard } from './TrickCard'
 import { useTranslation } from 'react-i18next'
 import { lowercaseFirst } from '../lib/translationText'
 
