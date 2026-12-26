@@ -9,18 +9,20 @@ import {
   useCombobox,
   type TextInputProps,
 } from '@mantine/core'
-import { useLocalStorage, useMediaQuery } from '@mantine/hooks'
+import { useClickOutside, useLocalStorage, useMediaQuery } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { media } from '../breakpoints'
 import { KeyboardIcon } from '../icons'
 import type { PatternFeature } from '../lib/patternFeatures'
+import { notifyFailure } from '../lib/notify'
 import {
   matchingCompletions,
   maxAssistedPatternLength,
   type SiteswapConstraints,
 } from '../lib/siteswapCompletions'
 import { useSiteswapCompletions } from '../hooks/useSiteswapCompletions'
+import { rowsOnOneLine } from '../lib/siteswapNotation'
 import { fractionBackspace, fractionDigit } from '../lib/typedFractions'
 import { SiteswapKeypad } from './SiteswapKeypad'
 import styles from './AssistedSiteswapInput.module.css'
@@ -60,16 +62,29 @@ export function AssistedSiteswapInput({
     key: 'siteswap-typing-assistance',
     defaultValue: true,
   })
-  const [keypadOpen, setKeypadOpen] = useState(keypadInitiallyOpen)
+  const [keyboard, setKeyboard] = useState<'default' | 'siteswap' | 'system'>(
+    keypadInitiallyOpen ? 'siteswap' : 'default',
+  )
   const [focused, setFocused] = useState(false)
   const [position, setPosition] = useState(value.length)
   // Whether all after the caret are closing marks the shortcuts put in, as
   // ( puts in ,) and < puts in |>: then what comes before is completed.
   const [closersAfter, setClosersAfter] = useState(false)
   const [dismissed, setDismissed] = useState<string | null>(null)
-  const desktop = !useMediaQuery(media.coarsePointer)
+  const mobile = useMediaQuery(media.coarsePointer, undefined, { getInitialValueInEffect: false })
+  const desktop = !mobile
+  const editable = !inputProps.disabled && !inputProps.readOnly
+  const keypadOpen = editable && keyboard === 'siteswap'
+  const docked = mobile && keypadOpen
   const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() })
   const input = useRef<HTMLInputElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const fieldArea = useClickOutside<HTMLDivElement>(
+    () => setKeyboard('default'),
+    null,
+    undefined,
+    docked,
+  )
   const caret = useRef<number | null>(null)
   const auto = useRef({ value, positions: [] as number[] })
 
@@ -85,7 +100,7 @@ export function AssistedSiteswapInput({
   )
   // Until what was typed is a pattern, the best ending shows inline and the
   // others in a list below. After, they wait to be asked for, with Down. On
-  // a touch screen, with no Tab to take it, there is only the list.
+  // a touch screen, completions are buttons in the keypad panel.
   const finishing = !completions.complete
   const ghost =
     desktop && focused && finishing && position === value.length
@@ -96,6 +111,13 @@ export function AssistedSiteswapInput({
   useEffect(() => {
     if (listOnItsOwn && !combobox.dropdownOpened) combobox.openDropdown()
   }, [listOnItsOwn, matches, combobox])
+
+  useLayoutEffect(() => {
+    if (docked && panel.current && input.current) {
+      if (input.current.getBoundingClientRect().bottom > panel.current.getBoundingClientRect().top)
+        input.current.scrollIntoView({ block: 'start' })
+    }
+  }, [docked])
 
   useLayoutEffect(() => {
     if (auto.current.value !== value) auto.current = { value, positions: [] }
@@ -220,6 +242,38 @@ export function AssistedSiteswapInput({
     return [start, input.current?.selectionEnd ?? start] as const
   }
 
+  function showSystemKeyboard() {
+    const field = input.current
+    if (!field) return
+    // Refocus during the tap so iOS can show the software keyboard.
+    const [start, end] = selection()
+    field.blur()
+    field.inputMode = 'text'
+    setKeyboard('system')
+    field.focus()
+    field.setSelectionRange(start, end)
+    track(start, value)
+  }
+
+  function closeKeypad() {
+    setKeyboard('default')
+    if (input.current) {
+      if (desktop) input.current.inputMode = 'text'
+      input.current.focus({ preventScroll: mobile })
+    }
+  }
+
+  async function pastePattern() {
+    const [start, end] = selection()
+    try {
+      const text = rowsOnOneLine(await navigator.clipboard.readText()).replace(/[\r\n]/g, '')
+      // A platform paste prompt can outlast the field or the value being edited.
+      if (text && panel.current && input.current?.value === value) replace(start, end, text)
+    } catch (error) {
+      void notifyFailure(error, t('siteswap.input.pastePatternFailed'))
+    }
+  }
+
   const keypad = (
     <SiteswapKeypad
       prefix={withinLimit ? value.slice(0, position) : null}
@@ -228,7 +282,7 @@ export function AssistedSiteswapInput({
       autocomplete={enabled}
       suggestionsOpen={combobox.dropdownOpened}
       onShowSuggestions={
-        matches.length
+        desktop && matches.length
           ? () => {
               input.current?.focus()
               combobox.openDropdown()
@@ -257,13 +311,9 @@ export function AssistedSiteswapInput({
         else replace(start, end, '')
       }}
       onClear={() => replace(0, value.length, '')}
-      onClose={() => {
-        setKeypadOpen(false)
-        if (input.current) {
-          input.current.inputMode = 'text'
-          input.current.focus()
-        }
-      }}
+      onPaste={docked ? pastePattern : undefined}
+      onSystemKeyboard={docked ? showSystemKeyboard : undefined}
+      onClose={closeKeypad}
     />
   )
 
@@ -275,10 +325,24 @@ export function AssistedSiteswapInput({
       autoComplete="off"
       autoCapitalize="off"
       spellCheck={false}
-      inputMode={keypadOpen ? 'none' : undefined}
+      inputMode={
+        keypadOpen || (mobile && keyboard !== 'system' && editable)
+          ? 'none'
+          : keyboard === 'system'
+            ? 'text'
+            : undefined
+      }
+      data-touch={mobile || undefined}
       classNames={{ input: styles.input }}
       inputContainer={(children) => (
-        <div className={styles.overlay}>
+        <div
+          ref={fieldArea}
+          className={styles.overlay}
+          onBlur={(event) => {
+            if (docked && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+              setKeyboard('default')
+          }}
+        >
           {children}
           {ghost && (
             <span className={styles.ghost} aria-hidden="true">
@@ -289,20 +353,52 @@ export function AssistedSiteswapInput({
               </Kbd>
             </span>
           )}
-          {/* The keypad opens under the field, over what follows it. */}
-          <Popover
-            opened={keypadOpen}
-            position="bottom-start"
-            withRoles={false}
-            closeOnClickOutside={false}
-            closeOnEscape={false}
-            width="min(22rem, calc(100vw - 2rem))"
-          >
-            <Popover.Target>
-              <span className={styles.keypadAnchor} />
-            </Popover.Target>
-            <Popover.Dropdown p="xs">{keypad}</Popover.Dropdown>
-          </Popover>
+          {desktop ? (
+            <Popover
+              opened={keypadOpen}
+              position="bottom-start"
+              withRoles={false}
+              closeOnClickOutside={false}
+              closeOnEscape={false}
+              width="min(22rem, calc(100vw - 2rem))"
+            >
+              <Popover.Target>
+                <span className={styles.keypadAnchor} />
+              </Popover.Target>
+              <Popover.Dropdown p="xs">{keypad}</Popover.Dropdown>
+            </Popover>
+          ) : (
+            docked && (
+              <div ref={panel} className={styles.panel}>
+                <div className={styles.panelContent}>
+                  {enabled && withinLimit && (
+                    <div
+                      className={styles.completions}
+                      role={matches.length ? 'group' : undefined}
+                      aria-label={
+                        matches.length ? t('siteswap.input.siteswapSuggestions') : undefined
+                      }
+                    >
+                      {matches.slice(0, 3).map((pattern) => (
+                        <button
+                          key={pattern}
+                          type="button"
+                          className={styles.completion}
+                          onClick={() => {
+                            input.current?.focus({ preventScroll: true })
+                            replace(0, value.length, pattern)
+                          }}
+                        >
+                          {pattern}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {keypad}
+                </div>
+              </div>
+            )
+          )}
         </div>
       )}
       // the field's own icons, then the keypad button
@@ -320,9 +416,14 @@ export function AssistedSiteswapInput({
                 keypadOpen ? t('siteswap.input.closeKeypad') : t('siteswap.input.openKeypad')
               }
               aria-expanded={keypadOpen}
+              disabled={!editable}
               onClick={() => {
-                if (!keypadOpen) input.current?.blur()
-                setKeypadOpen(!keypadOpen)
+                if (mobile && keypadOpen) {
+                  closeKeypad()
+                } else {
+                  if (!keypadOpen) input.current?.blur()
+                  setKeyboard(keypadOpen ? 'default' : 'siteswap')
+                }
               }}
             >
               <KeyboardIcon size={16} />
@@ -331,6 +432,11 @@ export function AssistedSiteswapInput({
         </Group>
       }
       onChange={(event) => handleChange(event.currentTarget, event.nativeEvent as InputEvent)}
+      onClick={(event) => {
+        inputProps.onClick?.(event)
+        if (mobile && editable && keyboard === 'default' && !event.defaultPrevented)
+          setKeyboard('siteswap')
+      }}
       onFocus={(event) => {
         setFocused(true)
         track(event.currentTarget.selectionStart ?? value.length, value)
@@ -338,6 +444,7 @@ export function AssistedSiteswapInput({
       }}
       onBlur={(event) => {
         setFocused(false)
+        if (mobile && keyboard === 'system') setKeyboard('default')
         combobox.closeDropdown()
         inputProps.onBlur?.(event)
       }}
@@ -345,6 +452,12 @@ export function AssistedSiteswapInput({
         track(event.currentTarget.selectionStart ?? value.length, value)
       }}
       onKeyDown={(event) => {
+        if (docked && event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          closeKeypad()
+          return
+        }
         handleKey(event)
         // Enter on a chosen suggestion takes it, and is not the field's own Enter.
         const choosing =
@@ -355,6 +468,8 @@ export function AssistedSiteswapInput({
       }}
     />
   )
+
+  if (mobile) return field
 
   return (
     <Combobox

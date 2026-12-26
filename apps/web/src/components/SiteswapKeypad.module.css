@@ -26,7 +26,6 @@
   cursor: default;
 }
 
-
 .content {
   display: grid;
   gap: var(--mantine-spacing-xs);
@@ -50,6 +49,18 @@
 
 .fractions {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+[data-docked='true'] .content {
+  gap: 6px;
+}
+
+[data-docked='true'] .heights {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+[data-docked='true'] .symbols {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
 }
 
 .actions,
