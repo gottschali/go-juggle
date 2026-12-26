@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 // The mannequin's hands have fingers in the mesh but no bones for them: the
 // whole hand is one rigid piece. This gives each hand a few, so a hand can
-// close around a ball: a chain of two for the four fingers together and one
+// close around a ball or a handle: a chain of three for each finger and one
 // of two for the thumb, with the hand's vertices re-weighted onto them. It
 // is written for this model's hands (a hanging hand's fingers point down -y,
 // its palm faces the body, its thumb is on the +z side, the joints sit where
@@ -11,13 +11,44 @@ import * as THREE from 'three'
 // and mirror for the left hand.
 
 /** Joint offsets from the wrist bone, for the right hand (model's x < 0): x outward, y down, z forward. */
-const JOINTS = {
-  fingers: [new THREE.Vector3(-0.066, -0.102, 0.016), new THREE.Vector3(-0.066, -0.152, 0.016)],
-  thumb: [new THREE.Vector3(-0.006, -0.047, 0.076), new THREE.Vector3(-0.006, -0.102, 0.076)],
+const FINGER_Z = [0.061, 0.033, 0.003, -0.025] // the middle of each finger, index to little
+const FINGER_JOINTS = FINGER_Z.map((z) =>
+  [-0.102, -0.152, -0.182].map((y) => new THREE.Vector3(-0.066, y, z)),
+)
+const THUMB_JOINTS = [
+  new THREE.Vector3(-0.006, -0.047, 0.076),
+  new THREE.Vector3(-0.006, -0.102, 0.076),
+]
+
+/** Closed-fist bend of each joint, radians (the thumb's bends less): what cups a ball. */
+export const CURL = { finger: [1.1, 1.3, 0], thumb: [0.12, 0.2] }
+
+/**
+ * The hand closed round a club's handle lying diagonally across it
+ * (animator-core's HANDLE_ANGLE), radians, as a juggler holds one: the
+ * thumb and the index finger reach along the handle toward the body, on
+ * either side of it, and the other three close round it. `bend` closes each
+ * joint, `aslant` tips the way it bends toward the thumb, over the handle
+ * rather than beside it, and `aside` swings the first joint toward the
+ * little finger (negative: out along the handle).
+ */
+interface DigitCurl {
+  bend: number[]
+  aslant: number
+  aside: number
+}
+export const HANDLE_CURL: { fingers: DigitCurl[]; thumb: DigitCurl } = {
+  fingers: [
+    { bend: [-0.15, 0.05, 0.1], aslant: 0.3, aside: -0.6 },
+    { bend: [0.75, 1.4, 1.0], aslant: 0.5, aside: -0.05 },
+    { bend: [0.85, 1.45, 1.0], aslant: 0.5, aside: 0 },
+    { bend: [0.95, 1.5, 1.0], aslant: 0.5, aside: 0 },
+  ],
+  thumb: { bend: [-0.22, -0.08], aslant: 0, aside: -0.42 },
 }
 
-/** Closed-fist bend of each joint, radians (the thumb's bends less). */
-export const CURL = { fingers: [1.1, 1.3], thumb: [0.12, 0.2] }
+/** Where a held handle's middle is, from the wrist: between the thumb and the fingers' roots. */
+export const HANDLE_AT = new THREE.Vector3(-0.031, -0.08, 0.025)
 
 /** How wide, in metres, the blend between two bones' weights is. */
 const BLEND = 0.012
@@ -27,13 +58,14 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t)
 }
 
+/** How a hand is closed: how far, 0 open to 1 closed, and round what, 0 a ball to 1 a handle. */
+export interface HandGrip {
+  curl: number
+  handle: number
+}
+
 export interface HandFingers {
-  fingers: [THREE.Bone, THREE.Bone]
-  thumb: [THREE.Bone, THREE.Bone]
-  /** The bend axis (in the hand's frame, which the finger bones share) and the direction that closes the hand. */
-  axis: THREE.Vector3
-  /** Closes the hand by `amount`, 0 open to 1 fist. */
-  curl(amount: number): void
+  close(grip: HandGrip): void
 }
 
 /**
@@ -83,10 +115,15 @@ export function addFingers(
       inverses.push(inv)
       return { bone: b, world, index: bones.length - 1 }
     }
-    const f1 = make(`${hand.name}F1`, JOINTS.fingers[0], hand)
-    const f2 = make(`${hand.name}F2`, JOINTS.fingers[1], f1.bone)
-    const t1 = make(`${hand.name}T1`, JOINTS.thumb[0], hand)
-    const t2 = make(`${hand.name}T2`, JOINTS.thumb[1], t1.bone)
+    const chain = (name: string, joints: THREE.Vector3[]) => {
+      const made: ReturnType<typeof make>[] = []
+      joints.forEach((at, n) =>
+        made.push(make(`${hand.name}${name}${n + 1}`, at, made[n - 1]?.bone ?? hand)),
+      )
+      return made
+    }
+    const fingers = FINGER_JOINTS.map((joints, n) => chain(`F${n + 1}`, joints))
+    const thumb = chain('T', THUMB_JOINTS)
 
     // Which of the hand's vertices belong to the fingers and which to the
     // thumb, from where they are along the hand and across it.
@@ -107,19 +144,24 @@ export function addFingers(
       const down = handPos.y - v.y // how far below the wrist
       const outward = (handPos.x - v.x) * mirror // how far out from the body side
       // The thumb: forward of the fingers (z), on the palm side of them (x), below its base.
-      const thumbness =
-        smooth((v.z - (handPos.z + 0.047)) / 0.015) * smooth((0.035 - outward) / 0.01)
-      const g = thumbness > 0.5 ? JOINTS.thumb : JOINTS.fingers
-      const [a, b] = thumbness > 0.5 ? [t1, t2] : [f1, f2]
-      const s1 = smooth((down - (-g[0].y - BLEND)) / (2 * BLEND))
-      const s2 = smooth((down - (-g[1].y - BLEND)) / (2 * BLEND))
-      // Hand keeps what is above the first joint; the first segment what is
-      // between the joints; the second what is beyond.
-      const parts: [number, number][] = [
-        [handIndex, w * (1 - s1)],
-        [a.index, w * s1 * (1 - s2)],
-        [b.index, w * s1 * s2],
-      ]
+      let thumbness = smooth((v.z - (handPos.z + 0.047)) / 0.015) * smooth((0.035 - outward) / 0.01)
+      // Past the palm the two are apart, and nothing belongs to both.
+      if (down > -FINGER_JOINTS[0][0].y - BLEND) thumbness = Math.round(thumbness)
+      // The finger is the nearest across the hand.
+      const off = FINGER_Z.map((z) => Math.abs(v.z - handPos.z - z))
+      const finger = off.indexOf(Math.min(...off))
+      const [joints, segments] =
+        thumbness > 0 ? [THUMB_JOINTS, thumb] : [FINGER_JOINTS[finger], fingers[finger]]
+      // Hand keeps what is above the first joint; each segment what is
+      // between its joint and the next; the last what is beyond.
+      const past = joints.map((g) => smooth((down - (-g.y - BLEND)) / (2 * BLEND)))
+      // Where the thumb runs into the palm it moves with both.
+      let reach = w * (thumbness || 1)
+      const parts: [number, number][] = [[handIndex, w - reach * past[0]]]
+      segments.forEach(({ index }, n) => {
+        reach *= past[n]
+        parts.push([index, reach * (1 - (past[n + 1] ?? 0))])
+      })
       // Replace the hand's slot with these, in the slots the mesh has free or zero.
       const free: number[] = []
       for (let k = 0; k < 4; k++) if (k === slot || wgt.getComponent(i, k) < 1e-6) free.push(k)
@@ -137,21 +179,41 @@ export function addFingers(
       })
     }
 
-    // Bending about the world z axis (across the hand) in the hand's frame;
-    // positive closes a right hand's fingers toward the body.
-    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(handQuat.clone().invert())
-    const bend = (b: THREE.Bone, angle: number) =>
-      b.quaternion.setFromAxisAngle(axis, mirror * angle)
+    // The hand's axes in its own frame, which the finger bones share: bending
+    // about the world z axis (across the hand), positive closing a right
+    // hand's fingers toward the body, and swinging the thumb over the palm
+    // about the world x axis.
+    const toHand = handQuat.clone().invert()
+    const bendAxis = new THREE.Vector3(0, 0, 1).applyQuaternion(toHand)
+    const acrossAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(toHand)
+    const axis = new THREE.Vector3()
+    const swing = new THREE.Quaternion()
+    // Closes a digit `curl` of the way to its pose round a ball (its bends) or
+    // a handle, or between the two.
+    const close = (
+      segments: { bone: THREE.Bone }[],
+      ball: number[],
+      grip: DigitCurl,
+      curl: number,
+      handle: number,
+    ) => {
+      axis.copy(bendAxis).applyAxisAngle(acrossAxis, handle * grip.aslant)
+      segments.forEach(({ bone }, n) => {
+        const angle = curl * THREE.MathUtils.lerp(ball[n], grip.bend[n], handle)
+        bone.quaternion.setFromAxisAngle(axis, mirror * angle)
+        if (n === 0)
+          bone.quaternion.premultiply(
+            swing.setFromAxisAngle(acrossAxis, curl * handle * grip.aside),
+          )
+      })
+    }
     out.push({
-      fingers: [f1.bone, f2.bone],
-      thumb: [t1.bone, t2.bone],
-      axis,
-      curl(amount) {
-        const c = Math.min(1, Math.max(0, amount))
-        bend(f1.bone, c * CURL.fingers[0])
-        bend(f2.bone, c * CURL.fingers[1])
-        bend(t1.bone, c * CURL.thumb[0])
-        bend(t2.bone, c * CURL.thumb[1])
+      close({ curl, handle }) {
+        const c = THREE.MathUtils.clamp(curl, 0, 1)
+        fingers.forEach((segments, f) =>
+          close(segments, CURL.finger, HANDLE_CURL.fingers[f], c, handle),
+        )
+        close(thumb, CURL.thumb, HANDLE_CURL.thumb, c, handle)
       },
     })
   }
