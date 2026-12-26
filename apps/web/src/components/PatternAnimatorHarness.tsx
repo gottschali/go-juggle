@@ -161,6 +161,7 @@ import {
   AVATAR_URL,
   choreographyChoices,
   cleanModifiers,
+  animatorPropKind,
   fromTrickAnimation,
   movementOf,
   notationKey,
@@ -1398,11 +1399,18 @@ export default function PatternAnimatorHarness({ review }: { review?: AnimatorRe
                     <Text size="sm">
                       <Trans
                         i18nKey="practice.animationBar.animating"
-                        values={{ trick: trickLabel(trick) }}
+                        values={{ trick: trickLabel(trick, animatorPropKind(propType)) }}
                         components={{
                           trick: (
-                            <Anchor component={Link} to={trickHref(trick.id)}>
-                              {trickLabel(trick)}
+                            <Anchor
+                              component={Link}
+                              to={trickHref(
+                                trick.id,
+                                undefined,
+                                trick.prop ? undefined : animatorPropKind(propType),
+                              )}
+                            >
+                              {trickLabel(trick, animatorPropKind(propType))}
                             </Anchor>
                           ),
                         }}

@@ -15,9 +15,9 @@ const meta = {
   tags: ['ai-generated'],
   args: {
     session: runningSession,
-    trickNames: new Map([
-      [millsMess.id, "Mills' Mess"],
-      [cascade.id, 'Cascade'],
+    tricks: new Map([
+      [millsMess.id, millsMess],
+      [cascade.id, cascade],
     ]),
   },
 } satisfies Meta<typeof SessionlessLogs>

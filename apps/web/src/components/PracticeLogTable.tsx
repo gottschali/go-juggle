@@ -286,12 +286,15 @@ export function PracticeLogTable({
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
-  const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
+  const tricks = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, s.trick]))
   const logs = logsQuery.data ?? []
   // Without the count, a full page may have another after it.
   const atLeast =
     (currentPage - 1) * pageSize + Math.max(1, logs.length + (logs.length === pageSize ? 1 : 0))
-  const nameOf = (l: PracticeLog) => trickNames.get(l.trickId) ?? 'Trick'
+  const nameOf = (l: PracticeLog) => {
+    const trick = tricks.get(l.trickId)
+    return trick ? trickLabel(trick, l.prop) : 'Trick'
+  }
 
   if (logsQuery.isLoading) return <Loader />
   return (

@@ -42,7 +42,7 @@ export function ActivityDay({
     enabled: Boolean(day && day.logs > 0),
   })
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
-  const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
+  const tricks = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, s.trick]))
   const logs = (logsQuery.data ?? []).filter((l) => new Date(l.performedAt) >= start).reverse()
 
   const title = date.toLocaleDateString(undefined, {
@@ -106,32 +106,35 @@ export function ActivityDay({
         ) : (
           <Table verticalSpacing={2} withRowBorders={false}>
             <Table.Tbody>
-              {logs.map((l) => (
-                <Table.Tr key={l.id}>
-                  <Table.Td w={70}>
-                    {l.sessionId ? (
-                      <Anchor component={Link} to={sessionHref(l.sessionId)} size="xs" c="dimmed">
-                        {new Date(l.performedAt).toLocaleTimeString([], { timeStyle: 'short' })}
+              {logs.map((l) => {
+                const trick = tricks.get(l.trickId)
+                return (
+                  <Table.Tr key={l.id}>
+                    <Table.Td w={70}>
+                      {l.sessionId ? (
+                        <Anchor component={Link} to={sessionHref(l.sessionId)} size="xs" c="dimmed">
+                          {new Date(l.performedAt).toLocaleTimeString([], { timeStyle: 'short' })}
+                        </Anchor>
+                      ) : (
+                        <Text size="xs" c="dimmed">
+                          {new Date(l.performedAt).toLocaleTimeString([], { timeStyle: 'short' })}
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Anchor component={Link} to={trickHref(l.trickId)} size="sm">
+                        {trick ? trickLabel(trick, l.prop) : noun('trick', 1, 'title')}
                       </Anchor>
-                    ) : (
-                      <Text size="xs" c="dimmed">
-                        {new Date(l.performedAt).toLocaleTimeString([], { timeStyle: 'short' })}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Anchor component={Link} to={trickHref(l.trickId)} size="sm">
-                      {trickNames.get(l.trickId) ?? noun('trick', 1, 'title')}
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap={6} wrap="nowrap">
-                      <Text size="sm">{formatLogValue(l)}</Text>
-                      {l.side ? <HandSideLabel side={l.side} /> : null}
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
+                    </Table.Td>
+                    <Table.Td>
+                      <Group gap={6} wrap="nowrap">
+                        <Text size="sm">{formatLogValue(l)}</Text>
+                        {l.side ? <HandSideLabel side={l.side} /> : null}
+                      </Group>
+                    </Table.Td>
+                  </Table.Tr>
+                )
+              })}
             </Table.Tbody>
           </Table>
         )}
