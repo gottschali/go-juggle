@@ -1,8 +1,7 @@
 import { Box, Tooltip, type TooltipProps } from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
 import { cloneElement, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { media } from '../breakpoints'
+import { useCoarsePointer } from '../hooks/useCoarsePointer'
 import { withShortcut } from '../lib/translationText'
 
 /** The keys `aria-keyshortcuts` names otherwise than a keyboard writes them. */
@@ -46,7 +45,7 @@ export function ShortcutHint({
   children: ReactElement<{ 'aria-keyshortcuts'?: string; children?: ReactNode }>
 }) {
   const { i18n } = useTranslation()
-  const touch = useMediaQuery(media.coarsePointer)
+  const touch = useCoarsePointer()
   const keys = typeof shortcut === 'string' ? [shortcut] : shortcut
   const legend = keys.reduce((shortest, key) => (key.length < shortest.length ? key : shortest))
   const own = children.props.children

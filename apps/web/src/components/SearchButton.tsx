@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
  */
 export function SearchButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation()
-  const os = useOs()
+  const os = useOs({ getValueInEffect: false })
   const mac = os === 'macos' || os === 'ios'
   return (
     <UnstyledButton
