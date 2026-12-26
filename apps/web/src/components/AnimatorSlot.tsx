@@ -205,6 +205,11 @@ export function AnimatorSlot({
     if (start !== undefined && !reduced) setPlaying(true)
   }
   const { ref: stageRef, entry } = useIntersection<HTMLDivElement>({ threshold: 0.6 })
+  // Creating a WebGL context for every edit blocks the info panel even when
+  // the animator is below the fold. Keep it mounted after the first visit
+  // so scrolling away and back preserves playback.
+  const [hasBeenVisible, setHasBeenVisible] = useState(false)
+  if (entry?.isIntersecting && !hasBeenVisible) setHasBeenVisible(true)
   const [resting, setResting] = useState(false)
   const [metronome, setMetronome] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -243,28 +248,30 @@ export function AnimatorSlot({
 
       <ExperimentalRibbon>
         <Box ref={stageRef} className={classes.stage} h={STAGE_HEIGHT}>
-          <PatternAnimator
-            key={pattern}
-            figureUrl={AVATAR_URL}
-            pattern={pattern}
-            preset={preset}
-            modifiers={settings.modifiers}
-            dwellPct={settings.dwellPct}
-            tempo={settings.tempo}
-            speed={settings.speed}
-            playing={playing}
-            start={entry?.isIntersecting ? start : undefined}
-            entry={withEntry}
-            onStartRest={setResting}
-            layers={LAYERS}
-            prop={prop}
-            palette={animatorPalette}
-            overlay={false}
-            background={bodyColor}
-            dark={colorScheme === 'dark'}
-            onError={setError}
-            onThrows={metronome ? handTick : undefined}
-          />
+          {hasBeenVisible && (
+            <PatternAnimator
+              key={pattern}
+              figureUrl={AVATAR_URL}
+              pattern={pattern}
+              preset={preset}
+              modifiers={settings.modifiers}
+              dwellPct={settings.dwellPct}
+              tempo={settings.tempo}
+              speed={settings.speed}
+              playing={playing}
+              start={entry?.isIntersecting ? start : undefined}
+              entry={withEntry}
+              onStartRest={setResting}
+              layers={LAYERS}
+              prop={prop}
+              palette={animatorPalette}
+              overlay={false}
+              background={bodyColor}
+              dark={colorScheme === 'dark'}
+              onError={setError}
+              onThrows={metronome ? handTick : undefined}
+            />
+          )}
           {resting ? (
             <Text className={classes.go} aria-hidden>
               {t('animator.go')}
