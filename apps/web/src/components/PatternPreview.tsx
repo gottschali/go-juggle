@@ -1,5 +1,5 @@
 import { allThrownBy, atRest } from '@gojuggle/animator-core'
-import type { PropType } from '@gojuggle/animator-three'
+import type { PropType, Spin } from '@gojuggle/animator-three'
 import { Box, Flex } from '@mantine/core'
 import { useIntersection } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -95,13 +95,15 @@ interface Running {
   startOnly?: boolean
   /** Called once every ball of the start has been thrown. */
   onStarted?: () => void
+  /** How the clubs turn, null for the default. */
+  spin: Spin | null
   /** The "Go!" shown as a start begins. */
   go: SVGTextElement | null
 }
 
 /** Draws a preview at the page's time `now` (ms), or its still. */
 function draw(running: Running, now: number | 'still') {
-  const { model, prop, props, hands, arms, frame, spins, startedAt } = running
+  const { model, prop, props, hands, arms, frame, spins, spin, startedAt } = running
   const seconds = now === 'still' ? STILL_SECONDS : (SPEED * now) / 1000
   // a frame's time can be a little before the press that started it
   const start =
@@ -118,7 +120,7 @@ function draw(running: Running, now: number | 'still') {
   }
   running.go?.setAttribute('visibility', start && atRest(start) ? 'visible' : 'hidden')
   sampleFrame(model, seconds, frame, start)
-  if (prop === 'club') sampleSpins(model, seconds, spins, start)
+  if (prop === 'club') sampleSpins(model, seconds, spins, start, spin)
   props.forEach((el, i) => {
     const [x, y] = [frame[2 * i].toFixed(1), frame[2 * i + 1].toFixed(1)]
     if (prop === 'ball') {
@@ -259,6 +261,7 @@ export function PatternPreview({
       arms: [...svg.querySelectorAll<SVGPolylineElement>('polyline[data-arm]')],
       frame: new Float64Array(2 * (model.orbits.length + 2)),
       spins: new Float64Array(model.orbits.length),
+      spin: motion?.spin ?? null,
       go: svg.querySelector('[data-go]'),
       ...(start !== undefined && {
         startedAt: started.current!.at,
@@ -273,7 +276,7 @@ export function PatternPreview({
     return () => {
       running.delete(r)
     }
-  }, [model, prop, figure, visible, playing, reduced, start])
+  }, [model, prop, figure, visible, playing, reduced, start, motion?.spin])
 
   // Nothing to draw: give the space back rather than hold it empty.
   if (model === null) return null

@@ -37,6 +37,7 @@ describe('animator settings in a URL', () => {
       tempo: 3.5,
       speed: 1.25,
       prop: 'club' as const,
+      spin: { orient: '-z' as const, axis: 'x' as const, reverse: true, turns: 2.5 },
       style: { multiplex: 'side' as const, throw: 'claw' as const, catch: 'normal' as const },
       throwStyles: {
         '0.1': { multiplex: 'stacked' as const },
@@ -235,6 +236,21 @@ describe("a trick's stored animation", () => {
     expect(fromTrickAnimation({ prop: 'ring' }, 'clubs').prop).toBe('ring')
     // Balls for a diabolo trick: the animator draws no diabolos.
     expect(fromTrickAnimation(null, 'diabolo').prop).toBe(ANIMATOR_DEFAULTS.prop)
+  })
+
+  it('keeps how the prop spins, in storage and in a link', () => {
+    const doubles: TrickAnimation = { spin: { orient: '+z', axis: 'x', turns: 2 } }
+    const s = fromTrickAnimation(doubles, 'clubs')
+    expect(s).toEqual({ ...ANIMATOR_DEFAULTS, prop: 'club', spin: doubles.spin })
+    expect(toTrickAnimation(s, 'clubs')).toEqual(doubles)
+    const params = new URLSearchParams()
+    writeAnimatorSettings(params, s)
+    expect(readAnimatorSettings(params)).toEqual(s)
+    expect(readAnimatorSettings(new URLSearchParams({ spin: '{"orient":"up"}' })).spin).toBeNull()
+    // automatic turns are what leaving them out means
+    expect(
+      toTrickAnimation({ ...ANIMATOR_DEFAULTS, spin: { orient: '+z', axis: 'x', turns: 'auto' } }),
+    ).toEqual({ spin: { orient: '+z', axis: 'x' } })
   })
 
   it('leaves a preset the animator no longer has at the default', () => {

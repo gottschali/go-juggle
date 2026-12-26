@@ -11,7 +11,9 @@ import type { AnimatorSettings } from './animatorSettings'
 export type PreviewMotion = Pick<
   AnimatorSettings,
   'preset' | 'modifiers' | 'choreo' | 'style' | 'throwStyles' | 'rules' | 'dwellPct' | 'tempo'
->
+> &
+  // drawn, not built: only the clubs' turns read it
+  Partial<Pick<AnimatorSettings, 'spin'>>
 
 // Room below the lowest ball for the hand drawn under it, in ball radii
 // (PatternPreview draws the hand 1.1 radii down, 0.3 thick either way).

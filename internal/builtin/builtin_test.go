@@ -363,11 +363,11 @@ func TestSeedStoresVariationsOnTheirBase(t *testing.T) {
 	want := countVariations()
 	require.Positive(t, want)
 
-	// As a seed before version 10 left it: every variation stored on the
-	// variation, pointing at its base. Cherry Picker's has also been added
-	// the right way round since.
+	// As a seed before version 10 left it: every Library of Juggling variation
+	// stored on the variation, pointing at its base. Cherry Picker's has also
+	// been added the right way round since.
 	must.OK(pool.Exec(ctx, `UPDATE trick_references SET from_trick_id = to_trick_id, to_trick_id = from_trick_id
-		WHERE kind = 'variation'`))(t)
+		WHERE kind = 'variation' AND created_by <> $1`, system.ID))(t)
 	must.OK(q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
 		ID: NewUUID(), FromTrickID: bostonMess, ToTrickID: cherryPicker, Kind: dbgen.RefKindVariation,
 		CreatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true}, CreatedBy: system.ID,

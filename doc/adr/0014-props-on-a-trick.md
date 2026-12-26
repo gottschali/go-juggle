@@ -12,3 +12,9 @@ schedule per trick. An unspecified prop has different meanings:
 
 Session summaries distinguish the prop entered on the log, even when
 an omitted prop would resolve to the same value.
+
+Records sites split clubs and rings by how they are thrown. A plain club or
+ring entry brings its records to the ball entry's trick. One thrown its own
+way ("3 club cascade in doubles") is a trick of its own (ADR 0011): its
+prop, its spin in the stored animation, and a `variation` of the plain
+trick. Its records are not kept: `pattern_record` has no spin.

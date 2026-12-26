@@ -16,9 +16,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// PopularRecordsList names Juggling Records' built-in list.
-const PopularRecordsList = "Popular on Juggling Records"
+// Juggling Records' built-in lists: its ball patterns, and those of clubs
+// and rings.
+const (
+	PopularRecordsList = "Popular on Juggling Records"
+	PopularClubsList   = "Popular club tricks"
+	PopularRingsList   = "Popular ring tricks"
+)
 
+// popularRecordsSize is the most tricks one of the lists holds.
 const popularRecordsSize = 50
 
 // Written by `go run ./cmd/recordsync -seed`.
@@ -29,15 +35,20 @@ var jugglingRecordsJSON []byte
 type recordsEntry struct {
 	Siteswap string `json:"siteswap"`
 	// Prop is the list the entry is from, empty for balls. A trick serves
-	// every prop (doc/adr/0014), so only ball entries make tricks; the club
-	// and ring entries bring their records, through recordsync import.
-	Prop       string  `json:"prop"`
-	Props      int16   `json:"props"`
-	Name       string  `json:"name"`
-	Jugglers   int32   `json:"jugglers"`
-	Difficulty *int16  `json:"difficulty"`
-	Rating     float64 `json:"rating"`
-	URL        string  `json:"url"`
+	// every prop (doc/adr/0014), so a plain club or ring entry is the ball
+	// entry's trick.
+	Prop string `json:"prop"`
+	// Variant is how a club or ring entry is thrown ("in doubles"), and
+	// Animation how that is shown: a trick of its own, a variation of the
+	// plain siteswap's (doc/adr/0011, section 8).
+	Variant    string                  `json:"variant"`
+	Animation  *service.TrickAnimation `json:"animation"`
+	Props      int16                   `json:"props"`
+	Name       string                  `json:"name"`
+	Jugglers   int32                   `json:"jugglers"`
+	Difficulty *int16                  `json:"difficulty"`
+	Rating     float64                 `json:"rating"`
+	URL        string                  `json:"url"`
 }
 
 // plainLibraryTricks are the Library of Juggling tricks that are a siteswap
@@ -62,16 +73,15 @@ var plainLibraryTricks = map[string]string{
 	"6":        "6balltricks/SixBallFountain",
 }
 
-// jugglingRecords makes sure every popular siteswap has a community trick,
-// with its popularity and difficulty, and lists the most popular ones,
-// easiest first. The numbers are set once: rerunning with newer data only
-// fills what is missing.
+// jugglingRecords makes sure every popular siteswap and variant has a
+// community trick, with its popularity and difficulty, and lists the most
+// popular ones of each prop. The numbers are set once:
+// rerunning with newer data only fills what is missing.
 func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community pgtype.UUID) error {
 	var entries []recordsEntry
 	if err := json.Unmarshal(jugglingRecordsJSON, &entries); err != nil {
 		return fmt.Errorf("parse data: %w", err)
 	}
-	entries = slices.DeleteFunc(entries, func(e recordsEntry) bool { return e.Prop != "" })
 	var loj struct {
 		Tricks []lojTrick `json:"tricks"`
 	}
@@ -87,8 +97,23 @@ func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community 
 		id    pgtype.UUID
 		entry recordsEntry
 	}
-	var top []listed
-	for i, e := range entries {
+	top := map[string][]listed{} // by prop, most popular first as the file is
+	list := func(id pgtype.UUID, e recordsEntry) {
+		if len(top[e.Prop]) < popularRecordsSize {
+			top[e.Prop] = append(top[e.Prop], listed{id, e})
+		}
+	}
+	// The trick each siteswap got from the ball entries, which come first.
+	plainTricks := map[string]pgtype.UUID{}
+	for _, e := range entries {
+		if e.Prop != "" {
+			id, err := s.propTrick(ctx, e, plainTricks, bySlug, library, community)
+			if err != nil {
+				return fmt.Errorf("%s %s %s: %w", e.Prop, e.Siteswap, e.Variant, err)
+			}
+			list(id, e)
+			continue
+		}
 		var plain *lojTrick
 		if t, ok := bySlug[plainLibraryTricks[e.Siteswap]]; ok {
 			plain = &t
@@ -98,6 +123,7 @@ func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community 
 		if err != nil {
 			return fmt.Errorf("%s: %w", e.Siteswap, err)
 		}
+		plainTricks[e.Siteswap] = trick.ID
 		if trick.Visibility != dbgen.TrickVisibilityPublic {
 			continue
 		}
@@ -120,24 +146,144 @@ func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community 
 		}); err != nil {
 			return fmt.Errorf("%s: link: %w", e.Siteswap, err)
 		}
-		// The file is ordered by jugglers, so these are the most popular.
-		if i < popularRecordsSize {
-			top = append(top, listed{trick.ID, e})
-		}
+		list(trick.ID, e)
 	}
 
-	// Unrated patterns go last; the sort is stable, so ties stay by jugglers.
-	slices.SortStableFunc(top, func(a, b listed) int {
-		rating := func(l listed) float64 { return cmp.Or(l.entry.Rating, 11) }
-		return cmp.Compare(rating(a), rating(b))
-	})
-	ids := make([]pgtype.UUID, len(top))
-	for i, l := range top {
-		ids[i] = l.id
+	for _, l := range []struct{ prop, name, description string }{
+		{"", PopularRecordsList, "The patterns most jugglers have records for on juggling-records.com, easiest first."},
+		{"clubs", PopularClubsList, "The club patterns most jugglers have records for on juggling-records.com, most popular first."},
+		{"rings", PopularRingsList, "The ring patterns most jugglers have records for on juggling-records.com, most popular first."},
+	} {
+		// The balls go easiest first; few club and ring patterns have a
+		// rating, so those stay by jugglers. Unrated ones go last, and the sort
+		// is stable, so ties stay by jugglers too.
+		if l.prop == "" {
+			slices.SortStableFunc(top[l.prop], func(a, b listed) int {
+				rating := func(l listed) float64 { return cmp.Or(l.entry.Rating, 11) }
+				return cmp.Compare(rating(a), rating(b))
+			})
+		}
+		ids := make([]pgtype.UUID, len(top[l.prop]))
+		for i, t := range top[l.prop] {
+			ids[i] = t.id
+		}
+		if err := s.List(ctx, owner, l.name, l.description, "Trophy", dbgen.ListVisibilityPublic, ids); err != nil {
+			return fmt.Errorf("list %q: %w", l.name, err)
+		}
 	}
-	return s.List(ctx, owner, PopularRecordsList,
-		"The patterns most jugglers have records for on juggling-records.com, easiest first.",
-		"Trophy", dbgen.ListVisibilityPublic, ids)
+	return nil
+}
+
+// propTrick finds or makes the trick of a club or ring entry: the plain
+// siteswap's, which every prop shares, or for a variant one of its own that
+// is a variation of it.
+func (s *Seeder) propTrick(
+	ctx context.Context, e recordsEntry, plainTricks map[string]pgtype.UUID, bySlug map[string]lojTrick, library, community pgtype.UUID,
+) (pgtype.UUID, error) {
+	base, ok := plainTricks[e.Siteswap]
+	if reversed := strings.HasPrefix(e.Variant, "reverse"); !ok || reversed {
+		// The rating is of this prop, and the plain trick is for them all.
+		of := recordsEntry{Siteswap: e.Siteswap, Props: e.Props}
+		var plain *lojTrick
+		if t, ok := bySlug[plainLibraryTricks[e.Siteswap]]; ok {
+			plain = &t
+		}
+		if t, ok := bySlug[reverseLibraryTricks[e.Siteswap]]; reversed && ok {
+			of.Name, plain = t.Name, &t
+		}
+		trick, err := s.communityTrickFor(ctx, of, plain, library, community)
+		if err != nil {
+			return pgtype.UUID{}, fmt.Errorf("plain trick: %w", err)
+		}
+		base = trick.ID
+	}
+	if e.Variant == "" || e.Animation == nil {
+		return base, nil
+	}
+	// Just reversed, it is the Library of Juggling's, whatever the prop.
+	if _, ok := reverseLibraryTricks[e.Siteswap]; ok && e.Animation.Spin == nil {
+		return base, nil
+	}
+	return s.variantTrick(ctx, e, base, community)
+}
+
+// reverseLibraryTricks are the Library of Juggling tricks the reverse
+// variants are, or vary.
+var reverseLibraryTricks = map[string]string{
+	"3": "3balltricks/ReverseCascade",
+	"5": "5balltricks/FiveBallReverseCascade",
+}
+
+// variantTrick finds or makes the community trick of a siteswap thrown in a
+// way of its own, with its prop, animation and numbers, as a variation of base.
+func (s *Seeder) variantTrick(ctx context.Context, e recordsEntry, base, community pgtype.UUID) (pgtype.UUID, error) {
+	siteswapID, err := service.GetOrCreateSiteswap(ctx, s.Q, e.Siteswap)
+	if err != nil {
+		return pgtype.UUID{}, err
+	}
+	trick, err := s.Q.GetBuiltinTrickForSeed(ctx, dbgen.GetBuiltinTrickForSeedParams{
+		OwnerID: community, Community: community, Name: e.Name, SourceUrl: e.URL, RequireName: true,
+	})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return pgtype.UUID{}, fmt.Errorf("look up %q: %w", e.Name, err)
+	}
+	// A spin is one prop's; a reverse cascade is any prop's.
+	prop := dbgen.NullPropKind{}
+	if e.Animation.Spin != nil {
+		prop = dbgen.NullPropKind{PropKind: dbgen.PropKind(e.Prop), Valid: true}
+	}
+	// The name alone may be another's: 3 and 5 both have a Cascade in
+	// doubles, and clubs and rings one in flat fronts. Of two that share the
+	// prop count too, the catalog takes the first; the other stays private on
+	// its list.
+	if err != nil || trick.SiteswapID != siteswapID || trick.Prop != prop {
+		if trick, err = s.Trick(ctx, community, e.Name, siteswapID, e.Difficulty, &e.Props); err != nil {
+			return pgtype.UUID{}, err
+		}
+	}
+	if err := s.Q.SetBuiltinTrickProp(ctx, dbgen.SetBuiltinTrickPropParams{ID: trick.ID, Prop: prop}); err != nil {
+		return pgtype.UUID{}, fmt.Errorf("prop: %w", err)
+	}
+	if err := s.animation(ctx, trick, *e.Animation); err != nil {
+		return pgtype.UUID{}, fmt.Errorf("animation: %w", err)
+	}
+	if _, err := s.promoted(ctx, community, trick.ID); err != nil {
+		return pgtype.UUID{}, fmt.Errorf("publish: %w", err)
+	}
+	if err := s.Q.SeedTrickStats(ctx, dbgen.SeedTrickStatsParams{
+		ID: trick.ID, Popularity: e.Jugglers, Difficulty: int2(e.Difficulty),
+	}); err != nil {
+		return pgtype.UUID{}, fmt.Errorf("popularity: %w", err)
+	}
+	existing, err := s.Q.ListTrickLinks(ctx, trick.ID)
+	if err != nil {
+		return pgtype.UUID{}, fmt.Errorf("links: %w", err)
+	}
+	if _, err := s.links(ctx, community, trick.ID, existing, []dbgen.TrickLink{
+		{Kind: dbgen.LinkKindSource, Url: e.URL, Label: Text("Juggling Records")},
+	}); err != nil {
+		return pgtype.UUID{}, fmt.Errorf("link: %w", err)
+	}
+	return trick.ID, s.variation(ctx, community, base, trick.ID)
+}
+
+// variation makes sure base lists the trick under its variations.
+func (s *Seeder) variation(ctx context.Context, by, base, trick pgtype.UUID) error {
+	refs, err := s.Q.ListReferencesForTrick(ctx, base)
+	if err != nil {
+		return fmt.Errorf("references: %w", err)
+	}
+	if slices.ContainsFunc(refs, func(r dbgen.TrickReference) bool {
+		return r.Kind == dbgen.RefKindVariation && r.ToTrickID == trick
+	}) {
+		return nil
+	}
+	if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
+		ID: NewUUID(), FromTrickID: base, ToTrickID: trick, Kind: dbgen.RefKindVariation, CreatedAt: s.Now, CreatedBy: by,
+	}); err != nil {
+		return fmt.Errorf("variation: %w", err)
+	}
+	return nil
 }
 
 // communityTrickFor finds or makes the community trick of a popular
@@ -159,6 +305,8 @@ func (s *Seeder) communityTrickFor(
 	if err != nil {
 		return dbgen.Trick{}, fmt.Errorf("read community tricks: %w", err)
 	}
+	// One prop's variant (55050 in doubles) never stands for the siteswap.
+	public = slices.DeleteFunc(public, func(row dbgen.ListPublicTricksForPatternsRow) bool { return row.Trick.Prop.Valid })
 	for _, row := range public {
 		if e.Name != "" && strings.EqualFold(row.Trick.Name.String, e.Name) {
 			return row.Trick, nil

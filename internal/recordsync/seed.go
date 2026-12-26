@@ -7,6 +7,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/gottschali/go-juggle/internal/apiwire"
 )
 
 // What makes a siteswap popular enough to seed, and rated often enough for
@@ -22,14 +24,19 @@ type SeedEntry struct {
 	Siteswap string `json:"siteswap"`
 	// Prop is the list the siteswap is popular on: balls, clubs or rings;
 	// empty for balls.
-	Prop       string  `json:"prop,omitempty"`
-	Props      int     `json:"props"`
-	Name       string  `json:"name,omitempty"` // only where the pattern has an established one
-	Jugglers   int     `json:"jugglers"`
-	Difficulty int     `json:"difficulty,omitempty"` // 1-10, the mean rounded
-	Rating     float64 `json:"rating,omitempty"`     // the unrounded mean, to order by
-	URL        string  `json:"url"`                  // the most attempted member's page
-	Pages      []int   `json:"pages"`                // the pattern pages that are this siteswap
+	Prop string `json:"prop,omitempty"`
+	// Variant is how a club or ring pattern is thrown, in the site's words
+	// ("in doubles"), and Animation how the animator shows it: a trick of its
+	// own beside the siteswap's. Both are empty for the plain siteswap.
+	Variant    string                  `json:"variant,omitempty"`
+	Animation  *apiwire.TrickAnimation `json:"animation,omitempty"`
+	Props      int                     `json:"props"`
+	Name       string                  `json:"name,omitempty"` // only where the pattern has an established one
+	Jugglers   int                     `json:"jugglers"`
+	Difficulty int                     `json:"difficulty,omitempty"` // 1-10, the mean rounded
+	Rating     float64                 `json:"rating,omitempty"`     // the unrounded mean, to order by
+	URL        string                  `json:"url"`                  // the most attempted member's page
+	Pages      []int                   `json:"pages"`                // the pattern pages that are this siteswap
 }
 
 // established maps the site's name for a pattern to ours, with the prop
@@ -62,7 +69,7 @@ func SeedEntries(f File) []SeedEntry {
 		if g.Jugglers < seedMinJugglers {
 			continue
 		}
-		e := SeedEntry{Siteswap: g.Canonical, Prop: g.Prop, Props: g.Props, Jugglers: g.Jugglers, Pages: g.Members}
+		e := SeedEntry{Siteswap: g.Canonical, Prop: g.Prop, Variant: g.Variant, Props: g.Props, Jugglers: g.Jugglers, Pages: g.Members}
 		var top Pattern
 		ratings, sum := 0, 0.0
 		for _, id := range g.Members {
@@ -82,6 +89,10 @@ func SeedEntries(f File) []SeedEntry {
 				e.Name = propWords[g.Props] + " Ball " + w.name
 			}
 		}
+		if g.Variant != "" {
+			e.Animation, _ = variantAnimation(g.Prop, g.Variant)
+			e.Name = variantName(base, g.Canonical, g.Variant)
+		}
 		if ratings >= seedMinRatings {
 			e.Rating = math.Round(sum/float64(ratings)*100) / 100
 			e.Difficulty = min(max(int(math.Round(e.Rating)), 1), 10)
@@ -89,6 +100,24 @@ func SeedEntries(f File) []SeedEntry {
 		out = append(out, e)
 	}
 	return out
+}
+
+// variantName is what a variant is called, without a prop word or count
+// (doc/adr/0011, 2b): "Cascade in doubles", "534 in singles". top is the
+// site's lower-cased name for it, without its "3 club ".
+func variantName(top, canonical, variant string) string {
+	how := strings.TrimSpace(strings.TrimPrefix(variant, reverse))
+	base := canonical
+	for _, n := range named {
+		if strings.HasPrefix(top, n.name) {
+			base = established[strings.TrimPrefix(n.name, "reverse ")].name
+			if n.modifier == reverse {
+				base = "Reverse " + base
+			}
+			break
+		}
+	}
+	return strings.TrimSpace(base + " " + how)
 }
 
 // WriteSeed saves the entries as indented JSON, replacing those of the

@@ -2343,5 +2343,1460 @@
     "pages": [
       519
     ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      }
+    },
+    "props": 3,
+    "name": "Cascade in singles",
+    "jugglers": 153,
+    "difficulty": 3,
+    "rating": 2.8,
+    "url": "https://www.juggling-records.com/pattern?p=146",
+    "pages": [
+      146
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 5,
+    "name": "Cascade in doubles",
+    "jugglers": 153,
+    "difficulty": 6,
+    "rating": 5.9,
+    "url": "https://www.juggling-records.com/pattern?p=7",
+    "pages": [
+      7
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 4,
+    "name": "Fountain in doubles",
+    "jugglers": 116,
+    "difficulty": 5,
+    "rating": 4.8,
+    "url": "https://www.juggling-records.com/pattern?p=52",
+    "pages": [
+      52
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "clubs",
+    "variant": "in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      }
+    },
+    "props": 4,
+    "name": "Fountain in singles",
+    "jugglers": 85,
+    "difficulty": 5,
+    "rating": 4.6,
+    "url": "https://www.juggling-records.com/pattern?p=54",
+    "pages": [
+      54
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 3,
+    "name": "Cascade in doubles",
+    "jugglers": 82,
+    "difficulty": 4,
+    "rating": 4,
+    "url": "https://www.juggling-records.com/pattern?p=381",
+    "pages": [
+      381
+    ]
+  },
+  {
+    "siteswap": "6",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 6,
+    "name": "Fountain in triples",
+    "jugglers": 78,
+    "url": "https://www.juggling-records.com/pattern?p=147",
+    "pages": [
+      147,
+      4854
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in flats",
+    "animation": {
+      "spin": {
+        "orient": "+z"
+      }
+    },
+    "props": 3,
+    "name": "Cascade in flats",
+    "jugglers": 75,
+    "difficulty": 4,
+    "rating": 3.6,
+    "url": "https://www.juggling-records.com/pattern?p=15",
+    "pages": [
+      15
+    ]
+  },
+  {
+    "siteswap": "(4,4)",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 4,
+    "name": "Synchronous Fountain in doubles",
+    "jugglers": 65,
+    "difficulty": 4,
+    "rating": 3.5,
+    "url": "https://www.juggling-records.com/pattern?p=53",
+    "pages": [
+      53
+    ]
+  },
+  {
+    "siteswap": "7",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 7,
+    "name": "Cascade in triples",
+    "jugglers": 64,
+    "difficulty": 8,
+    "rating": 8.3,
+    "url": "https://www.juggling-records.com/pattern?p=72",
+    "pages": [
+      72
+    ]
+  },
+  {
+    "siteswap": "(4,4)",
+    "prop": "clubs",
+    "variant": "in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      }
+    },
+    "props": 4,
+    "name": "Synchronous Fountain in singles",
+    "jugglers": 54,
+    "url": "https://www.juggling-records.com/pattern?p=247",
+    "pages": [
+      247
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 3,
+    "name": "Cascade in triples",
+    "jugglers": 51,
+    "difficulty": 6,
+    "rating": 5.7,
+    "url": "https://www.juggling-records.com/pattern?p=1082",
+    "pages": [
+      1082
+    ]
+  },
+  {
+    "siteswap": "441",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 44,
+    "url": "https://www.juggling-records.com/pattern?p=324",
+    "pages": [
+      324
+    ]
+  },
+  {
+    "siteswap": "534",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 43,
+    "difficulty": 5,
+    "rating": 4.7,
+    "url": "https://www.juggling-records.com/pattern?p=155",
+    "pages": [
+      155
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "clubs",
+    "variant": "in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      }
+    },
+    "props": 5,
+    "name": "Cascade in singles",
+    "jugglers": 42,
+    "difficulty": 6,
+    "rating": 6,
+    "url": "https://www.juggling-records.com/pattern?p=6",
+    "pages": [
+      6
+    ]
+  },
+  {
+    "siteswap": "53",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 37,
+    "url": "https://www.juggling-records.com/pattern?p=460",
+    "pages": [
+      460
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 5,
+    "name": "Cascade in triples",
+    "jugglers": 36,
+    "url": "https://www.juggling-records.com/pattern?p=76",
+    "pages": [
+      76
+    ]
+  },
+  {
+    "siteswap": "51",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 36,
+    "url": "https://www.juggling-records.com/pattern?p=323",
+    "pages": [
+      323
+    ]
+  },
+  {
+    "siteswap": "423",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 34,
+    "url": "https://www.juggling-records.com/pattern?p=600",
+    "pages": [
+      600
+    ]
+  },
+  {
+    "siteswap": "744",
+    "prop": "clubs",
+    "props": 5,
+    "jugglers": 32,
+    "url": "https://www.juggling-records.com/pattern?p=177",
+    "pages": [
+      177
+    ]
+  },
+  {
+    "siteswap": "531",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 28,
+    "url": "https://www.juggling-records.com/pattern?p=359",
+    "pages": [
+      359
+    ]
+  },
+  {
+    "siteswap": "(6,6)",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 6,
+    "name": "Synchronous Fountain in triples",
+    "jugglers": 27,
+    "url": "https://www.juggling-records.com/pattern?p=103",
+    "pages": [
+      103
+    ]
+  },
+  {
+    "siteswap": "(6x,4)*",
+    "prop": "clubs",
+    "props": 5,
+    "jugglers": 27,
+    "url": "https://www.juggling-records.com/pattern?p=178",
+    "pages": [
+      178
+    ]
+  },
+  {
+    "siteswap": "552",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 26,
+    "url": "https://www.juggling-records.com/pattern?p=354",
+    "pages": [
+      354
+    ]
+  },
+  {
+    "siteswap": "441",
+    "prop": "clubs",
+    "variant": "in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      }
+    },
+    "props": 3,
+    "name": "441 in singles",
+    "jugglers": 25,
+    "url": "https://www.juggling-records.com/pattern?p=1543",
+    "pages": [
+      1543
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in halfs",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 0.5
+      }
+    },
+    "props": 3,
+    "name": "Cascade in halfs",
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=736",
+    "pages": [
+      736
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "reverse in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      },
+      "modifiers": [
+        "reverse"
+      ]
+    },
+    "props": 3,
+    "name": "Reverse Cascade in singles",
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=352",
+    "pages": [
+      352
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "clubs",
+    "variant": "in flats",
+    "animation": {
+      "spin": {
+        "orient": "+z"
+      }
+    },
+    "props": 4,
+    "name": "Fountain in flats",
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=73",
+    "pages": [
+      73
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 4,
+    "name": "Fountain in triples",
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=75",
+    "pages": [
+      75,
+      747
+    ]
+  },
+  {
+    "siteswap": "5551",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 24,
+    "difficulty": 6,
+    "rating": 6,
+    "url": "https://www.juggling-records.com/pattern?p=479",
+    "pages": [
+      479
+    ]
+  },
+  {
+    "siteswap": "6",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 6,
+    "name": "Fountain in doubles",
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=89",
+    "pages": [
+      89
+    ]
+  },
+  {
+    "siteswap": "633",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 22,
+    "url": "https://www.juggling-records.com/pattern?p=568",
+    "pages": [
+      568
+    ]
+  },
+  {
+    "siteswap": "(4,2x)*",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 20,
+    "url": "https://www.juggling-records.com/pattern?p=1515",
+    "pages": [
+      1515
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in reverse singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "reverse": true,
+        "turns": 1
+      }
+    },
+    "props": 3,
+    "name": "Cascade in reverse singles",
+    "jugglers": 20,
+    "difficulty": 4,
+    "rating": 3.7,
+    "url": "https://www.juggling-records.com/pattern?p=115",
+    "pages": [
+      115
+    ]
+  },
+  {
+    "siteswap": "55500",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 19,
+    "url": "https://www.juggling-records.com/pattern?p=484",
+    "pages": [
+      484
+    ]
+  },
+  {
+    "siteswap": "71",
+    "prop": "clubs",
+    "variant": "in triples",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 3
+      }
+    },
+    "props": 4,
+    "name": "Shower in triples",
+    "jugglers": 19,
+    "url": "https://www.juggling-records.com/pattern?p=167",
+    "pages": [
+      167
+    ]
+  },
+  {
+    "siteswap": "423",
+    "prop": "clubs",
+    "variant": "in singles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 1
+      }
+    },
+    "props": 3,
+    "name": "423 in singles",
+    "jugglers": 18,
+    "url": "https://www.juggling-records.com/pattern?p=1622",
+    "pages": [
+      1622
+    ]
+  },
+  {
+    "siteswap": "552",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 4,
+    "name": "552 in doubles",
+    "jugglers": 18,
+    "url": "https://www.juggling-records.com/pattern?p=721",
+    "pages": [
+      721
+    ]
+  },
+  {
+    "siteswap": "7531",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 18,
+    "url": "https://www.juggling-records.com/pattern?p=173",
+    "pages": [
+      173
+    ]
+  },
+  {
+    "siteswap": "645",
+    "prop": "clubs",
+    "props": 5,
+    "jugglers": 17,
+    "url": "https://www.juggling-records.com/pattern?p=175",
+    "pages": [
+      175
+    ]
+  },
+  {
+    "siteswap": "55500",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 3,
+    "name": "55500 in doubles",
+    "jugglers": 16,
+    "url": "https://www.juggling-records.com/pattern?p=717",
+    "pages": [
+      717
+    ]
+  },
+  {
+    "siteswap": "45123",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 15,
+    "url": "https://www.juggling-records.com/pattern?p=1131",
+    "pages": [
+      1131
+    ]
+  },
+  {
+    "siteswap": "55550",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 4,
+    "name": "55550 in doubles",
+    "jugglers": 15,
+    "url": "https://www.juggling-records.com/pattern?p=716",
+    "pages": [
+      716
+    ]
+  },
+  {
+    "siteswap": "4440",
+    "prop": "clubs",
+    "props": 3,
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=935",
+    "pages": [
+      935
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "clubs",
+    "variant": "in flat fronts",
+    "animation": {
+      "spin": {
+        "orient": "+x",
+        "axis": "z"
+      }
+    },
+    "props": 4,
+    "name": "Fountain in flat fronts",
+    "jugglers": 13,
+    "url": "https://www.juggling-records.com/pattern?p=1373",
+    "pages": [
+      1373
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "clubs",
+    "variant": "in flats",
+    "animation": {
+      "spin": {
+        "orient": "+z"
+      }
+    },
+    "props": 5,
+    "name": "Cascade in flats",
+    "jugglers": 13,
+    "url": "https://www.juggling-records.com/pattern?p=124",
+    "pages": [
+      124
+    ]
+  },
+  {
+    "siteswap": "55550",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 13,
+    "url": "https://www.juggling-records.com/pattern?p=477",
+    "pages": [
+      477
+    ]
+  },
+  {
+    "siteswap": "561",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 13,
+    "url": "https://www.juggling-records.com/pattern?p=174",
+    "pages": [
+      946,
+      174
+    ]
+  },
+  {
+    "siteswap": "7333",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 13,
+    "url": "https://www.juggling-records.com/pattern?p=156",
+    "pages": [
+      156
+    ]
+  },
+  {
+    "siteswap": "8",
+    "prop": "clubs",
+    "variant": "in quads",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 4
+      }
+    },
+    "props": 8,
+    "name": "Fountain in quads",
+    "jugglers": 13,
+    "difficulty": 10,
+    "rating": 9.5,
+    "url": "https://www.juggling-records.com/pattern?p=104",
+    "pages": [
+      104
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in flat fronts",
+    "animation": {
+      "spin": {
+        "orient": "+x",
+        "axis": "z"
+      }
+    },
+    "props": 3,
+    "name": "Cascade in flat fronts",
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=1371",
+    "pages": [
+      1371
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "in helicopters",
+    "animation": {
+      "spin": {
+        "orient": "+x",
+        "axis": "y"
+      }
+    },
+    "props": 3,
+    "name": "Cascade in helicopters",
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=1299",
+    "pages": [
+      1299
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "clubs",
+    "variant": "reverse in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      },
+      "modifiers": [
+        "reverse"
+      ]
+    },
+    "props": 3,
+    "name": "Reverse Cascade in doubles",
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=353",
+    "pages": [
+      353
+    ]
+  },
+  {
+    "siteswap": "423",
+    "prop": "clubs",
+    "variant": "in flats",
+    "animation": {
+      "spin": {
+        "orient": "+z"
+      }
+    },
+    "props": 3,
+    "name": "423 in flats",
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=1540",
+    "pages": [
+      1540
+    ]
+  },
+  {
+    "siteswap": "55050",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 3,
+    "name": "55050 in doubles",
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=718",
+    "pages": [
+      718
+    ]
+  },
+  {
+    "siteswap": "97531",
+    "prop": "clubs",
+    "props": 5,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=767",
+    "pages": [
+      767
+    ]
+  },
+  {
+    "siteswap": "(6,6)",
+    "prop": "clubs",
+    "variant": "in doubles",
+    "animation": {
+      "spin": {
+        "orient": "+z",
+        "axis": "x",
+        "turns": 2
+      }
+    },
+    "props": 6,
+    "name": "Synchronous Fountain in doubles",
+    "jugglers": 11,
+    "url": "https://www.juggling-records.com/pattern?p=113",
+    "pages": [
+      113
+    ]
+  },
+  {
+    "siteswap": "55514",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 11,
+    "url": "https://www.juggling-records.com/pattern?p=1410",
+    "pages": [
+      1410
+    ]
+  },
+  {
+    "siteswap": "756",
+    "prop": "clubs",
+    "props": 6,
+    "jugglers": 11,
+    "url": "https://www.juggling-records.com/pattern?p=771",
+    "pages": [
+      771
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "clubs",
+    "props": 4,
+    "jugglers": 10,
+    "difficulty": 4,
+    "rating": 4.3,
+    "url": "https://www.juggling-records.com/pattern?p=3784",
+    "pages": [
+      3784
+    ]
+  },
+  {
+    "siteswap": "51",
+    "prop": "clubs",
+    "variant": "in flat fronts",
+    "animation": {
+      "spin": {
+        "orient": "+x",
+        "axis": "z"
+      }
+    },
+    "props": 3,
+    "name": "Shower in flat fronts",
+    "jugglers": 10,
+    "url": "https://www.juggling-records.com/pattern?p=1539",
+    "pages": [
+      1539
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 115,
+    "difficulty": 2,
+    "rating": 2.4,
+    "url": "https://www.juggling-records.com/pattern?p=220",
+    "pages": [
+      220
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "rings",
+    "props": 5,
+    "jugglers": 115,
+    "difficulty": 4,
+    "rating": 4.3,
+    "url": "https://www.juggling-records.com/pattern?p=56",
+    "pages": [
+      56
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 104,
+    "difficulty": 3,
+    "rating": 3.1,
+    "url": "https://www.juggling-records.com/pattern?p=23",
+    "pages": [
+      23
+    ]
+  },
+  {
+    "siteswap": "6",
+    "prop": "rings",
+    "props": 6,
+    "jugglers": 92,
+    "difficulty": 6,
+    "rating": 5.6,
+    "url": "https://www.juggling-records.com/pattern?p=59",
+    "pages": [
+      59
+    ]
+  },
+  {
+    "siteswap": "7",
+    "prop": "rings",
+    "props": 7,
+    "jugglers": 77,
+    "difficulty": 7,
+    "rating": 7,
+    "url": "https://www.juggling-records.com/pattern?p=1",
+    "pages": [
+      1
+    ]
+  },
+  {
+    "siteswap": "(4,4)",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 70,
+    "difficulty": 4,
+    "rating": 3.8,
+    "url": "https://www.juggling-records.com/pattern?p=221",
+    "pages": [
+      221
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "rings",
+    "variant": "reverse",
+    "animation": {
+      "modifiers": [
+        "reverse"
+      ]
+    },
+    "props": 3,
+    "name": "Reverse Cascade",
+    "jugglers": 57,
+    "url": "https://www.juggling-records.com/pattern?p=305",
+    "pages": [
+      305
+    ]
+  },
+  {
+    "siteswap": "(6,6)",
+    "prop": "rings",
+    "props": 6,
+    "jugglers": 56,
+    "difficulty": 6,
+    "rating": 6,
+    "url": "https://www.juggling-records.com/pattern?p=60",
+    "pages": [
+      60
+    ]
+  },
+  {
+    "siteswap": "8",
+    "prop": "rings",
+    "props": 8,
+    "jugglers": 55,
+    "difficulty": 7,
+    "rating": 7.4,
+    "url": "https://www.juggling-records.com/pattern?p=90",
+    "pages": [
+      90
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "rings",
+    "variant": "in pancakes",
+    "animation": {
+      "spin": {
+        "orient": "+y",
+        "axis": "x"
+      }
+    },
+    "props": 3,
+    "name": "Cascade in pancakes",
+    "jugglers": 47,
+    "difficulty": 4,
+    "rating": 3.8,
+    "url": "https://www.juggling-records.com/pattern?p=219",
+    "pages": [
+      219
+    ]
+  },
+  {
+    "siteswap": "(8,8)",
+    "prop": "rings",
+    "props": 8,
+    "jugglers": 39,
+    "url": "https://www.juggling-records.com/pattern?p=11",
+    "pages": [
+      11
+    ]
+  },
+  {
+    "siteswap": "9",
+    "prop": "rings",
+    "props": 9,
+    "jugglers": 36,
+    "difficulty": 9,
+    "rating": 8.8,
+    "url": "https://www.juggling-records.com/pattern?p=98",
+    "pages": [
+      98
+    ]
+  },
+  {
+    "siteswap": "423",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 34,
+    "difficulty": 2,
+    "rating": 2.3,
+    "url": "https://www.juggling-records.com/pattern?p=683",
+    "pages": [
+      683
+    ]
+  },
+  {
+    "siteswap": "441",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 34,
+    "url": "https://www.juggling-records.com/pattern?p=265",
+    "pages": [
+      265
+    ]
+  },
+  {
+    "siteswap": "51",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=268",
+    "pages": [
+      268
+    ]
+  },
+  {
+    "siteswap": "531",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=222",
+    "pages": [
+      222
+    ]
+  },
+  {
+    "siteswap": "744",
+    "prop": "rings",
+    "props": 5,
+    "jugglers": 24,
+    "url": "https://www.juggling-records.com/pattern?p=225",
+    "pages": [
+      225
+    ]
+  },
+  {
+    "siteswap": "534",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 22,
+    "url": "https://www.juggling-records.com/pattern?p=483",
+    "pages": [
+      483
+    ]
+  },
+  {
+    "siteswap": "4",
+    "prop": "rings",
+    "variant": "in pancakes",
+    "animation": {
+      "spin": {
+        "orient": "+y",
+        "axis": "x"
+      }
+    },
+    "props": 4,
+    "name": "Fountain in pancakes",
+    "jugglers": 21,
+    "difficulty": 5,
+    "rating": 5.3,
+    "url": "https://www.juggling-records.com/pattern?p=272",
+    "pages": [
+      272
+    ]
+  },
+  {
+    "siteswap": "(6x,4)*",
+    "prop": "rings",
+    "props": 5,
+    "jugglers": 19,
+    "difficulty": 4,
+    "rating": 4.3,
+    "url": "https://www.juggling-records.com/pattern?p=292",
+    "pages": [
+      292
+    ]
+  },
+  {
+    "siteswap": "645",
+    "prop": "rings",
+    "props": 5,
+    "jugglers": 19,
+    "url": "https://www.juggling-records.com/pattern?p=226",
+    "pages": [
+      226
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "rings",
+    "variant": "in pancakes",
+    "animation": {
+      "spin": {
+        "orient": "+y",
+        "axis": "x"
+      }
+    },
+    "props": 5,
+    "name": "Cascade in pancakes",
+    "jugglers": 18,
+    "url": "https://www.juggling-records.com/pattern?p=215",
+    "pages": [
+      215
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "rings",
+    "variant": "in flat fronts",
+    "animation": {
+      "spin": {
+        "orient": "+z"
+      }
+    },
+    "props": 3,
+    "name": "Cascade in flat fronts",
+    "jugglers": 15,
+    "url": "https://www.juggling-records.com/pattern?p=672",
+    "pages": [
+      672
+    ]
+  },
+  {
+    "siteswap": "(4,4)(4,0)",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=675",
+    "pages": [
+      675,
+      676
+    ]
+  },
+  {
+    "siteswap": "3",
+    "prop": "rings",
+    "variant": "reverse in pancakes",
+    "animation": {
+      "spin": {
+        "orient": "+y",
+        "axis": "x"
+      },
+      "modifiers": [
+        "reverse"
+      ]
+    },
+    "props": 3,
+    "name": "Reverse Cascade in pancakes",
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=1320",
+    "pages": [
+      1320
+    ]
+  },
+  {
+    "siteswap": "552",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=665",
+    "pages": [
+      665
+    ]
+  },
+  {
+    "siteswap": "5551",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=1262",
+    "pages": [
+      1262
+    ]
+  },
+  {
+    "siteswap": "7531",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=223",
+    "pages": [
+      223
+    ]
+  },
+  {
+    "siteswap": "97531",
+    "prop": "rings",
+    "props": 5,
+    "jugglers": 14,
+    "url": "https://www.juggling-records.com/pattern?p=224",
+    "pages": [
+      224
+    ]
+  },
+  {
+    "siteswap": "(a,a)",
+    "prop": "rings",
+    "props": 10,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=105",
+    "pages": [
+      105
+    ]
+  },
+  {
+    "siteswap": "53",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=379",
+    "pages": [
+      379
+    ]
+  },
+  {
+    "siteswap": "55050",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=715",
+    "pages": [
+      715
+    ]
+  },
+  {
+    "siteswap": "55500",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=686",
+    "pages": [
+      686
+    ]
+  },
+  {
+    "siteswap": "71",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=266",
+    "pages": [
+      266
+    ]
+  },
+  {
+    "siteswap": "756",
+    "prop": "rings",
+    "props": 6,
+    "jugglers": 12,
+    "url": "https://www.juggling-records.com/pattern?p=1325",
+    "pages": [
+      1325
+    ]
+  },
+  {
+    "siteswap": "(4,2x)*",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 11,
+    "url": "https://www.juggling-records.com/pattern?p=1642",
+    "pages": [
+      1642
+    ]
+  },
+  {
+    "siteswap": "5",
+    "prop": "rings",
+    "variant": "reverse",
+    "animation": {
+      "modifiers": [
+        "reverse"
+      ]
+    },
+    "props": 5,
+    "name": "Reverse Cascade",
+    "jugglers": 11,
+    "url": "https://www.juggling-records.com/pattern?p=328",
+    "pages": [
+      328
+    ]
+  },
+  {
+    "siteswap": "75",
+    "prop": "rings",
+    "props": 6,
+    "jugglers": 11,
+    "url": "https://www.juggling-records.com/pattern?p=783",
+    "pages": [
+      783
+    ]
+  },
+  {
+    "siteswap": "(4,4)(4x,0)*",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 10,
+    "url": "https://www.juggling-records.com/pattern?p=1620",
+    "pages": [
+      1620
+    ]
+  },
+  {
+    "siteswap": "52512",
+    "prop": "rings",
+    "props": 3,
+    "jugglers": 10,
+    "url": "https://www.juggling-records.com/pattern?p=1632",
+    "pages": [
+      1632
+    ]
+  },
+  {
+    "siteswap": "55550",
+    "prop": "rings",
+    "props": 4,
+    "jugglers": 10,
+    "url": "https://www.juggling-records.com/pattern?p=664",
+    "pages": [
+      664
+    ]
+  },
+  {
+    "siteswap": "a",
+    "prop": "rings",
+    "props": 10,
+    "jugglers": 10,
+    "url": "https://www.juggling-records.com/pattern?p=197",
+    "pages": [
+      197
+    ]
   }
 ]

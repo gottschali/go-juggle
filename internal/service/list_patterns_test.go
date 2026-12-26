@@ -163,6 +163,8 @@ func TestListService_AddPatternsPrefersUnambiguousCommunityTricks(t *testing.T) 
 	shower := communityTrick("441", "Shower")
 	communityTrick("441", "High shower")
 	cascade := communityTrick("3", "Cascade")
+	singles := communityTrick("3", "Cascade in singles")
+	must.OK(pool.Exec(ctx, "UPDATE tricks SET prop = 'clubs' WHERE id = $1", singles.ID))(t)
 	communityTrick("531", "High shower 531")
 	nameless := communityTrick("51", "")
 	deleted := communityTrick("71", "High")
@@ -175,7 +177,7 @@ func TestListService_AddPatternsPrefersUnambiguousCommunityTricks(t *testing.T) 
 
 	lines := []PatternLine{
 		{Notation: "144144", Name: " shower "}, // rotation and repeat of 441
-		{Notation: "3"},                        // unique community match without a name
+		{Notation: "3"},                        // unique community match without a name: the clubs' own trick is no choice
 		{Notation: "3"},                        // already picked by the preceding line
 		{Notation: "531", Name: "Fountain"},    // no matching community name, use the personal trick
 		{Notation: "441"},                      // multiple community choices, keeps personal entry

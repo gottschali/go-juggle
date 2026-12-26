@@ -19,21 +19,8 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReverseSpinIcon, SpinDetailsIcon, spinIcon } from '../icons'
+import { sameSpin, spinId, spinName, turnsText } from '../lib/spinLabel'
 import classes from './SpinPicker.module.css'
-
-// The spins' names, by the name a prop type gives them (PROPS[type].spins).
-const SPIN_LABELS = {
-  basic: 'animator.harness.spinBasic',
-  dip: 'animator.harness.spinDip',
-  flat: 'animator.harness.spinFlat',
-  flatFront: 'animator.harness.spinFlatFront',
-  helicopter: 'animator.harness.spinHelicopter',
-  normal: 'animator.harness.spinNormal',
-  outsidePancake: 'animator.harness.spinOutsidePancake',
-  overhead: 'animator.harness.spinOverhead',
-  pancake: 'animator.harness.spinPancake',
-  tumble: 'animator.harness.spinTumble',
-} as const
 
 // Which way the prop points as it leaves the hand, in the thrower's frame.
 const ORIENTS = [
@@ -57,14 +44,13 @@ const TURNS = [
   ['1.5', '1½'],
   ['2', '2'],
   ['3', '3'],
+  ['4', '4'],
 ] as const
 
-const sameSpin = (a: Spin, b: Spin) => a.orient === b.orient && a.axis === b.axis
 // A spin turning about `axis`: one that does not turn has no way to turn, so
 // it drops the reverse, which would otherwise stay on out of reach.
 const withAxis = (spin: Spin, axis: SpinAxis | undefined): Spin =>
   axis ? { ...spin, axis } : { ...spin, axis, reverse: false }
-const turnsText = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : String(n))
 
 /**
  * Picks how a prop spins: one of its type's named spins as a tile drawn from
@@ -88,9 +74,7 @@ export function SpinPicker({
   const { t } = useTranslation()
   const [details, setDetails] = useState(false)
   const spins = PROPS[type].spins ?? {}
-  const named = Object.entries(spins).some(([, s]) => sameSpin(s, value))
-  const label = (id: string) =>
-    id in SPIN_LABELS ? t(SPIN_LABELS[id as keyof typeof SPIN_LABELS]) : id
+  const named = spinId(type, value) !== undefined
   const turns = typeof value.turns === 'number' ? value.turns : null
   const tile = (id: string, s: Spin, text: string) => {
     const Icon = spinIcon(type, id === 'custom' ? null : id, !!value.reverse)
@@ -148,7 +132,7 @@ export function SpinPicker({
         </Group>
       </Group>
       <SimpleGrid cols={3} spacing={4} verticalSpacing={4}>
-        {Object.entries(spins).map(([id, s]) => tile(id, s, label(id)))}
+        {Object.entries(spins).map(([id, s]) => tile(id, s, spinName(id)))}
         {named ? null : tile('custom', value, t('animator.harness.spinCustom'))}
       </SimpleGrid>
       <Collapse expanded={details}>

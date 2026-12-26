@@ -7,8 +7,8 @@
 // -prop picks the list: balls (the default), clubs or rings. -seed also
 // writes the popular siteswaps the app seeds its catalog from,
 // internal/builtin/data/jugglingrecords.json, replacing only the entries
-// of that list: ball entries make the catalog's tricks, club and ring
-// entries only bring their records.
+// of that list. A club or ring pattern thrown in a way the animator shows
+// (in doubles, in pancakes) is an entry of its own, with its animation.
 //
 //	recordsync import [-delay 5s] [-limit N] [-cache DIR] [-max-age D] [-out FILE]
 //
