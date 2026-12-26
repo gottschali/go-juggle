@@ -12,9 +12,9 @@ import (
 )
 
 const createTrickList = `-- name: CreateTrickList :one
-INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, forked_from_id, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $9, $7, $8, $7, $8)
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode
+INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, forked_from_id, prop, created_at, created_by, updated_at, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $9, $10, $7, $8, $7, $8)
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop
 `
 
 type CreateTrickListParams struct {
@@ -27,6 +27,7 @@ type CreateTrickListParams struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	CreatedBy    pgtype.UUID        `json:"created_by"`
 	ForkedFromID pgtype.UUID        `json:"forked_from_id"`
+	Prop         NullPropKind       `json:"prop"`
 }
 
 func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error) {
@@ -40,6 +41,7 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		arg.CreatedAt,
 		arg.CreatedBy,
 		arg.ForkedFromID,
+		arg.Prop,
 	)
 	var i TrickList
 	err := row.Scan(
@@ -58,6 +60,7 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
 		&i.Mode,
+		&i.Prop,
 	)
 	return i, err
 }
@@ -80,7 +83,7 @@ func (q *Queries) FollowTrickList(ctx context.Context, arg FollowTrickListParams
 }
 
 const getTrickList = `-- name: GetTrickList :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error) {
@@ -102,12 +105,13 @@ func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, 
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
 		&i.Mode,
+		&i.Prop,
 	)
 	return i, err
 }
 
 const getTrickListByOwnerName = `-- name: GetTrickListByOwnerName :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
 `
 
 type GetTrickListByOwnerNameParams struct {
@@ -134,13 +138,14 @@ func (q *Queries) GetTrickListByOwnerName(ctx context.Context, arg GetTrickListB
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
 		&i.Mode,
+		&i.Prop,
 	)
 	return i, err
 }
 
 const getTrickListWithOwner = `-- name: GetTrickListWithOwner :one
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode, l.prop,
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
@@ -199,6 +204,7 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWit
 		&i.TrickList.ForkedFromID,
 		&i.TrickList.HeaderMediaID,
 		&i.TrickList.Mode,
+		&i.TrickList.Prop,
 		&i.IsBuiltIn,
 		&i.OwnerUsername,
 		&i.OwnerProfilePublic,
@@ -214,7 +220,7 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWit
 
 const listLibraryTrickLists = `-- name: ListLibraryTrickLists :many
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode, l.prop,
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
@@ -284,6 +290,7 @@ func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID)
 			&i.TrickList.ForkedFromID,
 			&i.TrickList.HeaderMediaID,
 			&i.TrickList.Mode,
+			&i.TrickList.Prop,
 			&i.IsBuiltIn,
 			&i.OwnerUsername,
 			&i.OwnerProfilePublic,
@@ -306,7 +313,7 @@ func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID)
 
 const listPublicTrickLists = `-- name: ListPublicTrickLists :many
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id, l.header_media_id, l.mode, l.prop,
     u.is_system AS is_built_in,
     u.username AS owner_username,
     -- The owner's profile icon and the way to their profile, when it is public.
@@ -403,6 +410,7 @@ func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickL
 			&i.TrickList.ForkedFromID,
 			&i.TrickList.HeaderMediaID,
 			&i.TrickList.Mode,
+			&i.TrickList.Prop,
 			&i.IsBuiltIn,
 			&i.OwnerUsername,
 			&i.OwnerProfilePublic,
@@ -425,7 +433,7 @@ func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickL
 }
 
 const listTrickListsByUser = `-- name: ListTrickListsByUser :many
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error) {
@@ -453,6 +461,7 @@ func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) 
 			&i.ForkedFromID,
 			&i.HeaderMediaID,
 			&i.Mode,
+			&i.Prop,
 		); err != nil {
 			return nil, err
 		}
@@ -498,7 +507,7 @@ func (q *Queries) ListTrickListsContaining(ctx context.Context, arg ListTrickLis
 }
 
 const lockTrickList = `-- name: LockTrickList :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop FROM trick_lists WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE
 `
 
 // Serializes writes to a list's membership and order.
@@ -521,23 +530,30 @@ func (q *Queries) LockTrickList(ctx context.Context, id pgtype.UUID) (TrickList,
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
 		&i.Mode,
+		&i.Prop,
 	)
 	return i, err
 }
 
 const setBuiltinListText = `-- name: SetBuiltinListText :exec
-UPDATE trick_lists SET description = $2, icon = $3 WHERE id = $1
+UPDATE trick_lists SET description = $2, icon = $3, prop = $4 WHERE id = $1
 `
 
 type SetBuiltinListTextParams struct {
-	ID          pgtype.UUID `json:"id"`
-	Description pgtype.Text `json:"description"`
-	Icon        pgtype.Text `json:"icon"`
+	ID          pgtype.UUID  `json:"id"`
+	Description pgtype.Text  `json:"description"`
+	Icon        pgtype.Text  `json:"icon"`
+	Prop        NullPropKind `json:"prop"`
 }
 
-// Brings a built-in list's description and icon in line with its data.
+// Brings a built-in list's description, icon and prop in line with its data.
 func (q *Queries) SetBuiltinListText(ctx context.Context, arg SetBuiltinListTextParams) error {
-	_, err := q.db.Exec(ctx, setBuiltinListText, arg.ID, arg.Description, arg.Icon)
+	_, err := q.db.Exec(ctx, setBuiltinListText,
+		arg.ID,
+		arg.Description,
+		arg.Icon,
+		arg.Prop,
+	)
 	return err
 }
 
@@ -572,10 +588,10 @@ func (q *Queries) UnfollowTrickList(ctx context.Context, arg UnfollowTrickListPa
 
 const updateTrickList = `-- name: UpdateTrickList :one
 UPDATE trick_lists
-SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7,
-    header_media_id = CASE WHEN $8::boolean THEN $9::uuid ELSE header_media_id END
+SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7, prop = $8,
+    header_media_id = CASE WHEN $9::boolean THEN $10::uuid ELSE header_media_id END
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop
 `
 
 type UpdateTrickListParams struct {
@@ -586,6 +602,7 @@ type UpdateTrickListParams struct {
 	Visibility     ListVisibility     `json:"visibility"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy      pgtype.UUID        `json:"updated_by"`
+	Prop           NullPropKind       `json:"prop"`
 	SetHeaderMedia bool               `json:"set_header_media"`
 	HeaderMediaID  pgtype.UUID        `json:"header_media_id"`
 }
@@ -599,6 +616,7 @@ func (q *Queries) UpdateTrickList(ctx context.Context, arg UpdateTrickListParams
 		arg.Visibility,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.Prop,
 		arg.SetHeaderMedia,
 		arg.HeaderMediaID,
 	)
@@ -619,6 +637,7 @@ func (q *Queries) UpdateTrickList(ctx context.Context, arg UpdateTrickListParams
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
 		&i.Mode,
+		&i.Prop,
 	)
 	return i, err
 }

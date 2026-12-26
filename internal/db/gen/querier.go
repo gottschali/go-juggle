@@ -604,7 +604,7 @@ type Querier interface {
 	// Also what the live session's gates are measured against -- a duration
 	// gate's remaining budget is target - total.
 	SessionTrickStats(ctx context.Context, sessionID pgtype.UUID) ([]SessionTrickStatsRow, error)
-	// Brings a built-in list's description and icon in line with its data.
+	// Brings a built-in list's description, icon and prop in line with its data.
 	SetBuiltinListText(ctx context.Context, arg SetBuiltinListTextParams) error
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	// Brings a built-in trick's animation in line with its data.

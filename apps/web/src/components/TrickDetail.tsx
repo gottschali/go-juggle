@@ -73,7 +73,12 @@ import { invalidateTrickLibrary } from '../lib/invalidate'
 import { listHref, publicProfileHref, trickHref } from '../lib/routes'
 import { AccountAvatar } from './UserAvatar'
 import { accountName, GO_JUGGLE_USERNAME } from '../lib/accounts'
-import { fromTrickAnimation, patternAnimatorHref, trickAnimatorProp } from '../lib/animatorSettings'
+import {
+  fromTrickAnimation,
+  patternAnimatorHref,
+  shownWith,
+  trickAnimatorProp,
+} from '../lib/animatorSettings'
 import { dangerColor, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
 import { SectionTitle } from './TrickSectionTitle'
@@ -573,10 +578,13 @@ function MergeTrickMenuItem({ trick, onMerge }: { trick: Trick; onMerge: () => v
 export function TrickDetail({
   trickId,
   listId,
+  listProp,
   onDeleted,
 }: {
   trickId: string
   listId?: string
+  /** The prop of the list it was opened from: what a trick done with anything is shown with. */
+  listProp?: PropKind
   onDeleted: () => void
 }) {
   const { t } = useTranslation()
@@ -640,7 +648,7 @@ export function TrickDetail({
   if (trickQuery.data && trickQuery.data.id !== trickId) {
     return (
       <Navigate
-        to={trickHref(trickQuery.data.id, trickQuery.data.community ? undefined : listId)}
+        to={trickHref(trickQuery.data.id, trickQuery.data.community ? undefined : listId, listProp)}
         replace
       />
     )
@@ -704,7 +712,7 @@ export function TrickDetail({
               component={Link}
               to={patternAnimatorHref(
                 trick.siteswap,
-                fromTrickAnimation(trick.animation, trick.prop),
+                fromTrickAnimation(trick.animation, shownWith(trick, listProp).prop),
                 trick.id,
               )}
               leftSection={<AnimatorIcon size={14} />}
@@ -788,7 +796,11 @@ export function TrickDetail({
             // what needs the width, a description or a video.
             <Flex wrap={{ base: 'wrap', sm: 'nowrap' }} align="flex-start" gap="sm">
               <Stack gap="md" flex={{ base: '1 1 auto', sm: 1 }} miw={0}>
-                <TrickSummary trick={trick} loggedIn={showPersonal} listId={listId} />
+                <TrickSummary
+                  trick={shownWith(trick, listProp)}
+                  loggedIn={showPersonal}
+                  listId={listId}
+                />
                 <TrickLinks trick={trick} editing={false} listId={listId} />
               </Stack>
               {trick.siteswap ? (
@@ -797,7 +809,7 @@ export function TrickDetail({
                   <PatternPreview
                     pattern={trick.siteswap}
                     motion={fromTrickAnimation(trick.animation, trick.prop)}
-                    prop={trickAnimatorProp(trick.animation, trick.prop)}
+                    prop={trickAnimatorProp(trick.animation, shownWith(trick, listProp).prop)}
                     figure
                     size={144}
                   />
@@ -813,12 +825,17 @@ export function TrickDetail({
           {showPersonal ? (
             <>
               <TrickNoteSection trickId={trick.id} />
-              <TrickProgress trickId={trick.id} props={trick.props} siteswap={trick.siteswap} />
+              <TrickProgress
+                trickId={trick.id}
+                listProp={trick.prop ? undefined : listProp}
+                props={trick.props}
+                siteswap={trick.siteswap}
+              />
               <TrickReview trick={trick} />
             </>
           ) : null}
-          <TrickSiteswap trick={trick} listId={listId} />
-          {editing ? null : <TrickAnimation trick={trick} />}
+          <TrickSiteswap trick={shownWith(trick, listProp)} listId={listId} />
+          {editing ? null : <TrickAnimation trick={shownWith(trick, listProp)} />}
           {editing ? null : <TrickOwnerCredit trick={trick} />}
           <FeedbackModal
             opened={reporting}

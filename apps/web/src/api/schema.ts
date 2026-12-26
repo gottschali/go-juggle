@@ -3934,6 +3934,11 @@ export interface components {
             id: string;
             name: string;
             /**
+             * @description The prop the list is for; left out for any
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
              * @default private
              * @enum {string}
              */
@@ -5118,6 +5123,11 @@ export interface components {
             /** @description Whether the owner's profile is public */
             ownerProfilePublic: boolean;
             /**
+             * @description The prop the list is for: a trick on it that is done with anything is shown with this one
+             * @enum {string}
+             */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
              * Format: double
              * @description Mean of the goals' progress, 0 to 1
              */
@@ -5357,6 +5367,8 @@ export interface components {
             description?: string;
             icon?: string;
             name: string;
+            /** @enum {string} */
+            prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** @enum {string} */
             visibility: "private" | "shared" | "public";
         };
@@ -7362,6 +7374,11 @@ export interface components {
             /** @description Empty clears it */
             icon?: string;
             name?: string;
+            /**
+             * @description Empty clears it
+             * @enum {string}
+             */
+            prop?: "" | "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
             /** @enum {string} */
             visibility?: "private" | "shared" | "public";
         };

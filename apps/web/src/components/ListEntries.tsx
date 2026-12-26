@@ -104,6 +104,7 @@ import { TrickBatchActions } from './TrickBatchActions'
 import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
 import { TrickPreview } from './TrickPreview'
+import { shownWith } from '../lib/animatorSettings'
 import { useTranslation } from 'react-i18next'
 import { matchesLabelOrSiteswap, matchesSearch } from '../lib/search'
 import { FilterSearch } from './filters/FilterSearch'
@@ -1081,6 +1082,7 @@ export function ListEntries({
         !isPathway || pathwayQuery.data ? (
           <ListPathwayGraph
             listId={list.visibility !== 'private' ? list.id : undefined}
+            listProp={list.prop}
             entries={entries}
             edges={edges}
             suggestions={pathwayQuery.data?.suggestions ?? []}
@@ -1139,6 +1141,7 @@ export function ListEntries({
                     listId={
                       list.visibility !== 'private' && !entry.trick.community ? list.id : undefined
                     }
+                    listProp={list.prop}
                     passingInterface={
                       showPassingInterface || sort.columnAccessor === 'passingInterface'
                         ? entry.passingInterface
@@ -1182,7 +1185,10 @@ export function ListEntries({
               render: (entry) =>
                 isTrickEntry(entry) ? (
                   <Stack gap={2}>
-                    <TrickPreview trickId={entry.trick.id} trick={entry.trick}>
+                    <TrickPreview
+                      trickId={entry.trick.id}
+                      trick={shownWith(entry.trick, list.prop)}
+                    >
                       <Anchor
                         component={Link}
                         to={trickHref(
@@ -1190,6 +1196,7 @@ export function ListEntries({
                           list.visibility !== 'private' && !entry.trick.community
                             ? list.id
                             : undefined,
+                          entry.trick.prop ? undefined : list.prop,
                         )}
                         size="sm"
                         fw={500}

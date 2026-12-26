@@ -44,6 +44,19 @@ export const EditingWithEmoji: Story = {
   },
 }
 
+/** A list for a prop: its tricks are shown with it. */
+export const ForAProp: Story = {
+  args: { submitLabel: 'Save', initial: { name: 'Club tricks', prop: 'clubs' } },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole('combobox', { name: 'Juggled with' })).toHaveValue('Clubs')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ prop: 'clubs' }),
+      expect.anything(),
+    )
+  },
+}
+
 /** What the server said when saving failed, above the button. */
 export const SaveFailed: Story = {
   args: { initial: { name: 'Three-ball basics' }, error: 'A list with this name already exists' },

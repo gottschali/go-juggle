@@ -143,15 +143,19 @@ type ListFields struct {
 	Description *string
 	Icon        *string
 	Visibility  dbgen.ListVisibility
+	// Prop is what the list's tricks are done with, unless a trick says so
+	// itself; nil for anything.
+	Prop *dbgen.PropKind
 }
 
 // ListPatch edits a list: nil leaves a field as it is, and an empty
-// Description or Icon clears it.
+// Description, Icon or Prop clears it.
 type ListPatch struct {
 	Name          *string
 	Description   *string
 	Icon          *string
 	Visibility    *dbgen.ListVisibility
+	Prop          *dbgen.PropKind
 	HeaderMediaID *pgtype.UUID
 }
 
@@ -206,6 +210,7 @@ func createList(ctx context.Context, q *dbgen.Queries, owner, id pgtype.UUID, f 
 		Description: nonEmptyText(f.Description),
 		Icon:        nonEmptyText(f.Icon),
 		Visibility:  f.Visibility,
+		Prop:        nullPropKind(f.Prop),
 		CreatedAt:   requiredTimestamptz(time.Now()),
 		CreatedBy:   owner,
 	})
@@ -340,7 +345,7 @@ func (s *ListService) Unfollow(ctx context.Context, user, id pgtype.UUID) error 
 }
 
 // Fork copies a list user can read into a new private list of theirs, as
-// newID: its name, description, icon, and items in order. The copy holds
+// newID: its name, description, icon, prop, and items in order. The copy holds
 // the same tricks (not copies of them) and is independent from then on.
 func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.TrickList, error) {
 	src, err := s.readable(ctx, user, id)
@@ -358,6 +363,7 @@ func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (db
 			Icon:         src.Icon,
 			Visibility:   dbgen.ListVisibilityPrivate,
 			ForkedFromID: src.ID,
+			Prop:         src.Prop,
 			CreatedAt:    now,
 			CreatedBy:    user,
 		})
@@ -435,6 +441,7 @@ func (s *ListService) Update(ctx context.Context, owner, id pgtype.UUID, p ListP
 		Description: list.Description,
 		Icon:        list.Icon,
 		Visibility:  list.Visibility,
+		Prop:        list.Prop,
 		UpdatedAt:   requiredTimestamptz(time.Now()),
 		UpdatedBy:   owner,
 	}
@@ -459,6 +466,9 @@ func (s *ListService) Update(ctx context.Context, owner, id pgtype.UUID, p ListP
 			}
 		}
 		params.Visibility = *p.Visibility
+	}
+	if p.Prop != nil {
+		params.Prop = dbgen.NullPropKind{PropKind: *p.Prop, Valid: *p.Prop != ""}
 	}
 	if p.HeaderMediaID != nil {
 		params.SetHeaderMedia = true

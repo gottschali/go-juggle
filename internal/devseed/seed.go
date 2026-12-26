@@ -168,7 +168,7 @@ func Run(ctx context.Context, dsn string) error {
 				ids = append(ids, id)
 			}
 		}
-		if err := s.List(ctx, dev.ID, spec.name, spec.description, spec.icon, spec.visibility, ids); err != nil {
+		if err := s.List(ctx, dev.ID, spec.name, spec.description, spec.icon, spec.visibility, "", ids); err != nil {
 			return fmt.Errorf("seed list %q: %w", spec.name, err)
 		}
 	}

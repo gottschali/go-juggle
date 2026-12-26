@@ -261,6 +261,8 @@ export const urlParams = {
 
   /** The list through which a trick was opened. */
   trickFromList: param('fromList', parseAsString, ''),
+  /** The prop a trick done with anything is shown with: its list's. */
+  trickShownProp: param('prop', parseAsStringLiteral(propKinds), null),
   // Trick library (TrickTable's filters, see TrickFilter)
   trickLibraryTab: param(
     'tab',

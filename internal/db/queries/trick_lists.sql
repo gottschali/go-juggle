@@ -1,6 +1,6 @@
 -- name: CreateTrickList :one
-INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, forked_from_id, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, sqlc.narg(forked_from_id), $7, $8, $7, $8)
+INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, forked_from_id, prop, created_at, created_by, updated_at, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, sqlc.narg(forked_from_id), sqlc.narg(prop), $7, $8, $7, $8)
 RETURNING *;
 
 -- name: GetTrickList :one
@@ -132,7 +132,7 @@ WHERE l.user_id = $1 AND i.trick_id = $2 AND l.deleted_at IS NULL AND i.deleted_
 
 -- name: UpdateTrickList :one
 UPDATE trick_lists
-SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7,
+SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7, prop = sqlc.narg(prop),
     header_media_id = CASE WHEN sqlc.arg(set_header_media)::boolean THEN sqlc.narg(header_media_id)::uuid ELSE header_media_id END
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
@@ -141,5 +141,5 @@ RETURNING *;
 UPDATE trick_lists SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3, header_media_id = NULL WHERE id = $1;
 
 -- name: SetBuiltinListText :exec
--- Brings a built-in list's description and icon in line with its data.
-UPDATE trick_lists SET description = sqlc.narg(description), icon = sqlc.narg(icon) WHERE id = $1;
+-- Brings a built-in list's description, icon and prop in line with its data.
+UPDATE trick_lists SET description = sqlc.narg(description), icon = sqlc.narg(icon), prop = sqlc.narg(prop) WHERE id = $1;

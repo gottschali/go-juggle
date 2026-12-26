@@ -14,6 +14,7 @@ import {
   type PathwayEdge,
   type PathwayStatus,
 } from '../lib/pathway'
+import type { PropKind } from '../lib/props'
 import { trickHref } from '../lib/routes'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
@@ -78,6 +79,7 @@ function curve(x1: number, y1: number, x2: number, y2: number) {
  */
 export function ListPathwayGraph({
   listId,
+  listProp,
   entries,
   edges,
   suggestions = [],
@@ -88,6 +90,8 @@ export function ListPathwayGraph({
   tick,
 }: {
   listId?: string
+  /** The list's prop, to open a trick done with anything with. */
+  listProp?: PropKind
   entries: ListEntry[]
   edges: PathwayEdge[]
   /** Edges the owner may accept, drawn dashed while editing. */
@@ -447,7 +451,11 @@ export function ListPathwayGraph({
               <UnstyledButton
                 key={entry.id}
                 component={Link}
-                to={trickHref(entry.trick.id, entry.trick.community ? undefined : listId)}
+                to={trickHref(
+                  entry.trick.id,
+                  entry.trick.community ? undefined : listId,
+                  entry.trick.prop ? undefined : listProp,
+                )}
                 style={style}
                 aria-current={centred || undefined}
                 onClick={(e: MouseEvent) => {

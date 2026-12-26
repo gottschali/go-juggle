@@ -9,6 +9,7 @@ import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
 import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
+import type { PropKind } from '../lib/props'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
@@ -65,6 +66,7 @@ export function TrickCard({
   linked,
   picked,
   listId,
+  listProp,
   tags,
   withoutLastPracticed,
   passingInterface,
@@ -75,6 +77,8 @@ export function TrickCard({
   /** Already picked from the table this card is in. */
   picked?: boolean
   listId?: string
+  /** The prop of the list the card is on, to open a trick done with anything with. */
+  listProp?: PropKind
   tags?: ReactNode
   withoutLastPracticed?: boolean
   passingInterface?: string
@@ -104,7 +108,7 @@ export function TrickCard({
           // Inside a card with stretched.card, the whole card opens the trick.
           <Anchor
             component={Link}
-            to={trickHref(trick.id, listId)}
+            to={trickHref(trick.id, listId, trick.prop ? undefined : listProp)}
             size="sm"
             fw={500}
             truncate

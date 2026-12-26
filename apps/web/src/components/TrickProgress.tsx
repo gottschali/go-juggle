@@ -57,10 +57,13 @@ function RecentLogs({ logs }: { logs: PracticeLog[] }) {
 /** The current user's practice on one trick: quick log and its recent logs, records, and goals. */
 export function TrickProgress({
   trickId,
+  listProp,
   props,
   siteswap,
 }: {
   trickId: string
+  /** The prop of the list the trick was opened from, when the trick is done with anything. */
+  listProp?: PropKind
   props?: number | null
   siteswap?: string | null
 }) {
@@ -84,9 +87,10 @@ export function TrickProgress({
   const trickProp = useQuery(trickQueries.detail(trickId)).data?.prop ?? null
   const allLogs = logsQuery.data ?? []
   // The prop changes the record (doc/adr/0014), so the page shows one
-  // prop's at a time: the one picked in the log form, until then the
-  // newest log's, else the trick's. undefined is nothing picked yet.
-  const [picked, setPicked] = useState<PropKind | null>()
+  // prop's at a time: the one picked in the log form, until then that of
+  // the list it was opened from, the newest log's, else the trick's.
+  // undefined is nothing picked yet.
+  const [picked, setPicked] = useState<PropKind | null | undefined>(listProp)
   const prop =
     picked !== undefined ? picked : allLogs[0] ? countedProp(allLogs[0].prop, trickProp) : trickProp
   const allStats = statsQuery.data ?? []

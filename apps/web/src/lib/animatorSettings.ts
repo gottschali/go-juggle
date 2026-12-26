@@ -24,7 +24,7 @@ import {
   PRESETS,
   type MotionSettings,
 } from '@gojuggle/animator-presets'
-import type { TrickAnimation } from '../api/types'
+import type { Trick, TrickAnimation } from '../api/types'
 import { ANIMATOR_DEFAULTS, ANIMATOR_RANGES, isPropType } from './animatorDefaults'
 import type { PropKind } from './props'
 
@@ -417,6 +417,13 @@ export const trickAnimatorProp = (
   stored?: TrickAnimation | null,
   trickProp?: PropKind | null,
 ): PropType | undefined => stored?.prop ?? (trickProp ? ANIMATOR_PROPS[trickProp] : undefined)
+
+/**
+ * A trick as it is shown on a list for a prop: one done with anything
+ * (doc/adr/0014) is juggled with the list's, one that names its own keeps it.
+ */
+export const shownWith = (trick: Trick, prop?: PropKind | null): Trick =>
+  prop && !trick.prop && !trick.animation?.prop ? { ...trick, prop } : trick
 
 /**
  * A trick's stored animation (#283) as the full settings: the defaults,

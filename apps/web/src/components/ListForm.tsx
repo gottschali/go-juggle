@@ -18,6 +18,8 @@ import { useIsGuest } from '../hooks/useIsGuest'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
+import { PropSelect } from './PropPicker'
+import type { PropKind } from '../lib/props'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import i18next from 'i18next'
@@ -29,6 +31,7 @@ export interface ListFormInitial {
   description?: string | null
   icon?: string | null
   visibility?: ListFields['visibility']
+  prop?: PropKind | null
 }
 
 /** Name, description, icon, and visibility: used to create a list and to edit one. */
@@ -61,6 +64,7 @@ export function ListForm({
       icon: initialEmoji ? 'ListBullets' : initialIcon || 'ListBullets',
       emoji: initialEmoji,
       visibility: initial?.visibility ?? ('private' as ListFields['visibility']),
+      prop: initial?.prop ?? (null as PropKind | null),
     },
     validate: {
       name: isNotEmpty(t('lists.giveListName')),
@@ -73,10 +77,12 @@ export function ListForm({
       description: values.description.trim(),
       icon: values.emoji.trim() || values.icon,
       visibility: values.visibility,
+      prop: values.prop ?? undefined,
     }),
   })
   const usingEmoji = form.useWatchValue('emoji').trim() !== ''
   const visibility = form.useWatchValue('visibility')
+  const prop = form.useWatchValue('prop')
 
   return (
     <form onSubmit={form.onSubmit(onSubmit)}>
@@ -111,6 +117,7 @@ export function ListForm({
             styles={{ input: { textAlign: 'center', fontSize: 18 } }}
           />
         </Group>
+        <PropSelect value={prop} onChange={(value) => form.setFieldValue('prop', value)} />
         <Stack gap={2}>
           <Text size="sm" fw={500}>
             {t('lists.visibility')}

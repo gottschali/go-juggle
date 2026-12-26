@@ -182,7 +182,7 @@ func (q *Queries) RemoveTrickListEdgesOfItem(ctx context.Context, arg RemoveTric
 const setTrickListMode = `-- name: SetTrickListMode :one
 UPDATE trick_lists SET mode = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id, header_media_id, mode, prop
 `
 
 type SetTrickListModeParams struct {
@@ -216,6 +216,7 @@ func (q *Queries) SetTrickListMode(ctx context.Context, arg SetTrickListModePara
 		&i.ForkedFromID,
 		&i.HeaderMediaID,
 		&i.Mode,
+		&i.Prop,
 	)
 	return i, err
 }

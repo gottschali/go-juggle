@@ -357,12 +357,13 @@ func (s *Seeder) Trick(
 }
 
 // List gets or creates a list and makes sure it holds tricks, in order,
-// with the data's description and icon. Tricks already on it stay put;
+// with the data's description, icon and prop ("" for any). Tricks already on it stay put;
 // missing ones are appended.
 func (s *Seeder) List(
 	ctx context.Context, owner pgtype.UUID, name, description, icon string,
-	visibility dbgen.ListVisibility, tricks []pgtype.UUID,
+	visibility dbgen.ListVisibility, prop dbgen.PropKind, tricks []pgtype.UUID,
 ) error {
+	listProp := dbgen.NullPropKind{PropKind: prop, Valid: prop != ""}
 	list, err := s.Q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner, Name: name})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -374,6 +375,7 @@ func (s *Seeder) List(
 			Description: Text(description),
 			Icon:        Text(icon),
 			Visibility:  visibility,
+			Prop:        listProp,
 			CreatedAt:   s.Now,
 			CreatedBy:   owner,
 		})
@@ -383,10 +385,10 @@ func (s *Seeder) List(
 		log.Printf("created list %q", name)
 	case err != nil:
 		return fmt.Errorf("look up list: %w", err)
-	case list.Description != Text(description) || list.Icon != Text(icon):
+	case list.Description != Text(description) || list.Icon != Text(icon) || list.Prop != listProp:
 		// The data is the list's text, as it is a built-in trick's.
 		if err := s.Q.SetBuiltinListText(ctx, dbgen.SetBuiltinListTextParams{
-			ID: list.ID, Description: Text(description), Icon: Text(icon),
+			ID: list.ID, Description: Text(description), Icon: Text(icon), Prop: listProp,
 		}); err != nil {
 			return fmt.Errorf("list text: %w", err)
 		}
@@ -604,7 +606,7 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, library, community pgtyp
 
 	if err := s.List(ctx, library, LibraryOfJugglingList,
 		"Tricks from libraryofjuggling.com, with links to each trick's tutorial.",
-		"BookOpen", dbgen.ListVisibilityPublic, order); err != nil {
+		"BookOpen", dbgen.ListVisibilityPublic, "", order); err != nil {
 		return err
 	}
 	// The starters first, so they keep their descriptions; then the rest of
@@ -765,7 +767,7 @@ func (s *Seeder) seedCommunityBasics(ctx context.Context, system pgtype.UUID, id
 			basics = append(basics, id)
 		}
 	}
-	return s.List(ctx, system, service.CommunityBasicsList, "Start with a few patterns and build from there.", "", dbgen.ListVisibilityPublic, basics)
+	return s.List(ctx, system, service.CommunityBasicsList, "Start with a few patterns and build from there.", "", dbgen.ListVisibilityPublic, "", basics)
 }
 
 // threeBallSiteswaps seeds a list with one plain trick per notation.
@@ -799,7 +801,7 @@ func (s *Seeder) threeBallSiteswaps(ctx context.Context, system pgtype.UUID) err
 	}
 	return s.List(ctx, system, ThreeBallSiteswapsList,
 		"The common vanilla siteswaps for three balls, from the cascade up.",
-		"NumberThree", dbgen.ListVisibilityPublic, order)
+		"NumberThree", dbgen.ListVisibilityPublic, "", order)
 }
 
 // NewUUID returns a fresh UUIDv7, the primary key format every table uses.
