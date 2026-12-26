@@ -10,6 +10,7 @@ import { Notifications, notifications } from '@mantine/notifications'
 import type { Preview } from '@storybook/react-vite'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mswLoader } from 'msw-storybook-addon/csf3'
+import { configure } from 'storybook/test'
 import { useState, type ReactNode } from 'react'
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { MemoryRouter } from 'react-router-dom'
@@ -20,6 +21,10 @@ import { configureOutbox, practiceOutbox } from '../src/lib/outbox/instance'
 import { ensureSession } from '../src/lib/session'
 import { theme } from '../src/theme'
 import { mswHandlers, signedInUser } from './msw-handlers'
+
+// How long a play function's `findBy` and `waitFor` wait: the default, a
+// second, is too short for a story's first load on a busy machine.
+configure({ asyncUtilTimeout: 5000 })
 
 /**
  * Practice writes go through the outbox (ADR 0004), which sends only the

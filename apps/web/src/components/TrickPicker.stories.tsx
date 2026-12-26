@@ -68,7 +68,7 @@ export const SearchCommunity: Story = {
       'true',
     )
     await expect(dialog.getByRole('textbox', { name: 'Search' })).toHaveValue('Box')
-    await userEvent.click(await dialog.findByRole('button', { name: 'Select Box' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Select: Box' }))
     await expect(args.onChange).toHaveBeenCalledWith(communityBox.id, 'Box')
     await waitFor(() => expect(canvas.getByRole('textbox', { name: 'Trick' })).toHaveValue('Box'))
   },

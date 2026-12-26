@@ -645,6 +645,8 @@ export default defineConfig(({ mode }) => {
               '@phosphor-icons/react/dist/icons/InstagramLogo',
               '@phosphor-icons/react/dist/icons/YoutubeLogo',
               '@phosphor-icons/react/dist/icons/EyeSlash',
+              '@tanstack/react-query-persist-client',
+              'nuqs/adapters/react-router/v7',
             ],
           },
           test: {
@@ -654,6 +656,8 @@ export default defineConfig(({ mode }) => {
             // locally). .storybook/preview.tsx resets what is global to the
             // page between stories.
             isolate: false,
+            // A story's own waits go up to 10s, one after the other.
+            testTimeout: 30_000,
             browser: {
               enabled: true,
               // Mantine's transitions are instant then (.storybook/preview.tsx).

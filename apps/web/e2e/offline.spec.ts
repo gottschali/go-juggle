@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test'
 import { navLink } from './nav'
 
 // The service worker keeps the app loadable offline; the config blocks it elsewhere.
-test.use({ serviceWorkers: 'allow' })
+// Without a graphics card the 3D animator draws on the processor and holds the
+// info page up for seconds, more so beside other tests, and none here looks at it.
+test.use({ serviceWorkers: 'allow', launchOptions: { args: ['--disable-3d-apis'] } })
 
 // The siteswap library runs locally as a WASM module, so everything except
 // the server-rendered graph SVG keeps working without a network connection

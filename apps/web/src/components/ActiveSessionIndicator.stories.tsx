@@ -15,9 +15,12 @@ type Story = StoryObj<typeof meta>
 export const Running: Story = {
   parameters: { activeSession: { session: runningSession } },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(
-      canvas.getByRole('link', { name: /^Go to the running practice session, / }),
-    ).toHaveTextContent(/25:\d\d/)
+    const link = canvas.getByRole('link', { name: /^Go to the running practice session, / })
+    // Counted from its start, however long ago a run of all stories made it.
+    const [, minutes, seconds] = /(\d+):(\d\d)/.exec(link.textContent!)!
+    const shown = Number(minutes) * 60 + Number(seconds)
+    const elapsed = (Date.now() - Date.parse(runningSession.startedAt)) / 1000
+    await expect(Math.abs(elapsed - shown)).toBeLessThan(2)
     // Dismissing the badge asks to end the session, which is what would go away.
     await userEvent.click(canvas.getByRole('button', { name: 'End this session' }))
     const body = within(canvasElement.ownerDocument.body)
