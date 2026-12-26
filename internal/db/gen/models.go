@@ -1317,6 +1317,7 @@ type TrickList struct {
 	ForkedFromID  pgtype.UUID        `json:"forked_from_id"`
 	HeaderMediaID pgtype.UUID        `json:"header_media_id"`
 	Mode          ListMode           `json:"mode"`
+	Prop          NullPropKind       `json:"prop"`
 }
 
 type TrickListEdge struct {

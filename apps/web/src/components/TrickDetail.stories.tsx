@@ -85,6 +85,25 @@ export const ThrownInDoubles: Story = {
   },
 }
 
+/** Opened from a list of club tricks, a trick done with anything is shown with clubs. */
+export const FromAClubList: Story = {
+  args: { listProp: 'clubs' },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/{id}', ({ response }) =>
+        response(200).json({ ...communityTrick, prop: null, animation: undefined }),
+      ),
+    )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByText('Clubs', { selector: 'p' })).toBeVisible()
+    await userEvent.click(await canvas.findByRole('button', { name: 'Open in' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const animator = await body.findByRole('menuitem', { name: 'Pattern Animator' })
+    await expect(animator.getAttribute('href')).toContain('prop=club')
+  },
+}
+
 /** A registered user can report a community trick using their account's email. */
 export const ReportCommunityTrick: Story = {
   beforeEach: ({ msw }) => {

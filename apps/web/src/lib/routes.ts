@@ -1,10 +1,21 @@
 import i18next from 'i18next'
+import type { PropKind } from './props'
 // Where each kind of resource's page lives. Every link to a trick, list,
 // or practice session goes through these, so the URL scheme is decided in
 // one place.
 
-export const trickHref = (id: string, listId?: string) =>
-  `/apps/tricks/${id}${listId ? `?fromList=${encodeURIComponent(listId)}` : ''}`
+/**
+ * A trick's page. `listId` is the list a trick shared through one is read
+ * by; `prop` the prop to show a trick done with anything with, that of the
+ * list it is opened from.
+ */
+export const trickHref = (id: string, listId?: string, prop?: PropKind | null) => {
+  const query = new URLSearchParams({
+    ...(listId && { fromList: listId }),
+    ...(prop && { prop }),
+  }).toString()
+  return `/apps/tricks/${id}${query && `?${query}`}`
+}
 /** The trick library, filtered to the tricks carrying one tag when tagId is given. */
 export const libraryHref = (tagId?: string) =>
   tagId ? `/apps/tricks?tag=${encodeURIComponent(tagId)}` : '/apps/tricks'

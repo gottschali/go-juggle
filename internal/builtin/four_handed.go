@@ -243,7 +243,7 @@ func (s *Seeder) fourHanded(ctx context.Context, owner pgtype.UUID) (map[string]
 	// The header photo is the web app's, keyed by the list's name
 	// (TrickListsPanel's builtInHeaders).
 	if err := s.List(ctx, owner, FourHandedList, fourHandedDescription, "UsersThree",
-		dbgen.ListVisibilityPublic, order); err != nil {
+		dbgen.ListVisibilityPublic, "", order); err != nil {
 		return nil, err
 	}
 	return ids, nil

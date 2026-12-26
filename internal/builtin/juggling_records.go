@@ -19,9 +19,9 @@ import (
 // Juggling Records' built-in lists: its ball patterns, and those of clubs
 // and rings.
 const (
-	PopularRecordsList = "Popular on Juggling Records"
-	PopularClubsList   = "Popular club tricks"
-	PopularRingsList   = "Popular ring tricks"
+	PopularBallsList = "Popular ball tricks"
+	PopularClubsList = "Popular club tricks"
+	PopularRingsList = "Popular ring tricks"
 )
 
 // popularRecordsSize is the most tricks one of the lists holds.
@@ -149,10 +149,14 @@ func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community 
 		list(trick.ID, e)
 	}
 
-	for _, l := range []struct{ prop, name, description string }{
-		{"", PopularRecordsList, "The patterns most jugglers have records for on juggling-records.com, easiest first."},
-		{"clubs", PopularClubsList, "The club patterns most jugglers have records for on juggling-records.com, most popular first."},
-		{"rings", PopularRingsList, "The ring patterns most jugglers have records for on juggling-records.com, most popular first."},
+	for _, l := range []struct {
+		prop              string // as the entries have it
+		kind              dbgen.PropKind
+		name, description string
+	}{
+		{"", dbgen.PropKindBalls, PopularBallsList, "The ball patterns most jugglers have records for on juggling-records.com, easiest first."},
+		{"clubs", dbgen.PropKindClubs, PopularClubsList, "The club patterns most jugglers have records for on juggling-records.com, most popular first."},
+		{"rings", dbgen.PropKindRings, PopularRingsList, "The ring patterns most jugglers have records for on juggling-records.com, most popular first."},
 	} {
 		// The balls go easiest first; few club and ring patterns have a
 		// rating, so those stay by jugglers. Unrated ones go last, and the sort
@@ -167,7 +171,7 @@ func (s *Seeder) jugglingRecords(ctx context.Context, owner, library, community 
 		for i, t := range top[l.prop] {
 			ids[i] = t.id
 		}
-		if err := s.List(ctx, owner, l.name, l.description, "Trophy", dbgen.ListVisibilityPublic, ids); err != nil {
+		if err := s.List(ctx, owner, l.name, l.description, "Trophy", dbgen.ListVisibilityPublic, l.kind, ids); err != nil {
 			return fmt.Errorf("list %q: %w", l.name, err)
 		}
 	}

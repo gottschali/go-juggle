@@ -41,7 +41,7 @@ func TestSeedJugglingRecords(t *testing.T) {
 	assert.Equal(t, len(own), tricks, "every popular siteswap and club or ring variant has its own community trick")
 
 	owner := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: JugglingRecordsEmail, Valid: true}))(t)
-	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: PopularRecordsList}))(t)
+	list := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: PopularBallsList}))(t)
 	items := must.OK(q.ListTrickListItems(ctx, list.ID))(t)
 	require.Len(t, items, popularRecordsSize)
 	var first []string
@@ -62,6 +62,8 @@ func TestSeedJugglingRecords(t *testing.T) {
 	}
 	rings := must.OK(q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner.ID, Name: PopularRingsList}))(t)
 	ringItems := must.OK(q.ListTrickListItems(ctx, rings.ID))(t)
+	assert.Equal(t, []dbgen.PropKind{dbgen.PropKindBalls, dbgen.PropKindClubs, dbgen.PropKindRings},
+		[]dbgen.PropKind{list.Prop.PropKind, clubs.Prop.PropKind, rings.Prop.PropKind}, "each list is for its prop")
 	i := slices.IndexFunc(ringItems, func(item dbgen.TrickListItem) bool {
 		trick := must.OK(q.GetTrick(ctx, item.TrickID))(t)
 		return trick.Name.String == "Cascade in flat fronts" && trick.NumProps.Int16 == 3
