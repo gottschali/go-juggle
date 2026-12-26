@@ -72,7 +72,7 @@ export function blendPose(from: HandPose, to: HandPose, u: number): HandPose {
 /**
  * How closed the fingers are holding a prop, `u` (0-1) of the way through
  * the hold: they close round it just after the catch and open just before
- * the throw.
+ * the throw, each over `edge` of the hold.
  */
-export const gripAt = (grip: number, u: number) =>
-  grip * smooth(0, 0.25, u) * (1 - smooth(0.75, 1, u))
+export const gripAt = (grip: number, u: number, edge = 0.25) =>
+  grip * smooth(0, edge, u) * (1 - smooth(1 - edge, 1, u))

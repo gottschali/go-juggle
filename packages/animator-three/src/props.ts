@@ -87,7 +87,7 @@ export const LOOP_CLUB: ClubParams = {
 }
 
 /** Where the hand holds a club: this far (cm) up from the end of the knob. */
-const CLUB_GRIP = 12
+const CLUB_GRIP = 15
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
@@ -370,8 +370,8 @@ const tip = new THREE.Vector3()
 
 const tmpQ = new THREE.Quaternion()
 
-/** A prop's orientation a fraction u through a flight. */
-function flightPose(m: PropMotion, f: FlightSeg, u: number, out: THREE.Quaternion) {
+/** A prop's orientation a fraction u through a flight, into `out`. */
+export function flightPose(m: PropMotion, f: FlightSeg, u: number, out: THREE.Quaternion) {
   const h = m.hands[f.hand ?? 0]
   const turns = spinTurns(m.spin, f.height)
   out.copy(h.release)

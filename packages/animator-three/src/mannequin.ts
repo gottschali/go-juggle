@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { addFingers } from './fingers'
+import { addFingers, HANDLE_AT, type HandGrip } from './fingers'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   bodyFor,
@@ -10,6 +10,7 @@ import {
   type BodyProportions,
   type Pose,
   type Side,
+  type Vec3,
 } from '@gojuggle/animator-core'
 
 // A skinned humanoid (a glTF with a Mixamo-style bone set, such as
@@ -43,12 +44,15 @@ export interface RiggedModel {
   group: THREE.Group
   /** The body whose proportions are the model's: pass it to `solvePose`. */
   body: Body
-  /** `grip` is how far each hand's fingers close, 0 open to 1 a fist, per hand. */
-  update(pose: Pose, grip?: [number, number]): void
+  /** Where a handle sits on the hand (HandHold.at); any other prop sits where `body` has it. */
+  handleAt: Vec3
+  /** `grips` is how each hand's fingers are closed. */
+  update(pose: Pose, grips?: [HandGrip, HandGrip]): void
   dispose(): void
 }
 
 const FORWARD = new THREE.Vector3(0, 1, 0)
+const OPEN_HAND: HandGrip = { curl: 0.15, handle: 0 }
 
 /**
  * Where a held ball sits on the hand, from the wrist bone's default grip point:
@@ -205,6 +209,17 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
     const palm = inward.clone().addScaledVector(along, -inward.dot(along)).normalize()
     return new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(along, palm), along, palm)
   }
+  // The handle's place, measured in the model's frame, in the right hand's own:
+  // off the palm, along the hand, toward the thumb.
+  const [thumbward, along, palm] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  handFrame(restDir(BONE.fore(0), BONE.hand(0)), new THREE.Vector3(-1, 0, 0)).extractBasis(
+    thumbward,
+    along,
+    palm,
+  )
+  // the group's axes: scene x = -model x, scene y = model z, scene z = model y
+  const held = new THREE.Vector3(-HANDLE_AT.x, HANDLE_AT.z, HANDLE_AT.y).multiplyScalar(k)
+  const handleAt: Vec3 = [held.dot(palm), held.dot(along), held.dot(thumbward)]
   const calibration = ([0, 1] as const).map((s) => {
     const inward = new THREE.Vector3(s === 0 ? -1 : 1, 0, 0)
     const rest = handFrame(restDir(BONE.fore(s), BONE.hand(s)), inward)
@@ -232,7 +247,8 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
   return {
     group,
     body,
-    update(pose, grip = [0.15, 0.15]) {
+    handleAt,
+    update(pose, grips = [OPEN_HAND, OPEN_HAND]) {
       // Trunk: the hips follow the pelvis; the spine bones share the waist
       // and chest rotations between them.
       const pr = new THREE.Quaternion(...pose.pelvis.rot)
@@ -277,7 +293,7 @@ export function rigMannequin(root: THREE.Group): RiggedModel {
         setWorldQuat(BONE.fore(s), elbowRot.multiply(calibration[s].fore))
         setWorldQuat(BONE.hand(s), wristRot.multiply(calibration[s].hand))
 
-        fingers[s].curl(grip[s])
+        fingers[s].close(grips[s])
 
         // Leg.
         turn(BONE.upLeg(s), BONE.leg(s), P('knee').sub(P('hip')))

@@ -15,12 +15,24 @@ import {
   segmentAt,
   segmentU,
   type Ball,
+  type CarrySeg,
+  type FlightSeg,
+  type HandHold,
   type Segment,
   type Sim,
   type Vec3,
 } from '@gojuggle/animator-core'
 import { loadRiggedModel, type RiggedModel } from './mannequin'
-import { PROPS, PROP_COLOR, PROP_TYPES, poseProp, propMotion, type PropMotion } from './props'
+import type { HandGrip } from './fingers'
+import {
+  PROPS,
+  PROP_COLOR,
+  PROP_TYPES,
+  flightPose,
+  poseProp,
+  propMotion,
+  type PropMotion,
+} from './props'
 import type {
   AnimatorThreeHandle,
   CamState,
@@ -169,7 +181,13 @@ const propGeometry = (type: PropType) => {
 // A ring gripped from the side turns the hand from palm up to palm in, thumb
 // up: the inverted hand style's turn (animator-core's HAND_POSES).
 const SIDE_GRIP_TWIST = HAND_POSES.inverted.twist
+// A handle turns it about half as far, the palm inward with the thumb on top.
+const HANDLE_TWIST = 0.11
+// ... and is gripped until just before the throw, where a ball lies in an opening hand.
+const HANDLE_GRIP_EDGE = 0.12
 const band = new THREE.Vector3()
+/** The way a handle runs, from the hand to the prop's body, for a prop posed `q`. */
+const handleDir = (q: THREE.Quaternion) => new THREE.Vector3(0, 0, 1).applyQuaternion(q)
 /**
  * How far a hand gripping a band from the side turns thumb up, 0 to 1, for a
  * prop posed `q`: the band runs along the prop's x at the grip, and fingers
@@ -345,19 +363,29 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // so an empty hand can turn from the one it threw to the one it catches.
   const holdOf = (id: number) => (propResolved[id] ? PROPS[propResolved[id].type].hold : undefined)
   const flightProps = new WeakMap<Sim, Map<Segment, number>>()
-  // How far the hand turns thumb up to throw or catch a flight's prop, by
-  // the prop's pose as this hand releases it.
-  const sideOf = (f: Segment | undefined, hand: 0 | 1) => {
-    if (!f || !sim) return 0
+  const propOf = (f: Segment | undefined) => {
+    if (!f || !sim) return undefined
     let owners = flightProps.get(sim)
     if (!owners) {
       owners = new Map(sim.ballSegs.flatMap((segs, id) => segs.map((g) => [g, id] as const)))
       flightProps.set(sim, owners)
     }
-    const id = owners.get(f)
+    return owners.get(f)
+  }
+  // How far the hand turns thumb up to throw or catch a flight's prop, by
+  // the prop's pose as this hand releases it.
+  const sideOf = (f: Segment | undefined, hand: 0 | 1) => {
+    const id = propOf(f)
     if (id === undefined || holdOf(id) !== 'side') return 0
     const release = propResolved[id].motion?.hands[hand].release
     return release ? sideGrip(release) : 1
+  }
+  // The way a handle points as its flight starts (0) or ends (1), or null
+  // for a prop without one.
+  const handleOf = (f: FlightSeg | undefined, end: 0 | 1) => {
+    const id = propOf(f)
+    const motion = id !== undefined && holdOf(id) === 'grip' && propResolved[id].motion
+    return motion ? handleDir(flightPose(motion, f!, end, new THREE.Quaternion())) : null
   }
 
   // Shows opts.selectedProp: its path drawn in its color, the other props and
@@ -1168,6 +1196,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       sampleHandPose(currentSim.handSegs[0], tB),
       sampleHandPose(currentSim.handSegs[1], tB),
     ]
+    // The handle each hand holds or is between: the way it points, and how
+    // far the hand is on it, 0 (a ball's hold) to 1.
+    const handles: ({ dir: THREE.Vector3; weight: number } | null)[] = [null, null]
     for (const hand of [0, 1] as const) {
       const p = sampleTrack(currentSim.handSegs[hand], tB, beatDur)
       // A handle or a band needs a firmer grip than the default cupped palm,
@@ -1179,16 +1210,46 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         // A held band turns the hand as it is turned itself; an empty hand turns
         // from the grip it threw with to the one it catches with.
         const held = seg.props?.find((id) => holdOf(id) === 'side')
-        const side = seg.props
-          ? held === undefined
+        // The flights it is between are those of the holds before and after.
+        const empty = !seg.props?.length
+        const segs = currentSim.handSegs[hand]
+        const at = empty ? segs.indexOf(seg) : -1
+        const thrown = empty ? (segs[at - 1] as CarrySeg | undefined)?.flightOut : undefined
+        const caught = empty ? (segs[at + 1] as CarrySeg | undefined)?.flightIn : undefined
+        const side = empty
+          ? THREE.MathUtils.lerp(
+              sideOf(thrown, hand),
+              sideOf(caught, hand),
+              THREE.MathUtils.smoothstep(u, 0, 1),
+            )
+          : held === undefined
             ? 0
             : sideGrip(T.balls[held].quaternion)
-          : THREE.MathUtils.smoothstep(u, 0, 1) *
-              (sideOf(seg.caughtAtEnd, hand) - sideOf(seg.thrownAtStart, hand)) +
-            sideOf(seg.thrownAtStart, hand)
+        // Likewise a handle: the wrist follows a held one, and an empty hand
+        // turns from the one it threw to the one it catches.
+        const gripped = seg.props?.find((id) => holdOf(id) === 'grip')
+        if (gripped !== undefined) {
+          handles[hand] = { dir: handleDir(T.balls[gripped].quaternion), weight: 1 }
+        } else if (empty) {
+          const [a, b] = [handleOf(thrown, 0), handleOf(caught, 1)]
+          const s = THREE.MathUtils.smoothstep(u, 0, 1)
+          const dir = (a ?? b)?.clone().lerp((b ?? a)!, s)
+          // Between opposite ways `dir` shrinks to nothing, and the wrist straightens.
+          if (dir)
+            handles[hand] = {
+              dir,
+              weight: THREE.MathUtils.lerp(Number(!!a), Number(!!b), s) * dir.length(),
+            }
+        }
         hold[hand] = {
-          twist: hold[hand].twist + SIDE_GRIP_TWIST * side,
-          curl: holds.some(Boolean) ? Math.max(hold[hand].curl, gripAt(1, u)) : hold[hand].curl,
+          twist:
+            hold[hand].twist + SIDE_GRIP_TWIST * side + HANDLE_TWIST * (handles[hand]?.weight ?? 0),
+          curl: holds.some(Boolean)
+            ? Math.max(
+                hold[hand].curl,
+                gripAt(1, u, gripped === undefined ? undefined : HANDLE_GRIP_EDGE),
+              )
+            : hold[hand].curl,
         }
       }
       palms[hand] = p
@@ -1201,9 +1262,18 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       // reach check allows for as well). The twist is in turns, positive turning
       // hand 0's palm one way and hand 1's the other, as the pose describes both.
       const turn = (hand: 0 | 1) => (hand === 0 ? -1 : 1) * hold[hand].twist * 2 * Math.PI
+      const { palmDepth, palm, palmSide } = avatar.body
+      const holds = handles.map((h): HandHold | undefined => {
+        if (!h) return undefined
+        const at = new THREE.Vector3(palmDepth, palm, palmSide)
+          .lerp(new THREE.Vector3(...avatar.handleAt), h.weight)
+          .toArray()
+        return { at, handle: { dir: h.dir.toArray(), weight: h.weight } }
+      }) as [HandHold | undefined, HandHold | undefined]
       const skeleton = solvePose(
         {
           hands: palms,
+          holds,
           root: [0, 0, 0],
           forearmTwist: [turn(0), turn(1)],
           armLift: [
@@ -1213,7 +1283,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         },
         avatar.body,
       )
-      avatar.update(skeleton, [hold[0].curl, hold[1].curl])
+      const grip = (hand: 0 | 1): HandGrip => ({
+        curl: hold[hand].curl,
+        handle: handles[hand]?.weight ?? 0,
+      })
+      avatar.update(skeleton, [grip(0), grip(1)])
     }
     // The figure has its own hands; the pad marks a hand's place without it.
     for (const hand of [0, 1] as const) T.hands[hand].visible = opts.layers.hands && !avatar
