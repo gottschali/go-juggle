@@ -12,6 +12,7 @@ import {
   type SimInput,
   type ThrowStyles,
 } from '@gojuggle/animator-core'
+import { lazyRecord } from './lazyRecord'
 import { MODIFIERS, orderedModifiers } from './modifiers'
 import { MOVES, POSITIONS } from './moves'
 import { PRESETS } from './presets'
@@ -29,24 +30,27 @@ export const styleId = (preset: string) => (preset === 'reverse' ? 'reversecasca
  * throws, and the named positions.
  */
 export const LIBRARY: Library = (() => {
-  const lib: Library = {}
-  for (const [key, p] of Object.entries(PRESETS)) {
-    lib[styleId(key)] = {
-      label: p.label,
-      ...(p.note && { note: p.note }),
-      rules: rulesFromEvents(eventsFromChoreo(p.fn, p.period)),
+  const lib: Record<string, () => Library[string]> = {}
+  for (const key of Object.keys(PRESETS)) {
+    lib[styleId(key)] = () => {
+      const p = PRESETS[key]
+      return {
+        label: p.label,
+        ...(p.note && { note: p.note }),
+        rules: rulesFromEvents(eventsFromChoreo(p.fn, p.period)),
+      }
     }
   }
   const add = (key: string, entry: Library[string]) => {
     if (key in lib) throw new Error(`library id used twice: ${key}`)
-    lib[key] = entry
+    lib[key] = () => entry
   }
   for (const [key, m] of Object.entries(MODIFIERS)) {
     add(key, { label: m.label, note: m.note, rules: m.rules })
   }
   for (const [key, m] of Object.entries(MOVES)) add(key, m)
   for (const [key, p] of Object.entries(POSITIONS)) add(key, { label: p.label, position: p.v })
-  return lib
+  return lazyRecord(lib)
 })()
 
 /** How a pattern is to be animated, as the animator's settings say it today. */
