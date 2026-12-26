@@ -406,11 +406,13 @@ export function slotBeats(input: SimInput, hand: number): number {
  */
 /**
  * Animates `input` as `spec` has its hands move (compileChoreo in
- * choreoDoc.ts, which reads a ChoreoDoc; specFromChoreo for a ChoreoFn).
+ * choreoDoc.ts, which reads a ChoreoDoc; specFromChoreo for a ChoreoFn). It
+ * runs for at least `minBeats`, and always long enough for a loop: 0 is the
+ * least work, for a sim that is only ever looped.
  */
 export function buildSim(
   input: SimInput,
-  opts: { dwellBeats: number; spec: AnimationSpec; tempo: number },
+  opts: { dwellBeats: number; spec: AnimationSpec; tempo: number; minBeats?: number },
 ): BuildSimResult {
   const first = buildSimOnce(input, opts)
   if (!opts.spec.events.some((es) => es.some((e) => e.relative))) return first
@@ -486,10 +488,12 @@ function buildSimOnce(
     dwellBeats,
     spec,
     tempo,
+    minBeats = 200,
   }: {
     dwellBeats: number
     spec: AnimationSpec
     tempo: number
+    minBeats?: number
   },
 ): BuildSimResult {
   // a polyrhythm's beats are a finer grid: the choreography, the dwell and
@@ -525,7 +529,7 @@ function buildSimOnce(
   const switchesPerCycle = switchBeats.size
   const L = switchesPerCycle % 2 === 1 ? 2 * cycle : cycle
   const start = Math.ceil((3 * maxT + 4) / L) * L
-  const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
+  const simBeats = Math.max(minBeats + 6 * maxT, start + 2 * L + 3 * maxT + 4)
   const horizon = simBeats + maxT
 
   // The input is one full period of throws; after it every prop is back
