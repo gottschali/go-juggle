@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, spyOn, within } from 'storybook/test'
+import { media } from '../breakpoints'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 
 const meta = {
@@ -217,7 +218,39 @@ export const SyncAndPassing: Story = {
   },
 }
 
-/** Enter multi-digit polyrhythm fractions on a phone with the siteswap keypad. */
+/** Tap a pattern field on a touch screen to open the keypad and see live suggestions. */
+export const TouchEntry: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  args: { value: '52', onChange: () => {} },
+  beforeEach: () => {
+    // A narrow Storybook viewport alone still has a mouse in CI.
+    const matchMedia = window.matchMedia.bind(window)
+    const pointer = spyOn(window, 'matchMedia').mockImplementation((query) =>
+      matchMedia(query === media.coarsePointer ? 'all' : query),
+    )
+    return () => pointer.mockRestore()
+  },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByLabelText('Siteswap pattern')
+    const keypad = () => canvas.queryByRole('group', { name: 'Siteswap keypad' })
+    await expect(keypad()).not.toBeInTheDocument()
+    await userEvent.click(input)
+    await expect(keypad()).toBeVisible()
+    await expect(input).toHaveAttribute('inputmode', 'none')
+    const completion = await canvas.findByRole('button', { name: /^525$/ })
+    await userEvent.click(completion)
+    await expect(input).toHaveValue('525')
+    await userEvent.click(canvas.getByRole('button', { name: 'System keyboard' }))
+    await expect(keypad()).not.toBeInTheDocument()
+    await expect(input).not.toHaveAttribute('inputmode', 'none')
+    await expect(input).toHaveFocus()
+    await userEvent.click(canvas.getByRole('button', { name: 'Open siteswap keypad' }))
+    await expect(keypad()).toBeVisible()
+    await expect(input).toHaveAttribute('inputmode', 'none')
+  },
+}
+
+/** Enter multi-digit polyrhythm fractions with the siteswap keypad in a narrow field. */
 export const MobileFractionKeypad: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   args: {

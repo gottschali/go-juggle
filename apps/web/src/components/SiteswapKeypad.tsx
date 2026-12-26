@@ -1,5 +1,7 @@
+import { ActionIcon, CopyButton, Tooltip } from '@mantine/core'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CopyIcon, DoneIcon, PasteIcon } from '../icons'
 import type { PatternFeature } from '../lib/patternFeatures'
 import { SiteswapFractionInput } from './SiteswapFractionInput'
 import styles from './SiteswapKeypad.module.css'
@@ -141,6 +143,8 @@ interface Props {
   onInsert: (text: string) => void
   onBackspace: () => void
   onClear: () => void
+  onPaste?: () => void
+  onSystemKeyboard?: () => void
   onClose: () => void
 }
 
@@ -155,6 +159,8 @@ export function SiteswapKeypad({
   onInsert,
   onBackspace,
   onClear,
+  onPaste,
+  onSystemKeyboard,
   onClose,
 }: Props) {
   const { t } = useTranslation()
@@ -168,7 +174,11 @@ export function SiteswapKeypad({
     (supports.includes('prechac') && groups.length === 0)
 
   return (
-    <div aria-label={t('siteswap.input.keypad')} role="group">
+    <div
+      aria-label={t('siteswap.input.keypad')}
+      role="group"
+      data-docked={Boolean(onSystemKeyboard)}
+    >
       {fraction ? (
         <SiteswapFractionInput
           onCancel={() => setFraction(false)}
@@ -267,6 +277,38 @@ export function SiteswapKeypad({
                 {t('siteswap.input.suggestions')}
               </button>
             )}
+            {onPaste && (
+              <>
+                <CopyButton value={value}>
+                  {({ copied, copy }) => {
+                    const label = t(copied ? 'common.copied' : 'siteswap.input.copyPattern')
+                    return (
+                      <Tooltip label={label}>
+                        <ActionIcon
+                          size={40}
+                          variant="default"
+                          aria-label={label}
+                          disabled={!value}
+                          onClick={copy}
+                        >
+                          {copied ? <DoneIcon size={18} /> : <CopyIcon size={18} />}
+                        </ActionIcon>
+                      </Tooltip>
+                    )
+                  }}
+                </CopyButton>
+                <Tooltip label={t('siteswap.input.pastePattern')}>
+                  <ActionIcon
+                    size={40}
+                    variant="default"
+                    aria-label={t('siteswap.input.pastePattern')}
+                    onClick={onPaste}
+                  >
+                    <PasteIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              </>
+            )}
           </div>
           <div className={styles.footer}>
             <button
@@ -280,6 +322,11 @@ export function SiteswapKeypad({
               <span className={styles.track} aria-hidden="true" />
               {t('siteswap.input.autocomplete')}
             </button>
+            {onSystemKeyboard && (
+              <button type="button" className={styles.action} onClick={onSystemKeyboard}>
+                {t('siteswap.input.systemKeyboard')}
+              </button>
+            )}
             <button
               type="button"
               className={styles.done}
