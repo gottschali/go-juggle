@@ -166,3 +166,14 @@ export {
   type HandPose,
   type HandStyle,
 } from './pose'
+export {
+  advanceStart,
+  allThrownBy,
+  atRest,
+  pileSpot,
+  sampleStart,
+  startClock,
+  waitingProps,
+  type StartClock,
+  type WaitingProp,
+} from './start'

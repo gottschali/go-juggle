@@ -103,7 +103,10 @@ import { LayoutToggle, ResponsiveDataTable } from './ResponsiveDataTable'
 import { TrickBatchActions } from './TrickBatchActions'
 import { StatusMark } from './StatusMark'
 import { TrickCard } from './TrickTable'
+import { TrickPreview } from './TrickPreview'
 import { useTranslation } from 'react-i18next'
+import { matchesLabelOrSiteswap, matchesSearch } from '../lib/search'
+import { FilterSearch } from './filters/FilterSearch'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
 
@@ -116,6 +119,9 @@ const isTrickEntry = (e: ListEntry): e is TrickEntry => e.trick !== undefined
 const entryDifficulty = (e: ListEntry) => e.trick?.difficulty
 
 /** What an entry is called: its trick's label, or a note's opening words. */
+/** How many entries a list needs before it offers a search. */
+const SEARCH_FROM = 10
+
 function entryLabel(e: ListEntry) {
   if (e.trick) return trickLabel(e.trick)
   const note = e.note ?? ''
@@ -437,7 +443,7 @@ function AddListItem({ listId, entries }: { listId: string; entries: ListEntry[]
   const onList = new Set(entries.filter(isTrickEntry).map((e) => e.trick.id))
   const options = tricks
     .filter((t) => !onList.has(t.id))
-    .map((t) => ({ value: t.id, label: trickLabel(t) }))
+    .map((t) => ({ value: t.id, label: trickLabel(t), siteswap: t.siteswap }))
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: listQueries.all() })
   const add = useMutation({
@@ -727,6 +733,8 @@ export function ListEntries({
   view = null,
   onViewChange,
   onSwipe,
+  search = '',
+  onSearchChange,
 }: {
   list: TrickList
   /** How the tricks are shown; the list's own order by default. */
@@ -736,10 +744,14 @@ export function ListEntries({
   view?: 'graph' | null
   onViewChange?: (view: 'graph' | null) => void
   /**
-   * An experiment: offers "Swipe through" on a phone, beside the batch
-   * actions, to open the list as full-screen cards (TrickSwipeView).
+   * An experiment: offers "Swipe through" beside the batch actions, to open
+   * the list as full-screen cards (TrickSwipeView), swiped on a phone and
+   * stepped through with the arrow keys on a computer.
    */
   onSwipe?: () => void
+  /** Narrows the entries to those whose name, siteswap or note matches; the page's URL state. */
+  search?: string
+  onSearchChange?: (search: string) => void
 }) {
   const { t } = useTranslation()
   const loggedIn = Boolean(useCurrentUser().data)
@@ -839,11 +851,19 @@ export function ListEntries({
     ? (pathwayQuery.data?.edges ?? [])
     : entries.slice(1).map((entry, i) => ({ from: entries[i].id, to: entry.id }))
   // A pathway in its own order is shown in a valid learning order, not by position.
-  const shown = sortError
+  const sorted = sortError
     ? entries
     : isPathway && inListOrder
       ? topologicalOrder(entries, edges, entryDifficulty)
       : sortListEntries(entries, sort, lastPracticed, shuffleSeed)
+  const searching = search.trim() !== ''
+  const shown = searching
+    ? sorted.filter(
+        (e) =>
+          matchesLabelOrSiteswap(entryLabel(e), e.trick?.siteswap, search) ||
+          matchesSearch(e.note ?? '', search),
+      )
+    : sorted
   const orderPending = move.isPending || entriesQuery.isPending || entriesQuery.isError
   const ticked = new Set(pathwayQuery.data?.ticked ?? [])
   const status = pathwayStatus(entries, edges, ticked)
@@ -899,11 +919,10 @@ export function ListEntries({
             <Button
               size="xs"
               variant="light"
-              hiddenFrom="sm"
               leftSection={<SwipeViewIcon size={14} />}
               onClick={onSwipe}
             >
-              {t('lists.entries.swipe')}
+              {t('common.swipe')}
             </Button>
           ) : null}
         </Group>
@@ -975,7 +994,7 @@ export function ListEntries({
               />
               <SortBar
                 list={list}
-                sorted={shown}
+                sorted={sorted}
                 entries={entries}
                 inListOrder={inListOrder}
                 sortError={sortError}
@@ -1031,6 +1050,16 @@ export function ListEntries({
           </Group>
         </Group>
       )}
+      {/* A long list on a phone, where the browser's find is out of reach. */}
+      {onSearchChange && !showGraph && (entries.length >= SEARCH_FROM || searching) ? (
+        <FilterSearch
+          size="xs"
+          aria-label={t('lists.entries.searchList')}
+          placeholder={t('lists.entries.searchList')}
+          value={search}
+          onChange={onSearchChange}
+        />
+      ) : null}
       <ErrorText
         error={changeMode.error ?? changeEdge.error ?? (showGraph ? pathwayQuery.error : null)}
       />
@@ -1073,7 +1102,12 @@ export function ListEntries({
           <Loader />
         )
       ) : null}
-      {!showGraph && entries.length > 0 ? (
+      {!showGraph && searching && shown.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          {t('tricks.noTricksMatch')}
+        </Text>
+      ) : null}
+      {!showGraph && shown.length > 0 ? (
         // No pagination: the list is in the owner's order, and a drag cannot cross a page.
         <ResponsiveDataTable<ListEntry>
           records={shown}
@@ -1081,7 +1115,7 @@ export function ListEntries({
           idAccessor={(e) => e.id}
           // A drag reorders the list itself, so it only makes sense in the list's order.
           sortable={
-            list.owned && inListOrder && !isPathway
+            list.owned && inListOrder && !isPathway && !searching
               ? {
                   onMove: handleMove,
                   handleLabel: (e) =>
@@ -1148,19 +1182,21 @@ export function ListEntries({
               render: (entry) =>
                 isTrickEntry(entry) ? (
                   <Stack gap={2}>
-                    <Anchor
-                      component={Link}
-                      to={trickHref(
-                        entry.trick.id,
-                        list.visibility !== 'private' && !entry.trick.community
-                          ? list.id
-                          : undefined,
-                      )}
-                      size="sm"
-                      fw={500}
-                    >
-                      {trickLabel(entry.trick)}
-                    </Anchor>
+                    <TrickPreview trickId={entry.trick.id} trick={entry.trick}>
+                      <Anchor
+                        component={Link}
+                        to={trickHref(
+                          entry.trick.id,
+                          list.visibility !== 'private' && !entry.trick.community
+                            ? list.id
+                            : undefined,
+                        )}
+                        size="sm"
+                        fw={500}
+                      >
+                        {trickLabel(entry.trick)}
+                      </Anchor>
+                    </TrickPreview>
                     {entry.note ? <TrickNote note={entry.note} /> : null}
                     {hints(entry)}
                   </Stack>

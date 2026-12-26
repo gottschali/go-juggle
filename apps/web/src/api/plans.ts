@@ -2,7 +2,15 @@ import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import { captureSessionLocation } from './profile'
 import { uuidv7 } from '../lib/uuid'
-import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
+import type {
+  Bar,
+  Plan,
+  PlanEntry,
+  PlanEntryKind,
+  PracticeSession,
+  PyramidRun,
+  PyramidSettings,
+} from './types'
 import { signedInRead } from '../lib/session'
 
 /**
@@ -60,6 +68,8 @@ export interface PlanEntryInput {
   bar?: Bar
   /** Ring when the gate is crossed. Only a total-duration bar can. */
   alarm?: boolean
+  /** Practise the trick as a pyramid, with these settings. */
+  pyramid?: PyramidSettings
 }
 
 export const addPlanEntry = async (sessionId: string, input: PlanEntryInput): Promise<PlanEntry> =>
@@ -107,6 +117,19 @@ export const setPlanEntryState = async (
     .post(`practice-plan-entries/${id}/state`, { json: { ...state, skippedAt: null } })
     .json<PlanEntry>()
 
+/** Sets a trick entry up as a pyramid (#556), or with null takes the pyramid away. */
+export const setPlanEntryPyramid = async (
+  id: string,
+  pyramid: PyramidSettings | null,
+): Promise<PlanEntry> =>
+  pyramid
+    ? apiClient.put(`practice-plan-entries/${id}/pyramid`, { json: pyramid }).json<PlanEntry>()
+    : apiClient.delete(`practice-plan-entries/${id}/pyramid`).json<PlanEntry>()
+
+/** The pyramid runs practised in a session, oldest first. */
+export const fetchPyramidRuns = async (sessionId: string): Promise<PyramidRun[]> =>
+  apiClient.get(`practice-sessions/${sessionId}/pyramid-runs`).json<PyramidRun[]>()
+
 export const deletePlanEntry = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plan-entries/${id}`)
 }
@@ -149,5 +172,11 @@ export const planQueries = {
     queryOptions({
       queryKey: [...key, sessionId, 'entries'],
       queryFn: () => fetchPlanEntries(sessionId),
+    }),
+  /** The pyramid runs of a session's entries: under the plan, which a log refreshes. */
+  pyramidRuns: (sessionId: string) =>
+    queryOptions({
+      queryKey: [...key, sessionId, 'pyramid-runs'],
+      queryFn: () => fetchPyramidRuns(sessionId),
     }),
 }

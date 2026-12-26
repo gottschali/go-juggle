@@ -17,6 +17,7 @@ import (
 	"github.com/gottschali/go-juggle/internal/builtin"
 	"github.com/gottschali/go-juggle/internal/db"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/devseed"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/web"
 	"github.com/gottschali/go-juggle/internal/webpush"
@@ -121,6 +122,21 @@ func runMediaSweep(ctx context.Context, media *service.MediaService) {
 	}
 }
 
+// devAccounts are the seeded logins the header's dev menu switches to: the
+// first seeded user, who owns the example data, and the admin.
+func devAccounts() map[string]web.DevAccount {
+	accounts := map[string]web.DevAccount{}
+	for i, u := range devseed.TestUsers {
+		switch {
+		case i == 0:
+			accounts["example"] = web.DevAccount{Email: u.Email, Password: u.Password}
+		case u.Admin:
+			accounts["admin"] = web.DevAccount{Email: u.Email, Password: u.Password}
+		}
+	}
+	return accounts
+}
+
 func main() {
 	if err := run(); err != nil {
 		log.Fatal(err)
@@ -152,6 +168,7 @@ func run() error {
 			cache = os.TempDir()
 		}
 		deps.DevGifCache = filepath.Join(cache, "go-juggle", "loj-gifs")
+		deps.DevAccounts = devAccounts()
 		log.Printf("Dev routes on: the animation review saves into %s", deps.DevReviewFile)
 	}
 

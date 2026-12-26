@@ -19,6 +19,7 @@ import {
   DEFAULT_PALETTE,
   DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
+  type CameraFrame,
   type CameraView,
   type AnimatorTiming,
   type EditorState,
@@ -227,6 +228,15 @@ export interface PatternAnimatorProps {
   /** How the throws of a multiplex sit in the hand, per throw. Defaults to stacked. */
   styles?: ThrowStyles
   playing: boolean
+  /**
+   * Plays the pattern from the props resting in the hands,
+   * instead of joining its loop; another number plays it again.
+   */
+  start?: number
+  /** Whether a start of an excited pattern begins with the throws that lead into it from the ground state. */
+  entry?: boolean
+  /** Called with true while a start's props rest in the hands, and false when they are about to be thrown or it is paused. */
+  onStartRest?: (resting: boolean) => void
   layers: Layers
   /** Prop shape + per-orbit color palette. Defaults to balls with the built-in palette. */
   prop?: PropStyle
@@ -245,6 +255,8 @@ export interface PatternAnimatorProps {
   debug?: boolean
   /** URL of the rigged model the juggler is drawn with. Read at mount; without it only the hand pads are drawn. */
   figureUrl?: string
+  /** What the camera frames (animator-three's CameraFrame): the pattern, unless it says the juggler too. */
+  frame?: CameraFrame
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
@@ -308,6 +320,9 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       speed = 1,
       styles,
       playing,
+      start,
+      entry = false,
+      onStartRest,
       layers,
       prop = DEFAULT_PROP,
       palette = DEFAULT_PALETTE,
@@ -316,6 +331,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       dark = true,
       debug = false,
       figureUrl,
+      frame,
       onError,
       onWarnings,
       onProps,
@@ -329,6 +345,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     ref,
   ) {
     const mountRef = useRef<HTMLDivElement>(null)
+    const [unsupported, setUnsupported] = useState(false)
     // by value, so a caller need not memoize them
     const stylesKey = JSON.stringify(styles ?? null)
     const choreoKey = JSON.stringify({
@@ -377,12 +394,17 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     // The current pattern's throws by beat, and the host's callback, read
     // by the animator's beat callback, which is set once at mount.
     const throwsRef = useRef<SimThrow[][]>([])
+    const entryRef = useRef<SimThrow[]>([])
     const onThrowsRef = useRef(onThrows)
     onThrowsRef.current = onThrows
     const onBeatRef = useRef((beat: number) => {
+      if (beat < 0) return onThrowsRef.current?.(entryRef.current.filter((t) => t.beat === beat))
       const byBeat = throwsRef.current
       if (byBeat.length > 0) onThrowsRef.current?.(byBeat[beat % byBeat.length])
     })
+    const onStartRestRef = useRef(onStartRest)
+    onStartRestRef.current = onStartRest
+    const startRestRef = useRef((resting: boolean) => onStartRestRef.current?.(resting))
     // Likewise the host's pick callback, behind one function for the scene's
     // options, which only offer picking while the host listens.
     const onPickPropRef = useRef(onPickProp)
@@ -399,23 +421,32 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       const el = mountRef.current
       if (!el) return
-      const handle = mount(el, {
-        tempo,
-        speed,
-        playing,
-        layers,
-        prop,
-        palette,
-        overlay,
-        background,
-        dark,
-        debug,
-        figureUrl,
-        onBeat: onBeatRef.current,
-        selectedProp,
-        selectedSpan: span,
-        onPickProp: picking ? pickProp.current : undefined,
-      })
+      let handle: ReturnType<typeof mount>
+      try {
+        handle = mount(el, {
+          tempo,
+          speed,
+          playing,
+          layers,
+          prop,
+          palette,
+          overlay,
+          background,
+          dark,
+          debug,
+          figureUrl,
+          frame,
+          onBeat: onBeatRef.current,
+          onStartRest: startRestRef.current,
+          selectedProp,
+          selectedSpan: span,
+          onPickProp: picking ? pickProp.current : undefined,
+        })
+      } catch (err) {
+        console.warn('animator: WebGL unavailable', err)
+        setUnsupported(true)
+        return
+      }
       handleRef.current = handle
       return () => {
         handle.dispose()
@@ -437,7 +468,9 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         dark,
         debug,
         figureUrl,
+        frame,
         onBeat: onBeatRef.current,
+        onStartRest: startRestRef.current,
         selectedProp,
         selectedSpan: span,
         onPickProp: picking ? pickProp.current : undefined,
@@ -454,6 +487,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       dark,
       debug,
       figureUrl,
+      frame,
       selectedProp,
       span,
       picking,
@@ -463,23 +497,24 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     // preset, the dwell or the choreography does not read it again.
     const [parsed, setParsed] = useState<{
       pattern: string
+      entry: boolean
       input?: SimInput
       error?: string
     } | null>(null)
     useEffect(() => {
       let cancelled = false
-      parsePatternForAnimator(pattern).then(
+      parsePatternForAnimator(pattern, entry).then(
         (input) => {
-          if (!cancelled) setParsed({ pattern, input })
+          if (!cancelled) setParsed({ pattern, entry, input })
         },
         (err: unknown) => {
-          if (!cancelled) setParsed({ pattern, error: errorMessage(err) })
+          if (!cancelled) setParsed({ pattern, entry, error: errorMessage(err) })
         },
       )
       return () => {
         cancelled = true
       }
-    }, [pattern])
+    }, [pattern, entry])
 
     // The editor as the last build set it up, so a new selection restyles
     // its points without building again.
@@ -546,7 +581,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       throwsRef.current = Array.from({ length: input.fullPeriod }, (_, beat) =>
         input.throws.filter((t) => t.beat === beat),
       )
-      const buildKey = `${parsed.pattern}|${preset}|${dwellPct}|${stylesKey}|${choreoKey}`
+      entryRef.current = input.entry ?? []
+      const buildKey = `${parsed.pattern}|${parsed.entry}|${preset}|${dwellPct}|${stylesKey}|${choreoKey}`
       const soft = editDoc != null && buildKeyRef.current === buildKey
       buildKeyRef.current = buildKey
       handle?.setSim(sim, { soft })
@@ -583,6 +619,15 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       onSim?.(sim, input)
     }, [parsed, preset, dwellPct, stylesKey, choreoKey, editDoc, hasEditOnChange, hasEditOnAdd])
 
+    // Each start once, when its pattern is built (the effect above runs first).
+    const playedStart = useRef<number | undefined>(undefined)
+    useEffect(() => {
+      if (start === undefined || start === playedStart.current) return
+      if (parsed?.pattern !== pattern || parsed.entry !== entry || !buildKeyRef.current) return
+      playedStart.current = start
+      handleRef.current?.playStart()
+    }, [start, parsed, pattern, entry])
+
     useEffect(() => {
       const editor = editorRef.current
       if (!editor) return
@@ -607,6 +652,14 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       [],
     )
 
-    return <div ref={mountRef} style={{ position: 'absolute', inset: 0 }} />
+    return (
+      <div ref={mountRef} style={{ position: 'absolute', inset: 0 }}>
+        {unsupported && (
+          <div style={{ padding: 16, textAlign: 'center', opacity: 0.7 }}>
+            3D animation needs WebGL, which this browser could not start.
+          </div>
+        )}
+      </div>
+    )
   },
 )

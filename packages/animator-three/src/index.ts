@@ -19,4 +19,5 @@ export type {
   ViaPart,
   WarningMarker,
   CameraView,
+  CameraFrame,
 } from './types'

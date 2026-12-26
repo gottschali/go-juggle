@@ -27,9 +27,11 @@ self.addEventListener('push', (event) => {
 
 // A click opens the notification's page: in a window of the app already
 // open if there is one, else a new one. A link to another site always
-// opens anew.
+// opens anew. The click closes the notification, except the running
+// practice session's (src/lib/sessionNotification.ts), which stays until
+// the session ends.
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close()
+  if (!event.notification.data?.keepOnClick) event.notification.close()
   const url = new URL(event.notification.data?.url || './', self.registration.scope)
   event.waitUntil(
     (async () => {

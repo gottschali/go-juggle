@@ -8,6 +8,15 @@ interface ImportMeta {
   readonly env: ImportMetaEnv
 }
 
+/** The Launch Handler API (Chromium only), which TypeScript's DOM types leave out. */
+interface Window {
+  readonly launchQueue?: {
+    setConsumer(
+      consumer: (params: { readonly files?: readonly FileSystemFileHandle[] }) => void,
+    ): void
+  }
+}
+
 /** The build's version: a git tag description such as "v1.2.0-3-gabc1234", or "dev". */
 declare const __APP_VERSION__: string
 /** The full commit SHA the build was made from, "" when unknown. */

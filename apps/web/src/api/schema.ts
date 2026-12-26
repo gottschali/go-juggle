@@ -1488,6 +1488,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice-plan-entries/{id}/pyramid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Practise a plan entry as a pyramid */
+        put: operations["set-plan-entry-pyramid"];
+        post?: never;
+        /** Stop practising a plan entry as a pyramid */
+        delete: operations["delete-plan-entry-pyramid"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-plan-entries/{id}/state": {
         parameters: {
             query?: never;
@@ -1778,6 +1796,23 @@ export interface paths {
         put?: never;
         /** Order a session's plan as a warmup */
         post: operations["sort-plan-entries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-sessions/{id}/pyramid-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the pyramid runs of a session */
+        get: operations["list-session-pyramid-runs"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2118,6 +2153,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pyramid-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a pyramid run */
+        put: operations["save-pyramid-run"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rearrange/{throws}": {
         parameters: {
             query?: never;
@@ -2385,7 +2437,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Browse the community catalog by popularity */
+        /** Browse the community catalog, by popularity unless sorted otherwise */
         get: operations["list-community-tricks"];
         put?: never;
         post?: never;
@@ -3750,8 +3802,12 @@ export interface components {
              * @example /api/v1/schemas/CommunityCatalogBody.json
              */
             readonly $schema?: string;
-            hasMore: boolean;
             propCounts?: number[] | null;
+            /**
+             * Format: int64
+             * @description How many tricks match, on every page
+             */
+            total: number;
             tricks: components["schemas"]["CommunityCatalogItem"][];
         };
         CommunityCatalogItem: {
@@ -3917,6 +3973,16 @@ export interface components {
              * @enum {string}
              */
             prop?: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other";
+            /**
+             * Format: int32
+             * @description The row of that run, 0 the base
+             */
+            pyramidRow?: number;
+            /**
+             * Format: uuid
+             * @description The pyramid run a made rep or a top run was logged in (#556)
+             */
+            pyramidRunId?: string;
             /** Format: uuid */
             sessionId?: string;
             /**
@@ -4210,6 +4276,21 @@ export interface components {
              * @example 3
              */
             props: number;
+        };
+        DirectStart: {
+            /**
+             * @description Props held in each hand at the start: right then left, as the ladder has them: the right hand throws first, or the first of each sync pair
+             * @example [
+             *       2,
+             *       2
+             *     ]
+             */
+            hands: number[];
+            /**
+             * @description The pattern from the beat it starts on
+             * @example 3[33]3
+             */
+            notation: string;
         };
         DiscoverBody: {
             /**
@@ -4931,6 +5012,8 @@ export interface components {
              * @example 6
              */
             beats: number;
+            /** @description For an excited solo pattern, the throws that lead into it from the ground state, at the negative beats before it, each with the prop it carries */
+            entry?: components["schemas"]["Flight"][];
             /**
              * Format: int64
              * @description Beats until every prop is back in the slot it started in
@@ -5283,6 +5366,7 @@ export interface components {
              */
             kind: "trick" | "note" | "review_slot";
             note?: string;
+            pyramid?: components["schemas"]["PyramidSettings"];
             /** Format: uuid */
             trickId?: string;
         };
@@ -5612,6 +5696,7 @@ export interface components {
             /** @enum {string} */
             kind: "trick" | "note" | "review_slot";
             note: string | null;
+            pyramid: components["schemas"]["PyramidSettings"] | null;
             /**
              * Format: double
              * @description Left to reach a target, or left of a limit's budget
@@ -5695,6 +5780,16 @@ export interface components {
              * @enum {string|null}
              */
             prop: "balls" | "clubs" | "rings" | "diabolo" | "poi" | "hoop" | "bounce" | "plates" | "other" | null;
+            /**
+             * Format: int32
+             * @description The pyramid row it was made in, 0 the base; null outside a pyramid
+             */
+            pyramidRow: number | null;
+            /**
+             * Format: uuid
+             * @description The pyramid run the log was made in (#556), null for any other log
+             */
+            pyramidRunId: string | null;
             /** Format: uuid */
             sessionId: string | null;
             /**
@@ -6004,6 +6099,67 @@ export interface components {
             /** Format: double */
             longitude?: number;
         };
+        PyramidRow: {
+            /** Format: int32 */
+            catches: number;
+            /** Format: int32 */
+            reps: number;
+        };
+        PyramidRowResult: {
+            attempts: boolean[] | null;
+        };
+        PyramidRunBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PyramidRunBody.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            planItemId: string;
+            /** @description Every attempt per row, base first: true made, false dropped */
+            result: components["schemas"]["PyramidRowResult"][] | null;
+            rows: components["schemas"]["PyramidRow"][] | null;
+            /** Format: uuid */
+            sessionId: string;
+            /** @description A drop restarts the row instead of counting as a missed rep */
+            strict: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PyramidSettings: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PyramidSettings.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: double
+             * @description How far the top row goes past the best, in percent
+             */
+            improvementPercent?: number;
+            /** @description Round each row to whole rounds of the props */
+            roundToProps?: boolean;
+            /**
+             * Format: double
+             * @description The base row's run as a percentage of the best
+             */
+            startPercent?: number;
+            /** @description A drop restarts the row instead of counting as a missed rep */
+            strictDrops?: boolean;
+            /**
+             * Format: double
+             * @description The share of reps to make, in percent, below which the coach suggests lowering
+             */
+            targetAccuracy?: number;
+        };
         RaiseGameRecordsRequest: {
             /**
              * Format: uri
@@ -6190,6 +6346,30 @@ export interface components {
             lastReviewedAt: string | null;
             /** @description The user took this trick out of review */
             optedOut: boolean;
+        };
+        SavePyramidRunRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SavePyramidRunRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When the top row was done; it ticks the entry off
+             */
+            completedAt?: string;
+            /**
+             * Format: uuid
+             * @description The trick entry practised as a pyramid
+             */
+            planItemId: string;
+            result: components["schemas"]["PyramidRowResult"][] | null;
+            /** @description Base first */
+            rows: components["schemas"]["PyramidRow"][] | null;
+            /** Format: uuid */
+            sessionId: string;
+            strict?: boolean;
         };
         SessionPointBody: {
             /** Format: double */
@@ -6429,6 +6609,8 @@ export interface components {
              * @example 3.5
              */
             difficulty?: number;
+            /** @description Ways to begin a solo pattern without entry throws: how many props each hand holds, and the pattern from the beat it starts on. An excited pattern's most even first; a ground state pattern has the one from its ground state */
+            direct_starts?: components["schemas"]["DirectStart"][];
             /**
              * @description For a solo async pattern of b props, its dual: each throw t replaced by 2b-t, read backwards, in canonical form. 633 for 552; 741 is its own. A multiplex catching m props at a time has each beat filled up to m throws with 0s and 2b/m-t in place of 2b-t: [41][42]1 for [43]23. None for a sync or passing pattern, nor when a throw is higher than 2b (2b/m)
              * @example 633
@@ -10804,6 +10986,72 @@ export interface operations {
             };
         };
     };
+    "set-plan-entry-pyramid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PyramidSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-plan-entry-pyramid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "set-plan-entry-state": {
         parameters: {
             query?: never;
@@ -11569,6 +11817,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanEntryBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-session-pyramid-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PyramidRunBody"][] | null;
                 };
             };
             /** @description Error */
@@ -12447,6 +12726,41 @@ export interface operations {
             };
         };
     };
+    "save-pyramid-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePyramidRunRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PyramidRunBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "rearrange-siteswap": {
         parameters: {
             query?: never;
@@ -13034,6 +13348,8 @@ export interface operations {
                 props?: number[] | null;
                 /** @description One difficulty or an inclusive minimum and maximum */
                 difficulty?: number[] | null;
+                /** @description The column to sort by, '-' first for descending */
+                sort?: "popularity" | "-popularity" | "name" | "-name" | "siteswap" | "-siteswap" | "props" | "-props" | "difficulty" | "-difficulty";
                 limit?: number;
                 offset?: number;
             };

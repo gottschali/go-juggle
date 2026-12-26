@@ -574,7 +574,7 @@ func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex u
 	swaps := make([]*Siteswap, 0, len(res))
 	for _, p := range res {
 		// read back, so a pattern without a multiplex is a VanillaSiteswap
-		// with the analyses only vanilla has (orbits, entry and exit, ...)
+		// with the analyses only vanilla has (name, difficulty, inverse, ...)
 		ss, err := New(p.canonicalRotation().String())
 		if err != nil {
 			continue

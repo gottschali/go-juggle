@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { endPracticeSession } from '../api/practice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useSessionOutsidePage } from '../hooks/useSessionOutsidePage'
 import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import { invalidateSessionEnd } from '../lib/invalidate'
 import { INACTIVITY_LIMIT_MS, lastActivity, suggestedEnd } from '../lib/practiceSession'
@@ -32,6 +33,10 @@ function useMinuteClock(): [number, () => void] {
  * end (see suggestedEnd). One that was already quiet for that long when
  * the app first saw it is flagged as forgotten instead, so the user is
  * asked when it ended rather than having it guessed behind their back.
+ *
+ * A session that runs (not a forgotten one) shows outside the page too:
+ * on the tab's icon, and in a notification on a phone
+ * (useSessionOutsidePage).
  */
 export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -66,6 +71,11 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   }, [autoEnd, session, logs, activity, queryClient, refreshNow])
 
   const forgotten = quiet && !autoEnd
+  // Whether a session runs is known once its logs say whether it's forgotten.
+  const known =
+    meQuery.isSuccess && (!meQuery.data || sessionsQuery.isSuccess) && (!session || Boolean(logs))
+  useSessionOutsidePage(known && !forgotten ? session : null, known)
+
   const value = useMemo<ActiveSession>(
     () => ({
       session,

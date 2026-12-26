@@ -58,6 +58,9 @@ type Querier interface {
 	BadgeCounts(ctx context.Context) ([]BadgeCountsRow, error)
 	BadgePopulation(ctx context.Context) (int64, error)
 	BadgeRecalculationPending(ctx context.Context, userID pgtype.UUID) (bool, error)
+	// What the badges need beyond the highlights. Props are per juggler, so a
+	// passing pattern counts towards neither flashes nor qualifiers.
+	BadgeStats(ctx context.Context, ownerID pgtype.UUID) (BadgeStatsRow, error)
 	// Moves entries to another session (the "Up next" plan, when a session
 	// ends with work left over). Which entries are unfinished is decided by
 	// the caller, not here: a trick entry's doneness comes from the
@@ -103,6 +106,9 @@ type Querier interface {
 	// A replay returns no row, and the service reads the stored session.
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreatePracticeTemplate(ctx context.Context, arg CreatePracticeTemplateParams) (PracticeTemplate, error)
+	// A replay of a create (the id is there) returns no row; the service reads
+	// the stored one.
+	CreatePyramidRun(ctx context.Context, arg CreatePyramidRunParams) (PyramidRun, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (pgtype.UUID, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -208,6 +214,7 @@ type Querier interface {
 	GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error)
 	GetPublicationBoundary(ctx context.Context, arg GetPublicationBoundaryParams) (pgtype.Timestamptz, error)
 	GetPublicationCredits(ctx context.Context, ids []pgtype.UUID) ([]GetPublicationCreditsRow, error)
+	GetPyramidRun(ctx context.Context, id pgtype.UUID) (PyramidRun, error)
 	GetReadableMedia(ctx context.Context, arg GetReadableMediaParams) (GetReadableMediaRow, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error)
@@ -278,6 +285,9 @@ type Querier interface {
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	// The membership count sorts results without disclosing individual or total use.
 	// One of our users counts as much as ten jugglers elsewhere (popularity).
+	// sort_by is popularity (the default), name, siteswap, props or difficulty;
+	// ties fall back to popularity, then the name. total counts every match, for
+	// the pages.
 	ListCommunityCatalog(ctx context.Context, arg ListCommunityCatalogParams) ([]ListCommunityCatalogRow, error)
 	ListCommunityPropCounts(ctx context.Context) ([]int16, error)
 	ListEdgeEventIDs(ctx context.Context) ([]int32, error)
@@ -365,6 +375,8 @@ type Querier interface {
 	// the paste so preview cost does not grow with the whole catalog.
 	ListPublicTricksForPatterns(ctx context.Context, patterns []string) ([]ListPublicTricksForPatternsRow, error)
 	ListPublicationMatches(ctx context.Context, arg ListPublicationMatchesParams) ([]ListPublicationMatchesRow, error)
+	// A session's runs, oldest first (the ids are UUIDv7).
+	ListPyramidRunsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PyramidRun, error)
 	// Pickers offer library members and tricks from readable lists. The graph
 	// can include the catalog as well.
 	ListReadableTricks(ctx context.Context, arg ListReadableTricksParams) ([]Trick, error)
@@ -533,6 +545,9 @@ type Querier interface {
 	PutUserProfile(ctx context.Context, arg PutUserProfileParams) (UserProfile, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	// The user's goals that ask for at least the best known elsewhere, on
+	// tricks that are the plain pattern (as in ListPatternRecordsForTrick).
+	RecordGoals(ctx context.Context, userID pgtype.UUID) ([]pgtype.UUID, error)
 	// A sign-in with the passkey: its sign count and backup state as the
 	// authenticator now reports them.
 	RecordPasskeyUse(ctx context.Context, arg RecordPasskeyUseParams) error
@@ -609,6 +624,8 @@ type Querier interface {
 	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
 	// Turns a log into the summary of a merged (session, metric).
 	SetMergedLog(ctx context.Context, arg SetMergedLogParams) error
+	// Sets up an entry's pyramid, or with NULL takes it away.
+	SetPlanItemPyramid(ctx context.Context, arg SetPlanItemPyramidParams) (PlanItem, error)
 	// Ticks an entry off or sets it aside. Trick entries normally derive
 	// their doneness from the session's logs; this is the manual path.
 	SetPlanItemState(ctx context.Context, arg SetPlanItemStateParams) (PlanItem, error)
@@ -735,6 +752,10 @@ type Querier interface {
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePracticeSessionTimesParams) (PracticeSession, error)
 	UpdatePracticeTemplate(ctx context.Context, arg UpdatePracticeTemplateParams) (PracticeTemplate, error)
+	// What a run takes as it is practised: its attempts, the rows the coach
+	// lowered, and its end. An end once set stays, so a late replay cannot
+	// reopen a finished run.
+	UpdatePyramidRun(ctx context.Context, arg UpdatePyramidRunParams) (PyramidRun, error)
 	// Rewrites the facts computed from a row's notation, after the library's
 	// analysis changed.
 	UpdateSiteswapAnalysis(ctx context.Context, arg UpdateSiteswapAnalysisParams) error

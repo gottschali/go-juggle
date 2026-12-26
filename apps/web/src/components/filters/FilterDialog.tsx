@@ -1,5 +1,6 @@
 import { Button, Group, Modal, Stack } from '@mantine/core'
 import type { ReactNode } from 'react'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import { ResetIcon } from '../../icons'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
@@ -38,8 +39,11 @@ export function FilterDialog({
   children,
 }: FilterDialogProps) {
   const { t } = useTranslation()
+  // Full screen on a phone: a centred modal moves as the keyboard opens and
+  // closes, and its dropdowns flip with it, so the layout flickers.
+  const mobile = useIsMobile()
   return (
-    <Modal opened={opened} onClose={onClose} title={title} size="lg">
+    <Modal opened={opened} onClose={onClose} title={title} size="lg" fullScreen={mobile}>
       <Stack gap="lg">
         {children}
         {/* Pinned to the bottom, so Done is in reach however long the dialog runs. */}

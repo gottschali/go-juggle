@@ -237,7 +237,7 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, arg ListLiveGoalsOfT
 }
 
 const listLiveLogsOfTricks = `-- name: ListLiveLogsOfTricks :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds, prop, pyramid_run_id, pyramid_row FROM practice_log
 WHERE trick_id = ANY ($1::uuid[]) AND deleted_at IS NULL
 ORDER BY performed_at, id
 `
@@ -272,6 +272,8 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 			&i.Side,
 			&i.DurationSeconds,
 			&i.Prop,
+			&i.PyramidRunID,
+			&i.PyramidRow,
 		); err != nil {
 			return nil, err
 		}
@@ -284,7 +286,7 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 }
 
 const listLogsForTrickMerge = `-- name: ListLogsForTrickMerge :many
-SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop FROM practice_log l
+SELECT l.id, l.user_id, l.session_id, l.trick_id, l.metric, l.grain, l.attempts, l.sum_value, l.max_value, l.min_value, l.performed_at, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.side, l.duration_seconds, l.prop, l.pyramid_run_id, l.pyramid_row FROM practice_log l
 WHERE l.deleted_at IS NULL AND (
     l.trick_id = ANY ($1::uuid[])
     OR (l.trick_id = $2::uuid AND EXISTS (
@@ -332,6 +334,8 @@ func (q *Queries) ListLogsForTrickMerge(ctx context.Context, arg ListLogsForTric
 			&i.Side,
 			&i.DurationSeconds,
 			&i.Prop,
+			&i.PyramidRunID,
+			&i.PyramidRow,
 		); err != nil {
 			return nil, err
 		}

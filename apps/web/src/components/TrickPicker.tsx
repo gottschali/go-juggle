@@ -163,7 +163,11 @@ export function TrickPicker({
         size={size}
         placeholder={placeholder}
         aria-label={noun('trick', 1, 'title')}
-        data={tricks.map((s) => ({ value: s.trick.id, label: label(s) }))}
+        data={tricks.map((s) => ({
+          value: s.trick.id,
+          label: label(s),
+          siteswap: s.trick.siteswap,
+        }))}
         value={value || null}
         selectedLabel={selectedTrick ? trickLabel(selectedTrick) : undefined}
         onSelect={(id) => {

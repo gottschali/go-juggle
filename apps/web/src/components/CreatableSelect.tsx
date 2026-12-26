@@ -12,12 +12,14 @@ import {
 import { useIsMobile } from '../hooks/useIsMobile'
 import { SearchIcon } from '../icons'
 import { useState } from 'react'
-import { matchesSearch } from '../lib/search'
+import { matchesLabelOrSiteswap } from '../lib/search'
 import { useTranslation } from 'react-i18next'
 
 interface CreatableSelectOption {
   value: string
   label: string
+  /** A siteswap the option is found by as well, in any rotation: a named trick's pattern. */
+  siteswap?: string | null
 }
 
 interface CreatableSelectProps {
@@ -71,7 +73,7 @@ export function CreatableSelect({
   const mobile = useIsMobile()
   // The advanced search button, as an icon on a phone and with its word elsewhere.
   const advanced = {
-    'aria-label': 'Advanced search',
+    'aria-label': t('common.advancedSearch'),
     // Keep focus in the input, so the dropdown's blur doesn't eat the click.
     onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault(),
     onClick: () => {
@@ -83,7 +85,7 @@ export function CreatableSelect({
   const selected = data.find((o) => o.value === value)
   const trimmed = search.trim()
   const exactMatch = data.some((o) => o.label.toLowerCase() === trimmed.toLowerCase())
-  const matching = data.filter((o) => matchesSearch(o.label, trimmed))
+  const matching = data.filter((o) => matchesLabelOrSiteswap(o.label, o.siteswap, trimmed))
   const limited = !trimmed && initialLimit !== undefined && matching.length > initialLimit
   const filtered = limited ? matching.slice(0, initialLimit) : matching
 

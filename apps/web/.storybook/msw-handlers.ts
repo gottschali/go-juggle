@@ -180,7 +180,7 @@ export const communityPickerCatalog = http.get('/tricks/community', ({ request, 
       (min === undefined ||
         (trick.difficulty != null && trick.difficulty >= min && trick.difficulty <= max)),
   )
-  return response(200).json({ tricks, hasMore: false, propCounts: [3] })
+  return response(200).json({ tricks, total: tricks.length, propCounts: [3] })
 })
 
 /**
@@ -249,6 +249,8 @@ const log = (n: number, t: Trick, metric: 'catches' | 'duration', value: number,
     side: null,
     prop: null,
     durationSeconds: null,
+    pyramidRunId: null,
+    pyramidRow: null,
     performedAt: minutesAgo(ago),
     createdAt: minutesAgo(ago),
     updatedAt: minutesAgo(ago),
@@ -539,6 +541,7 @@ const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
   remaining: null,
   ringsAt: null,
   skippedAt: null,
+  pyramid: null,
 })
 /** The API sends a null bar, though the spec types it as an object (huma does not mark a pointer nullable). */
 export const planEntryBody = (e: PlanEntry) => ({ ...e, bar: e.bar as Bar })

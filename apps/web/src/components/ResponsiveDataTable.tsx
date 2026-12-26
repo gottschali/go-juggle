@@ -134,6 +134,8 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
   sortable?: SortableRecords<T>
   /** The caller supplies the layout and sort controls in its own toolbar. */
   externalToolbar?: boolean
+  /** Records to tint as done, in both layouts, e.g. tricks already added from a picker. */
+  highlighted?: (record: T) => boolean
 }
 
 /**
@@ -151,6 +153,7 @@ export function ResponsiveDataTable<T>({
   renderCardAside,
   sortable,
   externalToolbar,
+  highlighted,
   ...props
 }: ResponsiveDataTableProps<T>) {
   const { t } = useTranslation()
@@ -161,6 +164,21 @@ export function ResponsiveDataTable<T>({
   const idAccessor = props.idAccessor ?? 'id'
   const records = props.records ?? []
   const handleLabel = (record: T) => sortable?.handleLabel?.(record) ?? t('common.dragReorder')
+  const { rowClassName } = props
+  const tableProps = (
+    highlighted
+      ? {
+          ...props,
+          rowClassName: (record: T, index: number) =>
+            [
+              typeof rowClassName === 'function' ? rowClassName(record, index) : rowClassName,
+              highlighted(record) ? classes.highlightedRow : undefined,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
+        }
+      : props
+  ) as DataTableProps<T>
 
   const content = cards ? (
     <DataCards<T>
@@ -168,6 +186,7 @@ export function ResponsiveDataTable<T>({
       sortStatus={externalToolbar ? undefined : props.sortStatus}
       renderCard={renderCard}
       renderCardAside={renderCardAside}
+      highlighted={highlighted}
       toolbar={toggle}
       dragHandle={sortable ? (record) => <DragHandle label={handleLabel(record)} /> : undefined}
     />
@@ -176,7 +195,7 @@ export function ResponsiveDataTable<T>({
       {toggle ? <Group justify="flex-end">{toggle}</Group> : null}
       {sortable && props.columns ? (
         <DataTable<T>
-          {...(props as DataTableProps<T>)}
+          {...tableProps}
           className={[props.className, classes.sortableTable].filter(Boolean).join(' ')}
           groups={undefined}
           columns={[
@@ -199,7 +218,7 @@ export function ResponsiveDataTable<T>({
           )}
         />
       ) : (
-        <DataTable<T> {...(props as DataTableProps<T>)} />
+        <DataTable<T> {...tableProps} />
       )}
     </Stack>
   )
@@ -432,11 +451,13 @@ function DataCards<T>({
   rowExpansion,
   renderCard,
   renderCardAside,
+  highlighted,
   toolbar,
   dragHandle,
 }: CardModeProps<T> & {
   renderCard: (record: T) => ReactNode
   renderCardAside?: (record: T) => ReactNode
+  highlighted?: (record: T) => boolean
   /** Shown at the end of the controls above the cards. */
   toolbar?: ReactNode
   /** Leads each card with a drag handle; the cards are then sortable. */
@@ -481,6 +502,7 @@ function DataCards<T>({
         selectable={Boolean(onSelectedRecordsChange)}
         selecting={selecting}
         selected={selectedIds.has(idOf(record))}
+        highlighted={highlighted?.(record) ?? false}
         onToggle={() => toggle(record)}
         onClick={onRowClick ? (event) => onRowClick({ record, index, event }) : undefined}
         expansion={
@@ -595,6 +617,7 @@ function DataCard({
   selectable,
   selecting,
   selected,
+  highlighted,
   onToggle,
   onClick,
   expansion,
@@ -606,6 +629,7 @@ function DataCard({
   selectable: boolean
   selecting: boolean
   selected: boolean
+  highlighted: boolean
   onToggle: () => void
   onClick?: (event: MouseEvent) => void
   /** What the table shows when the row is expanded, given a way to collapse it. */
@@ -644,7 +668,7 @@ function DataCard({
       p="sm"
       h="100%"
       className={selectable ? `${stretched.card} ${classes.selectable}` : stretched.card}
-      mod={{ selected }}
+      mod={{ selected, highlighted }}
       {...(selectable ? longPress : {})}
       onClickCapture={(event) => {
         if (longPressed.current) {

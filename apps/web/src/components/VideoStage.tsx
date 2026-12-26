@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { ActionIcon, Button, Kbd, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Text, Tooltip } from '@mantine/core'
 import {
   ClearIcon,
   CropIcon,
@@ -32,7 +32,7 @@ import type { Replay } from '../lib/practice/useReplay'
 import { VideoPracticeTimeline } from './VideoPracticeTimeline'
 import classes from './VideoPractice.module.css'
 import { useTranslation } from 'react-i18next'
-import { withShortcut } from '../lib/translationText'
+import { ShortcutHint } from './ShortcutHint'
 
 const pct = (value: number) => `${value * 100}%`
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
@@ -142,30 +142,40 @@ const PEN_NAMES = ['Yellow', 'Red', 'Green', 'White']
 /** A round button over the picture, with what it does in a tooltip. */
 function StageButton({
   label,
+  shortcut,
   active,
   onVideo,
   onClick,
   children,
 }: {
   label: string
+  /** Its key, shown on it. */
+  shortcut?: string
   active?: boolean
   /** On the picture itself (full screen), a button is dark whatever the page is. */
   onVideo?: boolean
   onClick: () => void
   children: ReactNode
 }) {
-  return (
+  const button = (
+    <ActionIcon
+      size={36}
+      variant={active ? 'filled' : 'default'}
+      className={active || !onVideo ? undefined : classes.stageButton}
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {children}
+    </ActionIcon>
+  )
+  return shortcut ? (
+    <ShortcutHint shortcut={shortcut} label={label} tooltipProps={{ withinPortal: false }}>
+      {button}
+    </ShortcutHint>
+  ) : (
     <Tooltip label={label} withinPortal={false}>
-      <ActionIcon
-        size={36}
-        variant={active ? 'filled' : 'default'}
-        className={active || !onVideo ? undefined : classes.stageButton}
-        aria-label={label}
-        aria-pressed={active}
-        onClick={onClick}
-      >
-        {children}
-      </ActionIcon>
+      {button}
     </Tooltip>
   )
 }
@@ -291,11 +301,8 @@ export function VideoStage({
       {kind !== 'idle' && (
         <>
           <StageButton
-            label={
-              cropEditing
-                ? withShortcut(t('video.stage.finishCropping'), 'C')
-                : withShortcut(t('video.stage.crop'), 'C')
-            }
+            label={cropEditing ? t('video.stage.finishCropping') : t('video.stage.crop')}
+            shortcut="C"
             active={cropEditing}
             onVideo={onVideo}
             onClick={() => onCropEditing(!cropEditing)}
@@ -304,11 +311,8 @@ export function VideoStage({
           </StageButton>
           {kind === 'replay' && (
             <StageButton
-              label={
-                paint.on
-                  ? withShortcut(t('video.stage.stopDrawing'), 'D')
-                  : withShortcut(t('common.drawPicture'), 'D')
-              }
+              label={paint.on ? t('video.stage.stopDrawing') : t('common.drawPicture')}
+              shortcut="D"
               active={paint.on}
               onVideo={onVideo}
               onClick={() => paint.setOn(!paint.on)}
@@ -318,7 +322,8 @@ export function VideoStage({
           )}
           {onMirror && (
             <StageButton
-              label={withShortcut(t('video.stage.mirror'), 'M')}
+              label={t('video.stage.mirror')}
+              shortcut="M"
               active={mirror}
               onVideo={onVideo}
               onClick={onMirror}
@@ -331,13 +336,10 @@ export function VideoStage({
               <SettingsIcon size={18} />
             </StageButton>
           )}
-          <Tooltip
-            label={
-              fullscreen
-                ? withShortcut(t('common.exitFullScreen'), 'F')
-                : withShortcut(t('common.fullScreen'), 'F')
-            }
-            withinPortal={false}
+          <ShortcutHint
+            shortcut="F"
+            label={fullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
+            tooltipProps={{ withinPortal: false }}
           >
             <Button
               size="compact-md"
@@ -347,13 +349,6 @@ export function VideoStage({
               leftSection={
                 fullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />
               }
-              rightSection={
-                phone ? undefined : (
-                  <Kbd size="xs" aria-hidden>
-                    F
-                  </Kbd>
-                )
-              }
               aria-label={fullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
               onClick={onToggleFullscreen}
             >
@@ -361,7 +356,7 @@ export function VideoStage({
                 {fullscreen ? t('common.exitFullScreen') : t('common.fullScreen')}
               </span>
             </Button>
-          </Tooltip>
+          </ShortcutHint>
         </>
       )}
     </>
@@ -418,22 +413,26 @@ export function VideoStage({
           <Text fw={600} className={onVideo ? classes.onVideo : classes.rangeText}>
             {rangeText(player.range)}
           </Text>
-          <Button
-            size="compact-md"
-            variant="default"
-            className={onVideo ? classes.stageButton : undefined}
-            onClick={player.startHere}
-          >
-            {t('video.start')}
-          </Button>
-          <Button
-            size="compact-md"
-            variant="default"
-            className={onVideo ? classes.stageButton : undefined}
-            onClick={player.endHere}
-          >
-            {t('video.end')}
-          </Button>
+          <ShortcutHint shortcut="[">
+            <Button
+              size="compact-md"
+              variant="default"
+              className={onVideo ? classes.stageButton : undefined}
+              onClick={player.startHere}
+            >
+              {t('video.start')}
+            </Button>
+          </ShortcutHint>
+          <ShortcutHint shortcut="]">
+            <Button
+              size="compact-md"
+              variant="default"
+              className={onVideo ? classes.stageButton : undefined}
+              onClick={player.endHere}
+            >
+              {t('video.end')}
+            </Button>
+          </ShortcutHint>
           <span className={classes.grow} />
           {replay.clipRow}
         </div>
@@ -448,13 +447,18 @@ export function VideoStage({
       />
       <div className={classes.transport}>
         <StageButton
-          label={withShortcut(t('video.stage.previousFrame'), '←')}
+          label={t('video.stage.previousFrame')}
+          shortcut="←"
           onVideo={onVideo}
           onClick={() => player.step(-1 / 30)}
         >
           <FrameBackIcon size={16} />
         </StageButton>
-        <Tooltip label={withShortcut(t('common.playPause'), 'Space')} withinPortal={false}>
+        <ShortcutHint
+          shortcut={['Space', 'K']}
+          label={t('common.playPause')}
+          tooltipProps={{ withinPortal: false }}
+        >
           <ActionIcon
             size={34}
             w={42}
@@ -468,9 +472,10 @@ export function VideoStage({
               <PlayIcon size={18} weight="fill" />
             )}
           </ActionIcon>
-        </Tooltip>
+        </ShortcutHint>
         <StageButton
-          label={withShortcut(t('video.stage.nextFrame'), '→')}
+          label={t('video.stage.nextFrame')}
+          shortcut="→"
           onVideo={onVideo}
           onClick={() => player.step(1 / 30)}
         >
@@ -593,7 +598,7 @@ export function VideoStage({
             <Text size="sm" className={classes.onVideo}>
               {live.hint}
             </Text>
-            <StopButton onClick={live.onStop} h={76} w={phone ? '100%' : 360} />
+            <StopButton onClick={live.onStop} h={76} w={phone ? '100%' : 360} shortcut="Space" />
           </div>
         )}
 
@@ -610,17 +615,17 @@ export function StopButton({
   h,
   w,
   fz = 24,
-  hint,
+  shortcut,
 }: {
   onClick: () => void
   h: number
   w?: number | string
   fz?: number
-  /** A key shown on the button, for a desktop. */
-  hint?: string
+  /** Its key, shown on it where there is a keyboard. */
+  shortcut?: string
 }) {
   const { t } = useTranslation()
-  return (
+  const button = (
     <Button
       color={recordingColor}
       h={h}
@@ -629,16 +634,10 @@ export function StopButton({
       fw={700}
       radius="md"
       leftSection={<StopIcon size={fz + 4} weight="fill" />}
-      rightSection={
-        hint ? (
-          <Kbd size="xs" aria-hidden>
-            {hint}
-          </Kbd>
-        ) : undefined
-      }
       onClick={onClick}
     >
       {t('common.stop')}
     </Button>
   )
+  return shortcut ? <ShortcutHint shortcut={shortcut}>{button}</ShortcutHint> : button
 }

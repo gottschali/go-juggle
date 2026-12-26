@@ -139,7 +139,7 @@ function goalStats(list: TrickList): string {
 }
 
 /**
- * "12 tricks · 1/3 goals achieved · saved by 3 people · copied by 1 person", leaving out zero
+ * "12 tricks · 1/3 goals achieved · saved or copied by 4 people", leaving out zero
  * counts other than tricks, and the tricks too when `withTricks` is false (the
  * list's own page, whose batch actions say how many there are).
  */
@@ -148,44 +148,32 @@ function listStats(list: TrickList, withTricks = true, withReach = true): string
   const goals = goalStats(list)
   if (goals) parts.push(goals)
   if (!withReach) return parts.join(' · ')
-  if (list.followerCount > 0)
-    parts.push(i18next.t('lists.savedCountTimes', { count: list.followerCount }))
-  if (list.forkCount > 0) parts.push(i18next.t('lists.countCopies', { count: list.forkCount }))
+  const reach = listReach(list)
+  if (reach > 0) parts.push(i18next.t('lists.reachCount', { count: reach }))
   return parts.join(' · ')
 }
 
+/** How many people use a list: saved it, or made their own copy. */
+const listReach = (list: TrickList) => list.followerCount + list.forkCount
+
 /**
- * How many saved and copied a list, as icons with numbers: the card's
- * line has no room for the sentences the list's own page uses.
+ * How many saved or copied a list, as an icon with a number: the card's
+ * line has no room for the sentence the list's own page uses.
  */
-function ListReach({ list, withSaves }: { list: TrickList; withSaves: boolean }) {
+function ListReach({ list }: { list: TrickList }) {
   const { t } = useTranslation()
-  const count = (icon: ReactNode, n: number, label: string) =>
-    n > 0 ? (
-      <Tooltip label={label}>
-        <Group gap={2} wrap="nowrap" aria-label={label}>
-          {icon}
-          <Text size="xs" c="dimmed" component="span">
-            {n}
-          </Text>
-        </Group>
-      </Tooltip>
-    ) : null
+  const n = listReach(list)
+  if (n === 0) return null
+  const label = t('lists.reachCount', { count: n })
   return (
-    <>
-      {withSaves
-        ? count(
-            <SaveToListIcon size={12} />,
-            list.followerCount,
-            t('lists.savedCountTimes', { count: list.followerCount }),
-          )
-        : null}
-      {count(
-        <CopyIcon size={12} />,
-        list.forkCount,
-        t('lists.countCopies', { count: list.forkCount }),
-      )}
-    </>
+    <Tooltip label={label}>
+      <Group gap={2} wrap="nowrap" aria-label={label}>
+        <CopyIcon size={12} />
+        <Text size="xs" c="dimmed" component="span">
+          {n}
+        </Text>
+      </Group>
+    </Tooltip>
   )
 }
 
@@ -193,16 +181,7 @@ function ListReach({ list, withSaves }: { list: TrickList; withSaves: boolean })
  * Save / Saved toggle for someone else's public list: it then sits under
  * Saved in the user's lists, as its owner keeps changing it.
  */
-function FollowButton({
-  list,
-  size = 'xs',
-  withCount = false,
-}: {
-  list: TrickList
-  size?: 'xs' | 'compact-xs'
-  /** How many saved the list, after the label: for a card, where there is no sentence for it. */
-  withCount?: boolean
-}) {
+function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const toggle = useMutation({
@@ -230,17 +209,6 @@ function FollowButton({
       }}
     >
       {list.following ? t('common.saved') : t('common.save')}
-      {withCount && list.followerCount > 0 ? (
-        <Text
-          component="span"
-          inherit
-          ml={6}
-          fw={400}
-          aria-label={t('lists.savedCountTimes', { count: list.followerCount })}
-        >
-          {list.followerCount}
-        </Text>
-      ) : null}
     </Button>
   )
 }
@@ -270,9 +238,9 @@ export function ListCard({ list }: { list: TrickList }) {
             <Text size="xs" c="dimmed">
               {listStats(list, true, false)}
             </Text>
-            <ListReach list={list} withSaves={!canFollow} />
+            <ListReach list={list} />
           </Group>
-          {canFollow ? <FollowButton list={list} size="compact-xs" withCount /> : null}
+          {canFollow ? <FollowButton list={list} size="compact-xs" /> : null}
         </Group>
         {list.goals.length > 0 ? (
           <CompletionProgress
@@ -543,7 +511,7 @@ function ForkModal({
 
 /**
  * An experiment: the list as full-screen trick cards (TrickSwipeView,
- * ?view=swipe), opened from ListEntries' "Swipe through" on a phone. Drop
+ * ?view=swipe), opened from ListEntries' "Swipe through". Drop
  * this, its use below and ListEntries' `onSwipe` to remove it.
  */
 function SwipeView({ list, onClose }: { list: TrickList; onClose: () => void }) {
@@ -610,6 +578,7 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
   const [sort, setSort] = useUrlState('listItemSort')
   const [pathView, setPathView] = useUrlState('listPathView')
   const [listsView, setListsView] = useUrlState('listsView')
+  const [search, setSearch] = useUrlState('search')
   const canSetHeader = listQuery.data?.visibility === 'private' || user?.isAdmin
 
   return (
@@ -786,6 +755,8 @@ function ListDetail({ listId, onDeleted }: { listId: string; onDeleted: () => vo
             view={pathView}
             onViewChange={(v) => void setPathView(v)}
             onSwipe={() => void setListsView('swipe')}
+            search={search}
+            onSearchChange={(q) => void setSearch(q)}
           />
           {listsView === 'swipe' ? (
             <SwipeView list={list} onClose={() => void setListsView(null)} />

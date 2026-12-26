@@ -41,7 +41,7 @@ export const SavingASharedTrick: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body)
     await expect(await page.findByText('1 of 3')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Open the trick' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Shower' })).toHaveAttribute(
       'href',
       trickHref(sharedListEntries[0].trick!.id, sharedTrickList.id),
     )

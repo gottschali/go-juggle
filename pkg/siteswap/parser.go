@@ -216,12 +216,29 @@ func (p *parser) pattern() (*pattern, error) {
 		}
 		halves = 2
 	}
+	throws, beats := p.throws, p.numBeats
+	if len(p.lens) > 1 {
+		// Jugglers with a shorter period repeat it until all line up.
+		beats = 1
+		for _, n := range p.lens {
+			beats = lcm(beats, n)
+		}
+		throws = nil
+		for _, t := range p.throws {
+			n := p.lens[t.source.juggler]
+			for k := 0; k < beats/n; k++ {
+				r := t
+				r.beat += k * n
+				throws = append(throws, r)
+			}
+		}
+	}
 	first := prefixSum(p.hands)
-	pat := newPattern(p.numBeats*scale*halves, first[jugglers])
+	pat := newPattern(beats*scale*halves, first[jugglers])
 	pat.notation = strings.Join(strings.Fields(p.Buffer), "")
 	pat.step = scale
 	pat.handsPer = scale // checked above: sync jugglers have 2 hands, async 1
-	for _, t := range p.throws {
+	for _, t := range throws {
 		if t.passed && !p.flags.Passing {
 			return nil, fmt.Errorf("throw is passed but siteswap is not passing: %s", t)
 		}
@@ -246,7 +263,7 @@ func (p *parser) pattern() (*pattern, error) {
 		pat.add(t.beat*scale, from, patternThrow{height: t.height, to: to, tossed: t.tossed})
 		if halves == 2 {
 			// the mirrored half: each juggler's two hands swapped
-			pat.add((p.numBeats+t.beat)*scale, from^1, patternThrow{height: t.height, to: to ^ 1, tossed: t.tossed})
+			pat.add((beats+t.beat)*scale, from^1, patternThrow{height: t.height, to: to ^ 1, tossed: t.tossed})
 		}
 	}
 	return pat, nil

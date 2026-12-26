@@ -1,8 +1,9 @@
 import { Button, Menu, Stack, Text } from '@mantine/core'
+import { useClipboard } from '@mantine/hooks'
 import { Link } from 'react-router-dom'
 import { useDetectedSiteswap } from '../hooks/useDetectedSiteswap'
 import { patternApps, patternHref } from '../appRegistry'
-import { DropdownIcon, OpenInIcon } from '../icons'
+import { CopyIcon, DoneIcon, DropdownIcon, OpenInIcon } from '../icons'
 import {
   ALL_FEATURES,
   describeFeatures,
@@ -30,7 +31,9 @@ interface OpenPatternInProps {
  * other juggling sites (passist, Juggling Lab, Juggling Records, the Juggle
  * Wiki) in a new tab. A page or site that can't handle the pattern's notation
  * (the game takes no sync pattern) is greyed out, saying why. Hangs from a
- * button, or opens at the cursor for a right click on a `SiteswapLink`.
+ * button, or opens at the cursor for a right click on a `SiteswapLink`, where
+ * it stands in for the browser's own menu and so also copies the pattern (a
+ * long press on a phone opens it rather than selecting the text).
  */
 export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternInProps) {
   const { t } = useTranslation()
@@ -39,11 +42,25 @@ export function OpenPatternIn({ pattern, without, recordsUrl, at }: OpenPatternI
   const needed = info ? featuresOf(info) : []
   const jugglers = info?.jugglers ?? 1
   const close = at?.onClose
+  const clipboard = useClipboard({ timeout: 1500 })
 
   // One element per entry, blocked or not: swapping a focused item for another
   // when the analysis arrives would drop the focus and close the menu.
   const items = (
     <Menu.Dropdown>
+      {at ? (
+        <>
+          {/* Stays open, saying it copied, until a tap elsewhere closes it. */}
+          <Menu.Item
+            closeMenuOnClick={false}
+            leftSection={clipboard.copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
+            onClick={() => clipboard.copy(pattern)}
+          >
+            {clipboard.copied ? t('common.copied') : t('common.copy')}
+          </Menu.Item>
+          <Menu.Divider />
+        </>
+      ) : null}
       <Menu.Label>{t('siteswap.openPatternIn.openPattern', { pattern })}</Menu.Label>
       {patternApps
         .filter((app) => app.id !== without)

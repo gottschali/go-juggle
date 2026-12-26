@@ -76,10 +76,12 @@ import { SessionLocationEditor } from '../pages/profile/SessionLocationEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
 import { TrainingConstraints, TrainingConstraintsSummary } from './TrainingConstraints'
+import { TrickPreview } from './TrickPreview'
 import { trickHref, sessionHref } from '../lib/routes'
 import { neutralColor, recordingColor, warningColor } from '../colors'
 import { useTranslation } from 'react-i18next'
 import { noun, countOf } from '../lib/noun'
+import { useTrickName } from '../hooks/useTrickName'
 import i18next from 'i18next'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
@@ -351,24 +353,6 @@ function SessionList() {
         <ResponsiveDataTable<PracticeSession>
           records={sessionsQuery.data}
           verticalSpacing="xs"
-          renderCard={(session) => (
-            <Stack gap={2}>
-              <Group gap="xs" justify="space-between" wrap="nowrap">
-                {sessionStarted(session)}
-                <Group gap={4} wrap="nowrap">
-                  <SessionStatus session={session} />
-                  <UnsyncedMark id={session.id} />
-                </Group>
-              </Group>
-              <Group gap={6} wrap="nowrap">
-                <Text size="xs" c="dimmed">
-                  {[sessionLocation(session), sessionDuration(session)].filter(Boolean).join(' · ')}{' '}
-                  ·
-                </Text>
-                <SessionLogCount sessionId={session.id} />
-              </Group>
-            </Stack>
-          )}
           columns={[
             {
               accessor: 'startedAt',
@@ -414,7 +398,7 @@ const logValue = formatLogValue
 /** One of a session's logs: when, which trick, what was logged, and a delete button. */
 function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
   const { t } = useTranslation()
-  const name = trickName ?? 'view trick'
+  const name = useTrickName(log.trickId, trickName)
 
   return (
     <Table.Tr>
@@ -424,9 +408,11 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         </Text>
       </Table.Td>
       <Table.Td>
-        <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-          {name}
-        </Anchor>
+        <TrickPreview trickId={log.trickId}>
+          <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
+            {name}
+          </Anchor>
+        </TrickPreview>
       </Table.Td>
       <Table.Td>
         <Group gap={6} wrap="nowrap">

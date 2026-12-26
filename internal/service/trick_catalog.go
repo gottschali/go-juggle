@@ -18,15 +18,20 @@ type CommunityCatalogParams struct {
 	Props         []int16
 	MinDifficulty int16
 	MaxDifficulty int16
-	Limit         int32
-	Offset        int32
+	// SortBy is name, siteswap, props, difficulty or popularity; without it,
+	// the most popular come first.
+	SortBy     string
+	Descending bool
+	Limit      int32
+	Offset     int32
 }
 
-// CommunityCatalog lists public tricks by popularity with the viewer's library status.
+// CommunityCatalog lists public tricks, by popularity unless p sorts them otherwise, with the viewer's library status.
 func (s *TrickService) CommunityCatalog(ctx context.Context, viewer pgtype.UUID, p CommunityCatalogParams) ([]dbgen.ListCommunityCatalogRow, error) {
 	rows, err := s.q.ListCommunityCatalog(ctx, dbgen.ListCommunityCatalogParams{
 		ViewerID: viewer, Search: strings.TrimSpace(p.Search), Props: p.Props,
-		MinDifficulty: p.MinDifficulty, MaxDifficulty: p.MaxDifficulty, RowLimit: p.Limit, RowOffset: p.Offset,
+		MinDifficulty: p.MinDifficulty, MaxDifficulty: p.MaxDifficulty, SortBy: p.SortBy, Descending: p.Descending,
+		RowLimit: p.Limit, RowOffset: p.Offset,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("trick: browse community catalog: %w", err)

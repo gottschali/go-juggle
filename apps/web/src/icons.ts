@@ -123,6 +123,9 @@ export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/ico
 export { ArrowRightIcon as NextUpIcon } from '@phosphor-icons/react/dist/icons/ArrowRight'
 export { CheckIcon as SupportedIcon } from '@phosphor-icons/react/dist/icons/Check'
 export { XIcon as UnsupportedIcon } from '@phosphor-icons/react/dist/icons/X'
+/** A yes/no fact of a pattern, Prime: yes. */
+export { CheckIcon as YesIcon } from '@phosphor-icons/react/dist/icons/Check'
+export { XIcon as NoIcon } from '@phosphor-icons/react/dist/icons/X'
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
 export { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 export { InfoIcon as NoticeIcon } from '@phosphor-icons/react/dist/icons/Info'
@@ -156,6 +159,8 @@ export { AirTrafficControlIcon as AdminIcon } from '@phosphor-icons/react/dist/i
 export { ProhibitIcon as BanIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
 export { KeyIcon as PasswordIcon } from '@phosphor-icons/react/dist/icons/Key'
 export { FingerprintIcon as PasskeyIcon } from '@phosphor-icons/react/dist/icons/Fingerprint'
+/** The development build's tools in the header (switching accounts). */
+export { BugIcon as DebugIcon } from '@phosphor-icons/react/dist/icons/Bug'
 export { DotsThreeVerticalIcon as MoreIcon } from '@phosphor-icons/react/dist/icons/DotsThreeVertical'
 
 // Practice
@@ -205,6 +210,11 @@ export { CircleDashedIcon as ReviewSlotIcon } from '@phosphor-icons/react/dist/i
 export { RulerIcon as BarIcon } from '@phosphor-icons/react/dist/icons/Ruler'
 export { BellRingingIcon as AlarmIcon } from '@phosphor-icons/react/dist/icons/BellRinging'
 export { NoteIcon as PlanNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
+/** A plan entry practised as a pyramid (#556): many short runs up to one long one. */
+export { PyramidIcon } from './components/PyramidIcon'
+/** A pyramid rep made, and one dropped. */
+export { CheckIcon as MadeRepIcon } from '@phosphor-icons/react/dist/icons/Check'
+export { XIcon as DroppedRepIcon } from '@phosphor-icons/react/dist/icons/X'
 export { NoteIcon as ListNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
 /** Taken out of review, the way a banned account is out of the app. */
 export { ProhibitIcon as ExcludeIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
@@ -401,6 +411,9 @@ export { ArrowsCounterClockwiseIcon as ReverseSpinIcon } from '@phosphor-icons/r
 export { SlidersHorizontalIcon as SpinDetailsIcon } from '@phosphor-icons/react/dist/icons/SlidersHorizontal'
 
 /** Each kind of prop's icon, for the prop picker and wherever a prop is shown. */
+/** No prop chosen: any prop counts. */
+export { ShapesIcon as AnyPropIcon } from '@phosphor-icons/react/dist/icons/Shapes'
+
 export const propIcons: Record<PropKind, Icon> = {
   balls: BallPropIcon,
   clubs: ClubPropIcon,

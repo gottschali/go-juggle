@@ -30,7 +30,7 @@ export const AddAsGuest: Story = {
       http.get('/tricks/community', ({ response }) =>
         response(200).json({
           tricks: [{ ...communityTrickExamples[0], inLibrary: added }, communityTrickExamples[1]],
-          hasMore: false,
+          total: 2,
         }),
       ),
       http.post('/tricks/{id}/library', ({ params, response }) => {

@@ -94,6 +94,11 @@ func (f *planFakes) SetEntryState(_ context.Context, _, itemID pgtype.UUID, comp
 	return dbgen.PlanItem{ID: itemID}, f.err
 }
 
+func (f *planFakes) SetEntryPyramid(_ context.Context, _, itemID pgtype.UUID, p *service.PyramidSettings) (dbgen.PlanItem, error) {
+	f.record("SetEntryPyramid", itemID, p != nil)
+	return dbgen.PlanItem{ID: itemID}, f.err
+}
+
 func (f *planFakes) RemoveEntry(_ context.Context, _, itemID pgtype.UUID) error {
 	f.record("RemoveEntry", itemID)
 	return f.err

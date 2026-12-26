@@ -8,7 +8,7 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { neutralColor } from '../colors'
 import { ClearIcon, ResetIcon } from '../icons'
 import type { Tag, Trick } from '../api/types'
-import { trickAnimatorProp } from '../lib/animatorSettings'
+import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { formatPassingInterface, looksLikePassing } from '../lib/passingInterface'
 import { practiceFilterRequest } from '../lib/practiceFilter'
 import { timeAgo } from '../lib/relativeTime'
@@ -29,6 +29,9 @@ import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import stretched from './StretchedLink.module.css'
 import { TrickFilterBar } from './TrickFilterBar'
+import { PickedName } from './PickedName'
+import { trickColumns } from './trickColumns'
+import { SwipeButton } from './TrickSwipeView'
 import { useTranslation } from 'react-i18next'
 import { noun } from '../lib/noun'
 import i18next from 'i18next'
@@ -60,6 +63,7 @@ function TagBadges({ tags }: { tags: Tag[] }) {
 export function TrickCard({
   row: { trick, lastPracticedAt },
   linked,
+  picked,
   listId,
   tags,
   withoutLastPracticed,
@@ -68,6 +72,8 @@ export function TrickCard({
 }: {
   row: TrickRow
   linked: boolean
+  /** Already picked from the table this card is in. */
+  picked?: boolean
   listId?: string
   tags?: ReactNode
   withoutLastPracticed?: boolean
@@ -106,6 +112,8 @@ export function TrickCard({
           >
             {trickLabel(trick)}
           </Anchor>
+        ) : picked ? (
+          <PickedName trick={trick} truncate />
         ) : (
           <Text size="sm" fw={500} truncate>
             {trickLabel(trick)}
@@ -134,6 +142,8 @@ interface TrickTableProps {
   rows: TrickRow[]
   /** Picks a trick by clicking its row (a search dialog); without it, names link to the trick's page. */
   onPick?: (trick: Trick) => void
+  /** Tricks already picked from this table: checked off, and a click on them does nothing. */
+  picked?: ReadonlySet<string>
   /** Leaves out the last-practiced column, for rows that don't know it. */
   withoutLastPracticed?: boolean
   defaultSort?: DataTableSortStatus<TrickRow>
@@ -163,6 +173,11 @@ interface TrickTableProps {
   view?: TrickTableView
   /** Told each change of the view, with only the fields that changed. */
   onViewChange?: (change: Partial<TrickTableView>) => void
+  /**
+   * Offers "Swipe" through the tricks the table shows, on every page, as
+   * filtered and sorted (TrickSwipeView): told those tricks.
+   */
+  onSwipe?: (tricks: Trick[]) => void
 }
 
 /** What a table of tricks shows of its rows. */
@@ -185,6 +200,7 @@ export const DEFAULT_TRICK_PAGE_SIZE = 25
 export function TrickTable({
   rows,
   onPick,
+  picked,
   withoutLastPracticed,
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
@@ -197,6 +213,7 @@ export function TrickTable({
   practiceFilters,
   view: givenView,
   onViewChange,
+  onSwipe,
 }: TrickTableProps) {
   const { t } = useTranslation()
   const [ownView, setOwnView] = useState<TrickTableView>({
@@ -294,10 +311,13 @@ export function TrickTable({
         maxHeight={maxHeight}
       />
       <ErrorAlert error={matchesQuery.error} title={t('tricks.filterTricksFailed')} />
-      {selection ? (
+      {selection || onSwipe ? (
         // Always there, so selecting a trick does not push the table down.
         <Group gap="xs" wrap="nowrap" mih={32} style={{ overflowX: 'auto' }}>
-          {selectedIds.size > 0 ? (
+          {onSwipe && selectedIds.size === 0 && filtered.length > 0 ? (
+            <SwipeButton onClick={() => onSwipe(filtered.map((r) => r.trick))} />
+          ) : null}
+          {selection && selectedIds.size > 0 ? (
             <Group gap="xs" wrap="nowrap" data-testid="batch-actions">
               <Text size="sm" style={{ whiteSpace: 'nowrap' }}>
                 {t('tricks.countTricksSelected', { count: selectedIds.size })}
@@ -338,6 +358,7 @@ export function TrickTable({
           <TrickCard
             row={row}
             linked={!onPick}
+            picked={picked?.has(row.trick.id)}
             // A card only shows the tags; they are edited in a batch or on the trick's page.
             tags={<TagBadges tags={tagsOf(row.trick)} />}
             withoutLastPracticed={withoutLastPracticed}
@@ -347,10 +368,12 @@ export function TrickTable({
           trick.siteswap ? (
             <PatternPreview
               pattern={trick.siteswap}
+              motion={fromTrickAnimation(trick.animation, trick.prop)}
               prop={trickAnimatorProp(trick.animation, trick.prop)}
             />
           ) : null
         }
+        highlighted={picked ? ({ trick }) => picked.has(trick.id) : undefined}
         idAccessor={(r) => r.trick.id}
         records={shown}
         fetching={fetching || (filteringPractice && matchesQuery.isPending)}
@@ -387,49 +410,20 @@ export function TrickTable({
             </Stack>
           ) : undefined
         }
-        onRowClick={onPick ? ({ record }) => onPick(record.trick) : undefined}
-        rowStyle={onPick ? () => ({ cursor: 'pointer' }) : undefined}
+        onRowClick={
+          onPick
+            ? ({ record }) => {
+                if (!picked?.has(record.trick.id)) onPick(record.trick)
+              }
+            : undefined
+        }
+        rowStyle={
+          onPick
+            ? ({ trick }) => ({ cursor: picked?.has(trick.id) ? 'default' : 'pointer' })
+            : undefined
+        }
         columns={[
-          {
-            accessor: 'name',
-            title: t('common.name'),
-            sortable: true,
-            render: ({ trick }) =>
-              onPick ? (
-                <Text size="sm" fw={500}>
-                  {trickLabel(trick)}
-                </Text>
-              ) : (
-                <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
-                  {trickLabel(trick)}
-                </Anchor>
-              ),
-          },
-          {
-            accessor: 'siteswap',
-            title: t('common.notation'),
-            sortable: true,
-            render: ({ trick }) =>
-              trick.siteswap ? (
-                <Badge variant="outline" size="sm" tt="none">
-                  {trick.siteswap}
-                </Badge>
-              ) : null,
-          },
-          {
-            accessor: 'props',
-            title: noun('prop', 2, 'title'),
-            sortable: true,
-            textAlign: 'right',
-            render: ({ trick }) => trick.props ?? '',
-          },
-          {
-            accessor: 'difficulty',
-            title: t('common.difficulty'),
-            sortable: true,
-            textAlign: 'right',
-            render: ({ trick }) => trick.difficulty ?? '',
-          },
+          ...trickColumns<TrickRow>(!onPick, picked),
           {
             accessor: 'tags',
             title: noun('tag', 2, 'title'),

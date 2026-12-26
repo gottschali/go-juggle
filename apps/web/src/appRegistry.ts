@@ -233,13 +233,18 @@ export const devApps: AppMeta[] = [
     Icon: AudioCounterIcon,
     load: () => import('./components/AudioCounterPanel'),
   }),
-  translated({
-    id: 'animation-review',
-    to: '/apps/dev/animation-review',
-    Icon: ReviewIcon,
-    load: () => import('./components/AnimationReview'),
-    fullBleed: true,
-  }),
+  // A local review harness for the animator's tricks: development builds only.
+  ...(import.meta.env.DEV
+    ? [
+        translated({
+          id: 'animation-review',
+          to: '/apps/dev/animation-review',
+          Icon: ReviewIcon,
+          load: () => import('./components/AnimationReview'),
+          fullBleed: true,
+        }),
+      ]
+    : []),
   translated({
     id: 'pattern-animator',
     to: '/apps/pattern-animator',

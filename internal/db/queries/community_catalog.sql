@@ -1,9 +1,13 @@
 -- name: ListCommunityCatalog :many
 -- The membership count sorts results without disclosing individual or total use.
 -- One of our users counts as much as ten jugglers elsewhere (popularity).
+-- sort_by is popularity (the default), name, siteswap, props or difficulty;
+-- ties fall back to popularity, then the name. total counts every match, for
+-- the pages.
 SELECT sqlc.embed(t),
        (l.trick_id IS NOT NULL)::boolean AS in_library,
-       (l.archived_at IS NOT NULL)::boolean AS archived
+       (l.archived_at IS NOT NULL)::boolean AS archived,
+       count(*) OVER () AS total
 FROM tricks t
 LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 LEFT JOIN trick_library l ON l.trick_id = t.id AND l.user_id = sqlc.arg(viewer_id)::uuid
@@ -15,8 +19,16 @@ WHERE t.visibility = 'public' AND t.deleted_at IS NULL
        OR COALESCE(s.num_props, t.num_props) = ANY(sqlc.arg(props)::smallint[]))
   AND (sqlc.arg(min_difficulty)::smallint = 0 OR t.difficulty >= sqlc.arg(min_difficulty)::smallint)
   AND (sqlc.arg(max_difficulty)::smallint = 0 OR t.difficulty <= sqlc.arg(max_difficulty)::smallint)
-ORDER BY t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id) DESC,
-         (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
+ORDER BY CASE WHEN sqlc.arg(sort_by)::text = 'name' AND NOT sqlc.arg(descending)::boolean THEN lower(COALESCE(t.name, s.notation)) END,
+         CASE WHEN sqlc.arg(sort_by)::text = 'name' AND sqlc.arg(descending)::boolean THEN lower(COALESCE(t.name, s.notation)) END DESC NULLS LAST,
+         CASE WHEN sqlc.arg(sort_by)::text = 'siteswap' AND NOT sqlc.arg(descending)::boolean THEN s.notation END,
+         CASE WHEN sqlc.arg(sort_by)::text = 'siteswap' AND sqlc.arg(descending)::boolean THEN s.notation END DESC NULLS LAST,
+         CASE WHEN sqlc.arg(sort_by)::text = 'props' AND NOT sqlc.arg(descending)::boolean THEN COALESCE(s.num_props, t.num_props) END,
+         CASE WHEN sqlc.arg(sort_by)::text = 'props' AND sqlc.arg(descending)::boolean THEN COALESCE(s.num_props, t.num_props) END DESC NULLS LAST,
+         CASE WHEN sqlc.arg(sort_by)::text = 'difficulty' AND NOT sqlc.arg(descending)::boolean THEN t.difficulty END,
+         CASE WHEN sqlc.arg(sort_by)::text = 'difficulty' AND sqlc.arg(descending)::boolean THEN t.difficulty END DESC NULLS LAST,
+         CASE WHEN sqlc.arg(sort_by)::text = 'popularity' AND NOT sqlc.arg(descending)::boolean THEN (t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id)) END,
+         (t.popularity + 10 * (SELECT count(*) FROM trick_library m WHERE m.trick_id = t.id AND m.user_id <> t.owner_id)) DESC, (t.name IS NULL), lower(COALESCE(t.name, s.notation)), t.id
 LIMIT sqlc.arg(row_limit)::int OFFSET sqlc.arg(row_offset)::int;
 
 -- name: GetWeeklyCommunityTrick :one

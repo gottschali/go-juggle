@@ -16,7 +16,12 @@ import {
   type ThrowStyles,
 } from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
-import { MODIFIERS, movementOf as movementOfSettings, PRESETS } from '@gojuggle/animator-presets'
+import {
+  MODIFIERS,
+  movementOf as movementOfSettings,
+  PRESETS,
+  type MotionSettings,
+} from '@gojuggle/animator-presets'
 import type { TrickAnimation } from '../api/types'
 import { ANIMATOR_DEFAULTS, ANIMATOR_RANGES, isPropType } from './animatorDefaults'
 import type { PropKind } from './props'
@@ -106,7 +111,7 @@ const writeThrowStyles = (styles: Record<string, Partial<ThrowStyle>>) =>
  * so a preset's own poses (a chop, an inverted pass) show unless the trick
  * asks for another.
  */
-export const throwStylesOf = (s: AnimatorSettings): ThrowStyles => {
+export const throwStylesOf = (s: Pick<AnimatorSettings, 'style' | 'throwStyles'>): ThrowStyles => {
   const overrides: Record<string, Partial<ThrowStyle>> = {}
   for (const [key, over] of Object.entries(s.throwStyles)) {
     const differs = Object.fromEntries(
@@ -119,6 +124,22 @@ export const throwStylesOf = (s: AnimatorSettings): ThrowStyles => {
   )
   return { ...style, overrides }
 }
+
+/**
+ * What animator-presets' specFor animates the settings with: the hand
+ * movement, its modifiers, how the throws are made and the trick's own
+ * rules (a half shower's 7s thrown from outside). The 3D animator and the
+ * card previews both animate from it, so a trick moves alike in each.
+ */
+export const motionSettingsOf = (
+  s: Pick<AnimatorSettings, 'preset' | 'modifiers' | 'choreo' | 'style' | 'throwStyles' | 'rules'>,
+): MotionSettings => ({
+  preset: s.preset,
+  choreo: s.choreo,
+  modifiers: s.modifiers,
+  styles: throwStylesOf(s),
+  rules: s.rules,
+})
 
 /** The modifiers the animator has among `raw`, once each, in MODIFIERS' order. */
 export const cleanModifiers = (raw: unknown): string[] =>

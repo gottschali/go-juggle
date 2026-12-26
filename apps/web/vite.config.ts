@@ -373,6 +373,15 @@ export default defineConfig(({ mode }) => {
   const version =
     env.APP_VERSION || git('describe --tags --always --dirty') || commit.slice(0, 7) || 'dev'
   const builtAt = new Date().toISOString()
+  // A window per file when several are opened at once. Not inline in the
+  // manifest: vite-plugin-pwa's types have no launch_type.
+  const jifHandlers = [
+    {
+      action: base + 'open-jif',
+      accept: { 'application/x-jif+json': ['.jif'] },
+      launch_type: 'multiple-clients',
+    },
+  ]
 
   return {
     base,
@@ -429,6 +438,9 @@ export default defineConfig(({ mode }) => {
               ],
             },
           },
+          // The installed app opens .jif files (pages/OpenJifPage). JIF has no
+          // registered media type; the extension is what the system goes by.
+          file_handlers: jifHandlers,
           icons: [
             {
               src: 'pwa-192x192.png',

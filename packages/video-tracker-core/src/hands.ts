@@ -59,7 +59,7 @@ export function poseAt(pose: PoseFrame[], t: number): PoseFrame | undefined {
 type Point = { x: number; y: number }
 
 const between = <T extends Point>(a: T | undefined, b: T | undefined, w: number): T | undefined =>
-  a && b ? { ...a, x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w } : undefined
+  a && b ? { ...a, x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w } : w < 0.5 ? a : b
 
 /**
  * The pose at each of the given times, in increasing order: on a straight
@@ -77,7 +77,7 @@ export function poseAtTimes(pose: PoseFrame[], times: number[]): PoseFrame[] {
     const before = pose[k - 1]
     if (before && after && after.t - before.t <= 2 * POSE_REACH_SEC) {
       const w = (t - before.t) / (after.t - before.t)
-      const face = between(before.face, after.face, w)
+      const face = before.face && after.face && between(before.face, after.face, w)
       out.push({
         t,
         left: between(before.left, after.left, w),

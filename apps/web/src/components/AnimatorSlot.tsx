@@ -14,6 +14,7 @@ import {
   useComputedColorScheme,
   VisuallyHidden,
 } from '@mantine/core'
+import { useIntersection } from '@mantine/hooks'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatorIcon, MetronomeIcon, PauseIcon, PlayIcon, propIcons, SettingsIcon } from '../icons'
@@ -37,11 +38,12 @@ import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { FeedbackModal } from './FeedbackForm'
 import classes from './AnimatorSlot.module.css'
 import { useTranslation } from 'react-i18next'
+import { useMotionGate } from '../hooks/useMotionGate'
 import { noun } from '../lib/noun'
 
-// The embed shows the whole scene; layers and the camera are the full
-// animator's to change.
-const LAYERS: Layers = { props: true, hands: true, traces: true, body: true }
+// The juggler and the props, without the painted paths; layers and the
+// camera are the full animator's to change.
+const LAYERS: Layers = { props: true, hands: true, traces: false, body: true }
 const STAGE_HEIGHT = 340
 
 /** The props the animator draws, as the log form's prop picker shows them. */
@@ -66,9 +68,11 @@ const PROP_OPTIONS = PROP_KINDS.map(({ value, kind }) => {
   }
 })
 
-const propStyle = (type: PropType): PropStyle => ({
+const propStyle = (type: PropType, orbitOrder?: number[]): PropStyle => ({
   type,
-  colors: animatorPropColors,
+  colors:
+    orbitOrder?.map((orbit) => animatorPropColors[orbit % animatorPropColors.length]) ??
+    animatorPropColors,
   overrides: {},
 })
 
@@ -82,6 +86,14 @@ interface AnimatorSlotProps {
    * stage and its controls.
    */
   bare?: boolean
+  /**
+   * Plays the pattern from the props in the hands once the stage is in view;
+   * another number plays it again.
+   */
+  start?: number
+  /** See PatternPreview. */
+  entry?: boolean
+  orbitOrder?: number[]
 }
 
 /** The embed starts slower than the full animator: beside a page's text, 0.75x is hectic. */
@@ -174,9 +186,26 @@ function AnimatorSettingsMenu({
  * to the graph app. Other sites' animators are in the page's "Open in" menu
  * (OpenPatternIn).
  */
-export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotProps) {
+export function AnimatorSlot({
+  pattern,
+  initial,
+  bare = false,
+  start,
+  entry: withEntry = false,
+  orbitOrder,
+}: AnimatorSlotProps) {
   const { t } = useTranslation()
-  const [playing, setPlaying] = useState(true)
+  // With reduced motion it waits for the play button.
+  const { reduced } = useMotionGate()
+  const [playing, setPlaying] = useState(!reduced)
+  // A start asked for plays, or with reduced motion waits in the hands.
+  const [seenStart, setSeenStart] = useState(start)
+  if (start !== seenStart) {
+    setSeenStart(start)
+    if (start !== undefined && !reduced) setPlaying(true)
+  }
+  const { ref: stageRef, entry } = useIntersection<HTMLDivElement>({ threshold: 0.6 })
+  const [resting, setResting] = useState(false)
   const [metronome, setMetronome] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -185,7 +214,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
     speed: SLOT_SPEED,
     ...initial,
   })
-  const prop = useMemo(() => propStyle(settings.prop), [settings.prop])
+  const prop = useMemo(() => propStyle(settings.prop, orbitOrder), [settings.prop, orbitOrder])
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
   // A preset written for another pattern does not fit this one: back to the
@@ -213,7 +242,7 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
       </Group>
 
       <ExperimentalRibbon>
-        <Box className={classes.stage} h={STAGE_HEIGHT}>
+        <Box ref={stageRef} className={classes.stage} h={STAGE_HEIGHT}>
           <PatternAnimator
             key={pattern}
             figureUrl={AVATAR_URL}
@@ -224,6 +253,9 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
             tempo={settings.tempo}
             speed={settings.speed}
             playing={playing}
+            start={entry?.isIntersecting ? start : undefined}
+            entry={withEntry}
+            onStartRest={setResting}
             layers={LAYERS}
             prop={prop}
             palette={animatorPalette}
@@ -233,6 +265,11 @@ export function AnimatorSlot({ pattern, initial, bare = false }: AnimatorSlotPro
             onError={setError}
             onThrows={metronome ? handTick : undefined}
           />
+          {resting ? (
+            <Text className={classes.go} aria-hidden>
+              {t('animator.go')}
+            </Text>
+          ) : null}
           {error ? (
             <Text size="sm" c="dimmed" className={classes.message}>
               {t('animator.slot.cantDraw')}

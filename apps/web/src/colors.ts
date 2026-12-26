@@ -91,6 +91,10 @@ export const validTextColor: MantineColor = 'green.7'
 export const invalidColor: MantineColor = 'orange'
 /** A yes in a table of properties (prime, excited, ...). */
 export const yesColor: MantineColor = 'green'
+/** A ground state pattern, which starts from the base pattern. */
+export const groundStateColor: MantineColor = 'green'
+/** An excited pattern, which needs throws to get in and out. */
+export const excitedColor: MantineColor = 'orange'
 /** A prime pattern (one that visits no state twice). */
 export const primeColor: MantineColor = 'teal'
 /** A composite pattern, the opposite of prime. */
@@ -370,6 +374,8 @@ export const cssColorVariables: Record<string, string> = {
   '--color-warning': themeVar(warningColor),
   '--color-accent': themeVar(accentColor),
   '--color-achieved': themeVar(achievedColor),
+  // The fill of a row or card already done, e.g. a trick already added.
+  '--color-achieved-light': themeVar(achievedColor, 'light'),
   '--color-open': themeVar(openGoalColor),
   '--color-mountain': themeVar(mountainColor),
   '--color-recording': themeVar(recordingColor),

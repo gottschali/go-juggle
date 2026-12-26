@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -65,7 +66,19 @@ func (s *TrickService) PreviewPublication(ctx context.Context, author dbgen.User
 	if err != nil {
 		return PublicationPreview{}, err
 	}
-	name := publicationName(trick.Name.String, pattern.Notation)
+	notation := pattern.Notation
+	if !trick.SiteswapID.Valid {
+		// Publish gives such a trick the siteswap its name spells; match as if it had it.
+		notation = nameSiteswap(trick.Name.String)
+		if notation != "" {
+			row, err := s.q.GetSiteswapByNotation(ctx, notation)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return PublicationPreview{}, fmt.Errorf("publication: look up named siteswap: %w", err)
+			}
+			trick.SiteswapID = row.ID
+		}
+	}
+	name := publicationName(trick.Name.String, notation)
 	if !copySuffix.MatchString(name) && !copySuffix.MatchString(formatPublicationName(name)) {
 		name = formatPublicationName(name)
 	}
@@ -130,6 +143,9 @@ func (s *TrickService) Publish(ctx context.Context, author dbgen.User, id pgtype
 		}
 		now := time.Now()
 		if err := checkPublicationLimit(ctx, q, author.ID, now); err != nil {
+			return err
+		}
+		if trick, err = adoptNamedSiteswap(ctx, q, trick, name); err != nil {
 			return err
 		}
 		pattern, err := publicationPattern(ctx, q, trick.SiteswapID)
@@ -279,6 +295,42 @@ func checkPublicationLimit(ctx context.Context, q *dbgen.Queries, author pgtype.
 		Capacity: limits.PublicationsPerAccount, Window: limits.PublicationWindow,
 		RetryAfter: boundary.Time.Add(limits.PublicationWindow).Sub(now),
 	}
+}
+
+// nameSiteswap is the canonical siteswap a name spells ("747525", "5b 531"),
+// else "".
+func nameSiteswap(name string) string {
+	candidate := propPrefix.ReplaceAllString(strings.Join(strings.Fields(name), " "), "")
+	if !strings.ContainsFunc(candidate, unicode.IsDigit) {
+		return ""
+	}
+	parsed, err := siteswap.New(candidate)
+	if err != nil {
+		return ""
+	}
+	return parsed.Normalized
+}
+
+// adoptNamedSiteswap gives a trick saved without a siteswap the one its
+// public or private name spells, so a trick named "747525" publishes as
+// that pattern rather than failing the name rules.
+func adoptNamedSiteswap(ctx context.Context, q *dbgen.Queries, trick dbgen.Trick, publicName string) (dbgen.Trick, error) {
+	if trick.SiteswapID.Valid {
+		return trick, nil
+	}
+	notation := cmp.Or(nameSiteswap(publicName), nameSiteswap(trick.Name.String))
+	if notation == "" {
+		return trick, nil
+	}
+	id, err := GetOrCreateSiteswap(ctx, q, notation)
+	if err != nil {
+		return trick, err
+	}
+	if err := q.SetTrickSiteswap(ctx, dbgen.SetTrickSiteswapParams{ID: trick.ID, SiteswapID: id}); err != nil {
+		return trick, fmt.Errorf("publication: set named siteswap: %w", err)
+	}
+	trick.SiteswapID = id
+	return trick, nil
 }
 
 func publicationName(raw, notation string) string {

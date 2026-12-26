@@ -1,11 +1,12 @@
 {
   "name": "go-juggle",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "format": "oxfmt apps packages tools lint",
-    "lint": "oxfmt --check apps packages tools lint && oxlint",
+    "format": "oxfmt apps packages tools",
+    "lint": "oxfmt --check apps packages tools && oxlint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:update": "pnpm -r run test -u"

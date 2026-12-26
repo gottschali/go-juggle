@@ -4,9 +4,11 @@
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
-    created_at, created_by, updated_at, updated_by, side, duration_seconds, prop
+    created_at, created_by, updated_at, updated_by, side, duration_seconds, prop,
+    pyramid_run_id, pyramid_row
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15, sqlc.narg(prop))
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15, sqlc.narg(prop),
+    sqlc.narg(pyramid_run_id), sqlc.narg(pyramid_row))
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 

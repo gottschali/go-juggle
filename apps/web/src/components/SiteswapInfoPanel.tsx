@@ -34,6 +34,7 @@ import { isLargeStateGraph, stateGraphSize, syncStateGraphSize } from '../lib/st
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardQueries } from '../lib/jugglingCardsSiteswap'
 import { isAnimatable, previewQueries } from '../lib/patternPreview'
+import { orbitsOfRotation } from '../lib/orbitColors'
 import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
 import { cycleProblems, isValidVanilla } from '../lib/siteswapExplorer'
 import { trickHref } from '../lib/routes'
@@ -47,7 +48,7 @@ import { SiteswapDiagram } from './SiteswapDiagram'
 import { SiteswapDiagramCard } from './SiteswapDiagramCard'
 import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
-import { SiteswapInfoTable } from './SiteswapInfoTable'
+import { SiteswapInfoTable, type PatternStart } from './SiteswapInfoTable'
 import { SiteswapTrivia } from './SiteswapTrivia'
 import { Term } from './Term'
 import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
@@ -149,6 +150,14 @@ export default function SiteswapInfoPanel() {
   // Condensed (the pattern's own states) by default: the full graph grows
   // combinatorially with props and height.
   const [graphMode, setGraphMode] = useUrlState('infoGraph')
+  // The start the preview and the animator play, of the pattern it was pressed on.
+  const [start, setStart] = useState<{
+    of: string
+    begin: PatternStart
+    play: number
+    starting: boolean
+  } | null>(null)
+  const plays = useRef(0)
   // The props/height whose large full graph the user asked to see anyway.
   const [approvedLargeGraph, setApprovedLargeGraph] = useState<string | null>(null)
   const meQuery = useCurrentUser()
@@ -179,6 +188,22 @@ export default function SiteswapInfoPanel() {
   // Jugglers a fraction of a beat apart: only Prechac notation writes them,
   // so they have their facts but nothing drawn over time yet.
   const drawable = !(info?.flags?.Prechac && !info.as_siteswap)
+  // Another pattern has its own starts, and coming back is not pressing play.
+  if (start && start.of !== patternTrimmed) setStart(null)
+  const playedStart = start?.of === patternTrimmed ? start : null
+  // A start's balls keep the colors they have in the ladder diagram.
+  const { data: ownLadder } = useQuery({
+    ...siteswapQueries.ladder(patternTrimmed, 'full'),
+    enabled: playedStart !== null,
+  })
+  const { data: startLadder } = useQuery({
+    ...siteswapQueries.ladder(playedStart?.begin.notation ?? '', 'full'),
+    enabled: playedStart !== null,
+  })
+  const orbitOrder = useMemo(
+    () => (ownLadder && startLadder ? orbitsOfRotation(ownLadder, startLadder) : undefined),
+    [ownLadder, startLadder],
+  )
   // Permutation circle is client-side and vanilla-only. Validity comes from
   // the WASM info result; this only extracts the numeric throws for drawing.
   const vanillaThrows = useMemo(() => parseVanillaThrows(patternTrimmed), [patternTrimmed])
@@ -370,15 +395,36 @@ export default function SiteswapInfoPanel() {
             </Stack>
           ) : null}
 
-          <WithPatternPreview pattern={info.valid && drawable ? patternTrimmed : null}>
-            <SiteswapInfoTable
-              info={info}
-              typed={typed?.as_siteswap ? typed : undefined}
-              details={info.valid}
-              onStateClick={canShowGraph ? showStateInGraph : undefined}
-              activeState={highlightState}
-            />
-          </WithPatternPreview>
+          {/* An invalid pattern has no facts to list: the header says so, and
+              the parse error or the ladder above shows why. */}
+          {info.valid ? (
+            <WithPatternPreview
+              pattern={drawable ? (playedStart?.begin.notation ?? patternTrimmed) : null}
+              start={playedStart?.play}
+              entry={playedStart?.begin.entry}
+              onStarted={() => setStart((s) => (s?.starting ? { ...s, starting: false } : s))}
+              orbitOrder={orbitOrder}
+            >
+              <SiteswapInfoTable
+                info={info}
+                typed={typed?.as_siteswap ? typed : undefined}
+                onStateClick={canShowGraph ? showStateInGraph : undefined}
+                activeState={highlightState}
+                playingStart={playedStart?.starting ? playedStart.begin : null}
+                onPlayStart={
+                  drawable
+                    ? (begin) =>
+                        setStart({
+                          of: patternTrimmed,
+                          begin,
+                          play: ++plays.current,
+                          starting: true,
+                        })
+                    : undefined
+                }
+              />
+            </WithPatternPreview>
+          ) : null}
 
           {/* Full-page extras: the diagram of every valid pattern, sync, multiplex
               and passing too, as a line or as the permutation circle */}
@@ -397,6 +443,19 @@ export default function SiteswapInfoPanel() {
                   </>
                 )}
               </Stack>
+            </>
+          ) : null}
+
+          {/* Full-page: our animator below the ladder, for what it can draw; other sites' are in Open in */}
+          {isAnimatable(info) ? (
+            <>
+              <Divider />
+              <AnimatorSlot
+                pattern={playedStart?.begin.notation ?? patternTrimmed}
+                start={playedStart?.play}
+                entry={playedStart?.begin.entry}
+                orbitOrder={orbitOrder}
+              />
             </>
           ) : null}
 
@@ -514,14 +573,6 @@ export default function SiteswapInfoPanel() {
                   <JugglingCardsDiagram cards={cardsResult.cards} cyclic numbered />
                 )}
               </Stack>
-            </>
-          ) : null}
-
-          {/* Full-page: our animator, for what it can draw; other sites' are in Open in */}
-          {isAnimatable(info) ? (
-            <>
-              <Divider />
-              <AnimatorSlot pattern={patternTrimmed} />
             </>
           ) : null}
 

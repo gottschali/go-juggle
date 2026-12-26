@@ -25,6 +25,7 @@ import { CompositeIcon, PrimeIcon } from '../icons'
 import { siteswapQueries } from '../api/siteswap'
 import { Term } from './Term'
 import { StatusMark } from './StatusMark'
+import { ShortcutHint } from './ShortcutHint'
 import { useTranslation, Trans } from 'react-i18next'
 import { lowercaseFirst, withExample } from '../lib/translationText'
 import { noun } from '../lib/noun'
@@ -258,7 +259,7 @@ function useDiagramWalk(grid: DiagramGrid): Walk {
   }
 }
 
-function HowToUse({ showKeyHints }: { showKeyHints: boolean }) {
+function HowToUse() {
   const { t } = useTranslation()
   return (
     <Stack gap="xs">
@@ -276,16 +277,8 @@ function HowToUse({ showKeyHints }: { showKeyHints: boolean }) {
             <span className={styles.glyph}>·</span> to start walking from that state.
           </Trans>
         </List.Item>
-        <List.Item>
-          {t('graph.stateDiagramVisualizer.moveJumpsNext', {
-            hints: showKeyHints ? ' (arrow keys or the pad)' : '',
-          })}
-        </List.Item>
-        <List.Item>
-          {t('graph.stateDiagramVisualizer.reverseMoveUndo', {
-            hint: showKeyHints ? ' or press Backspace' : '',
-          })}
-        </List.Item>
+        <List.Item>{t('graph.stateDiagramVisualizer.moveJumpsNext')}</List.Item>
+        <List.Item>{t('graph.stateDiagramVisualizer.reverseMoveUndo')}</List.Item>
       </List>
     </Stack>
   )
@@ -385,16 +378,19 @@ interface WalkControlsProps {
 
 function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
   const { t } = useTranslation()
-  const dirButton = (dir: Direction, label: string) => (
-    <ActionIcon
-      variant="default"
-      size="lg"
-      aria-label={t('graph.stateDiagramVisualizer.moveDir', { dir })}
-      disabled={!walk.current || !walk.available[dir]}
-      onClick={() => walk.move(dir)}
-    >
-      {label}
-    </ActionIcon>
+  // the arrow on a button is its key, so the hint only announces it
+  const dirButton = (dir: Direction, arrow: string) => (
+    <ShortcutHint shortcut={arrow}>
+      <ActionIcon
+        variant="default"
+        size="lg"
+        aria-label={t('graph.stateDiagramVisualizer.moveDir', { dir })}
+        disabled={!walk.current || !walk.available[dir]}
+        onClick={() => walk.move(dir)}
+      >
+        {arrow}
+      </ActionIcon>
+    </ShortcutHint>
   )
 
   return (
@@ -414,12 +410,16 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
           <span />
         </Box>
         <Group gap="xs">
-          <Button variant="default" size="xs" onClick={walk.undo} disabled={!walk.canReset}>
-            {t('common.undo')}
-          </Button>
-          <Button variant="default" size="xs" onClick={onReset} disabled={!walk.canReset}>
-            {t('common.reset')}
-          </Button>
+          <ShortcutHint shortcut="⌫">
+            <Button variant="default" size="xs" onClick={walk.undo} disabled={!walk.canReset}>
+              {t('common.undo')}
+            </Button>
+          </ShortcutHint>
+          <ShortcutHint shortcut="Esc">
+            <Button variant="default" size="xs" onClick={onReset} disabled={!walk.canReset}>
+              {t('common.reset')}
+            </Button>
+          </ShortcutHint>
         </Group>
       </Group>
 
@@ -481,9 +481,14 @@ export function StateDiagramVisualizer({
 }: StateDiagramVisualizerProps) {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
-  const showKeyHints = !isMobile
   const [helpOpened, helpHandlers] = useDisclosure(false)
   const walk = useDiagramWalk(grid)
+
+  // Reset clears both the walk and the highlighted siteswap input.
+  const handleReset = useCallback(() => {
+    walk.reset()
+    onPatternChange('')
+  }, [walk, onPatternChange])
 
   useHotkeys([
     ['ArrowUp', () => walk.move('up')],
@@ -491,14 +496,9 @@ export function StateDiagramVisualizer({
     ['ArrowLeft', () => walk.move('left')],
     ['ArrowRight', () => walk.move('right')],
     ['Backspace', () => walk.undo()],
-    ['Escape', () => walk.reset()],
+    // what the Reset button its legend is on does
+    ['Escape', handleReset],
   ])
-
-  // Reset clears both the walk and the highlighted siteswap input.
-  const handleReset = useCallback(() => {
-    walk.reset()
-    onPatternChange('')
-  }, [walk, onPatternChange])
 
   // Look up prime/composite for the pattern discovered while walking.
   const discoveredQuery = useQuery({
@@ -527,7 +527,7 @@ export function StateDiagramVisualizer({
 
   const tooLarge = grid.states.length > MAX_INTERACTIVE_STATES
 
-  const help = <HowToUse showKeyHints={showKeyHints} />
+  const help = <HowToUse />
 
   return (
     <Stack gap="md">

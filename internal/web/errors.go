@@ -38,7 +38,7 @@ func serviceErrStatus(err error) error {
 	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick), errors.Is(err, service.ErrInvalidSessionTimes),
 		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon), errors.Is(err, service.ErrInvalidListItem), errors.Is(err, service.ErrInvalidGoal),
 		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidPublication), errors.Is(err, service.ErrInvalidLinkURL), errors.Is(err, service.ErrLinkStart),
-		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem),
+		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem), errors.Is(err, service.ErrInvalidPyramid),
 		errors.Is(err, service.ErrInvalidGrade), errors.Is(err, service.ErrInvalidTemplate),
 		errors.Is(err, service.ErrInvalidConstraints), errors.Is(err, service.ErrInvalidLog),
 		errors.Is(err, service.ErrSelfReference), errors.Is(err, service.ErrInvalidTagColor), errors.Is(err, service.ErrInvalidAnimation),

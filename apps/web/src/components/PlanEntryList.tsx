@@ -60,6 +60,7 @@ import { BarMark, BarEditor } from './BarEditor'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { TrickPicker } from './TrickPicker'
 import { StatusMark } from './StatusMark'
+import { TrickPreview } from './TrickPreview'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { noun } from '../lib/noun'
@@ -128,6 +129,8 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   trailing?: (entry: E, actions: { editBar: () => void; trick?: Trick }) => ReactNode
   /** More items for each entry's dots menu, between the bar and Remove; `done` refreshes the list. */
   entryMenuItems?: (entry: E, done: () => void) => ReactNode
+  /** What opens under an entry's row, such as a pyramid being practised. */
+  below?: (entry: E) => ReactNode
   /** The menu's Remove item: "Remove from the plan" by default, "Remove from the routine" on a routine. */
   removeLabel?: string
   editable?: boolean
@@ -193,9 +196,11 @@ function EntryLabel({
     )
   }
   return (
-    <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate {...crossed}>
-      {trickLabel(trick)}
-    </Anchor>
+    <TrickPreview trickId={trick.id} trick={trick}>
+      <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate {...crossed}>
+        {trickLabel(trick)}
+      </Anchor>
+    </TrickPreview>
   )
 }
 
@@ -269,6 +274,7 @@ function EntryRow<E extends PlanListEntry>({
   editable,
   trailing,
   menuItems,
+  below,
   removeLabel,
   onChanged,
 }: {
@@ -277,6 +283,7 @@ function EntryRow<E extends PlanListEntry>({
   editable: boolean
   trailing?: (entry: E, actions: { editBar: () => void; trick?: Trick }) => ReactNode
   menuItems?: (entry: E, done: () => void) => ReactNode
+  below?: (entry: E) => ReactNode
   removeLabel: string
   onChanged: () => void
 }) {
@@ -290,11 +297,8 @@ function EntryRow<E extends PlanListEntry>({
   const remove = useMutation({ mutationFn: () => api.remove(entry.id), onSuccess: onChanged })
 
   return (
-    <Group
+    <Box
       ref={setNodeRef}
-      gap="xs"
-      wrap="nowrap"
-      py={4}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -304,62 +308,65 @@ function EntryRow<E extends PlanListEntry>({
       }}
       data-entry-kind={entry.kind}
     >
-      {editable ? (
-        <ActionIcon
-          color={neutralColor}
-          size="sm"
-          aria-label={t('common.dragReorder')}
-          // PointerSensor only sees a touch drag if the browser is told
-          // not to scroll from the handle instead (dnd-kit's touch-action
-          // requirement), which is why reordering did nothing on a phone.
-          style={{ cursor: 'grab', touchAction: 'none' }}
-          {...attributes}
-          {...listeners}
-        >
-          <DragHandleIcon size={14} />
-        </ActionIcon>
-      ) : null}
-      <EntryName entry={entry} trick={trick} />
-      {entry.bar && entry.achieved == null ? (
-        // A running plan's entry shows its progress bar instead, which opens
-        // the bar to change.
-        <BarMark bar={entry.bar} fromOverride={entry.fromOverride} />
-      ) : null}
-      {entry.alarm && entry.ringsAt == null ? (
-        <StatusMark icon={AlarmIcon} color={alarmColor} tooltip={t('common.ringWhenTimeUp')}>
-          {t('plans.entryList.alarm')}
-        </StatusMark>
-      ) : null}
-      {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
-      {editable ? (
-        <MoreActionsMenu label={trick ? trickLabel(trick) : t('plans.entryList.entry')} compact>
-          {entry.kind !== 'note' ? (
-            <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
-              {entry.bar ? t('plans.entryList.changeBar') : t('plans.entryList.setBar')}
-            </Menu.Item>
-          ) : null}
-          {menuItems?.(entry, onChanged)}
-          <Menu.Divider />
-          <Menu.Item
-            {...dangerMenuItemProps}
-            leftSection={<DeleteIcon size={14} />}
-            onClick={() => remove.mutate()}
+      <Group gap="xs" wrap="nowrap" py={4}>
+        {editable ? (
+          <ActionIcon
+            color={neutralColor}
+            size="sm"
+            aria-label={t('common.dragReorder')}
+            // PointerSensor only sees a touch drag if the browser is told
+            // not to scroll from the handle instead (dnd-kit's touch-action
+            // requirement), which is why reordering did nothing on a phone.
+            style={{ cursor: 'grab', touchAction: 'none' }}
+            {...attributes}
+            {...listeners}
           >
-            {removeLabel}
-          </Menu.Item>
-        </MoreActionsMenu>
-      ) : null}
-      {editingBar ? (
-        <EntryBarModal
-          entry={entry}
-          trick={trick}
-          api={api}
-          onChanged={onChanged}
-          opened
-          onClose={() => setEditingBar(false)}
-        />
-      ) : null}
-    </Group>
+            <DragHandleIcon size={14} />
+          </ActionIcon>
+        ) : null}
+        <EntryName entry={entry} trick={trick} />
+        {entry.bar && entry.achieved == null ? (
+          // A running plan's entry shows its progress bar instead, which opens
+          // the bar to change.
+          <BarMark bar={entry.bar} fromOverride={entry.fromOverride} />
+        ) : null}
+        {entry.alarm && entry.ringsAt == null ? (
+          <StatusMark icon={AlarmIcon} color={alarmColor} tooltip={t('common.ringWhenTimeUp')}>
+            {t('plans.entryList.alarm')}
+          </StatusMark>
+        ) : null}
+        {trailing?.(entry, { editBar: () => setEditingBar(true), trick })}
+        {editable ? (
+          <MoreActionsMenu label={trick ? trickLabel(trick) : t('plans.entryList.entry')} compact>
+            {entry.kind !== 'note' ? (
+              <Menu.Item leftSection={<BarIcon size={14} />} onClick={() => setEditingBar(true)}>
+                {entry.bar ? t('plans.entryList.changeBar') : t('plans.entryList.setBar')}
+              </Menu.Item>
+            ) : null}
+            {menuItems?.(entry, onChanged)}
+            <Menu.Divider />
+            <Menu.Item
+              {...dangerMenuItemProps}
+              leftSection={<DeleteIcon size={14} />}
+              onClick={() => remove.mutate()}
+            >
+              {removeLabel}
+            </Menu.Item>
+          </MoreActionsMenu>
+        ) : null}
+        {editingBar ? (
+          <EntryBarModal
+            entry={entry}
+            trick={trick}
+            api={api}
+            onChanged={onChanged}
+            opened
+            onClose={() => setEditingBar(false)}
+          />
+        ) : null}
+      </Group>
+      {below?.(entry)}
+    </Box>
   )
 }
 
@@ -479,6 +486,7 @@ export function PlanEntryList<E extends PlanListEntry>({
   api,
   trailing,
   entryMenuItems,
+  below,
   removeLabel = i18next.t('plans.entryList.removePlan'),
   editable = true,
   emptyText = i18next.t('plans.entryList.nothingPlannedYet'),
@@ -542,6 +550,7 @@ export function PlanEntryList<E extends PlanListEntry>({
                   editable={editable}
                   trailing={trailing}
                   menuItems={entryMenuItems}
+                  below={below}
                   removeLabel={removeLabel}
                   onChanged={refresh}
                 />
