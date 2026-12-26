@@ -37,7 +37,7 @@ export const CommunityFilters: Story = {
       'true',
     )
     await expect(dialog.getByLabelText('Tags')).toBeVisible()
-    await expect(dialog.queryByRole('button', { name: 'Select Box' })).toBeNull()
+    await expect(dialog.queryByRole('button', { name: 'Select: Box' })).toBeNull()
     await userEvent.type(dialog.getByRole('textbox', { name: 'Search' }), 'Box')
     await userEvent.click(dialog.getByRole('tab', { name: 'Community' }))
     await expect(dialog.getByRole('textbox', { name: 'Search' })).toHaveValue('Box')
@@ -45,7 +45,7 @@ export const CommunityFilters: Story = {
     const catalog = within(dialog.getByRole('tabpanel', { name: 'Community' }))
     await expect(catalog.queryByLabelText('Tags')).toBeNull()
     await expect(dialog.getByRole('button', { name: 'Advanced' })).toBeVisible()
-    await expect(await dialog.findByRole('button', { name: 'Select Box' })).toBeVisible()
+    await expect(await dialog.findByRole('button', { name: 'Select: Box' })).toBeVisible()
     await userEvent.click(catalog.getByRole('combobox', { name: 'Props' }))
     await userEvent.click(await body.findByRole('option', { name: /^3$/ }))
     await userEvent.click(dialog.getByRole('tab', { name: 'My library' }))
@@ -66,13 +66,11 @@ export const AddingFromCommunity: Story = {
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await userEvent.click(dialog.getByRole('tab', { name: 'Community' }))
-    await expect(
-      await dialog.findByRole('button', { name: 'Already added Cascade' }),
-    ).toBeDisabled()
+    await expect(await dialog.findByRole('button', { name: 'Added: Cascade' })).toBeDisabled()
     await expect(dialog.queryByRole('button', { name: /441/ })).toBeNull()
-    await userEvent.click(await dialog.findByRole('button', { name: 'Select Box' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Select: Box' }))
     await expect(args.onPick).toHaveBeenCalledWith(communityBox)
-    await expect(dialog.getByRole('button', { name: 'Already added Box' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: 'Added: Box' })).toBeDisabled()
     await expect(dialog.getByText('1 added')).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
     await expect(args.onClose).toHaveBeenCalled()

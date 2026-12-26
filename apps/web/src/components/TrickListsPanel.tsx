@@ -9,7 +9,6 @@ import {
   Loader,
   Menu,
   Modal,
-  Pagination,
   SegmentedControl,
   Select,
   SimpleGrid,
@@ -68,6 +67,7 @@ import { AccountAvatar } from './UserAvatar'
 import { achievedColor, dangerColor, neutralColor, sharedColor } from '../colors'
 import earlyEgyptianJugglingArt from '../assets/lists/early-egyptian-juggling-art.jpg'
 import fourHandedSiteswapsPhoto from '../assets/lists/four-handed-siteswaps.webp'
+import { TablePager } from './TablePager'
 import { useTranslation, Trans } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { noun, countOf } from '../lib/noun'
@@ -330,7 +330,6 @@ function PublicLists() {
     placeholderData: keepPreviousData,
   })
   const total = query.data?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / DISCOVER_PAGE_SIZE))
 
   return (
     <Stack gap="xs" data-tour="builtin-lists">
@@ -387,11 +386,12 @@ function PublicLists() {
           ))}
         </SimpleGrid>
       ) : null}
-      {pages > 1 ? (
-        <Group justify="center">
-          <Pagination size="sm" total={pages} value={page} onChange={(p) => void setPage(p)} />
-        </Group>
-      ) : null}
+      <TablePager
+        total={total}
+        page={page}
+        onPageChange={(p) => void setPage(p)}
+        pageSize={DISCOVER_PAGE_SIZE}
+      />
     </Stack>
   )
 }

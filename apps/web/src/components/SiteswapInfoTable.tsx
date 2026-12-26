@@ -15,8 +15,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import i18next from 'i18next'
 import type { SiteswapInfo } from '../api/types'
-import { excitedColor, groundStateColor, yesColor } from '../colors'
-import { ExcitedIcon, GroundStateIcon, NoIcon, PlayIcon, YesIcon } from '../icons'
+import { excitedColor, groundStateColor } from '../colors'
+import { ExcitedIcon, GroundStateIcon, PlayIcon } from '../icons'
 import {
   compatiblePatternsHref,
   formatPassingInterface,
@@ -34,6 +34,7 @@ import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 import { Term } from './Term'
 import { SectionTitle } from './TrickSectionTitle'
+import { YesNo } from './YesNo'
 
 const na_ize = (value?: string | number | boolean) =>
   value === undefined ? 'n/a' : value.toString()
@@ -110,18 +111,6 @@ function Value({ children, hint }: { children: ReactNode; hint?: string }) {
     </Text>
   )
   return hint ? <Tooltip label={hint}>{value}</Tooltip> : value
-}
-
-/** Yes or no as a check or a cross, named for screen readers. */
-function YesNo({ value }: { value?: boolean }) {
-  const { t } = useTranslation()
-  const label = value ? t('siteswap.info.yes') : t('siteswap.info.no')
-  const Mark = value ? YesIcon : NoIcon
-  return (
-    <Box c={value ? yesColor : 'dimmed'} role="img" aria-label={label} lh={0}>
-      <Mark size={18} weight="bold" aria-hidden />
-    </Box>
-  )
 }
 
 /** Links to patterns, wrapping at the right. */

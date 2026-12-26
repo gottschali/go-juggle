@@ -50,6 +50,8 @@ import {
   practicedSeconds,
   startedOverADayAgo,
 } from '../lib/practiceSession'
+import { pageCountOf, pageSliceOf, SERVER_PAGE_SIZES, serverPageSize } from '../lib/paging'
+import { useUrlState } from '../lib/urlState'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession, useConstrainedSessionId } from '../context/activeSession'
 import { AddToUpNextButton } from './AddToUpNextButton'
@@ -203,7 +205,7 @@ function SessionLogCount({ sessionId }: { sessionId: string }) {
   const query = useSessionLogs(sessionId)
   return (
     <Text size="xs" c="dimmed">
-      {countOf('log', query.data?.length ?? 0)}
+      {query.data ? countOf('log', query.data.length) : '–'}
     </Text>
   )
 }
@@ -249,6 +251,11 @@ function SessionList() {
     const pin = pinsBySession.get(session.id)
     return pin ? `${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}` : undefined
   }
+  const [page, setPage] = useUrlState('page')
+  const [chosenSize, setPageSize] = useUrlState('pageSize')
+  const pageSize = serverPageSize(chosenSize)
+  const sessions = sessionsQuery.data ?? []
+  const currentPage = Math.min(page, pageCountOf(sessions.length, pageSize))
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
   const activeSession = running.forgotten ? null : running.session
@@ -349,10 +356,20 @@ function SessionList() {
         {noun('session', 2, 'title')}
       </Text>
 
-      {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
+      {sessions.length > 0 ? (
+        // Paged also because each row reads its session's logs, for the count
+        // and so that a recent session opens offline.
         <ResponsiveDataTable<PracticeSession>
-          records={sessionsQuery.data}
-          verticalSpacing="xs"
+          records={pageSliceOf(sessions, currentPage, pageSize)}
+          totalRecords={sessions.length}
+          recordsPerPage={pageSize}
+          page={currentPage}
+          onPageChange={(p) => void setPage(p)}
+          recordsPerPageOptions={SERVER_PAGE_SIZES}
+          onRecordsPerPageChange={(size) => {
+            void setPageSize(size)
+            void setPage(null)
+          }}
           columns={[
             {
               accessor: 'startedAt',

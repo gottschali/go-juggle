@@ -49,6 +49,7 @@ import { timeAgo } from '../lib/relativeTime'
 import { trickHref } from '../lib/routes'
 import { dangerColor, dangerMenuItemProps, neutralColor } from '../colors'
 import { errorMessage } from '../api/auth'
+import { pageCountOf, pageSliceOf, TABLE_PAGE_SIZES } from '../lib/paging'
 import { useUrlState } from '../lib/urlState'
 import { StatusMark } from '../components/StatusMark'
 import { useTranslation } from 'react-i18next'
@@ -179,8 +180,6 @@ function NewPasswordModal({
   )
 }
 
-const PAGE_SIZE = 25
-
 function Users({ selfId }: { selfId: string }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -192,9 +191,9 @@ function Users({ selfId }: { selfId: string }) {
     null,
   )
   const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('pageSize')
   const users = usersQuery.data ?? []
-  const lastPage = Math.max(1, Math.ceil(users.length / PAGE_SIZE))
-  const currentPage = Math.min(page, lastPage)
+  const currentPage = Math.min(page, pageCountOf(users.length, pageSize))
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminQueries.all() })
   const ban = useMutation({
@@ -296,34 +295,16 @@ function Users({ selfId }: { selfId: string }) {
         }}
       />
       <ResponsiveDataTable<AdminUser>
-        renderCard={(u) => (
-          <Stack gap={4}>
-            <Group gap="xs" justify="space-between" wrap="nowrap">
-              {nameCell(u)}
-              {actionsCell(u)}
-            </Group>
-            <Text size="xs" c="dimmed" truncate>
-              {u.email}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {t('admin.joinedSeenLastSeen', {
-                joined: new Date(u.createdAt).toLocaleDateString(),
-                lastSeen: u.lastSeenAt ? timeAgo(u.lastSeenAt) : t('common.never'),
-                tricks: u.tricks,
-                trickName: noun('trick', u.tricks),
-                logs: u.logs,
-                logName: noun('log', u.logs),
-              })}
-            </Text>
-          </Stack>
-        )}
-        withTableBorder
-        highlightOnHover
         fetching={usersQuery.isFetching}
         minHeight={users.length ? undefined : 150}
-        records={users.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)}
+        records={pageSliceOf(users, currentPage, pageSize)}
         totalRecords={users.length}
-        recordsPerPage={PAGE_SIZE}
+        recordsPerPage={pageSize}
+        recordsPerPageOptions={TABLE_PAGE_SIZES}
+        onRecordsPerPageChange={(size) => {
+          void setPageSize(size)
+          void setPage(null)
+        }}
         page={currentPage}
         onPageChange={(p) => void setPage(p)}
         noRecordsText={t('admin.noMatchingAccounts')}

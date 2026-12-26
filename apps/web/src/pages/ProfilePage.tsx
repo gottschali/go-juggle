@@ -41,12 +41,29 @@ function PracticeTab() {
   )
 }
 
+function LogsTab() {
+  const [page, setPage] = useUrlState('page')
+  const [pageSize, setPageSize] = useUrlState('pageSize')
+  return (
+    <PracticeLogTable
+      page={page}
+      onPageChange={(p) => void setPage(p)}
+      pageSize={pageSize}
+      onPageSizeChange={(size) => {
+        void setPageSize(size)
+        void setPage(null)
+      }}
+    />
+  )
+}
+
 type ProfileTab = (typeof PROFILE_TABS)[number]
 
 function Profile() {
   const { t } = useTranslation()
   const meQuery = useCurrentUser()
   const [tab, setTab] = useUrlState('profileTab')
+  const [, setPage] = useUrlState('page')
   const me = meQuery.data
 
   return (
@@ -70,7 +87,15 @@ function Profile() {
           </div>
         </Group>
       </Group>
-      <Tabs value={tab} onChange={(v) => void setTab(v as ProfileTab | null)} keepMounted={false}>
+      <Tabs
+        value={tab}
+        onChange={(v) => {
+          // The logs and the tricks share the page's key.
+          void setPage(null)
+          void setTab(v as ProfileTab | null)
+        }}
+        keepMounted={false}
+      >
         <Tabs.List>
           <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
             {t('profile.overview')}
@@ -104,7 +129,7 @@ function Profile() {
           </Stack>
         </Tabs.Panel>
         <Tabs.Panel value="logs" pt="md">
-          <PracticeLogTable />
+          <LogsTab />
         </Tabs.Panel>
         <Tabs.Panel value="tricks" pt="md">
           <TricksTab />

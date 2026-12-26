@@ -38,13 +38,13 @@ describe('isPersistedQuery', () => {
 
   it('leaves everything else to the network', () => {
     for (const key of [
-      practiceQueries.logFeed(20).queryKey,
+      practiceQueries.logPage(1, 25).queryKey,
       trickQueries.leastRecent(5).queryKey,
       statsQueries.all(),
       trickQueries.logs(ID).queryKey,
       trickQueries.graph('owned').queryKey,
       trickQueries.readable().queryKey,
-      trickQueries.community(defaultCommunityFilters, 12).queryKey,
+      trickQueries.community({ ...defaultCommunityFilters, pageSize: 12 }).queryKey,
     ]) {
       expect(isPersistedQuery(key), JSON.stringify(key)).toBe(false)
     }

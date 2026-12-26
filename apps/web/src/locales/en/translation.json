@@ -61,7 +61,6 @@
     "banned": "Banned",
     "copyPassword": "Copy password",
     "joined": "Joined",
-    "joinedSeenLastSeen": "Joined {{joined}} · seen {{lastSeen}} · {{tricks}} {{trickName}} · {{logs}} {{logName}}",
     "last30Days": "in the last 30 days, {{guestsActiveMonth}} of them guests",
     "last52Weeks": "The last 52 weeks; weeks start on Monday (UTC).",
     "last7Days": "in the last 7 days, {{guestsActiveWeek}} of them guests",
@@ -599,6 +598,7 @@
     "newVersionGo": "A new version of Go Juggle is ready",
     "next": "Next up",
     "nextTrick": "Next trick",
+    "no": "No",
     "noEntityYet": "No {{entity}} yet.",
     "noMatchingSiteswaps": "No matching siteswaps",
     "noRecords": "No records",
@@ -612,6 +612,14 @@
     "nowNewFeatures": "Now and then, about new features. Your address is never shared with third parties.",
     "onlyYouCanSee": "Only you can see this {{noun}}.",
     "order": "Order",
+    "pager": {
+      "all": "All",
+      "nextPage": "Next page",
+      "previousPage": "Previous page",
+      "resultsPerPage": "Results per page",
+      "showingFirstLast": "Showing {{first}}–{{last}} of {{total}}",
+      "valuePage": "{{value}} / page"
+    },
     "passingInterface": "Passing interface",
     "passingInterfaceValue": "Passing interface {{passing}}",
     "pastePatterns": "Paste patterns",
@@ -661,6 +669,7 @@
     "showFewer": "Show fewer",
     "showLearningPath": "Show as learning path",
     "showLess": "Show less",
+    "showList": "Show as list",
     "showMore": "Show more",
     "showTable": "Show as table",
     "siteswap": "Siteswap",
@@ -697,6 +706,7 @@
     "viewPhotoVideo": "View photo or video",
     "when": "When",
     "whichTrick": "Which trick?",
+    "yes": "Yes",
     "zenMode": "Zen mode",
     "failed": {
       "add": "Could not add {{what}}",
@@ -1072,7 +1082,6 @@
     "generatedSiteswaps": "Generated siteswaps",
     "generatingPatternsLength": "Generating patterns... {{length}} found",
     "lengthRhythmSiteswaps": "{{length}} {{rhythm}}siteswaps for {{props}} props (height {{height}}, period {{period}})",
-    "listView": "List view",
     "noSiteswapsFound": "No siteswaps found matching the criteria.",
     "noSiteswapsMatch": "No siteswaps match “{{search}}”.",
     "oneRandomSiteswap": "One random siteswap",
@@ -1082,30 +1091,13 @@
     "pickingPattern": "Picking a pattern...",
     "printResults": "Print results",
     "randomPickOn": "Random pick: on",
-    "results": {
-      "maxHeight": "max height {{max_height}}",
-      "multiplex": "multiplex {{multiplex}}",
-      "no": "No",
-      "passingInterface": "passing {{passing_interface}}",
-      "yes": "Yes"
-    },
-    "resultsPager": {
-      "all": "All",
-      "noResults": "No results",
-      "resultsPerPage": "Results per page",
-      "showingFirstLast": "Showing {{first}}–{{last}} of {{total}}",
-      "valuePage": "{{value}} / page"
-    },
     "saveResultsList": "Save results to a list",
     "savedSiteswapGenerator": "Saved from the Siteswap Generator.",
     "searchStoppedEarly": "Search stopped early; these are the patterns found so far.",
     "searching": "Searching...",
     "singleOrbit": "Single orbit",
     "stoppedLimitPatterns": "Stopped at the limit of {{limit}} patterns - raise the result limit to search further.",
-    "switchListView": "Switch to list view",
-    "switchTableView": "Switch to table view",
     "syncPeriodsCount": "Sync periods count pairs of throws, each two beats, so capped at 5.",
-    "tableView": "Table view",
     "valPropsHeight": "{{val}}{{props}} props, height {{height}}, period {{period}}"
   },
   "goals": {
@@ -2233,8 +2225,6 @@
       "sessionStillRunning": "{{session}} is still running. Starting a new one asks when it ended.",
       "setMapPin": "Set map pin",
       "setWhenEnded": "Set when it ended",
-      "showNewerLogs": "Show newer logs",
-      "showOlderLogs": "Show older logs",
       "snoozeHideLength": "Snooze: hide it here for {{length}}",
       "thisSession": "this session",
       "trickSnoozedUntil": "{{trick}} snoozed until {{date}}.",
@@ -2645,7 +2635,6 @@
       "jugglingCards": "Juggling cards",
       "ladderDiagram": "Ladder diagram",
       "maxHeightNa": "max height {{na_ize}}",
-      "no": "No",
       "naIzeProps": "{{na_ize}} props",
       "noStateGraphMultiplex": "State graph is not available for multiplex patterns.",
       "noStateGraphPolyrhythm": "State graph is not available for polyrhythms.",
@@ -2678,8 +2667,7 @@
       "tricksLength": "In your tricks ({{length}})",
       "vanillaNotation": "Vanilla",
       "writtenAs": "Written as {{notation}}",
-      "writtenIn": "Notation",
-      "yes": "Yes"
+      "writtenIn": "Notation"
     },
     "matrix": {
       "cellsShowValues": "Cells show the values reduced modulo the period (Probert's validity check).",

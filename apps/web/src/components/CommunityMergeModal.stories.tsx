@@ -41,7 +41,7 @@ export const ConfirmingAMerge: Story = {
   play: async ({ canvasElement, userEvent, args }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
     await expect(dialog.queryByRole('button', { name: 'Merge tricks' })).toBeNull()
-    await userEvent.click(await dialog.findByRole('button', { name: 'Select Box' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Select: Box' }))
     await expect(await dialog.findByText('The source description will be dropped.')).toBeVisible()
     await expect(dialog.getByText('Practice records')).toBeVisible()
     await expect(dialog.getByText('12')).toBeVisible()

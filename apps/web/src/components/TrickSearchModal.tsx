@@ -5,7 +5,8 @@ import type { SortStatus } from '../lib/urlState'
 import type { Trick } from '../api/types'
 import { emptyTrickFilter, type TrickRow } from '../lib/trickFilter'
 import { CommunityCatalogPanel } from './CommunityCatalogPanel'
-import { DEFAULT_TRICK_PAGE_SIZE, TrickTable, type TrickTableView } from './TrickTable'
+import { TrickTable, type TrickTableView } from './TrickTable'
+import { DEFAULT_TABLE_PAGE_SIZE } from '../lib/paging'
 import { useTranslation } from 'react-i18next'
 
 interface TrickSearchModalProps {
@@ -51,9 +52,10 @@ function TrickSearch({
     filter: { ...emptyTrickFilter, search: communitySearch?.slice(0, 100) ?? '' },
     sort: { columnAccessor: 'lastPracticedAt', direction: 'desc' },
     page: 1,
-    pageSize: DEFAULT_TRICK_PAGE_SIZE,
+    pageSize: DEFAULT_TABLE_PAGE_SIZE,
   })
   const [catalogPage, setCatalogPage] = useState(1)
+  const [catalogPageSize, setCatalogPageSize] = useState(DEFAULT_TABLE_PAGE_SIZE)
   const [catalogSort, setCatalogSort] = useState<SortStatus>()
   const { search, props, difficulty } = library.filter
   const changeLibrary = (change: Partial<TrickTableView>) => {
@@ -65,9 +67,11 @@ function TrickSearch({
     props,
     difficulty,
     page,
+    pageSize,
     sort,
   }: Partial<CommunityCatalogFilters>) => {
     if (sort) setCatalogSort(sort)
+    if (pageSize) setCatalogPageSize(pageSize)
     if (q !== undefined || props !== undefined || difficulty !== undefined) {
       setLibrary((current) => ({
         ...current,
@@ -119,6 +123,7 @@ function TrickSearch({
                 props,
                 difficulty,
                 page: catalogPage,
+                pageSize: catalogPageSize,
                 sort: catalogSort,
               }}
               onChange={changeCatalog}

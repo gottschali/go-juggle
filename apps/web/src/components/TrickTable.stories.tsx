@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, within } from 'storybook/test'
 import { http, libraryRows, trick531, signedIn } from '../../.storybook/msw-handlers'
+import { ALL_ROWS } from '../lib/paging'
+import { emptyTrickFilter } from '../lib/trickFilter'
 import { TrickTable } from './TrickTable'
 
 const meta = {
@@ -28,6 +30,23 @@ export const Selecting: Story = {
 
 /** A list's tricks, where when each was last practiced isn't the point. */
 export const WithoutLastPracticed: Story = { args: { withoutLastPracticed: true } }
+
+/** Every trick on one page: "All" in the pager. */
+export const AllOnOnePage: Story = {
+  args: {
+    view: {
+      filter: emptyTrickFilter,
+      sort: { columnAccessor: 'name', direction: 'asc' },
+      page: 1,
+      pageSize: ALL_ROWS,
+    },
+    onViewChange: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Shower')).toBeVisible()
+    await expect(canvas.getByText('Cascade')).toBeVisible()
+  },
+}
 
 /** No tricks yet. */
 export const Empty: Story = { args: { rows: [], noRecordsText: 'No tricks yet' } }

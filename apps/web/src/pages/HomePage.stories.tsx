@@ -15,8 +15,8 @@ type Story = StoryObj<typeof meta>
 /** A first visit: the pitch, a preview per section, and what Go Juggle leaves to other sites. */
 export const SignedOut: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Create a free account' })).toBeVisible()
+    await expect(await canvas.findByRole('heading', { level: 1, name: 'Go Juggle' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Explore tricks and lists' })).toBeVisible()
     await expect(canvas.getByRole('heading', { name: "What it's not" })).toBeVisible()
   },
 }
@@ -28,6 +28,6 @@ export const SignedIn: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('heading', { name: 'Your practice' })).toBeVisible()
-    await expect(canvas.queryByRole('heading', { name: 'Go Juggle!' })).toBeNull()
+    await expect(canvas.queryByRole('heading', { level: 1, name: 'Go Juggle' })).toBeNull()
   },
 }

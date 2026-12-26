@@ -121,8 +121,6 @@ export default function MountainSiteswapsPanel() {
       <ResponsiveDataTable<MountainEntry>
         records={visible}
         idAccessor="name"
-        verticalSpacing={6}
-        highlightOnHover
         renderCardAside={(entry) => <PatternPreview pattern={entry.siteswap} />}
         renderCard={(entry) => (
           <Group gap="sm" wrap="nowrap" align="flex-start">
