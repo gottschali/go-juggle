@@ -159,6 +159,77 @@ describe('holding', () => {
     }
   })
 
+  it('throws a club half a turn lands by the wrong end on from there', () => {
+    // two 3s in halfs by one hand, with the holds after them
+    const half: Spin = { ...NORMAL, turns: 0.5 }
+    const first = flight()
+    const second = { ...flight(), t0: 2, t1: 3 }
+    const segs: Segment[] = [
+      first,
+      { ...dwell, flightIn: first, flightOut: second },
+      second,
+      { ...dwell, t0: 3, t1: 4, flightIn: second, flightOut: undefined },
+    ]
+    const motion = propMotion('club', half, segs)!
+    const at = (seg: Segment, t: number) => {
+      const mesh = new Object3D()
+      poseProp(mesh, seg, t, motion)
+      return { mesh, body: new Vector3(0, 0, 1).applyQuaternion(mesh.quaternion) }
+    }
+    // caught and thrown with the body back, the hand on it and the handle ahead
+    for (const [seg, t] of [
+      [first, 1],
+      [segs[1], 1],
+      [segs[1], 2],
+      [second, 2],
+    ] as const) {
+      const { mesh, body } = at(seg, t)
+      expect(body.y).toBeCloseTo(-1)
+      expect(mesh.localToWorld(new Vector3(...PROPS.club.otherEnd!)).length()).toBeLessThan(1e-9)
+    }
+    // held, it is not turned over: the handle only drops, as a body does
+    for (const t of [1.2, 1.4, 1.6, 1.8]) expect(at(segs[1], t).body.y).toBeLessThan(0)
+    // the next half turn lands it by the handle again
+    for (const [seg, t] of [
+      [second, 3],
+      [segs[3], 4],
+    ] as const) {
+      const { mesh, body } = at(seg, t)
+      expect(body.y).toBeCloseTo(1)
+      expect(mesh.position.length()).toBeLessThan(1e-9)
+    }
+  })
+
+  it('drops a flat front held by one hand, then swings it up into the throw', () => {
+    const flat = PROPS.club.spins!.flatFront
+    const caught = { ...dwell, flightIn: flight(4), flightOut: { ...out, hand: 0 } }
+    const heights = [1, 1.33, 1.6, 1.8, 2].map((t) => club(flat, caught, t).z)
+    expect(heights[0]).toBeCloseTo(0)
+    expect(heights[1]).toBeCloseTo(-Math.sin(Math.PI * 0.3), 2)
+    expect(heights[2]).toBeGreaterThan(heights[1])
+    expect(heights[3]).toBeGreaterThan(heights[2])
+    expect(heights[4]).toBeCloseTo(0)
+  })
+
+  it('swings a flat front caught from the other hand down and out', () => {
+    const flat = PROPS.club.spins!.flatFront
+    for (const hand of [0, 1]) {
+      const caught = { ...dwell, hand, flightIn: flight(3, 1 - hand), flightOut: { ...out, hand } }
+      const side = hand ? -1 : 1
+      expect(club(flat, caught, 1).x).toBeCloseTo(-side)
+      expect(club(flat, caught, 1.5).z).toBeCloseTo(-1)
+      expect(club(flat, caught, 2).x).toBeCloseTo(side)
+    }
+  })
+
+  it('lands half a flat front across the way the other hand holds it', () => {
+    const flat: Spin = { orient: '+x', axis: 'z', turns: 0.5 }
+    const cross = flight(3, 0)
+    const caught: CarrySeg = { ...dwell, hand: 1, flightIn: cross, flightOut: undefined }
+    const motion = propMotion('club', flat, [cross, caught])!
+    expect(motion.ends.get(cross)).toEqual([0, 0])
+  })
+
   it('keeps a 1 just above horizontal', () => {
     const one = flight(1)
     expect(pitch(one, 0.5)).toBeCloseTo(10)

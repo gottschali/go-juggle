@@ -3054,7 +3054,10 @@
       "spin": {
         "orient": "+x",
         "axis": "z"
-      }
+      },
+      "modifiers": [
+        "reverse"
+      ]
     },
     "props": 4,
     "name": "Fountain in flat fronts",
@@ -3141,7 +3144,10 @@
       "spin": {
         "orient": "+x",
         "axis": "z"
-      }
+      },
+      "modifiers": [
+        "reverse"
+      ]
     },
     "props": 3,
     "name": "Cascade in flat fronts",
@@ -3298,7 +3304,10 @@
       "spin": {
         "orient": "+x",
         "axis": "z"
-      }
+      },
+      "modifiers": [
+        "reverse"
+      ]
     },
     "props": 3,
     "name": "Shower in flat fronts",
