@@ -43,6 +43,7 @@ import { LayoutToggle } from './ResponsiveDataTable'
 import { TablePager } from './TablePager'
 import { PAGE_SIZES, pageCountOf, pageSliceOf } from '../lib/paging'
 import { serializeSorters } from '../lib/sortOrder'
+import { sortGenerated } from '../lib/generatorSort'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
@@ -209,9 +210,14 @@ export default function SiteswapGeneratorPanel() {
   const pageCount = pageCountOf(filteredSiteswaps.length, pageSize)
   const currentPage = Math.min(page, pageCount)
 
+  // Sorted and paged here, so the list and the table show the same patterns.
+  const sortedSiteswaps = useMemo(
+    () => sortGenerated(filteredSiteswaps, tableSort),
+    [filteredSiteswaps, tableSort],
+  )
   const visibleSiteswaps = useMemo(
-    () => pageSliceOf(filteredSiteswaps, currentPage, pageSize),
-    [filteredSiteswaps, currentPage, pageSize],
+    () => pageSliceOf(sortedSiteswaps, currentPage, pageSize),
+    [sortedSiteswaps, currentPage, pageSize],
   )
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -327,7 +333,14 @@ export default function SiteswapGeneratorPanel() {
           />
         </SimpleGrid>
 
-        <SortOrderInput value={sorters} onChange={(next) => void setSorters(next)} />
+        <SortOrderInput
+          value={sorters}
+          onChange={(next) => {
+            void setSorters(next)
+            // The table's column would hide the new order, and the list has no header to undo it.
+            void setTableSort(null)
+          }}
+        />
 
         <Group justify="space-between" align="center" wrap="wrap">
           <Group gap="xs" wrap="nowrap" miw={0}>
@@ -487,9 +500,7 @@ export default function SiteswapGeneratorPanel() {
                 <>
                   {layout === 'table' ? (
                     <GeneratorResultsTable
-                      siteswaps={filteredSiteswaps}
-                      page={currentPage}
-                      pageSize={pageSize}
+                      records={visibleSiteswaps}
                       sort={tableSort}
                       onSortChange={(sort) => {
                         void setTableSort(sort)

@@ -107,3 +107,18 @@ export const PageFailed: Story = {
     await expect(args.onPageChange).toHaveBeenCalledWith(1)
   },
 }
+
+/** On a phone the catches per second stand below the time, without a column of their own. */
+export const OnAPhone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/practice-logs', ({ response }) =>
+        response(200).json([{ ...practiceLogs[0], maxValue: 42, durationSeconds: 15 }]),
+      ),
+    )
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('2.80/s')).toBeVisible()
+  },
+}

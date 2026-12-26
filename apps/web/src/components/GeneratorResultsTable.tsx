@@ -5,11 +5,8 @@ import {
   type DataTableColumn,
   type DataTableSortStatus,
 } from 'mantine-datatable'
-import { useMemo } from 'react'
 import type { GeneratedSiteswap } from '../api/types'
 import { formatPassingInterface } from '../lib/passingInterface'
-import { applyDirection, compareBy } from '../lib/tableSort'
-import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
 import { Term } from './Term'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
@@ -19,11 +16,8 @@ import i18next from 'i18next'
 import { noun } from '../lib/noun'
 
 interface GeneratorResultsTableProps {
-  /** The whole (filtered) result set: the table sorts it, then shows one page. */
-  siteswaps: GeneratedSiteswap[]
-  page: number
-  /** Results per page; 0 shows them all. */
-  pageSize: number
+  /** The page of results to show, already sorted: the list shows the same ones. */
+  records: GeneratedSiteswap[]
   /** The column sorted by, or none ('') for the generated order; the page keeps it, in the URL. */
   sort: SortStatus
   /** Called when the sort changes, which also invalidates the current page. */
@@ -31,38 +25,16 @@ interface GeneratorResultsTableProps {
 }
 
 /**
- * Full-information sortable view of a generate result, mirroring PlzTable's
- * client-sorted DataTable pattern. Every field the /generate response
+ * Full-information sortable view of a generate result. Every field the /generate response
  * carries (the full siteswap.Siteswap dump, same as the info endpoint) is
  * available here, unlike the compact list view.
  */
 export function GeneratorResultsTable({
-  siteswaps,
-  page,
-  pageSize,
+  records,
   sort: sortStatus,
   onSortChange,
 }: GeneratorResultsTableProps) {
   const { t } = useTranslation()
-  const sorted = useMemo(() => {
-    const keys: Partial<Record<string, (s: GeneratedSiteswap) => string | number | boolean>> = {
-      notation: (s) => s.notation,
-      props: (s) => s.props ?? 0,
-      period: (s) => s.period ?? 0,
-      max_height: (s) => s.max_height ?? 0,
-      difficulty: (s) => s.difficulty ?? 0,
-      is_prime: (s) => Boolean(s.is_prime),
-      is_excited: (s) => Boolean(s.is_excited),
-      is_single_orbit: (s) => Boolean(s.is_single_orbit),
-      multiplex: (s) => s.multiplex ?? 0,
-      passing_interface: (s) => s.passing_interface ?? '',
-    }
-    const key = keys[sortStatus.columnAccessor]
-    if (!key) return siteswaps
-    return siteswaps.toSorted((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
-  }, [siteswaps, sortStatus])
-
-  const records = useMemo(() => pageSliceOf(sorted, page, pageSize), [sorted, page, pageSize])
   // Hidden columns, shown from the header's context menu, are remembered.
   const { effectiveColumns } = useDataTableColumns<GeneratedSiteswap>({
     key: COLUMNS_KEY,

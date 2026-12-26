@@ -17,6 +17,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { fromTrickAnimation, trickAnimatorProp } from '../lib/animatorSettings'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { TablePager } from './TablePager'
 import { SwipeButton, TrickSwipeView } from './TrickSwipeView'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterSearch } from './filters/FilterSearch'
@@ -207,12 +208,6 @@ export function CommunityCatalogPanel({
               sort: { columnAccessor: String(next.columnAccessor), direction: next.direction },
             })
           }
-          page={filters.page}
-          onPageChange={(page) => onChange({ page })}
-          totalRecords={catalog.data?.total ?? 0}
-          recordsPerPage={filters.pageSize}
-          recordsPerPageOptions={SERVER_PAGE_SIZES}
-          onRecordsPerPageChange={(pageSize) => onChange({ pageSize })}
           columns={[
             ...trickColumns<CommunityCatalogItem>(!selection),
             // Sorts the cards and the table, shown in neither: how many use a trick stays private.
@@ -231,6 +226,15 @@ export function CommunityCatalogPanel({
           ]}
         />
       )}
+      {/* Also below a page with nothing to select, to leave it. */}
+      <TablePager
+        total={catalog.data?.total ?? 0}
+        page={filters.page}
+        onPageChange={(page) => onChange({ page })}
+        pageSize={filters.pageSize}
+        pageSizes={SERVER_PAGE_SIZES}
+        onPageSizeChange={(pageSize) => onChange({ pageSize })}
+      />
     </Stack>
   )
 }

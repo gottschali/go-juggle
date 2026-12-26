@@ -57,3 +57,27 @@ export const ClearFilters: Story = {
     await expect(args.onChange).toHaveBeenCalledWith({ q, props, difficulty })
   },
 }
+
+/** The picker leaves out archived tricks: a page of nothing else still has the pager. */
+export const PageWithNothingToSelect: Story = {
+  args: { selection: { onPick: fn() } },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get('/tricks/community', ({ response }) =>
+        response(200).json({
+          tricks: communityTrickExamples.map((item) => ({
+            ...item,
+            inLibrary: true,
+            archived: true,
+          })),
+          total: 60,
+        }),
+      ),
+    )
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next page' }))
+    await expect(args.onChange).toHaveBeenCalledWith({ page: 2 })
+    await expect(canvas.queryByText('Cascade')).not.toBeInTheDocument()
+  },
+}

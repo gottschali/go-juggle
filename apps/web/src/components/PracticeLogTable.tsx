@@ -220,11 +220,20 @@ export function LogsTable({
     {
       accessor: 'time',
       title: <IconTitle label={t('common.time')} Icon={DurationIcon} />,
-      render: logTime,
+      render: (log) => (
+        <>
+          <Text size="sm">{logTime(log)}</Text>
+          {isMobile && logRate(log) ? (
+            <Text size="xs" c="dimmed">
+              {logRate(log)}/s
+            </Text>
+          ) : null}
+        </>
+      ),
     },
     {
       accessor: 'rate',
-      // Worked out from the two before it, so it gives way on a phone.
+      // On a phone it stands below the time instead.
       hidden: isMobile,
       title: <IconTitle label={t('practice.log.catchesPerSecond')} Icon={RateIcon} />,
       render: (log) => (
