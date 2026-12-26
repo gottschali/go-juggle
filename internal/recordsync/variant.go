@@ -1,9 +1,11 @@
 package recordsync
 
 import (
+	"math"
 	"strings"
 
 	"github.com/gottschali/go-juggle/internal/apiwire"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 // Clubs and rings are split on the site by how they turn: there is no plain
@@ -42,6 +44,48 @@ func endOverEnd(turns float64) apiwire.PropSpin {
 func reversed(s apiwire.PropSpin) apiwire.PropSpin {
 	s.Reverse = new(true)
 	return s
+}
+
+// The animator's own pace (animatorDefaults.ts): beats per second, how many
+// of them a hand holds a prop, and the slowest it goes.
+const (
+	defaultTempo = 4
+	defaultDwell = 1.3
+	minTempo     = 2
+)
+
+// A club turns about as fast whatever the throw, so more turns need more
+// time in the air: a higher throw, which the hand makes with a shorter,
+// faster stroke. At these, the hands of a 3 club cascade peak 40% faster in
+// doubles than in singles, and 60% faster in triples.
+const (
+	turnsPerSecond = 2.7
+	fastHold       = 0.25 // seconds a prop is held for such a throw
+)
+
+// setPace gives a pattern thrown with more turns than its throws have time
+// for at the animator's own pace (a 3 in doubles) the pace that makes them.
+func setPace(a *apiwire.TrickAnimation, notation string) {
+	if a == nil || a.Spin == nil || a.Spin.Turns == nil {
+		return
+	}
+	s, err := siteswap.New(notation)
+	if err != nil {
+		return
+	}
+	height := float64(s.MaxHeight)
+	air := *a.Spin.Turns / turnsPerSecond
+	if air <= (height-defaultDwell)/defaultTempo {
+		return
+	}
+	// Rounded as the animator stores them: a tenth of a beat, a percent. A
+	// hand throws every second beat.
+	tempo := max(math.Round(height/(air+fastHold)*10)/10, minTempo)
+	dwellPct := math.Round(fastHold * tempo / 2 * 100)
+	a.DwellPct = &dwellPct
+	if tempo != defaultTempo {
+		a.Tempo = &tempo
+	}
 }
 
 // variantAnimation is how a club or ring pattern with this modifier

@@ -2391,6 +2391,7 @@
     "prop": "clubs",
     "variant": "in doubles",
     "animation": {
+      "dwellPct": 50,
       "spin": {
         "orient": "+z",
         "axis": "x",
@@ -2433,6 +2434,8 @@
     "prop": "clubs",
     "variant": "in doubles",
     "animation": {
+      "dwellPct": 38,
+      "tempo": 3,
       "spin": {
         "orient": "+z",
         "axis": "x",
@@ -2493,6 +2496,7 @@
     "prop": "clubs",
     "variant": "in doubles",
     "animation": {
+      "dwellPct": 50,
       "spin": {
         "orient": "+z",
         "axis": "x",
@@ -2554,6 +2558,8 @@
     "prop": "clubs",
     "variant": "in triples",
     "animation": {
+      "dwellPct": 28,
+      "tempo": 2.2,
       "spin": {
         "orient": "+z",
         "axis": "x",
@@ -2628,6 +2634,8 @@
     "prop": "clubs",
     "variant": "in triples",
     "animation": {
+      "dwellPct": 46,
+      "tempo": 3.7,
       "spin": {
         "orient": "+z",
         "axis": "x",
@@ -2803,6 +2811,8 @@
     "prop": "clubs",
     "variant": "in triples",
     "animation": {
+      "dwellPct": 36,
+      "tempo": 2.9,
       "spin": {
         "orient": "+z",
         "axis": "x",
@@ -3164,6 +3174,8 @@
     "prop": "clubs",
     "variant": "reverse in doubles",
     "animation": {
+      "dwellPct": 38,
+      "tempo": 3,
       "spin": {
         "orient": "+z",
         "axis": "x",

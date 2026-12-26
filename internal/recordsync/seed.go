@@ -91,6 +91,7 @@ func SeedEntries(f File) []SeedEntry {
 		}
 		if g.Variant != "" {
 			e.Animation, _ = variantAnimation(g.Prop, g.Variant)
+			setPace(e.Animation, g.Canonical)
 			e.Name = variantName(base, g.Canonical, g.Variant)
 		}
 		if ratings >= seedMinRatings {

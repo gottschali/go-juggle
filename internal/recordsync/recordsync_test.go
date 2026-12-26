@@ -210,7 +210,11 @@ func TestClubVariantsAreSeeded(t *testing.T) {
 	if doubles == nil || doubles.Spin.Turns == nil || *doubles.Spin.Turns != 2 || got["Cascade in doubles"].Siteswap != "3" {
 		t.Errorf("doubles = %+v", got["Cascade in doubles"])
 	}
-	if a := got["Reverse Cascade in singles"].Animation; a == nil || len(a.Modifiers) != 1 || *a.Spin.Turns != 1 {
+	// Two turns take a 3 thrown higher, from a hand that holds it shorter.
+	if doubles.Tempo == nil || *doubles.Tempo >= defaultTempo || doubles.DwellPct == nil || *doubles.DwellPct >= 100*defaultDwell/2 {
+		t.Errorf("doubles are paced %v %v, want slower and held shorter", doubles.Tempo, doubles.DwellPct)
+	}
+	if a := got["Reverse Cascade in singles"].Animation; a == nil || len(a.Modifiers) != 1 || *a.Spin.Turns != 1 || a.Tempo != nil || a.DwellPct != nil {
 		t.Errorf("reverse cascade = %+v", a)
 	}
 	if a := got["534 in flats"].Animation; a == nil || a.Spin.Axis != nil {
