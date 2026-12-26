@@ -9,20 +9,9 @@ One PR at a time. The deliverable is either a merged PR or a written reason
 not to merge, plus (when code had to change) a commit on the dependabot
 branch that says which changelog entry forced it.
 
-CI is the source of truth, but local checks now reproduce most of it: Node
-22.23.3 (`~/.local/lib/node-v22.23.3-linux-x64`, matching CI's `NODE_VERSION:
-'22'`), pnpm 9 via corepack, Go 1.26. RAM is 2 GB and disk is tight, so the
-Docker build and a heavy Playwright run still belong to CI.
-
-The agent harness runs non-interactive shells, which read neither `.profile`
-nor `.bashrc`, so `node` and `pnpm` are invisible until you
-put them on PATH. Start any session that runs tooling with:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-Without it you get the apt Node 20 and `pnpm: command not found`.
+CI is the source of truth, but local checks reproduce most of it. Use the
+versions CI does: Node from `.node-version`, pnpm from `packageManager` in the
+root `package.json`, Go from `GO_VERSION` in `.github/workflows/ci.yml`.
 
 ## 1. Triage
 
@@ -68,8 +57,8 @@ What to pull out of the notes:
 - Changed output of anything we generate from the dependency (huma changes
   the OpenAPI spec, which changes `apps/web/src/api/schema.ts`).
 - New runtime floors ("requires Node.js 22") - check them against
-  `GO_VERSION` / `NODE_VERSION` in `.github/workflows/ci.yml` and the
-  `engines` fields, not against this machine.
+  `GO_VERSION` in `.github/workflows/ci.yml` and `.node-version`, not against
+  what is installed locally.
 
 Projects with no GitHub releases (node-web-audio-api, DefinitelyTyped) fall
 back to commit subjects or nothing; for those, read the repo's CHANGELOG.md
@@ -104,7 +93,7 @@ distinguishing, because they need different work:
   whether the new output is acceptable, and commit it.
 - **No contact** - say so explicitly; that is the evidence for merging.
 
-## 5. Verify locally, as far as this box allows
+## 5. Verify locally
 
 Go bumps - all of this works and is fast:
 
@@ -124,12 +113,9 @@ pnpm -r run typecheck                # the cheap check, and the one that catches
 pnpm -r run test
 ```
 
-Watch free disk (`df -h /`): an install plus a Playwright download can still
-fill it. `go clean -cache` reclaims a few GB when it does.
-
-Not practical locally: the Docker build. E2E works but is heavy; `make e2e`
-boots both servers itself. `make serve` runs the built app when a
-bump needs eyeballing in a browser.
+Leave the Docker build to CI. `make e2e` is heavy but works locally and starts
+the server itself. `make serve` runs the built app when a bump needs
+eyeballing in a browser.
 
 ## 6. Fix on the dependabot branch
 

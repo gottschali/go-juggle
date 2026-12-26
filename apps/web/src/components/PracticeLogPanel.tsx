@@ -687,11 +687,11 @@ function PracticeLogOrSessionDetail() {
 }
 
 /**
- * Practice Log mini-app (#87): plans and routines waiting to be
+ * Practice Log mini-app: plans and routines waiting to be
  * practised, the review queue, sessions and their logs, and a
  * suggestions widget for tricks that haven't been logged in a while.
  * Signed out, it is an empty log: the first practice written starts a
- * guest to keep it (#446).
+ * guest to keep it.
  */
 export default function PracticeLogPanel() {
   return <PracticeLogOrSessionDetail />

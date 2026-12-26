@@ -47,8 +47,8 @@ func toTrickRateBody(r service.TrickRate) trickRateBody {
 var respondRate = render(toTrickRateBody)
 
 // registerRateRoutes serves the catches-per-minute rate of a trick: how a
-// duration and a catch count convert into each other (#203,
-// doc/adr/0003). Every route needs the trick readable, like its stats;
+// duration and a catch count convert into each other
+// (ADR 0003). Every route needs the trick readable, like its stats;
 // a rate of one's own is per-user data, so owning the trick is not
 // required.
 // rateService is what the rate routes need of service.RateService.

@@ -35,7 +35,7 @@ type practiceSessionBody struct {
 	PausedSeconds int32                     `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
 	CreatedAt     Time                      `json:"createdAt"`
 	UpdatedAt     Time                      `json:"updatedAt"`
-	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to (#147); absent for none"`
+	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to; absent for none"`
 }
 
 // sessionConstrainer is what a suggestion route needs of the sessions:
@@ -282,7 +282,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		return respondLogs(logs.ListBySession(ctx, currentUser(ctx).ID, input.ID.UUID()))
 	})
 
-	// Logs made before the session was started, taken into it (#241).
+	// Logs made before the session was started, taken into it.
 	huma.Register(api, huma.Operation{
 		OperationID: "attach-session-logs",
 		Method:      http.MethodPost,
@@ -375,7 +375,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 		return respondSession(sessions.UpdateDetails(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Location, input.Body.Note))
 	})
 
-	// A session's constraints for training (#147), planned or running:
+	// A session's constraints for training, planned or running:
 	// the filters its suggestions keep to. Omitted, or keeping nothing
 	// out, clears them.
 	huma.Register(api, huma.Operation{

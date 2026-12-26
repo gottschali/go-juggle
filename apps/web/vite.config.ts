@@ -195,24 +195,12 @@ const help = (): Plugin => {
   }
 }
 
-// The blog (src/content/blog/*.md) as `virtual:blog`: each post's front
-// matter and reading time, plus a loader for its text below the front matter
-// (`virtual:blog-body/<slug>`), which is a chunk of its own. The dev server
-// has every post. A build leaves out drafts (private posts) and posts whose
-// published day is still to come, so their text is not in the bundle: a
-// scheduled post goes live with the first build on or after its day. Like
-// the glossary's, reading the files is the build-time check: a malformed
-// post, or one by an unregistered author, fails the build. So does an
-// image a post shows (its cover, or one in its text) or an author's
-// picture (`authors`, the registered authors) that is missing or
-// over MAX_IMAGE_BYTES; each one is imported, so the build bundles it
-// under assets/blog/ with a hashed name (BLOG_ASSETS) and the post gets its
-// URL. A post's images ride with it: a draft's stay out of a build.
+// virtual:blog exposes metadata and lazy body chunks. Validate posts and
+// images at build time. Omit drafts, future posts and their assets from
+// production bundles. Scheduled posts go live on the first eligible build.
 //
-// A build also writes BLOG_PREVIEWS, each post's title, summary and cover,
-// for the Go server to write a post's link preview tags into the page
-// (internal/web/preview.go): a chat app fetching the link runs no
-// JavaScript.
+// BLOG_PREVIEWS lets internal/web/preview.go render link previews for
+// clients that don't run JavaScript.
 const BLOG_MODULE = 'virtual:blog'
 const BLOG_PREVIEWS = 'blog-previews.json'
 const BLOG_IMAGES_SOURCE = 'src/content/blog/images/'
@@ -500,8 +488,8 @@ export default defineConfig(({ mode }) => {
           // the post is read (runtimeCaching below).
           globIgnores: ['mockServiceWorker.js', `${BLOG_ASSETS}**`, '**/vision_wasm_internal*'],
           // Handlers the generated worker has no place for: web push's
-          // push and notificationclick (#224), and the periodic sync that
-          // keeps the app icon's badge current (#226).
+          // push and notificationclick, and the periodic sync that
+          // keeps the app icon's badge current.
           importScripts: ['push-sw.js', 'badge-sw.js', 'share-video-sw.js'],
           // The biggest precached file is the Mantine stylesheet, a few
           // hundred KB; this is headroom over workbox's 2 MB default for a

@@ -31,7 +31,7 @@ type CountDueTricksForReviewParams struct {
 }
 
 // How many tricks DueTricksForReview would list without a limit: the
-// number on the app icon's badge (#104).
+// number on the app icon's badge.
 func (q *Queries) CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countDueTricksForReview, arg.UserID, arg.At)
 	var column_1 int64

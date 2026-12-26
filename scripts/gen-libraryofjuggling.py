@@ -41,17 +41,17 @@ SITESWAP_FIXES: dict[str, str | None] = {
     # (4x,2x)(4,2) collides: the left 4x and the right 2 land in the right
     # hand together. The intended pattern is unknown.
     "3balltricks/PendulumDrop": None,
-    # The asterisk is a typo: 52512 is symmetric already (the review, #366).
+    # The asterisk is a typo: 52512 is symmetric already.
     "3balltricks/Burke'sSlam": "52512",
-    # Listed as 3; the GIF is 51, the 1 thrown inverted (the review, #366).
+    # Listed as 3; the GIF is 51, the 1 thrown inverted.
     "3balltricks/InvertedShower": "51",
-    # 432 collides; the page calls the Weave a variation of the 423 (#498).
+    # 432 collides; the page calls the Weave a variation of the 423.
     "3balltricks/Weave": "423",
 }
 
 # A page that lists several siteswaps as one trick becomes a trick per
 # siteswap: (siteswap, slug suffix, name suffix), the first keeping the
-# page's slug and name, the others variations of it (the review, #366).
+# page's slug and name, the others variations of it.
 TRICK_SPLITS: dict[str, list[tuple[str, str, str]]] = {
     "5balltricks/FiveBallHalf-Shower": [("73", "", ""), ("(6x,4x)", "Sync", " (sync)")],
 }

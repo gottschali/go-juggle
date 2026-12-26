@@ -225,5 +225,3 @@ export function createOutbox(options: OutboxOptions) {
     needsSignIn: () => authStopped,
   }
 }
-
-export type Outbox = ReturnType<typeof createOutbox>

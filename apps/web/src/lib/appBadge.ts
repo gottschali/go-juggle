@@ -16,7 +16,7 @@ export function setBadgeCount(n: number): void {
 }
 
 /**
- * The number for the badge (#104): the tricks due for review; else 1 on a
+ * The number for the badge: the tricks due for review; else 1 on a
  * day that still wants practice (practice reminders on, nothing logged
  * yet); else 0, and 0 signed out. Each input is null while it is unknown,
  * and so is the answer when it depends on one: the badge then stays as

@@ -12,28 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// SiteswapAnalysisVersion stamps each siteswaps row with the analysis that
-// filled it. Bump it when the library's analysis changes (a new field in
-// siteswap.Siteswap, a fix to one), and the server re-analyses every older
-// row at startup (RefreshSiteswapAnalyses).
-//
-// 2: rows move to their pattern's canonical form (CanonicalNotation),
-// which reduces a repeat (531531 to 531) since #51.
-// 3: a passing pattern counts the props of every juggler (<3|3> has 6).
-// 4: sync, multiplex and passing patterns are prime when they are.
-// 5: and excited when they are.
-// 6: a composite one lists the prime patterns it is made of.
-// 7: sync, multiplex and passing patterns have a canonical form too.
-// 8: every pattern has its beats, and an asterisk pattern's period and
-// catches per period count both halves.
-// 10: a passing pattern's canonical form is the same whichever juggler it
-// is written from (<34p|4p3> is <4p3|34p>), an odd vanilla pattern has its
-// Prechac form and its throws' names, and a pattern written in Prechac
-// notation is read (ADR 0012).
-// 11: a pass may name its catcher (3pC), and a pattern of three or more
-// jugglers is the same with its jugglers named in any order (ADR 0013).
-// 12: whether a pattern is written in its canonical form, and the orbits
-// of a sync, passing or polyrhythmic pattern written as patterns.
+// SiteswapAnalysisVersion identifies the analysis stored with each siteswap.
+// Bump it when analysis fields, results or canonical notation change.
+// RefreshSiteswapAnalyses recomputes older rows at startup.
 const SiteswapAnalysisVersion = 12
 
 // siteswapAnalysis is a siteswaps row's computed columns.

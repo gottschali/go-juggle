@@ -1,5 +1,5 @@
 // Package recordsync reads ball, club and ring patterns and their records from
-// juggling-records.com into a local, refreshable JSON file (#320). It is
+// juggling-records.com into a local, refreshable JSON file. It is
 // gentle on purpose: it identifies itself, spaces its requests, reads only
 // the pattern list and pattern pages, caches every page on disk and
 // refetches one only when the copy is older than a week.

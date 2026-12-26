@@ -1,18 +1,10 @@
-// ---------------------------------------------------------------------------
-// Video ball tracker: types and configuration
+// Frame detections use pixel coordinates with y down. Keeping detection
+// separate lets tests replay recorded or synthetic input.
 //
-// The tracker knows nothing about video, canvases or detectors. It consumes
-// what a detector found in each frame (ball candidates in pixel coordinates,
-// y pointing down) and gives back tracks, flights and throw and catch
-// events. That keeps it deterministic, replayable from recorded detections,
-// and testable against synthetic ones.
-//
-// The method follows Cozens and Godsill, "Bimodal Multi-Object Localisation,
-// Siteswap Inference, and Analysis for Competitive Juggling" (FUSION 2024):
-// a two-mode (airborne / in hand) IMM Kalman filter per ball, with gravity
-// as seen by the camera as a state. Where this departs from the paper the
-// code says so.
-// ---------------------------------------------------------------------------
+// The two-mode (airborne or in hand) IMM Kalman filter tracks each ball and
+// estimates apparent gravity. Based on Cozens and Godsill, “Bimodal
+// Multi-Object Localisation, Siteswap Inference, and Analysis for
+// Competitive Juggling” (FUSION 2024).
 
 /** One ball candidate in one frame. */
 export interface Detection {

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// seedReferences relate the dev user's tricks (#237): from, kind, to, by
+// seedReferences relate the dev user's tricks: from, kind, to, by
 // the names tricksByName has them under.
 var seedReferences = []struct {
 	from string

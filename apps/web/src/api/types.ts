@@ -187,7 +187,7 @@ export type TrickLibraryEntry = Schemas['TrickLibraryBody']
 export type TrickAnimation = Schemas['TrickAnimation']
 /** What a trick's siteswap is like, from the server's siteswap catalog. */
 export type TrickPattern = Schemas['TrickPattern']
-/** What a practice session's suggestions keep to (#147); lib/trickConstraints.ts reads it. */
+/** What a practice session's suggestions keep to; lib/trickConstraints.ts reads it. */
 export type TrickConstraints = Schemas['TrickConstraints']
 /** Tricks that share a pattern: their siteswaps are rotations of `pattern`. */
 export type TrickGroup = Schemas['TrickGroupBody']
@@ -251,7 +251,7 @@ export type CriterionSuggestion = Omit<Schemas['CriterionSuggestionBody'], '$sch
 export type Plan = Schemas['PlanBody']
 export type PlanEntry = Schemas['PlanEntryBody']
 export type PlanEntryKind = PlanEntry['kind']
-/** A trick entry's pyramid (#556): the expert settings it keeps, the rest defaults (lib/pyramid). */
+/** A trick entry's pyramid: the expert settings it keeps, the rest defaults (lib/pyramid). */
 export type PyramidSettings = Schemas['PyramidSettings']
 /** One pyramid practised in a session: its rows, base first, and every attempt at them. */
 export type PyramidRun = Schemas['PyramidRunBody']
@@ -269,4 +269,3 @@ export type ImportPlan = Omit<Schemas['ImportPlanBody'], '$schema'>
 export type ImportTrick = Schemas['ImportTrickBody']
 export type ImportResult = Omit<Schemas['ImportResultBody'], '$schema'>
 export type TrickGraph = Omit<Schemas['TrickGraphBody'], '$schema'>
-export type TrickGraphEdge = Schemas['TrickGraphEdgeBody']

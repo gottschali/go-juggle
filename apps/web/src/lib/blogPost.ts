@@ -1,11 +1,5 @@
-// The blog's file formats, read both by the app and by the build (the
-// `blog` plugin in vite.config.ts), which fails on a malformed post or
-// author. So this module imports nothing of the app's but the front matter
-// parser, which imports nothing either (and marked, to find a post's
-// images).
-//
-// A post is a Markdown file under src/content/blog, named after its slug
-// (its path, /blog/<slug>):
+// Shared by Vite and the app. Keep imports safe for the build process.
+// Each src/content/blog/<slug>.md file defines /blog/<slug>.
 //
 //   ---
 //   title: Why 441 is harder than it looks
@@ -26,33 +20,13 @@
 //   The post, below its title (which the page shows from the front matter).
 //   ![The state graph of 441](images/why-441/states.webp)
 //
-// Images are files under src/content/blog/images, by convention a folder
-// per post, written as paths relative to src/content/blog: the cover
-// (`image`, shown above the title and on the post's card, with `imageAlt`
-// describing it, and optionally `imageCredit`, a line under it on the
-// post's page whose only Markdown is links and emphasis) and any image in
-// the text. The build bundles each one a post uses, under a hashed name,
-// and fails on one that is missing or over MAX_IMAGE_BYTES; a draft's
-// images stay out with it. An image elsewhere (https://...) is left as
-// written.
+// Only title, summary, published and author are required. List multiple
+// author IDs in byline order, e.g. [alice, bob]. Register them in authors.ts.
+// Image paths are relative to src/content/blog. Covers require imageAlt.
+// Set termIcons: true for inline glossary icons.
 //
-// `author` is one author ID, or a list of them for a post written
-// together: `author: [gottschali, someone]`, in the order the byline
-// names them. `updated`, `tags`, `pinned`, `image`, `termIcons`, `notify`
-// and `related` are optional. `termIcons: true` puts each glossary word's
-// icon before it in the text. `notify` makes the post a notice in the
-// header's bell for its first two weeks, saying that sentence, once it is
-// public: a draft or unlisted post can carry one, ready for the day it goes
-// public, and is announced nowhere until then. `related` are pages to read next, in the app:
-// paths, or `app:` links. `visibility` is private
-// (the default: a draft, shown only by the dev server), unlisted (reached
-// by its link, listed nowhere) or public.
-//
-// Author IDs and credited names are registered in src/content/blog/authors.ts,
-// each with an optional picture (`avatar`, a path relative to
-// src/content/blog like a post's images, by convention
-// images/authors/<id>.webp) and a line about them (`bio`, links and
-// emphasis only), shown on their page and under their posts.
+// Visibility defaults to private (dev only). Unlisted posts are accessible
+// by link. Only public posts can trigger a two-week header notification.
 
 import { Lexer, type Token } from 'marked'
 import { parseFrontMatter, parseList, type FrontMatter } from './frontMatter.ts'

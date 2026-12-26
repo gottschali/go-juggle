@@ -226,7 +226,7 @@ export function MetricValueInput({
  * The same run measured the other way too: the field for the metric the
  * main input is not set to, labelled rather than switchable, with a
  * button to drop it again. A run entered both ways is what tells us the
- * user's own catches per minute for the trick (#203), so the two logs it
+ * user's own catches per minute for the trick, so the two logs it
  * writes carry one run id.
  */
 export function SecondReadingInput({

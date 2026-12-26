@@ -48,7 +48,6 @@ interface Props {
 
 const noConstraints: SiteswapConstraints = {}
 
-// TODO: add an option to jump to the sitewap info panel on click of the right section icon, if valid.
 /** A validated siteswap field for the app tools and editors. */
 export function SiteswapPatternInput({
   value,

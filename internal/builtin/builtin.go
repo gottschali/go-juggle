@@ -102,8 +102,8 @@ var communityStarters = []struct{ slug, description string }{
 var libraryOfJugglingJSON []byte
 
 // How the Library of Juggling tricks are animated, by slug: the hand
-// movement that tells Mills Mess from the cascade both write as 3 (#283).
-// Each entry also carries the choreography triage and review of #366
+// movement that tells Mills Mess from the cascade both write as 3.
+// Each entry also carries the choreography triage and review
 // (needs, note, reviewed, comment), which decoding into
 // service.TrickAnimation skips.
 //

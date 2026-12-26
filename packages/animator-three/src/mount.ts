@@ -1120,17 +1120,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         tr.count = 0
         tr.line.geometry.instanceCount = 0
       }
-    // Sub-sample the trace at a fixed beat interval rather than once per
-    // rendered frame: a single point per requestAnimationFrame tick ties
-    // trace resolution to display refresh rate and playback speed, which
-    // reads as jagged/segmented at high tempo/speed or low frame rates.
-    // No previous sample to interpolate from right after mount/setSim
-    // (prevTB is null) or on the wrap frame (prevTB is stale pre-reset) --
-    // treating either as a real "previous beat" would produce one huge span
-    // on the first tick, sub-sampled into a few coarse, far-apart points
-    // instead of the dense curve (a real bug this comment used to gloss
-    // over: the old `-1` sentinel was numerically "less than" any real tB,
-    // so it silently took this branch instead of being excluded).
+    // Sample at fixed beat intervals to keep traces smooth across frame
+    // rates and playback speeds. On mount, setSim or wrap, skip
+    // interpolation because the previous beat is absent or belongs to the
+    // previous cycle.
     const prevBeat = wrapped || clock.prevTB === null ? tB : clock.prevTB
     if (opts.playing && opts.onBeat) {
       // the beats passed since the last frame, b in (prevTB, tB]: across a

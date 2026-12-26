@@ -3950,7 +3950,7 @@ export interface components {
             attempts: number;
             /**
              * Format: double
-             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
+             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways
              */
             durationSeconds?: number;
             /** @enum {string} */
@@ -3980,7 +3980,7 @@ export interface components {
             pyramidRow?: number;
             /**
              * Format: uuid
-             * @description The pyramid run a made rep or a top run was logged in (#556)
+             * @description The pyramid run a made rep or a top run was logged in
              */
             pyramidRunId?: string;
             /** Format: uuid */
@@ -4685,7 +4685,7 @@ export interface components {
             deadline: string | null;
             /** @description A custom goal's text, ticked off by hand; null for a stat goal */
             description: string | null;
-            /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203) */
+            /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate */
             estimated: boolean;
             /** Format: uuid */
             id: string;
@@ -5652,7 +5652,7 @@ export interface components {
              * @example /api/v1/schemas/PlanBody.json
              */
             readonly $schema?: string;
-            /** @description What the plan's suggestions keep to (#147); absent for none */
+            /** @description What the plan's suggestions keep to; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             /** Format: date-time */
             createdAt: string;
@@ -5762,7 +5762,7 @@ export interface components {
             createdAt: string;
             /**
              * Format: double
-             * @description On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only
+             * @description On a catches log measured both ways: the time the run took, in seconds; null for a log that measures one thing only
              */
             durationSeconds: number | null;
             grain: string;
@@ -5787,7 +5787,7 @@ export interface components {
             pyramidRow: number | null;
             /**
              * Format: uuid
-             * @description The pyramid run the log was made in (#556), null for any other log
+             * @description The pyramid run the log was made in, null for any other log
              */
             pyramidRunId: string | null;
             /** Format: uuid */
@@ -5821,7 +5821,7 @@ export interface components {
              * @example /api/v1/schemas/PracticeSessionBody.json
              */
             readonly $schema?: string;
-            /** @description What the session's suggestions keep to (#147); absent for none */
+            /** @description What the session's suggestions keep to; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             /** Format: date-time */
             createdAt: string;
@@ -6942,7 +6942,7 @@ export interface components {
              * @example /api/v1/schemas/TemplateBody.json
              */
             readonly $schema?: string;
-            /** @description The training constraints (#147) its plans start with; absent for none */
+            /** @description The training constraints its plans start with; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             /** Format: date-time */
             createdAt: string;

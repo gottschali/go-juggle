@@ -26,7 +26,7 @@ export function useActiveSession(): ActiveSession {
 }
 
 /**
- * The running session's id when it has training constraints (#147), for
+ * The running session's id when it has training constraints, for
  * the suggestion reads to keep to them; undefined otherwise, so an
  * unconstrained session shares the plain reads' cache.
  */

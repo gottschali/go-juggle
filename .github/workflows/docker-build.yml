@@ -1,17 +1,14 @@
 name: Docker build
 
-# The image's `pnpm run build` sees only what the Dockerfile copies, so a file
-# the build needs but the image lacks fails only there, and ci.yml builds the
-# image just on main. A PR checks it on request: add the `docker` label. Adding
-# it starts a run, and while it stays on, every push runs it again. Nothing is
-# pushed; the image is only built.
-#
-# A workflow of its own, like e2e.yml, so adding a label re-runs only this one.
+# Use the docker label to check the build context without publishing an image.
 on:
   pull_request:
     branches:
       - main
     types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
 
 concurrency:
   group: >-

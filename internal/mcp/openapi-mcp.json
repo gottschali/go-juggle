@@ -1171,7 +1171,7 @@
             ]
           },
           "estimated": {
-            "description": "The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)",
+            "description": "The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate",
             "type": "boolean"
           },
           "id": {

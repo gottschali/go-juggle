@@ -32,7 +32,7 @@ const logGroup = async (logId: string): Promise<string> => {
 
 /**
  * Stores a write for the signed-in user and tries to send it. Signed out, a
- * guest is started first (#446): an entry belongs to a user, and one stored
+ * guest is started first: an entry belongs to a user, and one stored
  * for nobody would never be sent. That needs the server, so offline and
  * signed out a write fails.
  */
@@ -131,7 +131,7 @@ export const updatePlanDetails = async (
 ): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}`, { json: fields }).json<PracticeSession>()
 
-/** Sets a session's training constraints (#147), planned or running; undefined clears them. */
+/** Sets a session's training constraints, planned or running; undefined clears them. */
 export const setSessionConstraints = async (
   id: string,
   constraints: TrickConstraints | undefined,
@@ -190,7 +190,7 @@ export interface LogPracticeInput {
   /**
    * On a catches log: the time the same run took, for a run measured
    * both ways. One log, so it deletes and counts as one run; the ratio is
-   * what the user's own catches-per-minute is measured from (#203).
+   * what the user's own catches-per-minute is measured from.
    */
   durationSeconds?: number
   /** The pyramid run and row (0 the base) a made rep or a top run was logged in. */
@@ -220,7 +220,7 @@ export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog>
 }
 
 /**
- * Saves a pyramid run whole, as it stands after an attempt (#556). Through
+ * Saves a pyramid run whole, as it stands after an attempt. Through
  * the outbox like the logs, in the session's group, so the run is stored
  * before the logs that point at it, online or not.
  */

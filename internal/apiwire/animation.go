@@ -1,12 +1,12 @@
 package apiwire
 
-// How a trick is animated (#283, doc/adr/0015): the animator's settings as
+// How a trick is animated (doc/adr/0015): the animator's settings as
 // the web app keeps them (apps/web/src/lib/animatorSettings.ts), its own
 // movement, and rules for chosen throws. service checks the same bounds for
 // the settings that do not come through the API (trick_animation.go,
 // choreo_rules.go).
 
-// TrickAnimation is how a trick is animated (#283): the animator's settings
+// TrickAnimation is how a trick is animated: the animator's settings
 // as the web app keeps them (apps/web/src/lib/animatorSettings.ts), each one
 // left out for the animator's default. A preset brings its own dwell and
 // tempo, so {"preset": "millsmess"} is a whole Mills Mess. The presets live
