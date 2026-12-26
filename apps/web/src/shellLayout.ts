@@ -1,6 +1,6 @@
 /**
- * The app shell's measures, shared by App.tsx and the prerendered landing
- * page, which has to put everything where the app will.
+ * The app shell's measures, shared by App.tsx and the prerendered pages
+ * (PrerenderedShell.tsx), which have to put everything where the app will.
  */
 export const shellHeader = {
   // 64px of bar below whatever the notch takes (theme.module.css).

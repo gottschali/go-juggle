@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -208,7 +209,7 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 }
 
 // serveApp answers whatever no route did: a file of the built app at its
-// path, else the SPA's index.html for the client-side routes. A missing
+// path, else the SPA's page for the client-side routes (pageFile). A missing
 // API route or file (anything with an extension, or under /static) is a
 // 404 rather than the index, so a stale asset URL fails visibly. A
 // pattern's info page and a blog post get their link preview tags written
@@ -233,8 +234,9 @@ func serveApp(files http.FileSystem) http.Handler {
 			return
 		}
 		// A pattern's info page and a blog post carry their own link preview tags.
+		page := pageFile(files, path)
 		if head := previewHead(r, sss, files); head != "" {
-			if err := serveIndexWithHead(w, files, head); err != nil {
+			if err := servePageWithHead(w, files, page, head); err != nil {
 				http.Error(w, "could not read the app", http.StatusInternalServerError)
 			}
 			return
@@ -245,17 +247,36 @@ func serveApp(files http.FileSystem) http.Handler {
 			}
 			return
 		}
+		file := r.Clone(r.Context())
 		// The directory, not /index.html: http.FileServer redirects that to "/".
-		index := r.Clone(r.Context())
-		index.URL.Path, index.URL.RawPath = "/", ""
-		server.ServeHTTP(w, index)
+		file.URL.Path, file.URL.RawPath = strings.TrimSuffix(page, "index.html"), ""
+		server.ServeHTTP(w, file)
 	})
 }
 
-// landingPage is index.html with the landing page's first screen prerendered
-// into it (the landingPage plugin in apps/web/vite.config.ts), so a first
-// visit has something to read before the app's code arrives.
-const landingPage = "/landing.html"
+// The build prerenders pages' first screens into copies of index.html (the
+// prerender plugin in apps/web/vite/startup.ts), so a visit has something to
+// read before the app's code arrives: the landing page's, and under pagesDir
+// a mini app's own at its path, with subPage for the pages below it.
+const (
+	landingPage = "/landing.html"
+	pagesDir    = "/pages"
+	subPage     = "/sub.html"
+)
+
+// pageFile is the file of the built app that answers a page's path.
+func pageFile(files http.FileSystem, page string) string {
+	page = path.Clean("/" + page)
+	if file := pagesDir + page + ".html"; isFile(files, file) {
+		return file
+	}
+	for dir := path.Dir(page); dir != "/"; dir = path.Dir(dir) {
+		if file := pagesDir + dir + subPage; isFile(files, file) {
+			return file
+		}
+	}
+	return "/index.html"
+}
 
 // hasSession is whether the request carries a session cookie, valid or not:
 // its visitor gets a home of their own at "/", not the landing page.

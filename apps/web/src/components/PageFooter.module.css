@@ -1,0 +1,8 @@
+/* Below the screen as a page opens: its rows are rendered after the page, and
+   not laid out until it is scrolled near, which would be most of the first
+   layout's time on a phone. Its height is there from the start, for a reload to
+   find its way back down the page. */
+.footer {
+  content-visibility: auto;
+  min-height: 98px;
+}

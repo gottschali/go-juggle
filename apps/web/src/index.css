@@ -34,3 +34,13 @@ a[href^='https://']::after,
 a.no-external-indicator::after {
   content: none;
 }
+
+/* A prerendered page (PrerenderedShell.tsx), where the navbar was left closed
+   on this device (public/first-paint.js). */
+[data-navbar-closed] .prerendered-navbar {
+  display: none;
+}
+
+[data-navbar-closed] .prerendered-main {
+  --app-shell-navbar-offset: 0px !important;
+}

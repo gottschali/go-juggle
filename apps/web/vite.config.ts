@@ -1,11 +1,11 @@
 import { execSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
-import { createServer, loadEnv, type Plugin, type ResolvedConfig } from 'vite'
+import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -23,6 +23,14 @@ import {
   type BlogPostInfo,
 } from './src/lib/blogPost.ts'
 import { parseHelpArticle } from './src/lib/helpArticle.ts'
+import {
+  iconWeights,
+  LANDING_FILE,
+  prerender,
+  singleId,
+  startInSteps,
+  startupChunks,
+} from './vite/startup.ts'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
@@ -366,71 +374,6 @@ const versionFile = (info: { version: string; commit: string; builtAt: string })
   },
 })
 
-// Tells Cloudflare's Rocket Loader, which juggle.ch sits behind, to leave the
-// entry script alone. It would hold it back until its own script has run and
-// hide it from the browser's preload scanner, which delays the first paint:
-// the page has nothing to show without the bundle.
-const skipRocketLoader = (): Plugin => ({
-  name: 'skip-rocket-loader',
-  apply: 'build',
-  transformIndexHtml: {
-    order: 'post',
-    handler: (html) =>
-      html.replaceAll('<script type="module"', '<script type="module" data-cfasync="false"'),
-  },
-})
-
-// landing.html: index.html with the landing page's first screen already in it
-// (src/prerender.tsx), which the Go server sends for "/" to a visitor without
-// a session. It paints once the stylesheet is there rather than the bundle.
-const LANDING_FILE = 'landing.html'
-const landingPage = (): Plugin => {
-  let config: ResolvedConfig
-  return {
-    name: 'landing-page',
-    apply: (_config, { command, mode }) => command === 'build' && mode === 'production',
-    configResolved(resolved) {
-      config = resolved
-    },
-    async writeBundle({ dir }) {
-      const index = path.join(dir!, 'index.html')
-      // Storybook's build runs these plugins too, without the app's page.
-      if (!existsSync(index)) return
-      const server = await createServer({
-        configFile: false,
-        root: config.root,
-        base: config.base,
-        define: config.define,
-        css: { postcss: config.css.postcss },
-        plugins: [react()],
-        appType: 'custom',
-        logLevel: 'warn',
-        optimizeDeps: { noDiscovery: true },
-        server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-      })
-      try {
-        const { prerenderLandingPage } = (await server.ssrLoadModule('/src/prerender.tsx')) as {
-          prerenderLandingPage: () => string
-        }
-        const root = '<div id="root">'
-        const html = readFileSync(index, 'utf8')
-        if (!html.includes(root)) throw new Error(`index.html has no ${root}`)
-        writeFileSync(
-          path.join(dir!, LANDING_FILE),
-          html
-            .replace(root, () => root + prerenderLandingPage())
-            .replace(
-              '<script ',
-              `<script data-cfasync="false" src="${config.base}color-scheme.js"></script>\n    <script `,
-            ),
-        )
-      } finally {
-        await server.close()
-      }
-    },
-  }
-}
-
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const base = normalizeBase(env.VITE_BASE_PATH)
@@ -456,13 +399,15 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      iconWeights(),
+      singleId(),
+      startInSteps(),
       jifSchema(),
       glossary(),
       help(),
       blog(),
       versionFile({ version, commit, builtAt }),
-      skipRocketLoader(),
-      landingPage(),
+      prerender([glossary(), help(), blog()]),
       VitePWA({
         registerType: 'autoUpdate',
         // The app registers it itself, once the page has settled
@@ -550,8 +495,8 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['*.{html,js,svg,png}', 'assets/**/*.{js,css,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           // The blog's images are a post's, not the app's: fetched when
-          // the post is read (runtimeCaching below). The prerendered landing
-          // page is only for a visit that comes from the server.
+          // the post is read (runtimeCaching below). The prerendered pages
+          // are only for a visit that comes from the server.
           globIgnores: [
             'mockServiceWorker.js',
             LANDING_FILE,
@@ -664,6 +609,7 @@ export default defineConfig(({ mode }) => {
             asset.originalFileNames.some((file) => file.startsWith(BLOG_IMAGES_SOURCE))
               ? `${BLOG_ASSETS}[name]-[hash][extname]`
               : 'assets/[name]-[hash][extname]',
+          codeSplitting: { groups: startupChunks },
         },
       },
     },

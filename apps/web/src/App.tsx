@@ -12,8 +12,8 @@ import {
 } from '@mantine/core'
 import { useDisclosure, useHotkeys, useLocalStorage } from '@mantine/hooks'
 import { AdminIcon } from './icons'
-import { lazy, Suspense, useDeferredValue, useEffect, useState } from 'react'
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   apps,
   homeLink,
@@ -30,6 +30,8 @@ import { GuestMarker } from './components/GuestMarker'
 import { SyncIndicator } from './components/SyncIndicator'
 import { OwnAvatar } from './components/UserAvatar'
 import { PageFooter } from './components/PageFooter'
+import { PageScroll } from './components/PageScroll'
+import { Deferred } from './components/Deferred'
 import { ColorSchemeSync } from './components/ColorSchemeSync'
 import { ActiveSessionProvider } from './context/ActiveSessionProvider'
 import { JugglingLoaderSuspense } from './components/JugglingLoader'
@@ -133,19 +135,53 @@ function NavGroupLink({ group, onNavigate }: { group: NavGroup; onNavigate: () =
   )
 }
 
+/** What the navbar holds: the search and the links. */
+function NavbarContent({
+  isAdmin,
+  onSearch,
+  onNavigate,
+}: {
+  isAdmin: boolean
+  onSearch: () => void
+  onNavigate: () => void
+}) {
+  const location = useLocation()
+  return (
+    <>
+      <AppShell.Section mb="sm">
+        <SearchButton onClick={onSearch} />
+      </AppShell.Section>
+      <AppShell.Section component={ScrollArea} grow>
+        {[homeLink, ...(isAdmin ? [adminLink] : [])].map((link) => (
+          <NavLink
+            key={link.to}
+            component={Link}
+            to={link.to}
+            label={link.label}
+            leftSection={<link.Icon size={18} />}
+            onClick={onNavigate}
+            active={location.pathname === link.to}
+          />
+        ))}
+        {navGroups.map((group) => (
+          <NavGroupLink key={group.id} group={group} onNavigate={onNavigate} />
+        ))}
+      </AppShell.Section>
+    </>
+  )
+}
+
 function App() {
   const { t } = useTranslation()
   const [opened, { toggle, open, close }] = useDisclosure()
   // Below the navbar's breakpoint (sm) it's a drawer, opened by a swipe too.
   const drawer = useIsMobile()
-  // As a drawer it starts closed, so its links are rendered after the page:
-  // they are half of what the first paint would otherwise wait for.
-  const showNavLinks = useDeferredValue(true, !drawer)
   // Wider than the breakpoint, the navbar is closed and reopened with the
   // same burger, and the choice is kept.
   const [desktopOpened, setDesktopOpened] = useLocalStorage({
     key: 'navbar-desktop-opened',
     defaultValue: true,
+    getInitialValueInEffect: false,
   })
   useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close })
   const location = useLocation()
@@ -182,10 +218,20 @@ function App() {
   useAppBadge()
   useUpdateOnPageChange()
 
+  const navbarContent = (
+    <NavbarContent
+      isAdmin={Boolean(meQuery.data?.isAdmin)}
+      onSearch={() => {
+        close()
+        requestSearch()
+      }}
+      onNavigate={close}
+    />
+  )
+
   return (
     <ActiveSessionProvider>
-      {/* A new page opens at its top; back and forward return to where it was left. */}
-      <ScrollRestoration />
+      <PageScroll />
       {userId && <MilestoneCelebrationHost key={userId} />}
       <ColorSchemeSync />
       {withSearch ? (
@@ -275,41 +321,9 @@ function App() {
         </AppShell.Header>
 
         <AppShell.Navbar>
-          <AppShell.Section mb="sm">
-            <SearchButton
-              onClick={() => {
-                close()
-                requestSearch()
-              }}
-            />
-          </AppShell.Section>
-          <AppShell.Section component={ScrollArea} grow>
-            {showNavLinks ? (
-              <>
-                <NavLink
-                  component={Link}
-                  to={homeLink.to}
-                  label={homeLink.label}
-                  leftSection={<homeLink.Icon size={18} />}
-                  onClick={close}
-                  active={location.pathname === homeLink.to}
-                />
-                {meQuery.data?.isAdmin ? (
-                  <NavLink
-                    component={Link}
-                    to={adminLink.to}
-                    label={adminLink.label}
-                    leftSection={<adminLink.Icon size={18} />}
-                    onClick={close}
-                    active={location.pathname === adminLink.to}
-                  />
-                ) : null}
-                {navGroups.map((group) => (
-                  <NavGroupLink key={group.id} group={group} onNavigate={close} />
-                ))}
-              </>
-            ) : null}
-          </AppShell.Section>
+          {/* After the page for a drawer, which starts closed: it is half of
+              what the first paint would otherwise wait for. */}
+          {drawer ? <Deferred>{navbarContent}</Deferred> : navbarContent}
         </AppShell.Navbar>
 
         <AppShell.Main>

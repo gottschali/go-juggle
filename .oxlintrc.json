@@ -171,7 +171,8 @@
         "typescript/prefer-as-const": "error",
         "typescript/prefer-namespace-keyword": "error",
         "typescript/triple-slash-reference": "error",
-        "gojuggle/no-em-dash": "error"
+        "gojuggle/no-em-dash": "error",
+        "gojuggle/icon-weight": "error"
       }
     },
     {

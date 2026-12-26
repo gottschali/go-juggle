@@ -15,9 +15,7 @@ import { lazy } from 'react'
 export const ProfilePage = lazy(() => import('./ProfilePage'))
 export const AdminPage = lazy(() => import('./AdminPage'))
 export const StaticPage = lazy(() => import('./StaticPage'))
-export const HelpPage = lazy(() => import('./HelpPage'))
 export const GlossaryTermPage = lazy(() => import('./GlossaryTermPage'))
-export const BlogPage = lazy(() => import('./BlogPage'))
 export const BlogPostPage = lazy(() => import('./BlogPostPage'))
 export const BlogAuthorPage = lazy(() => import('./BlogAuthorPage'))
 export const NotFoundPage = lazy(() => import('./NotFoundPage'))
@@ -26,3 +24,28 @@ export const PublicProfilePage = lazy(() => import('./PublicProfilePage'))
 
 export const ReceiveVideoPage = lazy(() => import('./ReceiveVideoPage'))
 export const SharedAchievementPage = lazy(() => import('./SharedAchievementPage'))
+
+type Load<T> = () => Promise<T>
+const loaded = new Map<Load<unknown>, Promise<unknown>>()
+
+/**
+ * Runs an import once, and answers with the same promise from then on. main.tsx
+ * waits for the page's code before the first render: given that very promise,
+ * React renders the page at once, where a second `import()` would put the
+ * loader in place of a prerendered page for a moment.
+ */
+export function loadOnce<T>(load: Load<T>): Promise<T> {
+  if (!loaded.has(load)) loaded.set(load, load())
+  return loaded.get(load) as Promise<T>
+}
+
+/** Pages of text alone, by path: prerendered whole (prerender.tsx). */
+export const textPages = {
+  '/help': () => import('./HelpPage'),
+  '/blog': () => import('./BlogPage'),
+}
+export const HelpPage = lazy(() => loadOnce(textPages['/help']))
+export const BlogPage = lazy(() => loadOnce(textPages['/blog']))
+
+/** The landing page below its opening words, which HomePage shows. */
+export const importLandingContent = () => import('../components/landing/LandingContent')

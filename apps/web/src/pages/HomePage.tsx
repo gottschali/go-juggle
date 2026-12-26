@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { JugglingLoader, JugglingLoaderSuspense } from '../components/JugglingLoader'
 import { LandingPage } from '../components/landing/LandingPage'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { importLandingContent, loadOnce } from './lazyPages'
 
 // The home page is in the entry chunk, which every page loads, so it holds
 // only what the landing page shows first. The rest, and a juggler's own
 // home, bring the animator and the cards along in chunks of their own.
-const LandingContent = lazy(() => import('../components/landing/LandingContent'))
+const LandingContent = lazy(() => loadOnce(importLandingContent))
 const SignedInHome = lazy(() => import('./SignedInHome'))
 
 /** The index route: the landing page signed out, the juggler's own home signed in. */

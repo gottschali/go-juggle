@@ -43,5 +43,29 @@ export default {
         }
       },
     },
+    // The build leaves the drawings of the other weights out (`iconWeights` in
+    // apps/web/vite/startup.ts), so an icon in one of them would show nothing.
+    'icon-weight': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'disallow icon weights the build leaves out' },
+        schema: [],
+      },
+      create(context) {
+        return {
+          JSXAttribute(node) {
+            if (node.name.name !== 'weight' || !node.value) return
+            const { name } = node.parent.name
+            const text = context.sourceCode.getText(node.value)
+            const weight = /(['"])(thin|light|duotone)\1/.exec(text)?.[2]
+            if (!weight || (weight === 'duotone' && name === 'PlzIcon')) return
+            context.report({
+              node,
+              message: `The build leaves out the "${weight}" icons (iconWeights in apps/web/vite/startup.ts); use regular, bold or fill.`,
+            })
+          },
+        }
+      },
+    },
   },
 }

@@ -1,5 +1,10 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { partialMatchKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import {
+  persistQueryClientRestore,
+  persistQueryClientSubscribe,
+  type PersistQueryClientOptions,
+} from '@tanstack/react-query-persist-client'
 import { del, get, set } from 'idb-keyval'
 import { authQueries } from '../api/auth'
 import type { User } from '../api/types'
@@ -14,7 +19,7 @@ import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 
 /** How long a saved copy of the reads below is used: a guest's session cookie's life unused, the longest. */
-export const PERSIST_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000
+const PERSIST_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000
 
 /** The longest delay a timer takes (2^31 - 1 ms, about 24.8 days): a longer gcTime would collect at once. */
 const MAX_TIMER_MS = 2_147_483_647
@@ -72,7 +77,7 @@ function entityOf(key: QueryKey): string | undefined {
 export const isPersistedQuery = (key: QueryKey): boolean =>
   persistedKeys.some((persisted) => partialMatchKey(key, persisted)) || entityOf(key) !== undefined
 
-export const queryPersister = createAsyncStoragePersister({
+const queryPersister = createAsyncStoragePersister({
   storage: {
     getItem: async (name) => (await get<string>(name)) ?? null,
     setItem: (name, value) => set(name, value),
@@ -131,11 +136,37 @@ function checkCacheOwner(queryClient: QueryClient) {
  * leaves a newer answer in place, so the account's reads would sit beside a
  * signed-out session).
  */
-export async function checkRestoredOwner(queryClient: QueryClient) {
+async function checkRestoredOwner(queryClient: QueryClient) {
   const saved = await queryPersister.restoreClient()
   const me = saved?.clientState.queries.find((q) => partialMatchKey(q.queryKey, meKey))
   cacheOwner = (me?.state.data as User | null | undefined)?.id ?? null
   checkCacheOwner(queryClient)
+}
+
+/**
+ * Puts the saved reads into the cache, and saves them again whenever they
+ * change. The app renders once this is done (main.tsx) rather than inside a
+ * PersistQueryClientProvider, which renders the whole app a second time when
+ * the reads are there: a phone was busy for most of a second with that.
+ */
+export async function restorePersistedQueries(queryClient: QueryClient) {
+  const options: PersistQueryClientOptions = {
+    queryClient,
+    persister: queryPersister,
+    maxAge: PERSIST_MAX_AGE_MS,
+    buster: __APP_VERSION__,
+    dehydrateOptions: {
+      shouldDehydrateQuery: (query) =>
+        query.state.status === 'success' && isPersistedQuery(query.queryKey),
+    },
+  }
+  try {
+    await persistQueryClientRestore(options)
+    await checkRestoredOwner(queryClient)
+  } catch {
+    // Without a readable copy the reads come from the server.
+  }
+  persistQueryClientSubscribe(options)
 }
 
 /**

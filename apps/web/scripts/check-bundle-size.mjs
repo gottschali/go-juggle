@@ -1,10 +1,11 @@
 // A size budget for the first load: the JavaScript every visitor downloads
 // before anything renders, whichever page they opened.
 //
-// That is the entry chunk plus the chunks it statically imports, which Vite
-// lists in index.html as <link rel="modulepreload">. Mini apps, their pages
-// and the WASM module load on demand (see src/appRegistry.ts) and so are not
-// counted; the point of the budget is that they stay that way. Run it after
+// That is the entry chunk plus the chunks it statically imports, which
+// index.html runs each from a script of its own (startInSteps in
+// vite/startup.ts). Mini apps, their pages and the WASM module load on demand
+// (see src/appRegistry.ts) and so are not counted; the point of the budget is
+// that they stay that way. Run it after
 // `pnpm run build`; CI runs it on every pull request.
 
 import { gzipSync } from 'node:zlib'
@@ -22,21 +23,18 @@ const BUDGET_KIB = 400
 const dist = join(dirname(fileURLToPath(import.meta.url)), '../../../static/app')
 
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
-const entry = html.match(/<script type="module"[^>]*\bsrc="([^"]+)"/)?.[1]
-if (!entry) {
-  console.error(`no module entry script in ${join(dist, 'index.html')}: did the build run?`)
+const scripts = [...html.matchAll(/<script type="module"[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1])
+if (scripts.length === 0) {
+  console.error(`no module script in ${join(dist, 'index.html')}: did the build run?`)
   process.exit(1)
 }
-const preloaded = [...html.matchAll(/<link rel="modulepreload"[^>]*\bhref="([^"]+)"/g)].map(
-  (m) => m[1],
-)
 
 // The hrefs are server paths under the configured base; the file is at the
 // same path inside the build directory.
 const gzippedSize = (href) =>
   gzipSync(readFileSync(join(dist, href.replace(/^.*\/assets\//, 'assets/')))).length
 
-const files = [entry, ...preloaded].map((href) => ({ href, size: gzippedSize(href) }))
+const files = scripts.map((href) => ({ href, size: gzippedSize(href) }))
 const total = files.reduce((sum, f) => sum + f.size, 0)
 const kib = total / 1024
 
