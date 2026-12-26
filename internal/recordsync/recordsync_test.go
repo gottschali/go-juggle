@@ -224,6 +224,9 @@ func TestClubVariantsAreSeeded(t *testing.T) {
 	if a := got["Cascade in flat fronts"].Animation; a == nil || len(a.Modifiers) != 1 || a.Modifiers[0] != reverse {
 		t.Errorf("flat fronts = %+v", a)
 	}
+	if a, ok := variantAnimation("rings", "in flat fronts"); !ok || len(a.Modifiers) != 1 || a.Modifiers[0] != reverse {
+		t.Errorf("ring flat fronts = %+v", a)
+	}
 	if e := got["Cascade in pancakes"]; e.Prop != "rings" || e.Props != 5 {
 		t.Errorf("pancakes = %+v", e)
 	}
